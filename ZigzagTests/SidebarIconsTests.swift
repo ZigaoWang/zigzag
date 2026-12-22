@@ -1131,7 +1131,7 @@ struct SidebarIconsTests {
         settle(controller)
         controller.tabManager.select(tabs[0])
         settle(controller)
-        let row = try #require(sidebar.list.subviews.first { $0 is TabRowView && !$0.visibleRect.isEmpty && $0.frame.height > 0 })
+        let row = try #require(sidebar.list.subviews.first { $0 is TabRowView && $0.frame.height > 0 && $0.visibleRect == $0.bounds })
         rest(on: middle(row), in: controller)
         try #require(root.isSidebarFloatingVisible)
         settle(controller)
@@ -3066,8 +3066,8 @@ struct SidebarIconsFuzzTests {
     private func pump(_ seconds: TimeInterval = 0.01) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 
     /// Longer or other runs by hand: `TEST_RUNNER_ZZ_FUZZ_STEPS=2000 TEST_RUNNER_ZZ_FUZZ_SEEDS=5,6,7,8`.
-    static let steps = ProcessInfo.processInfo.environment["ZZ_FUZZ_STEPS"].flatMap(Int.init) ?? 130
-    static let runs: [(UInt64, Bool, Bool)] = (ProcessInfo.processInfo.environment["ZZ_FUZZ_SEEDS"]?.split(separator: ",").compactMap { UInt64($0) } ?? [1, 2, 3, 4])
+    nonisolated static let steps = ProcessInfo.processInfo.environment["ZZ_FUZZ_STEPS"].flatMap(Int.init) ?? 130
+    nonisolated static let runs: [(UInt64, Bool, Bool)] = (ProcessInfo.processInfo.environment["ZZ_FUZZ_SEEDS"]?.split(separator: ",").compactMap { UInt64($0) } ?? [1, 2, 3, 4])
         .map { ($0, $0 % 2 == 0, ($0 - 1) % 4 >= 2) }
 
     @Test(arguments: runs)
@@ -3119,10 +3119,10 @@ struct SidebarIconsFuzzTests {
         var pointer = NSPoint(x: 700, y: 360)
         // Hover reads the test's pointer, not the Mac's own wherever it is.
         InteractiveView.debugPointerInWindow = { pointer }
+        SidebarView.pointerInWindow = { pointer }
         defer { InteractiveView.debugPointerInWindow = nil }
         func move(to point: NSPoint) throws {
             pointer = point
-            SidebarView.pointerInWindow = { point }
             root.debugEdgePointer(root.convert(point, from: nil))
             let type: NSEvent.EventType = .mouseMoved
             let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
@@ -3326,7 +3326,7 @@ struct SidebarIconsFuzzTests {
                 button(true)
                 try press(.leftMouseDown, at: start)
                 for _ in 0..<Int.random(in: 1...4, using: &random) {
-                    let reach = [6, Tokens.Sidebar.foldedWidth, Tokens.Metric.sidebarMinWidth - 10, Tokens.Metric.sidebarWidth + 30].randomElement(using: &random) ?? 6
+                    let reach: CGFloat = [6 as CGFloat, Tokens.Sidebar.foldedWidth, Tokens.Metric.sidebarMinWidth - 10, Tokens.Metric.sidebarWidth + 30].randomElement(using: &random) ?? 6
                     pointer = NSPoint(x: onRight ? root.bounds.width - reach : reach, y: start.y)
                     root.debugEdgePointer(root.convert(pointer, from: nil))
                     try press(.leftMouseDragged, at: pointer)

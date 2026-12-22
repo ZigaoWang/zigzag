@@ -3304,6 +3304,8 @@ final class BrowserRootView: SpaceFrameView {
             onInPageMiniLayout?(cardFrame)
         }
         onLayoutChange?()
+        // The column in a new place or form under a still pointer: hovered as the pointer now stands (#1028).
+        if showsColumn { sidebarContainer.sidebar.refreshHover() }
     }
 
     /// Full screen with the frame on: the page runs edge to edge while the sidebar is hidden, so the frame comes and
