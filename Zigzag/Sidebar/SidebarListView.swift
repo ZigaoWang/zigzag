@@ -689,6 +689,7 @@ final class SidebarListView: NSView {
 
     private func placeLeadLine() {
         let shows = leadHeight > 0 && foldedLead == .line && firstRow != .newTab && firstRow != nil
+        (rows[.separator] as? SeparatorRowView)?.leadsColumn = iconOnly && foldedLead == .gap && firstRow == .separator
         if leadLine.superview !== self { addSubview(leadLine) }
         leadLine.isHidden = !shows
         guard shows else { return }

@@ -2288,11 +2288,13 @@ final class SeparatorRowView: NSView {
         didSet {
             guard iconOnly != oldValue else { return }
             label.isHidden = iconOnly
-            line.isHidden = !iconOnly
+            line.isHidden = !iconOnly || leadsColumn
             if iconOnly { clearButton.isHidden = true }
             needsLayout = true
         }
     }
+    /// First in the column, right under the lights: its room without the hairline, with nothing above to part.
+    var leadsColumn = false { didSet { if leadsColumn != oldValue { line.isHidden = !iconOnly || leadsColumn } } }
     private let line = ColorView(color: Tokens.Color.separator)
 
     override init(frame: NSRect) {
