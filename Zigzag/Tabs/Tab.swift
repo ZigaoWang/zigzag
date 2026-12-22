@@ -125,6 +125,8 @@ final class Tab: NSObject {
     var pageColor: NSColor? {
         if let pdfViewer, quickLookViewer == nil, settingsView == nil { return pdfViewer.darkGround }
         guard let webView, pdfViewer == nil, quickLookViewer == nil, settingsView == nil else { return nil }
+        // The space's surface is in the page's place: no page color for the card or the bar above it (#1029).
+        if showsSpaceSurface { return nil }
         // Woken into a new web view, the page keeps the color it had until it arrives there.
         if !pageArrived, let lastPageColor { return lastPageColor }
         return Self.pageColor(dark: darkPage, under: webView.underPageBackgroundColor, theme: themeColor)
