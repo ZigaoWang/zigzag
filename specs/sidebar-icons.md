@@ -143,6 +143,7 @@ the update card, the tab numbers) treats the column as without it.
   never one name for the lot. The pointer on a page's line → that page's own × at the row's end, where a row has
   its ×; a click on a line goes to that page (owner decision, #1010).
   Test: SidebarIconsTests.aWidenedSplitHasALineAPage
+  Test: SidebarIconsTests.aSplitMadeWhileWidenedHasALineAPage
 - The lights, the toggle, Back, Forward and Reload stay exactly where the column has them, one above the other
   (owner decision, #1010): widening moves nothing at all. The open sidebar's own address comes in beside the
   lights, at its usual height, level with the first light, from the column's edge to the card's inset, showing the

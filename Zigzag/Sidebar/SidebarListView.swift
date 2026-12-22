@@ -698,10 +698,15 @@ final class SidebarListView: NSView {
                                             options: .alignAllEdgesNearest)
     }
 
-    private func dress(_ view: NSView, for item: SidebarItem) {
-        // Widened, a row of one page is the open sidebar's row at the tile's height; a split stays stacked, titled.
+    /// Widened, a row of one page is the open sidebar's row at the tile's height; a split stays stacked, titled.
+    /// Again whenever its pages change: a row becomes a split or stops being one after it's dressed (#1028).
+    private func dressStack(_ view: NSView) {
         let stacked = (view as? TabRowView)?.isSplit == true
         (view as? SidebarRowView)?.iconOnly = iconOnly && (!showsTitles || stacked)
+    }
+
+    private func dress(_ view: NSView, for item: SidebarItem) {
+        dressStack(view)
         (view as? TabRowView)?.stacksTitles = iconOnly && showsTitles
         (view as? SidebarRowView)?.iconTrailing = iconOnly && showsTitles && iconsTrailing
         if let row = view as? SidebarRowView {
@@ -1783,6 +1788,7 @@ final class SidebarListView: NSView {
         default:
             break
         }
+        dressStack(view)
     }
 
     /// What a split's or tile group's row shows besides its own page, the same in the tab list and among the pinned

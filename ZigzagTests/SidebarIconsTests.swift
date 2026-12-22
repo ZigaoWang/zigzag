@@ -617,6 +617,29 @@ struct SidebarIconsTests {
         }
     }
 
+    /// A row that becomes a split while widened, or is made for one, stacks a line a page as any split does (#1028).
+    @Test func aSplitMadeWhileWidenedHasALineAPage() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                fold(controller)
+                let root = controller.root, sidebar = controller.sidebar, manager = controller.tabManager
+                rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+                try #require(root.isSidebarFloatingVisible && sidebar.isWidened)
+                let maps = manager.newTab(url: URL(string: "about:blank"), spaceID: tabs[0].spaceID, title: "Maps")
+                manager.makeSplit(tabs[2], with: maps)
+                manager.select(tabs[2])
+                settle(controller)
+                try #require(sidebar.isWidened)
+                let row = try #require(sidebar.list.row(for: tabs[2]) as? TabRowView)
+                #expect(row.isSplit && row.iconOnly && row.stacksTitles)
+                let icons = row.subviews.compactMap { $0 as? FaviconView }.filter { !$0.isHidden }.map { $0.convert($0.bounds, to: nil) }
+                #expect(icons.count == 2 && Set(icons.map(\.midY)).count == 2, "\(icons)")
+                #expect(row.frame.height == Tokens.Sidebar.foldedTile * 2)
+                root.debugEdgePointer(nil)
+            }
+        }
+    }
+
     /// A split favorite widened: one row with a line a page, each page's own name beside its icon, the icons where the
     /// column has them, and the page's × where a row has its, at the line's end; no × on the corner (#1010).
     @Test(arguments: [(2, false), (3, false), (4, false), (2, true), (4, true)])
