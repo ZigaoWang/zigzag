@@ -1925,6 +1925,7 @@ final class Tab: NSObject {
         guard isError != showsErrorDocument else { return }
         showsErrorDocument = isError
         if !isError { hidePage(in: webView) }
+        ErrorPage.showing(isError, in: webView)
         DarkPages.lookChanged(for: webView)
         changed.send(.themeColor)
     }

@@ -364,13 +364,30 @@
   Test: PageSurfaceTests.aKeptPictureSaysWhatItIsOf
 - No such picture, or a page opened in front → the space's own surface is in the page's place until the page has drawn: the window's frame through the card, the same color, tint and glass as the sidebar and the empty card, light or dark, with no wordmark; never the site's theme color, never white. In a private window, the plain private card.
   Test: PageSurfaceTests.aPageNotShownYetShowsTheSpacesSurface
+- Swipe to a space whose page has nothing to show yet → the space's surface slides in too, as it is once landed; a page with a picture slides in as its card.
+  Test: PageSurfaceTests.aSwipeDrawsAPageNotLoadedYetAsTheSurface
+  Test: SpaceSwitchLookTests.aPicturedStripsColorsAreTheLiveStripsAtTheLift
+- A split's sleeping pages woken together → each has its own picture, or the surface, in its own card; while the cards move to their places, the surface.
+  Test: PageSurfaceTests.aWokenSplitCoversEachPageInItsOwnCard
+- The page never comes → its picture goes when you press Stop, the load fails, or 15 seconds pass, and the surface shows; clicks go to the page under it all along.
+  Test: PageSurfaceTests.aPictureOfAPageThatNeverComesLetsGo
 - The progress line → as on any load.
 - A link or address in the same tab → the page before stays until the new one arrives, as ever; nothing covers it.
   Test: PageSurfaceTests.aLinkInTheSameTabKeepsThePageBefore
-- A page that can't load (can't connect, timed out, a certificate warning, a proxy or Secure DNS failure, a page that stopped twice, a blocked address) → Zigzag's error page lies on the space's surface too, with no ground of its own, in Zigzag's type, spacing, buttons and wordmark, light or dark with its window and never darkened by dark pages; its buttons and Details are as before, with Go Back first on a blocked address as on a certificate warning.
+- A page that can't load (can't connect, timed out, a certificate warning, a proxy or Secure DNS failure, a page that stopped twice, a blocked address) → Zigzag's error page lies on the space's surface too, with no ground of its own, in Zigzag's type and buttons, light or dark with its window and never darkened by dark pages: the headline, the site, the message and one row of actions (the main one filled, the other and Details as plain words), with no picture and no wordmark. Only a certificate warning has a mark, a small shield beside its headline, over it in a narrow page. Go Back comes first on a blocked address, as on a certificate warning, and Return presses the first action.
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
+- Details on the error page → the reason, the system's own words, Copy and, where it's offered, Visit this site anyway open under the actions; nothing above them moves or widens, and a second press closes them. From the keyboard and VoiceOver too, which says whether they're open.
+  Test: PageSurfaceTests.detailsOpenWithoutMovingThePage
+- The error page in a narrow or short page (a split, Zigzag Mini), with long words or a long host name → stays inside the page and scrolls down when it's taller; a long host name stays on one line and loses its start, never the domain it's registered under.
+  Test: PageSurfaceTests.theErrorPageFitsItsPlace
 - The error page's words → at least 4.5:1 on every space color it can lie on, in the inks the sidebar's words take there, deeper or paler with Increase Contrast; light or dark as the surface is, so a light space color in a dark window gets dark words; on see-through glass, the plain text, its quieter words at 68%.
   Test: ErrorPageTests.theWordsReadOnEverySpacesSurface
+- The error page in a private window, Zigzag Mini or an installed app → on the plain card, its words light or dark as the card is.
+  Test: PageSurfaceTests.anErrorPageOnAPlainCardFollowsTheCard
+- The space's color changes under an error page → its words follow at once.
+  Test: PageSurfaceTests.anErrorPagesWordsFollowTheSpacesColor
+- A picture of the error page → never stands in for the page at its address.
+  Test: PageSurfaceTests.anErrorPagesPictureNeverStandsInForThePage
 - From the surface to the error page, and from the error page to the page (Try Again) → no white between: the surface stays until the page has drawn.
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
 

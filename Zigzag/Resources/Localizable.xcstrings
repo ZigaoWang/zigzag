@@ -190002,85 +190002,85 @@
         }
       }
     },
-    "The site’s certificate can’t be trusted. Someone could be pretending to be this site." : {
+    "The site’s certificate can’t be trusted." : {
       "comment" : "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it, when it isn't known why.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dem Zertifikat der Website kann nicht vertraut werden. Jemand könnte sich als diese Website ausgeben."
+            "value" : "Dem Zertifikat der Website kann nicht vertraut werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El certificado del sitio no es de confianza. Alguien podría estar haciéndose pasar por este sitio."
+            "value" : "El certificado del sitio no es de confianza."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le certificat du site n’est pas fiable. Quelqu’un pourrait se faire passer pour ce site."
+            "value" : "Le certificat du site n’est pas fiable."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il certificato del sito non è attendibile. Qualcuno potrebbe fingersi questo sito."
+            "value" : "Il certificato del sito non è attendibile."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサイトの証明書は信頼できません。誰かがこのサイトになりすましている可能性があります。"
+            "value" : "このサイトの証明書は信頼できません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사이트의 인증서를 신뢰할 수 없습니다. 누군가 이 사이트를 사칭하고 있을 수 있습니다."
+            "value" : "사이트의 인증서를 신뢰할 수 없습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het certificaat van de website is niet te vertrouwen. Iemand zou zich als deze website kunnen voordoen."
+            "value" : "Het certificaat van de website is niet te vertrouwen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certyfikatowi witryny nie można ufać. Ktoś może podszywać się pod tę witrynę."
+            "value" : "Certyfikatowi witryny nie można ufać."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O certificado do site não é confiável. Alguém pode estar se passando por este site."
+            "value" : "O certificado do site não é confiável."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сертификату сайта нельзя доверять. Кто-то может выдавать себя за этот сайт."
+            "value" : "Сертификату сайта нельзя доверять."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitenin sertifikasına güvenilemez. Biri bu site gibi davranıyor olabilir."
+            "value" : "Sitenin sertifikasına güvenilemez."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该网站的证书不可信。可能有人在冒充这个网站。"
+            "value" : "该网站的证书不可信。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "該網站的憑證不可信。可能有人在冒充這個網站。"
+            "value" : "該網站的憑證不可信。"
           }
         }
       }
@@ -190251,168 +190251,168 @@
         }
       }
     },
-    "The site’s certificate is for a different address, %@. Someone could be pretending to be this site." : {
+    "The site’s certificate is for a different address, %@." : {
       "comment" : "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it. The placeholder is the address the certificate is for, like *.example.com.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Zertifikat der Website gilt für eine andere Adresse, %@. Jemand könnte sich als diese Website ausgeben."
+            "value" : "Das Zertifikat der Website gilt für eine andere Adresse, %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El certificado del sitio es para otra dirección, %@. Alguien podría estar haciéndose pasar por este sitio."
+            "value" : "El certificado del sitio es para otra dirección, %@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le certificat du site correspond à une autre adresse, %@. Quelqu’un pourrait se faire passer pour ce site."
+            "value" : "Le certificat du site correspond à une autre adresse, %@."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il certificato del sito è per un indirizzo diverso, %@. Qualcuno potrebbe fingersi questo sito."
+            "value" : "Il certificato del sito è per un indirizzo diverso, %@."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサイトの証明書は別のアドレス（%@）用です。誰かがこのサイトになりすましている可能性があります。"
+            "value" : "このサイトの証明書は別のアドレス（%@）用です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사이트의 인증서는 다른 주소(%@)용입니다. 누군가 이 사이트를 사칭하고 있을 수 있습니다."
+            "value" : "사이트의 인증서는 다른 주소(%@)용입니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het certificaat van de website is voor een ander adres, %@. Iemand zou zich als deze website kunnen voordoen."
+            "value" : "Het certificaat van de website is voor een ander adres, %@."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certyfikat witryny wystawiono dla innego adresu: %@. Ktoś może podszywać się pod tę witrynę."
+            "value" : "Certyfikat witryny wystawiono dla innego adresu: %@."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O certificado do site é para outro endereço, %@. Alguém pode estar se passando por este site."
+            "value" : "O certificado do site é para outro endereço, %@."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сертификат сайта выдан для другого адреса: %@. Кто-то может выдавать себя за этот сайт."
+            "value" : "Сертификат сайта выдан для другого адреса: %@."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitenin sertifikası farklı bir adres için: %@. Biri bu site gibi davranıyor olabilir."
+            "value" : "Sitenin sertifikası farklı bir adres için: %@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该网站的证书属于另一个地址：%@。可能有人在冒充这个网站。"
+            "value" : "该网站的证书属于另一个地址：%@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這張憑證是發給另一個網址（%@）的。可能有人在冒充此網站。"
+            "value" : "這張憑證是發給另一個網址（%@）的。"
           }
         }
       }
     },
-    "The site’s certificate is for a different address. Someone could be pretending to be this site." : {
+    "The site’s certificate is for a different address." : {
       "comment" : "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Zertifikat der Website gilt für eine andere Adresse. Jemand könnte sich als diese Website ausgeben."
+            "value" : "Das Zertifikat der Website gilt für eine andere Adresse."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El certificado del sitio es para otra dirección. Alguien podría estar haciéndose pasar por este sitio."
+            "value" : "El certificado del sitio es para otra dirección."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le certificat du site correspond à une autre adresse. Quelqu’un pourrait se faire passer pour ce site."
+            "value" : "Le certificat du site correspond à une autre adresse."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il certificato del sito è per un indirizzo diverso. Qualcuno potrebbe fingersi questo sito."
+            "value" : "Il certificato del sito è per un indirizzo diverso."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサイトの証明書は別のアドレス用です。誰かがこのサイトになりすましている可能性があります。"
+            "value" : "このサイトの証明書は別のアドレス用です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사이트의 인증서는 다른 주소용입니다. 누군가 이 사이트를 사칭하고 있을 수 있습니다."
+            "value" : "사이트의 인증서는 다른 주소용입니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het certificaat van de website is voor een ander adres. Iemand zou zich als deze website kunnen voordoen."
+            "value" : "Het certificaat van de website is voor een ander adres."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certyfikat witryny wystawiono dla innego adresu. Ktoś może podszywać się pod tę witrynę."
+            "value" : "Certyfikat witryny wystawiono dla innego adresu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O certificado do site é para outro endereço. Alguém pode estar se passando por este site."
+            "value" : "O certificado do site é para outro endereço."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сертификат сайта выдан для другого адреса. Кто-то может выдавать себя за этот сайт."
+            "value" : "Сертификат сайта выдан для другого адреса."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitenin sertifikası farklı bir adres için. Biri bu site gibi davranıyor olabilir."
+            "value" : "Sitenin sertifikası farklı bir adres için."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该网站的证书属于另一个地址。可能有人在冒充这个网站。"
+            "value" : "该网站的证书属于另一个地址。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這張憑證是發給其他網址的。可能有人在冒充此網站。"
+            "value" : "這張憑證是發給其他網址的。"
           }
         }
       }
