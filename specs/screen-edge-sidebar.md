@@ -17,8 +17,6 @@ Settings › Appearance › Sidebar from the screen edge (#363).
 - Either way, with more than one browser window → the sidebar is the most recently focused window visibly on the Space and display at the pointer. If there is no browser window there, the default uses the last focused one; the setting on brings out nothing.
   Test: EdgeSidebarTests.theMostRecentWindowHereComesBeforeTheLastFocusedWindowElsewhere
   Test: EdgeSidebarTests.withNoBrowserWindowHereTheDefaultFallsBackAndScopeShowsNothing
-- Change the setting → the open panel changes with it: every Space while off, its browser window's Space while on.
-  Test: EdgeSidebarTests.theSpaceOnlySettingChangesTheRealPanelAndKeepsTheChoice
 - With the setting on, the browser window leaves the display while the panel is out → the panel goes. With it off, the panel stays.
   Test: EdgeSidebarTests.theScopedPanelClosesWhenItsBrowserLeavesTheDisplay
   Test: EdgeSidebarTests.theAllSpacesPanelStaysWhenItsBrowserLeavesTheDisplay

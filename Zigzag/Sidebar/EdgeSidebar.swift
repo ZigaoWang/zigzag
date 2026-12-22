@@ -181,11 +181,6 @@ final class EdgeSidebar {
 
     static let defaultsKey = "EdgeSidebar"
     static let onlyOnItsSpaceKey = "EdgeSidebarOnlyOnItsSpace"
-    /// The panel is available over other apps on every Space.
-    static let allSpacesPanelBehavior: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary,
-                                                                         .ignoresCycle]
-    /// The panel stays on the Space where it opens, beside full-screen windows there.
-    static let windowSpacePanelBehavior: NSWindow.CollectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
 
     #if DEBUG
     /// The debug bridge keeps the panel out with the pointer elsewhere.
@@ -240,10 +235,6 @@ final class EdgeSidebar {
     static var isOn: Bool { UserDefaults.standard.bool(forKey: defaultsKey) }
     /// Off until turned on in Settings › Appearance: the edge sidebar stays available on every Space.
     static var isOnlyOnItsSpace: Bool { UserDefaults.standard.bool(forKey: onlyOnItsSpaceKey) }
-    /// Where the panel shows, according to the Space-only switch.
-    static func panelBehavior(onlyOnItsSpace: Bool) -> NSWindow.CollectionBehavior {
-        onlyOnItsSpace ? windowSpacePanelBehavior : allSpacesPanelBehavior
-    }
 
     /// The last non-private browser window that was in front. When the sidebar is available on every Space and there
     /// is no browser window on this one, its sidebar is the one that comes out.
@@ -325,20 +316,13 @@ final class EdgeSidebar {
     func setOn(_ on: Bool) {
         UserDefaults.standard.set(on, forKey: Self.defaultsKey)
         on ? start() : stop()
-        applyPanelBehavior()
     }
 
     /// Keeps the edge sidebar on its browser window's Space and display, or leaves it available on every Space.
-    /// The change applies at once, including to a panel already out.
     func setOnlyOnItsSpace(_ on: Bool) {
         UserDefaults.standard.set(on, forKey: Self.onlyOnItsSpaceKey)
-        applyPanelBehavior()
         cancelDwell()
         closeIfOutsideScope()
-    }
-
-    private func applyPanelBehavior() {
-        panel?.collectionBehavior = Self.panelBehavior(onlyOnItsSpace: Self.isOnlyOnItsSpace)
     }
 
     /// At launch: listens only if the switch is on.
@@ -1189,9 +1173,9 @@ final class EdgeSidebar {
 
     private func makePanel() -> EdgeSidebarPanel {
         let panel = EdgeSidebarPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        // Over other apps and full-screen apps, on every Space or only this window's, out of ⌘`.
+        // Over other apps and full-screen apps, on every Space, out of Stage Manager and ⌘`.
         panel.level = .statusBar
-        panel.collectionBehavior = Self.panelBehavior(onlyOnItsSpace: Self.isOnlyOnItsSpace)
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.setSeeThrough(shadow: false)
         panel.hidesOnDeactivate = false
         panel.isMovable = false

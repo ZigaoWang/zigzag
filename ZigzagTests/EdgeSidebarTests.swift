@@ -161,9 +161,6 @@ struct EdgeSidebarTests {
         defer { UserDefaults.standard.set(saved, forKey: EdgeSidebar.onlyOnItsSpaceKey) }
         UserDefaults.standard.removeObject(forKey: EdgeSidebar.onlyOnItsSpaceKey)
         #expect(!EdgeSidebar.isOnlyOnItsSpace)
-        #expect(EdgeSidebar.panelBehavior(onlyOnItsSpace: EdgeSidebar.isOnlyOnItsSpace) == EdgeSidebar.allSpacesPanelBehavior)
-        #expect(EdgeSidebar.allSpacesPanelBehavior == [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle])
-        #expect(EdgeSidebar.windowSpacePanelBehavior == [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle])
         #expect(SyncPreferences.keys.contains(EdgeSidebar.onlyOnItsSpaceKey))
         #expect(ZigzagBackup.settingKeys.contains(EdgeSidebar.onlyOnItsSpaceKey))
     }
@@ -223,25 +220,6 @@ struct EdgeSidebarTests {
                                          mostRecent: mostRecent) === elsewhere)
         #expect(EdgeSidebar.chooseTarget(from: [elsewhere], on: display, onlyOnItsSpace: true,
                                          mostRecent: mostRecent) == nil)
-    }
-
-    /// The real panel follows the setting at once: every Space while off, its window's Space while on.
-    @Test func theSpaceOnlySettingChangesTheRealPanelAndKeepsTheChoice() throws {
-        let saved = UserDefaults.standard.object(forKey: EdgeSidebar.onlyOnItsSpaceKey)
-        defer { UserDefaults.standard.set(saved, forKey: EdgeSidebar.onlyOnItsSpaceKey) }
-        UserDefaults.standard.set(false, forKey: EdgeSidebar.onlyOnItsSpaceKey)
-        let (_, _, _, done) = panelWithTabs(["https://example.test/scope-panel"])
-        defer { done() }
-        let (panel, _) = try panelParts()
-        #expect(panel.collectionBehavior == EdgeSidebar.allSpacesPanelBehavior)
-
-        EdgeSidebar.shared.setOnlyOnItsSpace(true)
-        #expect(EdgeSidebar.isOnlyOnItsSpace)
-        #expect(panel.collectionBehavior == EdgeSidebar.windowSpacePanelBehavior)
-
-        EdgeSidebar.shared.setOnlyOnItsSpace(false)
-        #expect(!EdgeSidebar.isOnlyOnItsSpace)
-        #expect(panel.collectionBehavior == EdgeSidebar.allSpacesPanelBehavior)
     }
 
     /// With the setting on, its browser window leaving the display closes the panel without waiting for another
