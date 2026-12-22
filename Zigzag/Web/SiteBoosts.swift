@@ -436,7 +436,7 @@ enum PageBoosts {
 
     /// Previews `boost` without saving (Edit Style while typing).
     static func show(_ boost: SiteBoost, site: String, in tab: Tab) {
-        guard let webView = tab.webView, !ErrorPage.pending.contains(webView), SiteBoosts.site(of: webView.url) == site else { return }
+        guard let webView = tab.webView, !ErrorPage.isComing(in: webView), SiteBoosts.site(of: webView.url) == site else { return }
         webView.runOwnScript(source(css: SiteBoosts.css(for: boost), site: site), world: world)
     }
 
@@ -444,8 +444,8 @@ enum PageBoosts {
     static func refresh(_ tab: Tab) {
         guard let webView = tab.webView else { return }
         let url = webView.url ?? tab.url
-        prepare(webView, for: url, privateStore: tab.privateStore, errorPage: ErrorPage.pending.contains(webView))
-        guard let site = SiteBoosts.site(of: url), !ErrorPage.pending.contains(webView) else { return }
+        prepare(webView, for: url, privateStore: tab.privateStore, errorPage: ErrorPage.isComing(in: webView))
+        guard let site = SiteBoosts.site(of: url), !ErrorPage.isComing(in: webView) else { return }
         let css = applied(site: site, privateStore: tab.privateStore)
         webView.runOwnScript(source(css: css, site: site), world: world)
     }
@@ -783,7 +783,7 @@ final class ZapPicker: NSObject, WKScriptMessageHandler {
 
     static func canZap(_ tab: Tab) -> Bool {
         guard let webView = tab.webView, SiteBoosts.site(of: webView.url ?? tab.url) != nil else { return false }
-        return !ErrorPage.pending.contains(webView) && tab.pdfViewer == nil
+        return !ErrorPage.isComing(in: webView) && tab.pdfViewer == nil
     }
 
     private init(tab: Tab, webView: WKWebView, site: String, controller: BrowserWindowController) {

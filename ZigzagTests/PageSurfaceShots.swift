@@ -60,10 +60,10 @@ struct PageSurfaceShots {
         let page = try #require(tab.webView)
         let url = try #require(URL(string: "https://example.com/some/page"))
         let theme = Brand.Theme.of(space)
-        if !before { ErrorPage.pending.add(page) }
         let html = ErrorPage.html(error: error, url: url, canGoBack: true, proceedLink: proceed ? URL(string: "https://example.com/") : nil, proxy: proxy,
                                   style: before ? PageStyle.css(theme: theme) : ErrorPage.style(theme: theme), nonce: "shot")
-        page.loadSimulatedRequest(URLRequest(url: url), responseHTML: html)
+        let load = page.loadSimulatedRequest(URLRequest(url: url), responseHTML: html)
+        if !before { ErrorPage.expect(load, in: page) }
         try await until { page.isLoading == false && tab.pageShows && tab.showsErrorDocument == !before }
         try await Task.sleep(for: .milliseconds(500))
     }

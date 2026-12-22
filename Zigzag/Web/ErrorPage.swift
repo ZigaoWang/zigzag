@@ -28,21 +28,51 @@ enum ErrorPage {
          NSURLErrorServerCertificateHasUnknownRoot].contains(error.code) && error.domain == NSURLErrorDomain
     }
 
-    /// Web views whose next commit is an error page, so it isn't recorded as a visit (see `Tab.didCommit`).
-    static let pending = NSHashTable<WKWebView>.weakObjects()
+    /// The loads that bring an error page. A page is one only by its own navigation: a site's page that comes first,
+    /// at whatever address and however close, is never taken for it, nor an error page for a site's.
+    private static let loads = NSHashTable<WKNavigation>.weakObjects()
+    /// The error page on its way into each web view.
+    private static let coming = NSMapTable<WKWebView, WKNavigation>.weakToWeakObjects()
+    /// Web views that have held an error page, which Back or Forward may bring again from WebKit's cache.
+    private static let hosts = NSHashTable<WKWebView>.weakObjects()
+    /// Where an error page is marked as one: a world of Zigzag's own, which no page can see or write to. The mark stays
+    /// with the document while WebKit keeps it.
+    private static let world = WKContentWorld.world(name: "app.zigzag.error-page")
 
-    /// Whether the page on its way into `webView` is an error page, without taking the mark (`consume`).
-    static func isComing(in webView: WKWebView) -> Bool { pending.contains(webView) }
+    /// `navigation` brings an error page into `webView`.
+    static func expect(_ navigation: WKNavigation?, in webView: WKWebView) {
+        guard let navigation else { return }
+        loads.add(navigation)
+        coming.setObject(navigation, forKey: webView)
+        hosts.add(webView)
+    }
 
-    /// True, once, when the page that just committed in `webView` is an error page.
-    static func consume(_ webView: WKWebView) -> Bool {
-        guard pending.contains(webView) else {
+    /// Whether an error page is on its way into `webView`.
+    static func isComing(in webView: WKWebView) -> Bool { coming.object(forKey: webView) != nil }
+
+    /// Whether `action` is an error page's own load. No where WebKit doesn't say: it's treated as a site's then.
+    static func isLoad(_ action: WKNavigationAction) -> Bool {
+        WebKitPrivateAPI.mainFrameNavigation(of: action).map(loads.contains) ?? false
+    }
+
+    /// `navigation`'s page came into `webView`: whether it's an error page, marked as one if so.
+    static func committed(_ navigation: WKNavigation?, in webView: WKWebView) -> Bool {
+        coming.removeObject(forKey: webView)
+        guard let navigation, loads.contains(navigation) else {
             // Something else came: the offline page it showed is gone.
             OfflineRetry.forget(webView)
             return false
         }
-        pending.remove(webView)
+        webView.runOwnScript("globalThis.zigzagErrorPage = true", world: world)
         return true
+    }
+
+    /// Whether `webView` has held an error page, so the page that came may be it again (`recognize`).
+    static func mayReturn(to webView: WKWebView) -> Bool { hosts.contains(webView) }
+
+    /// Asks whether the document in `webView` is an error page kept by WebKit, come back to by Back or Forward.
+    static func recognize(in webView: WKWebView, _ answer: @escaping (Bool) -> Void) {
+        webView.runOwnScript("globalThis.zigzagErrorPage === true", world: world) { answer((try? $0.get()) as? Bool == true) }
     }
 
     /// `proceedNonce`: the nonce for this warning's "Visit anyway" link. Without one the page explains, with no way
@@ -68,7 +98,6 @@ enum ErrorPage {
     static func show(error: NSError, url: URL?, in webView: WKWebView, proceedNonce: String? = nil, noWayPast: NoWayPast? = nil) {
         guard let url else { return }
         let error = ClientCertificates.explain(error, url: url, store: webView.configuration.websiteDataStore)
-        pending.add(webView)
         // A proxy in the way is the likelier cause than the network or the site.
         let proxy = blamesProxy(error, url: url) ? ProxyCheck.route(for: url, in: webView.configuration.websiteDataStore) : nil
         let kind = Self.kind(of: error, url: url, proxy: proxy)
@@ -83,9 +112,9 @@ enum ErrorPage {
         if kind == .offline { OfflineRetry.wait(webView, for: url) } else { OfflineRetry.forget(webView) }
         // WebKit won't show anything at an address of an extension it doesn't have, so that page has none.
         if ExtensionOrigin.isExtensionURL(url) {
-            webView.loadHTMLString(page, baseURL: nil)
+            expect(webView.loadHTMLString(page, baseURL: nil), in: webView)
         } else {
-            webView.loadSimulatedRequest(URLRequest(url: url), responseHTML: page)
+            expect(webView.loadSimulatedRequest(URLRequest(url: url), responseHTML: page), in: webView)
         }
         if kind == .certificate { checkIssuer(of: error, url: url, page: nonce, in: webView) }
     }
@@ -579,9 +608,9 @@ enum ErrorPage {
 
     /// Gives an error page already showing its space's colors as they are now: the space's color changed, or the tab
     /// moved to another space.
-    private static func refreshColors(in webView: WKWebView) {
-        guard let style = try? JSONEncoder().encode([style(for: webView)]) else { return }
-        webView.evaluateJavaScript("{ const e = document.getElementById('colors'); const s = \(String(decoding: style, as: UTF8.self))[0]; if (e && e.textContent !== s) e.textContent = s; }")
+    static func refreshColors(in webView: WKWebView, _ done: (() -> Void)? = nil) {
+        guard let style = try? JSONEncoder().encode([style(for: webView)]) else { done?(); return }
+        webView.evaluateJavaScript("{ const e = document.getElementById('colors'); const s = \(String(decoding: style, as: UTF8.self))[0]; if (e && e.textContent !== s) e.textContent = s; }") { _, _ in done?() }
     }
 
     /// Zigzag's page style on the space's own surface (#1029): no ground of its own, so the window's frame shows

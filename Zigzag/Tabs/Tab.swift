@@ -1915,6 +1915,9 @@ final class Tab: NSObject {
         guard webView === self.webView, Self.toldOfPaints(webView) else { return }
         pageShowTurn += 1
         revealAsked = false
+        // Whatever was asked was about the page before.
+        asksAboutError = false
+        drewWhileAsked = false
         webView.alphaValue = 0
         guard pageShows else { return }
         pageShows = false
@@ -1945,17 +1948,54 @@ final class Tab: NSObject {
         changed.send(.themeColor)
     }
 
+    /// The page going now is the last one's Back or Forward, whose page WebKit may have kept.
+    private var goesBackForward = false
+    /// Waiting to hear whether the page that came is an error page kept by WebKit, and whether it has drawn meanwhile.
+    private var asksAboutError = false, drewWhileAsked = false
+
+    /// A page came where an error page has been: WebKit may have brought that one back, with no load of Zigzag's to know
+    /// it by. The document is asked, unseen meanwhile when it was Back or Forward. `settled`: whether it's an error page.
+    private func recognizeErrorPage(in webView: WKWebView, _ settled: @escaping (Bool) -> Void) {
+        guard ErrorPage.mayReturn(to: webView) else { settled(false); return }
+        let commit = documentCommits
+        if goesBackForward {
+            hidePage(in: webView)
+            asksAboutError = true
+        }
+        ErrorPage.recognize(in: webView) { [weak self, weak webView] isError in
+            guard let self, let webView, webView === self.webView, self.documentCommits == commit else { return }
+            settled(isError)
+            let show = { [weak self, weak webView] in
+                guard let self, let webView, webView === self.webView, self.documentCommits == commit else { return }
+                let drew = self.drewWhileAsked || isError
+                self.asksAboutError = false
+                if drew { self.showPage(in: webView) }
+            }
+            guard isError else { show(); return }
+            self.errorDocumentCommitted(true, in: webView)
+            // In its space's colors as they are now, before it's seen.
+            ErrorPage.refreshColors(in: webView, show)
+        }
+    }
+
+    private func reveal(_ webView: WKWebView, turn: Int) {
+        guard webView === self.webView, pageShowTurn == turn, !pageShows else { return }
+        asksAboutError = false
+        pageShows = true
+        webView.alphaValue = 1
+        pageHolder?.endStandIn()
+        changed.send(.themeColor)
+    }
+
     /// Shows the web view once what its page drew is on screen, so its first frame isn't WebKit's blank one.
     private func showPage(in webView: WKWebView) {
+        if webView === self.webView, asksAboutError { drewWhileAsked = true; return }
         guard webView === self.webView, !pageShows, !revealAsked else { return }
         revealAsked = true
         let turn = pageShowTurn
         let reveal = { [weak self, weak webView] in
-            guard let self, let webView, webView === self.webView, self.pageShowTurn == turn, !self.pageShows else { return }
-            self.pageShows = true
-            webView.alphaValue = 1
-            self.pageHolder?.endStandIn()
-            self.changed.send(.themeColor)
+            guard let self, let webView else { return }
+            self.reveal(webView, turn: turn)
         }
         // Out of sight there's no frame to wait for.
         guard webView.window != nil, webView.responds(to: Self.afterPresented) else { reveal(); return }
@@ -2633,6 +2673,7 @@ extension Tab: WKNavigationDelegate {
         // The page about to be left is pictured as it is now, before anything of the next one shows. Back and Forward
         // picture it before going: by now WebKit's history is already at the page gone to (#611).
         if navigationAction.targetFrame?.isMainFrame == true, navigationAction.navigationType != .backForward { keepPictureForSwipes() }
+        if webView === self.webView, navigationAction.targetFrame?.isMainFrame == true { goesBackForward = navigationAction.navigationType == .backForward }
         // The last session's session cookies go back in before its first request, and those an ended network process took.
         let dataStore = webView.configuration.websiteDataStore
         NetworkProcessCookies.check(dataStore)
@@ -2725,7 +2766,7 @@ extension Tab: WKNavigationDelegate {
         // JavaScript per Settings and site choice (`SiteJavaScript`), for the main frame's target; frames follow their
         // page, as WebKit decides per frame. Zigzag's error pages keep their own.
         SiteJavaScript.apply(to: preferences, for: decidesMainFrame ? url : webView.url, here: javaScriptHere,
-                             errorPage: decidesMainFrame && ErrorPage.pending.contains(webView))
+                             errorPage: decidesMainFrame && ErrorPage.isLoad(navigationAction))
         // A page that came back on its own plays no sound until you use it (#493); a click into another page may.
         if decidesMainFrame {
             if TabSleep.autoplaysWithoutSound(startsQuietly: startsQuietly, userInitiated: userInitiated) {
@@ -2900,7 +2941,7 @@ extension Tab: WKNavigationDelegate {
             if !showsExtensionPage { ContentBlocker.apply(to: webView, for: url) }
             // The site's zapped elements, hidden from document start (`PageBoosts`).
             PageBoosts.prepare(webView, for: showsExtensionPage ? nil : url, privateStore: privateStore,
-                               errorPage: ErrorPage.pending.contains(webView))
+                               errorPage: ErrorPage.isLoad(navigationAction))
             // Set WebRTC for the destination before its page is created (`WebRTCProtection`).
             WebRTCProtection.apply(to: webView, for: url, in: self)
             // Only back/forward and own loads show the address before commit. Reloads wait too: a redirect that never
@@ -3346,7 +3387,20 @@ extension Tab: WKNavigationDelegate {
         // A page swiped away from is replaced: the new one shows in place once it has drawn.
         (webView as? BrowserWebView)?.swipeNavigator.pageCommitted()
         (webView as? BrowserWebView)?.snapshots.settle()
-        if webView === self.webView { errorDocumentCommitted(ErrorPage.isComing(in: webView), in: webView) }
+        let isErrorPage = ErrorPage.committed(navigation, in: webView)
+        if webView === self.webView { asksAboutError = false }
+        // An error page come back to is known a moment later.
+        var asked = false
+        if webView === self.webView {
+            errorDocumentCommitted(isErrorPage, in: webView)
+            if !isErrorPage {
+                recognizeErrorPage(in: webView) { [weak self, weak webView] isError in
+                    guard let self, let webView, let url = webView.url else { return }
+                    if isError { self.showErrorIcon(for: url) } else if asked { self.recordHistory(url, title: webView.title) }
+                }
+            }
+        }
+        goesBackForward = false
         DarkPages.pageCommitted(in: webView)
         // A reload asks the site again and keeps the restored history.
         let reloadsRestored = restoredPage == .reloads
@@ -3439,15 +3493,19 @@ extension Tab: WKNavigationDelegate {
                 zoomHost = host
             }
             if isSearchTab, !SearchFolding.isSearchResultsPage(url) { isSearchTab = false }
-            errorShownFor = ErrorPage.consume(webView) ? url : nil
-            // Error page: show the warning icon.
-            if showsErrorPage {
-                favicon = Self.immediateIcon(for: url, errorPage: true)
-                iconSource = nil
-                changed.send(.favicon)
-            }
-            recordHistory(url, title: webView.title)
+            errorShownFor = nil
+            if isErrorPage { showErrorIcon(for: url) }
+            // Not a visit until it's known whether it's an error page again.
+            if asksAboutError { asked = true } else { recordHistory(url, title: webView.title) }
         }
+    }
+
+    /// The page at `url` is an error page: its tab shows the warning icon.
+    private func showErrorIcon(for url: URL) {
+        errorShownFor = url
+        favicon = Self.immediateIcon(for: url, errorPage: true)
+        iconSource = nil
+        changed.send(.favicon)
     }
 
     /// A site that turned the page away because this Safari is old says so, with the way out in the offer (#721).
