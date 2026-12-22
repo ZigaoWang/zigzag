@@ -1976,6 +1976,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var borderlessToggle = Toggle()
     private lazy var addressPlaceMenu = DropdownButton()
     private lazy var sidebarSide = DropdownButton()
+    /// When the sidebar is closed (#1028): Hide it or Fold it to icons, in this order.
+    private lazy var sidebarClosed = DropdownButton()
+    static let closedForms: [BrowserRootView.SidebarForm] = [.hidden, .folded]
+    #if DEBUG
+    var debugSidebarClosed: DropdownButton { sidebarClosed }
+    #endif
     /// Sidebar position's choices, leading then trailing (#360), as the shared model's edges (#707).
     static let sidebarEdges: [SidebarEdge] = SidebarEdge.allCases
     /// The same choices as whether the sidebar is on the right, for callers that speak the old bool.
@@ -2002,6 +2008,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
+    private var closedToken: NSObjectProtocol?
     private var bookmarksBarToken: NSObjectProtocol?
     private var miniPlayerPlaceToken: NSObjectProtocol?
     private lazy var largeNamesToggle = Toggle()
@@ -2151,6 +2158,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     isolated deinit {
         sideToken.map(NotificationCenter.default.removeObserver)
+        closedToken.map(NotificationCenter.default.removeObserver)
         bookmarksBarToken.map(NotificationCenter.default.removeObserver)
         miniPlayerPlaceToken.map(NotificationCenter.default.removeObserver)
     }
@@ -2406,6 +2414,24 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // 侧边栏 is what people type, though Zigzag says 边栏 (docs/i18n/glossaries/zh-Hans.md): found by it, never shown.
         sideRow.keywords = String(localized: "sidebar right left side position move", comment: "Words that find the Sidebar position setting with Find a setting in Settings. Not shown.") + " 侧边栏"
         sidebarLookGroup.add(sideRow)
+        sidebarClosed.options = [
+            DropdownButton.Option(title: String(localized: "Hide it", comment: "A choice for “When the sidebar is closed” in Settings › Appearance: closing the sidebar hides it; the window's edge brings it out.")),
+            DropdownButton.Option(title: String(localized: "Fold it to icons", comment: "A choice for “When the sidebar is closed” in Settings › Appearance: closing the sidebar folds it to a column of icons.")),
+        ]
+        sidebarClosed.onSelect = { index in
+            guard Self.closedForms.indices.contains(index) else { return }
+            BrowserRootView.chooseClosedForm(Self.closedForms[index])
+        }
+        let closedRow = FormRow(title: String(localized: "When the sidebar is closed", comment: "A setting in Settings › Appearance: what the sidebar button and ⌃S close the sidebar to, Hide it or Fold it to icons."),
+                                control: sidebarClosed)
+        closedRow.keywords = String(localized: "sidebar closed fold folded icons hide hidden collapse toggle", comment: "Words that find the When the sidebar is closed setting with Find a setting in Settings. Not shown.") + " 侧边栏"
+        sidebarLookGroup.add(closedRow)
+        // A fold or hide from the View menu or a drag changes it too, with Settings open.
+        closedToken = NotificationCenter.default.addObserver(forName: BrowserRootView.closedFormChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.sidebarClosed.selectedIndex = Self.closedForms.firstIndex(of: BrowserRootView.closedForm) ?? 0
+            }
+        }
         doubleClickTabToggle.onChange = { on in SidebarView.doubleClickOpensNewTab = on }
         let doubleClickRow = FormRow(title: String(localized: "Double-click the sidebar for a new tab", comment: "A setting in Settings › Appearance."),
                                      detail: String(localized: "A double-click on the empty space below your tabs opens a new tab. Turned off, it zooms the window, as a title bar does.", comment: "Explanation under “Double-click the sidebar for a new tab” in Settings › Appearance."),
@@ -5828,6 +5854,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             borderlessToggle.isOn = BrowserRootView.isBorderless
             addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
             sidebarSide.selectedIndex = SidebarEdge.allCases.firstIndex(of: BrowserRootView.sidebarEdge) ?? 0
+            sidebarClosed.selectedIndex = Self.closedForms.firstIndex(of: BrowserRootView.closedForm) ?? 0
             doubleClickTabToggle.isOn = SidebarView.doubleClickOpensNewTab
             linkStatusToggle.isOn = LinkStatusController.showsOnHover
             shortFloatingToggle.isOn = BrowserRootView.shortFloatingSidebar

@@ -27,6 +27,28 @@ enum SidebarEdge: String, CaseIterable, Sendable {
     var isTrailing: Bool { self == .trailing }
 }
 
+/// What closing the sidebar gives (#1028): nothing docked, or its column of icons. Settings › Appearance › When the
+/// sidebar is closed; ⌃S and the toggle close to it, and a fold or hide by a drag or a menu sets it.
+enum SidebarClosedForm: String, CaseIterable, Sendable {
+    case hidden
+    case folded
+
+    static let defaultsKey = "SidebarClosedForm"
+
+    /// Hidden until chosen. Unset, a sidebar the last drag left folded reads folded, so nothing changes for it.
+    static func stored(in defaults: UserDefaults) -> SidebarClosedForm {
+        if let raw = defaults.string(forKey: defaultsKey), let form = SidebarClosedForm(rawValue: raw) { return form }
+        return SidebarStyle.stored(in: defaults) == .compact ? .folded : .hidden
+    }
+
+    /// Whether it has been chosen or settled yet.
+    static func isStored(in defaults: UserDefaults) -> Bool { defaults.string(forKey: defaultsKey) != nil }
+
+    func store(in defaults: UserDefaults) {
+        defaults.set(rawValue, forKey: Self.defaultsKey)
+    }
+}
+
 /// How much of the sidebar shows while it is shown: the whole sidebar or the compact column of icons (#737). Hidden is
 /// the window's own visibility state (`SidebarForm.hidden`), not a style, so hiding never changes the stored style.
 enum SidebarStyle: String, CaseIterable, Sendable {

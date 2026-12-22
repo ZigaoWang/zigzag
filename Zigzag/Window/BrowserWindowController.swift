@@ -370,6 +370,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(paneStripsChanged), name: PaneStrips.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(placeAddress), name: BrowserRootView.addressPlaceChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(placeSidebarSide), name: BrowserRootView.sidebarSideChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(followClosedForm), name: BrowserRootView.closedFormChosen, object: nil)
         placeAddress()
         // Autohide's pointer reveal: the person's pointer near the top brings the bar back, trusted input only.
         autohidePointerMonitor = EventMonitors.add(matching: .mouseMoved) { [weak self] event in
@@ -837,6 +838,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// Settings › Appearance › Sidebar position, or View › Move Sidebar to Right: the sidebar slides over to the
     /// other edge and the pages glide the other way. What was open beside the sidebar is put away first.
+    /// When the sidebar is closed changed in Settings or by sync: closed, this window closes that way now (#1028).
+    @objc func followClosedForm() {
+        root.followClosedForm()
+        onStateChange?()
+    }
+
     @objc func placeSidebarSide() {
         let onRight = BrowserRootView.sidebarOnRight
         guard root.sidebarOnRight != onRight else { return }

@@ -1705,6 +1705,8 @@ final class BrowserRootView: SpaceFrameView {
 
     private func saveSidebarWidth() {
         Self.defaults.set(Double(preferredSidebarWidth), forKey: Self.sidebarWidthKey)
+        // Unset, the closed form reads the last drag's: settled before a drag changes that (#1028).
+        if !SidebarClosedForm.isStored(in: Self.defaults) { SidebarClosedForm.stored(in: Self.defaults).store(in: Self.defaults) }
         if isSidebarShown { (showsFolded ? SidebarStyle.compact : .full).store(in: Self.defaults) }
     }
     private(set) var sidebarRevealed = false
@@ -1873,7 +1875,7 @@ final class BrowserRootView: SpaceFrameView {
             let form = Self.dragForm(at: x)
             if form != .full {
                 if self.sidebarForm == .full { self.sidebarWidth = self.widthBeforeDrag }
-                self.setSidebarForm(form, animated: true)
+                self.chooseSidebarForm(form, animated: true)
                 return
             }
             if self.sidebarForm != .full {
@@ -3568,11 +3570,46 @@ final class BrowserRootView: SpaceFrameView {
     func restoreSidebar(shown: Bool, folded: Bool?) {
         if let folded { foldsToIcons = folded }
         sidebarVisible = shown
+        // A window folded when the closed form came (#1028) keeps folding: nothing changes for it.
+        if shown, foldsToIcons, !SidebarClosedForm.isStored(in: Self.defaults) { Self.closedForm = .folded }
     }
 
-    /// ⌃S: hidden, or back as it was, whole or folded (#737).
+    /// What closing the sidebar gives, folded or hidden (Settings › Appearance › When the sidebar is closed, #1028).
+    static var closedForm: SidebarForm {
+        get { SidebarClosedForm.stored(in: defaults) == .folded ? .folded : .hidden }
+        set {
+            guard newValue != .full else { return }
+            let form: SidebarClosedForm = newValue == .folded ? .folded : .hidden
+            let changed = !SidebarClosedForm.isStored(in: defaults) || SidebarClosedForm.stored(in: defaults) != form
+            form.store(in: defaults)
+            if changed { NotificationCenter.default.post(name: closedFormChanged, object: nil) }
+        }
+    }
+    static let closedFormChanged = Notification.Name("SidebarClosedFormChanged")
+
+    /// Settings › Appearance › When the sidebar is closed: every window closed the other way closes this way now.
+    static func chooseClosedForm(_ form: SidebarForm) {
+        closedForm = form
+        NotificationCenter.default.post(name: closedFormChosen, object: nil)
+    }
+    static let closedFormChosen = Notification.Name("SidebarClosedFormChosen")
+
+    /// The closed form chosen in Settings: a window closed the other way closes this way now; an open one stays.
+    func followClosedForm() {
+        guard !isImmersive, sidebarForm != .full, sidebarForm != Self.closedForm else { return }
+        setSidebarForm(Self.closedForm, animated: true)
+    }
+
+    /// ⌃S and the toggle (#1028): open, closed to the form When the sidebar is closed picks; closed, open.
     func toggleSidebarShown(animated: Bool) {
-        setSidebarForm(isSidebarShown ? .hidden : showsFolded ? .folded : .full, animated: animated)
+        setSidebarForm(sidebarForm == .full ? Self.closedForm : .full, animated: animated)
+    }
+
+    /// A form picked in View › Sidebar or the toggle's menu, or left by a drag: folded or hidden, it's the closed form
+    /// from then on (#1028).
+    func chooseSidebarForm(_ form: SidebarForm, animated: Bool) {
+        setSidebarForm(form, animated: animated)
+        if form != .full { Self.closedForm = form }
     }
 
     /// The sidebar whole, folded or hidden. Between whole and folded the new one is in place at once and the page's

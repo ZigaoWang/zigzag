@@ -254,7 +254,7 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// View › Sidebar › Open, Folded or Hidden, and the same in the toggle's menu (#1010): the item's tag is the form.
     @objc func chooseSidebarForm(_ sender: Any?) {
         guard !root.isImmersive, let tag = (sender as? NSMenuItem)?.tag, let form = BrowserRootView.SidebarForm(rawValue: tag) else { return }
-        root.setSidebarForm(form, animated: true)
+        root.chooseSidebarForm(form, animated: true)
         if root.showsWholeSidebar { Updater.shared.stopFloating() }
         onStateChange?()
     }
@@ -1095,7 +1095,8 @@ extension BrowserWindowController: NSMenuItemValidation {
             return true
         case #selector(reopenClosedTab(_:)): return WindowManager.shared.canReopenLastClosed(from: tabManager)
         case #selector(toggleBrowserSidebar(_:)):
-            let shown = root.chromeSidebarShown || (root.isImmersive && root.isSidebarFloatingVisible)
+            // Hide only while it's open; folded or hidden, it opens (#1028).
+            let shown = root.showsWholeSidebar || (root.isImmersive && root.isSidebarFloatingVisible)
             item.title = shown ? String(localized: "Hide Sidebar", comment: "Menu bar item: hides the sidebar.")
                                : String(localized: "Show Sidebar", comment: "Menu bar item: shows the sidebar.")
             return true

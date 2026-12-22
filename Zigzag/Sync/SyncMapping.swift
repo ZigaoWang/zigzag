@@ -54,7 +54,7 @@ enum SyncPreferences {
         "CaptureMode", "CardFinish",
         // Appearance and sidebar
         "borderlessPage", "addressBarPlace", "addressAbovePage", "sidebarOnRight", "sidebarDoubleClickNewTab", "LargeSpaceNames",
-        "FavoritesPerRow", "PinnedTabsAsTiles", "ShortFloatingSidebar", "ShowLinkAddressOnHover", "DefaultZoom", "ReduceMotion", "DarkPages",
+        "FavoritesPerRow", "PinnedTabsAsTiles", "ShortFloatingSidebar", "SidebarClosedForm", "ShowLinkAddressOnHover", "DefaultZoom", "ReduceMotion", "DarkPages",
         "DarkPagesPureBlack", "PDFDarkPictures", "EdgeSidebar", "EdgeSidebarOnlyOnItsSpace", "ShowBookmarksBar",
         "DockIconFollowsSpace",
         // Tabs and windows

@@ -6,12 +6,14 @@ The sidebar is in one of three forms, each window its own, and the window always
   Reload, then the tiles, the space you're in and Downloads at the foot. The pointer on it widens it over
   the page while it's there: the same column, every item where it was, with its name. That's not a form.
 - **Hidden:** nothing docked. The window's edge brings the same floating sidebar out over the page.
+Folded and Hidden are the two ways the sidebar is closed. Settings › Appearance › When the sidebar is closed picks
+which one closing it gives: Hide it or Fold it to icons (owner decision, #1028).
 From the hidden sidebar's edge the floating sidebar is the open sidebar's own view on its floating card: a frame's
 inset in from the window's edges, rounded, on glass, with its shadow. The folded column widened stands on the
 window's own ground, as the column does, from the window's edge and its whole height (owner decision, #1010).
 
 The sidebar's narrowest width (#737): dragged narrower than its narrowest, the sidebar folds to a column of icons; further
-in, it hides. No setting: it's the sidebar's width. Folded, the sidebar is shown, docked, only narrow: whatever asks
+in, it hides. Folded, the sidebar is shown, docked, only narrow: whatever asks
 whether the sidebar is there gets yes; what needs the whole sidebar (its address, the space's name, the video's dock,
 the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.foldedIsTheSidebarShownNarrow
@@ -42,16 +44,28 @@ the update card, the tab numbers) treats the column as without it.
   The toggle's right-click or hold, in the sidebar, the bar above the page or a split pane's strip, lists the same three
   under the same names, checked the same. No key of their own.
   Test: SidebarIconsTests.theViewMenuAndTheTogglesMenuListTheThreeForms
-- ⌃S, View › Hide Sidebar and the docked toggle → hide the sidebar, whole or folded; again → it comes back as it was left: the
-  column if it was folded, the whole sidebar at its width if not. The menu item reads Hide Sidebar while either shows.
-  Test: SidebarIconsTests.controlSHidesAndBringsItBackAsItWas
+- ⌃S, View › Hide Sidebar and the docked toggle → open, the sidebar closes to the form When the sidebar is closed
+  picks, folded or hidden; closed, folded or hidden, they open the whole sidebar at its width (owner decision, #1028).
+  The menu item and the toggle's tip read Hide Sidebar only while it's open; folded or hidden, Show Sidebar.
+  Test: SidebarIconsTests.controlSOpensAndClosesToTheChosenForm
+  Test: SidebarIconsTests.foldedTheToggleAndTheMenuSayShowSidebar
+- View › Sidebar's or the toggle's menu's Folded or Hidden, or a drag that folds or hides it → that form now, and When
+  the sidebar is closed becomes that form, so the toggle and ⌃S close to what was picked last. Open leaves it as it is.
+  Test: SidebarIconsTests.pickingOrDraggingToAFormSetsTheClosedOne
+- When the sidebar is closed in Settings › Appearance → Hide it or Fold it to icons, in Zigzag's own menu; Hide it until
+  changed, so a sidebar that was never folded acts as before. A Mac with a folded window, or whose last drag folded the
+  sidebar, when this comes starts at Fold it to icons, so nothing changes there. Changed → every closed window takes
+  the new form, a folded one hiding or a hidden one folding; open ones stay open. The choice is kept.
+  Test: SidebarIconsTests.theClosedFormIsHideUntilChangedAndKept
+  Test: SidebarIconsTests.aFoldedWindowStartsTheClosedFormAtFold
+  Test: SidebarIconsTests.changingTheClosedFormTurnsClosedWindows
 - Folded or not is each window's own, kept with it as its width and hidden are, and comes back with the window. A new
   window folds as the window it opens from; with none, as the last drag left a sidebar.
   Test: SidebarIconsTests.eachWindowKeepsItsOwnAndANewOneTakesTheLastDrag
 - Hidden, by a drag, ⌃S, the menu or the toggle → the window's edge brings the floating sidebar out only once the
   pointer has left the edge and come back, so the pointer that hid it doesn't bring it straight out. Folded, the edge
   brings nothing out. Hidden from the column, the edge brings out the whole floating sidebar, as hidden from the
-  whole sidebar; ⌃S from there brings back the column, docked. Never the column and the floating sidebar at once.
+  whole sidebar; ⌃S from there opens the whole sidebar. Never the column and the floating sidebar at once.
   Test: SidebarIconsTests.hiddenTheEdgeWaitsForThePointerToLeaveAndComeBack
 
 ## Size
@@ -214,7 +228,7 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.theSlideOutsRowIsTheRowCloseMiddleClickAndClick
   Test: SidebarIconsTests.aPressOnTheSlideOutLandsThroughTheWindow
   Test: SidebarIconsTests.aFoldersPanelOpensBesideTheSlideOutAndKeepsItOut
-- Its toggle → the toggle as ever: the sidebar hides, as ⌃S, and comes back as the column.
+- Its toggle → as ⌃S: the whole sidebar opens, docked (owner decision, #1028).
   Test: SidebarIconsTests.theToggleOutOverTheColumnIsControlS
 - The command bar opening → it goes back to the column: the bar is on the window.
   Test: SidebarIconsTests.theCommandBarSendsItBack

@@ -115,6 +115,9 @@
   Test: TrafficLightTests.theShorterCardBringsTheLightsOutWithIt
 - Shorter floating sidebar → the choice is kept.
   Test: AppearanceSwitchesTests.theShorterFloatingSidebarIsKept
+- When the sidebar is closed → Hide it or Fold it to icons: what ⌃S, View › Hide Sidebar and the sidebar's toggle close
+  it to (specs/sidebar-icons.md). Hide it until changed; the choice is kept.
+  Test: SidebarIconsTests.theClosedFormIsHideUntilChangedAndKept
 - Dark pages Off or When the Mac Is Dark → a page's light or dark (`prefers-color-scheme`) follows the Mac as it changes, in every tab, whatever the window's space.
   Test: DarkPagesTests.aPagesLightOrDarkFollowsTheMacLive
 - Reduce motion while the Mac's own Reduce motion is on → shown on, can't be turned off, with a line saying the Mac's setting is on; Zigzag's own choice is kept for when the Mac's is off.

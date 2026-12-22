@@ -1368,6 +1368,7 @@ enum SyncedPreferenceEffects {
         Effect(keys: ["addressBarPlace", "addressAbovePage"]) { _, _ in post(BrowserRootView.addressPlaceChanged) },
         Effect(keys: ["sidebarOnRight"]) { _, _ in post(BrowserRootView.sidebarSideChanged) },
         Effect(keys: [BrowserRootView.shortFloatingKey]) { _, _ in post(BrowserRootView.shortFloatingChanged) },
+        Effect(keys: [SidebarClosedForm.defaultsKey]) { _, _ in post(BrowserRootView.closedFormChanged); post(BrowserRootView.closedFormChosen) },
         Effect(keys: [SidebarView.pinnedTilesKey]) { _, _ in post(SidebarView.pinnedTilesChanged) },
         Effect(keys: [SidebarView.privatePinsKey]) { _, _ in post(SidebarView.privatePinsChanged) },
         Effect(keys: [BookmarksBar.key]) { _, _ in post(BookmarksBar.shownChanged) },

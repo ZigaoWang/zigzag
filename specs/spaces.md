@@ -125,7 +125,8 @@
   Test: SidebarSideTests.sidebarPositionIsALeftRightMenuOnTheSamePreference
 - Sidebar size in Settings › Appearance → Small, Medium, Large or Custom, a whole percentage from 80 to 150.
   Test: SplitRowAlignmentTests.theCustomSizeIsAWholePercentageWithinItsRange
-- ⌃S → hides the sidebar, or shows it; while it's hidden, its toggle sits in the bar above the page.
+- ⌃S → closes the sidebar, folding or hiding it as Settings › Appearance › When the sidebar is closed says, or opens it;
+  while it's hidden, its toggle sits in the bar above the page.
   Test: TopBarTests.theSidebarsToggleIsInTheBarOnlyWhileTheSidebarIsHidden
 - Pointer at the sidebar's edge of the window while it's hidden → it slides out once, and back when you leave it.
   Test: SidebarEdgeRevealTests.runningOnPastTheEdgeAndComingBackBringsItOutOnce

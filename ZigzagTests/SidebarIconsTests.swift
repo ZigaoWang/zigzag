@@ -124,15 +124,20 @@ struct SidebarIconsTests {
         #expect(BrowserRootView.dragForm(at: (narrowest + column) / 2) == .full)
     }
 
-    @Test func controlSHidesAndBringsItBackAsItWas() throws {
+    /// ⌃S and the toggle (#1028): open, the sidebar closes to the form When the sidebar is closed picks; closed, it
+    /// opens, at its width. The menu reads Hide Sidebar only while it's open.
+    @Test func controlSOpensAndClosesToTheChosenForm() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, _ in
                 let root = controller.root
                 let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.toggleBrowserSidebar(_:)), keyEquivalent: "")
                 let hide = String(localized: "Hide Sidebar", comment: "Menu bar item: hides the sidebar.")
                 let show = String(localized: "Show Sidebar", comment: "Menu bar item: shows the sidebar.")
-                // From the whole sidebar: hidden, then whole again at its width.
+                // Never folded: hidden, then whole again at its width.
                 let width = root.sidebarWidth
+                #expect(BrowserRootView.closedForm == .hidden)
+                _ = controller.validateMenuItem(item)
+                #expect(item.title == hide)
                 controller.toggleBrowserSidebar(nil)
                 settle(controller)
                 #expect(root.sidebarForm == .hidden)
@@ -141,18 +146,112 @@ struct SidebarIconsTests {
                 controller.toggleBrowserSidebar(nil)
                 settle(controller)
                 #expect(root.sidebarForm == .full && root.sidebarWidth == width)
-                // From the column: hidden, then the column again.
+                // Folded by a drag: it closes to the column from then on, and the column opens.
                 fold(controller)
+                #expect(BrowserRootView.closedForm == .folded)
+                _ = controller.validateMenuItem(item)
+                #expect(item.title == show)
+                controller.toggleBrowserSidebar(nil)
+                settle(controller)
+                #expect(root.sidebarForm == .full && !controller.sidebar.isFolded)
                 _ = controller.validateMenuItem(item)
                 #expect(item.title == hide)
                 controller.toggleBrowserSidebar(nil)
                 settle(controller)
-                #expect(root.sidebarForm == .hidden && !root.chromeSidebarShown && !controller.sidebar.isFolded)
-                #expect(root.cardFrame.minX < Tokens.Sidebar.foldedWidth)
-                controller.toggleBrowserSidebar(nil)
-                settle(controller)
                 #expect(root.sidebarForm == .folded && controller.sidebar.isFolded)
                 #expect(root.sidebarContainer.frame == NSRect(x: 0, y: 0, width: Tokens.Sidebar.foldedWidth, height: 640))
+            }
+        }
+    }
+
+    /// Folded, the toggle's tip and the menu item say Show Sidebar: the toggle opens it (#1028).
+    @Test func foldedTheToggleAndTheMenuSayShowSidebar() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, _ in
+                let show = String(localized: "Show Sidebar", comment: "Tooltip of the sidebar button while the sidebar is hidden.")
+                fold(controller)
+                controller.layoutTrafficLights()
+                #expect(controller.sidebar.sidebarButton.toolTip?.hasPrefix(show) == true, "\(controller.sidebar.sidebarButton.toolTip ?? "")")
+                controller.sidebar.sidebarButton.onClick?(NSEvent())
+                settle(controller)
+                #expect(controller.root.sidebarForm == .full)
+            }
+        }
+    }
+
+    /// A form picked in View › Sidebar or by a drag is the closed form from then on; Open leaves it (#1028).
+    @Test func pickingOrDraggingToAFormSetsTheClosedOne() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, _ in
+                let root = controller.root
+                choose(.folded, in: controller)
+                #expect(root.sidebarForm == .folded && BrowserRootView.closedForm == .folded)
+                choose(.full, in: controller)
+                #expect(root.sidebarForm == .full && BrowserRootView.closedForm == .folded)
+                choose(.hidden, in: controller)
+                #expect(root.sidebarForm == .hidden && BrowserRootView.closedForm == .hidden)
+                choose(.full, in: controller)
+                settle(controller)
+                // A drag that folds, then one that hides.
+                fold(controller)
+                #expect(BrowserRootView.closedForm == .folded)
+                drag(controller, to: [Tokens.Sidebar.foldedWidth / 2 - 4])
+                #expect(root.sidebarForm == .hidden && BrowserRootView.closedForm == .hidden)
+            }
+        }
+    }
+
+    /// Hide it until changed, kept as chosen, and carried with Settings (#1028).
+    @Test func theClosedFormIsHideUntilChangedAndKept() throws {
+        try with([:]) {
+            #expect(BrowserRootView.closedForm == .hidden)
+            BrowserRootView.chooseClosedForm(.folded)
+            #expect(BrowserRootView.defaults.string(forKey: SidebarClosedForm.defaultsKey) == "folded")
+            #expect(BrowserRootView.closedForm == .folded)
+            // A drag that later leaves the sidebar whole doesn't change it.
+            SidebarStyle.full.store(in: BrowserRootView.defaults)
+            #expect(BrowserRootView.closedForm == .folded)
+            #expect(SyncPreferences.owner(SidebarClosedForm.defaultsKey).carried)
+        }
+    }
+
+    /// A Mac with a folded window, or whose last drag folded the sidebar, starts at Fold it to icons (#1028).
+    @Test func aFoldedWindowStartsTheClosedFormAtFold() throws {
+        try with([:]) {
+            SidebarStyle.compact.store(in: BrowserRootView.defaults)
+            #expect(BrowserRootView.closedForm == .folded)
+        }
+        try with([:]) {
+            #expect(!SidebarClosedForm.isStored(in: BrowserRootView.defaults))
+            let root = BrowserRootView(sidebar: SidebarView())
+            root.restoreSidebar(shown: true, folded: true)
+            #expect(BrowserRootView.closedForm == .folded)
+        }
+        try with([:]) {
+            let root = BrowserRootView(sidebar: SidebarView())
+            root.restoreSidebar(shown: true, folded: false)
+            #expect(BrowserRootView.closedForm == .hidden)
+        }
+    }
+
+    /// Changed in Settings: every closed window takes the new form; an open one stays open (#1028).
+    @Test func changingTheClosedFormTurnsClosedWindows() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, _ in
+                let root = controller.root
+                fold(controller)
+                try #require(root.sidebarForm == .folded)
+                BrowserRootView.chooseClosedForm(.hidden)
+                settle(controller)
+                #expect(root.sidebarForm == .hidden)
+                BrowserRootView.chooseClosedForm(.folded)
+                settle(controller)
+                #expect(root.sidebarForm == .folded)
+                controller.toggleBrowserSidebar(nil)
+                settle(controller)
+                BrowserRootView.chooseClosedForm(.hidden)
+                settle(controller)
+                #expect(root.sidebarForm == .full)
             }
         }
     }
@@ -172,8 +271,9 @@ struct SidebarIconsTests {
                 defer { [whole, hidden, fresh].forEach { $0.tabManager.invalidate(); $0.window?.close() } }
                 #expect(whole.root.sidebarForm == .full)
                 #expect(hidden.root.sidebarForm == .hidden)
+                // Closed, ⌃S opens it (#1028).
                 hidden.toggleBrowserSidebar(nil)
-                #expect(hidden.root.sidebarForm == .folded)
+                #expect(hidden.root.sidebarForm == .full)
                 // None saved: as the last drag left it.
                 #expect(fresh.root.sidebarForm == .folded)
                 #expect(controller.root.sidebarForm == .folded)
@@ -1423,10 +1523,10 @@ struct SidebarIconsTests {
                 #expect(tile.isAccessibilityElement() && tile.accessibilityLabel()?.contains("News") == true, "\(tile.accessibilityLabel() ?? "")")
                 rest(on: middle(tile), in: controller)
                 try #require(root.isSidebarFloatingVisible)
-                controller.toggleBrowserSidebar(nil)
+                choose(.hidden, in: controller)
                 settle(controller)
                 #expect(!root.isSidebarFloatingVisible && root.sidebarForm == .hidden)
-                controller.toggleBrowserSidebar(nil)
+                choose(.folded, in: controller)
                 settle(controller)
                 #expect(root.sidebarForm == .folded && !root.isSidebarFloatingVisible && sidebar.isFolded)
                 rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
@@ -1914,9 +2014,8 @@ struct SidebarIconsTests {
                 try #require(root.isSidebarFloatingVisible)
                 sidebar.sidebarButton.onClick?(NSEvent())
                 settle(controller)
-                #expect(root.sidebarForm == .hidden && !root.isSidebarFloatingVisible)
-                root.reveal(true)
-                try #require(root.isSidebarFloatingVisible)
+                // As ⌃S: the column opens to the whole sidebar, docked, and closes back to the column (#1028).
+                #expect(root.sidebarForm == .full && !root.isSidebarFloatingVisible)
                 sidebar.sidebarButton.onClick?(NSEvent())
                 settle(controller)
                 #expect(root.sidebarForm == .folded && !root.isSidebarFloatingVisible)
@@ -2183,17 +2282,17 @@ struct SidebarIconsTests {
         root.debugEdgePointer(edge)
         #expect(!(await until(1) { root.isSidebarFloatingVisible }))
         // Hidden from the column: the whole sidebar floats out, not the column.
-        controller.toggleBrowserSidebar(nil)
+        root.setSidebarForm(.hidden, animated: false)
         #expect(root.sidebarForm == .hidden)
         root.debugEdgePointer(away)
         root.debugEdgePointer(edge)
         #expect(await until { root.isSidebarFloatingVisible })
         #expect(!controller.sidebar.isFolded && !root.isFolded)
         #expect(root.sidebarContainer.frame.width == root.sidebarWidth)
-        // And ⌃S from there brings back the column, docked, not floating.
+        // And ⌃S from there opens the whole sidebar, docked, not floating (#1028).
         controller.toggleBrowserSidebar(nil)
         root.layoutSubtreeIfNeeded()
-        #expect(root.sidebarForm == .folded && root.isFolded && !root.isSidebarFloatingVisible && controller.sidebar.isFolded)
+        #expect(root.sidebarForm == .full && !root.isFolded && !root.isSidebarFloatingVisible && !controller.sidebar.isFolded)
     }
 
     // MARK: The menu
@@ -2326,7 +2425,7 @@ struct SidebarIconsTests {
                 #expect(root.sidebarVisible && root.chromeSidebarShown && root.isFolded && !root.showsWholeSidebar)
                 // The window's edge reveal, the grabber and the hidden sidebar's stand-ins are all off.
                 #expect(!root.isSidebarFloatingVisible)
-                controller.toggleBrowserSidebar(nil)
+                root.setSidebarVisible(false, animated: false)
                 settle(controller)
                 #expect(!root.sidebarVisible && root.showsFolded)
                 // Back from the glow at the edge (or any show), it comes back folded.
