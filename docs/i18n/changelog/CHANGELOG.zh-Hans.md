@@ -16,6 +16,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在从屏幕边缘拉出边栏时，停在视频正在画中画播放的标签页上，现在会像休眠的标签页一样弹出它的卡片，视频继续播放。以前什么都不会出现。点按卡片会先结束画中画，再在那里显示页面；收起后，页面会回到它的标签页，画中画也可以再次开始。全屏的页面仍会留在浏览器窗口里。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 - 在从屏幕边缘拉出边栏时，点按已固定标签页或收藏方块上的 ×，或用鼠标中键点按方块，现在会关闭它的页面，和窗口里的边栏一样。以前没有任何反应。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
 - 在从屏幕边缘拉出边栏时，停在后台打开、还没看过的标签页上，不会再让 YouTube 之类的视频自动播放。现在会弹出它的卡片，点按卡片才显示页面。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
+- 网站没有说明文件大小时，下载面板现在也会持续显示已下载多少，不再一直停在 0 字节直到结束；这样的下载也可以暂停。感谢 [danmdominguez](https://github.com/danmdominguez)。([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 
 ## [1.1.0] - 2026-12-18
 

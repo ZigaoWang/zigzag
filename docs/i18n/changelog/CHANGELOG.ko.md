@@ -8,6 +8,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 나오는 사이드바에서, 비디오가 PIP 모드로 재생 중인 탭에 머물면 이제 잠자는 탭처럼 그 카드가 나오고 비디오는 계속 재생됩니다. 전에는 아무것도 나오지 않았습니다. 카드를 클릭하면 PIP 모드가 끝난 뒤 페이지가 그 자리에 나옵니다. 접히면 페이지는 탭으로 돌아가고 PIP 모드를 다시 시작할 수 있습니다. 전체 화면 페이지는 계속 브라우저 창에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 - 화면 가장자리에서 나오는 사이드바에서, 고정된 탭이나 즐겨찾기 타일의 ×와 가운데 클릭이 이제 창의 사이드바에서처럼 그 페이지를 닫습니다. 전에는 아무 일도 일어나지 않았습니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
 - 화면 가장자리에서 나오는 사이드바에서, 백그라운드에서 열고 아직 보지 않은 탭에 머물러도 이제 YouTube 등의 비디오가 시작되지 않습니다. 대신 그 카드가 나오고, 카드를 클릭하면 페이지가 나옵니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
+- 사이트가 파일 크기를 알려 주지 않아도 다운로드 패널이 끝날 때까지 0바이트에 머물지 않고 받은 양을 계속 보여 주며, 이런 다운로드도 일시 정지할 수 있습니다. [danmdominguez](https://github.com/danmdominguez) 님께 감사드립니다. ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 
 ## [1.1.0] - 2026-12-18
 
