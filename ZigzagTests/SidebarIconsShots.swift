@@ -36,6 +36,16 @@ struct SidebarIconsShots {
         try png.write(to: Self.shots.appendingPathComponent("icons-\(name).png"))
     }
 
+    /// Out over the page with the pointer on it, which keeps it there; and back with the pointer gone.
+    private func out(_ root: BrowserRootView) {
+        root.debugEdgePointer(NSPoint(x: root.sidebarOnRight ? root.bounds.maxX - 20 : 20, y: root.bounds.midY))
+        root.reveal(true)
+    }
+    private func back(_ root: BrowserRootView) {
+        root.debugEdgePointer(NSPoint(x: root.bounds.midX, y: root.bounds.midY))
+        root.reveal(false)
+    }
+
     private func pump(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 
     /// A site's icon as sites draw them: a colored square with a letter.
@@ -186,7 +196,7 @@ struct SidebarIconsShots {
                 root.layoutSubtreeIfNeeded()
                 controller.window?.orderFrontRegardless()
                 // Out over the column, its row's card beside the whole sidebar.
-                root.reveal(true)
+                out(root)
                 root.layoutSubtreeIfNeeded()
                 let row = try #require(controller.sidebar.list.row(for: tabs[1]) as? TabRowView)
                 controller.previews.debugRow = row
@@ -251,7 +261,7 @@ struct SidebarIconsShots {
                 let content = try #require(controller.window?.contentView?.superview)
                 let name = "splits-\(onRight ? "right" : "left")-\(dark ? "dark" : "light")"
                 for widened in [false, true] {
-                    if widened { root.reveal(true) }
+                    if widened { out(root) }
                     pump(0.6)
                     root.layoutSubtreeIfNeeded()
                     controller.sidebar.needsLayout = true
@@ -259,7 +269,7 @@ struct SidebarIconsShots {
                     controller.layoutTrafficLights()
                     try save(try render(content), "\(name)-\(widened ? "widened" : "rest")")
                 }
-                root.reveal(false)
+                back(root)
             }
         }
     }
@@ -494,7 +504,7 @@ struct SidebarIconsShots {
                             pump(0.3)
                             if state == "widened" {
                                 root.debugEdgePointer(NSPoint(x: 20, y: 500))
-                                root.reveal(true)
+                                out(root)
                             }
                             pump(1)
                             StayBehind.reveal(window)
@@ -549,19 +559,19 @@ struct SidebarIconsShots {
                 _ = try shot("state-open-\(look)")
                 root.setSidebarForm(.folded, animated: false)
                 _ = try shot("state-folded-\(look)")
-                root.reveal(true)
+                out(root)
                 _ = try shot("state-folded-out-\(look)")
                 #expect(root.isSidebarFloatingVisible && root.isFolded)
                 // Where the column stands, on the window's own ground: no glass of its own.
                 #expect(root.sidebarContainer.frame == NSRect(x: 0, y: 0, width: root.sidebarWidth, height: root.bounds.height))
                 #expect(!root.sidebarContainer.isFloating)
-                root.reveal(false)
+                back(root)
                 pump(0.4)
                 root.setSidebarForm(.hidden, animated: false)
                 _ = try shot("state-hidden-\(look)")
-                root.reveal(true)
+                out(root)
                 _ = try shot("state-hidden-out-\(look)")
-                root.reveal(false)
+                back(root)
             }
         }
     }
@@ -581,9 +591,9 @@ struct SidebarIconsShots {
                 let root = controller.root
                 root.setSidebarForm(.folded, animated: false)
                 _ = try shot("setting-\(item.name)-folded")
-                root.reveal(true)
+                out(root)
                 _ = try shot("setting-\(item.name)-folded-out")
-                root.reveal(false)
+                back(root)
             }
         }
     }
@@ -598,7 +608,7 @@ struct SidebarIconsShots {
                 let root = controller.root, sidebar = controller.sidebar
                 root.setSidebarForm(.folded, animated: false)
                 _ = try shot("tuck-\(look)-rest")
-                root.reveal(true)
+                out(root)
                 pump(0.6)
                 let names = sidebar.debugWidenedParts.names, drawn = sidebar.debugNameExtents.map { root.convert($0.frame, from: sidebar) }
                 try #require(!names.isEmpty && drawn.count == names.count)
@@ -614,7 +624,7 @@ struct SidebarIconsShots {
                 }
                 root.debugTuck(progress: nil)
                 #expect(names.allSatisfy { $0.alphaValue > 0 } || names.contains { $0.alphaValue == 1 })
-                root.reveal(false)
+                back(root)
                 pump(0.6)
             }
         }
@@ -636,7 +646,7 @@ struct SidebarIconsShots {
                 for tile in sidebar.favorites.subviews.compactMap({ $0 as? FavoriteTile }) { tile.alphaValue = 1 }
                 root.setSidebarForm(.folded, animated: false)
                 for widened in [false, true] {
-                    if widened { root.reveal(true) }
+                    if widened { out(root) }
                     let state = widened ? "widened" : "rest"
                     let rep = try shot("spacing-\(state)-\(look)")
                     let width = (widened ? root.sidebarWidth : root.columnFrame.width) + 24
@@ -650,7 +660,7 @@ struct SidebarIconsShots {
                         .map { $0.convert($0.bounds, to: nil).midY }.sorted(by: >)
                     print("SPACING \(state) \(look): icon pitches \(zip(icons, icons.dropFirst()).map { $0 - $1 })")
                 }
-                root.reveal(false)
+                back(root)
                 pump(0.4)
             }
         }
@@ -685,7 +695,7 @@ struct SidebarIconsShots {
                     let views = root.subviews.count
                     @MainActor func effects() -> [Bool] { container.debugEffectViews.map { $0.1.isHidden } + [container.isFloating] }
                     let glass = effects()
-                    root.reveal(true)
+                    out(root)
                     pump(0.6)
                     // A clear line across the column and the widened sidebar: below the tiles, above the foot.
                     let y = Int((root.bounds.height - 150) * 2)
@@ -709,7 +719,7 @@ struct SidebarIconsShots {
                         // Nothing made, shown or hidden for it.
                         #expect(root.subviews.count == views && effects() == glass, "\(name) \(progress)")
                     }
-                    root.reveal(false)
+                    back(root)
                     pump(0.6)
                     let back = try shot("\(name)-back")
                     for x in stride(from: CGFloat(4), to: column - 2, by: 6) { #expect(color(back, x) == color(rested, x)) }
