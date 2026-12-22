@@ -65,6 +65,9 @@ final class PageHolder: NSView {
                     } else {
                         self.uncover()
                     }
+                } else if let self, self.covering == .surface, self.coverView == nil, let tab = (webView as? BrowserWebView)?.owner {
+                    // Come in at another size and placed now (a split's panes): its picture may fit after all.
+                    self.pictureOverSurface(for: tab)
                 }
                 self?.noteDockedRoom()
             }
@@ -606,6 +609,20 @@ final class PageHolder: NSView {
         addSubview(view, positioned: .above, relativeTo: page)
         pictureTurn += 1
         return .picture
+    }
+
+    /// The page on screen stopped and loads again: its last picture stands in for it, as for a woken page.
+    func coverStopped(_ tab: Tab) {
+        guard let page, let window, !tab.pageShows else { return }
+        uncover()
+        if coverUnshown(tab, page: page, in: window) == .picture { uncoverWhenDrawn() }
+        tab.standInChanged()
+    }
+
+    /// The space's surface is in the page's place, and its last picture fits it now: the picture stands in.
+    private func pictureOverSurface(for tab: Tab) {
+        guard let window, !tab.pageShows, Self.unshownDecline(for: tab, holder: self, in: window) == nil else { return }
+        coverStopped(tab)
     }
 
     /// Why a page not shown yet gets no picture over it; nil when its last one fits.

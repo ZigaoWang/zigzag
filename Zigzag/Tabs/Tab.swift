@@ -3640,6 +3640,7 @@ extension Tab: WKNavigationDelegate {
             ErrorPage.show(error: NSError(domain: ErrorPage.crashDomain, code: 1), url: url ?? webView.url, in: webView)
             return
         }
+        pageHolder?.coverStopped(self)
         // Crashed before anything loaded: load its address, since there's nothing to reload.
         if webView.url == nil, let url { loadOwn(url, in: webView) } else { webView.reload() }
     }
@@ -3649,6 +3650,7 @@ extension Tab: WKNavigationDelegate {
         guard reloadWhenShown, let webView else { return }
         reloadWhenShown = false
         hidePage(in: webView)
+        pageHolder?.coverStopped(self)
         if webView.url == nil, let url { loadOwn(url, in: webView) } else { webView.reload() }
         startsQuietly = true
     }
