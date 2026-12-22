@@ -1808,6 +1808,7 @@ final class BrowserRootView: SpaceFrameView {
                 self?.refreshBarPaint()
                 self?.refreshGlassFrame()
                 self?.refreshGlassOcclusion()
+                self?.refreshWidenedLine()
             }
         }
         addSubview(tileHandles)
@@ -1849,6 +1850,7 @@ final class BrowserRootView: SpaceFrameView {
             }
         }
         addSubview(grabber)
+        addSubview(widenedLine)
         addSubview(sidebarContainer)
         // Over the sidebar, so the part of its edge's band inside the sidebar takes the pointer too (#362).
         addSubview(resizeHandle)
@@ -4221,9 +4223,9 @@ final class BrowserRootView: SpaceFrameView {
     /// Counts the edge's travels, so an older one's end leaves a newer one be.
     private var widenTurn = 0
 
-    /// What is cut back to the widened sidebar's edge: the page's cards and the bars over them.
+    /// What is cut back to the widened sidebar's edge: the page's cards, the bars over them and the empty card's mark.
     private var cutViews: [NSView] {
-        ((paneCards as [NSView]) + [topBar, bookmarksBar]).filter { $0.superview === self && !$0.isHidden && $0.layer != nil }
+        ((paneCards as [NSView]) + [topBar, bookmarksBar] + (isEmpty ? [emptyHint] : [])).filter { $0.superview === self && !$0.isHidden && $0.layer != nil }
     }
 
     /// The column's edge on the page's side, at rest and widened.
@@ -4282,11 +4284,35 @@ final class BrowserRootView: SpaceFrameView {
         }
         for view in cutViews { place(view.layer, in: view.bounds, keptPath(of: view, edge: edge), from.map { keptPath(of: view, edge: $0) }) }
         place(sidebarContainer.layer, in: sidebarContainer.bounds, shownPath(edge: edge), from.map(shownPath(edge:)))
+        widenedLine.isOnRight = sidebarOnRight
+        widenedLine.place(at: edge, from: from, curve: curve, delay: delay, leaving: !sidebarRevealed)
+        refreshWidenedLine()
+    }
+
+    /// The edge's own line and shadow, where the page there shows the window's frame.
+    private let widenedLine = WidenedEdgeView()
+
+    /// Along each card at the widened sidebar's edge that shows the frame, up and down to the window's edges past the
+    /// first and the last.
+    private func refreshWidenedLine() {
+        guard showsWidened else { return }
+        let edge = widenedEdge
+        let there = paneCards.filter { $0.superview === self && !$0.isHidden && $0.frame.insetBy(dx: -Tokens.Space.x2, dy: 0).minX <= edge && $0.frame.insetBy(dx: -Tokens.Space.x2, dy: 0).maxX >= edge }
+        guard let top = there.map(\.frame.minY).min(), let foot = there.map(\.frame.maxY).max() else { widenedLine.show(along: [:]); return }
+        // The empty card's picture is a page like any other.
+        let picture = isEmpty && emptyLook.map { EmptyPage.picture(for: $0.space, isPrivate: $0.isPrivate) != nil } == true
+        var spans: [ObjectIdentifier: ClosedRange<CGFloat>] = [:]
+        for card in there where card.showsFrame && !(card.isEmptyFrame && picture) {
+            let from = card.frame.minY == top ? bounds.minY : card.frame.minY
+            spans[ObjectIdentifier(card)] = from...max(from, card.frame.maxY == foot ? bounds.maxY : card.frame.maxY)
+        }
+        widenedLine.show(along: spans)
     }
 
     /// Nothing is cut back: the column at rest, or another form.
     private func uncut() {
-        for view in ((paneCards as [NSView]) + [topBar, bookmarksBar, sidebarContainer]) where view.layer?.mask?.name == Self.cutKey { view.layer?.mask = nil }
+        widenedLine.hide()
+        for view in ((paneCards as [NSView]) + [topBar, bookmarksBar, emptyHint, sidebarContainer]) where view.layer?.mask?.name == Self.cutKey { view.layer?.mask = nil }
     }
 
     static let cutKey = "widenCut"
@@ -4412,6 +4438,8 @@ final class BrowserRootView: SpaceFrameView {
         sidebarContainer.sidebar.endEdgeTravel()
         endTravel()
     }
+
+    var debugWidenedLine: WidenedEdgeView { widenedLine }
 
     /// Something keeps the sidebar out: a menu, panel or drag from it, a name typed in it, a finger or a button held.
     var debugIsHeld: Bool { sidebarHold != nil }
@@ -5011,6 +5039,137 @@ final class EmptySpaceMark: NSView {
         context.fillPath(using: .evenOdd)
         context.restoreGState()
     }
+}
+
+/// The widened column's edge over a page that shows the window's frame (`PageCardView.showsFrame`), where the two are one
+/// ground: a hairline and a soft shadow on the page's side, as the hidden sidebar's card has over the page (#1010).
+/// Nothing beside a page that has drawn, whose own rounded edge is there.
+final class WidenedEdgeView: NSView {
+    /// How far onto the page the shadow falls, and so how wide this is.
+    static let reach = Tokens.Shadow.panelRadius * 2
+
+    /// The edge along one card: the shadow of what lies past it, clipped to the page's side, and the hairline.
+    private final class Piece {
+        let clip = CALayer(), shadow = CALayer(), line = CALayer()
+        var isShown = false
+    }
+    private var pieces: [ObjectIdentifier: Piece] = [:]
+    /// The sidebar is on the right: the page's side is the left.
+    var isOnRight = false
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        isHidden = true
+        setAccessibilityElement(false)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    /// Along these cards, each from its top to its foot in this view's terms, and no other. One that comes or goes while
+    /// this shows fades, so a page that draws takes over from it with no flash.
+    func show(along cards: [ObjectIdentifier: ClosedRange<CGFloat>]) {
+        let fades = !isHidden
+        Tokens.Motion.withoutAnimation {
+            for (card, span) in cards {
+                let piece = pieces[card] ?? {
+                    let made = Piece()
+                    made.clip.masksToBounds = true
+                    made.clip.opacity = 0
+                    made.clip.addSublayer(made.shadow)
+                    made.clip.addSublayer(made.line)
+                    layer?.addSublayer(made.clip)
+                    pieces[card] = made
+                    paint(made)
+                    return made
+                }()
+                let height = span.upperBound - span.lowerBound, reach = Self.reach
+                piece.clip.frame = CGRect(x: 0, y: span.lowerBound, width: reach, height: height)
+                piece.line.frame = CGRect(x: isOnRight ? reach - Tokens.Metric.hairline : 0, y: 0, width: Tokens.Metric.hairline, height: height)
+                piece.shadow.frame = piece.clip.bounds
+                piece.shadow.shadowPath = CGPath(rect: CGRect(x: isOnRight ? reach : -reach, y: -reach, width: reach, height: height + reach * 2), transform: nil)
+            }
+            for (card, piece) in pieces where piece.isShown != (cards[card] != nil) {
+                piece.isShown.toggle()
+                let from = piece.clip.presentation()?.opacity ?? piece.clip.opacity
+                piece.clip.opacity = piece.isShown ? 1 : 0
+                piece.clip.removeAnimation(forKey: "show")
+                guard fades else { continue }
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = from
+                fade.duration = Tokens.Motion.crossfade * Tokens.Motion.debugSlowdown
+                piece.clip.add(fade, forKey: "show")
+            }
+            isHidden = false
+        }
+    }
+
+    /// Put with the sidebar's edge at `edge` (the superview's terms), travelling there from `from` on `curve`, or at
+    /// once. `leaving`, it's gone as the edge gets home, where the column has none.
+    func place(at edge: CGFloat, from: CGFloat?, curve: Tokens.Motion.Curve?, delay: TimeInterval, leaving: Bool) {
+        guard let superview, let layer else { return }
+        let shown = isHidden ? 0 : (layer.presentation() ?? layer).opacity
+        Tokens.Motion.withoutAnimation {
+            frame = NSRect(x: isOnRight ? edge - Self.reach : edge, y: 0, width: Self.reach, height: superview.bounds.height)
+        }
+        ["travel", "fade"].forEach { layer.removeAnimation(forKey: $0) }
+        guard let from, let curve else { return }
+        let begin = layer.convertTime(CACurrentMediaTime(), from: nil) + delay
+        let travel = CABasicAnimation(keyPath: "position.x")
+        travel.isAdditive = true
+        travel.fromValue = from - edge
+        travel.toValue = 0
+        travel.timingFunction = curve.timing
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = shown
+        fade.toValue = leaving ? 0 : 1
+        // It holds there until the column is laid out.
+        fade.isRemovedOnCompletion = !leaving
+        for (key, move) in [("travel", travel), ("fade", fade)] {
+            move.duration = curve.duration * Tokens.Motion.debugSlowdown
+            move.beginTime = begin
+            move.fillMode = .both
+            layer.add(move, forKey: key)
+        }
+    }
+
+    /// The column at rest, or another form.
+    func hide() {
+        guard !isHidden else { return }
+        isHidden = true
+        ["travel", "fade"].forEach { layer?.removeAnimation(forKey: $0) }
+        for piece in pieces.values {
+            piece.isShown = false
+            Tokens.Motion.withoutAnimation { piece.clip.opacity = 0 }
+            piece.clip.removeAnimation(forKey: "show")
+        }
+    }
+
+    private func paint(_ piece: Piece) {
+        Tokens.Motion.withoutAnimation {
+            piece.line.backgroundColor = cgColor(Tokens.Color.panelEdge)
+            piece.shadow.shadowColor = cgColor(Tokens.Color.panelShadow)
+            piece.shadow.shadowOpacity = 1
+            piece.shadow.shadowRadius = Tokens.Shadow.panelRadius
+            piece.shadow.shadowOffset = .zero
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        pieces.values.forEach(paint)
+    }
+
+    #if DEBUG
+    /// Each shown piece in the superview's terms, and its line's color.
+    var debugPieces: [(frame: NSRect, line: CGColor?)] {
+        guard !isHidden else { return [] }
+        return pieces.values.filter(\.isShown).map { (superview?.convert($0.clip.frame, from: self) ?? $0.clip.frame, $0.line.backgroundColor) }.sorted { $0.0.minY < $1.0.minY }
+    }
+    #endif
 }
 
 /// A page as it will show, drawn from what's at hand, for a swipe between spaces: a tab's picture on its page color,
