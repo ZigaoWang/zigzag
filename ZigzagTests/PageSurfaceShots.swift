@@ -83,7 +83,7 @@ struct PageSurfaceShots {
             ("timed-out", NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut), nil, false),
             ("not-private", NSError(domain: NSURLErrorDomain, code: NSURLErrorServerCertificateUntrusted), nil, true),
             ("proxy", NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotConnectToHost), .manual(server: "127.0.0.1:7890"), false),
-            ("secure-dns", NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotFindHost), .secureDNS(server: "Cloudflare"), false),
+            ("secure-dns", NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotConnectToHost), .secureDNS(server: "Cloudflare"), false),
             ("crashed", NSError(domain: ErrorPage.crashDomain, code: 1), nil, false),
             ("blocked", NSError(domain: "WebKitErrorDomain", code: 104), nil, false),
         ]
@@ -113,9 +113,11 @@ struct PageSurfaceShots {
                 for (kind, error, proxy, proceed) in errors {
                     try await showError(error, proxy: proxy, proceed: proceed, in: loading, space: space, before: false)
                     try await shot(controller, loading, "\(name)-\(kind)-after-\(look)")
-                    if space.id == spaces[0].id || kind == "not-private" {
-                        try await showError(error, proxy: proxy, proceed: proceed, in: loading, space: space, before: true)
-                        try await shot(controller, loading, "\(name)-\(kind)-before-\(look)")
+                    // Details open, the reason, the system's words and Visit anyway under it.
+                    if kind == "not-private" || kind == "secure-dns" {
+                        _ = try await loading.webView?.evaluateJavaScript("document.querySelector('details').open = true")
+                        try await Task.sleep(for: .milliseconds(300))
+                        try await shot(controller, loading, "\(name)-\(kind)-details-after-\(look)")
                     }
                 }
             }
