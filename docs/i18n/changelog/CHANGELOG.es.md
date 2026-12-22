@@ -9,6 +9,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Cambios
 - Con la barra lateral plegada en iconos, Atrás, Adelante y Recargar aparecen en la columna ensanchada solo como iconos, sin nombre, y el menú de la tecla del espacio muestra el espacio en el que estás con su icono y su nombre en tu color de acento en lugar de con una marca, así que todos los elementos quedan alineados. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- El botón de la barra lateral y ⌃S ahora abren una barra lateral plegada en lugar de ocultarla, y cierran una abierta como elijas en Ajustes › Apariencia › Al cerrar la barra lateral: Ocultarla, como hasta ahora, o Plegarla en iconos. Elegir Plegada u Oculta en Visualización › Barra lateral, o arrastrar la barra lateral hasta que se pliegue o se oculte, también lo elige. Si tenías la barra lateral plegada, empieza en Plegarla en iconos, así que nada cambia para ti. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ### Correcciones
 - En Instagram, pausar y reanudar un reel abierto desde el feed ya no va por detrás de tus clics. Al pausar un vídeo, Zigzag podía cambiar la frecuencia de fotogramas de la página, y para ello la ocultaba un instante justo cuando volvías a hacer clic. Una página en la que se ha reproducido vídeo o sonido ahora mantiene su frecuencia hasta que sales de la pestaña o la página se recarga, esté donde esté el vídeo en la página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

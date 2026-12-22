@@ -10,6 +10,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Changed
 - With the sidebar folded to icons, the widened column's Back, Forward and Reload are icons alone, without names, and the space key's menu shows the space you're in with its icon and name in your accent color instead of a check, so every item lines up. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- The sidebar button and ⌃S now open a folded sidebar instead of hiding it, and close an open one the way you pick in Settings › Appearance › When the sidebar is closed: Hide it, as before, or Fold it to icons. Choosing Folded or Hidden in View › Sidebar, or dragging the sidebar narrower until it folds or hides, picks it too. If your sidebar was folded, it starts at Fold it to icons, so nothing changes for you. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ### Fixed
 - On Instagram, pausing and playing a reel opened from the feed no longer lags behind your clicks. Pausing a video let Zigzag change the page's frame rate, which hid the page for a moment just as you clicked again. A page where a video or sound has played now keeps its frame rate until you leave the tab or the page reloads, wherever the page puts the video. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

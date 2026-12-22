@@ -9,6 +9,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Modifiche
 - Con la barra laterale ridotta a icone, Indietro, Avanti e Ricarica sono solo icone, senza nome, nella colonna allargata, e il menu del tasto dello spazio mostra lo spazio in cui sei con icona e nome nel tuo colore di evidenziazione invece che con un segno di spunta, così tutte le voci sono allineate. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Il pulsante della barra laterale e ⌃S ora aprono una barra laterale ridotta invece di nasconderla, e chiudono una barra aperta come scegli in Impostazioni › Aspetto › Quando la barra laterale è chiusa: Nasconderla, come prima, o Ridurla a icone. Scegliere Compressa o Nascosta in Vista › Barra laterale, o trascinare la barra finché si riduce o si nasconde, fa la stessa scelta. Se la barra laterale era ridotta, l’impostazione parte da Ridurla a icone, così per te non cambia nulla. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ### Correzioni
 - Su Instagram, mettere in pausa e riprendere un reel aperto dal feed non risponde più in ritardo ai clic. Mettere in pausa un video permetteva a Zigzag di cambiare la frequenza dei fotogrammi della pagina, che per farlo veniva nascosta per un attimo proprio mentre facevi di nuovo clic. Una pagina in cui è stato riprodotto un video o un suono ora mantiene la sua frequenza finché non lasci la scheda o la pagina si ricarica, ovunque la pagina metta il video. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

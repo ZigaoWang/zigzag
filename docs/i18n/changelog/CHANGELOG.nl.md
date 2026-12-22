@@ -9,6 +9,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Gewijzigd
 - Met de navigatiekolom ingeklapt tot pictogrammen zijn Terug, Vooruit en Laad opnieuw in de verbrede kolom alleen nog pictogrammen, zonder naam, en het menu van de spacetoets toont de space waarin je bent met pictogram en naam in je accentkleur in plaats van met een vinkje, zodat alle onderdelen netjes uitlijnen. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- De navigatiekolomknop en ⌃S openen een ingeklapte navigatiekolom nu in plaats van hem te verbergen, en sluiten een open kolom zoals je kiest in Instellingen › Uiterlijk › Als de navigatiekolom gesloten is: Verbergen, zoals voorheen, of Inklappen tot pictogrammen. Ingeklapt of Verborgen kiezen in Weergave › Navigatiekolom, of de kolom zo smal slepen dat hij inklapt of verdwijnt, kiest het ook. Was je navigatiekolom ingeklapt, dan begint het op Inklappen tot pictogrammen, zodat er voor jou niets verandert. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ### Opgelost
 - Op Instagram lopen pauzeren en afspelen van een reel die je vanuit de feed opent niet meer achter op je klikken. Als je een video pauzeerde, kon Zigzag de framesnelheid van de pagina wijzigen en verborg het de pagina daarvoor even, precies als je opnieuw klikte. Een pagina waarop een video of geluid heeft gespeeld, houdt nu haar framesnelheid tot je het tabblad verlaat of de pagina opnieuw laadt, waar de pagina de video ook plaatst. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

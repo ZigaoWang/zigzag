@@ -9,6 +9,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Değişiklikler
 - Kenar çubuğu simgelere daraltıldığında, genişleyen sütundaki Geri, İleri ve Yeniden Yükle artık adsız, yalnızca simge olarak görünüyor; alan tuşunun menüsü de bulunduğunuz alanı onay işareti yerine simgesi ve adıyla vurgu renginizde gösteriyor, böylece tüm öğeler hizalı duruyor. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Kenar çubuğu düğmesi ve ⌃S artık daraltılmış kenar çubuğunu gizlemek yerine açıyor, açık olanı da Ayarlar › Görünüm › Kenar çubuğu kapatıldığında içinde seçtiğiniz gibi kapatıyor: eskisi gibi Gizle ya da Simgelere daralt. Görünüm › Kenar çubuğu menüsünde Daraltılmış veya Gizli'yi seçmek ya da kenar çubuğunu daralana veya gizlenene kadar sürüklemek de bunu seçiyor. Kenar çubuğunuz daraltılmışsa ayar Simgelere daralt ile başlıyor, yani sizin için hiçbir şey değişmiyor. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ### Düzeltmeler
 - Instagram'da akıştan açılan bir reels videosunu duraklatıp oynatmak artık tıklamalarınızın gerisinde kalmıyor. Bir videoyu duraklatmak Zigzag'in sayfanın kare hızını değiştirmesine yol açabiliyordu; bunun için sayfayı tam yeniden tıkladığınız anda kısa bir süre gizliyordu. Video veya ses oynatılmış bir sayfa, video sayfanın neresinde olursa olsun, artık siz sekmeden ayrılana ya da sayfa yeniden yüklenene kadar kare hızını koruyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
