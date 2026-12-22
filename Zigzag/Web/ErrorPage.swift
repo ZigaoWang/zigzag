@@ -201,13 +201,13 @@ enum ErrorPage {
     }
 
     /// The buttons, primary first. Back is there only when there's somewhere to go back to; it leads on a certificate
-    /// warning, where going back is the safe choice. Where trying again can't help (a closed port, a gone
+    /// warning and a blocked address, where going back is the way on. Where trying again can't help (a closed port, a gone
     /// extension), there's no Try Again.
     static func actions(for kind: Kind, canGoBack: Bool) -> [Action] {
         let back: [Action] = canGoBack ? [.goBack] : []
         switch kind {
         case .stopped: return [.reload] + back
-        case .certificate: return back + [.tryAgain]
+        case .certificate, .blocked: return back + [.tryAgain]
         case .port, .badAddress, .filtered, .extensionGone: return back
         default: return [.tryAgain] + back
         }

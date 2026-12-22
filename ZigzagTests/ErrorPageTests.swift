@@ -63,6 +63,7 @@ struct ErrorPageTests {
         // Going back is the safe choice on a certificate warning, so it leads.
         #expect(ErrorPage.actions(for: .certificate, canGoBack: true) == [.goBack, .tryAgain])
         #expect(ErrorPage.actions(for: .certificate, canGoBack: false) == [.tryAgain])
+        #expect(ErrorPage.actions(for: .blocked, canGoBack: true) == [.goBack, .tryAgain])
         // Trying again can't open a closed port or bring back an extension.
         #expect(ErrorPage.actions(for: .port, canGoBack: false).isEmpty)
         #expect(ErrorPage.actions(for: .extensionGone, canGoBack: true) == [.goBack])
