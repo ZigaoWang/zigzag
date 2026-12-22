@@ -149,6 +149,14 @@ enum Brand {
             }
         }
 
+        /// Whether the frame is light (its colors' mean luminance over 0.18), in the current drawing appearance; nil
+        /// with no colors to judge.
+        static func isLight(_ grounds: [NSColor]) -> Bool? {
+            let bare = grounds.compactMap { $0.usingColorSpace(.sRGB) }
+            guard !bare.isEmpty else { return nil }
+            return bare.map(Brand.relativeLuminance).reduce(0, +) / Double(bare.count) > 0.18
+        }
+
         /// The frame's colors bare and under the hover and card washes, in the current drawing appearance.
         private static func washed(_ grounds: [NSColor]) -> [NSColor] {
             let washes = Self.chromeWashes
@@ -182,12 +190,18 @@ enum Brand {
                 let high = Tokens.Contrast.isHigh(appearance)
                 let ink = appearance.isDark ? (high ? highNightInk : nightInk) : (high ? highDayInk : dayInk)
                 var passes = true
-                var fallback = plain
+                var light = !appearance.isDark
                 appearance.performAsCurrentDrawingAppearance {
-                    fallback = plain.usingColorSpace(.sRGB) ?? plain
+                    light = Self.isLight(grounds) ?? light
                     for mixed in Self.washed(grounds) where Brand.contrast(ink, mixed) < 4.5 { passes = false }
                 }
-                return passes ? ink : fallback
+                if passes { return ink }
+                // The plain text for the frame as it is, light or dark, not for the window's mode: a light custom
+                // color stays light in a dark window, where the night's pale text wouldn't read.
+                var fallback = plain
+                let look: NSAppearance.Name = light ? (high ? .accessibilityHighContrastAqua : .aqua) : (high ? .accessibilityHighContrastDarkAqua : .darkAqua)
+                NSAppearance(named: look)?.performAsCurrentDrawingAppearance { fallback = plain.usingColorSpace(.sRGB) ?? plain }
+                return fallback
             }
         }
 
