@@ -202,6 +202,17 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsShots.tuckStrips
 - Off it, over the page → back to the column at once, with no wait (owner decision, #1010).
   Test: SidebarIconsTests.leavingFoldsItBackAtOnceAndTheColumnIsThere
+- Out with nothing holding it and the pointer away → back by its own look at the pointer, with no event to prompt
+  it, the window in front, behind or out of sight: a menu, drag, panel or edit that ends with the pointer away lets
+  it go (#1028). What holds it is written to the Mac's log while it does.
+  Test: SidebarIconsTests.theWatchSendsItBackOnItsOwn
+- Any use at all, in any order (pointer moves, clicks, middle-clicks, ×s, tab switches, splits, menus, carries, the
+  address edited in place, the window's key, space switches, forms, ⌃S, the closed form), left and right, light and
+  dark → once it settles: widened exactly while the pointer is on it or something holds it; at rest no name, cut or
+  mask left and the column's own frame; exactly the page you're on drawn selected; at most one thing hovered, and
+  only under the pointer, which the column reads as it widens, tucks and settles, not from a missed tracking event;
+  no hover card without its row hovered (#1028).
+  Test: SidebarIconsFuzzTests.randomUseLeavesTheColumnAsItsInputsSay
 - On its way back the sidebar takes a press only where its edge still shows it. A press past the edge is the
   page's, and the column is there at once.
   Test: SidebarIconsTests.aPressPastTheEdgeOnItsWayBackIsThePages

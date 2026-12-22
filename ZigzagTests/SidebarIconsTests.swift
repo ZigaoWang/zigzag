@@ -2849,3 +2849,274 @@ struct SidebarIconsTests {
         }
     }
 }
+
+/// The folded column under random use (#1028), seeded so a failure plays back the same: pointer moves in, out and
+/// between rows, clicks, middle-clicks and ×s on tabs, favorites and split pages, tab switches, splits made and
+/// unmade, menus, the window giving up and taking back key, space switches, form changes, ⌃S and the closed form.
+/// After every step, once the edge is home or out, the column is exactly what its inputs say.
+@MainActor @Suite(.serialized)
+struct SidebarIconsFuzzTests {
+    init() {
+        SidebarView.pressedButtons = { 0 }
+        SidebarView.appIsActive = { true }
+    }
+
+    /// The same numbers for the same seed.
+    struct Seeded: RandomNumberGenerator {
+        var state: UInt64
+        mutating func next() -> UInt64 {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return z ^ (z >> 31)
+        }
+    }
+
+    private func pump(_ seconds: TimeInterval = 0.01) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
+    @Test(arguments: [(1, false, false), (2, true, false), (3, false, true), (4, true, true)])
+    func randomUseLeavesTheColumnAsItsInputsSay(_ seed: UInt64, _ onRight: Bool, _ dark: Bool) async throws {
+        var random = Seeded(state: seed)
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let defaults = UserDefaults.standard
+        let saved = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        var arguments = saved
+        arguments["addressBarPlace"] = "off"
+        arguments["sidebarOnRight"] = onRight
+        defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        defer { defaults.setVolatileDomain(saved, forName: UserDefaults.argumentDomain) }
+        let kept = BrowserRootView.defaults
+        let name = "SidebarIconsFuzzTests.\(seed)"
+        BrowserRootView.defaults = UserDefaults(suiteName: name)!
+        defer { BrowserRootView.defaults.removePersistentDomain(forName: name); BrowserRootView.defaults = kept }
+        let look = NSApp.appearance
+        NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        defer { NSApp.appearance = look }
+
+        let space = Library.shared.spaces[0].id
+        if Library.shared.yourSpaces.count < 2 { _ = Library.shared.addSpace(name: "Work") }
+        let other = try #require(Library.shared.yourSpaces.first { $0.id != space }).id
+        let profile = Library.shared.profileID(ofSpace: space)
+        for n in 1...3 { _ = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/fuzz/fav\(n)")!, title: "Fav \(n)", in: profile) }
+        let pair = ["Pair A", "Pair B"].map { Bookmark(url: URL(string: "http://127.0.0.1:9/fuzz/\($0.replacingOccurrences(of: " ", with: ""))")!, title: $0) }
+        Library.shared.addFavoriteSplit(pair, as: PinnedSplit(left: pair[0].id, right: pair[1].id), in: profile)
+        _ = Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/fuzz/pin")!, title: "Pin", to: space)
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let titles = ["One", "Two", "Three", "Four", "Five", "Six"]
+        var tabs = titles.map { manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: $0) }
+        manager.makeSplit(tabs[0], with: tabs[1])
+        manager.select(tabs[2])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 720),
+                                                 sidebarVisible: true, sidebarFolded: true)
+        defer { controller.window?.close() }
+        controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let root = controller.root, sidebar = controller.sidebar
+        root.frame = NSRect(x: 0, y: 0, width: 1000, height: 720)
+        root.layoutSubtreeIfNeeded()
+        controller.window?.orderFrontRegardless()
+        BrowserRootView.chooseClosedForm(.folded)
+        defer { root.debugEdgePointer(nil); SidebarView.pointerInWindow = nil; MenuPanel.current?.close(animated: false); controller.previews.hide() }
+
+        var pointer = NSPoint(x: 700, y: 360)
+        // Hover reads the test's pointer, not the Mac's own wherever it is.
+        InteractiveView.debugPointerInWindow = { pointer }
+        defer { InteractiveView.debugPointerInWindow = nil }
+        func move(to point: NSPoint) throws {
+            pointer = point
+            SidebarView.pointerInWindow = { point }
+            root.debugEdgePointer(root.convert(point, from: nil))
+            let type: NSEvent.EventType = .mouseMoved
+            let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: controller.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 0, pressure: 0))
+            sidebar.mouseMoved(with: event)
+            // What AppKit's tracking areas do as the pointer moves, which a test's events don't reach.
+            sidebar.refreshHover()
+            root.followPointer(at: ProcessInfo.processInfo.systemUptime + 5)
+        }
+        func click(_ point: NSPoint, middle: Bool = false) throws {
+            let window = try #require(controller.window)
+            for down in [true, false] {
+                let type: NSEvent.EventType = middle ? (down ? .otherMouseDown : .otherMouseUp) : (down ? .leftMouseDown : .leftMouseUp)
+                let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: down ? 1 : 0))
+                if middle, let cg = event.cgEvent {
+                    cg.setIntegerValueField(.mouseEventButtonNumber, value: 2)
+                    window.sendEvent(NSEvent(cgEvent: cg) ?? event)
+                } else {
+                    window.sendEvent(event)
+                }
+            }
+        }
+        /// What shows in the column: its rows and tiles, in window terms.
+        func items() -> [NSView] {
+            let rows = sidebar.list.subviews.filter { ($0 is TabRowView || $0 is NewTabRowView) && !$0.isHiddenOrHasHiddenAncestor && $0.frame.height > 0 }
+            let tiles = sidebar.favorites.subviews.filter { $0 is FavoriteTile && !$0.isHiddenOrHasHiddenAncestor && $0.frame.height > 0 }
+            return rows + tiles
+        }
+        func somewhere(in view: NSView) -> NSPoint {
+            let frame = view.convert(view.bounds, to: nil)
+            let x = sidebar.isWidened ? CGFloat.random(in: frame.minX + 4...max(frame.minX + 5, frame.maxX - 4), using: &random) : frame.midX
+            return NSPoint(x: x, y: CGFloat.random(in: frame.minY + 2...frame.maxY - 2, using: &random))
+        }
+        func pageAway() -> NSPoint {
+            NSPoint(x: onRight ? CGFloat.random(in: 80...500, using: &random) : CGFloat.random(in: 500...920, using: &random), y: CGFloat.random(in: 60...660, using: &random))
+        }
+
+        /// Settled: what was handed to the main queue run, a look at the pointer, then the edge where it was going.
+        func settle(_ wait: TimeInterval = 0.03) async throws {
+            try await Task.sleep(for: .seconds(wait))
+            root.followPointer(at: ProcessInfo.processInfo.systemUptime + 5)
+            root.debugFinishTravel()
+            root.layoutSubtreeIfNeeded()
+            sidebar.layoutSubtreeIfNeeded()
+        }
+
+        func check(_ step: Int, _ what: String) {
+            let tag = "seed \(seed) step \(step) \(what)"
+            let inside = root.isFolded && (root.isSidebarFloatingVisible ? root.sidebarContainer.frame : root.columnFrame).contains(root.convert(pointer, from: nil))
+            if root.isFolded, !root.isImmersive {
+                #expect(root.isSidebarFloatingVisible == sidebar.isWidened, "\(tag): widened \(sidebar.isWidened) out \(root.isSidebarFloatingVisible)")
+                if root.isSidebarFloatingVisible { #expect(inside || root.debugIsHeld, "\(tag): out with the pointer away and nothing holding it") }
+            }
+            if root.isFolded, !sidebar.isWidened {
+                let names = sidebar.debugNameExtents.filter { !$0.view.isHiddenOrHasHiddenAncestor && ($0.view.superview as? SidebarRowView)?.isLeaving != true }
+                #expect(names.isEmpty, "\(tag): names at rest \(names.map { "\(type(of: $0.view)) \($0.frame)" })")
+                let masks = (root.paneCards as [NSView] + [root.sidebarContainer]).filter { $0.layer?.mask?.name == BrowserRootView.cutKey }
+                #expect(masks.isEmpty, "\(tag): cut left at rest")
+                #expect(root.sidebarContainer.frame == root.columnFrame || !root.isFolded, "\(tag): \(root.sidebarContainer.frame)")
+            }
+            // Exactly the page you're on drawn selected: its row or tile, and nothing else.
+            let selected = manager.selectedTab
+            for case let row as TabRowView in sidebar.list.subviews where !row.isHiddenOrHasHiddenAncestor && row.superview != nil && !row.isLeaving {
+                let own = row.pages.contains { $0 === selected }
+                #expect(row.isSelected == own, "\(tag): row \(row.tab?.title ?? row.title.stringValue) selected \(row.isSelected), on \(selected?.title ?? "-"), row's space \(row.tab?.spaceID == manager.currentSpaceID), pages \(row.pages.map(\.title)), frame \(row.frame) alpha \(row.alphaValue)")
+            }
+            for case let tile as FavoriteTile in sidebar.favorites.subviews where !tile.isHiddenOrHasHiddenAncestor {
+                let ids = ([tile.bookmark] + tile.partners).compactMap { $0?.id }
+                let own = selected?.bookmarkID.map(ids.contains) ?? false
+                #expect(tile.isSelected == own, "\(tag): tile \(tile.bookmark?.title ?? "") selected \(tile.isSelected)")
+                #expect(tile.lookBlend == nil, "\(tag): tile \(tile.bookmark?.title ?? "") left blended")
+            }
+            // At most one thing hovered, and only under the pointer.
+            var hovered: [InteractiveView] = []
+            func walk(_ view: NSView) {
+                if let control = view as? InteractiveView, control.isHovered, !control.isHiddenOrHasHiddenAncestor,
+                   (control as? SidebarRowView)?.isLeaving != true { hovered.append(control) }
+                view.subviews.forEach(walk)
+            }
+            walk(sidebar)
+            let hoveredRows = !root.isFolded ? [] : hovered.filter { $0 is SidebarRowView || $0 is FavoriteTile || $0 is FoldedControlRow }
+            #expect(hoveredRows.count <= 1, "\(tag): hovered \(hoveredRows.map { type(of: $0) })")
+            for view in hoveredRows {
+                #expect(view.convert(view.bounds, to: nil).contains(pointer), "\(tag): \(type(of: view)) hovered away from the pointer \(pointer), at \(view.convert(view.bounds, to: nil)), widened \(sidebar.isWidened), folded \(root.isFolded), menu \(MenuPanel.current != nil), panel \(controller.hasFloatingPanel), peek \(controller.folderPeek.isOpen), card \(controller.previews.isShowing)")
+            }
+            if controller.previews.isShowing { #expect(!hoveredRows.isEmpty, "\(tag): a card with nothing hovered") }
+        }
+
+        let steps = 750
+        for step in 0..<steps {
+            let roll = Int.random(in: 0..<100, using: &random)
+            var what = ""
+            switch roll {
+            case 0..<30:
+                // The pointer onto the column, along it, or off it.
+                let shown = items()
+                if Bool.random(using: &random), let target = shown.randomElement(using: &random) {
+                    what = "onto \(type(of: target))"
+                    try move(to: somewhere(in: target))
+                } else {
+                    what = "away"
+                    try move(to: pageAway())
+                }
+            case 30..<45:
+                guard let target = items().randomElement(using: &random) else { continue }
+                what = "click \(type(of: target))"
+                try move(to: somewhere(in: target))
+                try click(pointer)
+            case 45..<50:
+                guard let target = items().filter({ $0 is TabRowView }).randomElement(using: &random) else { continue }
+                what = "middle-click"
+                try move(to: somewhere(in: target))
+                try click(pointer, middle: true)
+            case 50..<54:
+                guard sidebar.isWidened, let row = items().compactMap({ $0 as? TabRowView }).randomElement(using: &random), !row.closeButton.isHidden else { continue }
+                what = "×"
+                try click(row.closeButton.convert(NSPoint(x: row.closeButton.bounds.midX, y: row.closeButton.bounds.midY), to: nil))
+            case 54..<62:
+                let open = manager.currentTabs
+                guard let tab = open.randomElement(using: &random) else { continue }
+                what = "select \(tab.title)"
+                manager.select(tab)
+            case 62..<68:
+                let open = manager.currentTabs.filter { manager.split(for: $0) == nil }
+                if open.count >= 2, Bool.random(using: &random) {
+                    what = "split"
+                    manager.makeSplit(open[0], with: open[1])
+                } else if let split = manager.currentTabs.first(where: { manager.split(for: $0) != nil }) {
+                    what = "unsplit"
+                    manager.unsplit(split)
+                }
+            case 68..<72:
+                what = "new tab"
+                tabs.append(manager.newTab(url: URL(string: "about:blank"), spaceID: manager.currentSpaceID, title: "New \(step)"))
+            case 72..<77:
+                guard let target = items().randomElement(using: &random) else { continue }
+                if sidebar.isWidened, Bool.random(using: &random) {
+                    // A favorite carried out over the page and let go there.
+                    what = "carry"
+                    sidebar.favorites.debugCarry(true)
+                    try move(to: pageAway())
+                    try await settle()
+                    #expect(root.isSidebarFloatingVisible, "seed \(seed) step \(step): out while carried")
+                    sidebar.favorites.debugCarry(false)
+                } else {
+                    what = "menu"
+                    _ = MenuPanel.show([.item(MenuPanel.Item(title: "Item") {})], from: target)
+                    try move(to: pageAway())
+                    try await settle()
+                    MenuPanel.current?.close(animated: false)
+                }
+            case 77..<79:
+                // The widened address edited in place, then the bar gone as a pick or Esc leaves it.
+                guard sidebar.isWidened else { continue }
+                what = "address"
+                controller.sidebarOpenCommandBar()
+                try move(to: pageAway())
+                try await settle()
+                controller.commandBar.dismiss(restoringFocus: Bool.random(using: &random))
+            case 79..<82:
+                what = "key"
+                controller.window?.resignKey()
+                NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: controller.window)
+                pump()
+                controller.window?.makeKey()
+                NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: controller.window)
+            case 82..<86:
+                what = "space"
+                manager.switchToSpace(manager.currentSpaceID == space ? other : space)
+            case 86..<92:
+                let form = BrowserRootView.SidebarForm.allCases.randomElement(using: &random) ?? .folded
+                what = "form \(form)"
+                controller.chooseSidebarForm({ let item = NSMenuItem(); item.tag = form.rawValue; return item }())
+            case 92..<96:
+                what = "⌃S"
+                controller.toggleBrowserSidebar(nil)
+            default:
+                let form: BrowserRootView.SidebarForm = Bool.random(using: &random) ? .folded : .hidden
+                what = "closed \(form)"
+                BrowserRootView.chooseClosedForm(form)
+            }
+            if !root.isFolded, Int.random(in: 0..<3, using: &random) == 0 {
+                controller.chooseSidebarForm({ let item = NSMenuItem(); item.tag = BrowserRootView.SidebarForm.folded.rawValue; return item }())
+                what += ", folded again"
+            }
+            // A space switch or a form change slides for a moment: past it, as a person sees it settle.
+            let slides = what.hasPrefix("space") || what.hasPrefix("form") || what.hasPrefix("⌃S") || what.hasPrefix("closed") || what.contains("folded again")
+            try await settle(slides ? 0.6 : 0.03)
+            check(step, what)
+        }
+    }
+}
