@@ -951,7 +951,8 @@ struct SpaceSwitchLookTests {
 
     /// A window on Home, one page, beside Work, whose tab is a split laid out as `layout` ("side", "stacked", "three",
     /// "four"), its second page the one in focus. `dark`: Work is the dark space, else Home is.
-    private func besideASplit(_ layout: String, dark: Bool = true,
+    /// `pages`: where the split's pages are, for real ones; else addresses that never answer.
+    private func besideASplit(_ layout: String, dark: Bool = true, pages: [URL]? = nil,
                               _ body: @MainActor (BrowserWindowController, _ home: SpaceInfo, _ work: SpaceInfo, _ alone: Tab, _ panes: [Tab]) async throws -> Void) async throws {
         let home = Library.shared.addSpace(name: "Home", color: dark ? .sky : .ink)
         let work = Library.shared.addSpace(name: "Work", color: dark ? .ink : .sky)
@@ -962,7 +963,7 @@ struct SpaceSwitchLookTests {
         manager.adopt([alone], in: home.id)
         manager.select(alone)
         let count = layout == "three" ? 3 : layout == "four" ? 4 : 2
-        let panes = (0..<count).map { Tab(url: URL(string: "https://pane-\($0).invalid/docs/page"), title: "Pane \($0)", spaceID: work.id) }
+        let panes = (0..<count).map { Tab(url: pages?[$0] ?? URL(string: "https://pane-\($0).invalid/docs/page"), title: "Pane \($0)", spaceID: work.id) }
         manager.adopt(panes, in: work.id)
         manager.select(panes[0])
         manager.makeSplit(panes[0], with: panes[1], vertical: layout == "stacked")
@@ -1379,24 +1380,32 @@ struct SpaceSwitchLookTests {
     }
 
     /// Mid-swipe, each pane's card ground, strip ground and strip ink are what the live strip shows on the first frame
-    /// after the lift: for a page never loaded since launch, one loaded, a dark site, and one asleep (it keeps the
-    /// color it had), into a light space and a dark one whatever the Mac's own look.
+    /// after the lift: for a page never loaded since launch (the space's surface through its card, #1029), one loaded,
+    /// a dark site, and one asleep (its picture on the color it had), into a light space and a dark one whatever the
+    /// Mac's own look.
     @Test func aPicturedStripsColorsAreTheLiveStripsAtTheLift() async throws {
         guard !Tokens.Motion.reduceMotion else { return }
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let pages = ["101214", "e8eef5", "1a8080"].map { address.appendingPathComponent($0) }
         for dark in [true, false] {
             for visited in [false, true] {
                 try await withStrips(true) {
-                    try await besideASplit("three", dark: dark) { controller, home, work, _, panes in
+                    try await besideASplit("three", dark: dark, pages: pages) { controller, home, work, _, panes in
                         let label = "\(dark ? "dark" : "light") space, \(visited ? "loaded, a dark site and one asleep" : "never loaded")"
                         let root = controller.root, manager = controller.tabManager
                         var kept: [CGFloat]?
                         if visited {
                             manager.switchToSpace(work.id)
-                            try await Task.sleep(for: .seconds(1.5))
-                            panes[0].webView?.underPageBackgroundColor = .black
-                            panes[2].webView?.underPageBackgroundColor = NSColor(srgbRed: 0.1, green: 0.5, blue: 0.5, alpha: 1)
-                            manager.switchToSpace(home.id)
+                            let start = Date()
+                            while !panes.allSatisfy({ $0.pageShows && $0.webView?.isLoading == false }), Date().timeIntervalSince(start) < 10 {
+                                try await Task.sleep(for: .milliseconds(20))
+                            }
                             try await Task.sleep(for: .milliseconds(600))
+                            manager.switchToSpace(home.id)
+                            try await Task.sleep(for: .milliseconds(800))
+                            try #require(panes[2].pictured != nil, "\(label): pictured as it was left")
                             kept = panes[2].pageColor.map { rgba($0, in: work.windowAppearance) }
                             panes[2].debugSleepNow()
                             try #require(panes[2].webView == nil, "\(label): the page went to sleep")
@@ -1411,6 +1420,8 @@ struct SpaceSwitchLookTests {
                             drawn[part.tab] = colors(card: ground, of: strip, in: look)
                         }
                         try #require(drawn.count == 3, "\(label)")
+                        // Never loaded, the frame shows through the card: no white card slides in.
+                        if !visited { #expect(drawn.values.allSatisfy { $0.card[3] == 0 }, "\(label): \(drawn.values.map(\.card))") }
                         if let kept, let asleep = drawn[panes[2].id] { #expect(close(asleep.card, kept), "\(label): asleep on \(asleep.card), was \(kept)") }
                         // The ink reads on its ground: light on a dark one, dark on a light one.
                         for (id, pane) in drawn {
