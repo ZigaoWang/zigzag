@@ -1257,7 +1257,8 @@ import Testing
     /// Folded to icons, a split's tile stacks its pages as a folded row does: a square per page in the group's order,
     /// a hairline between, each page's × on its own square, and the part a drop takes the upper or the lower one.
     @Test(arguments: [2, 3, 4]) func foldedASplitsTileStacksASquarePerPage(count: Int) throws {
-        let side = Tokens.Sidebar.foldedTile
+        // A square a page, the column's gap between them as between tiles (#1028).
+        let side = Tokens.Sidebar.foldedTile, gap = Tokens.Sidebar.foldedGap
         let pages = (0..<count).map { Bookmark(url: URL(string: "https://example.com/\($0)")!, title: "\($0)") }
         let single = Bookmark(url: URL(string: "https://example.com/single")!, title: "single")
         let grid = FavoritesView(frame: NSRect(x: 0, y: 0, width: side, height: 600))
@@ -1267,13 +1268,13 @@ import Testing
         let tile = try #require(grid.tile(for: pages[0].id) as? FavoriteTile)
         let other = try #require(grid.tile(for: single.id) as? FavoriteTile)
         tile.layoutSubtreeIfNeeded()
-        #expect(tile.frame == NSRect(x: 0, y: 0, width: side, height: side * CGFloat(count)))
-        #expect(other.frame == NSRect(x: 0, y: tile.frame.maxY + Tokens.Sidebar.rowGap, width: side, height: side))
+        #expect(tile.frame == NSRect(x: 0, y: 0, width: side, height: (side + gap) * CGFloat(count) - gap))
+        #expect(other.frame == NSRect(x: 0, y: tile.frame.maxY + gap, width: side, height: side))
         #expect(grid.preferredHeight(for: side) == other.frame.maxY)
         let icons = Array(tile.pageIcons.prefix(count)).map(\.frame)
         for (index, icon) in icons.enumerated() {
             // The page's own square, from the top, its icon in the middle at a tab's size.
-            let top = tile.isFlipped ? side * CGFloat(index) : tile.bounds.height - side * CGFloat(index + 1)
+            let down = (side + gap) * CGFloat(index), top = tile.isFlipped ? down : tile.bounds.height - down - side
             let square = NSRect(x: 0, y: top, width: side, height: side)
             #expect(icon.size == NSSize(width: Tokens.Sidebar.favicon, height: Tokens.Sidebar.favicon))
             #expect(abs(icon.midX - square.midX) <= 0.5 && abs(icon.midY - square.midY) <= 0.5, "page \(index + 1) of \(count)")
@@ -1289,7 +1290,7 @@ import Testing
         let lines = tile.subviews.filter { $0 is ColorView && !$0.isHidden && $0.frame.height <= 1 && $0.frame.width == side - Tokens.Space.x2 * 2 }
         #expect(lines.count == count - 1)
         for index in 1..<count {
-            let edge = tile.isFlipped ? side * CGFloat(index) : tile.bounds.height - side * CGFloat(index)
+            let down = (side + gap) * CGFloat(index) - gap / 2, edge = tile.isFlipped ? down : tile.bounds.height - down
             #expect(lines.contains { abs($0.frame.midY - edge) <= 1 }, "a hairline under page \(index)")
         }
         // The part a drop takes: the upper half for the first place, the lower for the last.
