@@ -14,6 +14,11 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In a tab that slept, came back after a relaunch or was duplicated, Back and Forward on Reddit show the page you go to. The address used to change while the old page stayed until you reloaded: macOS doesn't tell such a page about the step. If the page draws nothing within a second, Zigzag now loads it, and your history stays. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - A tab no longer ends up under the wrong page's name. After a swipe between pages of one site it could keep the name of the page as you had left it, and a page without a title kept the name of the page before it. It now goes by the name the page has, or by its file or site. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
+### New
+- Settings › Appearance has four more choices, each starting as Zigzag looks today. Turn off Tabs label for a thin line in place of the word Tabs over your open tabs, turn off New Tab row to take that row out of the sidebar, set Address bar width to Wide for a longer address above the page, and set Star in the address to On hover to see the star only while you point at the address. A pinned page always shows its star, and ⌘T opens a new tab as before. ([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
+- Settings › Appearance › Address shows can be Full address instead of Site only: the sidebar and the bar above the page then show the rest of the page's address too. The site stays in stronger ink, and a long address loses its end, never the site. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
+- Paste several links, one a line, into ⌘T or the address, and the first row opens them all in tabs, in order, each loading when you go to it. Lines with a title before the link and Markdown links work too, more than 10 links ask first, and one ⌘Z closes them all again. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

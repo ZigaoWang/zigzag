@@ -13,6 +13,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Uyumuş, yeniden açıldıktan sonra geri gelmiş ya da çoğaltılmış bir sekmede, Reddit'te geri ve ileri gitmek gittiğiniz sayfayı gösterir. Önceden adres değişiyor ama siz yeniden yükleyene kadar eski sayfa kalıyordu: macOS böyle bir sayfaya bu adımı bildirmiyor. Sayfa bir saniye içinde hiçbir şey çizmezse Zigzag artık onu yüklüyor ve geçmişiniz korunuyor. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - Bir sekme artık yanlış sayfanın adıyla kalmıyor. Aynı sitenin sayfaları arasında kaydırdıktan sonra sayfanın siz ayrılırkenki adını koruyabiliyordu, başlıksız bir sayfa da önceki sayfanın adını koruyordu. Artık sayfanın adını, yoksa dosyasının ya da sitesinin adını taşıyor. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
+### Yeni Özellikler
+- Ayarlar › Görünüm’de dört yeni seçenek var ve hepsi Zigzag’in bugünkü görünümüyle başlar. Açık sekmelerinizin üstündeki sözcüğün yerine ince bir çizgi için “‘Sekmeler’ etiketi”ni kapatın, o satırı kenar çubuğundan kaldırmak için “‘Yeni Sekme’ satırı”nı kapatın, sayfanın üstünde daha uzun bir adres için “Adres çubuğunun genişliği”ni Geniş yapın, yıldızı yalnızca adresi gösterirken görmek için “Adresteki yıldız”ı “Üzerine gelince” yapın. Sabitlenmiş bir sayfa yıldızını her zaman gösterir ve ⌘T eskisi gibi yeni sekme açar. ([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
+- Ayarlar › Görünüm › “Adreste gösterilen” artık “Yalnızca site” yerine “Tam adres” olabilir: kenar çubuğu ve sayfanın üstündeki çubuk adresin geri kalanını da gösterir. Site daha belirgin kalır ve uzun bir adresin sonu kesilir, site hiçbir zaman kesilmez. [farfromrefug](https://github.com/farfromrefug)’a teşekkürler. ([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
+- Her satırda bir tane olacak şekilde birkaç bağlantıyı ⌘T’ye veya adrese yapıştırın; ilk satır hepsini sırayla sekmelerde açar ve her biri siz o sekmeye gidince yüklenir. Bağlantıdan önce başlığı olan satırlar ve Markdown bağlantıları da olur, 10’dan fazla bağlantıda önce sorulur ve tek bir ⌘Z hepsini kapatır. [farfromrefug](https://github.com/farfromrefug)’a teşekkürler. ([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

@@ -13,6 +13,11 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W karcie, która spała, wróciła po ponownym uruchomieniu lub została zduplikowana, Wstecz i Dalej na Reddicie pokazują stronę, na którą przechodzisz. Wcześniej zmieniał się adres, ale stara strona zostawała aż do odświeżenia: macOS nie informuje takiej strony o przejściu. Jeśli strona nic nie narysuje w ciągu sekundy, Zigzag teraz ją wczytuje, a historia zostaje. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - Karta nie zostaje już z nazwą niewłaściwej strony. Po przesunięciu między stronami tej samej witryny mogła zachować nazwę, którą strona miała, gdy ją opuszczałeś, a strona bez tytułu zachowywała nazwę poprzedniej. Teraz karta nosi nazwę strony albo jej pliku lub witryny. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
+### Nowe
+- W Ustawieniach › Wygląd są cztery nowe opcje, a każda na początku zostawia Zigzaga takim, jaki jest dziś. Wyłącz „Etykieta »Karty«”, aby zamiast tego słowa nad otwartymi kartami była cienka linia, wyłącz „Wiersz »Nowa karta«”, aby usunąć ten wiersz z paska bocznego, ustaw „Szerokość paska adresu” na Szeroki, aby adres nad stroną był dłuższy, i ustaw „Gwiazdka w adresie” na „Po wskazaniu”, aby widzieć gwiazdkę tylko wtedy, gdy wskazujesz adres. Przypięta strona zawsze pokazuje swoją gwiazdkę, a ⌘T jak dotąd otwiera nową kartę. ([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
+- W Ustawieniach › Wygląd › „Adres pokazuje” można wybrać „Pełny adres” zamiast „Tylko witrynę”: pasek boczny i pasek nad stroną pokazują wtedy także resztę adresu. Witryna pozostaje wyraźniejsza, a długi adres traci koniec, nigdy witrynę. Dziękujemy [farfromrefug](https://github.com/farfromrefug). ([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
+- Wklej kilka linków, po jednym w wierszu, w ⌘T lub w adresie, a pierwszy wiersz otworzy je wszystkie po kolei w kartach, z których każda wczyta się, gdy do niej przejdziesz. Działają też wiersze z tytułem przed linkiem i linki Markdown, przy ponad 10 linkach Zigzag najpierw pyta, a jedno ⌘Z zamyka je wszystkie. Dziękujemy [farfromrefug](https://github.com/farfromrefug). ([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

@@ -13,6 +13,11 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In een tabblad dat sliep, na opnieuw openen terugkwam of is gedupliceerd, tonen Terug en Vooruit op Reddit de pagina waar je heen gaat. Eerst veranderde alleen het adres en bleef de oude pagina staan tot je herlaadde: macOS meldt de stap niet aan zo'n pagina. Tekent de pagina binnen een seconde niets, dan laadt Zigzag haar nu, en je geschiedenis blijft. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - Een tabblad houdt niet langer de naam van de verkeerde pagina. Na een veeg tussen pagina’s van dezelfde site kon het de naam houden die de pagina had toen je haar verliet, en een pagina zonder titel hield de naam van de vorige. Nu heet het zoals de pagina, of zoals haar bestand of site. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
+### Nieuw
+- Instellingen › Uiterlijk heeft vier keuzes erbij, die allemaal beginnen zoals Zigzag er nu uitziet. Zet ‘Label ‘Tabbladen’’ uit voor een dunne lijn in plaats van dat woord boven je open tabbladen, zet ‘Rij ‘Nieuw tabblad’’ uit om die rij uit de navigatiekolom te halen, zet ‘Breedte van de adresbalk’ op Breed voor een langer adres boven de pagina, en zet ‘Ster in het adres’ op ‘Bij aanwijzen’ om de ster alleen te zien terwijl je het adres aanwijst. Een vastgezette pagina toont altijd de ster, en ⌘T opent zoals voorheen een nieuw tabblad. ([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
+- Instellingen › Uiterlijk › ‘Adres toont’ kan ‘Volledig adres’ zijn in plaats van ‘Alleen de site’: de navigatiekolom en de balk boven de pagina tonen dan ook de rest van het adres. De site blijft duidelijker, en een lang adres verliest het einde, nooit de site. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
+- Plak meerdere links, één per regel, in ⌘T of in het adres, en de eerste rij opent ze allemaal op volgorde in tabbladen, die elk laden zodra je ernaartoe gaat. Regels met een titel voor de link en Markdown-links werken ook, bij meer dan 10 links wordt het eerst gevraagd, en één ⌘Z sluit ze allemaal weer. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

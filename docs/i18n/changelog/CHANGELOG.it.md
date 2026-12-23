@@ -13,6 +13,11 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - In una scheda che ha dormito, è tornata dopo una riapertura o è stata duplicata, Indietro e Avanti su Reddit mostrano la pagina in cui vai. Prima cambiava l’indirizzo, ma la vecchia pagina restava finché non la ricaricavi: macOS non avvisa una pagina così dello spostamento. Se la pagina non disegna nulla entro un secondo, ora Zigzag la carica, e la cronologia resta. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - Una scheda non resta più con il nome della pagina sbagliata. Dopo uno scorrimento tra pagine dello stesso sito poteva tenere il nome che la pagina aveva quando l’avevi lasciata, e una pagina senza titolo teneva il nome di quella precedente. Ora ha il nome della pagina, o quello del suo file o sito. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
+### Novità
+- Impostazioni › Aspetto ha quattro scelte in più, che partono tutte da come Zigzag è oggi. Disattiva “Etichetta ‘Pannelli’” per avere una linea sottile al posto di quella parola sopra i pannelli aperti, disattiva “Riga ‘Nuovo pannello’” per togliere quella riga dalla barra laterale, imposta “Larghezza della barra degli indirizzi” su Larga per un indirizzo più lungo sopra la pagina, e “Stella nell’indirizzo” su “Al passaggio del puntatore” per vedere la stella solo mentre punti l’indirizzo. Una pagina fissata mostra sempre la sua stella, e ⌘T apre un nuovo pannello come prima. ([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
+- Impostazioni › Aspetto › “L’indirizzo mostra” può essere “Indirizzo completo” invece di “Solo il sito”: la barra laterale e la barra sopra la pagina mostrano allora anche il resto dell’indirizzo. Il sito resta più marcato, e un indirizzo lungo perde la fine, mai il sito. Grazie a [farfromrefug](https://github.com/farfromrefug). ([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
+- Incolla più link, uno per riga, in ⌘T o nell’indirizzo, e la prima riga li apre tutti in pannelli, in ordine, ognuno caricato quando ci vai. Funzionano anche le righe con un titolo prima del link e i link Markdown, con più di 10 link viene chiesta prima conferma, e un solo ⌘Z li chiude tutti. Grazie a [farfromrefug](https://github.com/farfromrefug). ([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

@@ -13,6 +13,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Em uma aba que dormiu, voltou depois de reabrir o Zigzag ou foi duplicada, voltar e avançar no Reddit mostra a página para onde você vai. Antes o endereço mudava, mas a página antiga ficava até você recarregar: o macOS não avisa uma página assim sobre o passo. Se a página não desenhar nada em um segundo, o Zigzag agora a carrega, e seu histórico continua. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - Uma aba não fica mais com o nome da página errada. Depois de deslizar entre páginas do mesmo site, ela podia manter o nome que a página tinha quando você saiu, e uma página sem título mantinha o nome da anterior. Agora ela leva o nome da página, ou o do arquivo ou site dela. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
+### Novo
+- Ajustes › Aparência tem mais quatro opções, e todas começam como o Zigzag é hoje. Desative “Etiqueta ‘Abas’” para ter uma linha fina no lugar dessa palavra acima das suas abas abertas, desative “Linha ‘Nova aba’” para tirar essa linha da barra lateral, mude “Largura da barra de endereço” para Larga para ter um endereço mais longo acima da página e mude “Estrela no endereço” para “Ao passar o ponteiro” para ver a estrela só enquanto aponta para o endereço. Uma página fixada sempre mostra sua estrela, e ⌘T abre uma nova aba como antes. ([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
+- Ajustes › Aparência › “O endereço mostra” pode ser “Endereço completo” em vez de “Somente o site”: a barra lateral e a barra acima da página passam a mostrar também o resto do endereço. O site continua mais forte, e um endereço longo perde o final, nunca o site. Agradecimentos a [farfromrefug](https://github.com/farfromrefug). ([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
+- Cole vários links, um por linha, em ⌘T ou no endereço, e a primeira linha da lista abre todos em abas, em ordem, cada uma carregada quando você vai até ela. Linhas com um título antes do link e links em Markdown também funcionam, com mais de 10 links o Zigzag pergunta antes, e um só ⌘Z fecha todos. Agradecimentos a [farfromrefug](https://github.com/farfromrefug). ([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo
