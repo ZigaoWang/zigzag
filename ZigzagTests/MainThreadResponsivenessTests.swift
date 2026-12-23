@@ -726,9 +726,9 @@ struct TabSwitchStallTests {
             let holder = try #require(tab.pageHolder), webView = try #require(tab.webView)
             #expect(controller.root.card.webView === webView)
             if reason == .neverDrawn {
-                // Nothing of it here yet: nothing covers it, the space's surface is in its place (#1029).
+                // Nothing of it here yet: nothing covers it, its card is in its place (#1029).
                 #expect(holder.covering == .surface && holder.coverView == nil, "never drawn: covered as \(holder.covering.map { "\($0)" } ?? "nothing")")
-                #expect(!tab.pageShows && webView.alphaValue == 0 && tab.showsSpaceSurface && controller.root.card.showsFrame)
+                #expect(!tab.pageShows && webView.alphaValue == 0 && tab.showsSpaceSurface && PageSurfaceTests.isSolid(controller.root.card, for: tab))
                 #expect(cost.move <= Self.pictureMoveBudget, "never drawn: WebKit held the page's move \(Int(cost.move)) ms")
                 manager.select(other)
                 manager.close(tab)
@@ -1205,27 +1205,27 @@ struct TabSwitchStallTests {
         try await Task.sleep(for: .milliseconds(500))
 
         // (e) Opened behind the others and gone to before anything of it has arrived: nothing covers it, the page is
-        // unseen and the space's surface is in its place until it has drawn (#1029).
+        // unseen and its card is in its place until it has drawn (#1029).
         let fresh = try #require(URL(string: "http://localhost:\(address.port ?? 0)/"))
         for (site, what) in [(address, "e nothing arrived, site seen"), (fresh, "e nothing arrived, site never seen")] {
             let late = manager.newTab(url: site.appendingPathComponent(colors[3] + "/late"), select: false)
             late.ensureWebView()
             try await Task.sleep(for: .milliseconds(100))
-            var hidden = 0, onFrame = 0
+            var hidden = 0, onCard = 0
             let frames = try await frames(to: late, leaving: [a, b], controller, seconds: 1.6) {
                 manager.select(late)
             } watching: {
                 guard !late.pageShows else { return }
                 if late.webView?.alphaValue == 0 { hidden += 1 }
-                if root.card.showsFrame { onFrame += 1 }
+                if PageSurfaceTests.isSolid(root.card, for: late) { onCard += 1 }
             }
             #expect(frames.first?.cover == .surface, "\(label), \(what): the first frame was \(frames.first?.cover.map { "\($0)" } ?? "the page")")
             #expect(frames.allSatisfy { $0.cover != .plain && $0.cover != .picture }, "\(label), \(what): something covered a page not shown yet")
             let unshown = frames.filter { !$0.drawn }.count
-            #expect(unshown > 0 && hidden >= unshown && onFrame >= unshown, "\(label), \(what): \(unshown) frames before it drew, \(hidden) unseen, \(onFrame) on the frame")
+            #expect(unshown > 0 && hidden >= unshown && onCard >= unshown, "\(label), \(what): \(unshown) frames before it drew, \(hidden) unseen, \(onCard) on its card")
             try await waitUntilLoaded(late)
             try await Task.sleep(for: .milliseconds(300))
-            #expect(late.pageShows && late.webView?.alphaValue == 1 && !root.card.showsFrame, "\(label), \(what): the page didn't take over")
+            #expect(late.pageShows && late.webView?.alphaValue == 1 && !root.card.showsSurface, "\(label), \(what): the page didn't take over")
             manager.select(b)
             manager.close(late)
             try await Task.sleep(for: .milliseconds(400))

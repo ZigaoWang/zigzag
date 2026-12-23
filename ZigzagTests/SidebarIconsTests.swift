@@ -774,9 +774,9 @@ struct SidebarIconsTests {
         }
     }
 
-    /// Over a page on the space's own surface the widened column's edge is drawn, a hairline and a shadow on the page's
-    /// side, the window's height; beside a page that has drawn there's none, and one that draws meanwhile takes over
-    /// from it, the line fading (#1010).
+    /// Over the empty card the widened column's edge is drawn, a hairline and a shadow on the card's side, the window's
+    /// height; beside a page there's none, one still loading too, and a page opened meanwhile takes over from it, the
+    /// line fading (#1010).
     @Test(arguments: [false, true])
     func overTheSpacesSurfaceTheWidenedEdgeIsDrawn(_ onRight: Bool) async throws {
         let server = try ColorPageServer()
@@ -798,11 +798,12 @@ struct SidebarIconsTests {
             root.debugEdgePointer(NSPoint(x: out ? (onRight ? root.bounds.maxX - 20 : 20) : root.bounds.midX, y: 300))
             root.reveal(out)
         }
-        // A page that never ends coming: the surface.
-        let tab = manager.newTab(url: address.appendingPathComponent("d0e8ff/never"), select: true)
+        // A space with no page open.
+        manager.switchToSpace(Library.shared.addSpace(name: "Bare", color: .slate).id)
+        #expect(await until(10) { root.isEmpty })
         settle(controller)
         try #require(root.card.showsFrame)
-        #expect(line.debugPieces.isEmpty, "none at rest: the column and the page are one surface")
+        #expect(line.debugPieces.isEmpty, "none at rest: the column and the card are one surface")
         widen(true)
         #expect(line.debugPieces.count == 1 && line.layer?.animation(forKey: "travel") != nil && line.layer?.animation(forKey: "fade") != nil, "with the edge from the start")
         #expect(root.subviews.firstIndex(of: line)! < root.subviews.firstIndex(of: root.sidebarContainer)! && root.subviews.firstIndex(of: line)! > root.subviews.firstIndex(of: root.card)!)
@@ -823,12 +824,13 @@ struct SidebarIconsTests {
         #expect((line.layer?.animation(forKey: "fade") as? CABasicAnimation)?.toValue as? Int == 0)
         settle(controller)
         #expect(line.isHidden && line.debugPieces.isEmpty)
-        // It draws while the sidebar is out: the page's own edge is there at once, the line fading over it.
+        // A page opened while the sidebar is out: its card's own edge is there at once, the line fading over it.
         widen(true)
         settle(controller)
         #expect(line.debugPieces.count == 1)
-        _ = tab.load(address.appendingPathComponent("ffe0c0"))
-        #expect(await until(10) { !root.card.showsFrame })
+        let tab = manager.newTab(url: address.appendingPathComponent("d0e8ff/never"), select: true)
+        root.layoutSubtreeIfNeeded()
+        #expect(!tab.pageShows && PageSurfaceTests.isSolid(root.card, for: tab))
         #expect(line.debugPieces.isEmpty && !line.isHidden)
         #expect(line.layer?.sublayers?.contains { $0.animation(forKey: "show") != nil } == true, "it fades")
         #expect(root.card.layer?.mask?.name == BrowserRootView.cutKey, "the page cut back all along")
@@ -836,6 +838,9 @@ struct SidebarIconsTests {
         widen(false)
         settle(controller)
         widen(true)
+        #expect(line.debugPieces.isEmpty, "none beside a page still loading")
+        _ = tab.load(address.appendingPathComponent("ffe0c0"))
+        #expect(await until(10) { tab.pageShows })
         #expect(line.debugPieces.isEmpty, "none beside a drawn page")
         settle(controller)
         widen(false)
@@ -3426,7 +3431,7 @@ struct SidebarIconsFuzzTests {
                 #expect(masks.isEmpty, "\(tag): cut left at rest")
                 #expect(root.sidebarContainer.frame == root.columnFrame || !root.isFolded, "\(tag): \(root.sidebarContainer.frame)")
             }
-            // The edge's own line only out over the space's surface, and never at rest.
+            // The edge's own line only out over the empty card, and never at rest.
             let line = root.debugWidenedLine
             if !sidebar.isWidened || !root.isFolded { #expect(line.isHidden, "\(tag): the edge's line left") }
             else if root.paneCards.filter({ !$0.isHidden }).count == 1 { #expect(line.debugPieces.isEmpty != root.card.showsFrame, "\(tag): line \(line.debugPieces.count), surface \(root.card.showsFrame)") }

@@ -1439,7 +1439,7 @@ struct TopBarTests {
 
     /// A page that gives no color of its own (`underPageBackgroundColor` clear) still has a bar: its band is the
     /// card's ground, never a hole where the page would show through behind the controls. Before the page shows, the
-    /// space's surface is there (#1029): the frame through card and bar alike, the page unseen.
+    /// card's own ground is there (#1029), card and bar one in it, the page unseen.
     @Test func aClearPageColorLeavesTheBarItsSurface() async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
@@ -1458,13 +1458,18 @@ struct TopBarTests {
             root.setSidebarVisible(true, animated: false)
             root.paintTopBar(root.card.pageColor)
             root.layoutSubtreeIfNeeded()
-            #expect(!tab.pageShows && tab.webView?.alphaValue == 0 && root.card.showsFrame)
-            #expect(root.topBar.pageColor == nil, "the bar on the frame wears the frame's look, not a card's")
-            #expect(root.glassFrame == root.bounds && !root.glassIsCovered)
+            #expect(!tab.pageShows && tab.webView?.alphaValue == 0 && PageSurfaceTests.isSolid(root.card, for: tab))
+            for dark in [false, true] {
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                #expect(PageSurfaceTests.hex(root.topBar.pageColor, dark: dark) == PageSurfaceTests.hex(root.card.debugGroundColor, dark: dark), "the bar isn't the card's ground")
+                #expect(root.topBar.effectiveAppearance.isDark == dark, "the bar's ink is \(dark ? "dark on dark" : "light on light")")
+            }
+            controller.window?.appearance = nil
+            #expect(root.card.band > 0, "the card doesn't reach up under the bar")
         }
         let start = Date()
         while !tab.pageShows, Date().timeIntervalSince(start) < 5 { try await Task.sleep(for: .milliseconds(20)) }
-        try #require(tab.pageShows && !root.card.showsFrame)
+        try #require(tab.pageShows && !root.card.showsFrame && !root.card.showsSurface)
         tab.webView?.underPageBackgroundColor = .clear
         withBorderless(false) {
             root.showsTopBar = true

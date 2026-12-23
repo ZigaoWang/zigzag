@@ -176,10 +176,9 @@ struct ErrorPageTests {
         #expect(retries == [false, false, false, true, false])
     }
 
-    /// The error page's words on each space's surface (#1029): its text and quieter words keep 4.5:1 on every color
-    /// the frame can be, in the light or dark window, the colors following the surface: a light custom color in a
-    /// dark window gets the day's dark words. On see-through glass, whose ground can't be known, the quiet words are
-    /// the text at 68%.
+    /// The error page's words, and a loading page's name, on each space's card (#1029): they keep 4.5:1 on its ground in
+    /// a light and a dark window, Increase Contrast on or off. The ground is solid whatever the space is, glass too, and
+    /// light or dark as the window is.
     @MainActor @Test func theWordsReadOnEverySpacesSurface() throws {
         func rgba(_ css: String, _ name: String) -> (NSColor, CGFloat)? {
             guard let range = css.range(of: "--\(name): rgba(", options: .backwards) else { return nil }
@@ -206,27 +205,33 @@ struct ErrorPageTests {
                 spaces.append(light)
             }
         }
-        var checked = 0, lightAtNight = 0
-        for space in spaces {
+        for space in spaces.prefix(2) {
+            var glass = space
+            (glass.name, glass.translucency, glass.clearGlass) = (space.name + " glass", 1, true)
+            spaces.append(glass)
+        }
+        defer { Tokens.Contrast.debugOverride = nil }
+        var checked = 0
+        for (space, high) in spaces.flatMap({ space in [false, true].map { (space, $0) } }) {
+            Tokens.Contrast.debugOverride = high
             let theme = Brand.Theme.of(space)
             #expect(ErrorPage.style(theme: theme).contains("html, body { background: transparent; }"))
             for window in [NSAppearance.Name.aqua, .darkAqua] {
                 let css = ErrorPage.surface(theme: theme, window: window)
                 let text = try #require(rgba(css, "text"), "\(space.name): no text color"), muted = try #require(rgba(css, "muted"))
-                let grounds = theme.inkGrounds.isEmpty ? theme.frameGrounds : theme.inkGrounds
-                if grounds.isEmpty { #expect(abs(muted.1 - 0.68) < 0.01, "\(space.name): quiet words on glass at \(muted.1)") }
-                for ground in grounds {
-                    var g = ground
-                    NSAppearance(named: window)?.performAsCurrentDrawingAppearance { g = ground.usingColorSpace(.sRGB) ?? ground }
-                    if window == .darkAqua, Brand.relativeLuminance(g) > 0.18 { lightAtNight += 1 }
-                    checked += 1
-                    #expect(Brand.contrast(over(text, g), g) >= 4.5, "\(space.name) \(window.rawValue): text \(Brand.contrast(over(text, g), g))")
-                    #expect(Brand.contrast(over(muted, g), g) >= 4.5, "\(space.name) \(window.rawValue): quiet words \(Brand.contrast(over(muted, g), g))")
-                }
+                let look = try #require(NSAppearance(named: window)), night = window == .darkAqua
+                let g = LoadingCardView.ground(of: space, isPrivate: false).resolved(in: look)
+                let what = "\(space.name) \(window.rawValue)\(high ? " high contrast" : "")"
+                #expect(g.alphaComponent == 1, "\(what): see-through")
+                #expect(night ? Brand.relativeLuminance(g) < 0.03 : Brand.relativeLuminance(g) > 0.8, "\(what): \(g)")
+                checked += 1
+                #expect(Brand.contrast(over(text, g), g) >= 4.5, "\(what): text \(Brand.contrast(over(text, g), g))")
+                #expect(Brand.contrast(over(muted, g), g) >= 4.5, "\(what): quiet words \(Brand.contrast(over(muted, g), g))")
+                let name = theme.onWash.quietInk.resolved(in: look)
+                #expect(Brand.contrast(over((name, name.alphaComponent), g), g) >= 4.5, "\(what): a loading page's name")
             }
         }
         #expect(checked > 40, "only \(checked) checked")
-        #expect(lightAtNight > 0, "no light surface in a dark window was checked")
     }
 
     @MainActor @Test func anErrorPagesTabWearsAWarning() throws {

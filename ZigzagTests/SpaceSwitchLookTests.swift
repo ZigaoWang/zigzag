@@ -1386,7 +1386,7 @@ struct SpaceSwitchLookTests {
     }
 
     /// Mid-swipe, each pane's card ground, strip ground and strip ink are what the live strip shows on the first frame
-    /// after the lift: for a page never loaded since launch (the space's surface through its card, #1029), one loaded,
+    /// after the lift: for a page never loaded since launch (its card in the space's color, #1029), one loaded,
     /// a dark site, and one asleep (its picture on the color it had), into a light space and a dark one whatever the
     /// Mac's own look.
     @Test func aPicturedStripsColorsAreTheLiveStripsAtTheLift() async throws {
@@ -1426,8 +1426,12 @@ struct SpaceSwitchLookTests {
                             drawn[part.tab] = colors(card: ground, of: strip, in: look)
                         }
                         try #require(drawn.count == 3, "\(label)")
-                        // Never loaded, the frame shows through the card: no white card slides in.
-                        if !visited { #expect(drawn.values.allSatisfy { $0.card[3] == 0 }, "\(label): \(drawn.values.map(\.card))") }
+                        // Never loaded, each card is solid in the space's color: no white card slides in.
+                        if !visited {
+                            let ground = rgba(LoadingCardView.ground(of: Library.shared.space(work.id), isPrivate: false), in: look)
+                            #expect(ground[3] == 1 && (dark || ground != rgba(Tokens.Color.cardBackground, in: look)), "\(label): \(ground)")
+                            #expect(drawn.values.allSatisfy { close($0.card, ground) }, "\(label): \(drawn.values.map(\.card)) for \(ground)")
+                        }
                         if let kept, let asleep = drawn[panes[2].id] { #expect(close(asleep.card, kept), "\(label): asleep on \(asleep.card), was \(kept)") }
                         // The ink reads on its ground: light on a dark one, dark on a light one.
                         for (id, pane) in drawn {

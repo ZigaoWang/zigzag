@@ -976,6 +976,96 @@ struct SidebarIconsShots {
         }
     }
 
+    /// The loading card in a small pane, in a window half way through a space swipe and as it lands, with Increase
+    /// Contrast, and in Zigzag Mini (#1029): icons-load-<state>.
+    @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
+    func loadPlacesShots() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start(), capture = try compositor()
+        defer { SpaceFrameView.debugGlassSeen = false; LoadingCardView.debugName = nil; Tokens.Contrast.debugOverride = nil }
+        let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
+        /// `window` over a busy one, off every display, as the window server composites them.
+        func shoot(_ window: NSWindow, _ name: String) throws {
+            let behind = NSWindow(contentRect: window.frame.insetBy(dx: -40, dy: -40), styleMask: .borderless, backing: .buffered, defer: false)
+            behind.isReleasedWhenClosed = false
+            behind.contentView = BusyBackdrop()
+            defer { behind.close() }
+            window.orderFront(nil)
+            window.setFrameOrigin(far)
+            behind.setFrameOrigin(NSPoint(x: far.x - 40, y: far.y - 40))
+            behind.order(.below, relativeTo: window.windowNumber)
+            try #require(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) && !$0.frame.intersects(behind.frame) })
+            StayBehind.reveal(behind)
+            StayBehind.reveal(window)
+            pump(0.9)
+            let rep = try capture([window, behind]), scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
+            let crop = CGRect(x: 40 * scale, y: 40 * scale, width: window.frame.width * scale, height: window.frame.height * scale)
+            try save(NSBitmapImageRep(cgImage: try #require(rep.cgImage?.cropping(to: crop))), "load-\(name)")
+        }
+        for dark in [false, true] {
+            let look = dark ? "dark" : "light"
+            for state in ["small", "swipe", "contrast"] {
+                Tokens.Contrast.debugOverride = state == "contrast" ? true : nil
+                defer { Tokens.Contrast.debugOverride = nil }
+                try await stateWindow(dark: dark, width: state == "small" ? 500 : 1000, color: state == "contrast" ? (dark ? .navy : .coral) : .slate) { controller, _ in
+                    let root = controller.root, window = try #require(controller.window), manager = controller.tabManager
+                    var space = try #require(Library.shared.spaces.first)
+                    if state != "contrast" { (space.translucency, space.clearGlass) = (1, true) }
+                    space.appearance = look
+                    Library.shared.setLook(space)
+                    LoadingCardView.debugName = "google.com"
+                    let tab = manager.newTab(url: address.appendingPathComponent("d0e8ff/never"), select: state != "swipe")
+                    tab.debugUseFavicon(siteIcon("G", .systemBlue))
+                    switch state {
+                    case "small":
+                        let other = manager.newTab(url: address.appendingPathComponent("ffe0c0/never"), select: false)
+                        other.debugUseFavicon(nil)
+                        manager.makeSplit(tab, with: other)
+                        manager.select(tab)
+                        try await Task.sleep(for: .milliseconds(800))
+                    case "swipe":
+                        manager.select(tab)
+                        try await Task.sleep(for: .milliseconds(800))
+                        var work = Library.shared.addSpace(name: "Work", color: dark ? .azure : .coral)
+                        work.appearance = look
+                        Library.shared.setLook(work)
+                        work = try #require(Library.shared.space(work.id))
+                        let late = Tab(url: address.appendingPathComponent("ffe0c0/never"), title: "Late", spaceID: work.id)
+                        late.debugUseFavicon(siteIcon("L", .systemOrange))
+                        manager.adopt([late], in: work.id)
+                        late.ensureWebView()
+                        late.debugWaited(2)
+                        root.slidePages(share: 0.5, side: -1, incoming: late, of: work)
+                        try shoot(window, "swipe-mid-\(look)")
+                        root.restPages()
+                        manager.switchToSpace(work.id)
+                        manager.select(late)
+                        root.layoutSubtreeIfNeeded()
+                        try shoot(window, "swipe-landed-\(look)")
+                        return
+                    default: try await Task.sleep(for: .milliseconds(800))
+                    }
+                    for card in root.paneCards where !card.isHidden {
+                        if let said = card.debugLoadingCard { print("LOAD \(state) \(look): \(said.debugStage) \(said.debugWords) icon \(said.debugIconFrame) in \(said.bounds.size) top \(card.pageTop)") }
+                    }
+                    try shoot(window, "\(state)-\(look)")
+                }
+            }
+            let kept = NSApp.appearance
+            NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            defer { NSApp.appearance = kept }
+            LoadingCardView.debugName = "google.com"
+            let mini = MiniWindowController.open(url: address.appendingPathComponent("d0e8ff/never"))
+            defer { mini.window?.close() }
+            mini.tab.debugUseFavicon(siteIcon("G", .systemBlue))
+            try await Task.sleep(for: .milliseconds(800))
+            let said = try #require(mini.root.card.debugLoadingCard)
+            print("LOAD mini \(look): \(said.debugStage) \(said.debugWords) icon \(said.debugIconFrame) in \(said.bounds.size)")
+            try shoot(try #require(mini.window), "mini-\(look)")
+        }
+    }
+
     /// The way back frame by frame, at rest part of its time, light and dark and on the right (#1010):
     /// icons-tuck-<look>-<n>. Each name fades ahead of the edge, gone before it gets there, and the fills end round,
     /// an inset short of it.

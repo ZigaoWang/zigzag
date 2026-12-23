@@ -127,7 +127,7 @@ struct PageSizeTests {
         let webView = tab.ensureWebView()
         webView.underPageBackgroundColor = .systemTeal
         card.show(webView)
-        // Not shown yet, the space's surface is in its place (#1029).
+        // Not shown yet, the card is on its own ground (#1029).
         #expect(!tab.pageShows && card.showsSurface && card.pageColor == nil)
         webView.load(URLRequest(url: URL(string: "about:blank")!))
         let start = Date()
