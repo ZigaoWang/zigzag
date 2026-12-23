@@ -32,11 +32,16 @@ A beta can go out when:
 
 Betas can take features. Ship them as often as there's something to try.
 
-From beta 2 on, a beta's notes (update window and GitHub pre-release) start with "New in beta N": the points in the
+From beta 2 on, a beta's notes (update window, GitHub pre-release and What's New in the app) start with "New in beta N": the points in the
 version's section that weren't in it at the previous beta's tag (`v1.1.0-beta.N-1`), under the same headings, then the
 whole section and a link to the full changelog. Points are compared by their text, so a reworded point shows as new,
 and a removed one isn't listed. Without that tag, or for beta 1, the notes are the whole section only. Stable notes
 don't change. `python3 scripts/test_release_notes.py` tests it.
+
+The app has no git tags to compare with, so `scripts/release.sh --beta N` runs `scripts/release-notes.py --app` before
+it builds and puts the result in the app as `BetaNotes.json`, every language in one file. The release stops if the app
+it exported doesn't have it. Any other build has an empty file there, and What's New shows the whole section only. Its
+link to every version's notes is the All Release Notes button it always has.
 
 ### Release candidate
 
