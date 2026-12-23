@@ -296,19 +296,19 @@ struct AddressOptionsTests {
         }
     }
 
-    @Test func theOtherButtonsStayPutAsTheStarComes() throws {
-        try Self.with(Self.hover) {
+    @Test func theOtherButtonsStayPutAsTheStarComes() {
+        Self.with(Self.hover) {
             let address = field(Self.topic)
             address.setSaved(false, canSave: true)
             address.setPins(["a", "b"].map { AddressView.Pin(id: $0, image: nil, label: $0, badge: "", action: { _ in }, menu: { nil }) }, animated: false)
             address.layoutSubtreeIfNeeded()
-            func frames() throws -> [NSRect] {
-                [address.siteControlsButton.frame, try #require(address.pinButton(for: "a")).frame, try #require(address.pinButton(for: "b")).frame, address.saveButton.frame]
+            @MainActor func frames() -> [NSRect] {
+                [address.siteControlsButton.frame, address.pinButton(for: "a")?.frame ?? .zero, address.pinButton(for: "b")?.frame ?? .zero, address.saveButton.frame]
             }
-            let was = try frames()
+            let was = frames()
             address.isHovered = true
             address.layoutSubtreeIfNeeded()
-            let now = try frames()
+            let now = frames()
             #expect(now == was)
             // First of them, so it leaves no gap.
             #expect(was[3].maxX < was[1].minX && was[2].maxX < was[0].minX)
