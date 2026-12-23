@@ -1634,13 +1634,31 @@ final class Tab: NSObject {
 
     /// A swipe went to `item`: its name shows at once, while the page itself may take a while to come.
     func headsTo(_ item: WKBackForwardListItem) {
+        titleWaits = true
         guard let name = item.title, !name.isEmpty, name != title else { return }
-        leftTitle = title
         title = name
         changed.send(.title)
     }
-    /// The name of the page a swipe left, until the page gone to commits: WebKit can say it again meanwhile.
-    private var leftTitle: String?
+    /// A swipe went to another page: what WebKit says until that page is here names the page left.
+    private var titleWaits = false
+    /// The page has no name of its own yet, so the tab still goes by the page before.
+    private var titleIsPageBefores = false
+
+    /// The page a swipe went to never came as a new document (a route of this one, or a step called off): the tab goes
+    /// by the name the page has now, which WebKit won't say again.
+    func endTitleWait() {
+        guard titleWaits, let webView, !webView.isLoading, !isLeavingPage else { return }
+        titleWaits = false
+        takeTitle(of: webView)
+    }
+
+    private func takeTitle(of webView: WKWebView) {
+        guard let name = webView.title, !name.isEmpty, name != title else { return }
+        // A PDF that names itself keeps that name over WebKit's (its file name, or nothing).
+        if let viewer = pdfViewer, viewer.documentTitle != nil, viewer.url == webView.url { return }
+        title = name
+        changed.send(.title)
+    }
 
     /// A page from the Back or Forward button's menu.
     func go(to item: WKBackForwardListItem) {
@@ -2064,6 +2082,10 @@ final class Tab: NSObject {
             if webView.url != url { followAddress(of: webView) }
         }
         if type == 3, webView === self.webView, webView === restoredHistory { loadRouteIfNotDrawn(in: webView) }
+        // The route's own name has until the swipe's picture goes to come.
+        if titleWaits, webView === self.webView {
+            DispatchQueue.main.asyncAfter(deadline: .now() + SwipeNavigator.routeWait) { [weak self] in self?.endTitleWait() }
+        }
         // Pictured once the route has drawn, and again for one whose content came after its address.
         refreshPictureForSwipes(after: 0.3, 1.2)
     }
@@ -2442,10 +2464,10 @@ final class Tab: NSObject {
         observations = [
             webView.observe(\.title, options: [.new]) { [weak self] wv, _ in
                 MainActor.assumeIsolated {
-                    guard let self, let title = wv.title, !title.isEmpty, title != self.leftTitle else { return }
+                    guard let self, let title = wv.title, !title.isEmpty, !self.titleWaits else { return }
                     // A PDF that names itself keeps that name over WebKit's (its file name, or nothing).
                     if let viewer = self.pdfViewer, viewer.documentTitle != nil, viewer.url == wv.url { return }
-                    self.leftTitle = nil
+                    self.titleIsPageBefores = false
                     self.title = title
                     self.changed.send(.title)
                     // Written once the title settles: a page that counts in its title ("(3) Inbox") isn't a database
@@ -3447,7 +3469,8 @@ extension Tab: WKNavigationDelegate {
         }
         loadTimings.committed(navigation)
         isLeavingPage = false
-        leftTitle = nil
+        if webView === self.webView, committedURL != nil, webView.url != committedURL { titleIsPageBefores = !titleWaits }
+        titleWaits = false
         movesItself = false
         // A page swiped away from is replaced: the new one shows in place once it has drawn.
         (webView as? BrowserWebView)?.swipeNavigator.pageCommitted()
@@ -3611,6 +3634,12 @@ extension Tab: WKNavigationDelegate {
         refreshPictureForSwipes(after: 0.3)
         // Back, Forward and reload end here too, even where the address stays the same.
         navigatedSinceSave = true
+        // Here with no title: named by its file or its site.
+        if webView === self.webView, titleIsPageBefores, (webView.title ?? "").isEmpty {
+            titleIsPageBefores = false
+            title = ""
+            changed.send(.title)
+        }
         // The page is all here now: what the developer tools put into it is too.
         if !developer.isUnchanged { applyDeveloperStateToPage() }
         addressWaitsForCommit = false
@@ -3682,11 +3711,8 @@ extension Tab: WKNavigationDelegate {
         isLeavingPage = false
         // A swipe's page that never came: the one still showing goes back in place, under its own name.
         (webView as? BrowserWebView)?.swipeNavigator.pageArrived()
-        leftTitle = nil
-        if let name = webView.title, !name.isEmpty, name != title {
-            title = name
-            changed.send(.title)
-        }
+        titleWaits = false
+        takeTitle(of: webView)
         restoredPage = nil
         addressWaitsForCommit = false
         // Failed load: clear rule-opened and declined state.

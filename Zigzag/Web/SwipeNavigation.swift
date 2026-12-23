@@ -419,6 +419,7 @@ final class SwipeNavigator {
         self.arrival = nil
         if let carried { carried.endSwipe() } else if let layer = webView?.layer { SwipeExit.rest(layer) }
         carried = nil
+        webView?.owner?.endTitleWait()
     }
 
     /// The page gone to committed (`sameDocument`: became the current one, as a page that changes its own address

@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import os
 import Testing
 import WebKit
 @testable import Zigzag
@@ -1626,6 +1627,94 @@ import WebKit
             #expect(arrived)
             #expect(await until(2) { card.debugSwipeStage == nil })
             #expect(tab.title == "First")
+        }
+    }
+
+    /// Lets go of a swipe back on `page`, past the point it goes at.
+    private func swipeBack(_ page: BrowserWebView) {
+        let swipe = page.swipeNavigator, now = ProcessInfo.processInfo.systemUptime
+        swipe.touchBegan(direction: -1)
+        swipe.touchMoved(dx: 60, at: now)
+        swipe.touchMoved(dx: 200, at: now + 0.03)
+        swipe.touchEnded(at: now + 0.04, cancelled: false)
+    }
+
+    /// The name a swipe goes to shows from letting go on, though the page left names itself late or again meanwhile.
+    @Test(arguments: ["late", "again"]) func aSwipedTabKeepsTheNameOfThePageItGoesTo(way: String) async throws {
+        try #require(SwipeNavigator.anyOn, "swiping between pages is off on this Mac")
+        let firsts = OSAllocatedUnfairLock(initialState: 0)
+        let server = try LocalPageServer { _, path in
+            if path.hasPrefix("/first") {
+                var reply = LocalPageServer.Reply.html("<title>First</title><p>first")
+                reply.headers["Cache-Control"] = "no-store"
+                if firsts.withLock({ $0 += 1; return $0 }) == 2 { reply.delay = 3 }
+                return reply
+            }
+            return path.hasPrefix("/second") ? .html(way == "late" ? "<p>second" : "<title>Second</title><p>second") : LocalPageServer.Reply(status: "404 Not Found")
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        let first = base.appendingPathComponent("first"), second = base.appendingPathComponent("second")
+        try await pageWindow(first) { _, tab in
+            #expect(await settled(tab, at: first))
+            #expect(await until { tab.title == "First" })
+            let page = try #require(tab.webView as? BrowserWebView)
+            let prefs = page.configuration.preferences, noCache = NSSelectorFromString("_setUsesPageCache:")
+            if prefs.responds(to: noCache) {
+                typealias Set = @convention(c) (AnyObject, Selector, Bool) -> Void
+                unsafeBitCast(prefs.method(for: noCache), to: Set.self)(prefs, noCache, false)
+            }
+            tab.load(second, by: .you)
+            #expect(await settled(tab, at: second))
+            if way == "again" { #expect(await until { tab.title == "Second" }) }
+            #expect(await until { page.backForwardList.backItem?.title == "First" })
+            swipeBack(page)
+            #expect(await until { tab.title == "First" })
+            _ = try await page.evaluateJavaScript("document.title = 'Second, 1 new'; ''")
+            #expect(await until { page.title == "Second, 1 new" })
+            #expect(page.isLoading, "still on its way")
+            #expect(tab.title == "First", "the page left named itself again")
+            #expect(await settled(tab, at: first))
+            #expect(await until { page.title == "First" })
+            #expect(tab.title == "First")
+        }
+    }
+
+    /// A swipe to a route of the same page ends on the name the page has, not the one the route had when it was left:
+    /// a site can keep one name across its routes, or say the one it already had.
+    @Test func aSwipeWithinAPageEndsOnTheNameThePageHas() async throws {
+        try #require(SwipeNavigator.anyOn, "swiping between pages is off on this Mac")
+        let server = try LocalPageServer { _, _ in .html("<title>Inbox</title><p id='p'>one") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let one = base.appendingPathComponent("one"), two = base.appendingPathComponent("two")
+        try await pageWindow(one) { _, tab in
+            #expect(await settled(tab, at: one))
+            #expect(await until { tab.title == "Inbox" })
+            let page = try #require(tab.webView as? BrowserWebView)
+            _ = try await page.evaluateJavaScript("""
+            addEventListener('popstate', () => { p.textContent = 'one again'; }); history.pushState(null, '', '/two'); document.title = 'Inbox, 1 new'; ''
+            """)
+            #expect(await until { tab.title == "Inbox, 1 new" && page.backForwardList.backItem?.title == "Inbox" })
+            swipeBack(page)
+            #expect(await until { page.url == one && !page.swipeNavigator.isCarryingOn })
+            #expect(await until { tab.title == page.title }, "the tab says \(tab.title), the page \(page.title ?? "nothing")")
+            #expect(tab.title == "Inbox, 1 new")
+        }
+    }
+
+    /// A page with no title is named by its file or its site, never by the page before it.
+    @Test func aPageWithNoTitleDoesntKeepTheNameOfThePageBefore() async throws {
+        let server = try LocalPageServer { _, path in .html(path.hasPrefix("/named") ? "<title>Named</title><p>named" : "<p>no name") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let named = base.appendingPathComponent("named"), plain = base.appendingPathComponent("plain")
+        try await pageWindow(named) { _, tab in
+            #expect(await settled(tab, at: named))
+            #expect(await until { tab.title == "Named" })
+            tab.load(plain, by: .you)
+            #expect(await settled(tab, at: plain))
+            #expect(await until { tab.displayTitle == "127.0.0.1" }, "named \(tab.displayTitle)")
         }
     }
 
