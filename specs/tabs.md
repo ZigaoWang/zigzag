@@ -351,7 +351,7 @@
 - On every frame from the switch until the page has taken over → the page's place holds the chosen tab's page under its picture or under one plain color, which for a page that has loaded is exactly the color it then draws at its top left and middle; never another tab's page, and never a second color.
   Test: TabSwitchStallTests.noFrameOfASwitchShowsAnotherColor
   Test: TabSwitchStallTests.noFrameOfASwitchInAWideWindowShowsAPlainColor
-- A page nothing of which has arrived yet (opened behind the others and gone to at once) → nothing covers it and the space's own surface is in its place, as below under Before a page shows, until the page has drawn; never white.
+- A page nothing of which has arrived yet (opened behind the others and gone to at once) → nothing covers it and its card is there without it, as below under Before a page shows, until the page has drawn; never white.
   Test: TabSwitchStallTests.noFrameOfASwitchShowsAnotherColor
   Test: TabSwitchStallTests.aPageWithNoFittingPictureComesUnderItsColorWithoutAWait
 - A private window's page → its picture stands in only over that page in its own window, and is never kept on disk.
@@ -373,14 +373,20 @@
   Test: PageSurfaceTests.aPictureNeverStandsInForThePageOnItsWay
   Test: PageSurfaceTests.aPictureKeptByAnEarlierBuildNeverStandsIn
   Test: PageSurfaceTests.aKeptPictureSaysWhatItIsOf
-- No such picture, or a page opened in front → the space's own surface is in the page's place until the page has drawn: the window's frame through the card, the same color, tint and glass as the sidebar and the empty card, light or dark, with no wordmark; never the site's theme color, never white. In a private window, the plain private card.
+- No such picture, or a page opened in front → the page's own card is there until the page has drawn: the place, corners, edge and shadow of a page that has loaded, on a solid ground in the space's color, close to a page's in depth and light or dark as the window is. Never see-through, on clear glass too; a white, gray or black space's is neutral. Never the site's theme color, never white in a dark window. In a private window, Zigzag Mini or an installed app, their plain card.
   Test: PageSurfaceTests.aPageNotShownYetShowsTheSpacesSurface
-- Swipe to a space whose page has nothing to show yet → the space's surface slides in too, as it is once landed; a page with a picture slides in as its card.
+- Nothing drawn after 0.4 seconds → the site's icon, 32 points, fades in at the middle of the page's place with the site's name under it, as the address names it; a site with no icon yet has the globe its row has, which cross-fades to the icon if it comes. A page that draws sooner shows none of it. The progress line is the only thing that moves.
+- Nothing drawn after 8 seconds and still loading → "Taking longer than usual" under the name; nothing else moves for it. Press Stop → the words go; the icon and name stay.
+- A tab you go to that has been loading for a while → its icon and name are there at once: the wait counts from when its load began.
+- A page's place too small for the name (a small pane) → the icon alone, in the middle.
+- The page draws → it cross-fades from its card, in 0.12 seconds; with Reduce Motion, it's there at once.
+- VoiceOver on the card → one element, "Loading" and the site's name, with the words of a long wait after it.
+- Swipe to a space whose page has nothing to show yet → its card slides in on the space's ground, with its icon and name if they show by then, and nothing changes as it lands; a page with a picture slides in as its card.
   Test: PageSurfaceTests.aSwipeDrawsAPageNotLoadedYetAsTheSurface
   Test: SpaceSwitchLookTests.aPicturedStripsColorsAreTheLiveStripsAtTheLift
-- A split's sleeping pages woken together → each has its own picture, or the surface, in its own card; while the cards move to their places, the surface.
+- A split's sleeping pages woken together → each has its own picture, or its own icon and name, in its own card; while the cards move to their places, the cards without pictures.
   Test: PageSurfaceTests.aWokenSplitCoversEachPageInItsOwnCard
-- The page never comes → its picture goes when you press Stop, the load fails, or 15 seconds pass, and the surface shows; clicks go to the page under it all along.
+- The page never comes → its picture goes when you press Stop, the load fails, or 15 seconds pass, and the card shows without it; clicks go to the page under it all along.
   Test: PageSurfaceTests.aPictureOfAPageThatNeverComesLetsGo
 - Leave a tab before its page has come → the picture it had stays; the empty page is never pictured.
   Test: PageSurfaceTests.aPageNotShownYetIsNeverPictured
@@ -389,13 +395,13 @@
 - The progress line → as on any load.
 - A link or address in the same tab → the page before stays until the new one arrives, as ever; nothing covers it.
   Test: PageSurfaceTests.aLinkInTheSameTabKeepsThePageBefore
-- A page that can't load (can't connect, timed out, a certificate warning, a proxy or Secure DNS failure, a page that stopped twice, a blocked address) → Zigzag's error page lies on the space's surface too, with no ground of its own, in Zigzag's type and buttons, light or dark with its window and never darkened by dark pages: the headline, the site, the message and one row of actions (the main one filled, the other and Details as plain words), with no picture and no wordmark. Only a certificate warning has a mark, a small shield beside its headline, over it in a narrow page. Go Back comes first on a blocked address, as on a certificate warning, and Return presses the first action.
+- A page that can't load (can't connect, timed out, a certificate warning, a proxy or Secure DNS failure, a page that stopped twice, a blocked address) → Zigzag's error page lies on the same card and ground, so only what's on the card changes, in Zigzag's type and buttons, light or dark with its window and never darkened by dark pages: the headline, the site, the message and one row of actions (the main one filled, the other and Details as plain words), with no picture and no wordmark. Only a certificate warning has a mark, a small shield beside its headline, over it in a narrow page. Go Back comes first on a blocked address, as on a certificate warning, and Return presses the first action.
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
 - Details on the error page → the reason, the system's own words, Copy and, where it's offered, Visit this site anyway open under the actions; nothing above them moves or widens, and a second press closes them. From the keyboard and VoiceOver too, which says whether they're open.
   Test: PageSurfaceTests.detailsOpenWithoutMovingThePage
 - The error page in a narrow or short page (a split, Zigzag Mini), with long words or a long host name → stays inside the page and scrolls down when it's taller; a long host name stays on one line and loses its start, never the domain it's registered under.
   Test: PageSurfaceTests.theErrorPageFitsItsPlace
-- The error page's words → at least 4.5:1 on every space color it can lie on, in the inks the sidebar's words take there, deeper or paler with Increase Contrast; light or dark as the surface is, so a light space color in a dark window gets dark words; on see-through glass, the plain text, its quieter words at 68%.
+- The error page's words, and the site's name while a page loads → at least 4.5:1 on every space's card, in inks of the space's color, deeper or paler with Increase Contrast; light or dark as the card is.
   Test: ErrorPageTests.theWordsReadOnEverySpacesSurface
 - The error page in a private window, Zigzag Mini or an installed app → on the plain card, its words light or dark as the card is.
   Test: PageSurfaceTests.anErrorPageOnAPlainCardFollowsTheCard
@@ -403,7 +409,7 @@
   Test: PageSurfaceTests.aPopUpsErrorPageKeepsItsGround
 - The space's color changes under an error page → its words follow at once.
   Test: PageSurfaceTests.anErrorPagesWordsFollowTheSpacesColor
-- Back or Forward to an error page → the error page as before, on the surface, in the space's colors as they are now, and no visit in History.
+- Back or Forward to an error page → the error page as before, on its card, in the space's colors as they are now, and no visit in History.
   Test: PageSurfaceTests.anErrorPageComeBackToIsAnErrorPage
   Test: PageSurfaceTests.anErrorPageSwipedBackToIsAnErrorPage
 - A site's page that comes just as an error page was on its way, or the other way round → each is what it is, whatever the timing or the address.
@@ -411,7 +417,7 @@
   Test: PageSurfaceTests.aSitesPageNeverGetsAnErrorPagesScripts
 - A picture of the error page → never stands in for the page at its address.
   Test: PageSurfaceTests.anErrorPagesPictureNeverStandsInForThePage
-- From the surface to the error page, and from the error page to the page (Try Again) → no white between: the surface stays until the page has drawn.
+- From loading to the error page, and from the error page to the page (Try Again) → no white between: the card and its ground stay until the page has drawn.
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
 
 ## Sleeping

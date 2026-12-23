@@ -202,12 +202,11 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.itSlidesOutAndBackSmoothly
   Test: SidebarIconsTests.outAndBackInMidWayItTurnsRoundFromWhereItIs
   Test: SidebarIconsTests.withReduceMotionItOnlyFades
-- Over a page that shows the space's surface (one still loading, an error page, the empty card), the sidebar and the
-  page are the same ground, so the widened sidebar's edge is drawn: a hairline and a soft shadow on the page's side, the
-  ones the hidden sidebar's card has over the page. They travel with the edge, coming as it sets off and gone as it's
-  home, light or dark as the window is, stronger with Increase Contrast, mirrored on the right. Beside a page that has
-  drawn there is nothing: its own rounded edge is there. A page that draws while the sidebar is out → they fade as it
-  shows; one that goes to an error page → they fade in. In a split, only along the pages at the edge that show the surface.
+- Over the empty card of a space with no page open, the sidebar and the card are the same ground, so the widened
+  sidebar's edge is drawn: a hairline and a soft shadow on the card's side, the ones the hidden sidebar's card has over
+  the page. They travel with the edge, coming as it sets off and gone as it's home, light or dark as the window is,
+  stronger with Increase Contrast, mirrored on the right. Beside a page there is nothing, one still loading and an error
+  page too: its card's own rounded edge is there. A page opened while the sidebar is out → they fade.
   Test: SidebarIconsTests.overTheSpacesSurfaceTheWidenedEdgeIsDrawn
   Test: SidebarIconsShots.edgeShots
 - Going back, the edge sets off at once, and each name, the address and the buttons beside the lights fade as it does: each gone

@@ -405,7 +405,7 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   `isWidened`, the container taking the sidebar's width from the window's edge on the window's own ground, as docked:
   no glass is made for it (`BrowserRootView.floatingFrame`, `columnState`). The page's cards and the bars over them
   are cut back to its edge with a mask each (`cut(to:)`, `keptPath`), and only that edge travels, with the hidden
-  card's slide and tuck. Where the page there shows the frame, on the sidebar's own ground (`PageCardView.showsFrame`),
+  card's slide and tuck. Over the empty card, the sidebar's own ground (`PageCardView.showsFrame`),
   the edge has a line: `Color.panelEdge` and `panelShadow` on the page's side (`WidenedEdgeView`). The column's controls keep to `Sidebar.foldedWidth`; only the tiles reach
   across. The lists keep the column's layout and show titles (`SidebarListView.showsTitles`): a row of one page is the
   docked sidebar's row at a tile's height, whose icon is where the tile's was; a split stays stacked with a title a
@@ -671,7 +671,13 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   shape of its own on white with room around it, or the name's first letter on the site's color.
 - **Empty states** (`Tokens.EmptyState`, the same in HTML through `PageStyle`): the wordmark 120pt wide at 8%, 16pt
   to a quiet line no wider than 360, 24pt to an optional action. History and Passwords share it.
-- **Error page** (`ErrorPage`): on the space's surface, words only, all on one left edge. The headline at 22/28
+- **A page with nothing to show yet** (`LoadingCardView`, #1029): the page's own card, its edge and shadow as ever, on
+  a solid ground, `Theme.wash`: a page's lightness with a breath of the space's color, so the page arriving is a small
+  change, and never see-through. After 0.4s the site's icon at 32pt with its name 12pt under it at 13, in the space's
+  quiet ink, the two as one in the middle of the page's place; after 8s one more quiet line at 12 hangs 4pt under the
+  name. No name in a place under 140 by 120. Nothing moves but the loading line at the top. The page cross-fades from it
+  in `crossfade`. A private window, Zigzag Mini and an installed app have the plain card.
+- **Error page** (`ErrorPage`): on that same card and ground, words only, all on one left edge. The headline at 22/28
   regular, the site 2pt under it in the quiet ink at 13, the message 14pt under that at 13/20 in the text's own ink,
   the actions 20pt under that: one filled capsule, 28pt, then the other action and Details as quiet buttons. Details
   open under a hairline: the reason, the system's words in 11pt monospace with no box, Copy and Visit this site
