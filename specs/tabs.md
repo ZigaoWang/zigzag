@@ -375,12 +375,23 @@
   Test: PageSurfaceTests.aKeptPictureSaysWhatItIsOf
 - No such picture, or a page opened in front → the page's own card is there until the page has drawn: the place, corners, edge and shadow of a page that has loaded, on a solid ground in the space's color, close to a page's in depth and light or dark as the window is. Never see-through, on clear glass too; a white, gray or black space's is neutral. Never the site's theme color, never white in a dark window. In a private window, Zigzag Mini or an installed app, their plain card.
   Test: PageSurfaceTests.aPageNotShownYetShowsTheSpacesSurface
+  Test: LoadingCardTests.theCardIsSolidOnClearGlass
 - Nothing drawn after 0.4 seconds → the site's icon, 32 points, fades in at the middle of the page's place with the site's name under it, as the address names it; a site with no icon yet has the globe its row has, which cross-fades to the icon if it comes. A page that draws sooner shows none of it. The progress line is the only thing that moves.
+  Test: LoadingCardTests.theNameComesAfterAMoment
+  Test: LoadingCardTests.whatTheCardSaysByTheWait
+  Test: LoadingCardTests.theSitesIconTakesTheGlobesPlace
+  Test: LoadingCardTests.aNewWaitStartsWithNothingSaid
 - Nothing drawn after 8 seconds and still loading → "Taking longer than usual" under the name; nothing else moves for it. Press Stop → the words go; the icon and name stay.
+  Test: LoadingCardTests.aLongWaitGetsWordsUntilStopped
 - A tab you go to that has been loading for a while → its icon and name are there at once: the wait counts from when its load began.
+  Test: LoadingCardTests.aTabGoneToLateSaysItsNameAtOnce
+  Test: LoadingCardTests.goingToAnotherTabTakesTheCardAtOnce
 - A page's place too small for the name (a small pane) → the icon alone, in the middle.
+  Test: LoadingCardTests.aSmallPlaceHasTheIconAlone
 - The page draws → it cross-fades from its card, in 0.12 seconds; with Reduce Motion, it's there at once.
+  Test: LoadingCardTests.thePageCrossFadesFromItsCard
 - VoiceOver on the card → one element, "Loading" and the site's name, with the words of a long wait after it.
+  Test: LoadingCardTests.voiceOverHearsItOnce
 - Swipe to a space whose page has nothing to show yet → its card slides in on the space's ground, with its icon and name if they show by then, and nothing changes as it lands; a page with a picture slides in as its card.
   Test: PageSurfaceTests.aSwipeDrawsAPageNotLoadedYetAsTheSurface
   Test: SpaceSwitchLookTests.aPicturedStripsColorsAreTheLiveStripsAtTheLift
