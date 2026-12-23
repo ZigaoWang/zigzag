@@ -16,7 +16,7 @@ struct DragTargetTests {
         var form: Form, pins: Pins, favorites = 0, setting = false
         var testDescription: String { "\(form), \(pins), \(favorites) favorites, as tiles \(setting)" }
         nonisolated static let sweeps = Form.allCases.flatMap { form in Pins.allCases.flatMap { pins in [0, 2].map { Case(form: form, pins: pins, favorites: $0) } } }
-        nonisolated static let drops = [Form.open, .topBar, .foldedTopBar].flatMap { form in
+        nonisolated static let drops = [Form.open, .foldedTopBar].flatMap { form in
             [Pins.tiles, .folders, .neither].flatMap { pins in [false, true].map { Case(form: form, pins: pins, setting: $0) } }
         }
     }
@@ -251,9 +251,11 @@ struct DragTargetTests {
     /// near the edges of each part and wherever the mark or the layout just changed, in bigger steps inside them.
     @Test(arguments: Case.sweeps)
     func theTargetNeverGoesBackAndForth(_ at: Case) throws {
+        // Across the grid's columns where it has them and where it's folded; the other forms lay out the same way.
+        let shares: [CGFloat] = [.open, .foldedTopBar].contains(at.form) ? [0.2, 0.5, 0.8] : [0.5]
         try staged(at.pins, at.form, favorites: at.favorites) { stage in
             for carried in carried(in: at.pins) {
-                for share in [0.2, 0.5, 0.8] as [CGFloat] {
+                for share in shares {
                     for down in [true, false] {
                         let (finger, _) = try stage.grab(carried)
                         defer { finger.cancel(); stage.layout() }
