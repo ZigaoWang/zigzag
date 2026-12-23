@@ -300,6 +300,7 @@ done > "$logs/counts"
 grep -a -q -E '[✔✘􁁛􀢄] Test run with [1-9][0-9]* tests?' "$logs"/shard-*.log || status=1
 grep -a -h "Test case '.*' failed on" "$logs"/shard-*.log | sed -E "s/Test case '([^']+)'.*/  failed: \1/" | sort -u
 # Swift Testing's failures too, so a CI log says what failed without the logs artifact.
-grep -a -h -o "[✘􀢄] Test .* recorded an issue at [^:]*:[0-9]*" "$logs"/shard-*.log | sed -E 's/^[✘􀢄] Test /  failed: /' | sort -u | head -40
+# One run with arguments says them before the place: "recorded an issue with 1 argument index → 4 at File.swift:1".
+grep -a -h -oE "[✘􀢄] Test .* recorded an issue (with [0-9]+ arguments? .* )?at [^ :]+\.swift:[0-9]+" "$logs"/shard-*.log | sed -E 's/^[✘􀢄] Test /  failed: /' | sort -u | head -80
 [ $status -eq 0 ] || echo "see $logs for the full logs"
 exit $status
