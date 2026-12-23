@@ -111,6 +111,15 @@ targets:
         copy:
           destination: wrapper
           subpath: Contents/Helpers
+    postBuildScripts:
+      # What's New's points since the previous beta (scripts/release-notes.py --app). scripts/release.sh names the file
+      # in ZIGZAG_BETA_NOTES; every other build gets an empty one.
+      - name: Beta Notes
+        shell: /bin/sh
+        script: |
+          if [ -n "${ZIGZAG_BETA_NOTES:-}" ]; then cat "$ZIGZAG_BETA_NOTES"; else echo "{}"; fi > "$SCRIPT_OUTPUT_FILE_0"
+        inputFiles: [$(ZIGZAG_BETA_NOTES)]
+        outputFiles: [$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/BetaNotes.json]
     info:
       path: Zigzag/Info.plist
       properties:

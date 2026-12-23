@@ -53,6 +53,11 @@ VERSION_OVERRIDE=()
 if [[ "${1:-}" == "--beta" ]]; then
   [[ "${2:-}" == <-> ]] || { echo "Usage: scripts/release.sh --beta N"; exit 1; }
   VERSION_OVERRIDE=(MARKETING_VERSION="$PLANNED-beta.$2")
+  # What's New in the app starts with the points since the previous beta. The app can't read git tags, so they're
+  # worked out here and built in (project.yml, Beta Notes). No file for a first beta or when nothing is new.
+  BETA_NOTES="$PWD/$OUT/BetaNotes.json"
+  python3 scripts/release-notes.py --app "$PLANNED-beta.$2" "$PLANNED" "$BETA_NOTES"
+  if [[ -f "$BETA_NOTES" ]]; then VERSION_OVERRIDE+=(ZIGZAG_BETA_NOTES="$BETA_NOTES"); fi
 fi
 
 # Only --publish and --beta write a feed; a plain or --local run builds without the network or Sparkle's tools.
@@ -137,6 +142,9 @@ for try in $(seq 1 $TRIES); do
 done
 [[ -d "$APP" ]] || { echo "Export failed"; exit 1; }
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
+if [[ -f "$OUT/BetaNotes.json" ]]; then
+  cmp -s "$OUT/BetaNotes.json" "$APP/Contents/Resources/BetaNotes.json" || { echo "The app doesn't have this beta's new points for What's New"; exit 1; }
+fi
 
 echo "Verifying signature…"
 codesign --verify --deep --strict --verbose=2 "$APP"

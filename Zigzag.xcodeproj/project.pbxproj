@@ -3070,6 +3070,7 @@
 				A9BECF73074118ECCC037D04 /* Frameworks */,
 				C8D96F5529BAD85D3AF44BFB /* Embed Dependencies */,
 				9C3B24D418EAC7929EE1E39D /* Embed Dependencies */,
+				F0F704D49D58026643E72D86 /* Beta Notes */,
 			);
 			buildRules = (
 			);
@@ -3343,6 +3344,29 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		F0F704D49D58026643E72D86 /* Beta Notes */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(ZIGZAG_BETA_NOTES)",
+			);
+			name = "Beta Notes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/BetaNotes.json",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ -n \"${ZIGZAG_BETA_NOTES:-}\" ]; then cat \"$ZIGZAG_BETA_NOTES\"; else echo \"{}\"; fi > \"$SCRIPT_OUTPUT_FILE_0\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		05DD779813C016C2EA23F3B0 /* Sources */ = {
