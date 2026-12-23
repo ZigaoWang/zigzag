@@ -24,11 +24,19 @@ enum EdgeLensPolicy {
     /// ordinary pages, so they're previewed with everything else.
     static let blockedInternalPages: Set<String> = []
 
-    /// A running page is lent to the preview; one asleep or not loaded yet shows a card, so a hover never wakes it.
-    static func showsLivePage(isLoaded: Bool, isAsleep: Bool) -> Bool { isLoaded && !isAsleep }
+    /// Resting on a row never starts or stops its media: a page that isn't running, was never shown in a window
+    /// (#1032) or is in Picture in Picture (#1017) shows a card, and only a click on it brings the page out.
+    static func showsLivePage(isLoaded: Bool, isAsleep: Bool, hasBeenShown: Bool, presentation: Presentation) -> Bool {
+        isLoaded && !isAsleep && hasBeenShown && presentation == .none
+    }
 
-    /// What the tab's page is presenting outside its card. Full screen still keeps a page out of the preview (#985);
-    /// Picture in Picture is ended by the preview takeover before the page moves (#1017).
+    @MainActor
+    static func showsLivePage(_ tab: Tab) -> Bool {
+        showsLivePage(isLoaded: tab.isLoaded, isAsleep: tab.isAsleep, hasBeenShown: tab.webView?.hasBeenShown == true,
+                      presentation: presentation(of: tab))
+    }
+
+    /// What the tab's page is presenting outside its card.
     @MainActor
     static func presentation(of tab: Tab) -> Presentation {
         #if DEBUG
@@ -40,27 +48,36 @@ enum EdgeLensPolicy {
         return .none
     }
 
-    /// A page in full screen stays put: moving its web view breaks WebKit's video layer (#985). Picture in Picture
-    /// doesn't keep it out of the preview: taking it into the preview ends Picture in Picture first (#1017).
+    /// A page in full screen stays put, with no card either: moving its web view breaks WebKit's video layer (#985).
     @MainActor
-    static func lends(_ tab: Tab) -> Bool {
-        presentation(of: tab) != .fullScreen
-    }
+    static func lends(_ tab: Tab) -> Bool { presentation(of: tab) != .fullScreen }
 
-    /// Ends Picture in Picture or full screen before the page's web view moves. The completion runs once WebKit has
-    /// closed it and the page can be moved safely.
+    /// Longest to wait for WebKit to say a presentation has ended.
+    static let endingLimit: TimeInterval = 2
+
+    /// Ends Picture in Picture or full screen before the page's web view moves. `done` runs once: when WebKit has
+    /// closed it, or after `endingLimit`, with whether it ended.
     @MainActor
-    static func endPresentation(of tab: Tab, then done: @escaping @MainActor () -> Void) {
+    static func endPresentation(of tab: Tab, then done: @escaping @MainActor (_ ended: Bool) -> Void) {
+        var answered = false
+        let answer: @MainActor (Bool) -> Void = { ended in
+            guard !answered else { return }
+            answered = true
+            done(ended)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + endingLimit) { [weak tab] in
+            MainActor.assumeIsolated { answer(tab.map { presentation(of: $0) == .none } ?? true) }
+        }
         #if DEBUG
         if let debugEndPresentation {
-            debugEndPresentation(tab, done)
+            debugEndPresentation(tab) { answer(true) }
             return
         }
         #endif
-        guard let webView = tab.webView else { done(); return }
-        webView.endMediaPresentations {
-            PageVideos.shared.presentationEnded(in: webView)
-            done()
+        guard let webView = tab.webView else { answer(true); return }
+        webView.endMediaPresentations { [weak webView] in
+            if let webView { PageVideos.shared.presentationEnded(in: webView) }
+            answer(true)
         }
     }
 
@@ -327,10 +344,6 @@ final class EdgeSidebar {
     private var closeWork: DispatchWorkItem?
     /// Counts hovers, so a rest check left from the row before can't preview it.
     private var hoverCheck = 0
-    /// A row's preview waiting for Picture in Picture to end before its page can be borrowed (#1017).
-    private var previewEnding: (token: Int, tab: Tab)?
-    /// Counts preview takeovers, so a Picture in Picture ending left from before can't bring its page out.
-    private var previewTakeover = 0
     /// The window's list while the panel is out: a closed page or a space switch puts the preview away.
     private var managerToken: SignalToken?
     /// The panel's frame while a page is out.
@@ -640,12 +653,12 @@ final class EdgeSidebar {
         previewWork?.cancel()
         previewWork = nil
         guard isShowing, target === controller else {
-            cancelPreviewEnding()
             closePreview(animated: false, panelStays: false)
             return
         }
         closeWork?.cancel()
         closeWork = nil
+        hoverCheck += 1
         // Rows report leaving and arriving in either order: the row under the pointer counts. A row of the space just
         // left, still sliding out, is no row.
         let shown = { (tab: Tab?) in tab.flatMap { Self.isInShownSpace($0, of: controller) ? $0 : nil } }
@@ -665,18 +678,9 @@ final class EdgeSidebar {
             found = subject(on.tab, on.bookmark)
         }
         guard let chosen = found else {
-            cancelPreviewEnding()
-            hoverCheck += 1
             schedulePreviewClose()
             return
         }
-        // This row's page is already on its way out: a second report of the same row doesn't start it again.
-        if case .tab(let tab) = chosen, previewEnding?.tab === tab {
-            hoverCheck += 1
-            return
-        }
-        cancelPreviewEnding()
-        hoverCheck += 1
         switch chosen {
         case .tab(let tab):
             guard tab !== previewTab || preview == nil else { return }
@@ -719,7 +723,6 @@ final class EdgeSidebar {
         previewWork = nil
         closeWork?.cancel()
         closeWork = nil
-        cancelPreviewEnding()
         hoverCheck += 1
         showPreview(.tab(tab), in: controller)
     }
@@ -749,68 +752,26 @@ final class EdgeSidebar {
         DispatchQueue.main.asyncAfter(deadline: .now() + EdgePreviewHoverPolicy.check, execute: work)
     }
 
-    private func cancelPreviewEnding() {
-        previewTakeover += 1
-        previewEnding = nil
-    }
-
-    /// The row's page or pinned card can come out beside the panel now: the UI it needs is out, its page is in this
-    /// space, and it isn't being shown already.
-    private func previewCanShow(_ subject: PreviewSubject, in controller: BrowserWindowController) -> Bool {
-        guard isShowing, !menuCoversPage, !barRoom, panel != nil, host != nil else { return false }
-        switch subject {
-        case .tab(let tab):
-            guard !tab.isClosed, !tab.isPrivate, EdgeLensPolicy.previews(url: tab.url), EdgeLensPolicy.lends(tab),
-                  Self.isInShownSpace(tab, of: controller) else { return false }
-            return preview?.tab !== tab
-        case .bookmark(let bookmark):
-            guard !controller.tabManager.isPrivate, EdgeLensPolicy.previews(url: bookmark.url),
-                  Library.shared.spaceID(ofBookmark: bookmark.id) == controller.tabManager.currentSpaceID else { return false }
-            return previewBookmark?.id != bookmark.id || preview == nil
-        }
-    }
-
     /// The row's page in a docked Mini beside the sidebar, folding in over the page before it. A page that isn't
-    /// running shows its card instead, and stays asleep. A pinned page with no page running shows its saved title and
-    /// address, and opens from its card or the preview's Open button. A page in Picture in Picture ends it before its
-    /// web view moves into the preview (#1017).
+    /// running shows its card instead, and stays asleep; so does one a rest can't show without touching its media
+    /// (`EdgeLensPolicy.showsLivePage`). A pinned page with no page running shows its saved title and
+    /// address, and opens from its card or the preview's Open button.
     private func showPreview(_ subject: PreviewSubject, in controller: BrowserWindowController) {
-        guard previewCanShow(subject, in: controller) else { return }
-        switch subject {
-        case .tab(let tab):
-            guard previewEnding?.tab !== tab else { return }
-            switch EdgeLensPolicy.presentation(of: tab) {
-            case .none:
-                presentPreview(.tab(tab), in: controller, pictureInPictureEnded: false)
-            case .pictureInPicture:
-                cancelPreviewEnding()
-                let token = previewTakeover
-                previewEnding = (token, tab)
-                EdgeLensPolicy.endPresentation(of: tab) { [weak self, weak tab, weak controller] in
-                    guard let self, self.previewEnding?.token == token, self.previewEnding?.tab === tab else { return }
-                    self.previewEnding = nil
-                    guard let tab, let controller, self.previewCanShow(.tab(tab), in: controller) else { return }
-                    self.presentPreview(.tab(tab), in: controller, pictureInPictureEnded: true)
-                }
-            case .fullScreen:
-                return
-            }
-        case .bookmark:
-            presentPreview(subject, in: controller, pictureInPictureEnded: false)
-        }
-    }
-
-    private func presentPreview(_ subject: PreviewSubject, in controller: BrowserWindowController, pictureInPictureEnded: Bool) {
-        guard previewCanShow(subject, in: controller), let panel, let host else { return }
+        guard isShowing, !menuCoversPage, !barRoom, let panel, let host else { return }
         let tab: Tab?
         let bookmark: Bookmark?
         let live: Bool
         switch subject {
         case .tab(let page):
+            guard !page.isClosed, !page.isPrivate, EdgeLensPolicy.previews(url: page.url),
+                  Self.isInShownSpace(page, of: controller), preview?.tab !== page else { return }
             tab = page
             bookmark = nil
-            live = EdgeLensPolicy.showsLivePage(isLoaded: page.isLoaded, isAsleep: page.isAsleep)
+            live = EdgeLensPolicy.showsLivePage(page)
         case .bookmark(let page):
+            guard !controller.tabManager.isPrivate, EdgeLensPolicy.previews(url: page.url),
+                  Library.shared.spaceID(ofBookmark: page.id) == controller.tabManager.currentSpaceID,
+                  previewBookmark?.id != page.id || preview == nil else { return }
             tab = nil
             bookmark = page
             live = false
@@ -827,8 +788,7 @@ final class EdgeSidebar {
         let opened: MiniWindowController?
         if let tab {
             opened = MiniWindowController.openPreview(of: tab, from: controller, dockedIn: self,
-                                                      reveal: false, deferPage: !live,
-                                                      pictureInPictureEnded: pictureInPictureEnded)
+                                                      reveal: false, deferPage: !live)
         } else if let bookmark {
             opened = MiniWindowController.openPreview(of: bookmark, from: controller, dockedIn: self, reveal: false)
         } else {
@@ -939,7 +899,6 @@ final class EdgeSidebar {
     /// Puts the page away; the panel narrows to the sidebar and stays out. `animated`: the page folds back first.
     /// `panelStays`: a page with the keyboard hands it to the panel, not to the browser window behind.
     private func closePreview(animated: Bool = true, panelStays: Bool = true) {
-        cancelPreviewEnding()
         previewWork?.cancel()
         previewWork = nil
         closeWork?.cancel()
@@ -1022,7 +981,6 @@ final class EdgeSidebar {
             // a row of the space left never brings that row's page out. The sidebar stays, and so does the page's
             // place: the new space's empty page stands in it until a row's page comes out over it.
             hoverCheck += 1
-            cancelPreviewEnding()
             previewWork?.cancel()
             previewWork = nil
             closeWork?.cancel()
@@ -1044,9 +1002,7 @@ final class EdgeSidebar {
             if blank == nil { narrowPanel() }
             return
         }
-        guard change == .structure else { return }
-        if let ending = previewEnding, ending.tab.isClosed { cancelPreviewEnding() }
-        guard preview != nil else { return }
+        guard change == .structure, preview != nil else { return }
         if previewTab?.isClosed == true { closePreview(animated: false); return }
         if let mark = previewBookmark,
            Library.shared.bookmark(mark.id) == nil
@@ -1561,7 +1517,6 @@ final class EdgeAsleepPageView: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        icon.image = NSImage(systemSymbolName: "moon.zzz", accessibilityDescription: nil)
         icon.contentTintColor = Tokens.Color.textTertiary
         icon.imageScaling = .scaleProportionallyUpOrDown
         title.alignment = .center
@@ -1592,10 +1547,21 @@ final class EdgeAsleepPageView: NSView {
         onClick()
     }
 
-    /// The row's name and why its page isn't running. Reads the tab only; never wakes it.
+    /// The row's name and why its page isn't running, or that its video is in Picture in Picture. Reads the tab only;
+    /// never wakes it.
     func show(tab: Tab) {
         shownTitle = tab.displayTitle
-        shownNote = tab.notLoadedNote ?? ""
+        let floats = tab.isLoaded && EdgeLensPolicy.presentation(of: tab) == .pictureInPicture
+        shownNote = floats
+            ? String(localized: "Picture in Picture", comment: "Under a tab's title on its card beside the screen-edge sidebar: its video is playing in Picture in Picture.")
+            : tab.notLoadedNote ?? ""
+        if floats {
+            icon.image = NSImage(systemSymbolName: "pip", accessibilityDescription: nil)
+        } else {
+            // The moon is for a page that isn't running; a running one has its site's icon, or a row's globe.
+            let running = tab.isLoaded ? tab.displayIcon ?? NSImage(systemSymbolName: "globe", accessibilityDescription: nil) : nil
+            icon.image = running ?? NSImage(systemSymbolName: "moon.zzz", accessibilityDescription: nil)
+        }
         title.stringValue = shownTitle
         note.stringValue = shownNote
         note.isHidden = shownNote.isEmpty

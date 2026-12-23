@@ -150417,7 +150417,7 @@
       }
     },
     "Picture in Picture" : {
-      "comment" : "Tooltip of the Float action in the site panel.\nView menu item.",
+      "comment" : "Tooltip of the Float action in the site panel.\nUnder a tab's title on its card beside the screen-edge sidebar: its video is playing in Picture in Picture.\nView menu item.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

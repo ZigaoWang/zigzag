@@ -2339,6 +2339,7 @@ final class Tab: NSObject {
     private var outOfSightHolds = 0
     private var outOfSightSetting = 0
     private var resizingBeforeHold: NSView.AutoresizingMask = []
+    private var shownBeforeHold = false
 
     /// Puts its page in `host` to draw unseen; the last release frees it. Nil with no page or one in a window.
     func holdOutOfSight(in host: NSView, size: NSSize) -> (() -> Void)? {
@@ -2351,17 +2352,19 @@ final class Tab: NSObject {
             resizingBeforeHold = holder.autoresizingMask
             holder.autoresizingMask = []
             holder.frame = NSRect(origin: .zero, size: size)
+            shownBeforeHold = webView.hasBeenShown
             host.addSubview(holder)
             outOfSightHolds = 1
             outOfSightSetting += 1
         }
         let setting = outOfSightSetting
-        return { [weak self, weak holder, weak host] in
+        return { [weak self, weak holder, weak host, weak webView] in
             guard let self, setting == self.outOfSightSetting else { return }
             self.outOfSightHolds = max(0, self.outOfSightHolds - 1)
             guard self.outOfSightHolds == 0, let holder, let host, holder.superview === host else { return }
             holder.removeFromSuperview()
             holder.autoresizingMask = self.resizingBeforeHold
+            webView?.hasBeenShown = self.shownBeforeHold
         }
     }
 

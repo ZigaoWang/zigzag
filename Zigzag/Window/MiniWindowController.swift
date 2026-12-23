@@ -283,8 +283,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }()
     /// The page whose document has the section observer running, and its message handler.
     private weak var sectionObservedWebView: BrowserWebView?
-    /// A preview of a tab whose page isn't running: it shows the tab's card and never takes its page.
-    /// A preview that started without its page, showing the asleep card. It ends when the page is woken here.
+    /// A preview that started without its page, showing the tab's card. It ends when a click brings the page out here.
     private(set) var startedWithoutPage: Bool
     let root = MiniRootView()
     private var strip: MiniStripView { root.strip }
@@ -374,10 +373,12 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private(set) var previewBookmark: Bookmark?
     /// The tab's changes, kept apart so a borrowed page stops reaching this window once it is given back.
     private var tabToken: SignalToken?
-    /// Waiting for the borrowed page's out-of-window presentation to end before its holder moves back to its tab.
-    private var isEndingPresentationForMove = false
-    /// Set while that wait's completion re-enters the close that was waiting for it, so stale state can't wait again.
-    private var presentationEndedForMove = false
+    /// What runs once the borrowed page's Picture in Picture or full screen has ended, for its page to go back.
+    private var afterPresentation: (@MainActor () -> Void)?
+    /// That wait is over, so what was waiting goes on without asking again.
+    private var presentationWaitIsOver = false
+    /// A card clicked, its page's Picture in Picture ending first.
+    private var isEndingForCard = false
     /// The preview is showing a row's live tab rather than a page of its own.
     var isBorrowingPage: Bool { borrowed != nil }
     func isDocked(in host: any MiniDockHosting) -> Bool { dockedHost === host }
@@ -662,26 +663,33 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Opens a Mini for a row's page, docked in the host. The page is on loan: closing the Mini gives it back to the
-    /// browser rather than closing the tab. `deferPage`: the row's page isn't running; the Mini shows its card and never
-    /// loads the page.
+    /// browser rather than closing the tab. `deferPage`: the Mini shows the page's card and never loads or moves the
+    /// page until the card is clicked.
     static func openPreview(of tab: Tab, from browser: BrowserWindowController,
                             dockedIn edge: any MiniDockHosting, reveal: Bool = true,
-                            deferPage: Bool = false, pictureInPictureEnded: Bool = false) -> MiniWindowController? {
+                            deferPage: Bool = false) -> MiniWindowController? {
         // Zigzag's own pages are pages too: the scheme handler serves them into a web view like any other, so a Mini
         // can hold one. Which schemes preview is `EdgeLensPolicy`'s call, not this guard's. A page still presenting
-        // its video can't move: the edge preview ends Picture in Picture first and passes `pictureInPictureEnded`.
+        // its video can't move: only its card comes out.
         let presenting = EdgeLensPolicy.presentation(of: tab)
         guard let url = tab.url, !tab.isPrivate, EdgeLensPolicy.previews(url: url), presenting != .fullScreen,
-              pictureInPictureEnded || presenting != .pictureInPicture else { return nil }
+              deferPage || presenting != .pictureInPicture else { return nil }
         // In a browser's page card the page is the card's; a Mini has borrowed it. The preview's page must go home
         // before it is borrowed again, even if this Mini is still folding away. If that old preview is still ending
         // the page's Picture in Picture, its page can't be borrowed until the wait finishes (#1017).
+        var home = tab.host
         if let old = tab.host as? MiniWindowController {
+            let lent = old.borrowed?.host
             old.endBorrowingNow()
-            if old.isBorrowingPage, tab.host === old { return nil }
+            if old.isBorrowingPage {
+                guard deferPage else { return nil }
+                home = lent
+            } else {
+                home = tab.host
+            }
         }
         let holder = tab.pageHolder
-        let borrow = BorrowedPage(host: tab.host, wasOutsideTabList: tab.isOutsideTabList,
+        let borrow = BorrowedPage(host: home, wasOutsideTabList: tab.isOutsideTabList,
                                   origin: holder?.superview, originFrame: holder?.frame ?? .zero,
                                   card: Self.card(holding: holder), browser: browser)
         // The page is laid out once, at the pill's size, as the in-page preview does: it goes into the Mini after the
@@ -696,6 +704,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         controller.borrowed = borrow
         // The row keeps its place in the list: the Mini has its page, not its tab.
         controller.tab.isOutsideTabList = borrow.wasOutsideTabList
+        // A running page behind its card is still in the browser window: what it asks for stays there.
+        if deferPage, tab.isLoaded { tab.host = home }
         Diagnostics.note("Zigzag Mini opened", site: url.host(), "from the edge sidebar")
         present(controller, dockedIn: edge, quiet: true, reveal: reveal,
                 notifiesExtensions: false, appearsWhenNotDocked: false)
@@ -709,24 +719,62 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Ends any Picture in Picture or full screen on the borrowed page before its holder is given back to its tab:
-    /// moving a presenting web view breaks WebKit's video layer (#985, #1017). Returns true when it started or
-    /// joined that wait, so the caller returns until `next` runs.
-    private func endPresentationBeforeMoving(then next: @escaping @MainActor () -> Void) -> Bool {
-        guard isBorrowingPage else { return false }
-        if presentationEndedForMove {
-            presentationEndedForMove = false
-            return false
+    /// moving a presenting web view breaks WebKit's video layer (#985, #1017). True: `next` runs once it has ended, or
+    /// after `EdgeLensPolicy.endingLimit`. Asked again meanwhile, `replaces` says which of the two runs.
+    private func endPresentationBeforeMoving(replaces: Bool, then next: @escaping @MainActor () -> Void) -> Bool {
+        guard isBorrowingPage, !startedWithoutPage, !tab.isClosed, !presentationWaitIsOver else { return false }
+        if afterPresentation != nil {
+            if replaces { afterPresentation = next }
+            return true
         }
-        if isEndingPresentationForMove { return true }
         guard EdgeLensPolicy.presentation(of: tab) != .none else { return false }
-        isEndingPresentationForMove = true
-        EdgeLensPolicy.endPresentation(of: tab) { [weak self] in
-            guard let self else { return }
-            self.isEndingPresentationForMove = false
-            self.presentationEndedForMove = true
+        afterPresentation = next
+        EdgeLensPolicy.endPresentation(of: tab) { [weak self] ended in
+            guard let self, let next = self.afterPresentation else { return }
+            self.afterPresentation = nil
+            self.presentationWaitIsOver = true
             next()
-            self.presentationEndedForMove = false
+            // One that wouldn't end isn't waited for twice.
+            self.presentationWaitIsOver = !ended
         }
+        return true
+    }
+
+    /// Runs `move` once a card's page can leave the browser window: at once, or after its Picture in Picture ends. A
+    /// page in full screen, or whose Picture in Picture doesn't end, stays where it is.
+    private func whenCardPageCanMove(_ move: @escaping @MainActor () -> Void) {
+        guard !isEndingForCard else { return }
+        switch EdgeLensPolicy.presentation(of: tab) {
+        case .none: move()
+        case .fullScreen: return
+        case .pictureInPicture:
+            isEndingForCard = true
+            EdgeLensPolicy.endPresentation(of: tab) { [weak self] ended in
+                guard let self else { return }
+                self.isEndingForCard = false
+                // Put away or closed meanwhile: the page stays in its tab.
+                guard ended, self.startedWithoutPage, self.isDockedInPage, !self.isLeaving, !self.isClosing, !self.tab.isClosed else { return }
+                move()
+            }
+        }
+    }
+
+    /// The card's page comes out in its place, borrowed from where it is now. False: another preview still has it.
+    private func bringOutCardPage() -> Bool {
+        if let borrowed, tab.host !== self {
+            if let old = tab.host as? MiniWindowController {
+                old.endBorrowingNow()
+                if old.isBorrowingPage { return false }
+            }
+            let holder = tab.pageHolder
+            self.borrowed = BorrowedPage(host: tab.host, wasOutsideTabList: borrowed.wasOutsideTabList,
+                                         origin: holder?.superview, originFrame: holder?.frame ?? .zero,
+                                         card: Self.card(holding: holder), browser: borrowed.browser)
+            tab.host = self
+        }
+        startedWithoutPage = false
+        // `showPage` takes the card away and puts the page card where it was; `ensureWebView` wakes the tab.
+        showPage()
         return true
     }
 
@@ -781,7 +829,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             }
         }
         page.isOutsideTabList = borrowed.wasOutsideTabList
-        page.host = borrowed.host
+        // Behind its card the page never left its host, or another preview has it by now.
+        if page.host == nil || page.host === self { page.host = borrowed.host }
     }
 
     /// The page card a tab's holder is in, whichever pane of a split it is.
@@ -794,11 +843,17 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         return nil
     }
 
+    /// Whether Expand can take the row's tab out of the browser's list.
+    private var canCommitBorrowedPage: Bool {
+        // A pinned page's or favorite's tab stays with the sidebar (`TabManager.release`).
+        guard let browser = borrowed?.browser, !tab.isClosed, tab.bookmarkID == nil else { return false }
+        return browser.tabManager.tab(with: tab.id) === tab
+    }
+
     /// Expand with a borrowed page: the row's tab leaves the browser's list and this Mini keeps it for good, so
     /// closing the standalone window closes the page, as any Zigzag Mini does.
     private func commitBorrowedPage() -> Bool {
-        guard let borrowed, let browser = borrowed.browser, !tab.isClosed,
-              browser.tabManager.tab(with: tab.id) === tab else { return false }
+        guard canCommitBorrowedPage, let browser = borrowed?.browser else { return false }
         guard browser.tabManager.release(tab) != nil else { return false }
         self.borrowed = nil
         tab.host = self
@@ -851,7 +906,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// One frame of the page at its new size, or a short wait if WebKit can't say: two animation frames after saying
     /// so, the page has been laid out and drawn in the room it now has.
     private func whenPageHasLaidOut(_ done: @escaping @MainActor () -> Void) {
-        guard let webView = tab.webView else {
+        guard !startedWithoutPage, let webView = tab.webView else {
             done()
             return
         }
@@ -1011,7 +1066,18 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     func promoteFromPage() {
         guard isDockedInPage, !isLeaving, let window else { return }
         // A borrowed page's tab leaves the browser's list here: the standalone Mini owns it from now on.
-        if isBorrowingPage, !commitBorrowedPage() { return }
+        if isBorrowingPage {
+            guard canCommitBorrowedPage else { return }
+            // From a card, its page comes out first: an independent Mini has a running page.
+            if startedWithoutPage {
+                whenCardPageCanMove { [weak self] in
+                    guard let self, self.bringOutCardPage() else { return }
+                    self.promoteFromPage()
+                }
+                return
+            }
+            guard commitBorrowedPage() else { return }
+        }
         if previewBookmark != nil { adoptBookmarkPreview() }
         let card = window.frame
         endDockPresentation()
@@ -1044,10 +1110,17 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return true
         }
         // A borrowed page still presenting its video ends it first, while the page is still in this window.
-        if endPresentationBeforeMoving(then: { [weak self] in
+        if endPresentationBeforeMoving(replaces: false, then: { [weak self] in
             guard let self, self.isDockedInPage, !self.isClosing, !self.isLeaving else { return }
-            self.closeInPage(focusBack: focusBack, animated: animated)
-        }) { return true }
+            self.closeInPage(focusBack: focusBack && animated, animated: animated)
+        }) {
+            // Asked to go at once: out of sight now, its page following.
+            if !animated {
+                if focusBack { host.dockFocusPage() }
+                window.orderOut(nil)
+            }
+            return true
+        }
         isLeaving = true
         let finish = { [weak self, weak host, weak window] in
             guard let self else { return }
@@ -1084,7 +1157,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     func endBorrowingNow() {
         guard isBorrowingPage || previewBookmark != nil else { return }
-        if endPresentationBeforeMoving(then: { [weak self] in self?.endBorrowingNow() }) { return }
+        if endPresentationBeforeMoving(replaces: true, then: { [weak self] in self?.endBorrowingNow() }) { return }
         // The page is about to be borrowed again: finish this Mini now, not when its fold would have ended, or it
         // gives the page back under the new Mini and leaves the tab without a host.
         pageSlideGeneration += 1
@@ -1666,17 +1739,19 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
-    /// Wakes the page here, in the preview's own room, and gives it the keyboard: a click on a sleeping row's card
-    /// does this, so the card's place becomes the page's without the browser window coming forward (#797).
+    /// Brings the page out here, in the preview's own room, and gives it the keyboard: a click on a row's card does
+    /// this, so the card's place becomes the page's without the browser window coming forward (#797).
     @discardableResult
     func takeFocusForPage() -> Bool {
         guard isDockedInPage, let window else { return false }
         window.makeKeyAndOrderFront(nil)
         if startedWithoutPage || tab.isAsleep {
-            startedWithoutPage = false
-            // `showPage` takes the card away and puts the page card where it was; `ensureWebView` wakes the tab.
-            showPage()
-            layoutInDock(force: true)
+            whenCardPageCanMove { [weak self] in
+                guard let self, self.bringOutCardPage() else { return }
+                self.layoutInDock(force: true)
+                self.window?.makeFirstResponder(self.tab.webView)
+            }
+            return true
         }
         window.makeFirstResponder(tab.webView)
         return true
@@ -1770,6 +1845,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             // A new web view (the page crashed and came back, or crossed into an extension's page) takes the old one's place.
             // A card preview stays a card until a click on it wakes the page here.
             if change == .webView, tab.webView != nil, !movedOut, !startedWithoutPage { showPage() }
+            // Its page may be running behind the card: a title or an icon that comes shows there.
+            if startedWithoutPage { asleepCard?.show(tab: tab) }
             // Put to sleep while out here anyway: its card, never an empty room. A click on it wakes the page here.
             if change == .webView, tab.webView == nil, tab.isAsleep, !movedOut, asleepCard == nil {
                 showAsleepCard { [weak self] in
@@ -2119,7 +2196,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// row is selected, and the sidebar has finished its errand.
     private func returnBorrowedPageToBrowser() {
         guard isBorrowingPage, !movedOut else { return }
-        if endPresentationBeforeMoving(then: { [weak self] in self?.returnBorrowedPageToBrowser() }) { return }
+        if endPresentationBeforeMoving(replaces: true, then: { [weak self] in self?.returnBorrowedPageToBrowser() }) { return }
         let browser = source ?? browserTarget
         // Already leaving: the fade that would have finished it may have lost its completion. Finish now, rather than
         // answering the click with nothing.
@@ -2261,7 +2338,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     @objc func showFindBar(_ sender: Any?) { findBar.toggle() }
 
     /// Its page still shows here: not moved into a browser window, not closing.
-    var holdsPage: Bool { !movedOut && !isClosing }
+    var holdsPage: Bool { !movedOut && !isClosing && !startedWithoutPage }
 
     /// The page went into a browser window or a Mini of its own: the preview's job is done, not just closed.
     var pageMovedOut: Bool { movedOut }
@@ -2719,7 +2796,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return false
         }
         // A borrowed page still presenting its video ends it before its window closes and moves back to its tab.
-        if endPresentationBeforeMoving(then: { [weak self] in
+        if endPresentationBeforeMoving(replaces: false, then: { [weak self] in
             guard let self, let window = self.window, !self.isClosing, !self.isLeaving else { return }
             _ = self.windowShouldClose(window)
         }) { return false }

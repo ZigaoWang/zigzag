@@ -171,10 +171,13 @@ final class BrowserWebView: WKWebView {
 
     /// When it last came into a window: a picture taken before then may not show it as it is now.
     private(set) var cameIntoWindow: Date?
+    /// It has been in a window for someone to see, whatever it has loaded since: not only held out of sight to be
+    /// pictured (`Tab.holdOutOfSight`).
+    var hasBeenShown = false
 
     override func viewDidMoveToWindow() {
         let start = ContinuousClock.now
-        if window != nil { cameIntoWindow = Date() }
+        if window != nil { cameIntoWindow = Date(); hasBeenShown = true }
         if window != nil { SwitchSteps.time("page into window") { super.viewDidMoveToWindow() } } else { super.viewDidMoveToWindow() }
         // WebKit holds the main thread until a page coming back into a window has drawn, up to a quarter second.
         if window != nil, ContinuousClock.now - start >= Self.longWait { Freezes.mark("waiting on page") }
