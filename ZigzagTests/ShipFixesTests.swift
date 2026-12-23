@@ -3353,6 +3353,8 @@ struct SwipeGestureTests {
                     window.contentView?.addSubview(card)
                     card.show(page)
                     card.layoutSubtreeIfNeeded()
+                    // On screen before the fingers move: AppKit places a new view's layer at its first commit.
+                    CATransaction.flush()
                     // The page with the fingers, drawn in, since WebKit's own layers don't render here.
                     let face = CALayer()
                     face.frame = page.bounds
@@ -3364,6 +3366,10 @@ struct SwipeGestureTests {
                     swipe.debugTarget = SwipeTarget(image: other, color: ground, title: "Example Domain, a page you were on before")
                     swipe.debugHold(direction: direction, progress: progress)
                     CATransaction.flush()
+                    // Still loading, its card goes with it.
+                    let loading = try #require(card.debugLoadingCard?.layer)
+                    #expect(card.debugSwipePageX != 0 || direction > 0)
+                    #expect(loading.affineTransform().tx == card.debugSwipePageX, "the loading card stayed behind, \(name) \(when)")
                     if progress > 1 { #expect(try #require(card.debugSwipeStage).debugBadgeTitleTailInk > 0, "the cut name ends in …, \(name) \(dark)") }
                     let layer = try #require(card.layer)
                     let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
