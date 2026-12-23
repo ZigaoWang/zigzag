@@ -1975,6 +1975,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var suggestionsToggle = Toggle()
     private lazy var borderlessToggle = Toggle()
     private lazy var addressPlaceMenu = DropdownButton()
+    private lazy var addressWidth = DropdownButton()
+    private lazy var addressShows = DropdownButton()
+    private lazy var addressStar = DropdownButton()
+    private var addressWidthRow: FormRow?
+    private var addressPlaceToken: NSObjectProtocol?
     private lazy var sidebarSide = DropdownButton()
     /// When the sidebar is closed (#1028): Hide it or Fold it to icons, in this order.
     private lazy var sidebarClosed = DropdownButton()
@@ -2012,6 +2017,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var bookmarksBarToken: NSObjectProtocol?
     private var miniPlayerPlaceToken: NSObjectProtocol?
     private lazy var largeNamesToggle = Toggle()
+    private lazy var tabsLabelToggle = Toggle()
+    private lazy var newTabRowToggle = Toggle()
     private let quitToggle = Toggle()
     let syncRows = SyncSettingsRows()
     private lazy var scriptJavaScriptToggle = Toggle()
@@ -2158,6 +2165,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     isolated deinit {
         sideToken.map(NotificationCenter.default.removeObserver)
+        addressPlaceToken.map(NotificationCenter.default.removeObserver)
         closedToken.map(NotificationCenter.default.removeObserver)
         bookmarksBarToken.map(NotificationCenter.default.removeObserver)
         miniPlayerPlaceToken.map(NotificationCenter.default.removeObserver)
@@ -2397,6 +2405,45 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                  control: addressPlaceMenu)
         addressRow.keywords = String(localized: "toolbar top bar url location", comment: "Words that find the Address bar above the page setting with Find a setting in Settings. Not shown.")
         appearanceGroup.add(addressRow)
+        addressWidth.options = [
+            DropdownButton.Option(title: String(localized: "Standard", comment: "A choice for “Address bar width” in Settings › Appearance: the address's usual width.")),
+            DropdownButton.Option(title: String(localized: "Wide", comment: "A choice for “Address bar width” in Settings › Appearance: the address fills the room in its bar.")),
+        ]
+        addressWidth.onSelect = { index in AddressOptions.isWide = index == 1 }
+        let widthRow = FormRow(title: String(localized: "Address bar width", comment: "A setting in Settings › Appearance: how wide the address is in the bar above the page, Standard or Wide."),
+                               detail: String(localized: "Wide fills the room between the buttons above the page.", comment: "Explanation under “Address bar width” in Settings › Appearance."),
+                               control: addressWidth)
+        widthRow.keywords = String(localized: "toolbar url location wider longer size", comment: "Words that find the Address bar width setting with Find a setting in Settings. Not shown.")
+        addressWidthRow = widthRow
+        widthRow.isAvailable = BrowserRootView.addressBarPlace != .off
+        appearanceGroup.add(widthRow)
+        // The View menu and other windows' Settings move the bar too, with Settings open.
+        addressPlaceToken = NotificationCenter.default.addObserver(forName: BrowserRootView.addressPlaceChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
+                self?.refreshAddressWidth()
+            }
+        }
+        addressShows.options = [
+            DropdownButton.Option(title: String(localized: "Site only", comment: "A choice for “Address shows” in Settings › Appearance: only the website's name, like github.com.")),
+            DropdownButton.Option(title: String(localized: "Full address", comment: "A choice for “Address shows” in Settings › Appearance: the website and the rest of the page's address.")),
+        ]
+        addressShows.onSelect = { index in AddressOptions.showsFull = index == 1 }
+        let showsRow = FormRow(title: String(localized: "Address shows", comment: "A setting in Settings › Appearance: what the address says while you aren't editing it, Site only or Full address."),
+                               detail: String(localized: "What the address says until you click it to edit it.", comment: "Explanation under “Address shows” in Settings › Appearance."),
+                               control: addressShows)
+        showsRow.keywords = String(localized: "url path full link domain website address bar", comment: "Words that find the Address shows setting with Find a setting in Settings. Not shown.")
+        appearanceGroup.add(showsRow)
+        addressStar.options = [
+            DropdownButton.Option(title: String(localized: "Always", comment: "A choice for “Star in the address” in Settings › Appearance: the star is always there.")),
+            DropdownButton.Option(title: String(localized: "On hover", comment: "A choice for “Star in the address” in Settings › Appearance: the star shows while the pointer is on the address.")),
+        ]
+        addressStar.onSelect = { index in AddressOptions.starOnHover = index == 1 }
+        let starRow = FormRow(title: String(localized: "Star in the address", comment: "A setting in Settings › Appearance: when the star that pins the page shows in the address, Always or On hover."),
+                              detail: String(localized: "The star pins the page you’re on. A pinned page always shows it.", comment: "Explanation under “Star in the address” in Settings › Appearance."),
+                              control: addressStar)
+        starRow.keywords = String(localized: "bookmark pin save button hide address bar", comment: "Words that find the Star in the address setting with Find a setting in Settings. Not shown.")
+        appearanceGroup.add(starRow)
         linkStatusToggle.onChange = { on in LinkStatusController.showsOnHover = on }
         appearanceGroup.add(FormRow(title: String(localized: "Show link address on hover", comment: "A setting in Settings › Appearance: pointing at a link shows where it goes in a small bar in the page's corner."),
                                     detail: String(localized: "Pointing at a link shows where it goes in the page’s bottom-left corner.", comment: "Explanation under “Show link address on hover” in Settings › Appearance."),
@@ -2522,6 +2569,18 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         sidebarLookGroup.add(FormRow(title: String(localized: "Large space names", comment: "A setting in Settings › Appearance."),
                                     detail: String(localized: "Shows the space’s name large and light above its tabs. When off, it’s a plain heading.", comment: "Explanation under “Large space names” in Settings › Appearance."),
                                     control: largeNamesToggle))
+        tabsLabelToggle.onChange = { on in TabListOptions.showsLabel = on }
+        let labelRow = FormRow(title: String(localized: "Tabs label", comment: "A setting in Settings › Appearance: the word Tabs over the open tabs in the sidebar."),
+                               detail: String(localized: "The word Tabs over your open tabs. When off, a thin line takes its place.", comment: "Explanation under “Tabs label” in Settings › Appearance. “Tabs” is the label's own word in the sidebar."),
+                               control: tabsLabelToggle)
+        labelRow.keywords = String(localized: "sidebar heading title line separator divider clear", comment: "Words that find the Tabs label setting with Find a setting in Settings. Not shown.") + " 侧边栏"
+        sidebarLookGroup.add(labelRow)
+        newTabRowToggle.onChange = { on in TabListOptions.showsNewTabRow = on }
+        let newTabRowRow = FormRow(title: String(localized: "New Tab row", comment: "A setting in Settings › Appearance: the New Tab row over the open tabs in the sidebar."),
+                                   detail: String(localized: "The New Tab row over your open tabs. When off, it shows only in a space with no tabs.", comment: "Explanation under “New Tab row” in Settings › Appearance."),
+                                   control: newTabRowToggle)
+        newTabRowRow.keywords = String(localized: "sidebar new tab button plus add hide", comment: "Words that find the New Tab row setting with Find a setting in Settings. Not shown.") + " 侧边栏"
+        sidebarLookGroup.add(newTabRowRow)
         favoritesPerRow.options = FavoritesView.perRowChoices.map { count in
             DropdownButton.Option(title: count == 0 ? String(localized: "Automatic", comment: "A choice for “Favorites per row” in Settings › Appearance: as many as fit the sidebar's width.") : count.formatted())
         }
@@ -5780,6 +5839,15 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         sidebarLookGroup.needsLayout = true
     }
 
+    /// Address bar width is for the bar above the page: not there with the address in the sidebar.
+    private func refreshAddressWidth() {
+        let shown = BrowserRootView.addressBarPlace != .off
+        guard let addressWidthRow, addressWidthRow.isAvailable != shown else { return }
+        addressWidthRow.isAvailable = shown
+        laidOutWidth = -1
+        needsLayout = true
+    }
+
     /// The custom address row shows only with Custom chosen.
     private func refreshCustomSearch() {
         guard isBuilt(.search) else { return }
@@ -5861,6 +5929,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             bookmarksBarToggle.isOn = BookmarksBar.isShown
             pinnedTilesToggle.isOn = SidebarView.pinnedTabsAsTiles
             largeNamesToggle.isOn = SpaceHeaderView.isLarge
+            tabsLabelToggle.isOn = TabListOptions.showsLabel
+            newTabRowToggle.isOn = TabListOptions.showsNewTabRow
+            addressShows.selectedIndex = AddressOptions.showsFull ? 1 : 0
+            addressWidth.selectedIndex = AddressOptions.isWide ? 1 : 0
+            addressStar.selectedIndex = AddressOptions.starOnHover ? 1 : 0
+            refreshAddressWidth()
             refreshMotion()
             dockIconToggle.isOn = AppIconTint.isOn
             favoritesPerRow.selectedIndex = FavoritesView.perRowChoices.firstIndex(of: FavoritesView.perRow) ?? 0

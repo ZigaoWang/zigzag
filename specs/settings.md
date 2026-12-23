@@ -115,6 +115,9 @@
   Test: TrafficLightTests.theShorterCardBringsTheLightsOutWithIt
 - Shorter floating sidebar → the choice is kept.
   Test: AppearanceSwitchesTests.theShorterFloatingSidebarIsKept
+- Tabs label, New Tab row (specs/tabs.md), Address shows, Address bar width and Star in the address (specs/address-bar.md) → each starts as Zigzag has always been, changes every window at once, turns up in Find a setting, and travels with Settings in iCloud sync and backups.
+  Test: AddressOptionsTests.theChoicesTravelAndStartAsTheyWere
+  Test: TabListOptionsTests.theChoicesTravelAndStartOn
 - When the sidebar is closed → Hide it or Fold it to icons: what ⌃S, View › Hide Sidebar and the sidebar's toggle close
   it to (specs/sidebar-icons.md). Hide it until changed; the choice is kept.
   Test: SidebarIconsTests.theClosedFormIsHideUntilChangedAndKept

@@ -1373,6 +1373,8 @@ enum SyncedPreferenceEffects {
         Effect(keys: [SidebarView.privatePinsKey]) { _, _ in post(SidebarView.privatePinsChanged) },
         Effect(keys: [BookmarksBar.key]) { _, _ in post(BookmarksBar.shownChanged) },
         Effect(keys: ["LargeSpaceNames"]) { _, _ in post(SpaceHeaderView.styleChanged) },
+        Effect(keys: [TabListOptions.labelKey, TabListOptions.newTabKey]) { _, _ in post(TabListOptions.changed) },
+        Effect(keys: [AddressOptions.fullKey, AddressOptions.wideKey, AddressOptions.starKey]) { _, _ in post(AddressOptions.changed) },
         Effect(keys: ["FavoritesPerRow"]) { _, _ in post(FavoritesView.perRowChanged) },
         Effect(keys: ["DefaultZoom"]) { _, before in ZoomLevels.defaultZoomChanged(from: ZoomLevels.defaultZoom(before["DefaultZoom"] ?? nil)) },
         Effect(keys: ["DarkPages", "DarkPagesPureBlack", "DarkPagesOnSites", "DarkPagesOffSites", "DarkPagesForcedSites"]) { _, _ in DarkPages.refreshAll() },
