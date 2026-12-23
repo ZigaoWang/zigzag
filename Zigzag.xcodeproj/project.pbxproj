@@ -126,6 +126,7 @@
 		22CC06A44D827DE708625C96 /* SiteDataList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C3A67ABEDFF4E2FE3FC9AC /* SiteDataList.swift */; };
 		23B478D43B7412702A5848F6 /* WebAppWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A45729EC68E69DC16773C6CA /* WebAppWindowController.swift */; };
 		23B86800C5070366304E8423 /* CommandBarHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE6475CD75E987F5A8B0D182 /* CommandBarHistoryTests.swift */; };
+		2508D597CBB85A388E7A10D9 /* LinkListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 358B918237B4303F9B4CCBDF /* LinkListTests.swift */; };
 		242E316E28B214F1B75E2B6F /* blocklist.info.json in Resources */ = {isa = PBXBuildFile; fileRef = F3B051247D50C308EF2FDA69 /* blocklist.info.json */; };
 		247132AF897197093E229872 /* CRXPackageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FDEABD45FB2EBC981E67F43 /* CRXPackageTests.swift */; };
 		2519AB56C923531EC8C11096 /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF4C5952AA98F3E6F967D1C5 /* Shortcuts.swift */; };
@@ -668,6 +669,7 @@
 		C422E0C6A62DCD279873BAF8 /* NestedTabsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95F44051F969F0AE56E0C778 /* NestedTabsTests.swift */; };
 		C45EEA2DB851C58BA32AAADC /* FirefoxDERTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC407BD3B761761EFE25959B /* FirefoxDERTests.swift */; };
 		C48183B2BC3873DC93F30DF6 /* CommandBarModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD6F20366D4AE7C0A87CD0DA /* CommandBarModel.swift */; };
+		AED2F2054310114B1C63F214 /* LinkList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06CABC8246CCB6E9BA646499 /* LinkList.swift */; };
 		C488E38383D488C127F1F75B /* CaptureToggleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2958DEFCCF1A323851E8818A /* CaptureToggleTests.swift */; };
 		C502A08CD36BC2CD2BD74071 /* Paths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 765C1F36BCEE463F8B5316BE /* Paths.swift */; };
 		C64B09DFE581D1E682CA640C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2C1C41B2C9BBE721DA739A7A /* Assets.xcassets */; };
@@ -1605,12 +1607,14 @@
 		CD0CD79C0A1D2CDBE8C34B91 /* PageDialogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageDialogs.swift; sourceTree = "<group>"; };
 		CD2C91E2BA65EF3F426B22F9 /* audio-routes.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "audio-routes.js"; sourceTree = "<group>"; };
 		CD6F20366D4AE7C0A87CD0DA /* CommandBarModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandBarModel.swift; sourceTree = "<group>"; };
+		06CABC8246CCB6E9BA646499 /* LinkList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkList.swift; sourceTree = "<group>"; };
 		CD73DB21121F7F1EB8BE3022 /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManager.swift; sourceTree = "<group>"; };
 		CD874418D0094BB6A80FB2A3 /* SyncTabsHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncTabsHost.swift; sourceTree = "<group>"; };
 		CDE5F88B8769F540831A7940 /* DownloadRuleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadRuleSheet.swift; sourceTree = "<group>"; };
 		CDEF13797275680759781718 /* PanelPolishShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelPolishShots.swift; sourceTree = "<group>"; };
 		CE540F10C9C2A1FC95F65083 /* SitePermissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SitePermissions.swift; sourceTree = "<group>"; };
 		CE6475CD75E987F5A8B0D182 /* CommandBarHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandBarHistoryTests.swift; sourceTree = "<group>"; };
+		358B918237B4303F9B4CCBDF /* LinkListTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkListTests.swift; sourceTree = "<group>"; };
 		CF424873F006466F2FD0BC42 /* BrowserRefusal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserRefusal.swift; sourceTree = "<group>"; };
 		CF677EB245AC6F3839A6C514 /* AIUseStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIUseStrip.swift; sourceTree = "<group>"; };
 		CF7284017D3B3ADB15E236C1 /* HistoryClustersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryClustersTests.swift; sourceTree = "<group>"; };
@@ -1872,6 +1876,7 @@
 			children = (
 				34BC528B8B1F2E0DEFAD281E /* CommandBarController.swift */,
 				CD6F20366D4AE7C0A87CD0DA /* CommandBarModel.swift */,
+				06CABC8246CCB6E9BA646499 /* LinkList.swift */,
 				D8F5BF93414141AB5D26F403 /* CommandBarPlacement.swift */,
 				20CA06C2E46837417A4B7BAB /* CommandBarSearchIndex.swift */,
 				8A7E9A550FE7FAD6F8CA7697 /* HistoryLookup.swift */,
@@ -2593,6 +2598,7 @@
 				A1F00D0E5E1D0000000000F1 /* FieldUndoTests.swift */,
 				C0FFEE901000000000000F01 /* MiniPDFTests.swift */,
 				CE6475CD75E987F5A8B0D182 /* CommandBarHistoryTests.swift */,
+				358B918237B4303F9B4CCBDF /* LinkListTests.swift */,
 				2B0050F8BF6EC1B81FC5F415 /* CommandBarPlacementTests.swift */,
 				97B89F5BC1A42191D2C02C66 /* CommandBarRankingTests.swift */,
 				6591D9695E4A66391D687E79 /* CommandBarSearchIndexBudgetTests.swift */,
@@ -3404,6 +3410,7 @@
 				754625A88239E4260F491F27 /* CodeHTML.swift in Sources */,
 				407F631827EF97F15F292C2B /* CommandBarController.swift in Sources */,
 				C48183B2BC3873DC93F30DF6 /* CommandBarModel.swift in Sources */,
+				AED2F2054310114B1C63F214 /* LinkList.swift in Sources */,
 				DBD29A5C9DC7FD9323ACFC87 /* CommandBarPlacement.swift in Sources */,
 				1AF137A3BD96E94D4F5D5454 /* CommandBarSearchIndex.swift in Sources */,
 				93245FCF0116AC205DB156D3 /* CommandLineTool.swift in Sources */,
@@ -3807,6 +3814,7 @@
 				A1F00D0E5E1D0000000000B1 /* FieldUndoTests.swift in Sources */,
 				C0FFEE901000000000000B01 /* MiniPDFTests.swift in Sources */,
 				23B86800C5070366304E8423 /* CommandBarHistoryTests.swift in Sources */,
+				2508D597CBB85A388E7A10D9 /* LinkListTests.swift in Sources */,
 				7939CC7F92AF1D8E6F20AB3A /* CommandBarPlacementTests.swift in Sources */,
 				AD66AB1C32F3990847A89971 /* CommandBarRankingTests.swift in Sources */,
 				209F0079B72291C9532CD18F /* CommandBarSearchIndexBudgetTests.swift in Sources */,

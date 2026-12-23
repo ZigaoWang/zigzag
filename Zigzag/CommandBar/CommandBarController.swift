@@ -225,6 +225,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private let history = HistoryLookup(store: Profiles.shared.default.history)
     /// What was typed when the inline completion was last asked of History, while the answer is still coming.
     private var completionAsked: String?
+    /// The links just pasted as a list, and the field's text they made: any change to it and they're only text.
+    private var linkList: (text: String, links: [LinkList.Link])?
+    /// What a paste is putting in the field, line breaks and all, until the field says it changed.
+    private var pasted: String?
+    /// Whether a list of links can open from here: where a browser window's tabs open one by one, not in a split's, a
+    /// Mini's, History's or a site's own search.
+    private var takesLinkLists: Bool { controller != nil && !isScoped && (mode == .newTab || mode == .editCurrent) }
     /// Text the user actually typed; the field may also hold an inline completion after it.
     private var typed = ""
     /// The site what you typed completes to. The rest of its address sits selected after what you typed, unless
@@ -280,18 +287,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         field.textInset = 2
         field.centersText = true
         // Paste and Go: what's on the clipboard, opened or searched in one step, as in Safari and Chrome.
-        field.pasteMenuItems = { [weak self] in
-            guard let self, let text = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !text.isEmpty, !text.contains("\n") else { return [] }
-            let destination = CommandRanker.destination(from: text)
-            let title = destination != nil ? String(localized: "Paste and Go", comment: "Item in the command bar field's right-click menu: opens the copied address.")
-                                : String(localized: "Paste and Search", comment: "Item in the command bar field's right-click menu: searches for the copied text.")
-            return [SidebarMenus.Item(title) { [weak self] in
-                // Straight to the page or the search, never a suggestion listed for what was typed before.
-                self?.activate(CommandResult(kind: destination.map { .open($0.url, httpFallback: $0.httpFallback) } ?? .search(text),
-                                             title: "", detail: ""), modifiers: [])
-            }]
-        }
+        field.pasteMenuItems = { [weak self] in self?.pasteItems(for: NSPasteboard.general.string(forType: .string)) ?? [] }
+        field.onPaste = { [weak self] in self?.pasted = $0 }
         fieldIcon.image = Tokens.Symbol.image("magnifyingglass", size: Tokens.TypeSize.title)
         fieldIcon.contentTintColor = Tokens.Color.textTertiary
         fieldIcon.imageScaling = .scaleNone
@@ -314,6 +311,25 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         scrim.onClick = { [weak self] in self?.dismiss() }
         history.onPages = { [weak self] in self?.mergeArrived(source: "history") }
         history.onSites = { [weak self] in self?.completionArrived() }
+    }
+
+    /// What the field's menu offers after Paste for the copied `text`.
+    func pasteItems(for text: String?) -> [NSMenuItem] {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return [] }
+        if takesLinkLists, let links = LinkList.links(in: text) {
+            return [SidebarMenus.Item(String(localized: "Paste and Open \(links.count) Links", comment: "Item in the command bar field's right-click menu, in place of Paste and Go, when several links are copied, one a line: opens each in a tab. Always two or more.")) { [weak self] in
+                self?.activate(CommandResult(kind: .links(links), title: "", detail: ""), modifiers: [])
+            }]
+        }
+        guard !text.contains("\n") else { return [] }
+        let destination = CommandRanker.destination(from: text)
+        let title = destination != nil ? String(localized: "Paste and Go", comment: "Item in the command bar field's right-click menu: opens the copied address.")
+                            : String(localized: "Paste and Search", comment: "Item in the command bar field's right-click menu: searches for the copied text.")
+        return [SidebarMenus.Item(title) { [weak self] in
+            // Straight to the page or the search, never a suggestion listed for what was typed before.
+            self?.activate(CommandResult(kind: destination.map { .open($0.url, httpFallback: $0.httpFallback) } ?? .search(text),
+                                         title: "", detail: ""), modifiers: [])
+        }]
     }
 
     // MARK: Showing
@@ -782,6 +798,14 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         #if DEBUG
         CommandBarTiming.log("results", typed: typed, source: source, start: resultsStarted, rows: results.count)
         #endif
+        if let linkList, linkList.text == typed {
+            let sites = linkList.links.compactMap { $0.url.host()?.withoutWWW }
+            var seen = Set<String>()
+            let open = CommandResult(kind: .links(linkList.links),
+                                     title: String(localized: "Open \(linkList.links.count) Links in Tabs", comment: "First row of the command bar after pasting several links, one a line: opens each in a tab behind the page. Always two or more."),
+                                     detail: sites.filter { seen.insert($0).inserted }.prefix(3).joined(separator: ", "), symbol: "square.on.square")
+            results = [open] + results.filter { if case .search = $0.kind { true } else { false } }
+        }
         if editing { results = [] }
         // Zigzag's commands act on a browser window's tabs: outside one there's nothing for them to act on.
         if controller == nil { results.removeAll { if case .action = $0.kind { true } else { false } } }
@@ -1165,6 +1189,9 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         typed = text
         completion = nil
         completionAsked = nil
+        if let pasted, takesLinkLists, LinkList.isOnly(pasted, in: text), let links = LinkList.links(in: pasted) { linkList = (text, links) }
+        pasted = nil
+        if linkList?.text != text { linkList = nil }
         if keyword != nil {
             history.stopSites()
             fetcher.cancel()
@@ -1183,8 +1210,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         refreshHint()
         refreshResults(animated: true, source: "typed")
-        // Searching history stays on this Mac: nothing you type there goes to the search engine.
-        guard mode != .history else { fetcher.cancel(); return }
+        // Searching history stays on this Mac: nothing you type there goes to the search engine. Nor does a list of links.
+        guard mode != .history, linkList == nil else { fetcher.cancel(); return }
         fetcher.fetch(text) { [weak self] list in
             guard let self, self.isVisible, self.typed == text else { return }
             self.suggestions = list
@@ -1383,6 +1410,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         dismiss(restoringFocus: false)
         unsent = nil
+        linkList = nil
         // A Mini is a window of its own, whichever bar chose it.
         if case .switchToMini(let id) = result.kind {
             MiniWindowController.bringForward(tabID: id)
@@ -1447,6 +1475,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         case .action(let id):
             runAction(id)
             return
+        case .links(let links):
+            // The page has the keyboard first: a question about many links takes it from there.
+            if let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
+            controller.openLinks(links)
+            return
         case .note, .omnibox, .switchToMini:
             return
         }
@@ -1493,7 +1526,7 @@ extension CommandBarController {
             } else {
                 page(bookmark.pageURL)
             }
-        case .action, .note, .omnibox, .switchToMini:
+        case .action, .links, .note, .omnibox, .switchToMini:
             return
         }
     }
@@ -1570,6 +1603,19 @@ extension CommandBarController {
     func debugBackspace() {
         guard let editor = field.currentEditor() as? NSTextView else { return }
         if !control(field, textView: editor, doCommandBy: #selector(NSResponder.deleteBackward(_:))) { editor.deleteBackward(nil) }
+    }
+
+    var debugResults: [CommandResult] { results }
+
+    /// `text` into the field as ⌘V puts it, without the clipboard.
+    func debugPaste(_ text: String) {
+        guard let editor = field.currentEditor() as? NSTextView else { return }
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        board.setString(text, forType: .string)
+        field.onPaste?(text)
+        editor.selectAll(nil)
+        editor.readSelection(from: board, type: .string)
     }
 
     func debugType(_ text: String) {

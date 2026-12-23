@@ -17,6 +17,8 @@ struct CommandResult: Equatable {
         /// A page in Bookmarks (#630); `bookmark` is a pinned page or favorite.
         case savedBookmark(URL)
         case suggestion(String)
+        /// Links pasted as a list, one a line (`LinkList`), to open in tabs behind.
+        case links([LinkList.Link])
         /// A Zigzag command ("Import from Another Browser…"), by its ID in `CommandRanker.actions`.
         case action(String)
         /// A line that only says something ("No history yet"): nothing to run, so Return and clicks pass it by.
@@ -38,7 +40,7 @@ struct CommandResult: Equatable {
     var actionLabel: String {
         switch kind {
         case .savedBookmark: String(localized: "Open Bookmark", comment: "Action label at the right of the selected command bar result, saying what Return does: opens the bookmark.")
-        case .open, .history, .omnibox(_, _, false): String(localized: "Open", comment: "Action label at the right of the selected command bar result, saying what Return does: opens the page.")
+        case .open, .history, .links, .omnibox(_, _, false): String(localized: "Open", comment: "Action label at the right of the selected command bar result, saying what Return does: opens the page.")
         case .search, .suggestion, .searchOn, .omnibox(_, _, true): String(localized: "Search", comment: "Action label at the right of the selected command bar result, saying what Return does: searches for it.")
         case .switchTo: String(localized: "Switch to Tab", comment: "Action label at the right of the selected command bar result, saying what Return does: goes to the open tab.")
         case .switchToMini: String(localized: "Switch to Mini", comment: "Action label at the right of the selected command bar result, saying what Return does: brings that open Zigzag Mini window forward. Mini stays in Latin letters, as in Zigzag Mini.")

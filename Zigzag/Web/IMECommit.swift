@@ -70,6 +70,11 @@ final class IMEFieldEditor: NSTextView {
         return editor
     }
 
+    override func paste(_ sender: Any?) {
+        if let field = delegate as? PlainTextField, let onPaste = field.onPaste, let text = NSPasteboard.general.string(forType: .string) { onPaste(text) }
+        super.paste(sender)
+    }
+
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
         if !hasMarkedText() { composingSource = IMECommit.currentSource() }
         super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)

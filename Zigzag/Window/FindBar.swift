@@ -12,6 +12,8 @@ class PlainTextField: NSTextField {
     var centersText = false
     /// Items to offer right after Paste in the field's right-click menu (the address's Paste and Go).
     var pasteMenuItems: (() -> [NSMenuItem])?
+    /// Told what a paste brings, line breaks and all, before the field takes it as one line.
+    var onPaste: ((String) -> Void)?
     /// Its own field editor, which commits pinyin letters without the input method's spaces.
     fileprivate lazy var imeFieldEditor = IMEFieldEditor.make()
 

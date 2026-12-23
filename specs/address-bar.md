@@ -65,6 +65,31 @@
 - The same in the bar above the page, whose address keeps its width.
   Test: AddressOptionsTests.theBarsAddressKeepsItsWidthAsTheStarComes
 
+## Pasting a list of links
+- Several links, one a line, pasted into ⌘T or ⌘L → the first row is Open 5 Links in Tabs, with the search the words
+  would be under it. Return opens them all as tabs behind the page you're on, in the list's order, where new tabs go,
+  in the space you're in.
+  Test: LinkListTests.aPastedListOffersToOpenItsLinks
+  Test: LinkListTests.theLinksOpenBehindInOrderWithoutLoading
+- They don't load until you go to them. In a window with no page, the first one shows.
+  Test: LinkListTests.theLinksOpenBehindInOrderWithoutLoading
+  Test: LinkListTests.inAnEmptyWindowTheFirstLinkShows
+- More than 10 → it asks first.
+  Test: LinkListTests.moreThanTenAskFirst
+- ⌘Z → closes them all again.
+  Test: LinkListTests.oneUndoClosesThemAll
+- A list is two or more http or https links and nothing else, blank lines aside. A line may have its title before the
+  link, or be a Markdown link, with a bullet or number in front; the tab goes by that title until it loads.
+  Test: LinkListTests.plainTitledAndMarkdownLines
+- Any line that isn't a link, or a link that isn't http or https → the text is searched, as before.
+  Test: LinkListTests.anythingElseIsNotAList
+- Changing the pasted text → it's no longer a list, and is searched.
+  Test: LinkListTests.editingThePastedTextTakesTheOfferAway
+- Right-click in the field with a list copied → Paste and Open 5 Links, in Paste and Go's place.
+  Test: LinkListTests.theFieldsMenuOpensACopiedList
+- Zigzag Mini, New Split View, Search History and a site's or extension's own search each want one thing → no list there.
+  Test: LinkListTests.aSplitTakesNoList
+
 ## Camera and microphone
 - A page using the camera or microphone → a button for each device in the address, orange and pressed; a click silences that device without ending the call and the button shows a slash, and another click turns it back on.
   Test: AddressCaptureTests.eachDeviceHasItsOwnButton

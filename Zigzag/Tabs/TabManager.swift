@@ -600,6 +600,32 @@ final class TabManager {
         return made
     }
 
+    /// Links as new tabs behind the one you're on, side by side in this order where one new tab would go. None loads
+    /// until it's shown (#1037). With no tab to stay on, the first shows.
+    func newUnloadedTabs(_ links: [LinkList.Link]) {
+        guard let first = links.first else { return }
+        let space = currentSpaceID
+        let place = newTabPlacement(in: space, opener: nil, select: false, site: first.url)
+        let anchor = selectedTab?.spaceID == space ? selectedTab : nil
+        let joins = anchor?.groupID.flatMap { group in place.index > 0 && tabs(in: space)[place.index - 1].groupID == group ? group : nil }
+        let made = links.map { link in
+            let tab = Tab(url: link.url, title: link.title.isEmpty ? nil : link.title, spaceID: space)
+            tab.firstLoad = Tab.FirstLoad(sender: .you, httpFallback: false)
+            tab.host = host
+            watch(tab)
+            tab.parentID = place.parent
+            tab.groupID = joins
+            return tab
+        }
+        tabsBySpace[space, default: []].insert(contentsOf: made, at: place.index)
+        unfold(place.parent)
+        placedBeside = nil
+        if #available(macOS 15.4, *) { made.forEach { ExtensionCenter.tabOpened($0) } }
+        for tab in made.reversed() { recentTabIDs.insert(tab.id, at: min(1, recentTabIDs.count)) }
+        structureChanged()
+        if selectedTab == nil { select(made[0]) }
+    }
+
     /// Where a tab stood in the list as it left without closing (into Zigzag Mini): `putBack` returns it there.
     struct Place {
         let spaceID: UUID

@@ -1637,7 +1637,9 @@ extension EdgeSidebar: CommandBarHost {
     /// A chosen result opens in the window, which comes forward with it, as a row clicked in the panel does; ⌘↩
     /// opens it behind and keeps the panel.
     func commandBarOpen(_ kind: CommandResult.Kind, modifiers: NSEvent.ModifierFlags, editing: Bool) -> Bool {
-        if !modifiers.contains(.command) { target?.bringForwardForEdge() }
+        // Links past the few that open at once ask first, in the window.
+        let asks = if case .links(let links) = kind { links.count > BrowserWindowController.openAllAsksPast } else { false }
+        if asks || !modifiers.contains(.command) { target?.bringForwardForEdge() }
         return false
     }
 

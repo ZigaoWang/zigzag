@@ -194,6 +194,23 @@ extension BrowserWindowController {
         }
     }
 
+    /// Links pasted as a list, in tabs behind this one that load once you go to them; past 10 it asks first (#1037).
+    func openLinks(_ links: [LinkList.Link]) {
+        // One change, so a single ⌘Z closes them all again.
+        let open = { [weak self] in
+            guard let self else { return }
+            self.pageChange(String(localized: "Open All in Tabs", comment: "Item in a folder's context menu in the sidebar: opens every page in the folder and the folders inside it as new tabs.")) { [tabManager] in
+                tabManager.newUnloadedTabs(links)
+            }
+        }
+        guard links.count > Self.openAllAsksPast else { open(); return }
+        ConfirmSheet.show(in: root.overlay, title: String(localized: "Open \(links.count) tabs?", comment: "Title of the sheet that asks before Open All in Tabs opens many tabs from a folder at once (more than 10)."),
+                          message: String(localized: "Each link opens in a new tab and loads when you go to it.", comment: "Message of the sheet that asks before many links pasted as a list open in tabs at once."),
+                          confirmTitle: String(localized: "Open All", comment: "Button in the sheet that asks before Open All in Tabs opens many tabs from a folder at once.")) { confirmed in
+            if confirmed { open() }
+        }
+    }
+
     // MARK: Menus
 
     /// A bookmark's or folder's right-click menu, in the bar and on the page. Several chosen on the page: what all of
