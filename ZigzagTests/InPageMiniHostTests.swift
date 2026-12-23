@@ -1258,6 +1258,20 @@ struct InPageMiniHostTests {
 
 
 extension InPageMiniHostTests {
+    @Test func popupWebViewMatchesTwoThirdsOfTheSource() throws {
+        try inWindow { browser, tab in
+            let page = try #require(tab.webView)
+            let host = LinkPreviewHost(page: page, anchor: CGRect(x: page.bounds.midX, y: page.bounds.midY, width: 10, height: 10))
+            let mini = MiniWindowController.openLinkPopup(URL(string: "about:blank")!, from: tab, in: browser, host: host)
+            defer { mini.window?.close() }
+            let web = try #require(mini.tab.webView)
+            mini.window?.layoutIfNeeded()
+            #expect(page.bounds.width > 0 && page.bounds.height > 0)
+            #expect(abs(web.bounds.width - page.bounds.width * 2 / 3) <= 1)
+            #expect(abs(web.bounds.height - page.bounds.height * 2 / 3) <= 1)
+        }
+    }
+
     @Test func interactivePopupFocusesWebContentBeforeTheFirstClick() throws {
         let key = "LinkPreviewActivation.popover"
         let saved = UserDefaults.standard.object(forKey: key)
@@ -1410,6 +1424,50 @@ extension InPageMiniHostTests {
 }
 
 extension InPageMiniHostTests {
+    @Test(arguments: [LinkPreviewPresentation.inPageMini, .popover], [false, true])
+    func backDismissalRespectsReduceMotion(_ mode: LinkPreviewPresentation, _ reduced: Bool) async throws {
+        try await inWindowAsync { browser, tab in
+            browser.window?.orderFront(nil)
+            let page = try #require(tab.webView)
+            let url = URL(string: "about:blank")!
+            let mini = mode == .popover
+                ? MiniWindowController.openLinkPopup(url, from: tab, in: browser, host: LinkPreviewHost(page: page, anchor: .zero))
+                : MiniWindowController.open(fromPage: url, configuration: nil, opener: tab, in: browser, dockedIn: browser)
+            defer { mini.window?.close() }
+            let window = try #require(mini.window)
+            let layer = try #require(mini.root.layer)
+            let previous = (Tokens.Motion.debugReduceMotion, Tokens.Motion.debugAnimationsOn)
+            defer { (Tokens.Motion.debugReduceMotion, Tokens.Motion.debugAnimationsOn) = previous }
+            Tokens.Motion.debugReduceMotion = reduced
+            Tokens.Motion.debugAnimationsOn = true
+            let frame = window.frame
+            let web = try #require(mini.tab.webView)
+            let viewport = web.bounds.size
+            let swipe = web.swipeNavigator
+            swipe.debugHold(direction: -1, progress: 0.5)
+            CATransaction.flush()
+            let half = reduced ? CGFloat(1) : 0.94
+            #expect(await until(1) { abs((layer.presentation()?.transform.m11 ?? 0) - half) < 0.001 })
+            swipe.debugHold(direction: -1, progress: 1)
+            CATransaction.flush()
+            let full = reduced ? CGFloat(1) : 0.88
+            #expect(await until(1) { abs((layer.presentation()?.transform.m11 ?? 0) - full) < 0.001 })
+            #expect(web.bounds.size == viewport)
+            swipe.debugHold(direction: -1, progress: 0.5)
+            #expect(abs(layer.transform.m11 - half) < 0.001)
+            swipe.debugHold(direction: -1, progress: nil)
+            #expect(CATransform3DIsIdentity(layer.transform))
+            #expect(mini.closesOnBack)
+            mini.goBack(nil)
+            #expect(await until { mini.isLeavingDock })
+            #expect(window.frame == frame)
+            let shrink = layer.animation(forKey: "leave") as? CABasicAnimation
+            #expect((shrink != nil) == !reduced)
+            #expect(await until { mini.tab.isClosed && !window.isVisible })
+            #expect(!tab.isClosed)
+        }
+    }
+
     @Test(arguments: [LinkPreviewPresentation.inPageMini, .popover])
     func backSwipeAtRoot(_ mode: LinkPreviewPresentation) async throws {
         try await inWindowAsync { browser, tab in
@@ -1449,9 +1507,12 @@ extension InPageMiniHostTests {
             for _ in 0..<7 { try scroll(2, 20) }
             #expect(taps == 1)
             #expect(swipe.isArmed)
+            let layer = try #require(mini.root.layer)
+            if !Tokens.Motion.reduceMotion { #expect(layer.transform.m11 < 1) }
             try scroll(2, -160)
             #expect(!swipe.isArmed)
             try scroll(4)
+            #expect(CATransform3DIsIdentity(layer.transform))
             #expect(mini.closesOnBack)
 
             @MainActor func flick() throws {
@@ -1478,9 +1539,74 @@ extension InPageMiniHostTests {
             #expect(mini.closesOnBack)
 
             try flick()
+            #expect(mini.root.layer?.animation(forKey: "leave") == nil)
             try scroll(4, after: 0.3)
             #expect(await until { mini.isLeavingDock || mini.tab.isClosed })
+            #expect(await until { mini.tab.isClosed && page.linkPopup == nil })
             #expect(!tab.isClosed)
+        }
+    }
+}
+
+extension InPageMiniHostTests {
+    @Test(arguments: LinkPreviewActivation.allCases)
+    func closeTabWithPopupClosesItsSourcePane(_ activation: LinkPreviewActivation) async throws {
+        try await inWindowAsync { browser, tab in
+            let other = browser.tabManager.newTab(url: URL(string: "about:blank"), spaceID: tab.spaceID)
+            browser.tabManager.makeSplit(tab, with: other)
+            browser.window?.layoutIfNeeded()
+            let page = try #require(tab.webView)
+            let host = LinkPreviewHost(page: page, anchor: .zero)
+            let popup = MiniWindowController.openLinkPopup(URL(string: "about:blank")!, from: tab, in: browser, host: host)
+            defer { if !popup.tab.isClosed { popup.window?.close() } }
+            popup.previewActivation = activation
+            #expect(browser.tabManager.selectedTab === other)
+            if activation == .interactive { popup.closeTab(nil) } else { browser.closeTab(nil) }
+            #expect(await until(2) { tab.isClosed && popup.tab.isClosed })
+            #expect(!other.isClosed)
+            #expect(page.linkPopup == nil)
+        }
+    }
+
+    @Test(arguments: [false, true], LinkPreviewActivation.allCases)
+    func closeTabWithPopupOverMiniClosesOnlyThatMini(_ docked: Bool, _ activation: LinkPreviewActivation) async throws {
+        try await inWindowAsync { browser, tab in
+            let parent = MiniWindowController.open(fromPage: URL(string: "about:blank"), configuration: nil,
+                                                   opener: tab, in: browser, dockedIn: docked ? browser : nil)
+            if docked { browser.inPageMini.debugAdopt(parent, from: tab) }
+            defer { if !parent.tab.isClosed { parent.window?.close() } }
+            let page = try #require(parent.tab.webView)
+            let popup = MiniWindowController.openLinkPopup(URL(string: "about:blank")!, from: parent.tab, in: browser,
+                                                           host: LinkPreviewHost(page: page, anchor: .zero))
+            defer { if !popup.tab.isClosed { popup.window?.close() } }
+            popup.previewActivation = activation
+            if activation == .interactive { popup.closeTab(nil) } else { parent.closeTab(nil) }
+            #expect(await until(2) { parent.tab.isClosed && popup.tab.isClosed })
+            #expect(!tab.isClosed)
+            #expect(browser.inPageMini.record == nil)
+        }
+    }
+
+    @Test func popupFollowsSplitResizeWithoutWindowResize() async throws {
+        try await inWindowAsync { browser, tab in
+            let other = browser.tabManager.newTab(url: URL(string: "about:blank"), spaceID: tab.spaceID)
+            browser.tabManager.makeSplit(tab, with: other)
+            let window = try #require(browser.window)
+            window.layoutIfNeeded()
+            let page = try #require(other.webView)
+            let host = LinkPreviewHost(page: page, anchor: .zero)
+            let popup = MiniWindowController.openLinkPopup(URL(string: "about:blank")!, from: other, in: browser, host: host)
+            defer { popup.window?.close() }
+            let frame = window.frame
+            let before = try #require(popup.window).frame
+            browser.tabManager.setTileRatios(column: 0.35, row: 0.5, for: tab)
+            browser.root.setTiles(browser.tabManager.split(for: tab)?.shape, animated: false)
+            window.layoutIfNeeded()
+            #expect(await until(2) {
+                guard let current = popup.window?.frame else { return false }
+                return current.minX != before.minX && current.width != before.width && abs(current.width - page.bounds.width * 2 / 3) <= 1
+            })
+            #expect(window.frame == frame)
         }
     }
 }

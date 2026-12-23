@@ -92,6 +92,7 @@ final class SwipeNavigator {
     /// What Back would do when this gesture began; fixed for the gesture so every step decides alike.
     private var gestureBack: BackAction = .none
     private var gestureCanGoForward = false
+    private weak var pulledMini: MiniWindowController?
     private var closingMini: Bool { direction < 0 && gestureBack == .closeMini }
     /// The trackpad's tap as the swipe arms; tests count it instead.
     var tap: () -> Void = { Haptics.snap() }
@@ -828,6 +829,7 @@ final class SwipeNavigator {
         guard webView?.window != nil else { return }
         showing = true
         cueShown = false
+        pulledMini = closingMini ? webView?.owner?.host as? MiniWindowController : nil
         card?.beginSwipe(direction: direction, target: slideTarget(), point: threshold)
     }
 
@@ -881,6 +883,7 @@ final class SwipeNavigator {
     /// `time`: the moment of the step that moved the fingers, whose speed can arm it as a flick.
     private func update(at time: TimeInterval? = nil) {
         guard let webView, showing else { return }
+        if state == .tracking { pulledMini?.updateBackPull(progress: progress) }
         let offset = shift * CGFloat(-direction)
         if let card {
             card.setSwipeOffset(offset, progress: progress)
@@ -944,11 +947,13 @@ final class SwipeNavigator {
             cueShown = false
             webView.owner?.goBack()
             // Continue the slide through the Mini's fade. A page asking to stay needs its content back.
-            if webView.window != nil, let mini = webView.owner?.host as? MiniWindowController, mini.isLeavingDock {
+            if webView.window != nil, pulledMini?.isLeavingDock == true {
                 card?.completeSwipe(velocity: letGoSpeed)
             } else {
+                pulledMini?.resetBackPull(animated: true)
                 restPage()
             }
+            pulledMini = nil
             return
         }
         // In a split, the page swiped is the one that goes, and the one you're in from now on (#170).
@@ -1026,6 +1031,8 @@ final class SwipeNavigator {
         stopWatchdog()
         stopWatchingRest()
         pageArrived()
+        pulledMini?.resetBackPull(animated: webView?.window != nil)
+        pulledMini = nil
         settlePage()
         showing = false
         cueShown = false

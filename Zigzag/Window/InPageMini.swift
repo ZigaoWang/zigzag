@@ -195,6 +195,7 @@ final class LinkPreviewHost: MiniDockHosting {
     weak var controller: MiniWindowController?
     private var monitor: Any?
     private var observers: [NSObjectProtocol] = []
+    private var layoutPending = false
 
     init(page: BrowserWebView, anchor: NSRect) {
         self.page = page
@@ -217,17 +218,21 @@ final class LinkPreviewHost: MiniDockHosting {
         let screen = window.screen?.visibleFrame ?? window.frame
         let visible = window.convertToScreen(page.convert(bounds, to: nil)).intersection(screen)
         let link = window.convertToScreen(page.convert(anchor, to: nil))
-        let frame = Self.frame(near: link, in: visible.isEmpty ? screen : visible)
+        let frame = Self.frame(near: link, in: visible.isEmpty ? screen : visible, parentSize: page.bounds.size)
         return page.convert(window.convertFromScreen(frame), from: nil)
     }
 
-    /// Screen coordinates, with room below the link preferred. In a short window shrink before covering the link.
-    static func frame(near link: NSRect, in bounds: NSRect) -> NSRect {
+    /// Size the web content from the full source view. Clipping and the toolbar constrain both axes together.
+    static func frame(near link: NSRect, in bounds: NSRect, parentSize: NSSize) -> NSRect {
         let area = bounds.insetBy(dx: min(10, bounds.width / 8), dy: min(10, bounds.height / 8))
-        let width = min(area.width, 580)
+        let strip = Tokens.Metric.miniStripHeight
+        guard parentSize.width > 0, parentSize.height > 0, area.height > strip, area.width > 0 else { return area }
+        let scale = min(2.0 / 3, area.width / parentSize.width, (area.height - strip) / parentSize.height)
+        let width = parentSize.width * scale
+        let height = parentSize.height * scale + strip
+        // Prefer below, then above. A link in the middle can overlap the popup without changing its size.
         let below = link.minY - 10 - area.minY
         let above = area.maxY - link.maxY - 10
-        let height = min(area.height, 460, max(280, below, above))
         let x = min(max(area.minX, round(link.midX - width / 2)), area.maxX - width)
         let y = below >= height || below >= above ? link.minY - 10 - height : link.maxY + 10
         return NSRect(x: x, y: min(max(area.minY, y), area.maxY - height), width: width, height: height)
@@ -236,6 +241,16 @@ final class LinkPreviewHost: MiniDockHosting {
     func watch(_ mini: MiniWindowController) {
         controller = mini
         page.linkPopup = self
+        // A split or sidebar can move the card without moving the window or changing the web view's own frame.
+        var view: NSView? = page
+        while let current = view {
+            observers.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification,
+                                                                     object: current, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleLayout() }
+            })
+            if current is PageCardView { break }
+            view = current.superview
+        }
         monitor = EventMonitors.add(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]) { [weak self] event in
             guard let self, let mini = self.controller, let window = mini.window else { return event }
             if event.type == .keyDown {
@@ -254,6 +269,48 @@ final class LinkPreviewHost: MiniDockHosting {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.dismiss() }
             })
+        }
+    }
+
+    /// Let the full view hierarchy settle before converting the source rect to screen coordinates.
+    private func scheduleLayout() {
+        guard !layoutPending else { return }
+        layoutPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.layoutPending = false
+            guard let controller = self.controller, !controller.isLeavingDock,
+                  self.page.linkPopup === self, !self.page.visibleRect.isEmpty else { return }
+            controller.layoutInDock()
+        }
+    }
+
+    /// Close Tab belongs to the source, even when an interactive popup took the keyboard.
+    /// Ask both pages before removing either. Esc and the popup's own close button still dismiss it alone.
+    func closeSourceTab(_ sender: Any?) {
+        guard let controller, !controller.isLeavingDock, page.linkPopup === self,
+              let tab = page.owner, let parent = page.window?.windowController else { return }
+        let mini = parent as? MiniWindowController
+        let browser = parent as? BrowserWindowController
+        guard mini?.tab === tab || browser?.tabManager.tab(with: tab.id) === tab else { return }
+        let finish = { [weak self, weak parent, weak tab] (leaves: Bool) in
+            guard leaves, let self, let parent, let tab, !tab.isClosed, self.page.owner === tab,
+                  self.page.window?.windowController === parent, self.page.linkPopup === self else { return }
+            self.controller?.closeInPage(focusBack: false, animated: false)
+            if let browser = parent as? BrowserWindowController {
+                browser.closeWithUndo(tab, alone: true, asking: false)
+            } else {
+                parent.window?.performClose(sender)
+            }
+        }
+        let askSource = { [weak mini, weak tab] (leaves: Bool) in
+            guard leaves else { return }
+            if let mini { mini.askToClosePage(finish) } else { tab?.askToLeave(finish) }
+        }
+        if controller.previewActivation == .interactive {
+            controller.tab.askToLeave(askSource)
+        } else {
+            askSource(true)
         }
     }
 

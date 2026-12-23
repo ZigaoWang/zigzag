@@ -298,7 +298,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// keep above; a variant that wants it sets this as it opens, and it applies on promotion too.
     var keepsOnTopAsWindow = false
     /// Hold the transient host while docked. Other hosts are owned by their browser window or sidebar.
-    private var popupHost: LinkPreviewHost?
+    private(set) var popupHost: LinkPreviewHost?
     var isLinkPopup: Bool { popupHost != nil }
     /// Nil for ordinary Minis. Even an interactive Look Up preview keeps subsequent queries in this tab.
     var previewActivation: LinkPreviewActivation?
@@ -674,7 +674,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         tab.privateStore = opener.privateStore
         tab.opener = opener
         tab.firstLoad.sender = .page
-        let frame = NSRect(origin: .zero, size: NSSize(width: 580, height: 460))
+        let frame = NSRect(origin: .zero, size: host.dockCardFrame(in: host.dockPageFrame).size)
         let mini = make(tab: tab, frame: frame, overFullScreen: host.dockIsFullScreen, presentation: .inPage)
         mini.fromPage = true
         mini.source = browser
@@ -1172,12 +1172,12 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// `asking`: you closed it (Esc, ⌘W, a click on the dim), so a page with changes it may lose asks first, as
     /// closing its window does; Stay keeps it.
     @discardableResult
-    func closeInPage(focusBack: Bool = true, animated: Bool = true, asking: Bool = false) -> Bool {
+    func closeInPage(focusBack: Bool = true, animated: Bool = true, asking: Bool = false, fromBack: Bool = false) -> Bool {
         guard isDockedInPage, !isLeaving, let host = dockedHost, let window else { return false }
         if asking {
             askToClosePage { [weak self] leaves in
                 guard leaves else { return }
-                self?.closeInPage(focusBack: focusBack, animated: animated)
+                self?.closeInPage(focusBack: focusBack, animated: animated, fromBack: fromBack)
             }
             return true
         }
@@ -1194,7 +1194,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return true
         }
         isLeaving = true
-        let finish = { [weak self, weak host, weak window] in
+        let finish: @MainActor () -> Void = { [weak self, weak host, weak window] in
             guard let self else { return }
             if focusBack { host?.dockFocusPage() }
             self.endDockPresentation()
@@ -1210,19 +1210,12 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return true
         }
         onInPageMiniClosed?()
-        // Ordered out under the browser's chrome or before its first frame, there is nothing on screen to fade away.
-        guard animated, let dim = inPageMiniDim, window.isVisible, window.alphaValue > 0.001 else {
+        // A popup has no dim. Back still takes the whole surface away, including its toolbar.
+        if animated, fromBack || inPageMiniDim != nil {
+            inPageMiniDim?.passesClicks = true
+            fadeAway(scale: fromBack ? 0.82 : 1, then: finish)
+        } else {
             finish()
-            return true
-        }
-        dim.passesClicks = true
-        let once = OneShot { finish() }
-        Tokens.Motion.animate(Tokens.Motion.leaving, evenFromKeyboard: true, {
-            window.animator().alphaValue = 0
-            dim.animator().alphaValue = 0
-        }, completion: { once.run() })
-        DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.leaving.duration * Tokens.Motion.debugSlowdown + 0.25) {
-            MainActor.assumeIsolated { once.run() }
         }
         return true
     }
@@ -1244,6 +1237,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     /// Lets go of the docked presentation without making the window a standalone one again: it is closing.
     private func releaseDock() {
+        resetBackPull(animated: false)
         popupHost?.stop()
         popupHost = nil
         previewActivation = nil
@@ -1782,11 +1776,39 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         layer.add(grow, forKey: "appear")
     }
 
+    /// Scale the entire surface without resizing WebKit or changing the gesture's distance threshold.
+    private var pullingBack = false
+
+    func updateBackPull(progress: CGFloat) {
+        guard isDockedInPage, !isLeaving, let layer = root.layer else { return }
+        guard !Tokens.Motion.reduceMotion else { resetBackPull(animated: false); return }
+        let scale = 1 - 0.12 * min(max(progress, 0), 1)
+        pullingBack = true
+        Tokens.Motion.withoutAnimation {
+            layer.removeAnimation(forKey: "back.restore")
+            layer.transform = Tokens.Motion.scale(scale, of: layer)
+        }
+    }
+
+    func resetBackPull(animated: Bool) {
+        guard let layer = root.layer else { return }
+        if !animated { layer.removeAnimation(forKey: "back.restore") }
+        guard pullingBack else { return }
+        pullingBack = false
+        let from = layer.presentation()?.transform ?? layer.transform
+        Tokens.Motion.withoutAnimation { layer.transform = CATransform3DIdentity }
+        guard animated, !Tokens.Motion.reduceMotion, !CATransform3DIsIdentity(from) else { return }
+        let restore = Tokens.Motion.springAnimation(keyPath: "transform", duration: Tokens.Motion.large)
+        restore.fromValue = NSValue(caTransform3D: from)
+        restore.toValue = NSValue(caTransform3D: CATransform3DIdentity)
+        layer.add(restore, forKey: "back.restore")
+    }
+
     /// The one way it leaves, closing or moving into Zigzag: a quick fade as it eases a touch smaller, quieter than
     /// it came.
-    private func fadeAway(then done: @escaping @MainActor () -> Void) {
+    private func fadeAway(scale: CGFloat = Tokens.Motion.exitScale, then done: @escaping @MainActor () -> Void) {
         guard let window else { done(); return }
-        isLeaving = true
+        if !isLeaving { isLeaving = true }
         // Open in pressed before the window finished fading in has no alpha to animate away. AppKit then never calls
         // the group's completion, so the page would wait for an animation that can't run. The same goes for a window
         // ordered out under the browser's chrome.
@@ -1795,10 +1817,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             done()
             return
         }
-        if !Tokens.Motion.reduceMotion, let layer = root.layer {
+        if scale < 1, !Tokens.Motion.reduceMotion, let layer = root.layer {
             let shrink = CABasicAnimation(keyPath: "transform")
-            shrink.fromValue = NSValue(caTransform3D: layer.presentation()?.transform ?? CATransform3DIdentity)
-            shrink.toValue = NSValue(caTransform3D: Tokens.Motion.scale(Tokens.Motion.exitScale, of: layer, flipped: false))
+            shrink.fromValue = NSValue(caTransform3D: layer.presentation()?.transform ?? layer.transform)
+            layer.removeAnimation(forKey: "back.restore")
+            shrink.toValue = NSValue(caTransform3D: Tokens.Motion.scale(scale, of: layer, flipped: false))
             shrink.duration = Tokens.Motion.exit * Tokens.Motion.debugSlowdown
             shrink.timingFunction = Tokens.Motion.easeOut
             shrink.fillMode = .forwards
@@ -1812,6 +1835,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             context.duration = Tokens.Motion.exit * Tokens.Motion.debugSlowdown
             context.timingFunction = Tokens.Motion.easeOut
             window.animator().alphaValue = 0
+            inPageMiniDim?.animator().alphaValue = 0
         }, completionHandler: Tokens.Motion.completion { once.run() })
         DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.exit * Tokens.Motion.debugSlowdown + 0.25) {
             MainActor.assumeIsolated { once.run() }
@@ -2410,7 +2434,14 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     // MARK: Menu commands while it's in front
 
     /// ⌘W closes the page, and with it the window: it holds nothing else.
-    @objc func closeTab(_ sender: Any?) { window?.performClose(sender) }
+    @objc func closeTab(_ sender: Any?) {
+        // The menu targets the key window, which can be either the popup or its parent.
+        if let preview = popupHost ?? tab.webView?.linkPopup {
+            preview.closeSourceTab(sender)
+        } else {
+            window?.performClose(sender)
+        }
+    }
     /// Only a page's own Mini or link popup can back out to its source. EdgeSidebar also docks Minis.
     private var canCloseOnBack: Bool {
         isDockedInPage && (isLinkPopup || dockedHost is BrowserWindowController)
@@ -3328,7 +3359,7 @@ extension MiniWindowController: TabHost {
     }
     func tabWantsToCloseOnBack(_ tab: Tab) {
         guard tab === self.tab else { return }
-        closeInPage(asking: true)
+        closeInPage(asking: true, fromBack: true)
     }
     func tabWantsToBeShown(_ tab: Tab) {
         // A page beside the screen-edge sidebar that hasn't been clicked into has no business bringing Zigzag forward.

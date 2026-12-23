@@ -46,6 +46,13 @@ extension BrowserWindowController: NSMenuItemValidation {
         if (window as? BrowserWindow)?.selectAllInSidebar() != true { AlertSound.beep() }
     }
     @objc func closeTab(_ sender: Any?) {
+        // A quiet popup leaves this window key, even if its link belongs to an unfocused split pane.
+        if let preview = inPageMini.record?.tab.webView?.linkPopup ?? window?.childWindows?.lazy.compactMap({
+            ($0.windowController as? MiniWindowController)?.popupHost
+        }).first {
+            preview.closeSourceTab(sender)
+            return
+        }
         if inPageMini.closeShown(asking: true) { return }
         if commandBar.isVisible { commandBar.dismiss(); return }
         // On the desk, the card you're on.
