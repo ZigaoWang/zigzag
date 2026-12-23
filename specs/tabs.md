@@ -227,14 +227,20 @@
   Test: EmptyPageSearchTests.itStartsOffWithTheWordmarkAlone
 - The setting on → the page a space shows with no tab open keeps its wordmark and has a search field, with the profile's favorites under it. Turned on or off, by you, sync or a backup → every window changes at once.
   Test: EmptyPageSearchTests.itShowsAndGoesInEveryWindowAtOnce
-- The search field → where ⌘T's bar opens, its size, corners, icon and prompt; the bar dragged elsewhere → the field is there next. Dragged off the page, over the sidebar → the field, and the bar opened from this page, take the nearest place on the page.
-  Test: EmptyPageSearchTests.theFieldIsWhereTheBarOpens
-  Test: EmptyPageSearchTests.aBarDraggedOffThePageKeepsTheFieldOnIt
+- The wordmark, the field and the favorites → one group, centered on the page beside the sidebar, whatever the sidebar's form or side: the wordmark on top, the field under it, the favorites under that. The field's middle is three eighths down the page, higher where the command bar's whole list wouldn't fit under it. The setting off → the wordmark in the page's middle, as before.
+  Test: EmptyPageSearchTests.theGroupSharesThePagesCenter
+  Test: EmptyPageSearchTests.itStartsOffWithTheWordmarkAlone
+- ⌘T, New Tab, a press on the field or typing, from this page → the command bar opens exactly on the field, in its size, corners, colors and icon. Dragged from there it's moved for that once: the next one opens on the field again, and where the bar was dragged to over a page is kept. With a page open, or the setting off → the bar opens where it always has.
+  Test: EmptyPageSearchTests.theBarOpensOnTheField
+  Test: EmptyPageSearchTests.theFieldIsTheBarsOwnPanel
+  Test: EmptyPageSearchTests.draggingFromTheFieldKeepsNoPlace
+  Test: EmptyPageSearchTests.withAPageOpenOrTheSettingOffTheBarsPlaceIsAsBefore
 - Press the field, or type with no page open → ⌘T's bar opens in the field's place with nothing moving, the first character typed included, through an input method too. Shortcuts, Return, Tab, Space and the arrows open nothing.
   Test: EmptyPageSearchTests.aPressOpensTheBarInPlace
   Test: EmptyPageSearchTests.typingOpensTheBarWithItsFirstCharacter
+  Test: EmptyPageSearchTests.anInputMethodComposesInTheBarAKeyOpened
   Test: EmptyPageSearchTests.shortcutsAndArrowsOpenNothing
-- The command bar open → the field and the favorites are gone; closed with nothing opened, by Esc or a click outside → back at once.
+- The command bar open → the field and the favorites are gone and the wordmark stays where it is; closed with nothing opened, by Esc or a click outside → back at once.
   Test: EmptyPageSearchTests.theBarStandsInForTheField
 - The favorites → the sidebar's own, in its order, each its icon and name, in one or two centered rows no wider than the field; those past the second row are in the sidebar only. No favorites → the field alone.
   Test: EmptyPageSearchTests.theFavoritesAreTheSidebarsInTwoRowsAtMost
@@ -242,14 +248,15 @@
   Test: EmptyPageSearchTests.aFavoriteOpensAndHasItsTilesMenu
 - A private window → the field alone, never favorites.
   Test: EmptyPageSearchTests.aPrivateWindowHasTheFieldAlone
-- The field, the favorites and the wordmark never overlap: on a page too short for all three the favorites go first, then the wordmark. A bar dragged to the page's middle takes the wordmark's place.
+- The field, the favorites and the wordmark never overlap: on a page too short for all three the favorites go first, then the wordmark. The bar above the page and the Bookmarks Bar are never covered.
   Test: EmptyPageSearchTests.nothingOverlapsAtAnySize
 - Words there → at least 4.5:1 on every space color, on clear glass and on a space's picture.
   Test: EmptyPageSearchTests.theWordsReadOnEverySpace
 - Full Keyboard Access or VoiceOver → the field, then each favorite in order; Space or Return presses it.
   Test: EmptyPageSearchTests.theKeyboardReachesTheFieldThenEachFavorite
-- Swipe to or from a space showing empty → its picture has the same field and favorites in the same places, so landing changes nothing.
+- Swipe to or from a space showing empty → its picture has the same wordmark, field and favorites in the same places, so landing changes nothing. A page opening or closing → the wordmark never moves, drawn by the window or by the page Zigzag serves.
   Test: EmptyPageSearchTests.theSwipesPictureIsTheLivePage
+  Test: EmptyPageSearchTests.theServedPagesWordmarkIsWhereTheWindowsIs
 
 ## A part of a page in Zigzag Mini
 - Open Section in Zigzag Mini in a page's right-click menu → the page shows the picker with the right-clicked block already outlined with its tag and size; moving the pointer outlines the block under it instead, inline text counts as the block around it, and a click or Return confirms the outlined block for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click, Return or Esc the page makes up itself does nothing. Clicks on app UI floating over the page, like a revealed sidebar or the find bar, stay with that UI and cancel picking. Entries nested deep inside a sidebar's generated wrappers still get a selector that finds them. A block whose parents have the same box, like a click overlay or a video's wrapper, picks the outermost of them, up to six levels out.
