@@ -155,12 +155,6 @@ enum Brand {
             }
         }
 
-        /// Whether the frame is light, in the current drawing appearance: judged as the window's own light or dark is
-        /// (`SpaceInfo.readable`), so the words on it and the rest of its chrome agree. Nil with no colors to judge.
-        static func isLight(_ grounds: [NSColor]) -> Bool? {
-            grounds.isEmpty ? nil : SpaceInfo.readable(on: grounds) == "light"
-        }
-
         /// The frame's colors bare and under the hover and card washes, in the current drawing appearance.
         private static func washed(_ grounds: [NSColor]) -> [NSColor] {
             let washes = Self.chromeWashes
@@ -265,9 +259,16 @@ enum Brand {
         /// tint of the space, between the frame and the white page.
         var wash: NSColor {
             guard let h = surfaceHue else { return Tokens.Color.formBackground }
-            return Tokens.Color.dynamic(light: SpaceColor.tone(hue: h, lightness: Tokens.Frame.washLightness, chroma: Tokens.Frame.washChroma),
-                                        dark: SpaceColor.tone(hue: h, lightness: Tokens.Frame.washDarkLightness, chroma: Tokens.Frame.washDarkChroma))
+            if let made = Self.washes[h] { return made }
+            // Dragging a color through the editor asks for many.
+            if Self.washes.count > 100 { Self.washes = [:] }
+            let made = Tokens.Color.dynamic(light: SpaceColor.tone(hue: h, lightness: Tokens.Frame.washLightness, chroma: Tokens.Frame.washChroma),
+                                            dark: SpaceColor.tone(hue: h, lightness: Tokens.Frame.washDarkLightness, chroma: Tokens.Frame.washDarkChroma))
+            Self.washes[h] = made
+            return made
         }
+        /// One color per hue, so a swipe asking every frame finds nothing changed: two dynamic colors never compare equal.
+        private static var washes: [Double: NSColor] = [:]
 
         /// The theme for words on the card of a page with nothing to show yet, or Zigzag's error page: its ground is
         /// `wash`, solid whatever the frame is, so the inks are judged on that.
