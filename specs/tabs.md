@@ -222,6 +222,35 @@
   Test: MiniListTests.aRowBringsItsMiniForwardAndClosesThePanel
   Test: MiniListTests.theCrossClosesItsMiniAndTheLastTakesThePanelAndButtonAway
 
+## Search on the empty page
+- Settings › Appearance › Search on the empty page off, as it starts → a space showing empty has its wordmark alone, as before.
+  Test: EmptyPageSearchTests.itStartsOffWithTheWordmarkAlone
+- The setting on → the page a space shows with no tab open keeps its wordmark and has a search field, with the profile's favorites under it. Turned on or off, by you, sync or a backup → every window changes at once.
+  Test: EmptyPageSearchTests.itShowsAndGoesInEveryWindowAtOnce
+- The search field → where ⌘T's bar opens, its size, corners, icon and prompt; the bar dragged elsewhere → the field is there next. Dragged off the page, over the sidebar → the field, and the bar opened from this page, take the nearest place on the page.
+  Test: EmptyPageSearchTests.theFieldIsWhereTheBarOpens
+  Test: EmptyPageSearchTests.aBarDraggedOffThePageKeepsTheFieldOnIt
+- Press the field, or type with no page open → ⌘T's bar opens in the field's place with nothing moving, the first character typed included, through an input method too. Shortcuts, Return, Tab, Space and the arrows open nothing.
+  Test: EmptyPageSearchTests.aPressOpensTheBarInPlace
+  Test: EmptyPageSearchTests.typingOpensTheBarWithItsFirstCharacter
+  Test: EmptyPageSearchTests.shortcutsAndArrowsOpenNothing
+- The command bar open → the field and the favorites are gone; closed with nothing opened, by Esc or a click outside → back at once.
+  Test: EmptyPageSearchTests.theBarStandsInForTheField
+- The favorites → the sidebar's own, in its order, each its icon and name, in one or two centered rows no wider than the field; those past the second row are in the sidebar only. No favorites → the field alone.
+  Test: EmptyPageSearchTests.theFavoritesAreTheSidebarsInTwoRowsAtMost
+- Click a favorite there, ⌘-click too → opens as its tile in the sidebar does. Right-click → the tile's own menu.
+  Test: EmptyPageSearchTests.aFavoriteOpensAndHasItsTilesMenu
+- A private window → the field alone, never favorites.
+  Test: EmptyPageSearchTests.aPrivateWindowHasTheFieldAlone
+- The field, the favorites and the wordmark never overlap: on a page too short for all three the favorites go first, then the wordmark. A bar dragged to the page's middle takes the wordmark's place.
+  Test: EmptyPageSearchTests.nothingOverlapsAtAnySize
+- Words there → at least 4.5:1 on every space color, on clear glass and on a space's picture.
+  Test: EmptyPageSearchTests.theWordsReadOnEverySpace
+- Full Keyboard Access or VoiceOver → the field, then each favorite in order; Space or Return presses it.
+  Test: EmptyPageSearchTests.theKeyboardReachesTheFieldThenEachFavorite
+- Swipe to or from a space showing empty → its picture has the same field and favorites in the same places, so landing changes nothing.
+  Test: EmptyPageSearchTests.theSwipesPictureIsTheLivePage
+
 ## A part of a page in Zigzag Mini
 - Open Section in Zigzag Mini in a page's right-click menu → the page shows the picker with the right-clicked block already outlined with its tag and size; moving the pointer outlines the block under it instead, inline text counts as the block around it, and a click or Return confirms the outlined block for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click, Return or Esc the page makes up itself does nothing. Clicks on app UI floating over the page, like a revealed sidebar or the find bar, stay with that UI and cancel picking. Entries nested deep inside a sidebar's generated wrappers still get a selector that finds them. A block whose parents have the same box, like a click overlay or a video's wrapper, picks the outermost of them, up to six levels out.
   Test: MiniSectionTests.thePickerNamesItsHandlerAndWalksToTheBlock
