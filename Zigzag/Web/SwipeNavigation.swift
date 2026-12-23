@@ -32,9 +32,13 @@ final class SwipeNavigator {
 
     /// Some swipe can go back or forward now: Zigzag's setting and the system's, for the trackpad or fingers on the
     /// screen. Pages are pictured for swipes only then.
-    static var anyOn: Bool {
-        guard isOn else { return false }
-        if NSEvent.isSwipeTrackingFromScrollEventsEnabled { return true }
+    static var anyOn: Bool { anyOn(during: NSApp.currentEvent?.type) }
+
+    /// A link preview can start loading while Look Up is still the current event. AppKit's swipe
+    /// preference reads its CGEvent, which raises for Quick Look (33). Skip this snapshot only.
+    static func anyOn(during event: NSEvent.EventType?) -> Bool {
+        guard event != .quickLook, isOn else { return false }
+        if swipeTrackingEnabled { return true }
         if #available(macOS 27, *) { return NSEvent.isTouchSwipeNavigationEnabled }
         return false
     }

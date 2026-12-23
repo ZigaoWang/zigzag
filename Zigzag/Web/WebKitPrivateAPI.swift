@@ -290,6 +290,20 @@ extension WebKitPrivateAPI {
         }
     }
 
+    /// The hit rectangle is in view coordinates. Older WebKit versions can use the gesture location instead.
+    @MainActor static func linkAnchor(hit: NSObject?, in view: WKWebView) -> NSRect {
+        let name = "elementBoundingBox"
+        if let hit, answers(hit, name),
+           let method = class_getInstanceMethod(type(of: hit), NSSelectorFromString(name)),
+           let encoding = method_getTypeEncoding(method),
+           String(cString: encoding) == "{CGRect={CGPoint=dd}{CGSize=dd}}16@0:8",
+           let rect = (hit.value(forKey: name) as? NSValue)?.rectValue, rect.intersects(view.visibleRect) {
+            return rect.intersection(view.visibleRect)
+        }
+        let point = view.window?.mouseLocationOutsideOfEventStream ?? .zero
+        return NSRect(origin: view.convert(point, from: nil), size: .zero)
+    }
+
     /// Only _WKImmediateActionLinkPreview. Text lookup, data detectors and other actions keep WebKit's controller.
     static func previewURL(hit: NSObject?, type: Int) -> URL? {
         guard type == 1, let hit, answers(hit, linkGetter),
@@ -304,7 +318,7 @@ extension BrowserWebView {
     /// WebKit has already given the page a chance to prevent the default action. Returning nil keeps its default.
     @objc fileprivate func zzImmediateAction(_ hit: NSObject?, type: Int, userData: AnyObject?) -> AnyObject? {
         guard let url = WebKitPrivateAPI.previewURL(hit: hit, type: type) else { return nil }
-        return linkPreview(for: url)
+        return linkPreview(for: url, anchor: WebKitPrivateAPI.linkAnchor(hit: hit, in: self))
     }
 }
 

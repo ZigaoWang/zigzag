@@ -49,3 +49,46 @@ struct InPageMiniPolicyTests {
         #expect(!dock(space: false))
     }
 }
+
+extension InPageMiniPolicyTests {
+    @Test func lookUpRemembersClicksSeparatelyFromShiftClick() {
+        let name = "LinkPreview.\(UUID())"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removeScratchSuite(name) }
+        #expect(LinkPreviewPresentation.selected(in: defaults) == .popover)
+        #expect(LinkPreviewPresentation.popover.activation(in: defaults) == .singleClick)
+        #expect(LinkPreviewPresentation.inPageMini.activation(in: defaults) == .interactive)
+        #expect(LinkPreviewPresentation.standaloneMini.activation(in: defaults) == .interactive)
+        LinkPreviewPresentation.inPageMini.select(in: defaults)
+        LinkPreviewPresentation.inPageMini.setActivation(.singleClick, in: defaults)
+        LinkPreviewPresentation.standaloneMini.select(in: defaults)
+        #expect(LinkPreviewPresentation.selected(in: defaults) == .standaloneMini)
+        #expect(LinkPreviewPresentation.inPageMini.activation(in: defaults) == .singleClick)
+        #expect(LinkPreviewPresentation.standaloneMini.activation(in: defaults) == .interactive)
+        #expect(!InPageMiniSettings.isEnabled(in: defaults))
+    }
+
+    @Test func formerDoubleClickPreferencesKeepPageClicksInteractive() {
+        let name = "LinkPreview.\(UUID())"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removeScratchSuite(name) }
+        for mode in LinkPreviewPresentation.allCases {
+            defaults.set("doubleClick", forKey: "LinkPreviewActivation." + mode.rawValue)
+            #expect(mode.activation(in: defaults) == .interactive)
+            mode.setActivation(.singleClick, in: defaults)
+            #expect(mode.activation(in: defaults) == .singleClick)
+        }
+    }
+
+    @Test func popupFitsTheVisiblePageAndFlipsAtTheBottom() {
+        let area = CGRect(x: -1000, y: 40, width: 900, height: 740)
+        let top = CGRect(x: -930, y: 710, width: 60, height: 25)
+        let bottom = CGRect(x: -180, y: 55, width: 65, height: 25)
+        let below = LinkPreviewHost.frame(near: top, in: area)
+        let above = LinkPreviewHost.frame(near: bottom, in: area)
+        #expect(area.contains(below) && below.maxY < top.minY)
+        #expect(area.contains(above) && above.minY > bottom.maxY)
+        let small = CGRect(x: 20, y: 30, width: 300, height: 200)
+        #expect(small.contains(LinkPreviewHost.frame(near: .zero, in: small)))
+    }
+}

@@ -297,7 +297,45 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// Whether this Mini keeps above other windows whenever it is a window of its own. In a page there is nothing to
     /// keep above; a variant that wants it sets this as it opens, and it applies on promotion too.
     var keepsOnTopAsWindow = false
-    /// The page this Mini is docked in, while it is: a browser card or the screen-edge sidebar's pane.
+    /// Hold the transient host while docked. Other hosts are owned by their browser window or sidebar.
+    private var popupHost: LinkPreviewHost?
+    var isLinkPopup: Bool { popupHost != nil }
+    /// Nil for ordinary Minis. Even an interactive Look Up preview keeps subsequent queries in this tab.
+    var previewActivation: LinkPreviewActivation?
+    private var previewPress: NSPoint?
+
+    /// Only click-to-open previews intercept primary clicks on page content.
+    func handlePreviewClick(_ event: NSEvent) -> Bool {
+        guard previewActivation == .singleClick else { return false }
+        let point = event.locationInWindow
+        switch event.type {
+        case .leftMouseDown:
+            previewPress = nil
+            guard !event.modifierFlags.contains(.control), isPageContent(at: point) else { return false }
+            previewPress = point
+            return true
+        case .leftMouseDragged:
+            return previewPress != nil
+        case .leftMouseUp:
+            guard let start = previewPress else { return false }
+            previewPress = nil
+            if hypot(point.x - start.x, point.y - start.y) < 5,
+               isPageContent(at: point) { openInZigzag() }
+            return true
+        default: return false
+        }
+    }
+
+    private func isPageContent(at point: NSPoint) -> Bool {
+        guard let view = tab.webView, let hit = root.hitTest(point), hit.isDescendant(of: view) else { return false }
+        var current: NSView? = hit
+        while let child = current, child !== view {
+            if child is NSScroller { return false }
+            current = child.superview
+        }
+        return true
+    }
+
     private weak var dockedHost: (any MiniDockHosting)?
     /// Where the docked Mini sits on screen, kept for anything that asks while the child window is ordered out.
     private(set) var dockedScreenFrame: NSRect?
@@ -625,6 +663,28 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
                               sectionRestoredZoom: restoredZoom)
         if let window = controller.window { KeepOnTop.set(true, for: window) }
         return controller
+    }
+
+    /// A Look Up in a standalone Mini may have no browser window. Keep its space and private store
+    /// without creating a browser window until the user actually opens the page as a tab.
+    @discardableResult
+    static func openLinkPopup(_ url: URL, from opener: Tab, in browser: BrowserWindowController?,
+                              host: LinkPreviewHost) -> MiniWindowController {
+        let tab = Tab(url: url, spaceID: opener.spaceID)
+        tab.privateStore = opener.privateStore
+        tab.opener = opener
+        tab.firstLoad.sender = .page
+        let frame = NSRect(origin: .zero, size: NSSize(width: 580, height: 460))
+        let mini = make(tab: tab, frame: frame, overFullScreen: host.dockIsFullScreen, presentation: .inPage)
+        mini.fromPage = true
+        mini.source = browser
+        mini.sourceTab = opener
+        mini.popupHost = host
+        mini.previewActivation = LinkPreviewPresentation.popover.activation()
+        // Interactive pages need the first drag for selection. A click-to-open preview leaves focus with its source.
+        present(mini, dockedIn: host, quiet: mini.previewActivation != .interactive)
+        host.watch(mini)
+        return mini
     }
 
     /// Opens one for a link on a page (⇧-click, Open Link in Zigzag Mini), over the middle of that window's page, in the
@@ -1003,7 +1063,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         guard let window, let parent = host.dockParentWindow else { return }
         presentation = .inPage
         dockedHost = host
-        setChromePresentation(Self.chromeMode(for: .inPage))
+        setChromePresentation(isLinkPopup ? .inWindow : Self.chromeMode(for: .inPage))
         strip.trafficLightsWidth = 0
         refreshStrip()
         if let dim = host.dockShowDim(owner: self, onClick: { [weak self] in self?.closeInPage(asking: true) }) {
@@ -1021,6 +1081,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         window.isMovableByWindowBackground = false
         window.isExcludedFromWindowsMenu = true
         window.tabbingMode = .disallowed
+        root.popupShadow = isLinkPopup
         root.pageOverlayRadius = host.dockCardRadius
         root.pageOverlayColor = host.dockCardColor
         root.isPageOverlay = true
@@ -1060,6 +1121,17 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     func unembed(owner: AnyObject) {
         dockedHost?.dockHideDim(owner: owner)
         inPageMiniDim = nil
+    }
+
+    /// Reuse the same tab and child window when switching from a link popover to an interactive page Mini.
+    func expandPopupInPage() {
+        guard let popupHost, let browser = source, let opener = sourceTab, !isLeaving,
+              browser.window === popupHost.page.window, browser.inPageMini.record == nil,
+              browser.tabManager.shownTabs.contains(where: { $0 === opener }) else { return }
+        releaseDock()
+        previewActivation = .interactive
+        attachDocked(in: browser)
+        browser.inPageMini.adopt(self, from: opener)
     }
 
     /// Expands the docked Mini into its own window, with the same root, tab and web view.
@@ -1172,6 +1244,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     /// Lets go of the docked presentation without making the window a standalone one again: it is closing.
     private func releaseDock() {
+        popupHost?.stop()
+        popupHost = nil
+        previewActivation = nil
+        previewPress = nil
         if let window {
             window.parent?.removeChildWindow(window)
             window.acceptsMouseMovedEvents = false
@@ -1320,7 +1396,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             installChromePointerMonitor()
         } else {
             removeChromePointerMonitor()
-            window?.acceptsMouseMovedEvents = false
+            // Even with a fixed toolbar, WebKit needs pointer moves for text and link cursors.
+            window?.acceptsMouseMovedEvents = isLinkPopup && previewActivation == .interactive
         }
         let tracksWhenNotKey = presentation == .overlay && self.presentation == .standalone
         root.onPointerOver = tracksWhenNotKey ? { [weak self] point in
@@ -1486,7 +1563,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         window.eventInterceptor = { [weak self] event in
             guard let self else { return false }
             if self.linksNote?.takes(event) == true { return true }
-            return self.noteEscape(event)
+            return self.handlePreviewClick(event) || self.noteEscape(event)
         }
         window.setAccessibilityTitle(Self.name)
         // The traffic lights come and go with the strip.
@@ -1525,6 +1602,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             self?.window?.makeKeyAndOrderFront(nil)
         }
 
+        strip.popupExpand.onClick = { [weak self] _ in self?.expandPopupInPage() }
+        strip.popupClose.onClick = { [weak self] _ in self?.closeInPage(asking: true) }
         strip.openButton.onClick = { [weak self] _ in self?.openInZigzag() }
         strip.title.onClick = { [weak self] _ in self?.openLocation(nil) }
         strip.title.drop.onDrop = { [weak self] destination in
@@ -1892,8 +1971,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         strip.spaceChip.show(space, name: isPrivate ? placeName : nil)
         // A borrowed tab keeps its place in the browser's list: moving it from the preview would move it there
         // without that list knowing.
-        strip.hidesSpaceChip = isBorrowingPage
-        strip.spaceChip.isHidden = isBorrowingPage
+        strip.hidesSpaceChip = isBorrowingPage || isLinkPopup
+        strip.spaceChip.isHidden = strip.hidesSpaceChip
         // A private page keeps to its window's space: nothing to choose.
         strip.spaceChip.isEnabled = !isPrivate
         strip.openButton.show(openTitle, keys: Shortcuts.keys(for: #selector(openDocument(_:))))
@@ -1907,6 +1986,14 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         // Docked, the pin has nothing to keep on top of: it steps aside rather than explaining itself.
         strip.hidesPin = isDockedInPage
         strip.expandButton.isHidden = !isDockedInPage
+        strip.popupClose.isHidden = !isLinkPopup
+        strip.popupExpand.isHidden = !isLinkPopup || source == nil || source?.window !== popupHost?.page.window
+        let hideHistory = isLinkPopup && !tab.canGoBack && !tab.canGoForward
+        strip.backButton.isHidden = hideHistory
+        strip.forwardButton.isHidden = hideHistory
+        for button in [strip.reloadButton, strip.copyButton, strip.siteButton] {
+            button.isHidden = isLinkPopup
+        }
         strip.needsLayout = true
     }
 
@@ -3264,6 +3351,7 @@ final class MiniRootView: SpaceFrameView {
     }
     /// Docked in a page: the Mini's window is a borderless child, so the window itself stays clear and the rounded card
     /// is the root's own shape.
+    var popupShadow = false
     var isPageOverlay = false { didSet { applyPageOverlay() } }
     /// The docked card's shape: the in-page peek's card, or the edge preview's page pill.
     var pageOverlayRadius: CGFloat = Tokens.Radius.card { didSet { applyPageOverlay() } }
@@ -3283,7 +3371,7 @@ final class MiniRootView: SpaceFrameView {
             return
         }
         wantsLayer = true
-        window?.setSeeThrough(shadow: false)
+        window?.setSeeThrough(shadow: popupShadow)
         if let ground = pageOverlayColor ?? paintedSpaceGround {
             layer?.backgroundColor = cgColor(ground)
         }
@@ -3482,6 +3570,8 @@ final class MiniStripView: TitlebarStrip {
     let spaceChip = MiniSpaceChip()
     let title = MiniTitleView()
     let copyButton = TitlebarStrip.button("link", toolTip: MiniStripView.copyTip)
+    let popupClose = TitlebarStrip.button("xmark", toolTip: String(localized: "Close"))
+    let popupExpand = TitlebarStrip.button("rectangle.inset.filled", toolTip: String(localized: "In-Page Mini"))
     /// Expand a docked Mini into a window of its own; hidden in a standalone Mini.
     let expandButton = TitlebarStrip.button("arrow.up.left.and.arrow.down.right",
                                             toolTip: String(localized: "Open in Window", comment: "Tooltip on the button that turns the Mini docked in a page into a window of its own."))
@@ -3525,9 +3615,11 @@ final class MiniStripView: TitlebarStrip {
     override init(frame: NSRect) {
         super.init(frame: frame)
         anchor.isHidden = true
+        popupExpand.isHidden = true
+        popupClose.isHidden = true
         expandButton.isHidden = true
         wholePageButton.isHidden = true
-        [anchor, expandButton, backButton, forwardButton, reloadButton, spaceChip, title, siteButton, wholePageButton, pinButton, copyButton,
+        [anchor, popupClose, popupExpand, expandButton, backButton, forwardButton, reloadButton, spaceChip, title, siteButton, wholePageButton, pinButton, copyButton,
          openButton].forEach(addSubview)
         setAccessibilityElement(false)
     }
@@ -3576,12 +3668,12 @@ final class MiniStripView: TitlebarStrip {
         let h = Tokens.Pane.addressHeight, b = Tokens.Pane.stripButton, gap = Tokens.Pane.stripGap
         let y = round((bounds.height - h) / 2)
         // Back, forward and reload right after the lights, as in an installed app's strip.
-        let leadingEnd = placeLeadingControls([expandButton, backButton, forwardButton, reloadButton], y: y, size: b, gap: gap)
+        let leadingEnd = placeLeadingControls([popupClose, popupExpand, expandButton, backButton, forwardButton, reloadButton], y: y, size: b, gap: gap)
         let left = leadingEnd + Tokens.Space.x2
         // Open in sits in the window's top right corner concentric with it: as far in from the right edge as from the
         // top, a pill whose curve runs alongside the window's own (`MiniOpenButton`).
         let right = bounds.width - y
-        let icons = b * 3 + gap * 2 + Tokens.Space.x2 + (showsWholePage ? b + gap : 0)
+        let icons = !popupClose.isHidden ? 0 : b * 3 + gap * 2 + Tokens.Space.x2 + (showsWholePage ? b + gap : 0)
         // Narrow, the shortcut goes first, then the space's name shortens.
         let chipRoom = hidesSpaceChip ? 0 : spaceChip.fittingWidth
         if right - left < chipRoom + icons + openButton.fittingWidth + Tokens.Space.x4 { openButton.showsKeys = false }
@@ -3596,7 +3688,7 @@ final class MiniStripView: TitlebarStrip {
         // Only a Mini keeping part of the page in view has anything to go back to (#784). It sits left of Site
         // Controls, in a slot of its own, so the live one never draws over the other.
         wholePageButton.frame = NSRect(x: siteButton.frame.minX - gap - b, y: y, width: b, height: b)
-        let buttons = (showsWholePage ? wholePageButton : siteButton).frame.minX
+        let buttons = popupClose.isHidden ? (showsWholePage ? wholePageButton : siteButton).frame.minX : openButton.frame.minX
         // At the narrowest the space's name gives way before anything overlaps; Open in still names the space. While
         // editing it also leaves the field its narrowest.
         let field = isEditing ? Self.narrowestField + Tokens.Space.x2 : 0

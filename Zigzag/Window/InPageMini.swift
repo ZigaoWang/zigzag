@@ -60,14 +60,16 @@ final class InPageMiniHost {
                                           windowIsOnActiveSpace: window.isOnActiveSpace)
     }
 
-    /// Look Up always previews in place, independently of the shift-click preference. Never displace a live Mini.
+    /// Look Up is independent of the shift-click preference. Never displace a live Mini.
     func canPreview(from host: Tab) -> Bool {
         record == nil && canDock && browser?.tabManager.shownTabs.contains(where: { $0 === host }) == true
     }
 
     func openPreview(_ url: URL, from host: Tab) {
         guard let browser, canPreview(from: host) else { return }
-        _ = dock(url, configuration: nil, host: host, browser: browser, by: .page)
+        if dock(url, configuration: nil, host: host, browser: browser, by: .page) {
+            record?.controller.previewActivation = LinkPreviewPresentation.inPageMini.activation()
+        }
     }
 
     private func dock(_ url: URL?, configuration: WKWebViewConfiguration?, host: Tab,
@@ -82,7 +84,7 @@ final class InPageMiniHost {
 
     /// The host owns the controller through the record; the controller's own callbacks must not own it back, or
     /// neither ever goes.
-    private func adopt(_ controller: MiniWindowController, from host: Tab) {
+    func adopt(_ controller: MiniWindowController, from host: Tab) {
         record = Record(hostTabID: host.id, hostTab: host, tab: controller.tab, controller: controller)
         controller.onInPageMiniClosed = { [weak self, weak controller] in
             guard let self, let controller, self.record?.controller === controller else { return }
@@ -154,5 +156,118 @@ final class InPageMiniHost {
     /// slide, rather than sitting over it while it moves.
     func sidebarSlid(show: Bool, duration: TimeInterval) {
         record?.controller.sidebarSlid(show: show, duration: duration)
+    }
+}
+
+/// Only Look Up reads these preferences. A Mini opened from a menu or by Shift-click stays interactive.
+enum LinkPreviewPresentation: String, CaseIterable {
+    case popover, inPageMini, standaloneMini
+
+    static func selected(in defaults: UserDefaults = .standard) -> Self {
+        defaults.string(forKey: "LinkPreviewPresentation").flatMap(Self.init(rawValue:)) ?? .popover
+    }
+
+    func select(in defaults: UserDefaults = .standard) {
+        defaults.set(rawValue, forKey: "LinkPreviewPresentation")
+    }
+
+    func activation(in defaults: UserDefaults = .standard) -> LinkPreviewActivation {
+        let saved = defaults.string(forKey: "LinkPreviewActivation." + rawValue)
+        // A former double-click preference should never turn a single page click into a tab change.
+        if saved == "doubleClick" { return .interactive }
+        return saved.flatMap(LinkPreviewActivation.init(rawValue:)) ?? (self == .popover ? .singleClick : .interactive)
+    }
+
+    func setActivation(_ activation: LinkPreviewActivation, in defaults: UserDefaults = .standard) {
+        defaults.set(activation.rawValue, forKey: "LinkPreviewActivation." + rawValue)
+    }
+}
+
+enum LinkPreviewActivation: String, CaseIterable {
+    case singleClick, interactive
+}
+
+/// A transient child of the window containing the link. The Mini owns this host until it closes or detaches.
+@MainActor
+final class LinkPreviewHost: MiniDockHosting {
+    let page: BrowserWebView
+    let anchor: NSRect
+    weak var controller: MiniWindowController?
+    private var monitor: Any?
+    private var observers: [NSObjectProtocol] = []
+
+    init(page: BrowserWebView, anchor: NSRect) {
+        self.page = page
+        self.anchor = anchor
+    }
+
+    var dockParentWindow: NSWindow? { page.window }
+    var dockPageView: NSView { page }
+    var dockPageFrame: NSRect { page.visibleRect }
+    var dockIsCovered: Bool { false }
+    var dockHasShadow: Bool { true }
+    var dockFollowsParentLevel: Bool { true }
+    var dockIsFullScreen: Bool { page.window?.styleMask.contains(.fullScreen) == true }
+    func dockShowDim(owner: AnyObject, onClick: @escaping () -> Void) -> MiniPeekDimView? { nil }
+    func dockHideDim(owner: AnyObject) {}
+    func dockFocusPage() { page.window?.makeFirstResponder(page) }
+
+    func dockCardFrame(in bounds: NSRect) -> NSRect {
+        guard let window = page.window else { return bounds }
+        let screen = window.screen?.visibleFrame ?? window.frame
+        let visible = window.convertToScreen(page.convert(bounds, to: nil)).intersection(screen)
+        let link = window.convertToScreen(page.convert(anchor, to: nil))
+        let frame = Self.frame(near: link, in: visible.isEmpty ? screen : visible)
+        return page.convert(window.convertFromScreen(frame), from: nil)
+    }
+
+    /// Screen coordinates, with room below the link preferred. In a short window shrink before covering the link.
+    static func frame(near link: NSRect, in bounds: NSRect) -> NSRect {
+        let area = bounds.insetBy(dx: min(10, bounds.width / 8), dy: min(10, bounds.height / 8))
+        let width = min(area.width, 580)
+        let below = link.minY - 10 - area.minY
+        let above = area.maxY - link.maxY - 10
+        let height = min(area.height, 460, max(280, below, above))
+        let x = min(max(area.minX, round(link.midX - width / 2)), area.maxX - width)
+        let y = below >= height || below >= above ? link.minY - 10 - height : link.maxY + 10
+        return NSRect(x: x, y: min(max(area.minY, y), area.maxY - height), width: width, height: height)
+    }
+
+    func watch(_ mini: MiniWindowController) {
+        controller = mini
+        page.linkPopup = self
+        monitor = EventMonitors.add(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]) { [weak self] event in
+            guard let self, let mini = self.controller, let window = mini.window else { return event }
+            if event.type == .keyDown {
+                guard event.window === self.page.window, window.attachedSheet == nil else { return event }
+                let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
+                if event.keyCode == 53, flags.isEmpty { self.dismiss(); return nil }
+                if flags == .command, event.charactersIgnoringModifiers == "o" { mini.openInZigzag(); return nil }
+            } else if event.window !== window, event.window?.parent !== window, window.attachedSheet == nil {
+                self.dismiss()
+            }
+            return event
+        }
+        for (name, object) in [(NSApplication.didResignActiveNotification, NSApp as AnyObject?),
+                               (NSWindow.willCloseNotification, page.window),
+                               (NSWindow.willMiniaturizeNotification, page.window)] {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.dismiss() }
+            })
+        }
+    }
+
+    func dismiss() {
+        guard let controller, page.linkPopup === self else { return }
+        controller.closeInPage(focusBack: false, animated: false, asking: controller.previewActivation == .interactive)
+    }
+
+    func stop() {
+        controller = nil
+        if page.linkPopup === self { page.linkPopup = nil }
+        if let monitor { EventMonitors.remove(monitor) }
+        monitor = nil
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        observers.removeAll()
     }
 }

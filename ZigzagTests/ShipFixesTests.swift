@@ -2471,6 +2471,21 @@ struct SwipeExitTests {
 @MainActor
 @Suite(.serialized, .animationsOn)
 struct SwipeGestureTests {
+    @Test func lookUpSkipsSwipeSnapshotsUntilTheNextEvent() {
+        let enabled = SwipeNavigator.isOn
+        let tracking = SwipeNavigator.swipeTrackingOverride
+        defer {
+            SwipeNavigator.isOn = enabled
+            SwipeNavigator.swipeTrackingOverride = tracking
+        }
+        SwipeNavigator.isOn = true
+        SwipeNavigator.swipeTrackingOverride = true
+        #expect(!SwipeNavigator.anyOn(during: .quickLook))
+        #expect(SwipeNavigator.anyOn(during: .scrollWheel))
+        #expect(SwipeNavigator.anyOn(during: nil))
+    }
+
+
     private final class Host: NSWindowController {
         let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
         var tab: Tab?
