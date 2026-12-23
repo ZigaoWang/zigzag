@@ -124,7 +124,8 @@ struct EmptyPageSearchShots {
         }
     }
 
-    @Test func shots() throws {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ZIGZAG_EMPTY_SHOTS"] != nil, "60 windows for review: set TEST_RUNNER_ZIGZAG_EMPTY_SHOTS=1"), .timeLimit(.minutes(30)))
+    func shots() throws {
         let picture = try picture()
         defer { try? FileManager.default.removeItem(at: SpaceBackground.folder.appendingPathComponent(picture)) }
         for look in Self.looks(picture: picture) {

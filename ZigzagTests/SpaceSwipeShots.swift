@@ -1201,12 +1201,19 @@ struct SpaceSwipeShots {
     /// A swipe fed as the trackpad sends it, an event every 120th of a second, then let go: each event's work on the
     /// main thread, layout and commit included, stays far under a frame, and the landing sets off the moment the
     /// fingers lift. Three swipes, the first after the window opens, the others after a second's rest (#649, #650).
-    @Test(arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? [7, 6, 1, 2, 9])
+    @Test(arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? [7, 6, 1, 2, 9, 10])
     func aSwipeKeepsUpWithTheFingers(_ index: Int) async throws {
         guard !Tokens.Motion.reduceMotion else { return }
-        let (label, a, b) = index == 9 ? ("tabs-split", Self.cases[6].1, Self.cases[6].2) : Self.cases[index]
+        // The last from one empty page to another with Search on the empty page on, twelve favorites under it (#1035).
+        let searches = index == 10
+        let (label, a, b) = index == 9 ? ("tabs-split", Self.cases[6].1, Self.cases[6].2) : searches ? ("search-search", Self.cases[0].1, Self.cases[0].2) : Self.cases[index]
         let here = try make(a), there = try make(b)
         defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let showedSearch = EmptyPageOptions.showsSearch
+        if searches { EmptyPageOptions.showsSearch = true }
+        defer { if searches { EmptyPageOptions.showsSearch = showedSearch } }
+        let kept = searches ? (0..<12).map { Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/\($0)")!, title: "Favorite \($0)", icon: nil, in: Library.shared.profileID(ofSpace: here.id)) } : []
+        defer { kept.forEach { Library.shared.removeBookmark($0.id) } }
         let manager = TabManager(spaceID: here.id)
         defer { manager.invalidate() }
         for (side, space) in [(a, here), (b, there)] where side.tabs {
