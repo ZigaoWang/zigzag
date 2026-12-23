@@ -933,6 +933,9 @@ enum Tokens {
         static let edgeHideDelay: TimeInterval = 0.05
         /// How long the page's loading line holds still before it breathes, and each half of a breath.
         static let progressWait: TimeInterval = 1
+        /// How long a page has nothing to show before its card says what's coming, and before it says that's slow.
+        static let loadingNamed: TimeInterval = 0.4
+        static let loadingLong: TimeInterval = 8
         static let progressBreath: TimeInterval = 0.9
         /// How long a lower loading value has to hold before the line goes back to it.
         static let progressDrop: TimeInterval = 0.1

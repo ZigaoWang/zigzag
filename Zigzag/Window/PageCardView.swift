@@ -130,7 +130,7 @@ final class PageCardView: NSView {
     /// The page's own color (`Tab.pageColor`), for the card's ground and what lies on it. None for a page at a
     /// size of its own or a section: they stand on plain ground, so their edges show.
     var pageColor: NSColor? { pageSize == nil && !isSection && !showsSurface ? (webView as? BrowserWebView)?.owner?.pageColor : nil }
-    /// The page isn't shown yet, or is Zigzag's error page: the space's surface is in its place (`Tab.showsSpaceSurface`).
+    /// The page isn't shown yet, or is Zigzag's error page: the card's own ground is in its place (`Tab.showsSpaceSurface`).
     var showsSurface: Bool { pageSize == nil && !isSection && (webView as? BrowserWebView)?.owner?.showsSpaceSurface == true }
     /// The page's colour, unless clear: a card cannot be a hole for the page behind it.
     private var solidPageColor: NSColor? {
@@ -138,29 +138,28 @@ final class PageCardView: NSView {
         return pageColor
     }
     /// The card's ground: a section's neutral card ground (never a page color that could read as bars), the page's
-    /// own colour, a PDF's backdrop, or the plain card; none while it shows the frame.
+    /// own colour, a PDF's backdrop, or the plain card; the space's while nothing of a page shows, none while it shows
+    /// the frame.
     private var ground: NSColor {
         if showsFrame { return .clear }
-        if isSection || showsSurface { return Tokens.Color.cardBackground }
+        if showsSurface { return surfaceGround }
+        if isSection { return Tokens.Color.cardBackground }
         return solidPageColor ?? (pageSize != nil ? Tokens.Color.pdfBackdrop : Tokens.Color.cardBackground)
     }
     /// Empty, with no ground of its own (`EmptyPage.showsFrame`): the window's frame shows through it, the same glass or
     /// color as the sidebar, with no edge or shadow, so the two read as one surface.
-    var showsFrame: Bool { isEmptyFrame || (surfaceShowsFrame && showsSurface) }
-    /// Empty, showing the frame (`EmptyPage.showsFrame`).
-    var isEmptyFrame = false { didSet { if isEmptyFrame != oldValue { refreshFrame() } } }
-    /// Whether a page's surface (`showsSurface`) is the frame showing through too, as the empty card's is: not in a
-    /// private window, nor one with no space.
-    var surfaceShowsFrame = false { didSet { if surfaceShowsFrame != oldValue { refreshFrame() } } }
-    /// Told when `showsFrame` changes, for the glass under the card.
-    var onShowsFrameChange: (() -> Void)?
-    private var shownFrame = false
-
-    /// The card's look follows whether it shows the frame.
-    private func refreshFrame() {
-        refreshColors()
-        refreshGround()
+    var showsFrame = false {
+        didSet {
+            guard showsFrame != oldValue else { return }
+            refreshColors()
+            refreshGround()
+        }
     }
+    /// The card's ground while nothing of a page shows (`showsSurface`), solid whatever the space's frame is: the space's
+    /// (`LoadingCardView.ground`), or the plain card's in a window that wears none.
+    var surfaceGround = Tokens.Color.cardBackground { didSet { if surfaceGround !== oldValue { refreshGround() } } }
+    /// What the card says while its page has nothing to show; made the first time one is waited for.
+    private var loadingCard: LoadingCardView?
     /// A hairline around a page at a size of its own, so its edges show on any backdrop, light page or dark.
     private let pageOutline = ColorView(color: Tokens.Color.cardEdge)
     /// The page's part of the card, in the superview's terms: under the band.
@@ -974,6 +973,8 @@ final class PageCardView: NSView {
         let content = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - contentTop)
         // On the surface, under the band and the header; inside an animation it goes there with the card.
         if glides(document) { document?.frame = content.offsetBy(dx: 0, dy: contentTop) }
+        // What it says glides to the middle of the card's new size with it.
+        loadingCard?.place(bounds, page: content)
         let move = move
         Tokens.Motion.withoutAnimation {
             turning.frame = bounds
@@ -1107,17 +1108,30 @@ final class PageCardView: NSView {
 
     /// The page's color changed, or the page did: the card's ground follows, and so does the web view's own.
     private func refreshGround() {
-        if shownFrame != showsFrame {
-            shownFrame = showsFrame
-            refreshColors()
-            onShowsFrameChange?()
-        }
+        refreshLoadingCard()
         Tokens.Motion.withoutAnimation { surface.layer?.backgroundColor = cgColor(ground) }
         let groundColor: NSColor? = isSection ? Tokens.Color.cardBackground : pageColor
         Self.paintGround(of: webView, groundColor)
         // The pane's strip lies on the card's ground: its ink follows that, not a clear color the card can't wear.
         header.ground = showsFrame ? Tokens.Color.cardBackground : ground
         stripBacking.color = header.ground ?? Tokens.Color.cardBackground
+    }
+
+    /// Over the page's place while it has nothing to show; the page that comes cross-fades from it.
+    private func refreshLoadingCard() {
+        let owner = (webView as? BrowserWebView)?.owner
+        guard showsSurface, let owner, owner.isAwaited, let holder, holder.superview === clip else {
+            loadingCard?.leave(fading: owner != nil && owner === loadingCard?.tab && owner?.pageShows == true)
+            return
+        }
+        let card = loadingCard ?? LoadingCardView()
+        loadingCard = card
+        // Right over the page, under a file's bar, the strips and what else lies over it.
+        if card.superview !== clip || clip.subviews.firstIndex(of: holder).map({ $0 + 1 }) != clip.subviews.firstIndex(of: card) {
+            clip.addSubview(card, positioned: .above, relativeTo: holder)
+        }
+        card.place(clip.bounds, page: NSRect(x: 0, y: 0, width: clip.bounds.width, height: max(0, clip.bounds.height - contentTop)))
+        card.show(owner, on: surfaceGround)
     }
 
     private static let setGround = NSSelectorFromString("_setBackgroundColor:")
@@ -1148,7 +1162,7 @@ final class PageCardView: NSView {
 
     /// Layers moved by the swipe: the page and anything covering it (PDF, Reader).
     private var swipeMoving: [CALayer] {
-        [holder, document, fileHeader, overlay, placeholder].compactMap { $0?.layer }
+        [holder, loadingCard, document, fileHeader, overlay, placeholder].compactMap { $0?.layer }
     }
     /// `swipeMoving` as the swipe started, so its steps make no list of their own.
     private var swipeStepLayers: [CALayer] = []
@@ -1346,6 +1360,7 @@ final class PageCardView: NSView {
     var debugSectionHolderInClip: Bool { holder?.superview === sectionClip }
     var debugSectionLayoutSize: CGSize { sectionLayoutSize ?? .zero }
     var debugGroundColor: NSColor { ground }
+    var debugLoadingCard: LoadingCardView? { loadingCard }
     /// The swipe's stage while one shows.
     var debugSwipeStage: SwipeStageView? { swipeStage.superview === clip ? swipeStage : nil }
     /// The page's own layer offset, as the swipe moved it.
@@ -1503,7 +1518,7 @@ final class PageCardView: NSView {
 
     /// The page's own views in the clip, which move with the strip.
     private var pageViews: [NSView] {
-        [holder, placeholder, elsewhere, overlay, fileHeader].compactMap { $0 }.filter { $0.superview === clip }
+        [holder, loadingCard, placeholder, elsewhere, overlay, fileHeader].compactMap { $0 }.filter { $0.superview === clip }
     }
 
     /// Slides the strip and the page together on the drawer's curve; with Reduce Motion the strip fades and the page

@@ -125,7 +125,7 @@ final class Tab: NSObject {
     var pageColor: NSColor? {
         if let pdfViewer, quickLookViewer == nil, settingsView == nil { return pdfViewer.darkGround }
         guard let webView, pdfViewer == nil, quickLookViewer == nil, settingsView == nil else { return nil }
-        // The space's surface is in the page's place: no page color for the card or the bar above it (#1029).
+        // The card's own ground is in the page's place: no page color for the card or the bar above it (#1029).
         if showsSpaceSurface { return nil }
         return colorOfPage(in: webView)
     }
@@ -234,7 +234,7 @@ final class Tab: NSObject {
     /// Whether the app was dark when the snapshot was taken; nil when unknown (read from disk). A mismatch makes it
     /// stale.
     private(set) var snapshotIsDark: Bool?
-    /// The picture is of Zigzag's error page, see-through as it lies on the space's surface.
+    /// The picture is of Zigzag's error page, see-through as it lies on its card's ground.
     private var pictureIsOfError = false
     /// `snapshot` as a bitmap drawn off the main thread, ready to show at once (a swipe back to this tab); nil until
     /// it's made.
@@ -836,7 +836,7 @@ final class Tab: NSObject {
         #endif
         self.webView = webView
         showsErrorDocument = false
-        // Unseen until its page has drawn: the space's surface or the page's last picture stands in (#1029).
+        // Unseen until its page has drawn: its card or the page's last picture stands in (#1029).
         pageShows = true
         hidePage(in: webView)
         PageHandlers.use(webView, owned: !fromWebKit && extensionConfiguration == nil)
@@ -1895,22 +1895,27 @@ final class Tab: NSObject {
     // MARK: Before the page shows (#1029)
 
     /// Something of the page is on screen in its web view: it has drawn, or finished loading. Until then the web view
-    /// is kept unseen, so WebKit's blank white never shows: the space's surface or the page's last picture is there.
+    /// is kept unseen, so WebKit's blank white never shows: its card's own ground or the page's last picture is there.
     private(set) var pageShows = true
     /// Longest a page that has come stays unseen without WebKit saying it has drawn.
     static let longestUnshown: TimeInterval = 3
     /// Counts the web view being hidden and shown, so a reveal asked for before it was hidden again is dropped.
     private var pageShowTurn = 0
+    /// Since when the page on its way has had nothing to show (`CACurrentMediaTime`), nil once it shows.
+    private(set) var unshownSince: CFTimeInterval?
     private var revealAsked = false
     /// The page in the web view is Zigzag's error page: known as it commits, before anything else hears of it.
     private(set) var showsErrorDocument = false
 
-    /// What's in the page's place is the space's own surface: nothing of a page shows yet, or Zigzag's error page does.
+    /// What's in the page's place is its card's own ground: nothing of a page shows yet, or Zigzag's error page does.
     var showsSpaceSurface: Bool {
         webView != nil && !drawsItself && readerWebView == nil && (!pageShows || showsErrorDocument) && pageHolder?.picture == nil
     }
 
-    /// Shown now, the space's surface would be in the page's place: a page not shown yet with no picture to stand in,
+    /// Nothing of the page is there yet, nor a picture of it: its card says what's coming (`LoadingCardView`).
+    var isAwaited: Bool { showsSpaceSurface && !pageShows }
+
+    /// Shown now, the card's own ground would be in the page's place: a page not shown yet with no picture to stand in,
     /// or Zigzag's error page. A space swipe draws it so, as the landing shows it.
     var comesOnSurface: Bool {
         if webView != nil { return showsSpaceSurface && !comesUnderPicture }
@@ -1928,7 +1933,7 @@ final class Tab: NSObject {
     var swipePicture: Any? {
         guard let picture: Any = readySnapshot ?? snapshot else { return nil }
         if webView != nil, pageShows { return picture }
-        // Here with the space's surface in its place: drawn as that.
+        // Here with only its card in its place: drawn as that.
         if webView?.window != nil, pageHolder?.picture == nil { return nil }
         return Self.picture(of: wakePictured?.url, isOf: url) ? picture : nil
     }
@@ -1958,6 +1963,7 @@ final class Tab: NSObject {
         webView.alphaValue = 0
         guard pageShows else { return }
         pageShows = false
+        unshownSince = CACurrentMediaTime()
         changed.send(.themeColor)
     }
 
@@ -1974,7 +1980,7 @@ final class Tab: NSObject {
     /// A picture standing in for the page came or went: what's in the page's place changed.
     func standInChanged() { changed.send(.themeColor) }
 
-    /// Zigzag's error page came, or a page came where one was: the error page lies on the space's surface, and a page
+    /// Zigzag's error page came, or a page came where one was: the error page lies on the card's own ground, and a page
     /// arriving after it is unseen until it has drawn, so neither flashes WebKit's white.
     private func errorDocumentCommitted(_ isError: Bool, in webView: WKWebView) {
         guard isError != showsErrorDocument else { return }
@@ -2029,6 +2035,7 @@ final class Tab: NSObject {
         guard webView === self.webView, pageShowTurn == turn, !pageShows else { return }
         asksAboutError = false
         pageShows = true
+        unshownSince = nil
         webView.alphaValue = 1
         pageHolder?.endStandIn()
         changed.send(.themeColor)
@@ -2496,6 +2503,8 @@ final class Tab: NSObject {
             webView.observe(\.isLoading, options: [.new]) { [weak self] wv, _ in
                 MainActor.assumeIsolated {
                     guard let self else { return }
+                    // A load started over an unshown page is a wait of its own.
+                    if wv.isLoading, !self.isLoading, !self.pageShows { self.unshownSince = CACurrentMediaTime() }
                     self.isLoading = wv.isLoading
                     // Nothing on its way any more (a download, a load that stopped without a word).
                     if !wv.isLoading { self.isLeavingPage = false }
@@ -3802,7 +3811,7 @@ extension Tab: WKNavigationDelegate {
             Diagnostics.note("Page stopped", site: site, "\(stop.detail), reloads when shown", isPrivate: isPrivate)
             return
         }
-        // Its page is gone from the web view: the space's surface, not WebKit's white, until it has drawn again.
+        // Its page is gone from the web view: its card, not WebKit's white, until it has drawn again.
         hidePage(in: webView)
         let now = Date()
         crashes = crashes.filter { now.timeIntervalSince($0) < 60 } + [now]

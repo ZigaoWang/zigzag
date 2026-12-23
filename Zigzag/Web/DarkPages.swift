@@ -494,7 +494,7 @@ enum DarkPages {
     /// the page's own dark theme is the one used, and dark behind the page while it loads. Otherwise light, or the
     /// Mac's (`look`).
     private static func applyLook(to webView: WKWebView) {
-        // Zigzag's error page lies on the space's surface, light or dark with its window (#1029).
+        // Zigzag's error page lies on its card, light or dark with its window (#1029).
         if (webView as? BrowserWebView)?.owner?.showsErrorDocument == true {
             if webView.appearance != nil { webView.appearance = nil }
             webView.underPageBackgroundColor = .clear

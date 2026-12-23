@@ -509,7 +509,8 @@ final class BrowserRootView: SpaceFrameView {
     var isEmpty = false {
         didSet {
             guard oldValue != isEmpty else { return }
-            card.isEmptyFrame = isEmpty && emptyShowsFrame
+            card.showsFrame = isEmpty && emptyShowsFrame
+            refreshWidenedLine()
             // The bar above the page takes the page's color, and there's none now.
             refreshGlassFrame()
             refreshGlassOcclusion()
@@ -546,12 +547,15 @@ final class BrowserRootView: SpaceFrameView {
         emptyLook = (kept, isPrivate, ground)
         emptyHint.onGlass = EmptyPage.onGlass(for: kept, isPrivate: isPrivate)
         emptyShowsFrame = EmptyPage.showsFrame(for: kept, isPrivate: isPrivate)
-        paneCards.forEach { $0.surfaceShowsFrame = emptyShowsFrame }
-        if card.isEmptyFrame != (isEmpty && emptyShowsFrame) {
-            card.isEmptyFrame = isEmpty && emptyShowsFrame
+        let surface = LoadingCardView.ground(of: space, isPrivate: isPrivate)
+        paneCards.forEach { $0.surfaceGround = surface }
+        refreshBarPaint()
+        if card.showsFrame != (isEmpty && emptyShowsFrame) {
+            card.showsFrame = isEmpty && emptyShowsFrame
             refreshGlassFrame()
             refreshGlassOcclusion()
         }
+        refreshWidenedLine()
         blankPage?.request(space: kept, isPrivate: isPrivate, ground: ground)
     }
 
@@ -658,15 +662,14 @@ final class BrowserRootView: SpaceFrameView {
             let strip = up ? nil : PageCardView.Strip(offset: min(out, PaneHeaderView.height), floats: !PaneStrips.shown,
                                                       revealed: live && paneCards[i].stripRevealed)
             return SwipePane(tab: split.panes[i], frame: layout.frame, band: layout.band, strip: strip, focused: split.panes[i] === focused,
-                             shape: split.shape, under: Self.fileBarRoom(of: split.panes[i]), ground: SwipePageView.solid(split.panes[i].restingPageColor),
-                             onSurface: emptyShowsFrame && split.panes[i].comesOnSurface)
+                             shape: split.shape, under: Self.fileBarRoom(of: split.panes[i]), ground: SwipePageView.restingGround(of: split.panes[i]))
         }
     }
 
     /// One page's card as it rests in this window: reaching up behind the bar when that's in its color (`joinsBar`).
     private func restingCard(of tab: Tab) -> (frame: NSRect, band: CGFloat) {
         let pane = cardFrame
-        let frame = chromeBarShown && barColor(over: tab.restingPageColor) != nil ? Self.joined(pane, barTop: topBarFrame.minY) : pane
+        let frame = chromeBarShown && (tab.comesOnSurface || barColor(over: tab.restingPageColor) != nil) ? Self.joined(pane, barTop: topBarFrame.minY) : pane
         return (frame, frame.height - pane.height)
     }
 
@@ -1015,7 +1018,6 @@ final class BrowserRootView: SpaceFrameView {
         swipeLeaving.isHidden = true
         unhold(swipeIncoming)
         // An empty page's picture draws what the live one does, translucent: fading one over the other doubled it (#736).
-        // So does a page on the space's surface (#1029).
         guard fading, !swipeIncoming.isHidden, swipeIncoming.shownTab != nil, !swipeIncoming.showsFrame, let layer = swipeIncoming.layer else {
             swipeIncoming.isHidden = true
             return
@@ -1801,15 +1803,6 @@ final class BrowserRootView: SpaceFrameView {
         for extra in extraCards {
             extra.isHidden = true
             addSubview(extra)
-        }
-        // A page not shown yet shows the frame through its card, as the empty card does: glass under it then.
-        for pane in paneCards {
-            pane.onShowsFrameChange = { [weak self] in
-                self?.refreshBarPaint()
-                self?.refreshGlassFrame()
-                self?.refreshGlassOcclusion()
-                self?.refreshWidenedLine()
-            }
         }
         addSubview(tileHandles)
         for guide in [snapGuideColumn, snapGuideRow] {
@@ -2779,12 +2772,21 @@ final class BrowserRootView: SpaceFrameView {
     /// The shown page's own color, for the bar above it (`paintTopBar`).
     private var pageColor: NSColor?
 
+    /// Whether the bar was painted as last laid out.
+    private var barPainted = false
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        refreshBarPaint()
+    }
+
     /// The bar above the page in the page's color, nil for none: the page's card grows up under the bar, its top in
     /// that color, so the two read as one card and move as one. Not in split view, where two pages have two colors.
     func paintTopBar(_ color: NSColor?) {
-        let before = (color: pageColor, painted: paintsTopBar)
+        let before = (color: pageColor, painted: barPainted)
         pageColor = color
         refreshBarPaint()
+        barPainted = paintsTopBar
         // The same color again (asked on every load, navigation and color report, mostly unchanged) leaves the
         // window's layout alone: laying the whole window out each time kept the main thread busy (#89).
         if before.color != color || before.painted != paintsTopBar { needsLayout = true }
@@ -2794,7 +2796,11 @@ final class BrowserRootView: SpaceFrameView {
     /// The bar's color: the page's, or framed, the card's own when the page has none (Settings, a PDF, Reader), so
     /// the bar is still the top of the page's card rather than a strip on the glass with the card floating under it.
     /// A page's clear color is no color here: a band drawn in it would show the page through the bar's own controls.
-    private var barColor: NSColor? { barColor(over: pageColor) }
+    /// While nothing of the page shows, the card's own ground, borderless too: bar and card are one from the start.
+    /// In the window's light or dark, which the bar's ink is judged by.
+    private var barColor: NSColor? {
+        !isEmpty && tiles == nil && card.showsSurface ? card.surfaceGround.resolved(in: effectiveAppearance) : barColor(over: pageColor)
+    }
     private func barColor(over pageColor: NSColor?) -> NSColor? {
         if let pageColor, pageColor.alphaComponent > 0.01 { return pageColor }
         return topBarInset > 0 ? Tokens.Color.cardBackground : nil
@@ -2808,20 +2814,17 @@ final class BrowserRootView: SpaceFrameView {
             topBar.pageColor = ground
             topBar.ground = ground
         } else {
-            topBar.pageColor = barOnCard ? barColor : nil
+            topBar.pageColor = paintsTopBar ? barColor : nil
             topBar.ground = nil
         }
-        topBar.isOverPage = topBar.pageColor != nil || (chromeBarShown && tiles == nil && !isEmpty && card.showsSurface)
-        bookmarksBar.ground = barOnCard && bookmarksBarShown ? barColor : nil
+        topBar.isOverPage = topBar.pageColor != nil
+        bookmarksBar.ground = paintsTopBar && bookmarksBarShown ? barColor : nil
     }
 
     private var paintsTopBar: Bool { chromeBarShown && barColor != nil && tiles == nil && !isEmpty }
 
-    /// The bar lies on the page's card: not where that shows the frame (a page not shown yet, #1029) and has no color.
-    private var barOnCard: Bool { paintsTopBar && (!card.showsFrame || (pageColor?.alphaComponent ?? 0) > 0.01) }
-
     /// The bar lies on the page's card in a solid color, so no frame shows behind it.
-    private var barCoversFrame: Bool { barOnCard && (barColor?.alphaComponent ?? 0) > 0.99 }
+    private var barCoversFrame: Bool { paintsTopBar && (barColor?.alphaComponent ?? 0) > 0.99 }
 
     /// Framed in split view under the bar, each pane whose strip is up in the bar's row is one card with it, as a page
     /// alone is with the bar: its card reaches up to the bar's top, its own ground (its page's color, or the card's)
@@ -3249,7 +3252,7 @@ final class BrowserRootView: SpaceFrameView {
         // back (#1028).
         if showsWidened { return bounds }
         // The empty card shows the frame through it: glass under all of it. So do pages sliding in a space swipe.
-        if paneCards.contains(where: { $0.showsFrame && !$0.isHidden }) { return bounds }
+        if card.showsFrame, !card.isHidden { return bounds }
         if pagesSliding { return bounds }
         // The Bookmarks Bar's row on the frame, across the top; on the page's card under the bar, it's covered.
         if bookmarksBarShown, !(chromeBarShown && barCoversFrame) { return bounds }
@@ -3277,7 +3280,7 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     /// Nothing to see through: the page runs edge to edge, or the tab overview covers the window with its own glass.
-    override var glassIsCovered: Bool { (!showsWidened && isEdgeToEdge && (!chromeBarShown || paintsTopBar) && (!bookmarksBarShown || paintsTopBar) && !card.isHidden && !paneCards.contains { $0.showsFrame && !$0.isHidden }) || glassCovered }
+    override var glassIsCovered: Bool { (!showsWidened && isEdgeToEdge && (!chromeBarShown || paintsTopBar) && (!bookmarksBarShown || paintsTopBar) && !card.isHidden && !card.showsFrame) || glassCovered }
 
     override func layout() {
         super.layout()
@@ -4289,24 +4292,14 @@ final class BrowserRootView: SpaceFrameView {
         refreshWidenedLine()
     }
 
-    /// The edge's own line and shadow, where the page there shows the window's frame.
+    /// The edge's own line and shadow, beside the empty card.
     private let widenedLine = WidenedEdgeView()
 
-    /// Along each card at the widened sidebar's edge that shows the frame, up and down to the window's edges past the
-    /// first and the last.
+    /// Beside the empty card, the sidebar's own ground; its picture is a page like any other.
     private func refreshWidenedLine() {
         guard showsWidened else { return }
-        let edge = widenedEdge
-        let there = paneCards.filter { $0.superview === self && !$0.isHidden && $0.frame.insetBy(dx: -Tokens.Space.x2, dy: 0).minX <= edge && $0.frame.insetBy(dx: -Tokens.Space.x2, dy: 0).maxX >= edge }
-        guard let top = there.map(\.frame.minY).min(), let foot = there.map(\.frame.maxY).max() else { widenedLine.show(along: [:]); return }
-        // The empty card's picture is a page like any other.
-        let picture = isEmpty && emptyLook.map { EmptyPage.picture(for: $0.space, isPrivate: $0.isPrivate) != nil } == true
-        var spans: [ObjectIdentifier: ClosedRange<CGFloat>] = [:]
-        for card in there where card.showsFrame && !(card.isEmptyFrame && picture) {
-            let from = card.frame.minY == top ? bounds.minY : card.frame.minY
-            spans[ObjectIdentifier(card)] = from...max(from, card.frame.maxY == foot ? bounds.maxY : card.frame.maxY)
-        }
-        widenedLine.show(along: spans)
+        let picture = emptyLook.map { EmptyPage.picture(for: $0.space, isPrivate: $0.isPrivate) != nil } == true
+        widenedLine.show(card.showsFrame && !card.isHidden && !picture)
     }
 
     /// Nothing is cut back: the column at rest, or another form.
@@ -5041,19 +5034,16 @@ final class EmptySpaceMark: NSView {
     }
 }
 
-/// The widened column's edge over a page that shows the window's frame (`PageCardView.showsFrame`), where the two are one
-/// ground: a hairline and a soft shadow on the page's side, as the hidden sidebar's card has over the page (#1010).
-/// Nothing beside a page that has drawn, whose own rounded edge is there.
+/// The widened column's edge over the empty card, which shows the window's frame (`PageCardView.showsFrame`), so the two
+/// are one ground: a hairline and a soft shadow on the page's side, as the hidden sidebar's card has over the page
+/// (#1010). Nothing beside a page's card, whose own rounded edge is there.
 final class WidenedEdgeView: NSView {
     /// How far onto the page the shadow falls, and so how wide this is.
     static let reach = Tokens.Shadow.panelRadius * 2
 
-    /// The edge along one card: the shadow of what lies past it, clipped to the page's side, and the hairline.
-    private final class Piece {
-        let clip = CALayer(), shadow = CALayer(), line = CALayer()
-        var isShown = false
-    }
-    private var pieces: [ObjectIdentifier: Piece] = [:]
+    /// The shadow of what lies past the edge, clipped to the page's side, and the hairline.
+    private let clip = CALayer(), cast = CALayer(), line = CALayer()
+    private(set) var isShown = false
     /// The sidebar is on the right: the page's side is the left.
     var isOnRight = false
 
@@ -5061,6 +5051,12 @@ final class WidenedEdgeView: NSView {
         super.init(frame: frame)
         wantsLayer = true
         isHidden = true
+        clip.masksToBounds = true
+        clip.opacity = 0
+        clip.addSublayer(cast)
+        clip.addSublayer(line)
+        layer?.addSublayer(clip)
+        paint()
         setAccessibilityElement(false)
     }
 
@@ -5069,41 +5065,26 @@ final class WidenedEdgeView: NSView {
     override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    /// Along these cards, each from its top to its foot in this view's terms, and no other. One that comes or goes while
-    /// this shows fades, so a page that draws takes over from it with no flash.
-    func show(along cards: [ObjectIdentifier: ClosedRange<CGFloat>]) {
+    /// There or not. Coming or going while this shows it fades, so a page opened there takes over with no flash.
+    func show(_ shown: Bool) {
         let fades = !isHidden
+        isHidden = false
         Tokens.Motion.withoutAnimation {
-            for (card, span) in cards {
-                let piece = pieces[card] ?? {
-                    let made = Piece()
-                    made.clip.masksToBounds = true
-                    made.clip.opacity = 0
-                    made.clip.addSublayer(made.shadow)
-                    made.clip.addSublayer(made.line)
-                    layer?.addSublayer(made.clip)
-                    pieces[card] = made
-                    paint(made)
-                    return made
-                }()
-                let height = span.upperBound - span.lowerBound, reach = Self.reach
-                piece.clip.frame = CGRect(x: 0, y: span.lowerBound, width: reach, height: height)
-                piece.line.frame = CGRect(x: isOnRight ? reach - Tokens.Metric.hairline : 0, y: 0, width: Tokens.Metric.hairline, height: height)
-                piece.shadow.frame = piece.clip.bounds
-                piece.shadow.shadowPath = CGPath(rect: CGRect(x: isOnRight ? reach : -reach, y: -reach, width: reach, height: height + reach * 2), transform: nil)
-            }
-            for (card, piece) in pieces where piece.isShown != (cards[card] != nil) {
-                piece.isShown.toggle()
-                let from = piece.clip.presentation()?.opacity ?? piece.clip.opacity
-                piece.clip.opacity = piece.isShown ? 1 : 0
-                piece.clip.removeAnimation(forKey: "show")
-                guard fades else { continue }
-                let fade = CABasicAnimation(keyPath: "opacity")
-                fade.fromValue = from
-                fade.duration = Tokens.Motion.crossfade * Tokens.Motion.debugSlowdown
-                piece.clip.add(fade, forKey: "show")
-            }
-            isHidden = false
+            let height = bounds.height, reach = Self.reach
+            clip.frame = bounds
+            line.frame = CGRect(x: isOnRight ? reach - Tokens.Metric.hairline : 0, y: 0, width: Tokens.Metric.hairline, height: height)
+            cast.frame = clip.bounds
+            cast.shadowPath = CGPath(rect: CGRect(x: isOnRight ? reach : -reach, y: -reach, width: reach, height: height + reach * 2), transform: nil)
+            guard shown != isShown else { return }
+            isShown = shown
+            let from = clip.presentation()?.opacity ?? clip.opacity
+            clip.opacity = shown ? 1 : 0
+            clip.removeAnimation(forKey: "show")
+            guard fades else { return }
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = from
+            fade.duration = Tokens.Motion.crossfade * Tokens.Motion.debugSlowdown
+            clip.add(fade, forKey: "show")
         }
     }
 
@@ -5141,34 +5122,29 @@ final class WidenedEdgeView: NSView {
         guard !isHidden else { return }
         isHidden = true
         ["travel", "fade"].forEach { layer?.removeAnimation(forKey: $0) }
-        for piece in pieces.values {
-            piece.isShown = false
-            Tokens.Motion.withoutAnimation { piece.clip.opacity = 0 }
-            piece.clip.removeAnimation(forKey: "show")
-        }
+        isShown = false
+        Tokens.Motion.withoutAnimation { clip.opacity = 0 }
+        clip.removeAnimation(forKey: "show")
     }
 
-    private func paint(_ piece: Piece) {
+    private func paint() {
         Tokens.Motion.withoutAnimation {
-            piece.line.backgroundColor = cgColor(Tokens.Color.panelEdge)
-            piece.shadow.shadowColor = cgColor(Tokens.Color.panelShadow)
-            piece.shadow.shadowOpacity = 1
-            piece.shadow.shadowRadius = Tokens.Shadow.panelRadius
-            piece.shadow.shadowOffset = .zero
+            line.backgroundColor = cgColor(Tokens.Color.panelEdge)
+            cast.shadowColor = cgColor(Tokens.Color.panelShadow)
+            cast.shadowOpacity = 1
+            cast.shadowRadius = Tokens.Shadow.panelRadius
+            cast.shadowOffset = .zero
         }
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        pieces.values.forEach(paint)
+        paint()
     }
 
     #if DEBUG
-    /// Each shown piece in the superview's terms, and its line's color.
-    var debugPieces: [(frame: NSRect, line: CGColor?)] {
-        guard !isHidden else { return [] }
-        return pieces.values.filter(\.isShown).map { (superview?.convert($0.clip.frame, from: self) ?? $0.clip.frame, $0.line.backgroundColor) }.sorted { $0.0.minY < $1.0.minY }
-    }
+    /// Where it is in the superview's terms and its line's color, while it shows.
+    var debugPieces: [(frame: NSRect, line: CGColor?)] { isShown && !isHidden ? [(frame, line.backgroundColor)] : [] }
     #endif
 }
 
@@ -5179,6 +5155,8 @@ final class SwipePageView: NSView {
     /// Where one page is on its card; `picture` fills it.
     private let pageView = NSView()
     private let picture = CALayer()
+    /// What the card says of a page with nothing to show, as the live card does.
+    private var loadingCard: LoadingCardView?
     /// A file's bar over the page, as last pictured.
     private let fileBarView = NSView()
     private let fileBar = CALayer()
@@ -5192,8 +5170,7 @@ final class SwipePageView: NSView {
     /// The tab shown; nil for a space's empty page.
     private(set) var shownTab: UUID?
     private(set) var worn = PageCardView.Look()
-    /// Showing an empty page with no ground of its own, or a page on the space's surface (`Tab.comesOnSurface`): the
-    /// frame shows through, so it wears no edge or shadow.
+    /// Showing an empty page with no ground of its own: the frame shows through, so it wears no edge or shadow.
     private(set) var showsFrame = false
     /// The size last laid out: a swipe shows the same page every frame, and only a new size needs laying out again.
     private var laidOut: NSSize?
@@ -5267,6 +5244,7 @@ final class SwipePageView: NSView {
             let top = band + under
             pageView.frame = NSRect(x: 0, y: top, width: bounds.width, height: max(0, bounds.height - top))
             picture.frame = pageView.bounds
+            loadingCard?.place(pageView.bounds, page: pageView.bounds)
             fileBarView.frame = NSRect(x: 0, y: band, width: bounds.width, height: under)
             fileBar.frame = fileBarView.bounds
         }
@@ -5278,8 +5256,7 @@ final class SwipePageView: NSView {
             for (view, frame) in zip(paneViews, paneFrames) { view.frame = frame }
             // A split casts its shadow from each pane, never from the gap between them.
             let outline = CGMutablePath()
-            let surfaces = shownPanes.map(\.onSurface)
-            for (i, frame) in (paneFrames.isEmpty ? [bounds] : paneFrames).enumerated() where !(surfaces.indices.contains(i) && surfaces[i]) {
+            for frame in paneFrames.isEmpty ? [bounds] : paneFrames {
                 outline.addRoundedRect(in: frame, cornerWidth: worn.radius, cornerHeight: worn.radius)
             }
             layer?.shadowPath = outline
@@ -5304,12 +5281,11 @@ final class SwipePageView: NSView {
             edge.borderColor = look.edgeColor
             edge.borderWidth = showsFrame || !paneFrames.isEmpty ? 0 : look.edgeWidth
             edge.opacity = look.edgeOpacity
-            for (i, view) in paneViews.enumerated() {
+            for view in paneViews {
                 guard let pane = view.layer else { continue }
                 pane.cornerRadius = look.radius
                 pane.borderColor = look.edgeColor.flatMap { $0.copy(alpha: $0.alpha * CGFloat(look.edgeOpacity)) }
-                // A page on the space's surface has no edge, as its card has none.
-                pane.borderWidth = shownPanes.indices.contains(i) && shownPanes[i].onSurface ? 0 : look.edgeWidth
+                pane.borderWidth = look.edgeWidth
             }
             layer?.shadowColor = look.shadowColor
             layer?.shadowOpacity = showsFrame ? 0 : look.shadowOpacity
@@ -5359,6 +5335,7 @@ final class SwipePageView: NSView {
             guard isHidden, !oldValue else { return }
             picture.contents = nil
             fileBar.contents = nil
+            loadingCard?.leave(fading: false)
             paneViews.forEach { $0.release() }
         }
     }
@@ -5378,8 +5355,9 @@ final class SwipePageView: NSView {
         if let tab {
             let image: Any? = split.isEmpty ? tab.swipePicture : nil
             if (picture.contents as AnyObject?) !== (image as AnyObject?) { picture.contents = image }
-            let ground = split.isEmpty && !tab.comesOnSurface ? Self.ground(Self.solid(tab.restingPageColor), in: look) : nil
+            let ground = split.isEmpty ? Self.ground(Self.restingGround(of: tab), in: look) : nil
             if picture.backgroundColor != ground { picture.backgroundColor = ground }
+            LoadingCardView.picture(split.isEmpty ? tab : nil, in: pageView, &loadingCard)
             // The card's own ground behind the band and a file's bar.
             if surface.layer?.backgroundColor != ground { Tokens.Motion.withoutAnimation { surface.layer?.backgroundColor = ground } }
             let bar: CGImage? = split.isEmpty && under > 0 ? tab.fileBarPicture : nil
@@ -5394,15 +5372,21 @@ final class SwipePageView: NSView {
             picture.contents = nil
             picture.backgroundColor = nil
             fileBar.contents = nil
+            loadingCard?.leave(fading: false)
             if surface.layer?.backgroundColor != nil { Tokens.Motion.withoutAnimation { surface.layer?.backgroundColor = nil } }
             let kept = Library.shared.space(space.id) ?? space
             backdrop.show(ground: EmptyPage.ground(for: kept, isPrivate: false), picture: EmptyPage.picture(for: kept, isPrivate: false), animated: false)
             mark.onGlass = EmptyPage.onGlass(for: kept, isPrivate: false)
         }
-        let frame = (tab == nil || (split.isEmpty && tab?.comesOnSurface == true)) && EmptyPage.showsFrame(for: space, isPrivate: false)
+        let frame = tab == nil && EmptyPage.showsFrame(for: space, isPrivate: false)
         if frame != showsFrame { showsFrame = frame; dress() }
         // Laid out now: a swipe's first move and its landing go to the screen before the window lays out again.
         if laidOut != bounds.size { needsLayout = true; layoutSubtreeIfNeeded() }
+    }
+
+    /// A tab's card ground as it rests: its page's color, or the space's while nothing of a page shows, as its card has.
+    static func restingGround(of tab: Tab) -> NSColor? {
+        tab.comesOnSurface ? LoadingCardView.ground(of: Library.shared.space(tab.spaceID), isPrivate: tab.isPrivate) : solid(tab.restingPageColor)
     }
 
     /// A page's color, unless clear: a card is never a hole for what's behind it (`PageCardView`).
@@ -5467,10 +5451,9 @@ final class SwipePageView: NSView {
             }
             showPane(i, of: panes, in: look)
         }
-        let surfacesChanged = shownPanes.map(\.onSurface) != panes.map(\.onSurface)
         shownPanes = panes
         let frames = panes.map(\.frame)
-        if frames != paneFrames || surfacesChanged {
+        if frames != paneFrames {
             paneFrames = frames
             dress()
         }
@@ -5494,12 +5477,10 @@ struct SwipePane: Equatable {
     var under: CGFloat = 0
     /// The page's own color, for the card's ground and the strip's ink; none for the plain card's.
     var ground: NSColor?
-    /// The space's surface is in the page's place (`Tab.comesOnSurface`): the frame shows through the card.
-    var onSurface = false
 
     static func == (a: SwipePane, b: SwipePane) -> Bool {
         a.tab === b.tab && a.frame == b.frame && a.band == b.band && a.strip == b.strip && a.focused == b.focused && a.shape == b.shape
-            && a.under == b.under && a.ground == b.ground && a.onSurface == b.onSurface
+            && a.under == b.under && a.ground == b.ground
     }
 }
 
@@ -5510,6 +5491,7 @@ final class SwipePaneView: NSView {
     /// Where the page is on the card; `page`, its picture, fills it.
     let pageView = NSView()
     let page = CALayer()
+    private var loadingCard: LoadingCardView?
     /// A file's bar over the page, as last pictured.
     private let fileBarView = NSView()
     let fileBar = CALayer()
@@ -5557,6 +5539,7 @@ final class SwipePaneView: NSView {
     func release() {
         page.contents = nil
         fileBar.contents = nil
+        loadingCard?.leave(fading: false)
         if watches { header.show(nil); watches = false }
     }
 
@@ -5564,12 +5547,13 @@ final class SwipePaneView: NSView {
     /// at once. The same pane at the same size as last time is left as it is.
     func show(_ pane: SwipePane, in look: NSAppearance) {
         guard let tab = pane.tab else { return }
+        LoadingCardView.picture(tab, in: pageView, &loadingCard)
         let old = shown
         let stripShows = pane.strip.map { !($0.floats && !$0.revealed) } ?? false
         guard old != pane || shownLook != look.name || placed != bounds.size || (stripShows && !watches) else { return }
         shown = pane
         shownLook = look.name
-        let ground = pane.onSurface ? NSColor.clear.cgColor : Self.cgGround(pane.ground, in: look)
+        let ground = Self.cgGround(pane.ground, in: look)
         if layer?.backgroundColor != ground { layer?.backgroundColor = ground }
         if let strip = pane.strip, stripShows {
             if old?.tab !== tab || old?.shape != pane.shape || header.tab !== tab {
@@ -5608,6 +5592,7 @@ final class SwipePaneView: NSView {
             let barTop = PageCardView.pageTop(band: pane.band, strip: pane.strip), top = barTop + pane.under
             pageView.frame = NSRect(x: 0, y: top, width: bounds.width, height: max(0, bounds.height - top))
             page.frame = pageView.bounds
+            loadingCard?.place(pageView.bounds, page: pageView.bounds)
             fileBarView.frame = NSRect(x: 0, y: barTop, width: bounds.width, height: pane.under)
             fileBar.frame = fileBarView.bounds
             if let strip = pane.strip {

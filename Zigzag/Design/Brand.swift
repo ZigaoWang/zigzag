@@ -261,12 +261,22 @@ enum Brand {
             return NSColor(srgbRed: e[0], green: e[1], blue: e[2], alpha: 1)
         }
 
-        /// A page's quiet column or header (Settings, History, Passwords): a light tint of the space, between the
-        /// frame and the white page.
+        /// A page's quiet column or header (Settings, History, Passwords), and the card of a page not shown yet: a light
+        /// tint of the space, between the frame and the white page.
         var wash: NSColor {
             guard let h = surfaceHue else { return Tokens.Color.formBackground }
             return Tokens.Color.dynamic(light: SpaceColor.tone(hue: h, lightness: Tokens.Frame.washLightness, chroma: Tokens.Frame.washChroma),
                                         dark: SpaceColor.tone(hue: h, lightness: Tokens.Frame.washDarkLightness, chroma: Tokens.Frame.washDarkChroma))
+        }
+
+        /// The theme for words on the card of a page with nothing to show yet, or Zigzag's error page: its ground is
+        /// `wash`, solid whatever the frame is, so the inks are judged on that.
+        var onWash: Theme {
+            var theme = self
+            theme.frameGrounds = [wash]
+            theme.inkGrounds = surfaceHue == nil ? [] : [wash]
+            theme.glassSpace = nil
+            return theme
         }
 
         /// The space's own deep ink, for its name: a dark of its hue by day and a pale one at night, well past AA on

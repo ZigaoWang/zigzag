@@ -420,7 +420,7 @@ final class FaviconView: NSView {
 
     /// A template (a chosen symbol) in one color, resolved for the view's light or dark look. Still drawn, not a
     /// bitmap, so it's as sharp at a favorite's size as at a row's.
-    private static func tinted(_ image: NSImage, _ color: NSColor, appearance: NSAppearance) -> NSImage {
+    static func tinted(_ image: NSImage, _ color: NSColor, appearance: NSAppearance) -> NSImage {
         var ink = color.cgColor
         appearance.performAsCurrentDrawingAppearance { ink = color.cgColor }
         return NSImage(size: image.size, flipped: false) { rect in

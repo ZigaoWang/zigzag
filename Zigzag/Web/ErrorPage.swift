@@ -3,7 +3,7 @@ import Network
 import WebKit
 
 /// Zigzag's own page in place of one that didn't load: what happened in plain words, the site's name on its own line,
-/// then what you can do about it, on the space's surface with no picture. The error itself waits under Details for
+/// then what you can do about it, on the page's own card with no picture. The error itself waits under Details for
 /// whoever needs it. Try Again (Return) loads the real address again.
 enum ErrorPage {
     /// A page whose process stopped twice in a row.
@@ -588,11 +588,8 @@ enum ErrorPage {
         // A pop-up has no card or frame behind its page: the page keeps its own ground.
         guard let tab = (webView as? BrowserWebView)?.owner else { return PageStyle.css(theme: Brand.Theme.for(webView)) }
         var theme = Brand.Theme.of(Library.shared.space(tab.spaceID))
-        // A private window, Zigzag Mini and an installed app show the plain card there, not the space's frame.
-        if tab.isPrivate || tab.isOutsideTabList {
-            theme.inkGrounds = []
-            theme.frameGrounds = []
-        }
+        // A private window, Zigzag Mini and an installed app have the plain card there, with no color of the space's.
+        if tab.isPrivate || tab.isOutsideTabList { theme.surfaceHue = nil }
         return style(theme: theme)
     }
 
@@ -637,10 +634,8 @@ enum ErrorPage {
         webView.evaluateJavaScript("{ const e = document.getElementById('colors'); const s = \(String(decoding: style, as: UTF8.self))[0]; if (e && e.textContent !== s) e.textContent = s; }") { _, _ in done?() }
     }
 
-    /// Zigzag's page style on the space's own surface (#1029): no ground of its own, so the window's frame shows
-    /// through as on the empty card, and the words in the frame's inks, which keep 4.5:1 on it, as the sidebar's do.
-    /// The colors follow the surface, light or dark, whatever the window's mode: a light space color stays light at
-    /// night.
+    /// Zigzag's page style on the page's card (#1029): no ground of its own, so the ground the card had while the page
+    /// loaded stays (`Theme.wash`), and the words in the space's inks, which keep 4.5:1 on it.
     static func style(theme: Brand.Theme) -> String {
         PageStyle.css(theme: theme) + """
         :root { \(surface(theme: theme, window: .aqua)) }
@@ -650,45 +645,22 @@ enum ErrorPage {
         """
     }
 
-    /// The page's colors on the frame as `window` shows it.
+    /// The page's colors on its card in a light or dark window.
     static func surface(theme: Brand.Theme, window: NSAppearance.Name) -> String {
-        // The frame's colors: a hued space's are its ink grounds, a gray one's its plain ones; none on glass.
-        let grounds = theme.inkGrounds.isEmpty ? theme.frameGrounds : theme.inkGrounds
-        var light = window == .aqua
-        NSAppearance(named: window)?.performAsCurrentDrawingAppearance { light = Brand.Theme.isLight(grounds) ?? light }
-        let look: NSAppearance.Name = light ? .aqua : .darkAqua
-        let text = css(theme.rowInk, look)
-        // On see-through glass, whose ground can't be known, the quiet words are the text at 68%: 5.6:1 or more.
-        // A space's quiet ink where it keeps 4.5:1 on the frame, else the text at 68% too.
-        let muted = grounds.isEmpty || !reads(theme.quietInk, on: grounds, look) ? css(theme.rowInk, look, alpha: 0.68) : css(theme.quietInk, look)
-        let colors = [PageStyle.colors(theme: theme, look), "--bg: transparent;", "--text: \(text);", "--muted: \(muted);",
-                      "--warning: \(light ? "#b3261e" : "#ff8a80");"]
+        let words = theme.onWash
+        let colors = [PageStyle.colors(theme: theme, window), "--bg: transparent;", "--text: \(css(words.rowInk, window));",
+                      "--muted: \(css(words.quietInk, window));", "--warning: \(window == .aqua ? "#b3261e" : "#ff8a80");"]
         return colors.joined(separator: " ")
     }
 
-    /// Whether `ink`, laid over each of `grounds` as `look` shows them, keeps 4.5:1 on it.
-    private static func reads(_ ink: NSColor, on grounds: [NSColor], _ look: NSAppearance.Name) -> Bool {
-        var reads = true
-        NSAppearance(named: look)?.performAsCurrentDrawingAppearance {
-            guard let c = ink.usingColorSpace(.sRGB) else { return }
-            let a = c.alphaComponent
-            for ground in grounds.compactMap({ $0.usingColorSpace(.sRGB) }) {
-                let laid = NSColor(srgbRed: c.redComponent * a + ground.redComponent * (1 - a), green: c.greenComponent * a + ground.greenComponent * (1 - a),
-                                   blue: c.blueComponent * a + ground.blueComponent * (1 - a), alpha: 1)
-                if Brand.contrast(laid, ground) < 4.5 { reads = false }
-            }
-        }
-        return reads
-    }
-
-    /// A color as CSS for one appearance, its alpha kept (or `alpha` given), Increase Contrast included
+    /// A color as CSS for one appearance, its alpha kept, Increase Contrast included
     /// (`Tokens.Contrast`).
-    private static func css(_ color: NSColor, _ name: NSAppearance.Name, alpha: CGFloat? = nil) -> String {
+    private static func css(_ color: NSColor, _ name: NSAppearance.Name) -> String {
         var out = "inherit"
         NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
             guard let c = color.usingColorSpace(.sRGB) else { return }
             out = String(format: "rgba(%d,%d,%d,%.3g)", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()),
-                         Int((c.blueComponent * 255).rounded()), alpha ?? c.alphaComponent)
+                         Int((c.blueComponent * 255).rounded()), c.alphaComponent)
         }
         return out
     }

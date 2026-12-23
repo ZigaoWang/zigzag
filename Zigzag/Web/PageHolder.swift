@@ -501,7 +501,7 @@ final class PageHolder: NSView {
     // MARK: A tab switch's picture
 
     /// What stands in for a page as it comes into a window: its last picture, or its plain color; or, for a page not
-    /// shown yet (`Tab.pageShows`), nothing over it, the space's surface showing in its place.
+    /// shown yet (`Tab.pageShows`), nothing over it, its card showing in its place.
     enum Cover: Equatable { case picture, plain, surface }
 
     /// Why a page came in with no picture over it: some wait for the page as before (`waits`), the rest get its color.
@@ -586,7 +586,7 @@ final class PageHolder: NSView {
     }
 
     /// A page not shown yet (woken, restored, opened, reloaded after it stopped): its last picture of that address
-    /// stands in until it shows, else nothing does and the space's surface is in its place (#1029).
+    /// stands in until it shows, else nothing does and its card is there without it (#1029).
     private func coverUnshown(_ tab: Tab, page: WKWebView, in window: NSWindow) -> Cover {
         let decline = Self.unshownDecline(for: tab, holder: self, in: window)
         #if DEBUG
@@ -619,7 +619,7 @@ final class PageHolder: NSView {
         tab.standInChanged()
     }
 
-    /// The space's surface is in the page's place, and its last picture fits it now: the picture stands in.
+    /// Only its card is in the page's place, and its last picture fits it now: the picture stands in.
     private func pictureOverSurface(for tab: Tab) {
         guard let window, !tab.pageShows, Self.unshownDecline(for: tab, holder: self, in: window) == nil else { return }
         coverStopped(tab)
