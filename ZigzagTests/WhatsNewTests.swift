@@ -199,6 +199,71 @@ struct WhatsNewTests {
         #expect(WhatsNew.sectionKind(new) == "New" && WhatsNew.sectionKind(fixed) == "Fixed")
     }
 
+    private static let betaNotes = Data("""
+    {"version": "1.1.0-beta.3", "languages": {
+      "en": {"title": "New in beta 3", "sections": [{"title": "Fixed", "items": ["One. ([#1](https://github.com/o/r/issues/1))"]}]},
+      "de": {"title": "Neu in Beta 3", "sections": [{"title": "Behoben", "items": ["Eins. ([#1](https://github.com/o/r/issues/1))"]}]},
+      "ja": {"title": "ベータ3の新機能", "sections": []}}}
+    """.utf8)
+
+    /// A beta's new points, in the app's language when the full notes are.
+    @Test func aBetaStartsWithWhatsNewSinceTheLast() throws {
+        func since(_ file: String?, translated: Bool) -> WhatsNew.SinceBeta? {
+            WhatsNew.sinceBeta(in: Self.betaNotes, version: "1.1.0-beta.3", notesFile: file, translated: translated)
+        }
+        let english = try #require(since(nil, translated: false))
+        #expect(english.title == "New in beta 3")
+        #expect(english.sections == [WhatsNew.Section(title: "Fixed", items: [WhatsNew.item("One. ([#1](https://github.com/o/r/issues/1))")])])
+        #expect(english.sections[0].items[0].issues.map(\.number) == [1])
+        let german = try #require(since("CHANGELOG.de", translated: true))
+        #expect(german.title == "Neu in Beta 3")
+        #expect(german.sections.map(\.title) == ["Behoben"] && german.sections[0].items[0].text == "Eins.")
+        // The full notes fell back to English, so the points do too.
+        let fallback = try #require(since("CHANGELOG.de", translated: false))
+        #expect(fallback.title == "Neu in Beta 3" && fallback.sections == english.sections)
+        // Nothing new in that language's notes.
+        #expect(since("CHANGELOG.ja", translated: true) == nil)
+    }
+
+    /// A stable version, a first beta, and a file that's missing, empty, broken or for another beta: no new points.
+    @Test func withoutNewPointsTheNotesStandAlone() {
+        func since(_ data: Data?, _ version: String) -> WhatsNew.SinceBeta? {
+            WhatsNew.sinceBeta(in: data, version: version, notesFile: nil, translated: false)
+        }
+        for version in ["1.1.0", "1.1.0-beta.1", "1.1.0-beta.4"] { #expect(since(Self.betaNotes, version) == nil) }
+        for data in [nil, Data(), Data("{}".utf8), Data("{\"version\": \"1.1.0-beta.3\"".utf8)] { #expect(since(data, "1.1.0-beta.3") == nil) }
+        // What every build but a beta release carries.
+        let shipped = Bundle.main.url(forResource: "BetaNotes", withExtension: "json").flatMap { try? Data(contentsOf: $0) }
+        #expect(shipped == Data("{}\n".utf8))
+        #expect(WhatsNew.sinceBeta == nil)
+    }
+
+    /// The new points come first under their own name, then the version's number and all its notes; without them the
+    /// sheet has neither name.
+    @Test func theSheetShowsTheNewPointsFirst() throws {
+        let since = try #require(WhatsNew.sinceBeta(in: Self.betaNotes, version: "1.1.0-beta.3", notesFile: nil, translated: false))
+        let number = WhatsNew.notesVersion
+        let all = WhatsNew.sections.map { WhatsNew.heading($0.title) }
+        #expect(try headings(since) == ["New in beta 3", WhatsNew.heading("Fixed"), number] + all)
+        #expect(try headings(nil) == all)
+    }
+
+    /// The sheet's headings from the top down.
+    private func headings(_ since: WhatsNew.SinceBeta?) throws -> [String] {
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { WhatsNewSheet.makeRoom(in: controller.window); done() }
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 720)
+        WhatsNewSheet.present(in: controller, sinceBeta: since)
+        let content = try #require(controller.window?.contentView)
+        content.layoutSubtreeIfNeeded()
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        let sheet = try #require(content.subviews.first { $0 is WhatsNewSheet })
+        let notes = try #require(all(sheet).compactMap { $0 as? NSScrollView }.first?.documentView)
+        let labels = notes.subviews.compactMap { $0 as? Label }.sorted { $0.frame.minY < $1.frame.minY }
+        for (upper, lower) in zip(labels, labels.dropFirst()) { #expect(upper.frame.maxY <= lower.frame.minY) }
+        return labels.map(\.stringValue)
+    }
+
     /// The translated notes when they have the version, the English ones when they don't.
     @Test func translatedNotesFallBackToEnglish() {
         let english = """

@@ -41,6 +41,43 @@ enum WhatsNew {
                     requireCompleteTranslation: file != "CHANGELOG.zh-Hans")
     }()
 
+    /// What's new since the previous beta: a heading like "New in beta 3" and the points under their own headings.
+    struct SinceBeta: Equatable {
+        let title: String
+        let sections: [Section]
+    }
+
+    /// On a beta after the first, the points new since the one before it; nil in every other build.
+    static let sinceBeta: SinceBeta? = {
+        func text(_ name: String) -> String? {
+            Bundle.main.url(forResource: name, withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        }
+        let data = Bundle.main.url(forResource: "BetaNotes", withExtension: "json").flatMap { try? Data(contentsOf: $0) }
+        let file = notesFile(for: Bundle.main.preferredLocalizations.first ?? "en")
+        let translated = file.flatMap(text).map { parse($0, version: notesVersion) == release } ?? false
+        return sinceBeta(in: data, version: version, notesFile: file, translated: translated)
+    }()
+
+    /// Reads BetaNotes.json, which scripts/release-notes.py writes when a beta is built: nil when it's missing,
+    /// unreadable, for another version, or has no points. The points are English when the full notes are.
+    static func sinceBeta(in data: Data?, version: String, notesFile: String?, translated: Bool) -> SinceBeta? {
+        struct File: Decodable {
+            struct Notes: Decodable {
+                struct Section: Decodable { let title: String; let items: [String] }
+                let title: String
+                let sections: [Section]
+            }
+            let version: String
+            let languages: [String: Notes]
+        }
+        guard let data, let file = try? JSONDecoder().decode(File.self, from: data), file.version == version,
+              let english = file.languages["en"] else { return nil }
+        let own = notesFile.flatMap { file.languages[String($0.dropFirst("CHANGELOG.".count))] }
+        let sections = ((translated ? own : nil) ?? english).sections
+            .map { Section(title: $0.title, items: $0.items.map { item($0) }) }.filter { !$0.items.isEmpty }
+        return sections.isEmpty ? nil : SinceBeta(title: (own ?? english).title, sections: sections)
+    }
+
     /// The languages with a changelog of their own, by language code: Chinese by script, Portuguese is Brazil's.
     private static let notesLanguages = ["ja", "ko", "de", "fr", "it", "es", "ru", "nl", "pl", "tr"]
 
@@ -337,7 +374,8 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
         return label
     }()
     private let versionLabel = Label(WhatsNewSheet.versionLine, font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
-    private var headings: [Label] = []
+    /// Each section's heading, under the name of the part it starts, when the notes have parts.
+    private var headings: [(part: Label?, label: Label)] = []
     /// Each section's points in order, a nil between sections.
     private var points: [(dot: ColorView, text: NSTextView, nested: Bool)?] = []
     private let buttons = DialogButtons()
@@ -368,7 +406,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
                       comment: "Under the title of the What’s New sheet: the version number, then the day it was released, like “Version 0.7.7, November 10, 2026”.")
     }
 
-    private init(controller: BrowserWindowController) {
+    private init(controller: BrowserWindowController, sinceBeta: WhatsNew.SinceBeta?) {
         self.controller = controller
         super.init(frame: .zero)
         wantsLayer = true
@@ -385,11 +423,18 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(notesScrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         let accent = controller.promptAccent
-        for section in WhatsNew.sections {
+        // What's new since the last beta first, then the whole version under its number.
+        let parts: [(name: String?, sections: [WhatsNew.Section])] = sinceBeta.map {
+            [($0.title, $0.sections), (WhatsNew.notesVersion, WhatsNew.sections)]
+        } ?? [(nil, WhatsNew.sections)]
+        for (name, section) in parts.flatMap({ part in part.sections.enumerated().map { ($0.offset == 0 ? part.name : nil, $0.element) } }) {
+            let part = name.map { Label($0, font: Tokens.Font.title(), color: Tokens.Color.textPrimary) }
             let heading = Label(WhatsNew.heading(section.title), font: Tokens.Font.heading(), color: Tokens.Color.textPrimary)
-            heading.setAccessibilityRole(.staticText)
-            headings.append(heading)
-            notes.addSubview(heading)
+            for label in [part, heading].compactMap({ $0 }) {
+                label.setAccessibilityRole(.staticText)
+                notes.addSubview(label)
+            }
+            headings.append((part, heading))
             for item in section.items {
                 let dot = ColorView(color: item.nested ? Tokens.Color.textTertiary : accent)
                 dot.wantsLayer = true
@@ -456,10 +501,10 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
         return true
     }
 
-    static func present(in controller: BrowserWindowController) {
+    static func present(in controller: BrowserWindowController, sinceBeta: WhatsNew.SinceBeta? = WhatsNew.sinceBeta) {
         guard let host = controller.window?.contentView, !host.subviews.contains(where: { $0 is WhatsNewSheet }),
               !otherSheetIsUp(in: controller) else { return }
-        let sheet = WhatsNewSheet(controller: controller)
+        let sheet = WhatsNewSheet(controller: controller, sinceBeta: sinceBeta)
         sheet.frame = host.bounds
         sheet.autoresizingMask = [.width, .height]
         host.addSubview(sheet)
@@ -618,7 +663,13 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
         let lineHeight = ceil(Tokens.Font.body().ascender - Tokens.Font.body().descender + Tokens.Font.body().leading)
         for point in points {
             if startsSection, headingIndex < headings.count {
-                let heading = headings[headingIndex]
+                let (part, heading) = headings[headingIndex]
+                if let part {
+                    // The second part starts further down than a section does.
+                    if headingIndex > 0 { y += Tokens.Space.x3 }
+                    if layingOut { part.frame = NSRect(x: pad - Label.inset, y: y, width: inner + Label.inset * 2, height: part.lineHeight) }
+                    y += part.lineHeight + Tokens.Space.x3
+                }
                 // Its first letter where the bullets start: the label draws its text Label.inset in.
                 if layingOut { heading.frame = NSRect(x: pad - Label.inset, y: y, width: inner + Label.inset * 2, height: heading.lineHeight) }
                 y += heading.lineHeight + Tokens.Space.x2

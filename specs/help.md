@@ -34,3 +34,10 @@
   Test: ReportChannelsTests.helpHasZigzagOnGitHub
 - About Zigzag → the Source Code row says Star on GitHub in its quiet text and opens the repository in a tab; no badge, no count, nothing that asks again.
   Test: ReportChannelsTests.aboutSaysStarOnGitHubBesideSourceCode
+
+## What's New
+- Help › What's New in Zigzag on a beta after the first → the notes start with "New in beta N", the points that weren't in the beta before it, in Zigzag's language, then the version's number and all of its notes. All Release Notes opens every version's notes in a tab.
+  Test: WhatsNewTests.aBetaStartsWithWhatsNewSinceTheLast
+  Test: WhatsNewTests.theSheetShowsTheNewPointsFirst
+- Help › What's New in Zigzag on a stable version, a first beta or a beta whose new points are missing or can't be read → the version's notes alone.
+  Test: WhatsNewTests.withoutNewPointsTheNotesStandAlone
