@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for scripts/release-notes.py: python3 scripts/test_release_notes.py"""
-import importlib.util, pathlib, subprocess, sys, tempfile, unittest
+import importlib.util, json, pathlib, subprocess, sys, tempfile, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("release_notes", HERE / "release-notes.py")
@@ -110,6 +110,27 @@ class ReleaseNotes(unittest.TestCase):
         for f in files:
             self.assertEqual((now / f).read_bytes(), (was / f).read_bytes(), str(f))
         self.assertEqual(sorted(p.relative_to(now) for p in now.rglob("*") if p.is_file()), files)
+
+    def app_file(self, version):
+        file = pathlib.Path(self.tmp.name) / f"{version}.json"
+        self.assertEqual(notes.write_app(version, "2.0.0", file, self.root), file.exists())
+        return json.loads(file.read_text(encoding="utf-8")) if file.exists() else None
+
+    def test_app_has_the_new_points_in_each_language(self):
+        found = self.app_file("2.0.0-beta.2")
+        self.assertEqual(found, {"version": "2.0.0-beta.2", "languages": {
+            "en": {"title": "New in beta 2", "sections": [{"title": "New", "items": ["Gamma feature."]},
+                                                          {"title": "Fixed", "items": ["Crash two."]}]},
+            "de": {"title": "Neu in Beta 2", "sections": [{"title": "Neu", "items": ["Gamma."]}]}}})
+
+    def test_app_has_no_file_without_new_points(self):
+        # A first beta, a stable, a beta whose previous tag is missing, and one with nothing new.
+        for version in ("2.0.0-beta.1", "2.0.0", "2.0.0-beta.4", "2.0.0-beta.3"):
+            self.assertIsNone(self.app_file(version), version)
+
+    def test_every_changelog_language_has_its_own_heading(self):
+        files = (HERE.parent / "docs/i18n/changelog").glob("CHANGELOG.*.md")
+        self.assertEqual({f.name[len("CHANGELOG."):-len(".md")] for f in files} | {"en"}, set(notes.WORDS))
 
 
 if __name__ == "__main__":

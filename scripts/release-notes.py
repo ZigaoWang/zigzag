@@ -3,6 +3,7 @@
 docs/i18n/changelog.
 
 Usage: scripts/release-notes.py VERSION PLANNED OUT
+       scripts/release-notes.py --app VERSION PLANNED FILE
 
 Writes, for the version being released (a beta uses the section of the version it leads up to, PLANNED):
 - OUT/updates/Zigzag-VERSION.html: the English notes, which generate_appcast embeds in the feed.
@@ -17,9 +18,13 @@ that weren't in it at the previous beta's tag, under the same headings, then the
 to the full changelog. Bullets are compared by their text with whitespace collapsed, so a reworded bullet counts as
 new, and a removed one isn't listed. Stable notes are unchanged.
 
-Run by scripts/release.sh; it reads nothing else and touches nothing outside OUT, so it can be run on its own.
+--app writes only FILE, before the app is built: the same new points in every language, as JSON, for the app's own
+What's New window (Zigzag/Window/WhatsNew.swift), which has the changelogs but no git tags. It writes nothing for a
+stable version, a first beta, a missing tag or nothing new.
+
+Run by scripts/release.sh; it reads nothing else and touches nothing outside OUT or FILE, so it can be run on its own.
 """
-import html, pathlib, re, subprocess, sys
+import html, json, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STYLE = ("<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;margin:0 4px}"
@@ -27,7 +32,7 @@ STYLE = ("<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans
          "p{margin:10px 0 0;line-height:1.4}</style>")
 
 
-# The since section's heading and the changelog link, in each language the update window has.
+# The since section's heading and the changelog link, in each language. Only the app's What's New uses zh-Hant.
 WORDS = {
     "en": ("New in beta {n}", "Full changelog"),
     "de": ("Neu in Beta {n}", "Vollständiges Änderungsprotokoll"),
@@ -42,6 +47,7 @@ WORDS = {
     "ru": ("Новое в бета-версии {n}", "Полный список изменений"),
     "tr": ("Beta {n} sürümündeki yenilikler", "Tam değişiklik günlüğü"),
     "zh-Hans": ("测试版 {n} 的新内容", "完整更新日志"),
+    "zh-Hant": ("Beta {n} 的新內容", "完整更新日誌"),
 }
 SITE = "https://zigzagbrowser.com"
 
@@ -87,6 +93,36 @@ def since_beta(root, path, planned, beta, sections):
     return new_since(sections, old_sections) if old_sections else []
 
 
+def beta_number(version, planned):
+    """2 for 1.1.0-beta.2 leading up to 1.1.0, None for a stable version."""
+    m = re.fullmatch(re.escape(planned) + r"-beta\.(\d+)", version)
+    return int(m.group(1)) if m else None
+
+
+def app_notes(version, planned, root=ROOT):
+    """What's New's points since the previous beta: a heading and sections for each language, or None without any."""
+    beta = beta_number(version, planned)
+    paths = {"en": "CHANGELOG.md"}
+    for file in sorted((root / "docs" / "i18n" / "changelog").glob("CHANGELOG.*.md")):
+        paths[file.name[len("CHANGELOG."):-len(".md")]] = f"docs/i18n/changelog/{file.name}"
+    languages = {}
+    for language, path in paths.items():
+        _, sections = section((root / path).read_text(encoding="utf-8"), planned)
+        since = since_beta(root, path, planned, beta, sections)
+        languages[language] = {"title": WORDS.get(language, WORDS["en"])[0].format(n=beta),
+                               "sections": [{"title": t, "items": items} for t, items in since]}
+    if not any(notes["sections"] for notes in languages.values()): return None
+    return {"version": version, "languages": languages}
+
+
+def write_app(version, planned, file, root=ROOT):
+    """Writes the app's file when there are new points; True when it did."""
+    found = app_notes(version, planned, root)
+    if found is None: return False
+    pathlib.Path(file).write_text(json.dumps(found, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return True
+
+
 def body(summary, sections, since=None, language="en", beta=None, planned=""):
     if since:
         heading, link = WORDS.get(language, WORDS["en"])
@@ -109,8 +145,7 @@ def write(version, planned, out, root=ROOT):
     (out / "updates").mkdir(parents=True, exist_ok=True)
     summary, sections = section((root / "CHANGELOG.md").read_text(encoding="utf-8"), planned)
     if not sections: sys.exit(f"CHANGELOG.md has no notes for {planned}")
-    m = re.fullmatch(re.escape(planned) + r"-beta\.(\d+)", version)
-    beta = int(m.group(1)) if m else None
+    beta = beta_number(version, planned)
     since = since_beta(root, "CHANGELOG.md", planned, beta, sections)
     # A fragment, without <body>: generate_appcast embeds it as the update's description.
     (out / "updates" / f"Zigzag-{version}.html").write_text(STYLE + body(summary, sections, since, "en", beta, planned), encoding="utf-8")
@@ -147,5 +182,7 @@ def write(version, planned, out, root=ROOT):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4: sys.exit(__doc__)
-    write(*sys.argv[1:4])
+    if len(sys.argv) == 5 and sys.argv[1] == "--app":
+        if not write_app(*sys.argv[2:5]): print(f"Nothing new since an earlier beta for What's New in {sys.argv[2]}.")
+    elif len(sys.argv) == 4: write(*sys.argv[1:4])
+    else: sys.exit(__doc__)
