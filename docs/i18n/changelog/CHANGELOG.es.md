@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Cambios
+- Al llevar el puntero a la barra lateral plegada en iconos, el botón de la barra lateral, Atrás, Adelante, Recargar y la dirección aparecen ahora donde los tiene la barra lateral abierta: el botón de la barra lateral justo después de los botones de la ventana y los otros tres en el otro extremo. También en pantalla completa. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Alterado
+- Ao apontar para a barra lateral recolhida em ícones, o botão da barra lateral, Voltar, Avançar, Recarregar e o endereço agora ficam onde a barra lateral aberta os mostra: o botão da barra lateral logo depois dos botões da janela e os outros três na outra ponta. Em tela cheia também. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo

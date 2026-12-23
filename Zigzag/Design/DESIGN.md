@@ -410,10 +410,10 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   across. The lists keep the column's layout and show titles (`SidebarListView.showsTitles`): a row of one page is the
   docked sidebar's row at a tile's height, whose icon is where the tile's was; a split stays stacked with a title a
   page (`TabRowView.stacksTitles`); a favorite is a row with its name (`FavoriteTile.titledSide`). Nothing is laid out mid-slide: the sidebar is wide before the edge moves and until it's home. Rows and tiles reach with the edge on layer animations (`SidebarView.travelEdge`); going back each name fades ahead of the edge (`SidebarView.fadeTime`). The foot's buttons are rows there (`FoldedControlRow`): Zigzag Mini and Downloads named in the quiet ink, the space by its name. The address is edited in place (`BrowserWindowController.editsWidenedAddress`). Widened, rows have the docked sidebar's hover cards, the
-  lights stay where they are, and beside them, in the height they take, come the docked sidebar's own controls in two
-  rows centered on the lights: back, forward and reload with the toggle at the far end, then the address
-  (`SidebarView.foldedHead`). In full screen, with no lights, back and the toggle stand in the column in their place,
-  one on each row's line, and widening adds the rest beside them. On the right the rows are mirrored, icon trailing (`SidebarRowView.iconTrailing`). The foot (and in full screen back and the toggle) is
+  lights stay where they are, and beside them, come the docked sidebar's own controls where it has them: the
+  toggle right after the lights, back, forward and reload at the trailing end on the first light's line, then the
+  address (`SidebarView.foldedHead`). In full screen, with no lights, the toggle stands in the column in their place
+  and the address is the sidebar's width. On the right the rows are mirrored, icon trailing (`SidebarRowView.iconTrailing`). The foot (and in full screen the toggle) is
   named beside the column on a capsule (`FoldedLabel`), never a system tooltip. The edge's strip is the same whole or
   folded and wins over all of it; the title bar passes presses on it through. The column is in place at once and the page's card glides
   to its edge. With the bar above the page, the lights and the page's buttons stay in the bar as with the sidebar

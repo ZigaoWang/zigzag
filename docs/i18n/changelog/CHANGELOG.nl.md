@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Gewijzigd
+- Wijs je de tot pictogrammen ingeklapte navigatiekolom aan, dan staan de navigatiekolomknop, Terug, Vooruit, Laad opnieuw en het adres nu waar de geopende navigatiekolom ze heeft: de navigatiekolomknop direct na de vensterknoppen, de andere drie aan het andere uiteinde. Ook in de schermvullende weergave. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

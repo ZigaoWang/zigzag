@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Geändert
+- Zeigst du auf die auf Symbole eingeklappte Seitenleiste, stehen die Seitenleistentaste, Zurück, Vorwärts, Neu laden und die Adresse jetzt dort, wo die geöffnete Seitenleiste sie hat: die Seitenleistentaste direkt nach den Fenstertasten, die anderen drei am anderen Ende. Auch im Vollbildmodus. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Modifications
+- Quand le pointeur passe sur la barre latérale repliée en icônes, le bouton de la barre latérale, Précédent, Suivant, Recharger et l’adresse se trouvent maintenant là où la barre latérale ouverte les place : le bouton de la barre latérale juste après les boutons de la fenêtre, les trois autres à l’autre bout. En plein écran aussi. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Değişiklikler
+- İmleci simgelere daraltılan kenar çubuğuna getirince kenar çubuğu düğmesi, Geri, İleri, Yeniden Yükle ve adres artık açık kenar çubuğundaki yerlerinde duruyor: kenar çubuğu düğmesi pencere düğmelerinin hemen ardında, diğer üçü öbür uçta. Tam ekranda da öyle. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

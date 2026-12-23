@@ -4,7 +4,7 @@ The sidebar is in one of three forms, each window its own, and the window always
 - **Open:** the whole sidebar, docked along the window's edge.
 - **Folded:** its column of icons, docked: the traffic lights one above the other, the tiles right under them, the
   space you're in and Downloads at the foot. The pointer on it widens it over the page while it's there: the same
-  column, every item where it was, with its name, and Back, Forward, Reload, the toggle and the address beside the
+  column, every item where it was, with its name, and the toggle, Back, Forward, Reload and the address beside the
   lights. That's not a form.
 - **Hidden:** nothing docked. The window's edge brings the same floating sidebar out over the page.
 Folded and Hidden are the two ways the sidebar is closed. Settings › Appearance › When the sidebar is closed picks
@@ -105,10 +105,9 @@ the update card, the tab numbers) treats the column as without it.
 - With a bar above the page for a page's tools alone (Developer Mode's) → the column keeps its lights, and widened its
   buttons and address, as the whole sidebar does; the bar has the tools and no toggle or lights.
   Test: SidebarIconsTests.underABarOfToolsTheColumnKeepsItsOwn
-- Full screen → the lights come down with the menu bar, and Back and the toggle stand in the column in their place,
-  one above the other, Back level with the widened row of buttons and the toggle with the address. The tiles start
-  where they do under the lights.
-  Test: SidebarIconsTests.withoutTheLightsBackAndTheToggleStandInTheColumn
+- Full screen → the lights come down with the menu bar, and the toggle stands in the column in their place, on
+  the line the open sidebar has it. The tiles start where they do under the lights.
+  Test: SidebarIconsTests.withoutTheLightsTheToggleStandsInTheColumn
 - No address shows in the column at rest. ⌘L there → the address opens in the command bar on the window, as with
   the sidebar hidden. Widened, the column has the address: a click on it or ⌘L edits it where it is, the command
   bar opening over that address as it does over a split's, and the column stays widened while that bar is up
@@ -154,7 +153,7 @@ the update card, the tab numbers) treats the column as without it.
 - Nothing moves (owner decision, #1010). Widened, it is the column with names: the same items in the same order,
   each icon exactly where its tile had it, its title beside it where a row's title starts. A row is as tall as a
   tile and the hairlines stay where they are. A favorite is a row in the column's order, not the grid. No space
-  name or other row comes in among them. The lights (in full screen, Back and the toggle), the space key
+  name or other row comes in among them. The lights (in full screen, the toggle), the space key
   and Downloads stay where the column has them. The pointer is on the same item as before, now with its name. The list is scrolled where it was.
   Test: SidebarIconsTests.wideningMovesNothing
   Test: SidebarIconsTests.theColumnComesBackScrolledWhereItWas
@@ -166,21 +165,21 @@ the update card, the tab numbers) treats the column as without it.
   its ×; a click on a line goes to that page (owner decision, #1010).
   Test: SidebarIconsTests.aWidenedSplitHasALineAPage
   Test: SidebarIconsTests.aSplitMadeWhileWidenedHasALineAPage
-- Beside the lights, two rows in the height the lights take, centered on them, so no part of the sidebar is empty for
-  them and the tiles below keep their places: Back, Forward and Reload next to the column with the toggle at the far
-  end, then the address, from the column's edge to the sidebar's inset. Back starts where the address does, and the
-  toggle is centered on the address's last button. The address is the open sidebar's own, working as there (a click
+- Beside the lights, the open sidebar's top row and address, where the open sidebar has them (owner decision): the
+  toggle right after the lights, Back, Forward and Reload at the far end, all on the first light's line, then the
+  address, from the column's edge to the sidebar's inset. Back, Forward, Reload, the address's height and the first
+  light's line are the same open and widened, and the tiles below keep their places. The address is the open sidebar's own, working as there (a click
   edits it, Site Controls and the rest).
   Test: SidebarIconsTests.wideningMovesNothing
-  Test: SidebarIconsTests.besideTheLightsTwoRowsFillTheirHeight
+  Test: SidebarIconsTests.besideTheLightsTheRowsAreWhereTheOpenSidebarHasThem
 - Back, Forward, Reload and the toggle are the open sidebar's own buttons, each only its own size to point at and
   press: their tips, Back's and Forward's pages on a right-click or hold, the toggle's Open, Folded and Hidden, dimmed
   when they can't be pressed, Reload a Stop while the page loads. A press between them moves the window. Tab goes
   through them in reading order, then the address, then the tiles.
   Test: SidebarIconsTests.besideTheLightsTheButtonsAreTheOpenSidebars
-- In full screen, with no lights, Back and the toggle stay where the column has them; Forward and Reload come beside
-  Back, and the address beside the toggle.
-  Test: SidebarIconsTests.withoutTheLightsBackAndTheToggleStandInTheColumn
+- In full screen, with no lights, the toggle stays where the column has it; Back, Forward and Reload come at the far
+  end of its row, and the address under them across the sidebar, as in the open one.
+  Test: SidebarIconsTests.withoutTheLightsTheToggleStandsInTheColumn
 - At the foot the space you're in, Zigzag Mini while Minis are open, and Downloads are rows, as every item is: the
   button where the column has it, the whole row pressing it, with a row's hover fill and shape, and its button's own
   menu on a right-click. The space is named in a row's ink, Zigzag Mini and Downloads in the quiet ink.
@@ -287,12 +286,11 @@ the update card, the tab numbers) treats the column as without it.
 - Sidebar on the right → it widens leftward over the page as the left one's mirror image: each row with its icon
   at its trailing end, exactly where the column has it, and its title before it; the lights, the space key and
   Downloads where the column has them; the address from the card's inset to the column's edge, and over it the toggle
-  at the far end and Back, Forward and Reload next to the column, in that order from the left as everywhere. In full
-  screen, where Back is in the column, Forward then Reload go on from it.
+  next to the column and Back, Forward and Reload at the far end, in that order from the left as everywhere.
   Test: SidebarIconsTests.wideningMovesNothing
 
 ## Names
-- The pointer onto the foot (the space key, Downloads, Zigzag Mini) or, in full screen, Back or the toggle, until the column widens → a label beside the column with its name alone,
+- The pointer onto the foot (the space key, Downloads, Zigzag Mini) or, in full screen, the toggle, until the column widens → a label beside the column with its name alone,
   Zigzag's own drawn capsule on the panel material, centered on it, `Space.x2` from the column's edge on the page's
   side. It shows at once and moves at once; it goes when the pointer leaves the column. Never the system's tooltip.
   Test: SidebarIconsTests.theFootIsNamedByItsNameAlone

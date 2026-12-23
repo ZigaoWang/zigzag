@@ -280,10 +280,8 @@ enum Tokens {
         /// Between two of the column's tiles, and between the pages a split stacks: every icon a row's pitch apart,
         /// as the open sidebar's rows are (#1028).
         static let foldedGap: CGFloat = Space.x1
-        /// The folded column's head: from the lights (and widened, the address beside them) to the first tile, and
-        /// between the widened head's two rows.
+        /// From the folded column's lights (and widened, the address beside them) to the first tile.
         static let foldedHeadGap: CGFloat = Space.x5
-        static let foldedHeadRowGap: CGFloat = Space.x1
         static let rowGap: CGFloat = 2
         /// A row's favicon, or the symbol in its place.
         static var favicon: CGFloat { scaledEven(16) }

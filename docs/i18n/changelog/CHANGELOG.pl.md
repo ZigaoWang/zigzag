@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Zmieniono
+- Po najechaniu wskaźnikiem na pasek boczny zwinięty do ikon przycisk paska bocznego, Wstecz, Dalej, Wczytaj ponownie i adres są teraz tam, gdzie ma je otwarty pasek boczny: przycisk paska bocznego zaraz za przyciskami okna, a pozostałe trzy na drugim końcu. Także na pełnym ekranie. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

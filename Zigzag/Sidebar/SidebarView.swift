@@ -1783,7 +1783,7 @@ final class SidebarView: NSView {
 
     /// The y position (from the top) where the traffic lights should be centered: midway down to the address when the
     /// sidebar holds it, so the row has as much room above as below; on the bar's line when the bar holds it.
-    var trafficLightCenterY: CGFloat { (holdsAddress && !isFolded ? Tokens.Sidebar.addressTop / 2 : Tokens.Sidebar.lightsCenter) + topRowDrop }
+    var trafficLightCenterY: CGFloat { (holdsAddress ? Tokens.Sidebar.addressTop / 2 : Tokens.Sidebar.lightsCenter) + topRowDrop }
     /// How far the top row sits below its usual line: framed, the bar above the page starts the frame's inset down,
     /// and the lights and the sidebar's toggle stay on its middle line with its buttons (set by the window).
     var topRowDrop: CGFloat = 0 { didSet { if topRowDrop != oldValue { needsLayout = true } } }
@@ -2010,39 +2010,28 @@ final class SidebarView: NSView {
     var debugControlRows: [FoldedControlRow] { controlRows }
     #endif
 
-    /// The folded column's head, in the height the stacked lights take: widened, Back, Forward, Reload and the toggle in
-    /// one row and the address under them, the two centered on the lights' block. The same at rest and widened.
+    /// The folded column's head: widened, the open sidebar's top row and address where the open sidebar has them, with
+    /// the lights' column kept clear. The same at rest and widened.
     private struct FoldedHead {
         var toggle: NSRect
         /// Back, Forward and Reload.
         var buttons: [NSRect]
         var address: NSRect
-        /// Under the lights and the rows; the first tile is `Sidebar.foldedHeadGap` below.
+        /// Under the lights and the address; the first tile is `Sidebar.foldedHeadGap` below.
         var bottom: CGFloat
     }
 
     private func foldedHead() -> FoldedHead {
         let b = Self.toolbarButton, pad = Tokens.Sidebar.edge, column = Tokens.Sidebar.foldedWidth, width = bounds.width
-        let height = Tokens.Sidebar.addressHeight, rows = b + Tokens.Sidebar.foldedHeadRowGap + height
-        let lightsTop = Tokens.Sidebar.lightsCenter + topRowDrop - trafficLightSide / 2
-        let top = round(lightsTop + (trafficLightsStack - rows) / 2), addressTop = top + rows - height
-        // `near` from the window's edge the column is on.
-        func button(_ near: CGFloat, _ y: CGFloat) -> NSRect { NSRect(x: isOnRight ? width - near - b : near, y: y, width: b, height: b) }
-        let middle = round((column - b) / 2)
-        let toggle: NSRect, buttons: [NSRect]
-        if trafficLightsWidth > 0 {
-            // Beside the lights, from where the address starts, in reading order on either side; the toggle at the far
-            // end, as far in as Site Controls is from the address's end.
-            buttons = (0..<3).map { button(column + CGFloat(isOnRight ? 2 - $0 : $0) * b, top) }
-            toggle = button(max(column + b * 3, round(width - pad - AddressView.siteControlsCenterFromEnd - b / 2)), top)
-        } else {
-            // Full screen: Back and the toggle in the column in the lights' place, Forward and Reload on from Back.
-            buttons = (0..<3).map { button(middle + CGFloat($0) * b, top) }
-            toggle = button(middle, addressTop + round((height - b) / 2))
-        }
-        return FoldedHead(toggle: toggle, buttons: buttons,
-                          address: NSRect(x: isOnRight ? pad : column, y: addressTop, width: max(0, width - column - pad), height: height),
-                          bottom: round(max(lightsTop + trafficLightsStack, top + rows)))
+        let center = trafficLightCenterY, hasLights = trafficLightsWidth > 0
+        let row = Self.topRowFrames(width: width, trafficLightsWidth: trafficLightsWidth, onRight: isOnRight, mirrored: isOnRight)
+        // Right after the lights; without them (full screen) in the column, in their place.
+        let near = hasLights ? column : round((column - b) / 2)
+        let toggle = NSRect(x: isOnRight ? width - near - b : near, y: center - b / 2, width: b, height: b)
+        let lead = hasLights ? column : pad
+        let address = NSRect(x: isOnRight ? pad : lead, y: Tokens.Sidebar.addressTop, width: max(0, width - lead - pad), height: Tokens.Sidebar.addressHeight)
+        return FoldedHead(toggle: toggle, buttons: row.buttons.map { NSRect(x: $0.minX, y: center - b / 2, width: b, height: b) }, address: address,
+                          bottom: round(max(center - trafficLightSide / 2 + trafficLightsStack, address.maxY)))
     }
 
     /// The column: the lights' room, then the tiles, Downloads and the space key at its foot. Every icon on the docked
@@ -2060,9 +2049,7 @@ final class SidebarView: NSView {
         sidebarButton.frame = head.toggle
         if holdsAddress {
             for (button, frame) in zip(addressButtons, head.buttons) { button.frame = frame }
-            backButton.isHidden = !inColumn
-            forwardButton.isHidden = !isWidened
-            reloadButton.isHidden = !isWidened
+            addressButtons.forEach { $0.isHidden = !isWidened }
         }
         addressClip.isHidden = !(isWidened && holdsAddress)
         if isWidened, holdsAddress {

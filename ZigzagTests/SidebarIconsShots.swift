@@ -146,7 +146,7 @@ struct SidebarIconsShots {
                 #expect(gaps == [g, g, Tokens.Sidebar.foldedBreak, g, Tokens.Sidebar.foldedBreak, g, g, g], "\(name): gaps \(gaps)")
                 if sidebar.holdsAddress {
                     // The tiles start under the lights, there or not.
-                    let lights = Tokens.Sidebar.lightsCenter - sidebar.trafficLightSide / 2 + sidebar.trafficLightsStack
+                    let lights = sidebar.trafficLightCenterY - sidebar.trafficLightSide / 2 + sidebar.trafficLightsStack
                     #expect(column[0].minY - lights == Tokens.Sidebar.foldedHeadGap, "\(name): lights to tiles")
                 }
                 // The space you're in on a tile like the others.

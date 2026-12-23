@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Modifiche
+- Portando il puntatore sulla barra laterale ridotta a icone, il pulsante della barra laterale, Indietro, Avanti, Ricarica e l’indirizzo ora stanno dove li ha la barra laterale aperta: il pulsante della barra laterale subito dopo i pulsanti della finestra, gli altri tre all’estremità opposta. Anche a tutto schermo. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

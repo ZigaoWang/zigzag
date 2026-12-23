@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Changed
+- With the sidebar folded to icons, pointing at it now shows the sidebar button, Back, Forward, Reload and the address where the open sidebar has them: the sidebar button right after the window buttons, the other three at the far end. In full screen too. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
 ## [1.1.0] - 2026-12-18
 
 ### New
