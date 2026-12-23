@@ -2019,6 +2019,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var largeNamesToggle = Toggle()
     private lazy var tabsLabelToggle = Toggle()
     private lazy var newTabRowToggle = Toggle()
+    private lazy var emptySearchToggle = Toggle()
     private let quitToggle = Toggle()
     let syncRows = SyncSettingsRows()
     private lazy var scriptJavaScriptToggle = Toggle()
@@ -2565,6 +2566,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                    control: bookmarksBarToggle)
         bookmarksRow.keywords = String(localized: "bookmarks bar toolbar favorites row saved", comment: "Words that find the Bookmarks bar setting with Find a setting in Settings. Not shown.") + " 书签栏"
         appearanceGroup.add(bookmarksRow)
+        emptySearchToggle.onChange = { on in EmptyPageOptions.showsSearch = on }
+        let emptySearchRow = FormRow(title: String(localized: "Search on the empty page", comment: "A setting in Settings › Appearance: a search field and the favorites on the page a space shows when no tab is open."),
+                                     detail: String(localized: "With no tab open, the page has a search field and your favorites.", comment: "Explanation under “Search on the empty page” in Settings › Appearance."),
+                                     control: emptySearchToggle)
+        emptySearchRow.keywords = String(localized: "new tab page start home blank search field favorites no tabs", comment: "Words that find the Search on the empty page setting with Find a setting in Settings. Not shown.")
+        appearanceGroup.add(emptySearchRow)
         largeNamesToggle.onChange = { on in SpaceHeaderView.isLarge = on }
         sidebarLookGroup.add(FormRow(title: String(localized: "Large space names", comment: "A setting in Settings › Appearance."),
                                     detail: String(localized: "Shows the space’s name large and light above its tabs. When off, it’s a plain heading.", comment: "Explanation under “Large space names” in Settings › Appearance."),
@@ -5931,6 +5938,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             largeNamesToggle.isOn = SpaceHeaderView.isLarge
             tabsLabelToggle.isOn = TabListOptions.showsLabel
             newTabRowToggle.isOn = TabListOptions.showsNewTabRow
+            emptySearchToggle.isOn = EmptyPageOptions.showsSearch
             addressShows.selectedIndex = AddressOptions.showsFull ? 1 : 0
             addressWidth.selectedIndex = AddressOptions.isWide ? 1 : 0
             addressStar.selectedIndex = AddressOptions.starOnHover ? 1 : 0
