@@ -26,6 +26,7 @@
 - 「設定 › 外觀」新增四個選項，預設都和現在的樣子一樣。關閉「『分頁』字樣」，開啟的分頁上方的文字會換成一條細線；關閉「『新增分頁』列」，側邊欄裡就沒有這一列；把「網址列寬度」設為「寬」，網頁上方的網址會更長；把「網址中的星號」設為「指向時」，只有指向網址時才顯示星號。已固定的網頁一律顯示星號，⌘T 仍然照常新增分頁。([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
 - 「設定 › 外觀 › 網址顯示」可以從「僅網站」改為「完整網址」：側邊欄和網頁上方的列會同時顯示網址的其餘部分。網站部分顏色較深，網址太長時只省略末尾，不會省略網站。感謝 [farfromrefug](https://github.com/farfromrefug)。([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
 - 把多個連結（每行一個）貼到 ⌘T 或網址中，第一列就能依序在分頁中開啟全部連結，切換到某個分頁時才載入。連結前帶標題的行和 Markdown 連結也可以，超過 10 個連結會先詢問，按一次 ⌘Z 就能全部關閉。感謝 [farfromrefug](https://github.com/farfromrefug)。([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
+- 「設定 › 外觀 › 在空白網頁顯示搜尋」（預設關閉）會在空間沒有開啟分頁時，在標誌下方顯示搜尋欄位和你的收藏。點一下搜尋欄位或直接開始輸入，指令列就會在原位開啟。私密瀏覽視窗只有搜尋欄位。感謝 [ethdev279](https://github.com/ethdev279)。([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
 
 ## [1.1.0] - 2026-12-18
 
