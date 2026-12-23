@@ -3620,8 +3620,8 @@ final class MiniStripView: TitlebarStrip {
     let spaceChip = MiniSpaceChip()
     let title = MiniTitleView()
     let copyButton = TitlebarStrip.button("link", toolTip: MiniStripView.copyTip)
-    let popupClose = TitlebarStrip.button("xmark", toolTip: String(localized: "Close"))
-    let popupExpand = TitlebarStrip.button("rectangle.inset.filled", toolTip: String(localized: "In-Page Mini"))
+    let popupClose = TitlebarStrip.button("xmark", toolTip: String(localized: "Close", comment: "Tooltip for closing a link preview."))
+    let popupExpand = TitlebarStrip.button("rectangle.inset.filled", toolTip: String(localized: "In-Page Mini", comment: "Tooltip for expanding a link preview into an in-page Mini."))
     /// Expand a docked Mini into a window of its own; hidden in a standalone Mini.
     let expandButton = TitlebarStrip.button("arrow.up.left.and.arrow.down.right",
                                             toolTip: String(localized: "Open in Window", comment: "Tooltip on the button that turns the Mini docked in a page into a window of its own."))

@@ -2968,9 +2968,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
         previewStyle.options = LinkPreviewPresentation.allCases.map { mode in
             let title = switch mode {
-            case .popover: String(localized: "Beside the Link")
-            case .inPageMini: String(localized: "In-Page Mini")
-            case .standaloneMini: String(localized: "Mini Window")
+            case .popover: String(localized: "Beside the Link", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini.")
+            case .inPageMini: String(localized: "In-Page Mini", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini.")
+            case .standaloneMini: String(localized: "Mini Window", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini.")
             }
             return DropdownButton.Option(title: title)
         }
@@ -2978,21 +2978,21 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             LinkPreviewPresentation.allCases[index].select()
             self?.refreshPreviewSettings()
         }
-        miniGroup.add(FormRow(title: String(localized: "Link preview"),
-                              detail: String(localized: "Choose how links appear when you use the Look Up gesture on a webpage."),
+        miniGroup.add(FormRow(title: String(localized: "Link preview", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini."),
+                              detail: String(localized: "Choose how links appear when you use the Look Up gesture on a webpage.", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini."),
                               control: previewStyle))
         previewClick.options = LinkPreviewActivation.allCases.map { behavior in
             let title = switch behavior {
-            case .singleClick: String(localized: "Single Click")
-            case .interactive: String(localized: "Interact with Page")
+            case .singleClick: String(localized: "Single Click", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini.")
+            case .interactive: String(localized: "Interact with Page", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini.")
             }
             return DropdownButton.Option(title: title)
         }
         previewClick.onSelect = { index in
             LinkPreviewPresentation.selected().setActivation(LinkPreviewActivation.allCases[index])
         }
-        miniGroup.add(FormRow(title: String(localized: "Clicking a preview"),
-                              detail: String(localized: "Open the preview in a new tab or click through the page normally. Each preview style remembers its own setting."),
+        miniGroup.add(FormRow(title: String(localized: "Clicking a preview", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini."),
+                              detail: String(localized: "Open the preview in a new tab or click through the page normally. Each preview style remembers its own setting.", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini."),
                               control: previewClick))
         refreshPreviewSettings()
     }

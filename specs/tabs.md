@@ -258,6 +258,24 @@
   Test: EmptyPageSearchTests.theSwipesPictureIsTheLivePage
   Test: EmptyPageSearchTests.theServedPagesWordmarkIsWhereTheWindowsIs
 
+## Link previews
+- Use Look Up on an HTTP or HTTPS link → a preview opens beside the link by default. Text lookups still use the system dictionary. If WebKit cannot provide the preview hooks, its usual behavior remains available.
+  Test: WebKitPrivateAPITests.onlyWebLinkLookupsArePreviewed
+  Test: WebKitPrivateAPITests.previewRequiresIndicatorCleanup
+- Settings › Zigzag Mini → choose a popover, an in-page Mini or a separate window. Each remembers whether a click opens a tab or interacts with the page. Shift-click keeps its own setting.
+  Test: InPageMiniPolicyTests.lookUpRemembersClicksSeparatelyFromShiftClick
+  Test: InPageMiniHostTests.onlyClickToOpenMovesTheLivePage
+- The popover follows the source pane. Its web content takes two thirds of the source width and height, scaled down together when space is tight.
+  Test: InPageMiniHostTests.popupWebViewMatchesTwoThirdsOfTheSource
+  Test: InPageMiniHostTests.popupFollowsSplitResizeWithoutWindowResize
+- Look Up inside a preview → navigate in the same page. Back at the start of history closes a popover or in-page Mini. Pull back before lifting to cancel. Reduce Motion keeps the fade without shrinking.
+  Test: InPageMiniHostTests.nestedLookUpUsesTheSameWebHistory
+  Test: InPageMiniHostTests.backSwipeAtRoot
+  Test: InPageMiniHostTests.backDismissalRespectsReduceMotion
+- Esc dismisses a popover. ⌘W closes the source tab or Mini along with its popover, even when the popover has focus.
+  Test: InPageMiniHostTests.closeTabWithPopupClosesItsSourcePane
+  Test: InPageMiniHostTests.closeTabWithPopupOverMiniClosesOnlyThatMini
+
 ## A part of a page in Zigzag Mini
 - Open Section in Zigzag Mini in a page's right-click menu → the page shows the picker with the right-clicked block already outlined with its tag and size; moving the pointer outlines the block under it instead, inline text counts as the block around it, and a click or Return confirms the outlined block for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click, Return or Esc the page makes up itself does nothing. Clicks on app UI floating over the page, like a revealed sidebar or the find bar, stay with that UI and cancel picking. Entries nested deep inside a sidebar's generated wrappers still get a selector that finds them. A block whose parents have the same box, like a click overlay or a video's wrapper, picks the outermost of them, up to six levels out.
   Test: MiniSectionTests.thePickerNamesItsHandlerAndWalksToTheBlock
@@ -1082,17 +1100,18 @@
 - While the fingers are down, the page moves with them point for point up to that distance, then holds back more the further they go, so a short swipe reads as complete.
   Test: BookmarkFolderTests.theCommitDistanceIsUnchangedAndThePageHoldsBackPastIt
   Test: SwipeGestureTests.thePanelAndTheGoBackPointAreTheSameEverySwipe
-- While the fingers are down, the swipe arms the moment letting go would go back or forward: at the full distance, or while a flick is going fast enough a third of the way. Armed at the full distance, it stays armed while the fingers rest, and disarms only when they come back a little from the furthest they got. Armed by a flick, it stays armed while the flick keeps going and disarms as soon as the fingers slow right down or stop, so a swipe short of the distance, a pause, then letting go springs back. Letting go goes exactly when it's armed.
-  Test: BookmarkFolderTests.aFlickFillsOnlyWhileTheFingersKeepGoing
+- A trackpad swipe stays armed after a flick or reaching the full distance, even when the fingers pause. Pulling back past the margin disarms it. On a touch screen a short flick needs to keep moving.
+  Test: BookmarkFolderTests.aTrackpadFlickStaysArmedThroughAPause
   Test: BookmarkFolderTests.aFlickDisarmsOnlyPastTheMarginBack
   Test: SwipeGestureTests.aFlickArmsWithOneTapBeforeLettingGo
-  Test: SwipeGestureTests.aPauseShortOfTheDistanceSpringsBack
+  Test: SwipeGestureTests.aPauseAfterTheTrackpadTapStillNavigates
   Test: SwipeGestureTests.movingBackPastTheMarginDisarmsWithNoTap
-- The trackpad taps once as the swipe arms, by distance or by a flick, and again only if it disarms and arms again; fingers on the screen never tap. While the page may still keep the swipe for itself, it neither arms nor taps.
+- The trackpad taps once per gesture at the first confirmation. Crossing the threshold again updates the visual cue silently. Touch screens and gestures the page still owns give no tap.
+  Test: BookmarkFolderTests.flickPauseThenSlowPullTapsOnlyOnce
   Test: SwipeGestureTests.noTapWhileThePageMayStillKeepTheSwipe
   Test: BookmarkFolderTests.swipeTapsOnceAsItArms
   Test: BookmarkFolderTests.aFlickHoveringAtTheCutoffTapsOnce
-  Test: SwipeGestureTests.aSlowSwipeTapsOnceAtTheFullDistance
+  Test: SwipeGestureTests.slowNavigationTapsOnlyAtCommit
   Test: SwipeGestureTests.touchSwipesNeverTap
   Test: EverydayFlowsTests.swipingBackSlidesOffThePictureOfThePageBeforeAndGoesBack
 - A sideways gesture that starts where the page can scroll that way, or on a page that cancels its wheel events (a canvas, a map) → the page's for the whole gesture, even once it reaches its edge; only a new gesture there goes back. Mostly up and down, or turning sideways after starting up and down, is a scroll.

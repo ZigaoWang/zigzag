@@ -2902,6 +2902,7 @@
       }
     },
     "Beside the Link" : {
+      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3001,6 +3002,7 @@
       }
     },
     "Choose how links appear when you use the Look Up gesture on a webpage." : {
+      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3432,6 +3434,7 @@
       }
     },
     "Clicking a preview" : {
+      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4776,6 +4779,7 @@
       }
     },
     "In-Page Mini" : {
+      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4958,6 +4962,7 @@
       }
     },
     "Interact with Page" : {
+      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4974,6 +4979,7 @@
       }
     },
     "Link preview" : {
+      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5073,6 +5079,7 @@
       }
     },
     "Mini Window" : {
+      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5939,6 +5946,7 @@
       }
     },
     "Open the preview in a new tab or click through the page normally. Each preview style remembers its own setting." : {
+      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -7808,6 +7816,7 @@
       }
     },
     "Single Click" : {
+      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

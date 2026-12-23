@@ -136,7 +136,7 @@ final class SwipeNavigator {
     /// The longest the picture waits for a page of the same document to draw its route (#611).
     static let routeWait: TimeInterval = 1
     /// The card shown for a back swipe that closes its docked Mini.
-    private static let closeTarget = SwipeTarget(title: String(localized: "Close"), icon: Tokens.Symbol.image("xmark", size: 24))
+    private static let closeTarget = SwipeTarget(title: String(localized: "Close", comment: "Swipe destination when going back closes a preview."), icon: Tokens.Symbol.image("xmark", size: 24))
 
     /// How far to swipe before letting go navigates: a third of the page, as in Safari (#377).
     private var threshold: CGFloat {
