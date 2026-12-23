@@ -683,6 +683,11 @@ struct SpaceSwitchLookTests {
         controller.window?.contentView?.layoutSubtreeIfNeeded()
         let root = controller.root, sidebar = controller.sidebar
         let size = root.card.frame.size
+        // Pictures only once the pages have failed: a page that changes out of sight drops its picture (#1025).
+        let settling = Date()
+        while [left, right].contains(where: { $0.webView?.isLoading == true || !($0.showsErrorPage || $0.hasLoadedOnce) }), Date().timeIntervalSince(settling) < 30 {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         for tab in [alone, left, right] { tab.debugUseSnapshot(pagePicture(size)) }
         try await Task.sleep(for: .milliseconds(600))
 
