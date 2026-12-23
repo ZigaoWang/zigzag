@@ -5764,6 +5764,8 @@ extension BrowserWindowController {
         }
         mirror.favorites.onHoverPage = tileHover
         mirror.pinnedTiles.onHoverPage = tileHover
+        wireTileClosing(mirror.favorites)
+        wireTileClosing(mirror.pinnedTiles)
         mirror.list.onFold = { [weak self] in self?.reloadPinnedTiles() }
         mirror.onNowPlayingShow = { [weak self] tab in
             self?.bringForwardForEdge()
@@ -5935,13 +5937,18 @@ extension BrowserWindowController {
         }
     }
 
-    /// A grid of tiles asks the one rule whether a middle takes the page carried, and hands the drop to it. A
-    /// page's × or a middle-click on its part unloads that page alone, as on a row.
-    fileprivate func wireMiddleDrops(_ grid: FavoritesView) {
+    /// A page's × or a middle-click on its part unloads that page alone, as on a row: the window's tiles and the
+    /// screen-edge sidebar's (#1031).
+    fileprivate func wireTileClosing(_ grid: FavoritesView) {
         grid.onClosePage = { [weak self] page in
             guard let self, let live = self.tabManager.bookmarkTab(for: page.id) else { return }
             self.closeWithUndo(live, alone: true)
         }
+    }
+
+    /// A grid of tiles asks the one rule whether a middle takes the page carried, and hands the drop to it.
+    fileprivate func wireMiddleDrops(_ grid: FavoritesView) {
+        wireTileClosing(grid)
         grid.canJoin = { [weak self] page, target, onRight in
             guard let self else { return false }
             return self.tabManager.middleDrop(page, onto: .pinned(target), at: .half(onRight: onRight), leaving: page == self.pulledPage) != nil
