@@ -225297,6 +225297,89 @@
         }
       }
     },
+    "new tab page start home blank search field favorites no tabs" : {
+      "comment" : "Words that find the Search on the empty page setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neuer tab seite startseite home leer suche suchfeld favoriten keine tabs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nueva pestaña página inicio vacía en blanco búsqueda campo favoritos sin pestañas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nouvel onglet page d’accueil démarrage vide recherche champ favoris aucun onglet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nuovo pannello pagina iniziale home vuota ricerca campo preferiti nessun pannello"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新規タブ ページ スタート ホーム 空 検索 フィールド お気に入り タブなし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로운 탭 페이지 시작 홈 빈 검색 필드 즐겨찾기 탭 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nieuw tabblad pagina startpagina home leeg zoeken zoekveld favorieten geen tabbladen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nowa karta strona startowa główna pusta wyszukiwanie szukaj pole ulubione brak kart"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nova aba página inicial início vazia em branco busca campo favoritos sem abas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "новая вкладка страница начальная домашняя пустая поиск поле избранное нет вкладок"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yeni sekme sayfası başlangıç ana sayfa boş arama alanı favoriler sekme yok"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新标签页 起始页 主页 空白页 搜索 搜索栏 收藏 没有标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新分頁 起始頁 主頁 空白頁 搜尋 搜尋欄位 收藏 沒有分頁"
+          }
+        }
+      }
+    },
     "not loaded" : {
       "comment" : "Spoken by VoiceOver after a tab row's name: the tab's page isn't running (put to sleep, or not loaded yet since Zigzag reopened); it loads when you click it.",
       "localizations" : {
@@ -228254,6 +228337,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "與「%@」一同使用"
+          }
+        }
+      }
+    },
+    "With no tab open, the page has a search field and your favorites." : {
+      "comment" : "Explanation under “Search on the empty page” in Settings › Appearance.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne offenen Tab hat die Seite ein Suchfeld und deine Favoriten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin pestañas abiertas, la página tiene un campo de búsqueda y tus favoritos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans onglet ouvert, la page affiche un champ de recherche et vos favoris."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza pannelli aperti, la pagina ha un campo di ricerca e i tuoi preferiti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開いているタブがないとき、ページに検索フィールドとお気に入りが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열린 탭이 없을 때 페이지에 검색 필드와 즐겨찾기가 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zonder open tabblad heeft de pagina een zoekveld en je favorieten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy żadna karta nie jest otwarta, strona ma pole wyszukiwania i twoje ulubione."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem nenhuma aba aberta, a página tem um campo de busca e seus favoritos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда нет открытых вкладок, на странице есть поле поиска и избранное."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık sekme yokken sayfada bir arama alanı ve favorileriniz bulunur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有打开标签页时，页面上会显示搜索栏和你的收藏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有開啟分頁時，網頁上會顯示搜尋欄位和你的收藏。"
           }
         }
       }
@@ -256917,6 +257083,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋範圍"
+          }
+        }
+      }
+    },
+    "Search on the empty page" : {
+      "comment" : "A setting in Settings › Appearance: a search field and the favorites on the page a space shows when no tab is open.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche auf der leeren Seite"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Búsqueda en la página vacía"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche sur la page vide"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca nella pagina vuota"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空のページに検索を表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빈 페이지에 검색 표시"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoeken op de lege pagina"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukiwanie na pustej stronie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca na página vazia"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск на пустой странице"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boş sayfada arama"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在空白页面显示搜索"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在空白網頁顯示搜尋"
           }
         }
       }
