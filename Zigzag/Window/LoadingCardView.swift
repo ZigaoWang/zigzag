@@ -80,6 +80,7 @@ final class LoadingCardView: NSView {
             shownIcon = nil
             icon.contents = nil
             icon.removeAllAnimations()
+            [content, slow].forEach(clear)
             token = tab.changed.observe { [weak self] change in
                 switch change {
                 case .favicon, .url, .loading: self?.refresh(fades: true)
@@ -92,6 +93,17 @@ final class LoadingCardView: NSView {
         isHidden = false
         paint()
         refresh(fades: !isNew)
+    }
+
+    /// Unseen at once, whatever the last wait left it at or was still fading it to.
+    private func clear(_ view: NSView) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            context.allowsImplicitAnimation = false
+            view.animator().alphaValue = 0
+        }
+        view.layer?.removeAllAnimations()
+        view.alphaValue = 0
     }
 
     /// In a picture of a page's card (a space swipe's): the same words over `page` while `tab` has nothing to show there.
@@ -184,7 +196,7 @@ final class LoadingCardView: NSView {
             swap.type = .fade
             swap.duration = Tokens.Motion.crossfade
             swap.timingFunction = Tokens.Motion.easeOut
-            icon.add(swap, forKey: "swap")
+            icon.add(swap, forKey: kCATransition)
         }
         shownIcon = image
         icon.contentsScale = window?.backingScaleFactor ?? 2
@@ -248,6 +260,11 @@ final class LoadingCardView: NSView {
     /// The icon's and the name's frames in this view.
     var debugIconFrame: NSRect { content.convert(icon.frame, to: self) }
     var debugNameFrame: NSRect { name.convert(name.bounds, to: self) }
+    /// How far the icon and name, and the words of a long wait, are faded in, and whether either is on its way.
+    struct Alphas: Equatable { var content, slow: CGFloat }
+    var debugAlphas: Alphas { Alphas(content: content.alphaValue, slow: slow.alphaValue) }
+    var debugIsFading: Bool { [content, slow].contains { $0.layer?.animationKeys()?.isEmpty == false } }
+    var debugIcon: CALayer { icon }
     var debugInk: NSColor? { name.textColor }
     var debugGround: CGColor? { layer?.backgroundColor }
     var debugIsLeaving: Bool { !isHidden && token == nil }
