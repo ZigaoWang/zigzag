@@ -227,6 +227,16 @@ final class EmptyPageBackdrop: NSView {
         }
     }
 
+    #if DEBUG
+    /// The picture read at once, for a picture of the page.
+    func debugLoadNow() {
+        guard isActive, let name = pictureName, let image = SpaceBackground.load(name) else { return }
+        loads += 1
+        decoded = (name, image)
+        set(image, animated: false)
+    }
+    #endif
+
     private func set(_ image: CGImage?, animated: Bool) {
         let had = picture.contents != nil
         if animated, !Tokens.Motion.reduceMotion, had || image != nil {

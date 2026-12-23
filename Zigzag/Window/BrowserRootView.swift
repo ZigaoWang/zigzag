@@ -516,6 +516,7 @@ final class BrowserRootView: SpaceFrameView {
             refreshGlassOcclusion()
             emptyBackdrop.isActive = isEmpty
             showBlankPage(isEmpty)
+            refreshEmptySearch(animated: true)
             // The native mark only shows while the served page hasn't drawn over it.
             let hint: CGFloat = isEmpty && blankPage?.isCovering != true ? 1 : 0
             // Animate in-place changes; a new or restored window shows it immediately.
@@ -557,6 +558,50 @@ final class BrowserRootView: SpaceFrameView {
         }
         refreshWidenedLine()
         blankPage?.request(space: kept, isPrivate: isPrivate, ground: ground)
+        refreshEmptySearch(animated: false)
+    }
+
+    // MARK: Search on the empty page (#1035)
+
+    /// The search field and the favorites on the empty card, with Settings › Appearance › Search on the empty page on.
+    let emptySearch = EmptyPageSearch()
+    /// Where the command bar opens in a window of these bounds, and where it does until dragged.
+    var emptyFieldFrames: ((NSRect) -> (field: NSRect, usual: NSRect)?)?
+    /// A space's favorites as its sidebar shows them, a tile's pages together.
+    var emptyFavorites: ((SpaceInfo) -> [[Bookmark]])?
+    var hasEmptySearch: Bool { isEmpty && EmptyPageOptions.showsSearch }
+    /// The command bar is open, over the field's place or elsewhere.
+    var emptySearchGivesWay = false { didSet { if emptySearchGivesWay != oldValue { refreshEmptySearch(animated: false) } } }
+    /// What's drawn on the empty card.
+    private var emptyViews: [NSView] { [emptyHint, emptySearch] }
+
+    func refreshEmptySearch(animated: Bool) {
+        if hasEmptySearch {
+            if let look = emptyLook { emptySearch.show(look.isPrivate ? [] : emptyFavorites?(look.space) ?? [], of: look.space, isPrivate: look.isPrivate) }
+            placeEmptySearch(over: tileFrames[0])
+        } else if isEmpty {
+            showEmptyMark(true)
+        }
+        emptySearch.setShown(hasEmptySearch && !emptySearchGivesWay, animated: animated && window?.isVisible == true)
+        // The picture drawn ahead for a swipe has them too.
+        if !EmptyPageOptions.showsSearch { swipeIncoming.dropEmptySearch() }
+    }
+
+    private func placeEmptySearch(over page: NSRect, gliding: Bool = false) {
+        guard hasEmptySearch, let places = emptyFieldFrames?(bounds) else { return }
+        emptySearch.place(over: page, field: places.field, usual: places.usual, gliding: gliding)
+        showEmptyMark(emptySearch.plan?.showsMark ?? true)
+    }
+
+    private func showEmptyMark(_ on: Bool) {
+        if emptyHint.isHidden == on { emptyHint.isHidden = !on }
+        if blankPage?.standsDown == on { blankPage?.standsDown = !on }
+    }
+
+    /// What a swipe's picture of `space`'s empty page has on it; nil with the setting off.
+    private func swipeSearch(of space: SpaceInfo) -> SwipePageView.EmptySearch? {
+        guard EmptyPageOptions.showsSearch, let places = emptyFieldFrames?(bounds) else { return nil }
+        return SwipePageView.EmptySearch(favorites: emptyFavorites?(space) ?? [], page: cardFrame, field: places.field, usual: places.usual)
     }
 
     /// The empty card's page, made once and reused: a window that never sits empty never makes one.
@@ -736,7 +781,7 @@ final class BrowserRootView: SpaceFrameView {
     private func show(_ tab: Tab?, panes: [SwipePane], of space: SpaceInfo, in view: SwipePageView) {
         guard let tab else {
             Tokens.Motion.withoutAnimation { view.frame = pageArea }
-            view.show(nil, of: space)
+            view.show(nil, of: space, search: swipeSearch(of: space))
             return
         }
         guard !panes.isEmpty else {
@@ -776,6 +821,7 @@ final class BrowserRootView: SpaceFrameView {
     func drawSwipeAhead(_ tab: Tab?, split: (panes: [Tab], shape: TileShape)?, of space: SpaceInfo) {
         guard swipeIncoming.isHidden, !pagesSlid, !pagesMoving, window != nil else { return }
         let key = "\(space.id) \(tab?.id.uuidString ?? "-") \(split?.panes.map(\.id.uuidString) ?? []) \(pageArea) \(space.windowAppearance.name.rawValue) \(effectiveAppearance.name.rawValue)"
+            + (tab == nil ? swipeSearch(of: space).map { " \($0)" } ?? "" : "")
         guard !drawnAhead.contains(key) else { return }
         drawnAhead = Array((drawnAhead + [key]).suffix(2))
         let panes = restingPanes(split, focused: tab)
@@ -842,7 +888,7 @@ final class BrowserRootView: SpaceFrameView {
     /// Every pane showing, together.
     private var pageArea: NSRect { paneCards.filter { !$0.isHidden }.reduce(card.frame) { $0.union($1.frame) } }
     /// The live page and what's drawn on it.
-    private var livePageViews: [NSView] { paneCards.filter { !$0.isHidden } + [emptyHint] }
+    private var livePageViews: [NSView] { paneCards.filter { !$0.isHidden } + emptyViews }
     /// Where a sliding page shows: everything but a docked sidebar, which is see-through.
     private var pageColumn: NSRect {
         var rect = bounds.insetBy(dx: 0, dy: -Tokens.Space.x16)
@@ -922,7 +968,7 @@ final class BrowserRootView: SpaceFrameView {
     func joinEarlyLanding(arrivingEmpty: Bool) {
         guard !arrivingEmpty else { return }
         // Every page in sight again, the ones that showed before the switch too.
-        for view in paneCards + [emptyHint] { view.layer?.removeAnimation(forKey: Self.fadeKey) }
+        for view in paneCards + emptyViews { view.layer?.removeAnimation(forKey: Self.fadeKey) }
         guard let lead = swipeIncoming.layer?.animation(forKey: Self.slideKey) as? CABasicAnimation else { return }
         for view in livePageViews {
             guard (view.layer?.animation(forKey: Self.slideKey)?.duration ?? .infinity) >= Tokens.Motion.hold,
@@ -990,7 +1036,7 @@ final class BrowserRootView: SpaceFrameView {
         DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.02) { [weak self] in
             guard let self, self.slideTurn == turn else { return }
             self.pagesSliding = false
-            for view in self.paneCards + [self.emptyHint] { self.unhold(view) }
+            for view in self.paneCards + self.emptyViews { self.unhold(view) }
             // Until the picture goes, it alone shows the page: the live card under it doubled its corners' edges.
             if !self.swipeIncoming.isHidden, !self.swipeIncoming.showsSplit {
                 for view in self.livePageViews { self.fade(view, at: 0) }
@@ -1010,7 +1056,7 @@ final class BrowserRootView: SpaceFrameView {
     /// Puts every page back where it lives and takes the pictures away.
     private func endLanding(fading: Bool = false) {
         pagesMoving = false
-        for view in paneCards + [emptyHint] { unhold(view) }
+        for view in paneCards + emptyViews { unhold(view) }
         // The slide's clip is gone: the widened column's cut comes back with the next layout (#1028). With no column
         // widened there's nothing to lay out: a swipe's first and last moves keep that time.
         if showsWidened { needsLayout = true }
@@ -1264,15 +1310,15 @@ final class BrowserRootView: SpaceFrameView {
     var debugPageSlide: CGFloat { Self.shownX(card) }
     /// The page column's views a swipe still holds or masks.
     var debugPageHolds: [String] {
-        (paneCards + [emptyHint]).enumerated().compactMap { i, view in
+        (paneCards + emptyViews).enumerated().compactMap { i, view in
             let layer = view.layer
             let held = layer?.animation(forKey: Self.slideKey) != nil, masked = layer?.mask?.name == Self.slideKey
-            return held || masked ? "\(i == paneCards.count ? "empty" : "pane \(i)")\(held ? " held" : "")\(masked ? " masked" : "")" : nil
+            return held || masked ? "\(i >= paneCards.count ? "empty" : "pane \(i)")\(held ? " held" : "")\(masked ? " masked" : "")" : nil
         }
     }
     /// The least opacity a swipe holds any live page at, hidden ones too; 1 with none held.
     var debugLiveOpacity: Float {
-        (paneCards + [emptyHint]).compactMap { ($0.layer?.animation(forKey: Self.fadeKey) as? CABasicAnimation)?.toValue as? Float }.min() ?? 1
+        (paneCards + emptyViews).compactMap { ($0.layer?.animation(forKey: Self.fadeKey) as? CABasicAnimation)?.toValue as? Float }.min() ?? 1
     }
     #endif
 
@@ -1797,9 +1843,13 @@ final class BrowserRootView: SpaceFrameView {
         addSubview(sidePanel)
         emptyHint.alphaValue = 0
         addSubview(emptyHint)
+        addSubview(emptySearch)
         emptyBackdrop.alphaValue = 0
         card.setBackdrop(emptyBackdrop)
-        emptyBackdrop.onPictureChange = { [weak self] shown in self?.emptyHint.onPicture = shown }
+        emptyBackdrop.onPictureChange = { [weak self] shown in
+            self?.emptyHint.onPicture = shown
+            self?.emptySearch.onPicture = shown
+        }
         for extra in extraCards {
             extra.isHidden = true
             addSubview(extra)
@@ -2892,6 +2942,7 @@ final class BrowserRootView: SpaceFrameView {
         ensurePaneBarOffsets()
         let frames = tileFrames
         emptyHint.frame = Self.markFrame(in: frames[0])
+        placeEmptySearch(over: frames[0])
         paneCards.forEach { $0.isEdgeToEdge = isEdgeToEdge }
         let left = cardLayout(frames[0], at: 0)
         card.frame = left.frame
@@ -3716,6 +3767,7 @@ final class BrowserRootView: SpaceFrameView {
             let frames = self.tileFrames
             self.card.animator().frame = self.cardViewFrame(frames[0], at: 0)
             self.emptyHint.animator().frame = Self.markFrame(in: frames[0])
+            self.placeEmptySearch(over: frames[0], gliding: true)
             for i in frames.indices.dropFirst() { self.paneCards[i].animator().frame = self.cardViewFrame(frames[i], at: i) }
         }, completion: {
             if self.topBarSlideFrame != nil, self.topBarSlides == slide { self.topBarSlideFrame = nil }
@@ -3772,6 +3824,7 @@ final class BrowserRootView: SpaceFrameView {
             let frames = self.tileFrames
             self.card.animator().frame = self.cardViewFrame(frames[0], at: 0)
             self.emptyHint.animator().frame = Self.markFrame(in: frames[0])
+            self.placeEmptySearch(over: frames[0], gliding: true)
             for i in frames.indices.dropFirst() { self.paneCards[i].animator().frame = self.cardViewFrame(frames[i], at: i) }
         }, completion: {
             // Not if another slide took over meanwhile: that one ends it.
@@ -3852,6 +3905,7 @@ final class BrowserRootView: SpaceFrameView {
             let frames = self.tileFrames
             self.card.animator().frame = self.cardViewFrame(frames[0], at: 0)
             self.emptyHint.animator().frame = Self.markFrame(in: frames[0])
+            self.placeEmptySearch(over: frames[0], gliding: true)
             for i in frames.indices.dropFirst() { self.paneCards[i].animator().frame = self.cardViewFrame(frames[i], at: i) }
         }, completion: {
             self.leavesDocked = false
@@ -3868,7 +3922,7 @@ final class BrowserRootView: SpaceFrameView {
         guard onRight != sidebarOnRight else { return }
         if sidebarRevealed { reveal(false) }
         let oldSidebar = sidebarContainer.frame
-        let oldCards = paneCards.map(\.frame), oldHint = emptyHint.frame
+        let oldCards = paneCards.map(\.frame), oldHint = emptyHint.frame, oldSearch = emptySearch.places
         let oldBar = topBar.frame, oldControls = topBar.controlPositions
         topBarSlides += 1
         let slide = topBarSlides
@@ -3887,14 +3941,16 @@ final class BrowserRootView: SpaceFrameView {
             placeTopBar()
             topBar.slideControls(from: oldControls, curve: curve)
         }
-        let cards = paneCards, frames = cards.map(\.frame), hint = emptyHint.frame
+        let cards = paneCards, frames = cards.map(\.frame), hint = emptyHint.frame, search = emptySearch.places
         Tokens.Motion.withoutAnimation {
             for (card, old) in zip(cards, oldCards) where !card.isHidden && !old.isEmpty { card.frame = old }
             emptyHint.frame = oldHint
+            emptySearch.put(oldSearch)
         }
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
             for (card, frame) in zip(cards, frames) where !card.isHidden { card.animator().frame = frame }
             self.emptyHint.animator().frame = hint
+            self.emptySearch.put(search, gliding: true)
         }, completion: {
             if self.topBarSlideFrame != nil, self.topBarSlides == slide { self.topBarSlideFrame = nil }
             self.needsLayout = true
@@ -4229,7 +4285,7 @@ final class BrowserRootView: SpaceFrameView {
 
     /// What is cut back to the widened sidebar's edge: the page's cards, the bars over them and the empty card's mark.
     private var cutViews: [NSView] {
-        ((paneCards as [NSView]) + [topBar, bookmarksBar] + (isEmpty ? [emptyHint] : [])).filter { $0.superview === self && !$0.isHidden && $0.layer != nil }
+        ((paneCards as [NSView]) + [topBar, bookmarksBar] + (isEmpty ? emptyViews : [])).filter { $0.superview === self && !$0.isHidden && $0.layer != nil }
     }
 
     /// The column's edge on the page's side, at rest and widened.
@@ -4306,7 +4362,7 @@ final class BrowserRootView: SpaceFrameView {
     /// Nothing is cut back: the column at rest, or another form.
     private func uncut() {
         widenedLine.hide()
-        for view in ((paneCards as [NSView]) + [topBar, bookmarksBar, emptyHint, sidebarContainer]) where view.layer?.mask?.name == Self.cutKey { view.layer?.mask = nil }
+        for view in ((paneCards as [NSView]) + [topBar, bookmarksBar, emptyHint, emptySearch, sidebarContainer]) where view.layer?.mask?.name == Self.cutKey { view.layer?.mask = nil }
     }
 
     static let cutKey = "widenCut"
@@ -5166,6 +5222,12 @@ final class SwipePageView: NSView {
     private var under: CGFloat = 0
     private let backdrop = EmptyPageBackdrop()
     private let mark = EmptySpaceMark()
+    /// The field and favorites on an empty page's picture: where they go, in this view's superview.
+    struct EmptySearch {
+        var favorites: [[Bookmark]]
+        var page: NSRect, field: NSRect, usual: NSRect
+    }
+    private let search = EmptyPageSearch()
     private let edge = CALayer()
     private let ambient = CALayer()
     /// The tab shown; nil for a space's empty page.
@@ -5199,7 +5261,11 @@ final class SwipePageView: NSView {
         addSubview(surface)
         surface.addSubview(backdrop)
         surface.addSubview(mark)
-        backdrop.onPictureChange = { [weak self] shown in self?.mark.onPicture = shown }
+        surface.addSubview(search)
+        backdrop.onPictureChange = { [weak self] shown in
+            self?.mark.onPicture = shown
+            self?.search.onPicture = shown
+        }
         picture.contentsGravity = .resizeAspectFill
         picture.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "backgroundColor": NSNull()]
         fileBar.contentsGravity = .resize
@@ -5347,12 +5413,13 @@ final class SwipePageView: NSView {
     /// Shows `tab` as its picture, or `space`'s empty page when there's no tab, in that space's light or dark; a split
     /// as its `panes`, each picture where its pane sits.
     /// One page's card has `band` of its top under the bar above the page, and a file's bar `under` that.
-    func show(_ tab: Tab?, of space: SpaceInfo, panes: [SwipePane] = [], band: CGFloat = 0, under: CGFloat = 0) {
+    func show(_ tab: Tab?, of space: SpaceInfo, panes: [SwipePane] = [], band: CGFloat = 0, under: CGFloat = 0, search shownSearch: EmptySearch? = nil) {
         shownTab = tab?.id
         let look = space.windowAppearance
         if appearance !== look { appearance = look }
         backdrop.isHidden = tab != nil
-        mark.isHidden = tab != nil
+        showSearch(tab == nil ? shownSearch : nil, of: space)
+        mark.isHidden = tab != nil || (search.isShown && search.plan?.showsMark == false)
         backdrop.isActive = tab == nil
         let split = tab == nil || panes.count < 2 ? [] : panes
         showPanes(split, in: look)
@@ -5392,6 +5459,26 @@ final class SwipePageView: NSView {
     static func restingGround(of tab: Tab) -> NSColor? {
         tab.comesOnSurface ? LoadingCardView.ground(of: Library.shared.space(tab.spaceID), isPrivate: tab.isPrivate) : solid(tab.restingPageColor)
     }
+
+    private func showSearch(_ shown: EmptySearch?, of space: SpaceInfo) {
+        if let shown {
+            search.show(shown.favorites, of: Library.shared.space(space.id) ?? space, isPrivate: false)
+            let at = NSPoint(x: -frame.minX, y: -frame.minY)
+            search.place(over: shown.page.offsetBy(dx: at.x, dy: at.y), field: shown.field.offsetBy(dx: at.x, dy: at.y), usual: shown.usual.offsetBy(dx: at.x, dy: at.y))
+        }
+        search.setShown(shown != nil, animated: false)
+    }
+
+    /// The setting went off: nothing of it stays in a picture drawn ahead.
+    func dropEmptySearch() {
+        guard search.isShown else { return }
+        search.setShown(false, animated: false)
+        mark.isHidden = shownTab != nil
+    }
+
+    #if DEBUG
+    var debugSearch: EmptyPageSearch { search }
+    #endif
 
     /// A page's color, unless clear: a card is never a hole for what's behind it (`PageCardView`).
     static func solid(_ color: NSColor?) -> NSColor? {

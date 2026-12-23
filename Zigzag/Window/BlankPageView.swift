@@ -15,6 +15,8 @@ final class BlankPageView: NSView {
     /// False while the card is empty: a window with a page never makes a web view for its blank one.
     private var isActive = false
     private var hasDrawn = false
+    /// The field or the favorites are where its wordmark is (`EmptyPagePlan`): the native ground shows alone.
+    var standsDown = false { didSet { page?.isHidden = standsDown } }
     /// Whether the card was last told the page is covering it, so a repeat doesn't and a real change always does.
     private var toldCovering = false
     /// What the card asks the page to show, and what the page was last served with (`page` nil until first shown).
@@ -113,6 +115,7 @@ final class BlankPageView: NSView {
         page.setAccessibilityElement(false)
         page.navigationDelegate = self
         page.alphaValue = 0
+        page.isHidden = standsDown
         addSubview(page)
         self.page = page
         page.load(URLRequest(url: ViewportPage.blankURL(for: look.space, isPrivate: look.isPrivate,

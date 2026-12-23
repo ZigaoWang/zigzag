@@ -171,6 +171,8 @@ protocol CommandBarHost: AnyObject {
     /// The space whose accent the bar takes; nil in a private window.
     var commandBarSpace: SpaceInfo? { get }
     var commandBarIsPrivate: Bool { get }
+    /// The empty page's search field is where the bar opens: the bar takes its place at once, and leaves it at once.
+    var commandBarStandsOnField: Bool { get }
     /// Puts away whatever else floats here before the bar opens.
     func commandBarWillShow()
     /// Typing goes back to the page.
@@ -186,6 +188,7 @@ extension CommandBarHost {
     var commandBarFitsAnchor: Bool { false }
     var commandBarAppearance: NSAppearance? { nil }
     var commandBarIsMovable: Bool { false }
+    var commandBarStandsOnField: Bool { false }
     var commandBarBrowser: BrowserWindowController? { self as? BrowserWindowController }
     func commandBarOpen(_ kind: CommandResult.Kind, modifiers: NSEvent.ModifierFlags, editing: Bool) -> Bool { false }
     func commandBarDidHide() {}
@@ -209,7 +212,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         get { panel.showsDesktop }
         set { panel.showsDesktop = newValue }
     }
-    private let field = PlainTextField(font: Tokens.Font.title(.regular), placeholder: String(localized: "Search or enter address", comment: "Placeholder of the command bar's field."))
+    private let field = PlainTextField(font: Tokens.Font.title(.regular), placeholder: CommandBarController.addressPrompt)
     /// A press on it drags the bar.
     private let fieldIcon = PassiveImageView()
     private let divider = ColorView(color: Tokens.Color.separator)
@@ -284,14 +287,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         self.host = host
         super.init()
         field.delegate = self
-        field.textInset = 2
-        field.centersText = true
+        Self.styleField(field, icon: fieldIcon)
         // Paste and Go: what's on the clipboard, opened or searched in one step, as in Safari and Chrome.
         field.pasteMenuItems = { [weak self] in self?.pasteItems(for: NSPasteboard.general.string(forType: .string)) ?? [] }
         field.onPaste = { [weak self] in self?.pasted = $0 }
-        fieldIcon.image = Tokens.Symbol.image("magnifyingglass", size: Tokens.TypeSize.title)
         fieldIcon.contentTintColor = Tokens.Color.textTertiary
-        fieldIcon.imageScaling = .scaleNone
         panel.addSubview(fieldIcon)
         panel.addSubview(field)
         panel.addSubview(divider)
@@ -371,6 +371,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         fetcher.profile = host.commandBarProfile.id
         mouseAtOpen = NSEvent.mouseLocation
         let opening = !isVisible
+        if opening { standsOnField = mode != .editCurrent && host.commandBarStandsOnField }
         if !isVisible {
             host.commandBarWillShow()
             isVisible = true
@@ -387,6 +388,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             completionAsked = nil
             // Another window may have moved it.
             position = CommandBarPlacement.load()
+            isMoved = false
             scrim.frame = isAnchored ? host.commandBarOverlay.bounds : card
             host.commandBarOverlay.addSubview(scrim)
             host.commandBarOverlay.addSubview(panel)
@@ -402,12 +404,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // Light type, the space name's voice: the sidebar's size over the address, large and airy for a new tab.
         // In a slim strip's field, the strip's own address size, so it fits the field's height.
         let fits = fitsAnchor
-        let font = Tokens.Font.voice(fits ? Tokens.Pane.addressText : isAnchored ? Tokens.Font.sidebarRow().pointSize : 22)
+        let font = Tokens.Font.voice(fits ? Tokens.Pane.addressText : isAnchored ? Tokens.Font.sidebarRow().pointSize : Self.barFont.pointSize)
         field.font = font
         panel.appearance = fits ? host.commandBarAppearance ?? anchorView?.effectiveAppearance : nil
-        let placeholder = mode == .history ? String(localized: "Search history", comment: "Placeholder of the command bar's field while it searches history.") : String(localized: "Search or enter address", comment: "Placeholder of the command bar's field.")
-        field.placeholderAttributedString = NSAttributedString(string: placeholder,
-                                                               attributes: [.font: font, .kern: Tokens.Font.voiceKern(font.pointSize), .foregroundColor: Tokens.Color.textTertiary])
+        let placeholder = mode == .history ? String(localized: "Search history", comment: "Placeholder of the command bar's field while it searches history.") : Self.addressPrompt
+        field.placeholderAttributedString = Self.placeholder(placeholder, font: font, color: Tokens.Color.textTertiary)
         if mode == .editCurrent, let url = host.commandBarTab?.shownURL {
             field.stringValue = url.absoluteString
         } else if mode == .newTab, let unsent, Date().timeIntervalSince(unsent.at) < Self.unsentMemory {
@@ -429,7 +430,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // Arrives once; asked again while open (⌘T twice), it simply stays. From a key (⌘T, ⌘L, the thing you do
         // most) it's simply there; clicked open, it grows out of the page's top, or fades in place over the address
         // it stands in for.
-        if opening { panel.present(arrival: Tokens.Motion.isFromKey ? .instant : isAnchored ? .fade : .pop) }
+        if opening { panel.present(arrival: Tokens.Motion.isFromKey || standsOnField ? .instant : isAnchored ? .fade : .pop) }
         host.window?.makeFirstResponder(field)
         applySpaceTheme()
         field.currentEditor()?.selectAll(nil)
@@ -453,7 +454,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         dragStart = nil
         guides.show(x: nil, y: nil)
         // Esc or Return: gone at once, as it came.
-        panel.dismiss(instantly: isAnchored || Tokens.Motion.isFromKey) { [weak self, weak host] in
+        panel.dismiss(instantly: isAnchored || standsOnField || Tokens.Motion.isFromKey) { [weak self, weak host] in
             // Shown again while it was leaving: it's still here.
             guard self?.isVisible == false else { return }
             host?.commandBarDidHide()
@@ -538,7 +539,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         if host.commandBarIsMovable {
             let placement = self.placement(in: host)
-            return NSRect(origin: placement.origin(for: position), size: NSSize(width: placement.width, height: Tokens.Metric.commandBarFieldHeight + listHeight))
+            return NSRect(origin: origin(in: placement), size: NSSize(width: placement.width, height: Tokens.Metric.commandBarFieldHeight + listHeight))
         }
         let card = host.commandBarPageFrame
         // Room to breathe on both sides of the page, however narrow the window.
@@ -562,7 +563,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             bottom = host.commandBarOverlay.bounds.maxY
         } else if host.commandBarIsMovable {
             let placement = self.placement(in: host)
-            top = placement.origin(for: position).y
+            top = origin(in: placement).y
             bottom = placement.bottom(for: position)
         } else {
             let card = host.commandBarPageFrame
@@ -585,8 +586,26 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// Room a dragged bar always keeps: the field and this many rows.
     private static let minimumRows = 4
 
-    private func placement(in host: CommandBarHost) -> CommandBarPlacement {
-        CommandBarPlacement(bounds: host.commandBarOverlay.bounds, page: host.commandBarPageFrame,
+    /// Opened in the place of the empty page's field, which is always on the page (`originOnPage`), until dragged.
+    private var standsOnField = false
+    private var isMoved = false
+
+    private func origin(in placement: CommandBarPlacement) -> NSPoint {
+        standsOnField && !isMoved ? placement.originOnPage(for: position) : placement.origin(for: position)
+    }
+
+    /// Where the new tab bar would open on the page now, its field alone, and where it opens until dragged; `bounds`:
+    /// the window's.
+    func restingFrames(in bounds: NSRect) -> (field: NSRect, usual: NSRect)? {
+        guard let host else { return nil }
+        let placement = placement(in: host, bounds: bounds)
+        let size = NSSize(width: placement.width, height: Tokens.Metric.commandBarFieldHeight)
+        return (NSRect(origin: placement.originOnPage(for: CommandBarPlacement.load()), size: size),
+                NSRect(origin: placement.originOnPage(for: .standard), size: size))
+    }
+
+    private func placement(in host: CommandBarHost, bounds: NSRect? = nil) -> CommandBarPlacement {
+        CommandBarPlacement(bounds: bounds ?? host.commandBarOverlay.bounds, page: host.commandBarPageFrame,
                             minimumHeight: Tokens.Metric.commandBarFieldHeight + Self.listInset * 2 + Tokens.Metric.commandBarRowHeight * CGFloat(Self.minimumRows))
     }
 
@@ -616,6 +635,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private func beginDrag() {
         guard let host else { return }
         dragStart = panel.frame.origin
+        isMoved = true
         snapped = (false, false)
         let overlay = host.commandBarOverlay
         guides.frame = overlay.bounds
@@ -683,6 +703,40 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// Rows sit this far in from the panel's edges, so their corners run with the panel's.
     private static let listInset = Tokens.Space.x1
 
+    // MARK: The field, shared with the empty page's (`EmptyPageField`)
+
+    static var addressPrompt: String { String(localized: "Search or enter address", comment: "Placeholder of the command bar's field.") }
+    static let barFont = Tokens.Font.voice(22)
+    private static let barTextX = listInset + CommandRowView.titleX
+
+    static func placeholder(_ text: String, font: NSFont, color: NSColor) -> NSAttributedString {
+        NSAttributedString(string: text, attributes: [.font: font, .kern: Tokens.Font.voiceKern(font.pointSize), .foregroundColor: color])
+    }
+
+    static func styleField(_ field: PlainTextField, icon: NSImageView) {
+        field.textInset = 2
+        field.centersText = true
+        icon.image = Tokens.Symbol.image("magnifyingglass", size: Tokens.TypeSize.title)
+        icon.imageScaling = .scaleNone
+    }
+
+    static var barIconFrame: NSRect {
+        let side = Tokens.Space.x6, mid = listInset + CardRow.inset + Tokens.Metric.favicon / 2
+        return NSRect(x: mid - side / 2, y: (Tokens.Metric.commandBarFieldHeight - side) / 2, width: side, height: side)
+    }
+
+    /// `field`'s place in a bar `width` wide with nothing typed.
+    static func barFieldFrame(_ field: PlainTextField, width: CGFloat) -> NSRect {
+        fieldFrame(field, from: barTextX - Label.inset, to: width - (listInset + CardRow.inset), height: Tokens.Metric.commandBarFieldHeight)
+    }
+
+    private static func fieldFrame(_ field: PlainTextField, from x: CGFloat, to right: CGFloat, height: CGFloat) -> NSRect {
+        // A little taller and wider than the text, which the field keeps inside, so selections draw whole.
+        let inset = field.textInset, box = ceil(field.intrinsicContentSize.height) + inset * 4
+        // Caps centered, as every label's are.
+        return NSRect(x: x - inset, y: field.centeredY(in: height) - inset * 2, width: max(40, right - x) + inset * 2, height: box)
+    }
+
     private func layoutPanel() {
         let b = panel.bounds
         // Over the address with nothing below it, it keeps the field's corners; with suggestions, the panel's.
@@ -692,15 +746,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let fieldHeight = self.fieldHeight
         let inset = Self.listInset
         // The glass lines up with the rows under it: its middle over their icons, the text where their titles start.
-        let iconSize = Tokens.Space.x6
-        let iconMid = inset + CardRow.inset + Tokens.Metric.favicon / 2
-        fieldIcon.frame = NSRect(x: iconMid - iconSize / 2, y: (fieldHeight - iconSize) / 2, width: iconSize, height: iconSize)
+        fieldIcon.frame = Self.barIconFrame
         // Anchored there's no icon: the text starts exactly where the address's own text was.
         fieldIcon.isHidden = isAnchored
         let textHeight = ceil(field.intrinsicContentSize.height)
         // Anchored, the text's first letter lands exactly where the resting address's does (12pt in), so nothing moves
         // as you click in; the field's own text inset and its editor's padding make up the rest.
-        let textX = isAnchored ? Tokens.Space.x3 - 4 : inset + CommandRowView.titleX
+        let textX = isAnchored ? Tokens.Space.x3 - 4 : Self.barTextX
         // Unanchored, the field's cell pads its text as a label's does, so its first letter lands on the titles'.
         var fieldX = isAnchored ? textX : textX - Label.inset
         if isScoped {
@@ -731,10 +783,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             hint.frame = NSRect(x: hintKey.frame.minX - Tokens.Space.x2 - hw, y: hint.centeredY(in: fieldHeight), width: hw, height: hint.lineHeight)
             fieldRight = hint.frame.minX - Tokens.Space.x3
         }
-        // A little taller and wider than the text, which the field keeps inside, so selections draw whole.
-        let textInset = field.textInset, boxHeight = textHeight + textInset * 4
-        // Caps centered, as every label's are.
-        field.frame = NSRect(x: fieldX - textInset, y: field.centeredY(in: fieldHeight) - textInset * 2, width: max(40, fieldRight - fieldX) + textInset * 2, height: boxHeight)
+        field.frame = Self.fieldFrame(field, from: fieldX, to: fieldRight, height: fieldHeight)
         // A hairline between what you type and what it finds, held in from the edges like the rows.
         divider.frame = NSRect(x: Tokens.Space.x3, y: fieldHeight - Tokens.Metric.hairline, width: b.width - Tokens.Space.x3 * 2, height: Tokens.Metric.hairline)
         // No rule between what you type and what it finds: the space between them is enough.
@@ -1636,6 +1685,9 @@ extension CommandBarController {
     func debugResetPosition() { if isMovable { resetPosition() } }
 
     var debugPanelFrame: NSRect { panel.frame }
+    var debugPanel: FloatingPanelView { panel }
+    /// Its corners, and its glass and field in it.
+    var debugFieldPlaces: (radius: CGFloat, icon: NSRect, text: NSRect) { (panel.radius, fieldIcon.frame, field.frame) }
 
     /// Typing lands in the field: its editor has the window's keyboard.
     var debugFieldHasKeys: Bool { field.currentEditor().map { field.window?.firstResponder === $0 } ?? false }

@@ -458,6 +458,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.favorites.onReorder = { [weak self] favorite, index in
             self?.move(.pinned(favorite.id), to: .favorites, at: TabManager.ItemLanding(index: index))
         }
+        wireEmptySearch()
         wirePinnedTiles()
         root.bookmarksBar.attach(to: self)
         reloadFavorites()
@@ -693,7 +694,42 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return Library.shared.favoriteTiles(in: tabManager.profile.id)
     }
 
+    /// The empty page's field opens the command bar; its favorites are the sidebar's (#1035).
+    private func wireEmptySearch() {
+        root.emptyFieldFrames = { [weak self] bounds in self?.commandBar.restingFrames(in: bounds) }
+        root.emptyFavorites = { space in
+            Library.shared.favoriteTiles(in: Library.shared.profileID(ofSpace: space.id)).map { [$0.0] + $0.partners }
+        }
+        root.emptySearch.onSearch = { [weak self] in self?.commandBar.show(mode: .newTab) }
+        root.emptySearch.onOpen = { [weak self] favorite in self?.openKept(favorite) }
+        root.emptySearch.onMenu = { [weak self] favorite in
+            guard let self else { return nil }
+            return SidebarMenus.itemMenu(for: .pinned(favorite.id), controller: self)
+        }
+        for name in [EmptyPageOptions.changed, CommandBarPlacement.changed] {
+            NotificationCenter.default.addObserver(self, selector: #selector(emptySearchChanged), name: name, object: nil)
+        }
+    }
+
+    @objc private func emptySearchChanged() { root.refreshEmptySearch(animated: false) }
+
+    /// A letter typed with the empty page's field showing goes to the command bar, opened there. The key itself then
+    /// goes on to the bar's field, so an input method starts with it too.
+    private func typesIntoEmptySearch(_ event: NSEvent) -> Bool {
+        guard event.type == .keyDown, root.emptySearch.isShown, !hasFloatingPanel, MenuPanel.current == nil,
+              event.modifierFlags.isDisjoint(with: [.command, .control, .function]) else { return false }
+        switch window?.firstResponder {
+        case is NSText, is WKWebView: return false
+        default: break
+        }
+        // A dead key (an accent to come) has no characters of its own yet.
+        let typed = event.characters.flatMap { $0.isEmpty ? nil : $0 } ?? event.charactersIgnoringModifiers ?? ""
+        guard let first = typed.unicodeScalars.first else { return false }
+        return !CharacterSet.controlCharacters.union(.whitespacesAndNewlines).contains(first) && !(0xF700...0xF8FF).contains(first.value)
+    }
+
     private func reloadFavorites() {
+        root.refreshEmptySearch(animated: false)
         // The tiles are the profile's of the space you're in.
         let favorites = SidebarView.showsSavedPages(isPrivate: tabManager.isPrivate) ? Library.shared.favorites(in: tabManager.profile.id) : []
         // A library file with a favorite twice (a merged or restored copy) must not trap here: the first one counts.
@@ -4077,6 +4113,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func intercept(_ event: NSEvent) -> Bool {
         if (event.type == .keyDown || event.type == .flagsChanged), switcher.handle(event) { return true }
         if spaceSwitcher.handle(event) { return true }
+        if typesIntoEmptySearch(event) { commandBar.show(mode: .newTab) }
         // A press on the page where the widened column is still on its way back: the column is there at once (#1010).
         if event.type == .leftMouseDown || event.type == .rightMouseDown || event.type == .otherMouseDown {
             root.pressed(at: root.convert(event.locationInWindow, from: nil))
@@ -5840,6 +5877,7 @@ extension BrowserWindowController: CommandBarHost {
     }
     var commandBarTabs: TabManager? { tabManager }
     var commandBarIsMovable: Bool { true }
+    var commandBarStandsOnField: Bool { root.hasEmptySearch }
     var commandBarProfile: Profile { tabManager.profile }
     var commandBarTab: Tab? { tabManager.selectedTab }
     var commandBarSpace: SpaceInfo? { tabManager.currentSpace }
@@ -5848,6 +5886,7 @@ extension BrowserWindowController: CommandBarHost {
     /// One floating thing at a time. Over the tab overview, the overview steps aside: whatever you open or search for
     /// shows in the window, not behind the overview.
     func commandBarWillShow() {
+        root.emptySearchGivesWay = true
         if desk.isVisible { desk.hide(openingTab: nil) }
         // Out over the folded column, the sidebar goes back: the bar is on the window, not on it (#1010). Opened on
         // the widened column's own address, it stays.
@@ -5873,6 +5912,7 @@ extension BrowserWindowController: CommandBarHost {
 
     /// The Whole Screen's bar came down for the command bar; it goes with it.
     func commandBarDidHide() {
+        root.emptySearchGivesWay = false
         if root.isImmersive { root.hideTopBar() }
     }
 }
