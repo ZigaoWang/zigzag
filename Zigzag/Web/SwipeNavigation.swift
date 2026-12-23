@@ -93,8 +93,6 @@ final class SwipeNavigator {
     private var gestureBack: BackAction = .none
     private var gestureCanGoForward = false
     private var closingMini: Bool { direction < 0 && gestureBack == .closeMini }
-    private var gaveStartTap = false
-    var startTap: () -> Void = { Haptics.lift() }
     /// The trackpad's tap as the swipe arms; tests count it instead.
     var tap: () -> Void = { Haptics.snap() }
     /// Recent finger movement, to tell a quick flick from a slow drag.
@@ -830,7 +828,6 @@ final class SwipeNavigator {
         guard webView?.window != nil else { return }
         showing = true
         cueShown = false
-        gaveStartTap = false
         card?.beginSwipe(direction: direction, target: slideTarget(), point: threshold)
     }
 
@@ -897,17 +894,8 @@ final class SwipeNavigator {
         if state == .tracking {
             let fingers = time.map(speed(at:)) ?? 0
             let going = time != nil && SwipeDecision.going(samples, direction: direction)
-            let armedNow = arming.step(progress: progress, speed: fingers, going: going, touch: byTouch)
-            if byTouch {
-                watchFlick()
-            } else if armedNow {
-                gaveStartTap = true
-                tap()
-            } else if !gaveStartTap, going, let time,
-                      SwipeDecision.startsSlowPull(progress: progress, distance: threshold, speed: fingers, elapsed: time - began) {
-                gaveStartTap = true
-                startTap()
-            }
+            if arming.step(progress: progress, speed: fingers, going: going, touch: byTouch) { tap() }
+            if byTouch { watchFlick() }
         }
         // The look changes only at the go-back point, whatever the speed; a flick still goes on letting go.
         if (state == .tracking && arming.armed && arming.byDistance) != cueShown {
@@ -1144,7 +1132,10 @@ struct SwipeArming {
     /// The furthest the fingers got since it armed.
     private var furthest: CGFloat = 0
 
-    /// Returns true when this step armed it, the one moment for a tap. `speed`: how fast the fingers are going the
+    /// Reversing can disarm the swipe, but only lifting and starting a new gesture resets the tap.
+    private var didTap = false
+
+    /// Returns true for the first trackpad confirmation. `speed`: how fast the fingers are going the
     /// swipe's way now, points a second (0 once they've stopped); `going`: this step moved them that way; `touch`:
     /// fingers on the screen, whose flick is slower in points than a trackpad's scroll.
     mutating func step(progress: CGFloat, speed: CGFloat = 0, going: Bool = false, touch: Bool = false) -> Bool {
@@ -1157,7 +1148,9 @@ struct SwipeArming {
         armed = distance || flicks || keeps
         byDistance = distance
         furthest = armed ? max(was ? furthest : 0, progress) : 0
-        return armed && !was
+        guard armed, !touch, !didTap else { return false }
+        didTap = true
+        return true
     }
 
     /// A screen swipe can also commit from the speed measured at lift.
@@ -1190,11 +1183,6 @@ enum SwipeDecision: Equatable {
     private static let flickSpeed: CGFloat = 450
     private static let touchFlickSpeed: CGFloat = 300
     private static let flickProgress: CGFloat = 0.3
-
-    /// Wait for a slow pull to distinguish itself from a flick, which gets just the commit tap.
-    static func startsSlowPull(progress: CGFloat, distance: CGFloat, speed: CGFloat, elapsed: TimeInterval) -> Bool {
-        elapsed >= 0.07 && progress >= 0.1 && speed <= flickSpeed && progress * distance <= flickSpeed * elapsed
-    }
 
     static func commits(progress: CGFloat, speed: CGFloat) -> Bool {
         progress >= 1 || (progress >= flickProgress && speed > flickSpeed)

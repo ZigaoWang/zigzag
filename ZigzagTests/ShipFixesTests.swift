@@ -847,8 +847,8 @@ struct BookmarkFolderTests {
         #expect(arm([0.9, 1.01, 0.98, 1.02, 0.96, 1.0]) == (1, true))
         // Fast past the distance.
         #expect(arm([0.2, 0.45, 0.8, 1.2]) == (1, true))
-        // Pulled well back, it disarms, and crossing again is a second tap.
-        #expect(arm([1.05, 0.7, 1.05]) == (2, true))
+        // Pulled well back, it disarms. Crossing again restores the cue silently.
+        #expect(arm([1.05, 0.7, 1.05]) == (1, true))
         #expect(arm([1.05, 0.7]) == (1, false))
         // Short of the distance and stopped: no tap, and letting go doesn't navigate.
         #expect(arm([0.2, 0.5, 0.8]) == (0, false))
@@ -879,6 +879,16 @@ struct BookmarkFolderTests {
             shown.append((min(dx / distance, 1), arming.armed))
         }
         return (shown, taps, arming.armed)
+    }
+
+    @Test func flickPauseThenSlowPullTapsOnlyOnce() {
+        // Reach flick speed, pause beyond the velocity window, then finish at 250 points/second.
+        let deltas = Array(repeating: CGFloat(8), count: 8) + Array(repeating: 0, count: 16) + Array(repeating: 2, count: 60)
+        let swipe = replay(deltas, rest: [], distance: 180)
+        #expect(swipe.shown[7].filled)
+        #expect(swipe.shown[23].filled)
+        #expect(swipe.goes)
+        #expect(swipe.taps == 1)
     }
 
     @Test func aTrackpadFlickStaysArmedThroughAPause() {
@@ -2679,22 +2689,20 @@ struct SwipeGestureTests {
     }
 
     @Test(arguments: [-1, 1])
-    mutating func slowNavigationTapsAtStartAndCommit(_ direction: Int) throws {
+    mutating func slowNavigationTapsOnlyAtCommit(_ direction: Int) throws {
         guard on else { return }
         let (page, host) = try page()
         let swipe = page.swipeNavigator
         swipe.debugCanGo = (true, true)
-        var taps: [String] = []
-        swipe.startTap = { taps.append("start") }
-        swipe.tap = { taps.append("commit") }
+        var taps = 0
+        swipe.tap = { taps += 1 }
         let delta = Int32(-direction * 10)
         _ = swipe.handle(try scroll(phase: 1, dx: delta), room: (false, false))
         for step in 1...20 {
             _ = swipe.handle(try scroll(phase: 2, dx: delta, after: 0.05), room: (false, false))
             #expect(swipe.isArmed == (step >= 17))
-            if step == 5 { #expect(taps == ["start"]) }
+            #expect(taps == (step >= 17 ? 1 : 0))
         }
-        #expect(taps == ["start", "commit"])
         _ = swipe.handle(try scroll(phase: 4, after: 0.05))
         #expect(swipe.isCarryingOn)
         swipe.pageArrived()
@@ -3186,7 +3194,7 @@ struct SwipeGestureTests {
             settle()
             let parallax = SwipeSlide.layout(offset: card.debugSwipePageX, width: width, direction: -1).target
             let badge = stage.debugBadge, shown = stage.debugPresented
-            #expect(stage.armed && taps == round, "in \(round): armed with one tap each time, \(taps) taps")
+            #expect(stage.armed && taps == 1, "in \(round): armed with one tap per gesture, \(taps) taps")
             #expect(badge.opacity == 1 && !badge.hidden && badge.title == name, "in \(round): the badge with the name")
             #expect(badge.frame.minX >= 0 && badge.frame.maxX <= card.debugSwipePageX, "in \(round): in the part uncovered")
             #expect(stage.debugBadgeTitleInk > 0, "in \(round): the name drawn")
@@ -3201,7 +3209,7 @@ struct SwipeGestureTests {
             settle()
             let under = SwipeSlide.layout(offset: card.debugSwipePageX, width: width, direction: -1)
             let out = stage.debugPresented
-            #expect(!stage.armed && taps == round, "out \(round): disarmed, no tap")
+            #expect(!stage.armed && taps == 1, "out \(round): disarmed, no tap")
             #expect(stage.debugBadge.opacity == 0 && abs(CGFloat(stage.debugDim) - under.dim) < 0.01, "out \(round): undone")
             #expect(abs(stage.debugTargetX - under.target) < 0.5 && stage.debugShadowRadius == Tokens.Shadow.panelRadius, "out \(round): undone")
             #expect(out.stage == 1 && out.badge == 0 && abs(CGFloat(out.dim) - under.dim) < 0.01, "out \(round): on screen \(out)")

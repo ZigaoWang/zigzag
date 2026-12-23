@@ -1422,9 +1422,8 @@ extension InPageMiniHostTests {
             let web = try #require(mini.tab.webView)
             #expect(await until { !web.isLoading })
             let swipe = web.swipeNavigator
-            var taps: [String] = []
-            swipe.startTap = { taps.append("start") }
-            swipe.tap = { taps.append("close") }
+            var taps = 0
+            swipe.tap = { taps += 1 }
             let old = SwipeNavigator.swipeTrackingOverride
             let enabled = SwipeNavigator.isOn
             SwipeNavigator.swipeTrackingOverride = true
@@ -1446,9 +1445,9 @@ extension InPageMiniHostTests {
             }
             try scroll(1)
             for _ in 0..<3 { try scroll(2, 20) }
-            #expect(taps == ["start"])
+            #expect(taps == 0)
             for _ in 0..<7 { try scroll(2, 20) }
-            #expect(taps == ["start", "close"])
+            #expect(taps == 1)
             #expect(swipe.isArmed)
             try scroll(2, -160)
             #expect(!swipe.isArmed)
@@ -1456,11 +1455,11 @@ extension InPageMiniHostTests {
             #expect(mini.closesOnBack)
 
             @MainActor func flick() throws {
-                taps.removeAll()
+                taps = 0
                 try scroll(1)
                 try scroll(2, 20, after: 0.01)
                 try scroll(2, 60, after: 0.01)
-                #expect(taps == ["close"])
+                #expect(taps == 1)
                 #expect(swipe.isArmed)
             }
             try flick()
