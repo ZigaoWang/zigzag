@@ -799,11 +799,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         CommandBarTiming.log("results", typed: typed, source: source, start: resultsStarted, rows: results.count)
         #endif
         if let linkList, linkList.text == typed {
-            let sites = linkList.links.compactMap { $0.url.host()?.withoutWWW }
             var seen = Set<String>()
+            let sites = linkList.links.compactMap { $0.url.host()?.withoutWWW }.filter { seen.insert($0).inserted }
             let open = CommandResult(kind: .links(linkList.links),
                                      title: String(localized: "Open \(linkList.links.count) Links in Tabs", comment: "First row of the command bar after pasting several links, one a line: opens each in a tab behind the page. Always two or more."),
-                                     detail: sites.filter { seen.insert($0).inserted }.prefix(3).joined(separator: ", "), symbol: "square.on.square")
+                                     detail: sites.prefix(3).joined(separator: ", ") + (sites.count > 3 ? "…" : ""), symbol: "square.on.square")
             results = [open] + results.filter { if case .search = $0.kind { true } else { false } }
         }
         if editing { results = [] }
