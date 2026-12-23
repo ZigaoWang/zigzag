@@ -18,6 +18,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在从屏幕边缘拉出边栏时，停在后台打开、还没看过的标签页上，不会再让 YouTube 之类的视频自动播放。现在会弹出它的卡片，点按卡片才显示页面。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - 网站没有说明文件大小时，下载面板现在也会持续显示已下载多少，不再一直停在 0 字节直到结束；这样的下载也可以暂停。感谢 [danmdominguez](https://github.com/danmdominguez)。([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - 开启“程序坞图标跟随空间”后，下载完成时图标会保持空间的颜色，不再变回普通图标；启动时恢复多个窗口，图标会直接用最前面窗口的颜色。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
+- 在休眠后唤醒、重新打开后恢复或复制出来的标签页里，Reddit 上的前进和后退会显示你要去的页面。以前地址变了，旧页面却一直留着，要刷新才行，因为 macOS 不会把这一步告诉这样的页面。现在如果页面一秒内什么都没画，Zigzag 会载入它，历史记录不变。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 

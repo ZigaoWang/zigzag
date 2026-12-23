@@ -10,6 +10,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Na barra lateral pela borda da tela, parar numa aba que você abriu em segundo plano e ainda não viu não inicia mais o vídeo dela, como no YouTube. Em vez disso aparece o cartão dela, e um clique nele mostra a página. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - O painel de transferências agora conta quanto de um arquivo já chegou mesmo quando o site não informa o tamanho, em vez de ficar em 0 byte até o fim, e uma transferência assim pode ser pausada. Agradecimentos a [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - Com “Ícone do Dock segue o espaço” ativado, o ícone mantém a cor do espaço quando uma transferência termina, em vez de voltar ao normal, e ao abrir com várias janelas já fica com a cor da que está na frente. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
+- Em uma aba que dormiu, voltou depois de reabrir o Zigzag ou foi duplicada, voltar e avançar no Reddit mostra a página para onde você vai. Antes o endereço mudava, mas a página antiga ficava até você recarregar: o macOS não avisa uma página assim sobre o passo. Se a página não desenhar nada em um segundo, o Zigzag agora a carrega, e seu histórico continua. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 

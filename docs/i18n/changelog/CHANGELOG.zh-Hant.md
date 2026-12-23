@@ -15,6 +15,7 @@
 - 在從螢幕邊緣拉出側邊欄時，停在背景開啟、還沒看過的分頁上，不會再讓 YouTube 之類的影片自動播放。現在會彈出它的卡片，點一下卡片才顯示頁面。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - 網站沒有說明檔案大小時，下載面板現在也會持續顯示已下載多少，不再一直停在 0 位元組直到結束；這樣的下載也可以暫停。感謝 [danmdominguez](https://github.com/danmdominguez)。([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - 開啟「Dock 圖示跟隨空間」後，下載完成時圖示會保持空間的顏色，不再變回普通圖示；啟動時恢復多個視窗，圖示會直接用最前面視窗的顏色。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
+- 在休眠後喚醒、重新打開後恢復或複製出來的分頁裡，Reddit 上的前進和後退會顯示你要前往的頁面。以前網址變了，舊頁面卻一直留著，要重新載入才行，因為 macOS 不會把這一步告訴這樣的頁面。現在如果頁面一秒內什麼都沒畫，Zigzag 會載入它，瀏覽記錄不變。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 

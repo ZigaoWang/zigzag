@@ -10,6 +10,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ekran kenarından açılan kenar çubuğunda, arka planda açtığınız ve henüz bakmadığınız bir sekmede durmak artık YouTube’daki gibi videosunu başlatmıyor. Bunun yerine kartı çıkıyor ve karta tıklamak sayfayı getiriyor. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - İndirmeler paneli artık site dosyanın boyutunu bildirmese de sona kadar 0 baytta kalmak yerine ne kadarının geldiğini gösteriyor ve böyle bir indirme duraklatılabiliyor. [danmdominguez](https://github.com/danmdominguez)’e teşekkürler. ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - “Dock simgesi Space’i izler” açıkken simge, bir indirme bitince normale dönmek yerine Space’in rengini koruyor ve birden çok pencereyle açılışta öndeki pencerenin rengini alıyor. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
+- Uyumuş, yeniden açıldıktan sonra geri gelmiş ya da çoğaltılmış bir sekmede, Reddit'te geri ve ileri gitmek gittiğiniz sayfayı gösterir. Önceden adres değişiyor ama siz yeniden yükleyene kadar eski sayfa kalıyordu: macOS böyle bir sayfaya bu adımı bildirmiyor. Sayfa bir saniye içinde hiçbir şey çizmezse Zigzag artık onu yüklüyor ve geçmişiniz korunuyor. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 

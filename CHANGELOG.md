@@ -11,6 +11,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In the sidebar from the screen edge, resting on a tab you opened in the background and haven't looked at yet no longer starts its video, as on YouTube. Its card comes out instead, and a click on the card brings the page out. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - The downloads panel now counts how much of a file has come when the site doesn't say how big it is, instead of staying at 0 bytes until the end, and such a download can be paused. Thanks to [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - With Dock icon follows the space on, the icon keeps the space's color after a download finishes, instead of going back to the normal one, and opens in the front window's color when several windows come back. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
+- In a tab that slept, came back after a relaunch or was duplicated, Back and Forward on Reddit show the page you go to. The address used to change while the old page stayed until you reloaded: macOS doesn't tell such a page about the step. If the page draws nothing within a second, Zigzag now loads it, and your history stays. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 
