@@ -9,25 +9,6 @@
 
 ## [Unreleased]
 
-### 修正
-- 在從螢幕邊緣拉出側邊欄時，停在影片正在子母畫面播放的分頁上，現在會像休眠的分頁一樣彈出它的卡片，影片繼續播放。以前什麼都不會出現。點一下卡片會先結束子母畫面，再在那裡顯示頁面；收起後，頁面會回到它的分頁，子母畫面也可以再次開始。全螢幕的頁面仍會留在瀏覽器視窗裡。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
-- 在從螢幕邊緣拉出側邊欄時，點一下已固定分頁或收藏方塊上的 ×，或用滑鼠中鍵點方塊，現在會關閉它的頁面，和視窗裡的側邊欄一樣。以前沒有任何反應。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
-- 在從螢幕邊緣拉出側邊欄時，停在背景開啟、還沒看過的分頁上，不會再讓 YouTube 之類的影片自動播放。現在會彈出它的卡片，點一下卡片才顯示頁面。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
-- 網站沒有說明檔案大小時，下載面板現在也會持續顯示已下載多少，不再一直停在 0 位元組直到結束；這樣的下載也可以暫停。感謝 [danmdominguez](https://github.com/danmdominguez)。([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
-- 開啟「Dock 圖示跟隨空間」後，下載完成時圖示會保持空間的顏色，不再變回普通圖示；啟動時恢復多個視窗，圖示會直接用最前面視窗的顏色。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
-- 在休眠後喚醒、重新打開後恢復或複製出來的分頁裡，Reddit 上的前進和後退會顯示你要前往的頁面。以前網址變了，舊頁面卻一直留著，要重新載入才行，因為 macOS 不會把這一步告訴這樣的頁面。現在如果頁面一秒內什麼都沒畫，Zigzag 會載入它，瀏覽記錄不變。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-- 分頁不會再停在錯誤的頁面名稱上。以前在同一個網站的頁面之間滑動後，分頁可能一直顯示你離開那個頁面時的名稱；沒有標題的頁面則會留著上一個頁面的名稱。現在會顯示頁面目前的名稱，沒有的話就用檔案名稱或網站名稱。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-- 在沒有收藏的空間裡，拖動側邊欄的分頁不再閃爍。以前在已固定方塊的邊緣附近，或網址正下方，第一個收藏的位置每動一下就打開又關上，把下面的內容推上推下。現在它只在方塊上方打開，而且只在指標停在那裡時打開。感謝 [farfromrefug](https://github.com/farfromrefug)。 ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
-- 打開「已固定分頁顯示為方塊」時，拖到已固定的列之間的分頁、收藏或檔案夾裡的頁面，會在線條顯示的位置成為一列，不再跳到方塊裡。放在列或方塊中間的左側時，也會按那一列或那個方塊的樣子合在一起。感謝 [farfromrefug](https://github.com/farfromrefug)。 ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
-- 在 Beta 版中，「輔助說明 › Zigzag 新功能」現在和更新視窗一樣，先列出上一個 Beta 版之後的新內容，再顯示這個版本的全部說明。以前只有全部說明。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1000](https://github.com/ZigaoWang/zigzag/issues/1000))
-- 還在載入的頁面現在有自己的卡片，用的是空間的顏色，透明玻璃下也不會透出後面的東西。如果要等一會兒，中間會出現網站的圖像和名稱，再過幾秒會顯示「載入時間比平常久」。打不開的頁面也在同一張卡片上。 ([#1029](https://github.com/ZigaoWang/zigzag/issues/1029))
-
-### 新功能
-- 「設定 › 外觀」新增四個選項，預設都和現在的樣子一樣。關閉「『分頁』字樣」，開啟的分頁上方的文字會換成一條細線；關閉「『新增分頁』列」，側邊欄裡就沒有這一列；把「網址列寬度」設為「寬」，網頁上方的網址會更長；把「網址中的星號」設為「指向時」，只有指向網址時才顯示星號。已固定的網頁一律顯示星號，⌘T 仍然照常新增分頁。([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
-- 「設定 › 外觀 › 網址顯示」可以從「僅網站」改為「完整網址」：側邊欄和網頁上方的列會同時顯示網址的其餘部分。網站部分顏色較深，網址太長時只省略末尾，不會省略網站。感謝 [farfromrefug](https://github.com/farfromrefug)。([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
-- 把多個連結（每行一個）貼到 ⌘T 或網址中，第一列就能依序在分頁中開啟全部連結，切換到某個分頁時才載入。連結前帶標題的行和 Markdown 連結也可以，超過 10 個連結會先詢問，按一次 ⌘Z 就能全部關閉。感謝 [farfromrefug](https://github.com/farfromrefug)。([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
-- 「設定 › 外觀 › 在空白網頁顯示搜尋」（預設關閉）會在空間沒有開啟分頁時，在標誌下方顯示搜尋欄位和你的收藏。點一下搜尋欄位或直接開始輸入，指令列就會在原位開啟。私密瀏覽視窗只有搜尋欄位。感謝 [ethdev279](https://github.com/ethdev279)。([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
-
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
@@ -66,6 +47,10 @@
 - 把收藏或已固定方塊拖到側邊欄的列表上時，可以像列一樣拖到分頁或已固定分頁的中間，組成分割顯示。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 把已固定分頁或收藏拖出來，在所有視窗之外放開，會在那裡的新視窗中打開，原本的固定或收藏保持不變。按住 ⌥ 從分割顯示裡拖出的單一頁面也一樣；分頁的頁面會移到新視窗。在新視窗裡按一次 ⌘Z 即可全部恢復原樣。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 「設定 › 外觀」的「從螢幕邊緣拉出側邊欄」下新增「只在視窗所在的桌面」，預設關閉：打開後，側邊欄只在瀏覽器視窗所在的 macOS 桌面和顯示器上拉出。有多個 Zigzag 視窗時，螢幕邊緣現在會拉出你所在桌面和顯示器上最近使用的視窗（如果那裡有的話）。感謝 [datarip](https://github.com/datarip)。([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
+- 「設定 › 外觀」新增四個選項，預設都和現在的樣子一樣。關閉「『分頁』字樣」，開啟的分頁上方的文字會換成一條細線；關閉「『新增分頁』列」，側邊欄裡就沒有這一列；把「網址列寬度」設為「寬」，網頁上方的網址會更長；把「網址中的星號」設為「指向時」，只有指向網址時才顯示星號。已固定的網頁一律顯示星號，⌘T 仍然照常新增分頁。([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
+- 「設定 › 外觀 › 網址顯示」可以從「僅網站」改為「完整網址」：側邊欄和網頁上方的列會同時顯示網址的其餘部分。網站部分顏色較深，網址太長時只省略末尾，不會省略網站。感謝 [farfromrefug](https://github.com/farfromrefug)。([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
+- 把多個連結（每行一個）貼到 ⌘T 或網址中，第一列就能依序在分頁中開啟全部連結，切換到某個分頁時才載入。連結前帶標題的行和 Markdown 連結也可以，超過 10 個連結會先詢問，按一次 ⌘Z 就能全部關閉。感謝 [farfromrefug](https://github.com/farfromrefug)。([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
+- 「設定 › 外觀 › 在空白網頁顯示搜尋」（預設關閉）會在空間沒有開啟分頁時，在標誌下方顯示搜尋欄位和你的收藏。點一下搜尋欄位或直接開始輸入，指令列就會在原位開啟。私密瀏覽視窗只有搜尋欄位。感謝 [ethdev279](https://github.com/ethdev279)。([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
 
 ### 變更
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -207,6 +192,17 @@
 - 側邊欄摺疊成圖示時，就算 Zigzag 沒收到邊緣點按、選單或捲動結束的訊息，指標離開後那一欄也不會再一直寬著蓋在頁面上，也不會再變不寬。指標不在的地方也不會再一直亮著。 ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - 側邊欄裡只有你正在看的頁面看起來是選取的。只是已載入的收藏和固定分頁，現在到處都是同一種淡淡的底色，在任何顏色和玻璃上都比選取的卡片淡得多，以前兩者幾乎一樣。 ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - 只在使用麥克風或相機的頁面（例如帶音量指示的錄音網站），在沒有播放任何內容時，不再偶爾出現「正在播放」卡片。 ([#1041](https://github.com/ZigaoWang/zigzag/issues/1041))
+- 在從螢幕邊緣拉出側邊欄時，停在影片正在子母畫面播放的分頁上，現在會像休眠的分頁一樣彈出它的卡片，影片繼續播放。以前什麼都不會出現。點一下卡片會先結束子母畫面，再在那裡顯示頁面；收起後，頁面會回到它的分頁，子母畫面也可以再次開始。全螢幕的頁面仍會留在瀏覽器視窗裡。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- 在從螢幕邊緣拉出側邊欄時，點一下已固定分頁或收藏方塊上的 ×，或用滑鼠中鍵點方塊，現在會關閉它的頁面，和視窗裡的側邊欄一樣。以前沒有任何反應。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
+- 在從螢幕邊緣拉出側邊欄時，停在背景開啟、還沒看過的分頁上，不會再讓 YouTube 之類的影片自動播放。現在會彈出它的卡片，點一下卡片才顯示頁面。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
+- 網站沒有說明檔案大小時，下載面板現在也會持續顯示已下載多少，不再一直停在 0 位元組直到結束；這樣的下載也可以暫停。感謝 [danmdominguez](https://github.com/danmdominguez)。([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
+- 開啟「Dock 圖示跟隨空間」後，下載完成時圖示會保持空間的顏色，不再變回普通圖示；啟動時恢復多個視窗，圖示會直接用最前面視窗的顏色。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
+- 在休眠後喚醒、重新打開後恢復或複製出來的分頁裡，Reddit 上的前進和後退會顯示你要前往的頁面。以前網址變了，舊頁面卻一直留著，要重新載入才行，因為 macOS 不會把這一步告訴這樣的頁面。現在如果頁面一秒內什麼都沒畫，Zigzag 會載入它，瀏覽記錄不變。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- 分頁不會再停在錯誤的頁面名稱上。以前在同一個網站的頁面之間滑動後，分頁可能一直顯示你離開那個頁面時的名稱；沒有標題的頁面則會留著上一個頁面的名稱。現在會顯示頁面目前的名稱，沒有的話就用檔案名稱或網站名稱。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- 在沒有收藏的空間裡，拖動側邊欄的分頁不再閃爍。以前在已固定方塊的邊緣附近，或網址正下方，第一個收藏的位置每動一下就打開又關上，把下面的內容推上推下。現在它只在方塊上方打開，而且只在指標停在那裡時打開。感謝 [farfromrefug](https://github.com/farfromrefug)。 ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
+- 打開「已固定分頁顯示為方塊」時，拖到已固定的列之間的分頁、收藏或檔案夾裡的頁面，會在線條顯示的位置成為一列，不再跳到方塊裡。放在列或方塊中間的左側時，也會按那一列或那個方塊的樣子合在一起。感謝 [farfromrefug](https://github.com/farfromrefug)。 ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
+- 在 Beta 版中，「輔助說明 › Zigzag 新功能」現在和更新視窗一樣，先列出上一個 Beta 版之後的新內容，再顯示這個版本的全部說明。以前只有全部說明。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1000](https://github.com/ZigaoWang/zigzag/issues/1000))
+- 還在載入的頁面現在有自己的卡片，用的是空間的顏色，透明玻璃下也不會透出後面的東西。如果要等一會兒，中間會出現網站的圖像和名稱，再過幾秒會顯示「載入時間比平常久」。打不開的頁面也在同一張卡片上。 ([#1029](https://github.com/ZigaoWang/zigzag/issues/1029))
 
 ## [1.0.1] - 2026-12-20
 

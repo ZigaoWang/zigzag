@@ -12,25 +12,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
-### 修复
-- 在从屏幕边缘拉出边栏时，停在视频正在画中画播放的标签页上，现在会像休眠的标签页一样弹出它的卡片，视频继续播放。以前什么都不会出现。点按卡片会先结束画中画，再在那里显示页面；收起后，页面会回到它的标签页，画中画也可以再次开始。全屏的页面仍会留在浏览器窗口里。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
-- 在从屏幕边缘拉出边栏时，点按已固定标签页或收藏方块上的 ×，或用鼠标中键点按方块，现在会关闭它的页面，和窗口里的边栏一样。以前没有任何反应。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
-- 在从屏幕边缘拉出边栏时，停在后台打开、还没看过的标签页上，不会再让 YouTube 之类的视频自动播放。现在会弹出它的卡片，点按卡片才显示页面。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
-- 网站没有说明文件大小时，下载面板现在也会持续显示已下载多少，不再一直停在 0 字节直到结束；这样的下载也可以暂停。感谢 [danmdominguez](https://github.com/danmdominguez)。([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
-- 开启“程序坞图标跟随空间”后，下载完成时图标会保持空间的颜色，不再变回普通图标；启动时恢复多个窗口，图标会直接用最前面窗口的颜色。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
-- 在休眠后唤醒、重新打开后恢复或复制出来的标签页里，Reddit 上的前进和后退会显示你要去的页面。以前地址变了，旧页面却一直留着，要刷新才行，因为 macOS 不会把这一步告诉这样的页面。现在如果页面一秒内什么都没画，Zigzag 会载入它，历史记录不变。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-- 标签页不会再停在错误的页面名称上。以前在同一个网站的页面之间轻扫后，标签页可能一直显示你离开那个页面时的名称；没有标题的页面则会留着上一个页面的名称。现在会显示页面当前的名称，没有的话就用文件名或网站名。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-- 在没有收藏的空间里，拖动侧边栏的标签页不再闪烁。以前在已固定方块的边缘附近，或地址正下方，第一个收藏的位置每动一下就打开又关上，把下面的内容推上推下。现在它只在方块上方打开，而且只在指针停在那里时打开。感谢 [farfromrefug](https://github.com/farfromrefug)。 ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
-- 打开“已固定标签页显示为方块”时，拖到已固定的行之间的标签页、收藏或文件夹里的页面，会在线条显示的位置成为一行，不再跳到方块里。放在行或方块中间的左侧时，也会按那一行或那个方块的样子合在一起。感谢 [farfromrefug](https://github.com/farfromrefug)。 ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
-- 在 Beta 版中，“帮助 › Zigzag 新功能”现在和更新窗口一样，先列出上一个 Beta 版之后的新内容，再显示这个版本的全部说明。以前只有全部说明。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#1000](https://github.com/ZigaoWang/zigzag/issues/1000))
-- 还在加载的页面现在有自己的卡片，用的是空间的颜色，透明玻璃下也不会透出后面的东西。如果要等一会儿，中间会出现网站的图标和名称，再过几秒会显示“载入时间比平时长”。打不开的页面也在同一张卡片上。 ([#1029](https://github.com/ZigaoWang/zigzag/issues/1029))
-
-### 新功能
-- “设置 › 外观”新增四个选项，默认都和现在的样子一样。关闭“‘标签页’字样”，打开的标签页上方的文字会换成一条细线；关闭“‘新建标签页’行”，边栏里就没有这一行；把“地址栏宽度”设为“宽”，页面上方的地址会更长；把“地址中的星标”设为“指向时”，只有指向地址时才显示星标。已固定的页面始终显示星标，⌘T 仍然照常新建标签页。([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
-- “设置 › 外观 › 地址显示”可以从“仅网站”改为“完整地址”：边栏和页面上方的栏会同时显示地址的其余部分。网站部分颜色更深，地址太长时只省略末尾，不会省略网站。感谢 [farfromrefug](https://github.com/farfromrefug)。([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
-- 把多个链接（每行一个）粘贴到 ⌘T 或地址中，第一行就能按顺序在标签页中打开全部链接，切换到某个标签页时才加载它。链接前带标题的行和 Markdown 链接也可以，超过 10 个链接会先询问，按一次 ⌘Z 就能全部关闭。感谢 [farfromrefug](https://github.com/farfromrefug)。([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
-- “设置 › 外观 › 在空白页面显示搜索”（默认关闭）会在空间没有打开标签页时，在标志下方显示搜索栏和你的收藏。点按搜索栏或直接开始输入，命令栏就会在原位打开。无痕浏览窗口只有搜索栏。感谢 [ethdev279](https://github.com/ethdev279)。([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
-
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
@@ -69,6 +50,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 把收藏或已固定方块拖到侧边栏的列表上时，可以像行一样拖到标签页或已固定标签页的中间，组成分屏浏览。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 把已固定标签页或收藏拖出来，在所有窗口之外松手，会在那里的新窗口中打开，原来的固定或收藏保持不变。按住 ⌥ 从分屏浏览里拖出的单个页面也一样；标签页的页面会移到新窗口。在新窗口里按一次 ⌘Z 即可全部恢复原样。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - “设置 › 外观”的“从屏幕边缘拉出边栏”下新增“只在窗口所在的桌面”，默认关闭：打开后，边栏只在浏览器窗口所在的 macOS 桌面和显示器上拉出。有多个 Zigzag 窗口时，屏幕边缘现在会拉出你所在桌面和显示器上最近使用的窗口（如果那里有的话）。感谢 [datarip](https://github.com/datarip)。([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
+- “设置 › 外观”新增四个选项，默认都和现在的样子一样。关闭“‘标签页’字样”，打开的标签页上方的文字会换成一条细线；关闭“‘新建标签页’行”，边栏里就没有这一行；把“地址栏宽度”设为“宽”，页面上方的地址会更长；把“地址中的星标”设为“指向时”，只有指向地址时才显示星标。已固定的页面始终显示星标，⌘T 仍然照常新建标签页。([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
+- “设置 › 外观 › 地址显示”可以从“仅网站”改为“完整地址”：边栏和页面上方的栏会同时显示地址的其余部分。网站部分颜色更深，地址太长时只省略末尾，不会省略网站。感谢 [farfromrefug](https://github.com/farfromrefug)。([#1036](https://github.com/ZigaoWang/zigzag/issues/1036))
+- 把多个链接（每行一个）粘贴到 ⌘T 或地址中，第一行就能按顺序在标签页中打开全部链接，切换到某个标签页时才加载它。链接前带标题的行和 Markdown 链接也可以，超过 10 个链接会先询问，按一次 ⌘Z 就能全部关闭。感谢 [farfromrefug](https://github.com/farfromrefug)。([#1037](https://github.com/ZigaoWang/zigzag/issues/1037))
+- “设置 › 外观 › 在空白页面显示搜索”（默认关闭）会在空间没有打开标签页时，在标志下方显示搜索栏和你的收藏。点按搜索栏或直接开始输入，命令栏就会在原位打开。无痕浏览窗口只有搜索栏。感谢 [ethdev279](https://github.com/ethdev279)。([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
 
 ### 更改
 - 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -210,6 +195,17 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 边栏折叠成图标时，就算 Zigzag 没收到边缘点按、菜单或滚动结束的消息，指针离开后那一列也不会再一直宽着盖在页面上，也不会再变不宽。指针不在的地方也不会再一直亮着。 ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - 边栏里只有你正在看的页面看起来是选中的。只是已加载的收藏和固定标签页，现在到处都是同一种淡淡的底色，在任何颜色和玻璃上都比选中的卡片浅得多，以前两者几乎一样。 ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - 只在使用麦克风或摄像头的页面（比如带音量指示的录音网站），在没有播放任何内容时，不再偶尔出现“正在播放”卡片。 ([#1041](https://github.com/ZigaoWang/zigzag/issues/1041))
+- 在从屏幕边缘拉出边栏时，停在视频正在画中画播放的标签页上，现在会像休眠的标签页一样弹出它的卡片，视频继续播放。以前什么都不会出现。点按卡片会先结束画中画，再在那里显示页面；收起后，页面会回到它的标签页，画中画也可以再次开始。全屏的页面仍会留在浏览器窗口里。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- 在从屏幕边缘拉出边栏时，点按已固定标签页或收藏方块上的 ×，或用鼠标中键点按方块，现在会关闭它的页面，和窗口里的边栏一样。以前没有任何反应。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
+- 在从屏幕边缘拉出边栏时，停在后台打开、还没看过的标签页上，不会再让 YouTube 之类的视频自动播放。现在会弹出它的卡片，点按卡片才显示页面。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
+- 网站没有说明文件大小时，下载面板现在也会持续显示已下载多少，不再一直停在 0 字节直到结束；这样的下载也可以暂停。感谢 [danmdominguez](https://github.com/danmdominguez)。([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
+- 开启“程序坞图标跟随空间”后，下载完成时图标会保持空间的颜色，不再变回普通图标；启动时恢复多个窗口，图标会直接用最前面窗口的颜色。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
+- 在休眠后唤醒、重新打开后恢复或复制出来的标签页里，Reddit 上的前进和后退会显示你要去的页面。以前地址变了，旧页面却一直留着，要刷新才行，因为 macOS 不会把这一步告诉这样的页面。现在如果页面一秒内什么都没画，Zigzag 会载入它，历史记录不变。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- 标签页不会再停在错误的页面名称上。以前在同一个网站的页面之间轻扫后，标签页可能一直显示你离开那个页面时的名称；没有标题的页面则会留着上一个页面的名称。现在会显示页面当前的名称，没有的话就用文件名或网站名。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- 在没有收藏的空间里，拖动侧边栏的标签页不再闪烁。以前在已固定方块的边缘附近，或地址正下方，第一个收藏的位置每动一下就打开又关上，把下面的内容推上推下。现在它只在方块上方打开，而且只在指针停在那里时打开。感谢 [farfromrefug](https://github.com/farfromrefug)。 ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
+- 打开“已固定标签页显示为方块”时，拖到已固定的行之间的标签页、收藏或文件夹里的页面，会在线条显示的位置成为一行，不再跳到方块里。放在行或方块中间的左侧时，也会按那一行或那个方块的样子合在一起。感谢 [farfromrefug](https://github.com/farfromrefug)。 ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
+- 在 Beta 版中，“帮助 › Zigzag 新功能”现在和更新窗口一样，先列出上一个 Beta 版之后的新内容，再显示这个版本的全部说明。以前只有全部说明。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#1000](https://github.com/ZigaoWang/zigzag/issues/1000))
+- 还在加载的页面现在有自己的卡片，用的是空间的颜色，透明玻璃下也不会透出后面的东西。如果要等一会儿，中间会出现网站的图标和名称，再过几秒会显示“载入时间比平时长”。打不开的页面也在同一张卡片上。 ([#1029](https://github.com/ZigaoWang/zigzag/issues/1029))
 
 ## [1.0.1] - 2026-12-20
 
