@@ -304,3 +304,49 @@ enum WholeSession {
     /// Whether it holds anything: an empty one is a fixed short header, too short to name a single origin.
     nonisolated static func holdsAny(_ data: Data) -> Bool { data.count > 32 }
 }
+
+/// Back and Forward between the routes of a page whose history was restored (a tab woken, brought back by a relaunch
+/// or duplicated). WebKit's Navigation API doesn't know the restored entries, so `navigate` never comes for a step to
+/// one, and a site that draws its routes from it (reddit) keeps showing the route it was on (#611).
+enum RestoredRoutes {
+    /// How long the page has to draw the route, in ms: under `SwipeNavigator.routeWait`, so a swipe's picture is still up.
+    static let wait = 900
+
+    /// Run as a page of a restored history commits: notes, from popstate on, whether the page's body changes or scrolls.
+    /// The body, and the root's own attributes: WebKit and Zigzag add styles to the rest.
+    static let watch = """
+    (() => {
+      if (!window.navigation || window.__zigzagSteps) return;
+      const w = window.__zigzagSteps = { at: location.href, told: null, step: null };
+      navigation.addEventListener('navigate', (e) => {
+        if (e.navigationType === 'traverse') w.told = e.destination.url;
+        else setTimeout(() => { w.at = location.href; });
+      });
+      addEventListener('popstate', () => {
+        const page = (url) => url.split('#')[0];
+        const step = w.step = { drawn: w.told === location.href || page(w.at) === page(location.href) };
+        w.at = location.href;
+        w.told = null;
+        if (step.drawn) return;
+        const drawn = () => { step.drawn = true; observer.disconnect(); removeEventListener('scroll', drawn, true); };
+        const observer = new MutationObserver(drawn);
+        if (document.body) observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+        observer.observe(document.documentElement, { attributes: true });
+        addEventListener('scroll', drawn, true);
+      }, true);
+    })();
+    """
+
+    /// Whether the page wasn't told of the step just made, and drew nothing for it in `wait` ms.
+    static let missed = """
+    const w = window.__zigzagSteps;
+    if (!w) return false;
+    const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+    // WebKit reports the step before the page's popstate.
+    if (w.at !== location.href) await Promise.race([new Promise((done) => addEventListener('popstate', done, { once: true })), pause(wait)]);
+    const step = w.step;
+    if (!step) return false;
+    if (!step.drawn) await pause(wait);
+    return w.step === step && !step.drawn;
+    """
+}

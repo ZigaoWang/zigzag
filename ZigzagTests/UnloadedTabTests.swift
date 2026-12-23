@@ -714,6 +714,108 @@ import WebKit
         #expect(restored.webView?.url == page)
     }
 
+    /// #611: WebKit doesn't tell a restored page of Back and Forward to the entries from before, so a site that draws
+    /// its routes from the Navigation API (reddit) kept the old route up until reloaded. The route loads then, by
+    /// button, menu and swipe; a page that draws routes from popstate, and a step to a heading, load nothing.
+    @Test(arguments: ["button", "menu", "swipe", "relaunch", "pushed", "popstate", "heading"])
+    func backInARestoredTabLoadsARouteThePageNeverDraws(way: String) async throws {
+        let router = way == "popstate" ? "addEventListener('popstate', () => setTimeout(draw, 300));" : """
+        navigation.addEventListener('navigate', (e) => { if (e.canIntercept && !e.hashChange) e.intercept({ handler: async () => draw() }); });
+        """
+        let html = """
+        <body style='margin:0'><h1 id='app'></h1><script>
+        const draw = () => { document.title = window.drawn = document.getElementById('app').textContent = location.pathname.slice(1); };
+        draw();
+        \(router)
+        </script>
+        """
+        let served = OSAllocatedUnfairLock(initialState: [String]())
+        let server = try LocalPageServer { _, path in
+            guard path.hasPrefix("/r") else { return LocalPageServer.Reply(status: "404 Not Found") }
+            served.withLock { $0.append(path) }
+            return .html(html)
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        let (manager, sleeper, other, controller) = try sessionTabs(on: base.appendingPathComponent("r1"))
+        defer { controller.window?.close(); manager.invalidate() }
+        func drawn(_ tab: Tab) async -> String { (try? await tab.webView?.evaluateJavaScript("window.drawn")) as? String ?? "none" }
+        func shows(_ tab: Tab, _ route: String) async -> Bool {
+            for _ in 0..<200 {
+                if tab.webView?.url?.path == "/" + route, tab.webView?.isLoading == false, await drawn(tab) == route { return true }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            return false
+        }
+        #expect(await shows(sleeper, "r1"))
+        try #require(await sleeper.webView?.evaluateJavaScript("typeof navigation") as? String == "object", "this WebKit has no Navigation API")
+        _ = try await sleeper.webView?.evaluateJavaScript(way == "heading" ? "location.hash = 'end'; ''" : "history.pushState(null, '', '/r2'); draw(); ''")
+        #expect(await until { sleeper.canGoBack })
+        var tab = sleeper
+        if way == "relaunch" {
+            let state = try #require(sleeper.interactionStateForSaving)
+            tab = Tab(url: base.appendingPathComponent("r2"), title: "r2", spaceID: sleeper.spaceID, interactionState: state)
+            tab.isRestored = true
+            manager.adopt([other, sleeper, tab], in: sleeper.spaceID)
+            manager.select(tab)
+        } else {
+            manager.select(other)
+            sleeper.suspend(because: "test", chosen: true)
+            #expect(await until { sleeper.isAsleep })
+            manager.select(sleeper)
+        }
+        #expect(await shows(tab, way == "heading" ? "r1" : "r2"))
+        let web = try #require(tab.webView as? BrowserWebView)
+        // The page asked for again as it came back is here.
+        try await Task.sleep(for: .milliseconds(500))
+        if way == "pushed" {
+            // A page opened since the wake, then Back to the one it woke on.
+            _ = try await web.evaluateJavaScript("history.pushState(null, '', '/r3'); draw(); ''")
+            #expect(await shows(tab, "r3"))
+            tab.goBack()
+            #expect(await shows(tab, "r2"))
+            #expect(tab.canGoBack && tab.canGoForward, "the history is kept")
+            #expect(served.withLock { $0.last } == "/r2")
+            return
+        }
+        let before = served.withLock { $0.count }
+        func step(_ direction: Int) throws {
+            switch way {
+            case "menu":
+                let list = web.backForwardList
+                tab.go(to: try #require(direction < 0 ? list.backItem : list.forwardItem))
+            case "swipe":
+                let now = ProcessInfo.processInfo.systemUptime
+                web.swipeNavigator.touchBegan(direction: direction)
+                web.swipeNavigator.touchMoved(dx: CGFloat(-direction) * 60, at: now)
+                web.swipeNavigator.touchMoved(dx: CGFloat(-direction) * 200, at: now + 0.03)
+                web.swipeNavigator.touchEnded(at: now + 0.04, cancelled: false)
+            default: if direction < 0 { tab.goBack() } else { tab.goForward() }
+            }
+        }
+        if way == "heading" {
+            try step(-1)
+            #expect(await until { web.url?.fragment == nil })
+            try await Task.sleep(for: .milliseconds(1500))
+            #expect(served.withLock { $0.count } == before, "a step to a heading loads nothing")
+            return
+        }
+        for (direction, route) in [(-1, "r1"), (1, "r2")] {
+            try step(direction)
+            if way == "swipe" {
+                #expect(await until { web.swipeNavigator.isCarryingOn })
+                #expect(await until(10) { !web.swipeNavigator.isCarryingOn })
+                #expect(await drawn(tab) == route, "the swipe's picture went before \(route) was drawn")
+            }
+            let came = await shows(tab, route), showing = await drawn(tab)
+            #expect(came, "\(way): at \(web.url?.path ?? "none") the page shows \(showing)")
+            #expect(tab.url?.path == "/" + route)
+            #expect(direction < 0 ? tab.canGoForward && !tab.canGoBack : tab.canGoBack && !tab.canGoForward, "the history is kept")
+            try await Task.sleep(for: .milliseconds(way == "popstate" ? 1500 : 300))
+        }
+        #expect(served.withLock { Array($0.dropFirst(before)) } == (way == "popstate" ? [] : ["/r1", "/r2"]))
+    }
+
     @Test func onlyARestoredWebPageFetchedWithGetIsAskedAgain() throws {
         let page = try #require(URL(string: "https://example.com/a"))
         #expect(Tab.revalidatesRestoredPage(url: page, method: "GET", type: .backForward))

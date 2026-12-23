@@ -505,6 +505,14 @@ final class SwipeNavigator {
         }
     }
 
+    /// The page never drew the route gone to, so it's being loaded: the picture stays until that has drawn.
+    func routeLoads() {
+        guard arrival != nil else { return }
+        drawWaits += 1
+        waitingToDraw = false
+        waitsForSameDocument = false
+    }
+
     /// WebKit has drawn the page: once that's on screen, the picture goes.
     private func presented(_ wait: Int) {
         guard wait == drawWaits, let webView else { return }

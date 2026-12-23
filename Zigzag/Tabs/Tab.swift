@@ -455,6 +455,10 @@ final class Tab: NSObject {
     /// Its history was just restored, so WebKit's cached copy of its page is loaded again once it commits.
     private enum RestoredPage { case waiting, reloads }
     private var restoredPage: RestoredPage?
+    /// The web view whose history was restored: its pages aren't told of every Back and Forward (`RestoredRoutes`).
+    private weak var restoredHistory: WKWebView?
+    /// A route its page never drew is being loaded.
+    private var loadsRestoredRoute = false
     /// The host whose certificate warning this tab last showed: the only one its "Visit anyway" link may trust.
     private var certificateWarningHost: String?
     /// The certificate that warning was about: the one "Visit anyway" trusts.
@@ -1434,6 +1438,7 @@ final class Tab: NSObject {
 
     /// Restoring history goes to the page it was on, as Zigzag's own Back or Forward would: Settings comes back too.
     private func restoreState(_ state: Data, in webView: WKWebView) {
+        restoredHistory = webView
         webView.interactionState = state as NSData
         ownHistoryTarget = webView.backForwardList.currentItem?.url ?? url
     }
@@ -2058,8 +2063,22 @@ final class Tab: NSObject {
             addressWaitsForCommit = false
             if webView.url != url { followAddress(of: webView) }
         }
+        if type == 3, webView === self.webView, webView === restoredHistory { loadRouteIfNotDrawn(in: webView) }
         // Pictured once the route has drawn, and again for one whose content came after its address.
         refreshPictureForSwipes(after: 0.3, 1.2)
+    }
+
+    /// Back or Forward in a restored history went to a route: loaded from the site if the page never draws it (#611).
+    private func loadRouteIfNotDrawn(in webView: WKWebView) {
+        guard let url = webView.url, ["http", "https"].contains(url.scheme?.lowercased()) else { return }
+        let commit = documentCommits
+        webView.callAsyncJavaScript(RestoredRoutes.missed, arguments: ["wait": RestoredRoutes.wait], in: nil, in: .defaultClient) { [weak self, weak webView] result in
+            guard let self, let webView, webView === self.webView, commit == self.documentCommits, webView.url == url, !webView.isLoading,
+                  (try? result.get()) as? Bool == true else { return }
+            self.loadsRestoredRoute = true
+            (webView as? BrowserWebView)?.swipeNavigator.routeLoads()
+            webView.reload()
+        }
     }
 
     /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF, a
@@ -2729,6 +2748,14 @@ extension Tab: WKNavigationDelegate {
         if decidesMainFrame {
             // A link to a file the viewer couldn't show tries the viewer again (#748).
             if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url { fileViewerFailures.remove(url.withoutFragment) }
+            // A route loaded because its page never drew it never sends a form again.
+            if loadsRestoredRoute {
+                loadsRestoredRoute = false
+                if [.reload, .formResubmitted].contains(navigationAction.navigationType), (navigationAction.request.httpMethod ?? "GET").uppercased() != "GET" {
+                    (webView as? BrowserWebView)?.swipeNavigator.pageArrived()
+                    return (.cancel, preferences)
+                }
+            }
             // WebKit brings a restored page back from its cache, however old.
             if restoredPage == .waiting {
                 restoredPage = Self.revalidatesRestoredPage(url: navigationAction.request.url, method: navigationAction.request.httpMethod,
@@ -3440,6 +3467,7 @@ extension Tab: WKNavigationDelegate {
             boundUnshown(in: webView)
         }
         goesBackForward = false
+        if webView === restoredHistory { webView.evaluateJavaScript(RestoredRoutes.watch, in: nil, in: .defaultClient, completionHandler: nil) }
         DarkPages.pageCommitted(in: webView)
         // A reload asks the site again and keeps the restored history.
         let reloadsRestored = restoredPage == .reloads
