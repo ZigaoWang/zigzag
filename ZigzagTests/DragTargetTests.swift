@@ -41,6 +41,7 @@ struct DragTargetTests {
     @MainActor private final class Stage {
         let controller: BrowserWindowController
         let space: UUID
+        let first: Tab
         var tab: Tab
         var row: Bookmark?
         var filed: Bookmark?
@@ -49,9 +50,10 @@ struct DragTargetTests {
         var list: SidebarListView { controller.sidebar.list }
         var carriesTile = false
 
-        init(controller: BrowserWindowController, space: UUID, tab: Tab) {
+        init(controller: BrowserWindowController, space: UUID, first: Tab, tab: Tab) {
             self.controller = controller
             self.space = space
+            self.first = first
             self.tab = tab
         }
 
@@ -111,6 +113,21 @@ struct DragTargetTests {
             return (finger, start)
         }
 
+        /// The sidebar as it was made, before whatever was dropped since.
+        func reset(to library: Library.Snapshot) {
+            let manager = controller.tabManager
+            // The carried tab may be pinned now, and in no list of tabs.
+            if !tab.isClosed { manager.close(tab) }
+            Library.shared.restore(library)
+            _ = manager.close(manager.tabs(in: space).filter { $0 !== first })
+            let tabs = ["B", "C"].map { manager.newTab(url: URL(string: "http://127.0.0.1:9/drag/\($0)"), spaceID: space, select: false, title: $0) }
+            tab = tabs[0]
+            manager.select(first)
+            controller.reloadPinnedTiles()
+            list.reload(animated: false)
+            layout()
+        }
+
         /// One move, then what a frame on screen would show.
         func move(_ finger: TouchCarry, to point: NSPoint) -> Look {
             finger.move(to: point)
@@ -137,7 +154,12 @@ struct DragTargetTests {
         }
     }
 
+    /// Each window is let go before the next one: a closed one still held hears every change to the library.
     private func staged(_ pins: Pins, _ form: Form, favorites: Int, setting: Bool = false, dark: Bool? = nil, _ body: (Stage) throws -> Void) throws {
+        try autoreleasepool { try stagedNow(pins, form, favorites: favorites, setting: setting, dark: dark, body) }
+    }
+
+    private func stagedNow(_ pins: Pins, _ form: Form, favorites: Int, setting: Bool, dark: Bool?, _ body: (Stage) throws -> Void) throws {
         let defaults = UserDefaults.standard
         let saved = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
         var arguments = saved
@@ -205,7 +227,7 @@ struct DragTargetTests {
             RunLoop.main.run(until: Date().addingTimeInterval(0.5))
             SidebarView.pressedButtons = { 1 }
         }
-        let stage = Stage(controller: controller, space: space, tab: tabs[1])
+        let stage = Stage(controller: controller, space: space, first: tabs[0], tab: tabs[1])
         stage.row = rows.dropFirst().first
         stage.filed = filed
         stage.tile = tiles.dropFirst().first
@@ -297,6 +319,12 @@ struct DragTargetTests {
         return Library.shared.isPinnedTile(id) ? .tiles : .pinned
     }
 
+    /// How many favorites, tiles, pinned pages and tabs there are.
+    private func sections(on stage: Stage) -> [Int] {
+        [stage.sidebar.favorites.tileIDs.count, stage.sidebar.pinnedTiles.tileIDs.count, Library.shared.bookmarks(in: stage.space).count,
+         stage.controller.tabManager.tabs(in: stage.space).count]
+    }
+
     /// Let go at the first and last point of each part of the sidebar, going down and up: it's kept where the mark
     /// was, a tile among the tiles and a row among the rows, whatever Pinned tabs as tiles says. With no mark it stays
     /// where it was.
@@ -304,25 +332,24 @@ struct DragTargetTests {
     func itLandsWhereTheMarkIs(_ at: Case) throws {
         for carried in carried(in: at.pins) {
             for down in [true, false] {
-                var stops: [CGFloat] = []
                 try staged(at.pins, at.form, favorites: 0, setting: at.setting) { stage in
-                    let (finger, _) = try stage.grab(carried)
-                    defer { finger.cancel() }
-                    let span = stage.span, x = stage.x(0.5)
-                    var last: (y: CGFloat, region: Region?)?
-                    for y in stride(from: down ? span.upperBound : span.lowerBound, through: down ? span.lowerBound : span.upperBound, by: down ? -1 : 1) {
-                        let region = stage.move(finger, to: NSPoint(x: x, y: y)).region
+                    let library = Library.shared.snapshot, sections = self.sections(on: stage)
+                    let span = stage.span, x = stage.x(0.5), top = down ? span.upperBound : span.lowerBound
+                    var stops: [CGFloat] = [], last: (y: CGFloat, region: Region?)?
+                    let (scan, _) = try stage.grab(carried)
+                    for y in stride(from: top, through: down ? span.lowerBound : span.upperBound, by: down ? -1 : 1) {
+                        let region = stage.move(scan, to: NSPoint(x: x, y: y)).region
                         if let last, last.region != region { stops += [last.y, y] }
                         last = (y, region)
                     }
-                }
-                #expect(!stops.isEmpty)
-                for stop in stops {
-                    try staged(at.pins, at.form, favorites: 0, setting: at.setting) { stage in
+                    scan.cancel()
+                    #expect(stops.count >= 4)
+                    for stop in stops {
+                        stage.reset(to: library)
+                        try #require(self.sections(on: stage) == sections, "as it was before the last drop")
                         let before = place(of: carried, on: stage)
                         let (finger, _) = try stage.grab(carried)
-                        let span = stage.span, x = stage.x(0.5)
-                        var y = down ? span.upperBound : span.lowerBound
+                        var y = top
                         while down ? y > stop : y < stop {
                             _ = stage.move(finger, to: NSPoint(x: x, y: y))
                             y += (down ? -1 : 1) * (abs(y - stop) > 30 ? 6 : 1)
