@@ -117,8 +117,8 @@ the update card, the tab numbers) treats the column as without it.
 
 ## Tiles
 - In the docked sidebar's order: the favorites (and Pinned tabs as tiles, under their line), a hairline, the pinned
-  pages, a hairline where the Tabs label is, the + (New Tab) where New Tab sits, then the tabs. A section with nothing
-  in it has no tile and no hairline. Nor is there one right under the lights, with only tabs to show.
+  pages, a hairline where the Tabs label is, the + (New Tab) where New Tab sits (none with New Tab row off,
+  specs/tabs.md), then the tabs. A section with nothing in it has no tile and no hairline. Nor is there one right under the lights, with only tabs to show.
   Test: SidebarIconsShots.shotsAndTileGeometry
   Test: SidebarIconsTests.theTilesStartRightUnderTheLights
 - Every row the docked sidebar shows has a tile, and nothing else does: a folded pinned section, a folded tab's tabs

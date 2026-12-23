@@ -150,6 +150,15 @@
   Test: CommandBarPlacementTests.defaultIsCenteredOnTheWindowAndHighOnThePage
 - The first tab after Zigzag opens → it opens and loads without holding the window up for more than a tenth of a second; the site fixes dark pages use were read in the background as Zigzag started.
   Test: FirstPageTests.theFirstTabAfterLaunchDoesNotStall
+- Settings › Appearance › New Tab row off (on as it starts) → the New Tab row above the tabs goes, and the + in the folded sidebar, in every window. ⌘T, File › New Tab, the sidebar's menus and a double-click below the tabs still open one.
+  Test: TabListOptionsTests.theNewTabRowGoesAndComesBackAtOnce
+- New Tab row off, in a space with no tabs → the row shows until there's one.
+  Test: TabListOptionsTests.aSpaceWithNoTabsKeepsItsNewTabRow
+- New Tab row off, a tab dragged in from above or from another window → it lands where the line shows, as with the row.
+  Test: TabListOptionsTests.aTabDropsUnderTheLineWithoutTheRow
+- Settings › Appearance › Tabs label off (on as it starts) → a hairline in the place of the word Tabs over the open tabs; Clear shows at its end as you point at the list, and nothing below moves. The folded sidebar has its hairline either way.
+  Test: TabListOptionsTests.aHairlineTakesTheLabelsPlace
+  Test: TabListOptionsTests.clearShowsAtTheHairlinesEnd
 - Open links from a tab → by default each lands below it, after the ones it already opened, in reading order.
   Test: TabCloseSelectionTests.linksOpenedBehindKeepTheirOrderAndCloseToTheNextOne
 - ⌘-click or middle-click a link → a background tab; ⇧⌘-click → in front; ⇧-click → Zigzag Mini; in a frame only ⌘ and middle-click.

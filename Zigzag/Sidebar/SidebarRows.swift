@@ -2287,19 +2287,30 @@ final class SeparatorRowView: NSView {
     var iconOnly = false {
         didSet {
             guard iconOnly != oldValue else { return }
-            label.isHidden = iconOnly
-            line.isHidden = !iconOnly || leadsColumn
+            showLabelOrLine()
             if iconOnly { clearButton.isHidden = true }
             needsLayout = true
         }
     }
+    /// Settings › Appearance › Tabs label: off, a hairline in the label's place.
+    var showsLabel = TabListOptions.showsLabel {
+        didSet {
+            guard showsLabel != oldValue else { return }
+            showLabelOrLine()
+            needsLayout = true
+        }
+    }
     /// First in the column, right under the lights: its room without the hairline, with nothing above to part.
-    var leadsColumn = false { didSet { if leadsColumn != oldValue { line.isHidden = !iconOnly || leadsColumn } } }
+    var leadsColumn = false { didSet { if leadsColumn != oldValue { showLabelOrLine() } } }
+    private func showLabelOrLine() {
+        label.isHidden = iconOnly || !showsLabel
+        line.isHidden = iconOnly ? leadsColumn : showsLabel
+    }
     private let line = ColorView(color: Tokens.Color.separator)
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        line.isHidden = true
+        showLabelOrLine()
         addSubview(line)
         addSubview(label)
         clearButton.alphaValue = 0
@@ -2370,6 +2381,12 @@ final class SeparatorRowView: NSView {
         let cw = clearButton.fittingWidth, ch: CGFloat = 20
         clearButton.frame = NSRect(x: bounds.width - cw, y: floor(mid - ch / 2), width: cw, height: ch)
         clearButton.layoutSubtreeIfNeeded()
+        guard iconOnly else {
+            // In the label's place, from the icon column to as far from the other edge; Clear stands at its end.
+            let start = SidebarRowView.inset, end = clearShown ? clearButton.frame.minX : bounds.width - start
+            line.frame = backingAlignedRect(NSRect(x: start, y: mid, width: max(0, end - start), height: Tokens.Metric.hairline), options: .alignAllEdgesNearest)
+            return
+        }
         // Half a section's gap under the row above, which leaves a row's gap; `Space.x1` in from either side.
         line.frame = backingAlignedRect(NSRect(x: Tokens.Space.x1, y: Tokens.Sidebar.sectionGap / 2 - Tokens.Sidebar.rowGap,
                                                width: max(0, bounds.width - Tokens.Space.x2), height: Tokens.Metric.hairline),
