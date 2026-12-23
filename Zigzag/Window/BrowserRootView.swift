@@ -2799,7 +2799,8 @@ final class BrowserRootView: SpaceFrameView {
     /// While nothing of the page shows, the card's own ground, borderless too: bar and card are one from the start.
     /// In the window's light or dark, which the bar's ink is judged by.
     private var barColor: NSColor? {
-        !isEmpty && tiles == nil && card.showsSurface ? card.surfaceGround.resolved(in: effectiveAppearance) : barColor(over: pageColor)
+        guard pageColor == nil, !isEmpty, tiles == nil, card.showsSurface else { return barColor(over: pageColor) }
+        return card.surfaceGround.resolved(in: effectiveAppearance)
     }
     private func barColor(over pageColor: NSColor?) -> NSColor? {
         if let pageColor, pageColor.alphaComponent > 0.01 { return pageColor }
