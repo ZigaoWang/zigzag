@@ -95,11 +95,21 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.zigzagsOwnPagesPreviewLikeAnyPage
 - A row with no page, like a new tab's → nothing comes out beside the sidebar, and a page already out folds back.
   Test: EdgeSidebarTests.aRowWithNoPagePutsThePageAway
-- A row whose video is in Picture in Picture → its page comes out beside the sidebar like any other; taking it ends Picture in Picture first, while the page is still in the browser window, and when the preview folds away the page returns to its tab and Picture in Picture can be started again.
-  Test: EdgeSidebarTests.aPageInPictureInPictureEndsItBeforeComingIntoThePreview
+- Resting the pointer on a row or tile never starts or stops a page's media.
+- A row whose video is in Picture in Picture → its card, as a sleeping tab's, and the floating video keeps playing. Moving off it, or putting the card away, leaves the video as it was.
+  Test: EdgeSidebarTests.aPageInPictureInPictureShowsItsCardAndKeepsPlaying
+- Click that card → Picture in Picture ends first, while the page is still in the browser window, then the page comes out in the card's place. When it folds away the page returns to its tab, and Picture in Picture can be started again. If Picture in Picture doesn't end within two seconds, the card stays and the page isn't moved.
+  Test: EdgeSidebarTests.clickingAPictureInPictureCardEndsItBeforeThePageMoves
   Test: InPageMiniHostTests.aPageInPictureInPictureIsBorrowedAfterItsPictureInPictureEnds
-- A preview whose page starts Picture in Picture while it is out → closing the preview ends it before the page goes back to its tab.
+  Test: EdgeSidebarTests.theVideoStillDrawsAfterItsPictureInPictureEnds
+  Test: EdgeSidebarTests.aPictureInPictureThatNeverEndsLeavesTheCard
+  Test: EdgeSidebarTests.aCardPutAwayWhilePictureInPictureEndsNeverTakesThePage
+- A row whose page is loaded but has never been shown in a window, like a link opened in a new tab → its card, so the page isn't made visible and nothing in it starts playing. Clicking the card brings the page out; from then on the row previews live.
+  Test: EdgeSidebarTests.aPageNeverShownStaysUnseenUntilItsCardIsClicked
+  Test: EdgeSidebarTests.aPageSeenBeforePreviewsLiveAfterAReload
+- A preview whose page starts Picture in Picture while it is out → closing the preview ends it before the page goes back to its tab, waiting two seconds at most.
   Test: InPageMiniHostTests.aPictureInPictureStartedInThePreviewEndsBeforeThePageGoesBack
+  Test: InPageMiniHostTests.aPictureInPictureThatNeverEndsStillGivesThePageBack
 - A row whose video is in full screen → nothing comes out beside the sidebar, and a page already out folds back; the page stays in the browser window and its video keeps playing.
   Test: EdgeSidebarTests.aPageInFullScreenStaysWhereItIs
 - Click a row while its page is out → the panel and the page go, and the browser window comes forward with that tab, its page in the window.
@@ -118,6 +128,8 @@ Settings › Appearance › Sidebar from the screen edge (#363).
 - The page's place stays out through the switch, with or without the keyboard: the new space's empty page stands in it, its color or picture and the wordmark, and a row's page comes out over it. Esc, a row with no page or the pointer off the panel puts it away as it would a page.
   Test: EdgeSidebarTests.aSpaceSwitchKeepsThePagesPlaceOnTheNewSpace
   Test: EdgeSidebarTests.theEmptyPageGoesAsAPageDoes
+- The × or a middle-click on a pinned tab's or favorite's tile → its page closes and the pin or favorite stays, as in the window's sidebar; on a split's or tile group's tile, the part under the pointer.
+  Test: EdgeSidebarTests.aTilesCloseButtonAndMiddleClickCloseItsPage
 - Close the tab whose page is out, by ⌘W in the panel, its row's ×, or from the window → the page folds back and goes. A rest begun on a row whose tab then closes brings nothing out, and a closed tab's page is never shown.
   Test: EdgeSidebarTests.closingThePreviewedTabPutsThePreviewAway
   Test: EdgeSidebarTests.closingASleepingPreviewedTabPutsItsCardAway
