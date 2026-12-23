@@ -495,10 +495,26 @@ final class BrowserWebView: WKWebView {
         super.mouseUp(with: event)
     }
 
+    /// What Back does in this page, as its tab and host decide.
+    var backAction: BackAction { owner?.backAction ?? (canGoBack ? .history : .none) }
+
     /// Three-finger swipes, for Macs set to swipe between pages that way: these come as swipe events, not scrolls.
     override func swipe(with event: NSEvent) {
         // In a split, the page swiped is the one that goes, and the one you're in from now on (#170).
-        if event.deltaX > 0, let owner, owner.canGoBackOrReturn { owner.host?.tabWantsFocus(owner); owner.goBack(); return }
+        if event.deltaX > 0, let owner {
+            switch owner.backAction {
+            case .closeMini:
+                Haptics.snap()
+                owner.goBack()
+                return
+            case .history, .returnToOpener:
+                owner.host?.tabWantsFocus(owner)
+                owner.goBack()
+                return
+            case .none:
+                break
+            }
+        }
         if event.deltaX < 0, canGoForward {
             if let owner { owner.host?.tabWantsFocus(owner); owner.goForward() } else { goForward() }
             return

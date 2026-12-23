@@ -1980,7 +1980,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         strip.openButton.isEnabled = tab.url != nil
         strip.copyButton.isEnabled = tab.url != nil
         strip.siteButton.isEnabled = tab.url != nil
-        strip.showNavigation(canGoBack: tab.canGoBack, canGoForward: tab.canGoForward, isLoading: tab.isLoading)
+        strip.showNavigation(canGoBack: tab.backAction != .none, canGoForward: tab.canGoForward, isLoading: tab.isLoading)
         KeepOnTop.refresh(strip.pinButton, for: window)
         strip.showsWholePage = section != nil
         // Docked, the pin has nothing to keep on top of: it steps aside rather than explaining itself.
@@ -2411,6 +2411,16 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     /// ⌘W closes the page, and with it the window: it holds nothing else.
     @objc func closeTab(_ sender: Any?) { window?.performClose(sender) }
+    /// Only a page's own Mini or link popup can back out to its source. EdgeSidebar also docks Minis.
+    private var canCloseOnBack: Bool {
+        isDockedInPage && (isLinkPopup || dockedHost is BrowserWindowController)
+            && !isLeaving && !isClosing && !movedOut && !tab.isClosed
+            && tab.webView?.linkPopup == nil
+    }
+
+    /// True when Back closes this Mini instead of moving through its page.
+    var closesOnBack: Bool { tab.backAction == .closeMini }
+
     @objc func goBack(_ sender: Any?) { tab.goBack() }
     @objc func goForward(_ sender: Any?) { tab.goForward() }
     @objc func reloadPage(_ sender: Any?) { tab.reload() }
@@ -3144,7 +3154,7 @@ extension MiniWindowController: NSMenuItemValidation {
             item.title = openTitle
             return tab.url != nil && !isLeaving
         case #selector(copyPageURL(_:)): return tab.url != nil && !isLeaving
-        case #selector(goBack(_:)): return tab.canGoBack
+        case #selector(goBack(_:)): return tab.backAction != .none
         case #selector(goForward(_:)): return tab.canGoForward
         case #selector(stopLoading(_:)): return tab.isLoading
         case #selector(showSiteControls(_:)): return BrowserWindowController.isWebPage(tab.url) && !movedOut && !isLeaving
@@ -3311,6 +3321,15 @@ extension MiniWindowController: TabHost {
         window?.performClose(nil)
     }
     func tabWantsToReturnToOpener(_ tab: Tab) {}
+    func tabBackAction(_ tab: Tab) -> BackAction {
+        guard tab === self.tab else { return .none }
+        if tab.canGoBack || tab.webView?.canGoBack == true { return .history }
+        return canCloseOnBack ? .closeMini : .none
+    }
+    func tabWantsToCloseOnBack(_ tab: Tab) {
+        guard tab === self.tab else { return }
+        closeInPage(asking: true)
+    }
     func tabWantsToBeShown(_ tab: Tab) {
         // A page beside the screen-edge sidebar that hasn't been clicked into has no business bringing Zigzag forward.
         if isBorrowingPage, isDockedInPage, window?.isKeyWindow != true { return }

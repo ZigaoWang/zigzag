@@ -89,6 +89,12 @@ final class SwipeNavigator {
     /// The page was asked to listen to this gesture's scrolls (`SwipeAnswers.listen`) and hasn't been told to stop.
     private(set) var pageListens = false
     private var arming = SwipeArming()
+    /// What Back would do when this gesture began; fixed for the gesture so every step decides alike.
+    private var gestureBack: BackAction = .none
+    private var gestureCanGoForward = false
+    private var closingMini: Bool { direction < 0 && gestureBack == .closeMini }
+    private var gaveStartTap = false
+    var startTap: () -> Void = { Haptics.lift() }
     /// The trackpad's tap as the swipe arms; tests count it instead.
     var tap: () -> Void = { Haptics.snap() }
     /// Recent finger movement, to tell a quick flick from a slow drag.
@@ -99,7 +105,7 @@ final class SwipeNavigator {
     private var lastStep: TimeInterval = 0
     /// Counts the watchdog's timers, so one run early (`debugRest`) doesn't run again when its time comes.
     private var restChecks = 0
-    /// While a flick has the swipe armed, the look again that disarms it once the fingers stop.
+    /// On a touch screen a flick expires when the fingers stop. Trackpad taps stay armed until reversed.
     private var flickCheck: DispatchWorkItem?
     /// How fast the page was moving as the fingers lifted, points a second, for the spring back or the carry on.
     private var letGoSpeed: CGFloat = 0
@@ -130,6 +136,8 @@ final class SwipeNavigator {
     static let drawWait: TimeInterval = 1.5
     /// The longest the picture waits for a page of the same document to draw its route (#611).
     static let routeWait: TimeInterval = 1
+    /// The card shown for a back swipe that closes its docked Mini.
+    private static let closeTarget = SwipeTarget(title: String(localized: "Close"), icon: Tokens.Symbol.image("xmark", size: 24))
 
     /// How far to swipe before letting go navigates: a third of the page, as in Safari (#377).
     private var threshold: CGFloat {
@@ -195,6 +203,7 @@ final class SwipeNavigator {
             dx = event.scrollingDeltaX; dy = event.scrollingDeltaY
             direction = 0; arming = SwipeArming(); pageScrolls = nil; overFrame = false; samples = []
             byTouch = false
+            snapshotNavigation()
             began = event.timestamp
             beganAt = (Date().timeIntervalSince1970 - (ProcessInfo.processInfo.systemUptime - event.timestamp)) * 1000
             gesture += 1
@@ -224,7 +233,7 @@ final class SwipeNavigator {
             switch state {
             case .deciding, .leaning:
                 if room == nil { listenIfSideways() }
-                let decision = SwipeDecision.decide(dx: dx, dy: dy, canGoBack: canGo.back, canGoForward: canGo.forward, pageScrolls: pageScrolls, page: page,
+                let decision = SwipeDecision.decide(dx: dx, dy: dy, canGoBack: gestureCanGo.back, canGoForward: gestureCanGo.forward, pageScrolls: pageScrolls, page: page,
                                                     waited: event.timestamp - began, overFrame: overFrame,
                                                     leans: keptOn == nil || webView.url != keptOn)
                 switch decision {
@@ -283,10 +292,10 @@ final class SwipeNavigator {
         // Let go before the page answered: it never navigates, as before the slide showed this early.
         if state == .leaning { cancel() }
         if wasTracking {
-            // Letting go goes when the swipe is armed, or with a flick still moving as the fingers lift.
+            // Release honors the last tap. Old velocity samples must not rearm a reversed gesture.
             let fingers = speed(at: time)
             letGoSpeed = pageSpeed(fingers)
-            if ended, arming.release(progress: progress, speed: fingers) { go() } else { cancel() }
+            if ended, arming.armed { go() } else { cancel() }
             state = .finishing
         } else {
             state = .idle
@@ -332,7 +341,8 @@ final class SwipeNavigator {
     func takesTouchSwipe(_ wanted: Int) -> Bool {
         guard let webView, Self.isOn, webView.fullscreenState == .notInFullscreen, webView.window != nil else { return false }
         guard #available(macOS 27, *), NSEvent.isTouchSwipeNavigationEnabled else { return false }
-        return wanted < 0 ? webView.owner?.canGoBackOrReturn ?? webView.canGoBack : webView.canGoForward
+        let canGo = liveCanGo
+        return wanted < 0 ? canGo.back : canGo.forward
     }
 
     /// Why fingers on the screen can't swipe here, whichever way, for the report: nil when nothing stops them.
@@ -356,6 +366,7 @@ final class SwipeNavigator {
         dx = 0; dy = 0; arming = SwipeArming(); samples = []
         byTouch = true
         state = .tracking
+        snapshotNavigation()
         showSlide()
         update()
     }
@@ -369,7 +380,7 @@ final class SwipeNavigator {
         update(at: time)
     }
 
-    /// Lifted at `time`: goes when the swipe is armed or with a flick, as letting go of the trackpad does.
+    /// Touch screens also check the flick speed at lift.
     func touchEnded(at time: TimeInterval, cancelled: Bool) {
         guard state == .tracking else { return }
         let fingers = speed(at: time)
@@ -542,12 +553,31 @@ final class SwipeNavigator {
         pageArrived()
     }
 
-    private var canGo: (back: Bool, forward: Bool) {
+    /// What the gesture could go to when it began, so a scroll step doesn't ask the page and host again.
+    private var gestureCanGo: (back: Bool, forward: Bool) {
+        #if DEBUG
+        if let debugCanGo { return debugCanGo }
+        #endif
+        return (gestureBack != .none, gestureCanGoForward)
+    }
+
+    /// What the page can go to now, for a touch swipe deciding whether to begin.
+    private var liveCanGo: (back: Bool, forward: Bool) {
         #if DEBUG
         if let debugCanGo { return debugCanGo }
         #endif
         guard let webView else { return (false, false) }
-        return (webView.owner?.canGoBackOrReturn ?? webView.canGoBack, webView.canGoForward)
+        return (webView.backAction != .none, webView.canGoForward)
+    }
+
+    private func snapshotNavigation() {
+        guard let webView else {
+            gestureBack = .none
+            gestureCanGoForward = false
+            return
+        }
+        gestureBack = webView.backAction
+        gestureCanGoForward = webView.canGoForward
     }
 
     private var progress: CGFloat { max(0, CGFloat(-direction) * dx) / threshold }
@@ -784,6 +814,7 @@ final class SwipeNavigator {
             direction = wanted
             arming = SwipeArming()
             state = .tracking
+            snapshotNavigation()
             showSlide()
         }
         dx = CGFloat(-wanted) * value * threshold
@@ -799,11 +830,15 @@ final class SwipeNavigator {
         guard webView?.window != nil else { return }
         showing = true
         cueShown = false
+        gaveStartTap = false
         card?.beginSwipe(direction: direction, target: slideTarget(), point: threshold)
     }
 
     /// What the swipe uncovers: the page it goes to as it was left, or its color, icon and title.
     private func slideTarget() -> SwipeTarget {
+        if closingMini {
+            return Self.closeTarget
+        }
         guard let webView else { return SwipeTarget() }
         #if DEBUG
         if let debugTarget { return debugTarget }
@@ -862,9 +897,17 @@ final class SwipeNavigator {
         if state == .tracking {
             let fingers = time.map(speed(at:)) ?? 0
             let going = time != nil && SwipeDecision.going(samples, direction: direction)
-            // One tap as it arms, on the trackpad only: a display has nothing to tap.
-            if arming.step(progress: progress, speed: fingers, going: going, touch: byTouch), !byTouch { tap() }
-            watchFlick()
+            let armedNow = arming.step(progress: progress, speed: fingers, going: going, touch: byTouch)
+            if byTouch {
+                watchFlick()
+            } else if armedNow {
+                gaveStartTap = true
+                tap()
+            } else if !gaveStartTap, going, let time,
+                      SwipeDecision.startsSlowPull(progress: progress, distance: threshold, speed: fingers, elapsed: time - began) {
+                gaveStartTap = true
+                startTap()
+            }
         }
         // The look changes only at the go-back point, whatever the speed; a flick still goes on letting go.
         if (state == .tracking && arming.armed && arming.byDistance) != cueShown {
@@ -879,7 +922,7 @@ final class SwipeNavigator {
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.flickCheck = nil
-            guard self.state == .tracking, self.arming.armed else { return }
+            guard self.byTouch, self.state == .tracking, self.arming.armed else { return }
             self.update(at: ProcessInfo.processInfo.systemUptime)
         }
         flickCheck = work
@@ -904,8 +947,22 @@ final class SwipeNavigator {
         stopWatchingRest()
         // Let go after its tab went to the back: it isn't where you're looking, so it doesn't move.
         guard let webView, webView.window != nil else { cancel(); return }
+        // A change in history must never turn an ordinary Back into a close, or vice versa.
+        if direction < 0, webView.backAction != gestureBack { cancel(); return }
         // Its tab closing as it goes back to its opener doesn't call the swipe off.
         state = .finishing
+        if closingMini {
+            showing = false
+            cueShown = false
+            webView.owner?.goBack()
+            // Continue the slide through the Mini's fade. A page asking to stay needs its content back.
+            if webView.window != nil, let mini = webView.owner?.host as? MiniWindowController, mini.isLeavingDock {
+                card?.completeSwipe(velocity: letGoSpeed)
+            } else {
+                restPage()
+            }
+            return
+        }
         // In a split, the page swiped is the one that goes, and the one you're in from now on (#170).
         if let owner = webView.owner { owner.host?.tabWantsFocus(owner) }
         showing = false
@@ -917,7 +974,7 @@ final class SwipeNavigator {
         let list = webView.backForwardList
         let target = direction < 0 ? list.backItem : list.forwardItem
         // Back to the opener closes the tab, so no page arrives here: it goes back in place now.
-        let closes = direction < 0 && webView.owner.map { !$0.canGoBack && $0.returnsToOpener } == true
+        let closes = direction < 0 && gestureBack == .returnToOpener
         if closes || (card == nil && Tokens.Motion.reduceMotion) { restPage() } else { carryOn(to: target) }
         if let target, !closes { webView.owner?.headsTo(target) }
         if direction < 0 { if let owner = webView.owner { owner.goBack() } else { webView.goBack() } } else if let owner = webView.owner { owner.goForward() } else { webView.goForward() }
@@ -1078,14 +1135,11 @@ enum SwipeExit {
     }
 }
 
-/// Whether the swipe is armed, step by step while the fingers are down: it arms at the full distance or while a
-/// flick is going fast enough that letting go would take it. Filled at the distance, it stays filled until `holds` no
-/// longer does, so resting fingers keep it (#377). Filled by a flick, it stays while the flick keeps going, a speed
-/// hovering at the cutoff included, and empties once the fingers slow right down or stop: a pause short of the
-/// distance springs back, as in Safari. Letting go goes exactly when it's filled.
+/// A trackpad tap commits on release until the fingers pull back. A touch screen has no tap, so
+/// a short flick there needs to keep moving. Both show the distance cue at the same point.
 struct SwipeArming {
     private(set) var armed = false
-    /// Filled because the fingers went the whole distance, which a rest keeps; otherwise a flick filled it.
+    /// The visual cue follows distance, even when a flick has already armed the gesture.
     private(set) var byDistance = false
     /// The furthest the fingers got since it armed.
     private var furthest: CGFloat = 0
@@ -1099,20 +1153,14 @@ struct SwipeArming {
         let distance = progress >= 1 || (byDistance && holds)
         let flicks = going && (touch ? SwipeDecision.commits(progress: progress, touchSpeed: speed)
                                      : SwipeDecision.commits(progress: progress, speed: speed))
-        let keeps = was && !byDistance && holds && SwipeDecision.keepsFlick(speed: speed, touch: touch)
+        let keeps = holds && (!touch || SwipeDecision.keepsTouchFlick(speed: speed))
         armed = distance || flicks || keeps
         byDistance = distance
         furthest = armed ? max(was ? furthest : 0, progress) : 0
         return armed && !was
     }
 
-    /// Whether letting go now navigates: filled, or a flick still going as the fingers lift.
-    mutating func release(progress: CGFloat, speed: CGFloat) -> Bool {
-        _ = step(progress: progress, speed: speed, going: speed > 0)
-        return armed
-    }
-
-    /// The same, for fingers on the screen.
+    /// A screen swipe can also commit from the speed measured at lift.
     mutating func release(progress: CGFloat, touchSpeed speed: CGFloat) -> Bool {
         _ = step(progress: progress, speed: speed, going: speed > 0, touch: true)
         return armed
@@ -1139,20 +1187,21 @@ enum SwipeDecision: Equatable {
     /// more than 180 scrolled points on a wide one, since the fingers travel the same trackpad whatever the window's size.
     static func distance(forWidth width: CGFloat) -> CGFloat { min(max(width / 3, 120), 180) }
 
-    /// Whether letting go navigates, `progress` along `distance` and the fingers going at `speed` points a second
-    /// the swipe's way: all the way, or a flick that got started. Pulled back, it doesn't.
+    private static let flickSpeed: CGFloat = 450
+    private static let touchFlickSpeed: CGFloat = 300
+    private static let flickProgress: CGFloat = 0.3
+
+    /// Wait for a slow pull to distinguish itself from a flick, which gets just the commit tap.
+    static func startsSlowPull(progress: CGFloat, distance: CGFloat, speed: CGFloat, elapsed: TimeInterval) -> Bool {
+        elapsed >= 0.07 && progress >= 0.1 && speed <= flickSpeed && progress * distance <= flickSpeed * elapsed
+    }
+
     static func commits(progress: CGFloat, speed: CGFloat) -> Bool {
-        progress >= 1 || (progress >= 0.3 && speed > 450)
+        progress >= 1 || (progress >= flickProgress && speed > flickSpeed)
     }
 
-    /// A flick that armed the swipe keeps it armed while it goes on at more than this share of the speed that filled
-    /// it, so a speed hovering at the cutoff doesn't flicker it (#377), and no longer once the fingers slow right down.
-    static let flickKeeps: CGFloat = 0.55
-
-    /// Whether fingers going `speed` points a second keep a flick's fill.
-    static func keepsFlick(speed: CGFloat, touch: Bool = false) -> Bool {
-        speed > (touch ? 300 : 450) * flickKeeps
-    }
+    /// A touch flick stays armed through small changes around its speed cutoff.
+    static func keepsTouchFlick(speed: CGFloat) -> Bool { speed > touchFlickSpeed * 0.55 }
 
     /// How far fingers on the screen travel before letting go navigates: about the 2 cm the trackpad's distance
     /// takes the fingers there, since a trackpad scrolls further than the fingers move.
@@ -1163,7 +1212,7 @@ enum SwipeDecision: Equatable {
 
     /// `commits` for fingers on the screen: a flick is measured in the points the fingers actually travel.
     static func commits(progress: CGFloat, touchSpeed speed: CGFloat) -> Bool {
-        progress >= 1 || (progress >= 0.3 && speed > 300)
+        progress >= 1 || (progress >= flickProgress && speed > touchFlickSpeed)
     }
 
     /// Fingers still this long mid-swipe with nothing else happening: the gesture's end was lost.

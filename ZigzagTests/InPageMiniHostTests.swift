@@ -1398,11 +1398,90 @@ extension InPageMiniHostTests {
             #expect(mini.tab.webView === web)
             #expect(web.linkPopup == nil)
             #expect(!mini.root.strip.backButton.isHidden)
-            mini.tab.goBack()
+            #expect(!mini.closesOnBack)
+            mini.goBack(nil)
             #expect(await until { web.url == original && web.canGoForward && !web.isLoading })
+            #expect(mini.closesOnBack == (mode == .popover || mode == .inPageMini))
             #expect(!mini.root.strip.forwardButton.isHidden)
             mini.tab.goForward()
             #expect(await until { web.url == second && !web.isLoading })
+        }
+    }
+}
+
+extension InPageMiniHostTests {
+    @Test(arguments: [LinkPreviewPresentation.inPageMini, .popover])
+    func backSwipeAtRoot(_ mode: LinkPreviewPresentation) async throws {
+        try await inWindowAsync { browser, tab in
+            let page = try #require(tab.webView)
+            let url = URL(string: "about:blank")!
+            let mini = mode == .popover
+                ? MiniWindowController.openLinkPopup(url, from: tab, in: browser, host: LinkPreviewHost(page: page, anchor: .zero))
+                : MiniWindowController.open(fromPage: url, configuration: nil, opener: tab, in: browser, dockedIn: browser)
+            defer { mini.window?.close() }
+            let web = try #require(mini.tab.webView)
+            #expect(await until { !web.isLoading })
+            let swipe = web.swipeNavigator
+            var taps: [String] = []
+            swipe.startTap = { taps.append("start") }
+            swipe.tap = { taps.append("close") }
+            let old = SwipeNavigator.swipeTrackingOverride
+            let enabled = SwipeNavigator.isOn
+            SwipeNavigator.swipeTrackingOverride = true
+            SwipeNavigator.isOn = true
+            defer {
+                SwipeNavigator.swipeTrackingOverride = old
+                SwipeNavigator.isOn = enabled
+            }
+            var now = ProcessInfo.processInfo.systemUptime
+            @MainActor func scroll(_ phase: Int64, _ dx: Int32 = 0, after: TimeInterval = 0.08) throws {
+                now += after
+                let cg = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
+                                              wheel1: 0, wheel2: dx, wheel3: 0))
+                cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+                cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+                cg.setIntegerValueField(.scrollWheelEventPointDeltaAxis2, value: Int64(dx))
+                cg.timestamp = CGEventTimestamp(now * 1_000_000_000)
+                _ = swipe.handle(try #require(NSEvent(cgEvent: cg)), room: (false, false))
+            }
+            try scroll(1)
+            for _ in 0..<3 { try scroll(2, 20) }
+            #expect(taps == ["start"])
+            for _ in 0..<7 { try scroll(2, 20) }
+            #expect(taps == ["start", "close"])
+            #expect(swipe.isArmed)
+            try scroll(2, -160)
+            #expect(!swipe.isArmed)
+            try scroll(4)
+            #expect(mini.closesOnBack)
+
+            @MainActor func flick() throws {
+                taps.removeAll()
+                try scroll(1)
+                try scroll(2, 20, after: 0.01)
+                try scroll(2, 60, after: 0.01)
+                #expect(taps == ["close"])
+                #expect(swipe.isArmed)
+            }
+            try flick()
+            try scroll(2, -65, after: 0.01)
+            try scroll(4)
+            #expect(!swipe.isArmed)
+            #expect(mini.closesOnBack)
+
+            // Another preview appeared over this page before the fingers lifted.
+            try flick()
+            let popup = LinkPreviewHost(page: web, anchor: .zero)
+            web.linkPopup = popup
+            #expect(mini.tab.backAction == .none)
+            try scroll(4)
+            withExtendedLifetime(popup) { web.linkPopup = nil }
+            #expect(mini.closesOnBack)
+
+            try flick()
+            try scroll(4, after: 0.3)
+            #expect(await until { mini.isLeavingDock || mini.tab.isClosed })
+            #expect(!tab.isClosed)
         }
     }
 }

@@ -1,6 +1,11 @@
 import AppKit
 import WebKit
 
+/// What Back does in a tab: move through its history, go back to its opener, or close the docked Mini showing it.
+enum BackAction: Equatable {
+    case history, returnToOpener, closeMini, none
+}
+
 /// What a tab asks of the window that shows it.
 protocol TabHost: AnyObject {
     var hostWindow: NSWindow? { get }
@@ -14,6 +19,10 @@ protocol TabHost: AnyObject {
     func tabDidClose(_ tab: Tab)
     /// Back from a tab a link opened, with no page before this one in it.
     func tabWantsToReturnToOpener(_ tab: Tab)
+    /// What Back does in `tab`, decided once here for every button, menu item and swipe.
+    func tabBackAction(_ tab: Tab) -> BackAction
+    /// Back was asked to close a docked Mini that is at the root of its history.
+    func tabWantsToCloseOnBack(_ tab: Tab)
     func tab(_ tab: Tab, hoveringLink url: URL?)
     /// Its floating video's Return button: bring it on screen, so the video can go back into the page.
     func tabWantsToBeShown(_ tab: Tab)
@@ -34,6 +43,11 @@ protocol TabHost: AnyObject {
 extension TabHost {
     func tabWantsFocus(_ tab: Tab) {}
     func tabDidClose(_ tab: Tab) {}
+    func tabBackAction(_ tab: Tab) -> BackAction {
+        if tab.canGoBack || tab.webView?.canGoBack == true { return .history }
+        return tab.returnsToOpener ? .returnToOpener : .none
+    }
+    func tabWantsToCloseOnBack(_ tab: Tab) {}
     func tab(_ tab: Tab, openInPageMini url: URL, configuration: WKWebViewConfiguration?, by sender: Tab.LoadSender) -> Bool { false }
     func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool) -> Bool { false }
     /// No space of the window's own for the page here (a web app, Zigzag Mini): The Whole Screen is WebKit's, as before.
@@ -390,7 +404,15 @@ final class Tab: NSObject {
         // In another window the opener is no longer beside it (shared tabs still count, #162).
         return opener.spaceID == spaceID && (opener.host === host || (store != nil && opener.store === store))
     }
-    var canGoBackOrReturn: Bool { canGoBack || returnsToOpener }
+    /// What Back does in this tab now: history, its opener, closing its docked Mini, or nothing.
+    var backAction: BackAction {
+        guard let host else {
+            if canGoBack || webView?.canGoBack == true { return .history }
+            return returnsToOpener ? .returnToOpener : .none
+        }
+        return host.tabBackAction(self)
+    }
+    var canGoBackOrReturn: Bool { backAction != .none }
 
     /// The window that made it, or with shared tabs (#162) the one that last showed it. Links and extensions use it.
     weak var host: TabHost?
@@ -1615,11 +1637,18 @@ final class Tab: NSObject {
     }
 
     func goBack() {
-        if canGoBack {
+        switch backAction {
+        case .history:
             keepPictureForSwipes()
             ownHistoryTarget = webView?.backForwardList.backItem?.url
             webView?.goBack()
-        } else if returnsToOpener { host?.tabWantsToReturnToOpener(self) }
+        case .returnToOpener:
+            host?.tabWantsToReturnToOpener(self)
+        case .closeMini:
+            host?.tabWantsToCloseOnBack(self)
+        case .none:
+            break
+        }
     }
     func goForward() {
         keepPictureForSwipes()
@@ -4548,4 +4577,3 @@ enum TabPictures {
         }
     }
 }
-
