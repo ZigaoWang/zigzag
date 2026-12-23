@@ -39,6 +39,10 @@ enum DebugBridge {
         // ZIGZAG_DEBUG_COMMANDS: commands to run once launched, split by " ;; ", one every 1.5 s after a short wait,
         // for when the Mac doesn't pass notifications along.
         MainActor.assumeIsolated { DebugMenu.install() }
+        // ZIGZAG_SPACE_TRACE=<path>: #1033 diagnostic NDJSON trace of window/Space/full-screen state.
+        if let trace = ProcessInfo.processInfo.environment["ZIGZAG_SPACE_TRACE"], !trace.isEmpty {
+            SpaceStateTrace.start(path: trace)
+        }
         let script = ProcessInfo.processInfo.environment["ZIGZAG_DEBUG_COMMANDS"] ?? ""
         for (i, command) in script.components(separatedBy: " ;; ").filter({ !$0.isEmpty }).enumerated() {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4 + Double(i) * 1.5) { MainActor.assumeIsolated { run(command) } }
@@ -806,6 +810,8 @@ enum DebugBridge {
         // Zigzag Mini windows come first: they work with no browser window open, and must not bring one forward.
         if name.hasPrefix("mini") { runMini(name, arg); return }
         if name == "windowsdump" { dumpWindows(to: arg); return }
+        // spacetrace <path>|off: #1033 diagnostic NDJSON trace of window/Space/full-screen state.
+        if name == "spacetrace" { SpaceStateTrace.command(arg); return }
         if name == "webapp" { runWebApp(arg); return }
         if name == "keepontop" || name == "windowmenu" { runKeepOnTop(name, arg); return }
         if name == "sip" { runSignInPopup(arg); return }
@@ -3906,6 +3912,306 @@ enum DebugBridge {
     }
     #endif
 }
+
+#if DEBUG
+/// #1033 diagnostic trace: records app, window, full-screen and Space state as NDJSON. Started by
+/// `ZIGZAG_SPACE_TRACE=<path>` or `spacetrace <path>`, stopped by `spacetrace off`. Every event, sampled change
+/// (0.2 s, deduplicated) and active-Space follow-up is one JSON line.
+@MainActor
+enum SpaceStateTrace {
+    static let followUpDelays: [TimeInterval] = [0.25, 0.75, 1.5]
+    static let sampleInterval: TimeInterval = 0.2
+
+    private static var handle: FileHandle?
+    private static var notificationObservers: [NSObjectProtocol] = []
+    private static var workspaceObservers: [NSObjectProtocol] = []
+    private static var followUpWork: [DispatchWorkItem] = []
+    private static var sampleTimer: Timer?
+    private static var lastSignature: Data?
+    private static let timeFormatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+
+    static var isRunning: Bool { handle != nil }
+
+    static func start(path: String) {
+        stop()
+        let url = URL(fileURLWithPath: path)
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data().write(to: url)
+        guard let file = try? FileHandle(forWritingTo: url) else { return }
+        handle = file
+        installObservers()
+        startTimer()
+        record("start")
+    }
+
+    static func stop() {
+        guard isRunning else { return }
+        record("stop")
+        sampleTimer?.invalidate()
+        sampleTimer = nil
+        followUpWork.forEach { $0.cancel() }
+        followUpWork.removeAll()
+        notificationObservers.forEach(NotificationCenter.default.removeObserver)
+        notificationObservers.removeAll()
+        workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        workspaceObservers.removeAll()
+        try? handle?.close()
+        handle = nil
+        lastSignature = nil
+    }
+
+    /// `spacetrace <path>` starts writing to that file; `spacetrace off` stops.
+    static func command(_ arg: String) {
+        let path = arg.trimmingCharacters(in: .whitespacesAndNewlines)
+        if path == "off" {
+            stop()
+        } else if !path.isEmpty {
+            start(path: path)
+        }
+    }
+
+    /// Writes an event snapshot now, whether or not the state changed.
+    static func record(_ reason: String) {
+        guard isRunning else { return }
+        let snapshot = snapshot(reason: reason)
+        guard let key = dedupKey(snapshot) else { return }
+        emit(snapshot, key: key)
+    }
+
+    /// Samples the state every 0.2 s, writing only when it differs from the last snapshot.
+    static func tick() {
+        guard isRunning else { return }
+        let snapshot = snapshot(reason: "sample")
+        guard let key = dedupKey(snapshot), key != lastSignature else { return }
+        emit(snapshot, key: key)
+    }
+
+    static func recordFullScreen(_ event: FullScreenPhase.Event) {
+        record(fullScreenReason(event))
+    }
+
+    static func fullScreenReason(_ event: FullScreenPhase.Event) -> String {
+        switch event {
+        case .willEnter: "fullScreenWillEnter"
+        case .didEnter: "fullScreenDidEnter"
+        case .didFailToEnter: "fullScreenDidFailToEnter"
+        case .willExit: "fullScreenWillExit"
+        case .didExit: "fullScreenDidExit"
+        case .didFailToExit: "fullScreenDidFailToExit"
+        }
+    }
+
+    private static func activeSpaceChanged() {
+        record("activeSpaceDidChange")
+        guard isRunning else { return }
+        for delay in followUpDelays {
+            let work = DispatchWorkItem {
+                MainActor.assumeIsolated {
+                    SpaceStateTrace.record("activeSpaceDidChange+\(delay)s")
+                }
+            }
+            followUpWork.append(work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        }
+    }
+
+    private static func installObservers() {
+        let center = NotificationCenter.default
+        let appAndWindow: [(Notification.Name, String)] = [
+            (NSApplication.didBecomeActiveNotification, "appDidBecomeActive"),
+            (NSApplication.didResignActiveNotification, "appDidResignActive"),
+            (NSApplication.didChangeScreenParametersNotification, "screenParametersChanged"),
+            (NSWindow.didChangeScreenNotification, "windowDidChangeScreen"),
+            (NSWindow.didBecomeKeyNotification, "windowDidBecomeKey"),
+            (NSWindow.didResignKeyNotification, "windowDidResignKey"),
+        ]
+        for (name, reason) in appAndWindow {
+            notificationObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { SpaceStateTrace.record(reason) }
+            })
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspaceObservers.append(workspace.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification,
+                                                         object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { SpaceStateTrace.activeSpaceChanged() }
+        })
+        workspaceObservers.append(workspace.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
+                                                         object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { SpaceStateTrace.record("workspaceDidActivateApplication") }
+        })
+    }
+
+    private static func startTimer() {
+        let timer = Timer(timeInterval: sampleInterval, repeats: true) { _ in
+            MainActor.assumeIsolated { SpaceStateTrace.tick() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        sampleTimer = timer
+    }
+
+    private static func dedupKey(_ snapshot: [String: Any]) -> Data? {
+        var state = snapshot
+        state.removeValue(forKey: "reason")
+        state.removeValue(forKey: "time")
+        return try? JSONSerialization.data(withJSONObject: state, options: [.sortedKeys, .withoutEscapingSlashes])
+    }
+
+    private static func emit(_ snapshot: [String: Any], key: Data) {
+        guard let handle,
+              let data = try? JSONSerialization.data(withJSONObject: snapshot, options: [.sortedKeys, .withoutEscapingSlashes]) else { return }
+        var line = data
+        line.append(0x0A)
+        do {
+            try handle.write(contentsOf: line)
+        } catch { return }
+        lastSignature = key
+    }
+
+    /// Builds one trace snapshot. Tests pass their own windows/controllers; the app uses every window and browser.
+    static func snapshot(reason: String, windows: [NSWindow]? = nil,
+                         controllers: [BrowserWindowController]? = nil,
+                         now: Date = Date()) -> [String: Any] {
+        let allWindows = windows ?? NSApp.windows
+        let allControllers = controllers ?? WindowManager.shared.controllers
+        var byWindow: [ObjectIdentifier: BrowserWindowController] = [:]
+        for controller in allControllers {
+            if let window = controller.window { byWindow[ObjectIdentifier(window)] = controller }
+        }
+        let rows = allWindows.compactMap { window -> [String: Any]? in
+            let controller = byWindow[ObjectIdentifier(window)]
+            guard isRelevant(window, controller: controller) else { return nil }
+            return windowRow(window, controller: controller)
+        }.sorted { left, right in
+            let l = left["windowNumber"] as? Int ?? 0
+            let r = right["windowNumber"] as? Int ?? 0
+            if l != r { return l < r }
+            return (left["class"] as? String ?? "") < (right["class"] as? String ?? "")
+        }
+        var app: [String: Any] = [
+            "active": NSApp.isActive,
+            "keyWindow": NSApp.keyWindow?.windowNumber ?? -1,
+            "mainWindow": NSApp.mainWindow?.windowNumber ?? -1,
+            "pid": Int(ProcessInfo.processInfo.processIdentifier),
+        ]
+        if let frontmost = NSWorkspace.shared.frontmostApplication {
+            app["frontmostBundleID"] = frontmost.bundleIdentifier ?? ""
+            app["frontmostName"] = frontmost.localizedName ?? ""
+        }
+        return [
+            "schema": 1,
+            "time": timeFormatter.string(from: now),
+            "reason": reason,
+            "app": app,
+            "windows": rows,
+        ]
+    }
+
+    static func windowRow(_ window: NSWindow, controller: BrowserWindowController?) -> [String: Any] {
+        let phase: Any
+        if let browser = window as? BrowserWindow {
+            phase = phaseName(browser.fullScreenPhase)
+        } else if let controller {
+            phase = phaseName(controller.browserWindow.fullScreenPhase)
+        } else {
+            phase = NSNull()
+        }
+        let pageTab: Any
+        if let controller, let tab = controller.pageFullScreenTab {
+            pageTab = [
+                "title": tab.displayTitle,
+                "url": tab.url?.absoluteString ?? "",
+                "selected": tab === controller.tabManager.selectedTab,
+                "inPageFullScreen": tab.isInPageFullScreen,
+            ]
+        } else {
+            pageTab = NSNull()
+        }
+        return [
+            "windowNumber": window.windowNumber,
+            "class": NSStringFromClass(type(of: window)),
+            "kind": windowKind(window, controller: controller),
+            "frame": NSStringFromRect(window.frame),
+            "isOnActiveSpace": window.isOnActiveSpace,
+            "isVisible": window.isVisible,
+            "isKeyWindow": window.isKeyWindow,
+            "isMainWindow": window.isMainWindow,
+            "level": window.level.rawValue,
+            "hidesOnDeactivate": window.hidesOnDeactivate,
+            "styleMaskRaw": window.styleMask.rawValue,
+            "styleMask": styleMaskNames(window.styleMask),
+            "collectionBehaviorRaw": window.collectionBehavior.rawValue,
+            "collectionBehavior": collectionBehaviorNames(window.collectionBehavior),
+            "fullScreenPhase": phase,
+            "pageFullScreenTab": pageTab,
+        ]
+    }
+
+    private static func isRelevant(_ window: NSWindow, controller: BrowserWindowController?) -> Bool {
+        if controller != nil { return true }
+        if PictureInPicture.isPanel(window) { return true }
+        if window.styleMask.contains(.fullScreen) { return true }
+        let behavior = window.collectionBehavior
+        return behavior.contains(.fullScreenPrimary) || behavior.contains(.fullScreenAuxiliary)
+            || behavior.contains(.canJoinAllSpaces)
+    }
+
+    private static func windowKind(_ window: NSWindow, controller: BrowserWindowController?) -> String {
+        if controller != nil { return "browser" }
+        if PictureInPicture.isPanel(window) { return "pip" }
+        if window.styleMask.contains(.fullScreen) { return "fullScreen" }
+        if window.collectionBehavior.contains(.fullScreenPrimary) { return "fullScreenPrimary" }
+        return "panel"
+    }
+
+    private static func phaseName(_ phase: FullScreenPhase) -> String {
+        switch phase {
+        case .windowed: "windowed"
+        case .entering: "entering"
+        case .fullScreen: "fullScreen"
+        case .exiting: "exiting"
+        }
+    }
+
+    static func styleMaskNames(_ mask: NSWindow.StyleMask) -> [String] {
+        if mask.rawValue == 0 { return ["borderless"] }
+        let known: [(NSWindow.StyleMask, String)] = [
+            (.titled, "titled"),
+            (.closable, "closable"),
+            (.miniaturizable, "miniaturizable"),
+            (.resizable, "resizable"),
+            (.fullScreen, "fullScreen"),
+            (.fullSizeContentView, "fullSizeContentView"),
+            (.utilityWindow, "utilityWindow"),
+            (.docModalWindow, "docModalWindow"),
+            (.nonactivatingPanel, "nonactivatingPanel"),
+            (.hudWindow, "hudWindow"),
+        ]
+        return known.filter { mask.contains($0.0) }.map(\.1)
+    }
+
+    static func collectionBehaviorNames(_ behavior: NSWindow.CollectionBehavior) -> [String] {
+        let known: [(NSWindow.CollectionBehavior, String)] = [
+            (.canJoinAllSpaces, "canJoinAllSpaces"),
+            (.moveToActiveSpace, "moveToActiveSpace"),
+            (.managed, "managed"),
+            (.transient, "transient"),
+            (.stationary, "stationary"),
+            (.ignoresCycle, "ignoresCycle"),
+            (.fullScreenPrimary, "fullScreenPrimary"),
+            (.fullScreenAuxiliary, "fullScreenAuxiliary"),
+            (.fullScreenNone, "fullScreenNone"),
+            (.fullScreenAllowsTiling, "fullScreenAllowsTiling"),
+            (.fullScreenDisallowsTiling, "fullScreenDisallowsTiling"),
+        ]
+        return known.filter { behavior.contains($0.0) }.map(\.1)
+    }
+}
+
+#endif
 
 #if DEBUG
 extension NSRect {

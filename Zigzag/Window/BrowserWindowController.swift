@@ -50,7 +50,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private weak var shownTab: Tab?
     private var fadeTimer: Timer?
     /// The page in The Whole Screen: the browser's own full-screen space, with the chrome out of the way.
-    private var pageFullScreenTab: Tab?
+    private(set) var pageFullScreenTab: Tab?
     /// Whether the browser entered its space for that page, so leaving gives the window back.
     private var pageFullScreenAskedForSpace = false
     /// The space is still coming: leave it as soon as it arrives.
@@ -3893,6 +3893,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func fullScreenChanged(_ event: FullScreenPhase.Event) {
         let phase = browserWindow.fullScreenPhase.after(event)
         browserWindow.fullScreenPhase = phase
+        #if DEBUG
+        SpaceStateTrace.recordFullScreen(event)
+        #endif
         if browserWindow.titlebarAppearsTransparent != phase.titlebarAppearsTransparent {
             browserWindow.titlebarAppearsTransparent = phase.titlebarAppearsTransparent
         }

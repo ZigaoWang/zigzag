@@ -63,6 +63,27 @@ import Testing
         #expect(!Model.moves(Self.page(video: Self.video(blocks: true)), isOn: true))
     }
 
+    @Test func namesWhyAVideoDoesNotMove() {
+        let now = Date()
+        #expect(Model.blockers(Self.page(), isOn: true, now: now).isEmpty)
+        #expect(Model.blockers(Self.page(), isOn: false, now: now) == ["auto PiP off"])
+        #expect(Model.blockers(Self.page(video: nil), isOn: true, now: now) == ["no video"])
+        #expect(Model.blockers(Self.page(inView: false), isOn: true, now: now) == ["video not in view"])
+        #expect(Model.blockers(Self.page(tabMuted: true), isOn: true, now: now) == ["tab muted"])
+        #expect(Model.blockers(Self.page(presenting: true), isOn: true, now: now) == ["page presenting itself"])
+        #expect(Model.blockers(Self.page(busy: true), isOn: true, now: now) == ["mini player busy"])
+        let muted = Model.blockers(Self.page(video: Self.video(muted: true, user: false)), isOn: true, now: now).joined(separator: "; ")
+        #expect(muted.contains("not watched"))
+        #expect(muted.contains("muted"))
+        #expect(muted.contains("not heard"))
+        var short = Self.video(user: false)
+        short.heardSince = now.addingTimeInterval(-30)
+        short.duration = 30
+        let shortReason = Model.blockers(Self.page(video: short), isOn: true, now: now).joined(separator: "; ")
+        #expect(shortReason.contains("short 30s"))
+        #expect(Model.blockers(Self.page(video: Self.video(blocks: true)), isOn: true, now: now) == ["blocks PiP"])
+    }
+
     @Test func onlyARealSwitchCounts() {
         func app(zigzag: Bool = false, webApp: Bool = false, regular: Bool = true) -> Model.FrontApp {
             Model.FrontApp(isZigzag: zigzag, isZigzagWebApp: webApp, isRegular: regular)

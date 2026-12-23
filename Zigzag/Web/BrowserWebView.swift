@@ -886,15 +886,36 @@ enum PictureInPicture {
 
     /// What the window may do as it floats: join every desktop and sit beside full screen windows; never move to
     /// one desktop alone, nor stay on one.
-    nonisolated static func floatingBehavior(from current: NSWindow.CollectionBehavior) -> NSWindow.CollectionBehavior {
+    nonisolated static func floatingBehavior(from current: NSWindow.CollectionBehavior,
+                                              fullScreenPrimaryOpen: Bool = false,
+                                              splitFullScreenPair: Bool = false) -> NSWindow.CollectionBehavior {
         var behavior = current
         behavior.subtract([.moveToActiveSpace, .stationary, .managed])
-        behavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
+        behavior.insert(.canJoinAllSpaces)
+        // #1033 experiment: with a full-screen-primary window open, do not pair all-spaces with full-screen auxiliary.
+        if splitFullScreenPair, fullScreenPrimaryOpen {
+            behavior.remove(.fullScreenAuxiliary)
+        } else {
+            behavior.insert(.fullScreenAuxiliary)
+        }
         return behavior
     }
 
+    #if DEBUG
+    /// ZIGZAG_PIP_SPLIT_FULLSCREEN_PAIR=1: A/B experiment for #1033, dropping full-screen auxiliary while a browser window exists.
+    nonisolated static let opensFullScreenPairSeparately = ProcessInfo.processInfo.environment["ZIGZAG_PIP_SPLIT_FULLSCREEN_PAIR"] == "1"
+    #else
+    nonisolated static let opensFullScreenPairSeparately = false
+    #endif
+
+    static func hasFullScreenPrimaryWindow(in windows: [NSWindow], excluding excluded: NSWindow? = nil) -> Bool {
+        windows.contains { $0 !== excluded && $0.collectionBehavior.contains(.fullScreenPrimary) }
+    }
+
     static func float(_ window: NSWindow) {
-        let behavior = floatingBehavior(from: window.collectionBehavior)
+        let behavior = floatingBehavior(from: window.collectionBehavior,
+                                        fullScreenPrimaryOpen: hasFullScreenPrimaryWindow(in: NSApp.windows, excluding: window),
+                                        splitFullScreenPair: opensFullScreenPairSeparately)
         if window.collectionBehavior != behavior { window.collectionBehavior = behavior }
         if window.level < .floating { window.level = .floating }
         if window.hidesOnDeactivate { window.hidesOnDeactivate = false }
