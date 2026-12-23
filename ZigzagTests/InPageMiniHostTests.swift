@@ -504,7 +504,7 @@ struct InPageMiniHostTests {
             #expect(browser.root.card.webView === tab.webView)
             #expect(!MiniWindowController.all.contains { $0.tab === tab })
 
-            EdgeLensPolicy.endPresentation(of: tab) {}
+            EdgeLensPolicy.endPresentation(of: tab) { #expect($0) }
             #expect(presentation == .none)
             let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser))
             #expect(mini.tab === tab)
@@ -543,6 +543,55 @@ struct InPageMiniHostTests {
             #expect(await until { tab.host === browser })
             #expect(tab.webView?.window === browser.window)
             #expect(browser.root.card.webView === tab.webView)
+            #expect(!MiniWindowController.all.contains { $0 === mini })
+        }
+    }
+
+    /// WebKit never says Picture in Picture has ended: the page goes back all the same, after a bounded wait (#1017).
+    @Test func aPictureInPictureThatNeverEndsStillGivesThePageBack() async throws {
+        try await inWindowAsync(pageAt: "https://example.test/pip-stuck") { browser, tab in
+            var ends = 0
+            var presentation = EdgeLensPolicy.Presentation.none
+            EdgeLensPolicy.debugPresentation = { $0 === tab ? presentation : .none }
+            EdgeLensPolicy.debugEndPresentation = { _, _ in ends += 1 }
+            defer {
+                EdgeLensPolicy.debugPresentation = nil
+                EdgeLensPolicy.debugEndPresentation = nil
+            }
+            let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser))
+            presentation = .pictureInPicture
+            #expect(mini.closeInPage(focusBack: false, animated: false))
+            // Asked to go at once, its window is out of sight while the page waits.
+            #expect(mini.window?.isVisible == false)
+            #expect(tab.host === mini)
+            #expect(await until(EdgeLensPolicy.endingLimit + 3) { tab.host === browser })
+            #expect(ends == 1)
+            #expect(browser.root.card.webView === tab.webView)
+            #expect(tab.webView?.window === browser.window)
+            #expect(!MiniWindowController.all.contains { $0 === mini })
+        }
+    }
+
+    /// Open in Zigzag chosen while a closing preview waits for Picture in Picture: the browser comes to the tab (#1017).
+    @Test func openInZigzagDuringTheWaitIsNotLost() async throws {
+        try await inWindowAsync(pageAt: "https://example.test/pip-open-in") { browser, tab in
+            var presentation = EdgeLensPolicy.Presentation.none
+            var finish: (@MainActor () -> Void)?
+            EdgeLensPolicy.debugPresentation = { $0 === tab ? presentation : .none }
+            EdgeLensPolicy.debugEndPresentation = { _, done in finish = done }
+            defer {
+                EdgeLensPolicy.debugPresentation = nil
+                EdgeLensPolicy.debugEndPresentation = nil
+            }
+            let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser))
+            let other = browser.tabManager.newTab(url: URL(string: "about:blank"), spaceID: tab.spaceID)
+            #expect(browser.tabManager.selectedTab === other)
+            presentation = .pictureInPicture
+            mini.openInZigzag()
+            mini.closeInPage(focusBack: false)
+            presentation = .none
+            finish?()
+            #expect(await until { browser.tabManager.selectedTab === tab && tab.host === browser })
             #expect(!MiniWindowController.all.contains { $0 === mini })
         }
     }

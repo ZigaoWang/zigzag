@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// The sidebar at the screen's edge (#363): where the edge opens, what it leaves to macOS, and the panel's shape.
@@ -346,6 +347,9 @@ struct EdgeSidebarTests {
         manager.select(tabs[0])
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 1000, height: 700))
         controller.window?.layoutIfNeeded()
+        // Each has been looked at: a page never shown has only a card.
+        for tab in tabs { manager.select(tab) }
+        manager.select(tabs[0])
         // The pointer isn't on the panel in a test: keep it out, and keep the real mouse's moves out of it.
         EdgeSidebar.debugHoldsOpen = true
         EdgeSidebar.debugPointer = offScreen
@@ -1001,61 +1005,356 @@ struct EdgeSidebarTests {
         #expect(await until(3) { EdgeSidebar.shared.pagePreview == nil })
     }
 
-    /// A row whose video floats in Picture in Picture still brings its page into the preview: taking it ends Picture
-    /// in Picture before the page leaves its tab. When the preview folds away the page is back in its tab and Picture
-    /// in Picture can start again (#1017).
-    @Test func aPageInPictureInPictureEndsItBeforeComingIntoThePreview() async throws {
-        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip", "https://example.test/b"])
-        defer { done() }
+    /// Stands in for `tab` floating its video, and for WebKit ending it; `ends` counts, `finish` says it has.
+    private final class FloatingVideo {
         var presentation = EdgeLensPolicy.Presentation.pictureInPicture
         var ends = 0
         var finish: (@MainActor () -> Void)?
-        EdgeLensPolicy.debugPresentation = { $0 === tabs[0] ? presentation : .none }
-        EdgeLensPolicy.debugEndPresentation = { tab, done in
-            #expect(tab === tabs[0])
-            #expect(finish == nil)
-            // The page is still the browser card's: Picture in Picture ends before its web view moves.
-            #expect(tab.host === controller)
-            #expect(tab.webView?.window === controller.window)
-            #expect(controller.root.card.webView === tab.webView)
-            #expect(EdgeSidebar.shared.pagePreview == nil)
-            ends += 1
-            finish = done
+
+        init(_ tab: Tab) {
+            EdgeLensPolicy.debugPresentation = { [unowned self] in $0 === tab ? self.presentation : .none }
+            EdgeLensPolicy.debugEndPresentation = { [unowned self] _, done in
+                self.ends += 1
+                self.finish = done
+            }
         }
-        defer {
+
+        func stop() {
             EdgeLensPolicy.debugPresentation = nil
             EdgeLensPolicy.debugEndPresentation = nil
         }
+
+        func end() {
+            presentation = .none
+            finish?()
+        }
+    }
+
+    /// Clicks the middle of a preview's window, as a click on its card.
+    private func clickCard(of mini: MiniWindowController) throws {
+        let window = try #require(mini.window)
+        window.layoutIfNeeded()
+        let content = try #require(window.contentView)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            window.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: content.bounds.midX, y: content.bounds.midY),
+                                                             modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                                             context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+        }
+    }
+
+    /// A row whose video floats in Picture in Picture shows its card: the video isn't touched, the page stays in the
+    /// browser window, and moving on leaves both as they were (#1017).
+    @Test func aPageInPictureInPictureShowsItsCardAndKeepsPlaying() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip", "https://example.test/b"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
         let webView = try #require(tabs[0].webView)
         EdgeSidebar.shared.hover(tabs[0], in: controller)
-        #expect(await until(3) { ends == 1 })
-        #expect(EdgeSidebar.shared.pagePreview == nil)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === tabs[0] })
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.asleepCardTitle == tabs[0].displayTitle)
         #expect(tabs[0].host === controller)
         #expect(webView.window === controller.window)
+        #expect(controller.root.card.webView === webView)
 
-        presentation = .none
-        finish?()
-        let mini = try #require(EdgeSidebar.shared.pagePreview)
-        #expect(mini.tab === tabs[0])
-        #expect(tabs[0].host === mini)
-        #expect(webView.window === mini.window)
-        #expect(MiniWindowController.all.contains { $0 === mini })
-
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        #expect(await until(3) { !MiniWindowController.all.contains { $0 === mini } })
         #expect(EdgeSidebar.shared.dismissPreview())
-        #expect(await until(3) { tabs[0].host === controller })
+        #expect(await until(3) { !MiniWindowController.all.contains { $0.tab === tabs[1] } })
+        #expect(video.ends == 0)
+        #expect(tabs[0].host === controller)
         #expect(webView.window === controller.window)
         #expect(controller.root.card.webView === webView)
-        #expect(MiniWindowController.all.allSatisfy { $0.tab !== tabs[0] })
+    }
 
-        // Picture in Picture can start again once the page is back in its tab: a second preview ends it again.
-        presentation = .pictureInPicture
-        finish = nil
-        EdgeSidebar.shared.hover(tabs[0], in: controller)
-        #expect(await until(3) { ends == 2 })
+    /// Clicking the card ends Picture in Picture before the page moves; folded away, the page is back in its tab and
+    /// Picture in Picture can start again (#1017).
+    @Test func clickingAPictureInPictureCardEndsItBeforeThePageMoves() async throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/pip", "https://example.test/b"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
+        let webView = try #require(tabs[0].webView)
+        for round in 1...2 {
+            video.presentation = .pictureInPicture
+            EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+            let mini = try #require(EdgeSidebar.shared.pagePreview)
+            try clickCard(of: mini)
+            // A second click while it ends asks nothing more.
+            try clickCard(of: mini)
+            #expect(video.ends == round)
+            #expect(mini.asleepCardTitle != nil)
+            #expect(webView.window === controller.window)
+            #expect(controller.root.card.webView === webView)
+
+            video.end()
+            #expect(EdgeSidebar.shared.pagePreview === mini)
+            #expect(mini.asleepCardTitle == nil)
+            #expect(tabs[0].host === mini)
+            #expect(webView.window === mini.window)
+            #expect(manager.selectedTab === tabs[0])
+
+            #expect(EdgeSidebar.shared.dismissPreview())
+            #expect(await until(3) { tabs[0].host === controller })
+            #expect(webView.window === controller.window)
+            #expect(controller.root.card.webView === webView)
+            #expect(MiniWindowController.all.allSatisfy { $0.tab !== tabs[0] })
+        }
+    }
+
+    /// WebKit never says it has ended, and the video still floats: the card stays, and the page isn't moved under it.
+    @Test func aPictureInPictureThatNeverEndsLeavesTheCard() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        try clickCard(of: mini)
+        try await Task.sleep(for: .seconds(EdgeLensPolicy.endingLimit + 0.3))
+        #expect(EdgeSidebar.shared.pagePreview === mini)
+        #expect(mini.asleepCardTitle != nil)
+        #expect(tabs[0].webView?.window === controller.window)
+        // It answers a click again, and an answer to the first one, come late, moves nothing.
+        let late = video.finish
+        try clickCard(of: mini)
+        #expect(video.ends == 2)
+        late?()
+        #expect(tabs[0].webView?.window === controller.window)
+        video.end()
+        #expect(tabs[0].webView?.window === mini.window)
+    }
+
+    /// The card put away while Picture in Picture ends, by the panel hiding, the space switching, its tab closing or
+    /// the window closing: the page never leaves its tab.
+    @Test(arguments: ["esc", "hide", "space", "tab", "window"])
+    func aCardPutAwayWhilePictureInPictureEndsNeverTakesThePage(_ how: String) async throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/pip", "https://example.test/b"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
+        let webView = try #require(tabs[0].webView)
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        try clickCard(of: mini)
+        #expect(video.ends == 1)
+        switch how {
+        case "esc": EdgeSidebar.shared.dismissPreview()
+        case "hide": EdgeSidebar.shared.hide(animated: false)
+        case "space":
+            let other = Library.shared.addSpace(name: "Edge ending").id
+            manager.switchToSpace(other)
+        case "tab": manager.close(tabs[0])
+        default: controller.window?.close()
+        }
+        video.end()
+        #expect(await until(3) { !MiniWindowController.all.contains { $0 === mini } })
+        #expect(webView.window !== mini.window)
         #expect(EdgeSidebar.shared.pagePreview == nil)
-        presentation = .none
-        finish?()
-        #expect(EdgeSidebar.shared.pagePreview?.tab === tabs[0])
+        #expect(tabs[0].host !== mini)
+        if how == "esc" || how == "hide" {
+            #expect(webView.window === controller.window)
+            #expect(controller.root.card.webView === webView)
+        }
+    }
+
+    // MARK: A page never shown (#1032)
+
+    /// Says when it's seen, and starts a silent video then, as YouTube does.
+    private nonisolated static let startsWhenSeen = """
+        <title>Starts when seen</title><video id="v" muted playsinline style="width:320px;height:180px"></video><script>
+        const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+        const g = c.getContext('2d'); let n = 0;
+        setInterval(() => { g.fillStyle = 'hsl(' + (n++ * 7 % 360) + ' 80% 50%)'; g.fillRect(0, 0, 320, 180); }, 50);
+        const v = document.getElementById('v'); v.srcObject = c.captureStream(30);
+        window.seen = 0; window.focused = 0; window.played = 0;
+        v.addEventListener('playing', () => window.played++);
+        const look = () => { if (document.visibilityState === 'visible') { window.seen++; v.play(); } };
+        document.addEventListener('visibilitychange', look); addEventListener('focus', () => window.focused++); look();
+        </script>
+        """
+
+    private func page(_ tab: Tab, _ script: String) async -> Int {
+        (try? await tab.webView?.evaluateJavaScript(script)) as? Int ?? -1
+    }
+
+    @Test func aPageNeverShownStaysUnseenUntilItsCardIsClicked() async throws {
+        let server = try LocalPageServer { _, _ in .html(Self.startsWhenSeen) }
+        let base = try await server.start()
+        defer { server.stop() }
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let tab = manager.newTab(url: base, select: false)
+        #expect(await until { tab.title == "Starts when seen" && !tab.isLoading })
+        #expect(tab.webView?.hasBeenShown == false)
+
+        EdgeSidebar.shared.hover(tab, in: controller)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === tab })
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.asleepCardTitle == "Starts when seen")
+        #expect(tab.webView?.window == nil)
+        #expect(tab.host === controller)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(await page(tab, "window.seen") == 0)
+        #expect(await page(tab, "window.focused") == 0)
+        #expect(await page(tab, "window.played") == 0)
+
+        try clickCard(of: mini)
+        #expect(mini.asleepCardTitle == nil)
+        #expect(tab.webView?.window === mini.window)
+        #expect(tab.host === mini)
+        // The page is seen now, and does start its video: only the card kept it from that.
+        #expect(await until { mini.window?.isVisible == true && tab.webView?.isHidden == false })
+        var played = 0
+        for _ in 0..<60 where played < 1 {
+            played = await page(tab, "window.played")
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(played > 0)
+        #expect(manager.selectedTab === tabs[0])
+        #expect(EdgeSidebar.shared.dismissPreview())
+        #expect(await until(3) { tab.host === controller })
+        #expect(tab.webView?.window == nil)
+
+        // Seen now: live on the next rest.
+        EdgeSidebar.shared.previewNow(tab, in: controller)
+        #expect(EdgeSidebar.shared.pagePreview?.asleepCardTitle == nil)
+        #expect(tab.webView?.window === EdgeSidebar.shared.pagePreview?.window)
+    }
+
+    /// Seen once, a page previews live however it has reloaded since, drawn yet or not.
+    @Test func aPageSeenBeforePreviewsLiveAfterAReload() async throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        manager.select(tabs[1])
+        manager.select(tabs[0])
+        tabs[1].reload()
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.asleepCardTitle == nil)
+        #expect(tabs[1].webView?.window === mini.window)
+    }
+
+    /// A page only held out of sight to be pictured still hasn't been shown.
+    @Test func aPagePicturedOutOfSightIsStillNeverShown() async throws {
+        let server = try LocalPageServer { _, _ in .html("<title>Unseen</title>") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let tab = manager.newTab(url: base, select: false)
+        #expect(await until { tab.hasLoadedOnce })
+        let letGo = try #require(tab.holdOutOfSight(in: controller.root, size: NSSize(width: 400, height: 300)))
+        letGo()
+        #expect(tab.webView?.window == nil)
+        #expect(!EdgeLensPolicy.showsLivePage(tab))
+    }
+
+    /// Expand from a card brings the page out into a Mini of its own, never a card with nothing behind it.
+    @Test func expandingACardLeavesARunningMini() throws {
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let tab = manager.newTab(url: URL(string: "https://example.test/new"), select: false)
+        EdgeSidebar.shared.previewNow(tab, in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        defer { mini.window?.close() }
+        #expect(mini.asleepCardTitle != nil)
+        mini.promoteFromPage()
+        #expect(!mini.isDockedInPage)
+        #expect(mini.asleepCardTitle == nil)
+        #expect(tab.webView?.window === mini.window)
+        #expect(tab.host === mini)
+        #expect(manager.tab(with: tab.id) == nil)
+    }
+
+    /// WebKit's own Picture in Picture, asked for by the page: the video plays on behind the card, and after a click it
+    /// draws in the preview and back in the tab. The test host keeps the system's floating window from coming up
+    /// (`StayBehind`), so WebKit never says it has closed, and the video can't float a second time here.
+    @Test func theVideoStillDrawsAfterItsPictureInPictureEnds() async throws {
+        let server = try LocalPageServer { _, _ in .html(Self.startsWhenSeen) }
+        let base = try await server.start()
+        defer { server.stop() }
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let tab = manager.newTab(url: base)
+        controller.window?.orderFront(nil)
+        let web = try #require(tab.webView)
+        #expect(await until { tab.title == "Starts when seen" && !tab.isLoading })
+        func time() async -> Double { (try? await web.evaluateJavaScript("v.currentTime")) as? Double ?? -1 }
+        func playsOn() async -> Bool {
+            let before = await time()
+            try? await Task.sleep(for: .milliseconds(400))
+            return await time() > before
+        }
+        /// The video's picture on the page: its canvas is a strong color, the page behind it white.
+        func draws() async -> Bool {
+            for _ in 0..<20 {
+                let config = WKSnapshotConfiguration()
+                config.rect = CGRect(x: 40, y: 40, width: 100, height: 60)
+                if let image = try? await web.takeSnapshot(configuration: config),
+                   let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                   let color = NSBitmapImageRep(cgImage: cg).colorAt(x: cg.width / 2, y: cg.height / 2)?.usingColorSpace(.sRGB),
+                   color.saturationComponent > 0.4 { return true }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            return false
+        }
+        #expect(await until { PageVideos.shared.frames(in: web).contains { !$0.videos.isEmpty } })
+        #expect(await draws())
+        _ = try await web.evaluateJavaScript("v.webkitSetPresentationMode('picture-in-picture'); 0")
+        #expect(await until { EdgeLensPolicy.presentation(of: tab) == .pictureInPicture })
+        EdgeSidebar.shared.previewNow(tab, in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.asleepCardTitle != nil)
+        #expect(await playsOn())
+        #expect(await page(tab, "+(v.webkitPresentationMode === 'picture-in-picture')") == 1)
+        #expect(web.window === controller.window)
+
+        try clickCard(of: mini)
+        #expect(await until(EdgeLensPolicy.endingLimit + 3) { mini.asleepCardTitle == nil })
+        #expect(web.window === mini.window)
+        #expect(await page(tab, "+(v.webkitPresentationMode === 'inline')") == 1)
+        #expect(await playsOn())
+        #expect(await draws())
+
+        #expect(EdgeSidebar.shared.dismissPreview())
+        #expect(await until(3) { tab.host === controller })
+        #expect(web.window === controller.window)
+        #expect(await playsOn())
+        #expect(await draws())
+    }
+
+    // MARK: Closing from a tile (#1031)
+
+    /// The × and a middle-click on a pinned tab's or favorite's tile in the panel close its page and keep the pin.
+    @Test func aTilesCloseButtonAndMiddleClickCloseItsPage() async throws {
+        try await panelWithTiles { controller, manager, space in
+            let pins = try ["A", "B"].map { title in
+                try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/close/\(title)")!, title: title, to: space))
+            }
+            for pin in pins { manager.openBookmark(pin) }
+            var favorites: [UUID] = []
+            for name in ["c", "d"] {
+                let tab = manager.newTab(url: URL(string: "https://example.test/close/\(name)"), spaceID: space)
+                manager.favoriteTab(tab, at: 0)
+                favorites.append(try #require(tab.bookmarkID))
+            }
+            EdgeSidebar.shared.show(on: display, for: controller)
+            let mirror = try #require(controller.edgeSidebar)
+            for (grid, ids) in [(mirror.pinnedTiles, pins.map(\.id)), (mirror.favorites, favorites)] {
+                #expect(manager.bookmarkTab(for: ids[0]) != nil)
+                let first = try #require(grid.tile(for: ids[0]) as? FavoriteTile)
+                first.onClose?()
+                #expect(await until(3) { manager.bookmarkTab(for: ids[0]) == nil })
+                #expect(manager.bookmarkTab(for: ids[1]) != nil)
+                let second = try #require(grid.tile(for: ids[1]) as? FavoriteTile)
+                second.onMiddleClick?()
+                #expect(await until(3) { manager.bookmarkTab(for: ids[1]) == nil })
+                #expect(ids.allSatisfy { Library.shared.bookmark($0) != nil })
+            }
+            #expect(EdgeSidebar.shared.isShowing)
+        }
     }
 
     /// A page showing its video in full screen still stays in the browser window, not in the edge preview; a page out
