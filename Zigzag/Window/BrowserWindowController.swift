@@ -826,7 +826,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 root.topBar.hold(buttons: sidebar.addressButtons, address: sidebar.address, pin: sidebar.address.saveButton)
                 let tab = tabManager.selectedTab
                 root.topBar.showPage(url: tab?.url, notSecure: tab?.isNotSecure ?? false)
-                root.topBar.showPin(sidebar.address.canSave)
+                root.topBar.showPin(sidebar.address.canSave, pinned: sidebar.address.isSaved)
             } else {
                 root.topBar.pin = nil
                 sidebar.address.starInPill = false
@@ -1088,7 +1088,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     func refreshAddress(for tab: Tab?) {
         sidebar.update(tab: tab)
         root.topBar.showPage(url: tab?.url, notSecure: tab?.isNotSecure ?? false)
-        root.topBar.showPin(sidebar.address.canSave)
+        root.topBar.showPin(sidebar.address.canSave, pinned: sidebar.address.isSaved)
     }
 
     private func showSelectedTab() {

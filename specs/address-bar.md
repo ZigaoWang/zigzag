@@ -17,6 +17,54 @@
   Test: TopBarTests.commandLEditsTheAddressWhereItShows
   Test: PaneStripsTests.openLocationWithNoOtherAddressEditsThePanesStrip
 
+## What the address shows
+- Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the
+  sidebar, in the bar above the page and in the folded sidebar when widened.
+  Test: AddressOptionsTests.theAddressShowsTheSiteUntilChanged
+- Full address → the path after the site too, as `FullAddress` writes it: no "https://" or "www.", never a user name,
+  the site in the text's own ink and the rest quieter.
+  Test: AddressOptionsTests.theFullAddressKeepsTheSiteStrongAndTheRestQuiet
+  Test: AddressOptionsTests.theBarAbovePageShowsTheFullAddress
+- Full address, too long for its room → it loses its end. With no room for the site and a few letters more, the site
+  shows alone, shortened as Site only shortens it.
+  Test: AddressOptionsTests.aLongAddressLosesItsEndNeverItsSite
+- A page changing its address in place → the full address follows.
+  Test: AddressOptionsTests.theFullAddressFollowsAPageChangingItInPlace
+- Either way: an international name shows as "xn--…"; the not-secure mark (plain http, or a certificate let through on
+  the warning page) sits before the site; Zigzag's own pages, an extension's page and files show their name, and an
+  empty tab the prompt.
+  Test: AddressOptionsTests.pagesWithNoSiteKeepTheirName
+  Test: AddressOptionsTests.theNotSecureMarkStaysBeforeTheSite
+- Clicking the address, ⌘L and copying it → the whole address, as before, whatever it shows.
+  No test yet.
+- Pages in a split → their strips show the full address either way, as the only thing telling two pages of one site
+  apart. Site only leaves them as they are; Full address gives them its inks, and a long one loses its end there too.
+  Test: AddressOptionsTests.aSplitsStripTakesTheFullAddresssInks
+- Zigzag Mini and pop-up windows → always the full address, whatever the choice.
+  No test yet.
+
+## Width
+- Settings › Appearance › Address bar width, with the address above the page → Standard, as it starts, or Wide. With
+  the address in the sidebar the setting isn't there: it's as wide as the sidebar.
+  Test: AddressOptionsTests.theWidthIsOfferedOnlyWithTheAddressAboveThePage
+- Wide → the address takes the room between the buttons at the bar's two ends, 960 points at most, centered over the
+  page while that leaves it clear of them.
+  Test: AddressOptionsTests.wideTakesTheBarsRoomUpToItsLimit
+- In a split, each page's strip follows it.
+  Test: AddressOptionsTests.aSplitsStripFollowsTheWidth
+
+## The star
+- Settings › Appearance › Star in the address › Always, as it starts → the star shows on every page that can be pinned.
+- On hover → it shows while the pointer is on the address, or the keyboard's focus on the star. A pinned page's star
+  always shows.
+  Test: AddressOptionsTests.theStarComesWithThePointerAndStaysForAPinnedPage
+- On hover, out of sight → the site has the star's room, nothing else moves as it comes and goes, Tab and VoiceOver
+  still reach it, and a click where it would be is the address's.
+  Test: AddressOptionsTests.theHiddenStarKeepsItsPlaceForTheKeyboardAndTakesNoClicks
+  Test: AddressOptionsTests.theOtherButtonsStayPutAsTheStarComes
+- The same in the bar above the page, whose address keeps its width.
+  Test: AddressOptionsTests.theBarsAddressKeepsItsWidthAsTheStarComes
+
 ## Camera and microphone
 - A page using the camera or microphone → a button for each device in the address, orange and pressed; a click silences that device without ending the call and the button shows a slash, and another click turns it back on.
   Test: AddressCaptureTests.eachDeviceHasItsOwnButton

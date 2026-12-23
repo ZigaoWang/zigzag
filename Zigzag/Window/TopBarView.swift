@@ -99,7 +99,8 @@ final class TopBarView: NSView {
 
     /// Whether the pill's star shows: the page can be pinned (#444). The pill is as wide as its address and the
     /// star, so the bar lays out again when it changes.
-    func showPin(_ canPin: Bool) {
+    func showPin(_ canPin: Bool, pinned: Bool = false) {
+        pill.isPinned = pinned
         guard pill.showsPin != canPin else { return }
         pill.showsPin = canPin
         needsLayout = true
@@ -134,11 +135,16 @@ final class TopBarView: NSView {
     /// Pill center from the bar's leading edge (the page's middle); nil centers it in its room.
     var addressCenter: CGFloat? { didSet { if addressCenter != oldValue { needsLayout = true } } }
 
-    /// Shows the site in the pill, named as in the sidebar address (History, a file name) or the new tab prompt, with
+    private var page: (url: URL?, notSecure: Bool) = (nil, false)
+
+    /// Shows the site or the full address in the pill, named as in the sidebar address (History, a file name) or the new tab prompt, with
     /// the not-secure mark when needed.
     func showPage(url: URL?, notSecure: Bool) {
+        page = (url, notSecure)
         let name = AddressView.name(of: url)
-        pill.text = name.isEmpty ? String(localized: "Search or enter address", comment: "Placeholder of the address in the sidebar, on a new tab.") : name
+        pill.full = AddressOptions.fullAddress(of: url)
+        pill.text = pill.full?.whole
+            ?? (name.isEmpty ? String(localized: "Search or enter address", comment: "Placeholder of the address in the sidebar, on a new tab.") : name)
         pill.notSecure = notSecure && url != nil
         needsLayout = true
     }
@@ -170,9 +176,17 @@ final class TopBarView: NSView {
         sizeObserver = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.needsLayout = true }
         }
+        optionsObserver = NotificationCenter.default.addObserver(forName: AddressOptions.changed, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.showPage(url: self.page.url, notSecure: self.page.notSecure)
+                self.pill.needsLayout = true
+            }
+        }
     }
     private var sizeObserver: NSObjectProtocol?
-    isolated deinit { sizeObserver.map(NotificationCenter.default.removeObserver) }
+    private var optionsObserver: NSObjectProtocol?
+    isolated deinit { [sizeObserver, optionsObserver].compactMap { $0 }.forEach(NotificationCenter.default.removeObserver) }
 
     required init?(coder: NSCoder) { fatalError() }
 
@@ -229,10 +243,10 @@ final class TopBarView: NSView {
     /// end (`trailingToggle`), the address ending as far before it as it starts after the buttons. `accessory`: width
     /// of page tools at the trailing end. `addressWidth`: width of the address buttons; `pill`: the pill's width,
     /// centered on `pillCenter` in the room before them (`PaneHeaderView.pillFrame`); `onCard`: the pill widens to a
-    /// field's width.
+    /// field's width; `wide`: to Address bar width's Wide.
     static func frames(width: CGFloat, buttons: Int, sidebarButton: Bool = false, onRight: Bool = false, trafficLightsWidth: CGFloat,
                        lightsX: CGFloat = Tokens.Sidebar.lightsX, leadingInset: CGFloat = Tokens.Sidebar.edge, trailingInset: CGFloat, accessory: CGFloat = 0,
-                       addressWidth: CGFloat? = nil, pill: CGFloat? = nil, pillCenter: CGFloat? = nil, onCard: Bool = false) -> Frames {
+                       addressWidth: CGFloat? = nil, pill: CGFloat? = nil, pillCenter: CGFloat? = nil, onCard: Bool = false, wide: Bool = false) -> Frames {
         let mid = height / 2, b = Tokens.Sidebar.button
         let leads = sidebarButton && !onRight
         var x = leadX(sidebarButton: leads, trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset)
@@ -252,7 +266,7 @@ final class TopBarView: NSView {
         let address = NSRect(x: start + room - addressWide, y: round(mid - h / 2), width: addressWide, height: h)
         let pillFrame = pill.map { fitting in
             let hi = max(start, addressWidth == nil || addressWide <= 0 ? start + room : address.minX - Tokens.Space.x2)
-            return PaneHeaderView.pillFrame(center: pillCenter ?? (start + hi) / 2, room: start...hi, fitting: fitting, overCard: onCard, midY: mid)
+            return PaneHeaderView.pillFrame(center: pillCenter ?? (start + hi) / 2, room: start...hi, fitting: fitting, overCard: onCard, wide: wide, midY: mid)
         }
         return Frames(sidebarButton: first ?? last, buttons: rects, address: address, pill: pillFrame, accessory: tools)
     }
@@ -350,11 +364,13 @@ final class TopBarView: NSView {
     /// Each control showing here and where it goes.
     private var places: [(view: NSView, frame: NSRect)] {
         let holdsAddress = self.holdsAddress
+        // A path can run on for the whole bar; a site's name alone never has.
+        let fitting = pill.full == nil ? pill.fittingWidth : min(pill.fittingWidth, PaneHeaderView.addressMaxWidth)
         func frames(accessory: CGFloat, alone: Bool = false) -> Frames {
             Self.frames(width: bounds.width, buttons: buttons.count, sidebarButton: showsSidebarButton, onRight: sidebarOnRight,
                         trafficLightsWidth: chrome.trafficLightsWidth, lightsX: chrome.lightsX, leadingInset: leadingInset, trailingInset: trailingInset, accessory: accessory,
                         addressWidth: alone ? nil : (address as? AddressView)?.buttonsWidth,
-                        pill: holdsAddress && !alone ? pill.fittingWidth : nil, pillCenter: addressCenter, onCard: isOverPage)
+                        pill: holdsAddress && !alone ? fitting : nil, pillCenter: addressCenter, onCard: isOverPage, wide: AddressOptions.isWide)
         }
         // The page's tools take what they ask for of the room the address has, less what the address keeps while
         // it's here; with the panes' strips in the row (a split), there are none.

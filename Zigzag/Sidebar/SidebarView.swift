@@ -15,13 +15,15 @@ protocol SidebarDelegate: SidebarListDelegate {
     func sidebarSpaceMenu(for id: UUID) -> NSMenu?
 }
 
-/// The address at the top of the sidebar. Shows only the domain; clicking opens the command bar.
+/// The address at the top of the sidebar. Shows the site, or the full address (`AddressOptions`); clicking opens the
+/// command bar.
 final class AddressView: InteractiveView {
     /// In the bar above the page, on the page's own color: a page's neutral field rather than the frame's wash.
     var isOnPage = false { didSet { if isOnPage != oldValue { stateDidChange(animated: false); needsLayout = true } } }
     private let label = Label("", font: Tokens.Font.sidebarRow(), color: Tokens.Color.textSecondary)
     private var sizeObserver: NSObjectProtocol?
-    isolated deinit { sizeObserver.map(NotificationCenter.default.removeObserver) }
+    private var optionsObserver: NSObjectProtocol?
+    isolated deinit { [sizeObserver, optionsObserver].compactMap { $0 }.forEach(NotificationCenter.default.removeObserver) }
     private let lock = NSImageView()
     /// Shows while the page uses the camera or microphone; click for options.
     /// Buttons inside the field: the same size, the same gap all round, corners that follow the field's.
@@ -113,6 +115,15 @@ final class AddressView: InteractiveView {
             ? String(localized: "Pinned", comment: "Tooltip of the address bar's star button for a page that's pinned: it says the page is pinned.")
             : String(localized: "Pin Page", comment: "Tooltip of the address bar's star button: pins the page you're on, and with ⇧ held, asks where.")
         reflow(animated: true)
+    }
+
+    /// Whether the star is in sight: always, or with Star in the address on On hover, for a pinned page and while the
+    /// pointer is on the address or the keyboard's focus on the star.
+    var showsStar: Bool { !AddressOptions.starOnHover || isSaved || isHovered || saveButton.hasKeyboardFocus }
+
+    private func refreshStar() {
+        guard !starInPill, saveButton.hidesGlyph == showsStar else { return }
+        reflow(animated: false)
     }
 
     /// The dot on Site Controls while an extension can't work until you do something.
@@ -502,6 +513,13 @@ final class AddressView: InteractiveView {
                 self.needsLayout = true
             }
         }
+        optionsObserver = NotificationCenter.default.addObserver(forName: AddressOptions.changed, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.show(url: self.page.url, notSecure: self.page.notSecure)
+                self.reflow(animated: false)
+            }
+        }
         // Keyboard focus: the accent ring, as a field's.
         lock.imageScaling = .scaleNone
         lock.contentTintColor = Tokens.Color.textTertiary
@@ -521,6 +539,10 @@ final class AddressView: InteractiveView {
         // Two points smaller: the star's ink then matches Site Controls' beside it.
         saveButton.symbolSize = Tokens.Sidebar.addressGlyph - 2
         saveButton.isHidden = true
+        saveButton.keyboardFocusChanged = { [weak self] _ in
+            self?.refreshStar()
+            (self?.saveButton.superview as? PaneAddressView)?.refreshPin()
+        }
         addSubview(saveButton)
         overflowButton.isHidden = true
         overflowButton.onClick = { [weak self] _ in self?.showOverflowMenu() }
@@ -642,15 +664,18 @@ final class AddressView: InteractiveView {
         return CGFloat(count) * Self.pinStep - 2
     }
 
-    /// What `show` last put up: the site's name and whether it's marked not secure.
-    private var shown: (name: String, insecure: Bool)?
+    /// What `show` last put up: the site's name, whether it's marked not secure, and the full address if that's shown.
+    private var shown: (name: String, insecure: Bool, full: FullAddress.Parts?)?
+    private var page: (url: URL?, notSecure: Bool) = (nil, false)
 
     func show(url: URL?, notSecure: Bool) {
         // The same site as it was: a page moving its address as you scroll it (a forum's post number) redraws nothing.
-        let now = (name: Self.name(of: url), insecure: notSecure && url != nil)
-        // The host crisp, in the text's own color; the prompt quiet, in the space's quiet ink.
-        label.textColor = now.name.isEmpty ? Brand.Theme.for(self).quietInk : Tokens.Color.textPrimary
-        if let shown, shown == now { return }
+        page = (url, notSecure)
+        let now = (name: Self.name(of: url), insecure: notSecure && url != nil, full: AddressOptions.fullAddress(of: url))
+        let same = shown.map { $0 == now } ?? false
+        // The host crisp, in the text's own color; the prompt quiet, in the space's quiet ink. A full address has both.
+        if same, now.full != nil { showFullAddress() } else { label.textColor = now.name.isEmpty ? Brand.Theme.for(self).quietInk : Tokens.Color.textPrimary }
+        if same { return }
         shown = now
         label.stringValue = now.name
         label.lineBreakMode = Self.lineBreak(forName: label.stringValue)
@@ -661,9 +686,15 @@ final class AddressView: InteractiveView {
         lock.image = insecure ? Tokens.Symbol.image(SitePanel.notSecureSymbol, size: Tokens.Symbol.inline) : nil
         lock.isHidden = !insecure || buttonsOnly
         lock.toolTip = insecure ? SitePanel.notSecure : nil
-        let spoken = label.stringValue
+        let spoken = now.full?.whole ?? label.stringValue
         setAccessibilityLabel(insecure ? String(localized: "\(spoken), \(SitePanel.notSecure)", comment: "Accessibility label of the address in the sidebar on a plain http page: the site, then that it's not secure.") : spoken)
         reflow(animated: true)
+    }
+
+    /// The full address in the label's room, its end cut to fit; no-op with only the site shown.
+    private func showFullAddress() {
+        guard let full = shown?.full else { return }
+        FullAddress.show(full, in: label, room: label.frame.width - Label.inset * 2, quiet: Brand.Theme.for(self).quietInk)
     }
 
     override func layout() {
@@ -689,8 +720,10 @@ final class AddressView: InteractiveView {
         // While a pin is carried the places are held still; the drop catches up.
         guard bounds.width > 0, pinDrag == nil else { return }
         // A new page's host is placed at once; it glides only on the page it was on.
-        let textChanged = label.stringValue != reflowedText
-        reflowedText = label.stringValue
+        let resting = shown?.full?.whole ?? label.stringValue
+        let textChanged = resting != reflowedText
+        reflowedText = resting
+        defer { showFullAddress() }
         let animated = requested && placesAtOnce == 0 && window != nil && !Tokens.Motion.isFromKey
         let side = AddressView.buttonSide, inset = (bounds.height - side) / 2
         // Unframed, the buttons reach the ends, like the bar's other buttons.
@@ -709,7 +742,7 @@ final class AddressView: InteractiveView {
         // Without the site, buttons get the whole width, including a gap after the last.
         let room = buttonsOnly ? bounds.width + 2 : bounds.width - x - end - Tokens.Space.x1
         // Pins make room for the site.
-        let text = (label.stringValue as NSString).size(withAttributes: [.font: label.font ?? Tokens.Font.sidebarRow()]).width
+        let text = ((shown?.full?.host ?? label.stringValue) as NSString).size(withAttributes: [.font: label.font ?? Tokens.Font.sidebarRow()]).width
         // With pins past the three, the overflow button takes a button's room, and pins with no room join it there.
         let overflow = overflowPins.isEmpty ? [] : [overflowButton]
         let fit = Self.pinsThatFit(count: pinEntries.count, otherButtons: others.count + overflow.count + endButtons.count, room: room, text: buttonsOnly ? nil : text)
@@ -724,7 +757,10 @@ final class AddressView: InteractiveView {
         let pinFramesBefore = showing.map(\.button.frame)
         if showingChanged { updatePinControls(Array(showing)) }
 
-        let trailing = others + showing.map(\.button) + overflow + endButtons
+        // A star that comes and goes is the first of them, so nothing else moves and no gap is left while it's away.
+        let starWaits = AddressOptions.starOnHover && !starInPill && !saveButton.isHidden
+        if !starInPill { saveButton.hidesGlyph = !showsStar }
+        let trailing = (starWaits ? [saveButton] : []) + others + showing.map(\.button) + overflow + endButtons.filter { !starWaits || $0 !== saveButton }
         var right = bounds.width - end
         for (index, button) in trailing.enumerated().reversed() {
             let square = bounds.height - end * 2
@@ -737,7 +773,8 @@ final class AddressView: InteractiveView {
             let half: CGFloat = buttonsOnly ? 1 : Self.fieldGap / 2
             button.pressOutset = NSEdgeInsets(top: end, left: half, bottom: end, right: index == trailing.count - 1 ? end : half)
             place(button, at: frame, animated: animated)
-            right = frame.minX - half * 2
+            // Away, the star leaves its room to the site.
+            if button !== saveButton || showsStar { right = frame.minX - half * 2 }
         }
         if showingChanged || pinFramesBefore != showing.map(\.button.frame) { onPinsMoved?() }
 
@@ -813,15 +850,19 @@ final class AddressView: InteractiveView {
     /// rather than opening the command bar.
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
-        for button in [translateButton, readerButton, cameraButton, microphoneButton, saveButton, overflowButton, siteControlsButton] + pinEntries.map(\.button) where !button.isHidden {
+        for button in [translateButton, readerButton, cameraButton, microphoneButton, saveButton, overflowButton, siteControlsButton] + pinEntries.map(\.button)
+            where !button.isHidden && !(button === saveButton && !showsStar) {
             if button.pressArea.contains(button.convert(local, from: self)) { return button }
         }
         // Buttons alone: the gaps belong to the bar and drag the window.
-        return buttonsOnly ? nil : super.hitTest(point)
+        guard !buttonsOnly else { return nil }
+        let hit = super.hitTest(point)
+        return hit === saveButton ? self : hit
     }
 
 
     override func stateDidChange(animated: Bool) {
+        refreshStar()
         // The space's tinted field, lighter on hover and press. In the top bar, a neutral field that also shows on white.
         // None for buttons alone.
         let fill = buttonsOnly ? NSColor.clear : isOnPage ? (isPressed ? Tokens.Color.pressedFill : isHovered ? Tokens.Color.highlight : Tokens.Color.fieldFill)

@@ -968,6 +968,8 @@ final class IconButton: InteractiveView {
     var tint: NSColor = Tokens.Color.icon { didSet { stateDidChange(animated: false) } }
     var radius: CGFloat = Tokens.Radius.control { didSet { layer?.cornerRadius = radius } }
     var showsFillAtRest = false { didSet { stateDidChange(animated: false) } }
+    /// Out of sight in its place, for the keyboard and VoiceOver to reach still (the address's star on hover).
+    var hidesGlyph = false { didSet { if hidesGlyph != oldValue { imageView.isHidden = hidesGlyph } } }
     /// The symbol's size; a button that lives on through a change of the sidebar's size takes the new one.
     var symbolSize: CGFloat {
         didSet {

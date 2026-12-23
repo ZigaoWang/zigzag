@@ -115,7 +115,13 @@ final class PaneHeaderView: NSView {
         address.siteControls.onClick = { [weak self] _ in self?.openSiteControls() }
         address.siteControls.onRightClick = { [weak self] _ in self?.openSiteControls(); return nil }
         addTouchDrag()
+        optionsObserver = NotificationCenter.default.addObserver(forName: AddressOptions.changed, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
     }
+
+    private var optionsObserver: NSObjectProtocol?
+    isolated deinit { optionsObserver.map(NotificationCenter.default.removeObserver) }
 
     required init?(coder: NSCoder) { fatalError() }
 
@@ -297,7 +303,8 @@ final class PaneHeaderView: NSView {
         let loading = tab?.isLoading ?? false
         reload.symbol = loading ? "xmark" : "arrow.clockwise"
         reload.toolTip = loading ? String(localized: "Stop", comment: "Tooltip of a button in the strip on top of each page of a split view: stops the page loading.") : String(localized: "Reload", comment: "Tooltip of a button in the strip on top of each page of a split view: reloads the page.")
-        address.text = tab?.url.map(Self.addressText) ?? ""
+        address.full = AddressOptions.fullAddress(of: tab?.url)
+        address.text = address.full?.whole ?? tab?.url.map(Self.addressText) ?? ""
         address.notSecure = tab?.isNotSecure ?? false
         SitePanel.markCompatibility(address.siteControls, url: tab?.url)
         needsLayout = true
@@ -351,10 +358,11 @@ final class PaneHeaderView: NSView {
 
     /// The address pill in a button row: centered on `center` (the page's middle), as wide as its address (`fitting`),
     /// within the `room` the buttons leave and shifted to avoid clipping. Over the card it widens to a comfortable
-    /// width (`addressMaxWidth`), like an address field. Used by split pane strips and the top bar (#275).
-    static func pillFrame(center: CGFloat, room: ClosedRange<CGFloat>, fitting: CGFloat, overCard: Bool, midY: CGFloat) -> NSRect {
+    /// width (`addressMaxWidth`), like an address field; `wide` (Address bar width) goes to `addressWideWidth` anywhere.
+    /// Used by split pane strips and the top bar (#275).
+    static func pillFrame(center: CGFloat, room: ClosedRange<CGFloat>, fitting: CGFloat, overCard: Bool, wide: Bool = false, midY: CGFloat) -> NSRect {
         let h = Tokens.Pane.addressHeight
-        let width = max(0, min(room.upperBound - room.lowerBound, overCard ? addressMaxWidth : fitting))
+        let width = max(0, min(room.upperBound - room.lowerBound, wide ? addressWideWidth : overCard ? addressMaxWidth : fitting))
         let x = min(max(center - width / 2, room.lowerBound), room.upperBound - width)
         return NSRect(x: round(x), y: midY - h / 2, width: width, height: h)
     }
@@ -367,6 +375,8 @@ final class PaneHeaderView: NSView {
     private(set) var addressRoom: ClosedRange<CGFloat> = 0...0
     /// The widest the address grows over its card.
     static let addressMaxWidth: CGFloat = 560
+    /// The widest with Address bar width on Wide.
+    static let addressWideWidth: CGFloat = 960
     /// On its card's top, on the card or up in the bar with the card behind it, rather than on the window's frame.
     private var overCard: Bool { !isInBar || isOnCard }
 
@@ -443,7 +453,7 @@ final class PaneHeaderView: NSView {
         // nudged clear of them where centering would cut it.
         addressRoom = x + Tokens.Space.x2...max(x + Tokens.Space.x2, trailing - Tokens.Space.x2)
         address.frame = Self.pillFrame(center: addressCenter ?? bounds.midX, room: addressRoom,
-                                       fitting: address.fittingWidth, overCard: overCard, midY: y + b / 2)
+                                       fitting: address.fittingWidth, overCard: overCard, wide: isInBar && AddressOptions.isWide, midY: y + b / 2)
         address.isHidden = address.text.isEmpty || !Self.pillFits(address.frame)
         line.frame = NSRect(x: 0, y: bounds.height - Tokens.Metric.hairline, width: bounds.width, height: Tokens.Metric.hairline)
         windowGuard.frame = bounds
@@ -495,7 +505,7 @@ final class StripPainter: NSView {
         let width = round(width)
         guard width > 0 else { return nil }
         let color = ground.usingColorSpace(.sRGB).map { String(format: "%.3f %.3f %.3f %.3f", $0.redComponent, $0.greenComponent, $0.blueComponent, $0.alphaComponent) } ?? "\(ground)"
-        let key = "\(page.id) \(page.url?.absoluteString ?? "") \(page.isLoading) \(page.canGoBackOrReturn) \(page.canGoForward) \(page.isNotSecure) "
+        let key = "\(page.id) \(page.url?.absoluteString ?? "") \(page.isLoading) \(page.canGoBackOrReturn) \(page.canGoForward) \(page.isNotSecure) \(AddressOptions.showsFull) "
             + "\(shape) \(width) \(look.name.rawValue) \(color) \(window?.backingScaleFactor ?? 2)" as NSString
         if let kept = pictures.object(forKey: key) { return kept }
         guard draws else { return nil }
@@ -587,6 +597,34 @@ final class PaneAddressView: InteractiveView {
             needsLayout = true
         }
     }
+    /// The full address, when it shows with the site in stronger ink than the rest (`AddressOptions`); `text` is the
+    /// same words. Nil: `text` in one ink.
+    var full: FullAddress.Parts? {
+        didSet {
+            guard full != oldValue else { return }
+            if full == nil {
+                label.textColor = Tokens.Color.textSecondary
+                label.alignment = .center
+                label.stringValue = text
+            }
+            needsLayout = true
+        }
+    }
+
+    /// The page is pinned: its star stays in sight with Star in the address on On hover.
+    var isPinned = false { didSet { if isPinned != oldValue { needsLayout = true } } }
+    /// The star comes and goes, and whether it's in sight now.
+    private var pinWaits: Bool { showsPin && pin != nil && AddressOptions.starOnHover }
+    private var pinInSight: Bool { !pinWaits || isPinned || isHovered || (pin as? InteractiveView)?.hasKeyboardFocus == true }
+    func refreshPin() { if pinWaits { needsLayout = true } }
+
+    /// The star out of sight takes no click.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        guard let hit, let pin, hit === pin, !pinInSight else { return hit }
+        return self
+    }
+
     private let mark = NSImageView()
     /// Width of the mark plus its gap.
     private static var markRoom: CGFloat { Tokens.Space.x3 + Tokens.Space.x1 }
@@ -607,7 +645,9 @@ final class PaneAddressView: InteractiveView {
     /// As wide as the whole address and the padding, with the few points a middle-truncating field keeps in hand
     /// before it cuts (centered, so they never show).
     var fittingWidth: CGFloat {
-        return fullTextWidth + Self.padding * 2 + Self.slack + (hasSiteControls || (showsPin && pin != nil) ? Self.buttonRoom : 0) + (notSecure ? Self.markRoom : 0)
+        // A star that comes and goes keeps its room at both ends, so the address in the middle never moves for it.
+        let button = hasSiteControls || (showsPin && pin != nil) ? Self.buttonRoom * (pinWaits ? 2 : 1) : 0
+        return fullTextWidth + Self.padding * 2 + Self.slack + button + (notSecure ? Self.markRoom : 0)
     }
     private static let slack: CGFloat = Tokens.Space.x2
     /// The whole address's width, measured as the field draws it, whatever it shows now.
@@ -657,10 +697,23 @@ final class PaneAddressView: InteractiveView {
         if pinShown, let pin {
             pin.frame = siteControls.frame
         }
-        let trailing = button || pinShown
+        (pin as? IconButton)?.hidesGlyph = !pinInSight
+        let trailing = button || (pinShown && pinInSight)
         let markRoom = notSecure ? Self.markRoom : 0
         label.frame = NSRect(x: Self.padding + markRoom - Label.inset, y: label.centeredY(in: bounds.height),
                              width: max(0, bounds.width - Self.padding * 2 - markRoom - (trailing ? Self.buttonRoom : 0) + Label.inset * 2), height: h)
+        let text = full?.whole ?? self.text
+        if pinWaits {
+            // In the field's middle while it's clear of the star's place there; longer, it gives way as the star comes.
+            let middle = label.frame.minX + Self.buttonRoom, room = bounds.width - Self.padding - Self.buttonRoom + Label.inset - middle
+            if room - Label.inset * 2 >= fullTextWidth { label.frame = NSRect(x: middle, y: label.frame.minY, width: room, height: h) }
+        }
+        if let full {
+            FullAddress.show(full, in: label, room: label.frame.width - Label.inset * 2, quiet: Tokens.Color.textSecondary)
+            toolTip = label.frame.width - Label.inset * 2 >= fullTextWidth - 0.5 ? nil : text
+            placeMark(before: label.stringValue)
+            return
+        }
         // An address too long for the strip shows its host alone, cut so its domain stays whole (#189): cut in the
         // middle, "gemini.goo…/app" would hide whose site it is.
         let fits = label.frame.width - Label.inset * 2 >= fullTextWidth - 0.5
@@ -669,7 +722,12 @@ final class PaneAddressView: InteractiveView {
         if label.stringValue != shown { label.stringValue = shown }
         label.lineBreakMode = shown == text && fits ? .byTruncatingMiddle : AddressView.lineBreak(forName: shown)
         toolTip = shown == text && fits ? nil : text
+        placeMark(before: shown)
+    }
+
+    private func placeMark(before shown: String) {
         guard notSecure else { return }
+        let markRoom = Self.markRoom
         // The mark sits just before the first letter. In a field wider than the address (centered), the address shifts
         // by half the mark so both stay centered.
         let ink = min(ceil((shown as NSString).size(withAttributes: [.font: label.font ?? Tokens.Font.body()]).width), label.frame.width - Label.inset * 2)
@@ -678,6 +736,7 @@ final class PaneAddressView: InteractiveView {
     }
 
     override func stateDidChange(animated: Bool) {
+        refreshPin()
         // The sidebar address's look, smaller: a faint fill and a 1px edge, a step deeper under the pointer.
         let fill = isPressed ? Tokens.Color.pressedFill : isHovered ? Tokens.Color.chromeHover : Tokens.Color.chromeFill
         layer?.set(backgroundColor: cgColor(fill), animated: animated && !isHovered)
