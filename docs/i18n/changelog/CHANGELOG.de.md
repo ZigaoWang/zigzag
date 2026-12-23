@@ -5,7 +5,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Behoben
-- In der Seitenleiste vom Bildschirmrand wird bei einem Tab, dessen Video in Bild-in-Bild läuft, jetzt beim Verweilen seine Seite in der Vorschau gezeigt, indem Bild-in-Bild zuerst beendet wird, statt die Vorschau zu überspringen. Die Seite zu verschieben, während das Video schwebte, konnte die Seite und das schwebende Video gleichermaßen beschädigen. Fährt die Vorschau wieder ein, kehrt die Seite zu ihrem Tab zurück und Bild-in-Bild lässt sich wieder starten; Videos im Vollbild halten ihre Seite weiterhin im Browserfenster. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- In der Seitenleiste vom Bildschirmrand holt ein Verweilen auf einem Tab, dessen Video in Bild-in-Bild läuft, jetzt seine Karte heraus, wie bei einem schlafenden Tab, und das Video läuft weiter. Vorher kam nichts heraus. Ein Klick auf die Karte beendet Bild-in-Bild, dann erscheint die Seite dort; fährt sie wieder ein, kehrt sie zu ihrem Tab zurück, und Bild-in-Bild lässt sich wieder starten. Eine Seite im Vollbild bleibt weiterhin im Browserfenster. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- In der Seitenleiste vom Bildschirmrand schließen das × und ein Mittelklick auf der Kachel eines fixierten Tabs oder Favoriten jetzt dessen Seite, wie in der Seitenleiste des Fensters. Vorher passierte nichts. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
+- In der Seitenleiste vom Bildschirmrand startet ein Verweilen auf einem Tab, den du im Hintergrund geöffnet und noch nicht angesehen hast, nicht mehr sein Video, etwa bei YouTube. Stattdessen kommt seine Karte heraus, und ein Klick darauf holt die Seite hervor. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 
 ## [1.1.0] - 2026-12-18
 

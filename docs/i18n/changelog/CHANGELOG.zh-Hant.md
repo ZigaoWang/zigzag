@@ -10,7 +10,9 @@
 ## [Unreleased]
 
 ### 修正
-- 在從螢幕邊緣拉出側邊欄時，停在影片正在子母畫面播放的分頁上，現在會先結束子母畫面再把頁面顯示在預覽裡，而不是跳過預覽。影片還在浮動時移動頁面，可能讓頁面和浮動影片一起壞掉。預覽收起後，頁面會回到它的分頁，子母畫面也可以再次開始；全螢幕影片仍會讓頁面留在瀏覽器視窗裡。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- 在從螢幕邊緣拉出側邊欄時，停在影片正在子母畫面播放的分頁上，現在會像休眠的分頁一樣彈出它的卡片，影片繼續播放。以前什麼都不會出現。點一下卡片會先結束子母畫面，再在那裡顯示頁面；收起後，頁面會回到它的分頁，子母畫面也可以再次開始。全螢幕的頁面仍會留在瀏覽器視窗裡。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- 在從螢幕邊緣拉出側邊欄時，點一下已固定分頁或收藏方塊上的 ×，或用滑鼠中鍵點方塊，現在會關閉它的頁面，和視窗裡的側邊欄一樣。以前沒有任何反應。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
+- 在從螢幕邊緣拉出側邊欄時，停在背景開啟、還沒看過的分頁上，不會再讓 YouTube 之類的影片自動播放。現在會彈出它的卡片，點一下卡片才顯示頁面。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 
 ## [1.1.0] - 2026-12-18
 

@@ -5,7 +5,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Naprawiono
-- Na pasku bocznym od krawędzi ekranu zatrzymanie się na karcie, której wideo jest w trybie obraz w obrazie, pokazuje teraz jej stronę w podglądzie po zakończeniu obrazu w obrazie, zamiast pomijać podgląd. Przenoszenie strony, gdy wideo pływało, mogło zepsuć zarówno stronę, jak i pływające wideo. Gdy podgląd się zwija, strona wraca na swoją kartę i obraz w obrazie można uruchomić ponownie; wideo na pełnym ekranie nadal trzymają swoją stronę w oknie przeglądarki. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Na pasku bocznym od krawędzi ekranu zatrzymanie się na karcie, której wideo jest w trybie obraz w obrazie, wysuwa teraz jej kartę podglądu, jak przy uśpionej karcie, a wideo gra dalej. Wcześniej nic się nie pojawiało. Kliknięcie karty podglądu kończy obraz w obrazie, a potem strona pojawia się w tym miejscu; gdy się zwinie, wraca na swoją kartę i obraz w obrazie można uruchomić ponownie. Strona na pełnym ekranie nadal zostaje w oknie przeglądarki. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Na pasku bocznym od krawędzi ekranu × i kliknięcie środkowym przyciskiem na kafelku przypiętej karty lub ulubionej strony zamykają teraz jej stronę, jak na pasku bocznym okna. Wcześniej nic nie robiły. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
+- Na pasku bocznym od krawędzi ekranu zatrzymanie się na karcie otwartej w tle i jeszcze nieoglądanej nie uruchamia już jej wideo, jak na YouTube. Zamiast tego wysuwa się jej karta podglądu, a kliknięcie jej pokazuje stronę. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 
 ## [1.1.0] - 2026-12-18
 

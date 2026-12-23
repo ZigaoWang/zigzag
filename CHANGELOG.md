@@ -6,7 +6,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
-- In the sidebar from the screen edge, resting on a tab whose video is in Picture in Picture now previews its page by ending Picture in Picture first, instead of skipping it. Moving the page while it floated could break both the page and the floating video. When the preview folds away the page returns to its tab and Picture in Picture can be started again; full-screen videos still keep their page in the browser window. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- In the sidebar from the screen edge, resting on a tab whose video is in Picture in Picture now brings out its card, as a sleeping tab's does, and the video keeps playing. Before, nothing came out. Click the card and Picture in Picture ends, then the page comes out there; when it folds away the page returns to its tab, and Picture in Picture can be started again. A page in full screen still stays in the browser window. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- In the sidebar from the screen edge, the × and a middle-click on a pinned tab's or favorite's tile now close its page, as in the window's sidebar. Before, they did nothing. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
+- In the sidebar from the screen edge, resting on a tab you opened in the background and haven't looked at yet no longer starts its video, as on YouTube. Its card comes out instead, and a click on the card brings the page out. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 
 ## [1.1.0] - 2026-12-18
 

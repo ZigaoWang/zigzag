@@ -5,7 +5,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Corrections
-- Dans la barre latérale depuis le bord de l’écran, s’arrêter sur un onglet dont la vidéo est en Image dans l’image affiche désormais sa page en aperçu en terminant d’abord l’Image dans l’image, au lieu de l’ignorer. Déplacer la page pendant que la vidéo flottait pouvait casser à la fois la page et la vidéo flottante. Quand l’aperçu se replie, la page revient dans son onglet et l’Image dans l’image peut être relancée ; les vidéos en plein écran gardent toujours leur page dans la fenêtre du navigateur. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Dans la barre latérale depuis le bord de l’écran, s’arrêter sur un onglet dont la vidéo est en Image dans l’image fait désormais sortir sa carte, comme celle d’un onglet endormi, et la vidéo continue. Avant, rien ne sortait. Un clic sur la carte met fin à l’Image dans l’image, puis la page sort à cet endroit ; quand elle se replie, elle revient dans son onglet et l’Image dans l’image peut être relancée. Une page en plein écran reste toujours dans la fenêtre du navigateur. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Dans la barre latérale depuis le bord de l’écran, le × et un clic du milieu sur la vignette d’un onglet épinglé ou d’un favori ferment désormais sa page, comme dans la barre latérale de la fenêtre. Avant, ils ne faisaient rien. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
+- Dans la barre latérale depuis le bord de l’écran, s’arrêter sur un onglet ouvert en arrière-plan et pas encore regardé ne lance plus sa vidéo, comme sur YouTube. Sa carte sort à la place, et un clic dessus fait sortir la page. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 
 ## [1.1.0] - 2026-12-18
 

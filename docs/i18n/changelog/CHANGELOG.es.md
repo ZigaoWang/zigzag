@@ -5,7 +5,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ## [Unreleased]
 
 ### Correcciones
-- En la barra lateral desde el borde de la pantalla, detenerse en una pestaña cuyo vídeo está en imagen dentro de imagen ahora muestra su página en la vista previa cerrando primero la imagen dentro de imagen, en vez de saltársela. Mover la página mientras flotaba podía romper tanto la página como el vídeo flotante. Cuando la vista previa se pliega, la página vuelve a su pestaña y la imagen dentro de imagen se puede volver a iniciar; los vídeos en pantalla completa siguen dejando su página en la ventana del navegador. Gracias a [Lakeland97](https://github.com/Lakeland97) por el aviso. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- En la barra lateral desde el borde de la pantalla, detenerse en una pestaña cuyo vídeo está en imagen dentro de imagen ahora saca su tarjeta, como la de una pestaña dormida, y el vídeo sigue reproduciéndose. Antes no salía nada. Al hacer clic en la tarjeta, la imagen dentro de imagen termina y la página sale ahí; cuando se pliega, la página vuelve a su pestaña y la imagen dentro de imagen se puede volver a iniciar. Una página en pantalla completa sigue en la ventana del navegador. Gracias a [Lakeland97](https://github.com/Lakeland97) por el aviso. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- En la barra lateral desde el borde de la pantalla, la × y el clic central en el mosaico de una pestaña fijada o de un favorito ahora cierran su página, como en la barra lateral de la ventana. Antes no hacían nada. Gracias a [Lakeland97](https://github.com/Lakeland97) por el aviso. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
+- En la barra lateral desde el borde de la pantalla, detenerse en una pestaña que abriste en segundo plano y aún no has mirado ya no inicia su vídeo, como en YouTube. En su lugar sale su tarjeta, y un clic en ella saca la página. Gracias a [Lakeland97](https://github.com/Lakeland97) por el aviso. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 
 ## [1.1.0] - 2026-12-18
 

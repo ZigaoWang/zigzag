@@ -5,7 +5,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
-- Ekran kenarından açılan kenar çubuğunda, videosu Resim İçinde Resim’de oynayan bir sekmede durmak artık önizlemeyi atlamak yerine önce Resim İçinde Resim’i sonlandırıp sayfasını önizlemede gösteriyor. Video yüzerken sayfayı taşımak hem sayfayı hem de yüzen videoyu bozabiliyordu. Önizleme geri katlandığında sayfa sekmesine döner ve Resim İçinde Resim yeniden başlatılabilir; tam ekran videolar sayfalarını hâlâ tarayıcı penceresinde tutar. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Ekran kenarından açılan kenar çubuğunda, videosu Resim İçinde Resim’de oynayan bir sekmede durmak artık uykudaki bir sekmede olduğu gibi kartını çıkarıyor ve video oynamaya devam ediyor. Önceden hiçbir şey çıkmıyordu. Karta tıklayınca Resim İçinde Resim sona erer, ardından sayfa orada açılır; geri katlandığında sayfa sekmesine döner ve Resim İçinde Resim yeniden başlatılabilir. Tam ekrandaki bir sayfa hâlâ tarayıcı penceresinde kalır. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Ekran kenarından açılan kenar çubuğunda, sabitlenmiş bir sekmenin veya favorinin kutucuğundaki × ve orta tıklama artık pencerenin kenar çubuğundaki gibi sayfasını kapatıyor. Önceden hiçbir şey yapmıyorlardı. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
+- Ekran kenarından açılan kenar çubuğunda, arka planda açtığınız ve henüz bakmadığınız bir sekmede durmak artık YouTube’daki gibi videosunu başlatmıyor. Bunun yerine kartı çıkıyor ve karta tıklamak sayfayı getiriyor. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 
 ## [1.1.0] - 2026-12-18
 
