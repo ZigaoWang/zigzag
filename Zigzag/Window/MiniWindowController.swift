@@ -1481,6 +1481,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         if overFullScreen { window.collectionBehavior.insert(.fullScreenAuxiliary) }
         window.setFrame(frame, display: false)
         super.init(window: window)
+        DebugRecording.record(.windowOpened, "Zigzag Mini", site: tab.url?.host(), isPrivate: tab.isPrivate)
         window.delegate = self
         window.contentView = root
         window.eventInterceptor = { [weak self] event in
@@ -2822,6 +2823,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        DebugRecording.record(.windowClosed, "Zigzag Mini", site: tab.url?.host(), isPrivate: tab.isPrivate)
         followWork?.cancel()
         followWork = nil
         followToken &+= 1

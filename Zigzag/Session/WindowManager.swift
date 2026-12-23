@@ -424,12 +424,15 @@ final class WindowManager {
         controller.onClose = { [weak self] closed in self?.windowClosed(closed) }
         controller.onStateChange = { [weak self] in self?.scheduleSave() }
         controllers.append(controller)
+        DebugRecording.record(.windowOpened, "browser", isPrivate: manager.isPrivate)
         if #available(macOS 15.4, *) { ExtensionCenter.windowOpened(controller) }
         return controller
     }
 
     private func windowClosed(_ controller: BrowserWindowController) {
         guard !isTerminating else { return }
+        DebugRecording.record(.windowClosed, "browser", site: controller.tabManager.selectedTab?.url?.host(),
+                             isPrivate: controller.tabManager.isPrivate)
         // Keep the last window's tabs for next launch even if it is closed before quitting.
         // (A private window open alongside doesn't count: it isn't saved.)
         if !controller.tabManager.isPrivate, controllers.filter({ !$0.tabManager.isPrivate }).count == 1 { saveNow(synchronously: true) }

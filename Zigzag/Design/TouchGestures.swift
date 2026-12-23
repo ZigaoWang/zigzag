@@ -366,6 +366,7 @@ enum TouchPress {
     static func pressed(at point: NSPoint, in window: NSWindow) {
         landedPoint = (point, window.windowNumber)
         guard let event = mouseDown(at: point, in: window) else { return }
+        DebugInput.observe(event)
         PopupNotice.noteInput(event)
         (window as? Handling)?.touchPressed(event)
         for listener in listeners.values { listener(event) }

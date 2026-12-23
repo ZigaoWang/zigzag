@@ -214,6 +214,13 @@ nonisolated enum MainThreadStack {
         return own.joined(separator: " ← ") + (inside.isEmpty ? "" : " | in " + inside.joined(separator: " → "))
     }
 
+    /// A short bounded summary of the current thread's stack, innermost first: for a slow step's trace entry, where
+    /// Zigzag's own functions are kept to a few and the system frames to one or two. Main thread only.
+    static func currentSummary(appFrames: Int = 4, systemFrames: Int = 2) -> String {
+        let addresses = Thread.callStackReturnAddresses.prefix(16).map { UInt($0.uint64Value) }
+        return summary(frames(Array(addresses)), appFrames: appFrames, systemFrames: systemFrames)
+    }
+
     /// Waiting for something to do, in the run loop: asleep in the kernel on the run loop's own port wait, in one run
     /// loop (not one Zigzag's code started), with none of Zigzag's code running (the app's `main` aside). A look like
     /// this means the main thread wasn't stuck, only late to tick. A wait for a reply (XPC, WebKit) is a freeze, even

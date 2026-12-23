@@ -1432,6 +1432,15 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     private func activate(_ result: CommandResult, modifiers: NSEvent.ModifierFlags) {
         guard let host, result.isActionable else { return }
+        if DebugRecording.isRecording() {
+            switch result.kind {
+            case .action: break
+            default:
+                let name = Self.actionName(for: result.kind)
+                let isPrivate = controller?.tabManager.isPrivate ?? false
+                DebugRecording.record(.action, "command-bar \(name)", site: controller?.selectedTab?.url?.host(), isPrivate: isPrivate)
+            }
+        }
         let editing = mode == .editCurrent && host.commandBarTab != nil
         let searchedSite = scope
         let beside = mode == .split ? splitTab : nil
@@ -1570,6 +1579,11 @@ extension CommandBarController {
     }
 
     func runAction(_ id: String) {
+        if DebugRecording.isRecording() {
+            let name = DebugTrace.sanitizeActionName(id) ?? "command"
+            let isPrivate = controller?.tabManager.isPrivate ?? false
+            DebugRecording.record(.action, "command-bar \(name)", site: controller?.selectedTab?.url?.host(), isPrivate: isPrivate)
+        }
         guard let controller else { return }
         switch id {
         case "import": ImportWindowController.show()
@@ -1614,6 +1628,23 @@ extension CommandBarController {
                       let tab = controller.tabManager.selectedTab, tab.bookmarkID == nil {
                 controller.moveToSpaceWithToast(tab, spaceID: space)
             }
+        }
+    }
+
+    /// A coarse command-bar action kind, never any typed text, result title or page address.
+    private static func actionName(for kind: CommandResult.Kind) -> String {
+        switch kind {
+        case .open: "open"
+        case .search, .suggestion, .searchOn: "search"
+        case .switchTo: "switch-to-tab"
+        case .switchToMini: "switch-to-mini"
+        case .bookmark: "open-pinned"
+        case .history: "open-history"
+        case .savedBookmark: "open-bookmark"
+        case .links: "open-links"
+        case .action(let id): DebugTrace.sanitizeActionName(id) ?? "command"
+        case .note: "note"
+        case .omnibox: "omnibox"
         }
     }
 }

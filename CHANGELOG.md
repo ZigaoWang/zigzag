@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- Help › Start Debug Recording (10 Seconds) records a short, local-only timeline of Zigzag's windows, navigation, actions and runtime while it runs, with a non-activating HUD and a Stop button. It saves when stopped, shows a notice with Show in Finder and Report a Problem…, leaves private windows and page details out, and Report a Problem can attach the newest recording for email while GitHub reports stay version-only. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

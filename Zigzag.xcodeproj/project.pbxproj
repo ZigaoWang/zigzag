@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F60718293A7B01 /* DebugTrace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A6B01 /* DebugTrace.swift */; };
+		A1B2C3D4E5F60718293A7B02 /* DebugRecording.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A6B02 /* DebugRecording.swift */; };
+		A1B2C3D4E5F60718293A7B03 /* DebugRecordingHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A6B03 /* DebugRecordingHUD.swift */; };
+		A1B2C3D4E5F60718293AFC01 /* DebugTraceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293AD01 /* DebugTraceTests.swift */; };
+		A1B2C3D4E5F60718293AFC02 /* DebugRecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293AD02 /* DebugRecordingTests.swift */; };
 		000CDB91EDE5BDF970FBB4DA /* SyncMainThreadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F53DDDE321CFB080F0A4A04B /* SyncMainThreadTests.swift */; };
 		002274F2A1CF4A93D4ADCC4D /* PageLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C44F4A7AED8299B48EF5D9D5 /* PageLinkTests.swift */; };
 		002B25577DA7A6048EB83469 /* CommandClickedLinksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 653F557876B05509C125FEB3 /* CommandClickedLinksTests.swift */; };
@@ -950,6 +955,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F60718293A6B01 /* DebugTrace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugTrace.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A6B02 /* DebugRecording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugRecording.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A6B03 /* DebugRecordingHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugRecordingHUD.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293AD01 /* DebugTraceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugTraceTests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293AD02 /* DebugRecordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugRecordingTests.swift; sourceTree = "<group>"; };
 		0012A8BD741BA157B4BB07F0 /* PaneHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneHeader.swift; sourceTree = "<group>"; };
 		001FC69476E6D2AC55BBDA95 /* BrowserRefusalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserRefusalTests.swift; sourceTree = "<group>"; };
 		00A3F268ECD9470A61397040 /* SidebarIconsShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarIconsShots.swift; sourceTree = "<group>"; };
@@ -1918,6 +1928,8 @@
 				8551A279CC24B357CC11755E /* CrashReports.swift */,
 				565C64D8120ACF95067FFE91 /* DevDefaults.swift */,
 				5B4B60FF2196B96D92F2D31D /* Diagnostics.swift */,
+				A1B2C3D4E5F60718293A6B01 /* DebugTrace.swift */,
+				A1B2C3D4E5F60718293A6B02 /* DebugRecording.swift */,
 				A9205F70718ADF73D6C096BD /* Freezes.swift */,
 				BC8E582CE5AE3145770CF260 /* HelperProbe.swift */,
 				B1A7C0DE0701000000000008 /* Loopback.swift */,
@@ -2628,6 +2640,8 @@
 				F4DC55DF34ED9099624A7CA8 /* DarkPagesSeenTests.swift */,
 				4295D4E75FDD1157FE955EBF /* DarkPagesTests.swift */,
 				63BDB0BAC3897FDFD5A43E7A /* DarkReaderTests.swift */,
+				A1B2C3D4E5F60718293AD02 /* DebugRecordingTests.swift */,
+				A1B2C3D4E5F60718293AD01 /* DebugTraceTests.swift */,
 				68AF129864ADAE155390D31C /* DevDefaultsTests.swift */,
 				F64016A5E5662CB06CF07C33 /* DeveloperBarToolsTests.swift */,
 				85D35D71A10E2B403BCCF1E5 /* DeveloperModeRowTests.swift */,
@@ -3007,6 +3021,7 @@
 				866DA48141C6B149987324C1 /* LoadingCardView.swift */,
 				ED6BBDD8A2A81F07A7506CB3 /* EnergyWatch.swift */,
 				6323BAF70FFBE52DBC8D1ED6 /* FindBar.swift */,
+				A1B2C3D4E5F60718293A6B03 /* DebugRecordingHUD.swift */,
 				62342912C2566D4F242E9B14 /* GuidedTour.swift */,
 				183D903E42C86CA9DC618146 /* InPageMini.swift */,
 				8830C7ACBFDB8BD7C5DCCEB4 /* KeepOnTop.swift */,
@@ -3485,6 +3500,9 @@
 				45786803A2A8409E3F3E909B /* DevelopmentSiteSheet.swift in Sources */,
 				816FE8D49E8BD58A284D193F /* DiaImporter.swift in Sources */,
 				9D77B51AB8E43E0CD839E867 /* Diagnostics.swift in Sources */,
+				A1B2C3D4E5F60718293A7B01 /* DebugTrace.swift in Sources */,
+				A1B2C3D4E5F60718293A7B02 /* DebugRecording.swift in Sources */,
+				A1B2C3D4E5F60718293A7B03 /* DebugRecordingHUD.swift in Sources */,
 				65BFE923B15D9B75D0349C50 /* DockProgress.swift in Sources */,
 				A8D1C0DE8670000000000002 /* DownloadCoordinator.swift in Sources */,
 				FB3B815BBF654594C6051CD3 /* DownloadHandoff.swift in Sources */,
@@ -3878,6 +3896,8 @@
 				A5D888F02DA421D1BACDA2A3 /* DarkPagesSeenTests.swift in Sources */,
 				37417FBDF6F6A5A1633769C5 /* DarkPagesTests.swift in Sources */,
 				CED9701768E346915A2FD450 /* DarkReaderTests.swift in Sources */,
+				A1B2C3D4E5F60718293AFC02 /* DebugRecordingTests.swift in Sources */,
+				A1B2C3D4E5F60718293AFC01 /* DebugTraceTests.swift in Sources */,
 				5F46972BDA9D9103E3C63E24 /* DevDefaultsTests.swift in Sources */,
 				4049A34E6137133411D1BC58 /* DeveloperBarToolsTests.swift in Sources */,
 				50779635D6764E420B778B81 /* DeveloperModeRowTests.swift in Sources */,
