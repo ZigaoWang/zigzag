@@ -171,11 +171,19 @@ struct EmptyPageColors {
 /// The ⌘T bar's field at rest on the empty page, on the bar's own panel without its shadow: pressed or typed at, the
 /// bar itself opens in its place.
 final class EmptyPageField: InteractiveView {
-    private let panel = FloatingPanelView()
+    /// Made when first shown: with the setting off no window has its blur.
+    private var panel: FloatingPanelView?
     private let icon = PassiveImageView()
     private let prompt = PlainTextField(font: CommandBarController.barFont, placeholder: "")
 
     func wear(_ colors: EmptyPageColors, theme: Brand.Theme?) {
+        let panel = panel ?? {
+            let made = FloatingPanelView(frame: bounds)
+            made.isElevated = false
+            addSubview(made, positioned: .below, relativeTo: icon)
+            self.panel = made
+            return made
+        }()
         panel.theme = theme
         prompt.placeholderAttributedString = CommandBarController.placeholder(CommandBarController.addressPrompt, font: CommandBarController.barFont, color: colors.prompt)
     }
@@ -183,13 +191,12 @@ final class EmptyPageField: InteractiveView {
     init() {
         super.init(frame: .zero)
         // The keyboard's focus ring follows it.
-        layer?.cornerRadius = panel.radius
-        panel.isElevated = false
+        layer?.cornerRadius = Tokens.Radius.panel
         CommandBarController.styleField(prompt, icon: icon)
         icon.contentTintColor = Tokens.Color.textTertiary
         prompt.isEditable = false
         prompt.isSelectable = false
-        [panel, icon, prompt].forEach(addSubview)
+        [icon, prompt].forEach(addSubview)
         setAccessibilityRole(.button)
         setAccessibilityLabel(CommandBarController.addressPrompt)
     }
@@ -202,7 +209,7 @@ final class EmptyPageField: InteractiveView {
 
     override func layout() {
         super.layout()
-        panel.frame = bounds
+        panel?.frame = bounds
         icon.frame = CommandBarController.barIconFrame
         prompt.frame = CommandBarController.barFieldFrame(prompt, width: bounds.width)
     }
@@ -210,7 +217,7 @@ final class EmptyPageField: InteractiveView {
     #if DEBUG
     var debugPrompt: PlainTextField { prompt }
     var debugIcon: NSView { icon }
-    var debugPanel: FloatingPanelView { panel }
+    var debugPanel: FloatingPanelView? { panel }
     #endif
 }
 

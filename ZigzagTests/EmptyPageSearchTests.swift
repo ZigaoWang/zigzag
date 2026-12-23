@@ -66,6 +66,11 @@ struct EmptyPageSearchTests {
 
     @Test func itStartsOffWithTheWordmarkAlone() throws {
         #expect(!EmptyPageOptions.showsSearch)
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let off = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { off.window?.close() }
+        #expect(!off.root.emptySearch.isShown && off.root.emptySearch.field.debugPanel == nil && off.root.swipeIncoming.debugSearch.field.debugPanel == nil)
         try Self.window { controller in
             Self.with([EmptyPageOptions.searchKey: false]) {
                 let root = controller.root, page = root.cardFrame, size = EmptySpaceMark.size
@@ -143,12 +148,12 @@ struct EmptyPageSearchTests {
     @Test func theFieldIsTheBarsOwnPanel() throws {
         for color in [SpaceColor.coral, .navy, .snow, .slate] {
             try Self.window(look: { $0 = $0.withDefaultColors(color) }) { controller in
-                let rest = controller.root.emptySearch.field
+                let rest = try #require(controller.root.emptySearch.field.debugPanel)
                 controller.commandBar.show(mode: .newTab)
                 let bar = controller.commandBar.debugPanel
-                #expect(rest.debugPanel.debugFace == bar.debugFace, "\(color)")
-                #expect(rest.debugPanel.radius == bar.radius)
-                #expect(rest.debugPanel.layer?.shadowOpacity == 0 && bar.layer?.shadowOpacity == 1)
+                #expect(rest.debugFace == bar.debugFace, "\(color)")
+                #expect(rest.radius == bar.radius)
+                #expect(rest.layer?.shadowOpacity == 0 && bar.layer?.shadowOpacity == 1)
                 controller.commandBar.dismiss()
             }
         }
@@ -300,7 +305,7 @@ struct EmptyPageSearchTests {
             let rest = field(controller)
             controller.commandBar.show(mode: .newTab)
             #expect(controller.commandBar.debugPanelFrame.origin == rest.origin)
-            #expect(controller.root.emptySearch.field.debugPanel.debugFace == controller.commandBar.debugPanel.debugFace)
+            #expect(controller.root.emptySearch.field.debugPanel?.debugFace == controller.commandBar.debugPanel.debugFace)
             controller.commandBar.dismiss()
         }
     }
