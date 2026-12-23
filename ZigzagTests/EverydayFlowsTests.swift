@@ -15,7 +15,7 @@ import WebKit
     /// A window over a manager of its own with tabs `titles` in the first space, the first selected. Tabs at
     /// `addressed` have a web address, the rest none, so no page renames them. The library, tab placing and the
     /// window are put back afterwards.
-    private func inWindow(_ titles: [String], addressed: Set<Int> = [], _ body: (BrowserWindowController, [Tab]) async throws -> Void) async rethrows {
+    private func inWindow(_ titles: [String], addressed: Set<Int> = [], at base: URL? = nil, _ body: (BrowserWindowController, [Tab]) async throws -> Void) async rethrows {
         let before = Library.shared.snapshot
         let place = TabManager.newTabPlace, nests = TabManager.nestsOpenedLinks
         TabManager.newTabPlace = .next
@@ -24,7 +24,7 @@ import WebKit
         let manager = TabManager(spaceID: space)
         defer { manager.invalidate() }
         let tabs = titles.enumerated().map { i, title in
-            Tab(url: addressed.contains(i) ? URL(string: "http://127.0.0.1:9/everyday/\(i)") : nil, title: title, spaceID: space)
+            Tab(url: addressed.contains(i) ? base?.appendingPathComponent(title) ?? URL(string: "http://127.0.0.1:9/everyday/\(i)") : nil, title: title, spaceID: space)
         }
         manager.adopt(tabs, in: space)
         if let first = tabs.first { manager.select(first) }
@@ -186,8 +186,14 @@ import WebKit
         #expect(shown.lit == [controller.tabManager.panes(of: tab).map(\.displayTitle).joined(separator: "|")], "\(comment) \(shown)", sourceLocation: sourceLocation)
     }
 
-    private func pin(_ title: String) throws -> Bookmark {
-        try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/everyday/pin/\(title)")!, title: title, to: space))
+    private func pin(_ title: String, at base: URL? = nil) throws -> Bookmark {
+        try #require(Library.shared.addBookmark(url: base?.appendingPathComponent(title) ?? URL(string: "http://127.0.0.1:9/everyday/pin/\(title)")!, title: title, to: space))
+    }
+
+    /// Pages each titled by their address, so a tab opened under that name keeps it: one that can't load takes its
+    /// site's name from the error page, whenever that comes.
+    private func namedPages() throws -> LocalPageServer {
+        try LocalPageServer { _, path in .html("<title>\(path.dropFirst())</title><p>\(path.dropFirst())") }
     }
 
     private func favorite(_ title: String) -> Bookmark {
@@ -1181,15 +1187,18 @@ import WebKit
     /// A pinned Drive, loaded and on show, last of the pinned pages under PDF, with tabs Doc and Other: the owner's
     /// sidebar where a Drive row was left over the Tabs line.
     private func withPinnedDrive(_ body: (BrowserWindowController, _ drive: Tab, _ doc: Tab, _ other: Tab) async throws -> Void) async throws {
-        try await inWindow(["Doc", "Other"], addressed: [0, 1]) { controller, tabs in
+        let server = try namedPages()
+        let base = try await server.start()
+        defer { server.stop() }
+        try await inWindow(["Doc", "Other"], addressed: [0, 1], at: base) { controller, tabs in
             await settleForDrag(controller)
             controller.window?.orderBack(nil)
             controller.window?.layoutIfNeeded()
             _ = try pin("PDF")
-            let mark = try pin("Drive")
+            let mark = try pin("Drive", at: base)
             controller.listOpenBookmark(mark)
             let drive = try #require(controller.tabManager.bookmarkTab(for: mark.id))
-            await expectRows(controller, ["~PDF", "*Drive", tabs[0].displayTitle, tabs[1].displayTitle])
+            await expectRows(controller, ["~PDF", "*Drive", "Doc", "Other"])
             try await body(controller, drive, tabs[0], tabs[1])
         }
     }
@@ -1286,7 +1295,10 @@ import WebKit
     /// picked up by either half or its middle, pins as a pinned split. Its old tab row leaves the list and draws nowhere.
     @Test(arguments: ["tab", "tabOntoPinnedHalf", "leftHalf", "rightHalf", "splitRow", "secondSplitRow", "splitRowBelowPins"])
     func aTabDraggedIntoPinnedLeavesNoRowBehind(way: String) async throws {
-        try await inWindow(["Drive", "Doc", "Other"], addressed: [0, 1, 2]) { controller, tabs in
+        let server = try namedPages()
+        let base = try await server.start()
+        defer { server.stop() }
+        try await inWindow(["Drive", "Doc", "Other"], addressed: [0, 1, 2], at: base) { controller, tabs in
             await settleForDrag(controller)
             controller.window?.orderBack(nil)
             controller.window?.layoutIfNeeded()
@@ -1584,6 +1596,8 @@ import WebKit
             #expect(await settled(tab, at: second))
             let before = try #require(page.backForwardList.backItem)
             #expect(await until { page.snapshots.entry(for: before)?.image != nil })
+            // The name to show is WebKit's for the page gone to, which it says a moment after the page has loaded.
+            #expect(await until { before.title == "First" })
             let card = controller.root.card
             let swipe = page.swipeNavigator
             let now = ProcessInfo.processInfo.systemUptime
