@@ -39,6 +39,8 @@ final class LoadingCardView: NSView {
     /// In a picture the ground is there already: one more solid layer would thicken the card's rounded corners.
     private var paintsGround = true
     private var shownIcon: NSImage?
+    /// The space and the ground it was last painted for.
+    private var painted: (space: SpaceInfo?, ground: NSColor)?
     private var page = NSRect.zero
     private var turn = 0
 
@@ -93,8 +95,12 @@ final class LoadingCardView: NSView {
         self.ground = ground
         layer?.removeAnimation(forKey: "leave")
         isHidden = false
-        paint()
+        if isNew || !isPainted(for: tab, on: ground) { paint() }
         refresh(fades: !isNew)
+    }
+
+    private func isPainted(for tab: Tab, on ground: NSColor) -> Bool {
+        painted?.ground == ground && painted?.space == Library.shared.space(tab.spaceID)
     }
 
     /// Unseen at once, whatever the last wait left it at or was still fading it to.
@@ -113,8 +119,11 @@ final class LoadingCardView: NSView {
         guard let tab, tab.comesOnSurface, !tab.showsErrorDocument else { card?.leave(fading: false); return }
         let shown = card ?? LoadingCardView()
         if card == nil { shown.paintsGround = false; page.addSubview(shown); card = shown }
+        let ground = ground(of: Library.shared.space(tab.spaceID), isPrivate: tab.isPrivate)
+        // A swipe asks on every move; the card follows its page's icon, address and wait by itself.
+        if shown.tab === tab, shown.token != nil, !shown.isHidden, shown.page == page.bounds, shown.isPainted(for: tab, on: ground) { return }
         shown.place(page.bounds, page: page.bounds)
-        shown.show(tab, on: ground(of: Library.shared.space(tab.spaceID), isPrivate: tab.isPrivate))
+        shown.show(tab, on: ground)
     }
 
     /// The page is there, or something else is: gone at once, or `fading` into the page under it.
@@ -213,6 +222,7 @@ final class LoadingCardView: NSView {
     }
 
     private func paint() {
+        painted = (tab.flatMap { Library.shared.space($0.spaceID) }, ground)
         let ink = inks.quietInk
         name.textColor = ink
         slow.textColor = ink

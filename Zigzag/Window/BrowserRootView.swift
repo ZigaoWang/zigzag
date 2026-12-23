@@ -5456,9 +5456,16 @@ final class SwipePageView: NSView {
         tab.comesOnSurface ? LoadingCardView.ground(of: Library.shared.space(tab.spaceID), isPrivate: tab.isPrivate) : solid(tab.restingPageColor)
     }
 
+    /// What the field and favorites were last placed for.
+    private var searched: (space: SpaceInfo, favorites: [[Bookmark]], size: NSSize)?
+
     private func showSearch(_ favorites: [[Bookmark]]?, of space: SpaceInfo) {
         if let favorites {
-            search.show(favorites, of: Library.shared.space(space.id) ?? space, isPrivate: false)
+            // A swipe asks on every move.
+            let kept = Library.shared.space(space.id) ?? space
+            if search.isShown, let searched, searched.space == kept, searched.favorites == favorites, searched.size == bounds.size { return }
+            searched = (kept, favorites, bounds.size)
+            search.show(favorites, of: kept, isPrivate: false)
             search.place(over: bounds)
         }
         search.setShown(favorites != nil, animated: false)
