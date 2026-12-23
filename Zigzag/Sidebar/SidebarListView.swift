@@ -3316,8 +3316,7 @@ final class SidebarListView: NSView {
         if let (controller, list) = hit, list !== self, takesPinned,
            manager?.isPrivate == false, !controller.tabManager.isPrivate {
             let targetPoint = controller.window?.convertPoint(fromScreen: mouse) ?? .zero
-            let overTargetFavorites = drag.item.canBeFavorite && !list.isPointInPinnedSection(targetPoint)
-                && controller.listDragOverFavorites(at: targetPoint, carrying: favoriteSplit)
+            let overTargetFavorites = drag.item.canBeFavorite && controller.listDragOverFavorites(at: targetPoint, carrying: favoriteSplit)
             if overTargetFavorites {
                 externalTarget?.externalHover(at: nil)
                 externalTarget = nil
@@ -3357,9 +3356,7 @@ final class SidebarListView: NSView {
         // section's own strip, from the space's name down, is not the grid: a page dropped in the gap under the name
         // goes at the top of Pinned, where the line says, even when the grid is empty and its band reaches down here.
         let windowPoint = window.convertPoint(fromScreen: mouse)
-        let overFavorites = drag.item.canBeFavorite && inWindow && !isInPinnedSection(windowPoint)
-            ? delegate?.listDragOverFavorites(at: windowPoint, carrying: favoriteSplit) ?? false
-            : delegate?.listDragOverFavorites(at: nil, carrying: nil) ?? false
+        let overFavorites = delegate?.listDragOverFavorites(at: drag.item.canBeFavorite && inWindow ? windowPoint : nil, carrying: favoriteSplit) ?? false
         if overFavorites, !wasOverFavorites { tapForTarget() }
         wasOverFavorites = overFavorites
 

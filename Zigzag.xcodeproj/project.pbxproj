@@ -33,6 +33,7 @@
 		8630C0DE0000000000000003 /* TitlebarStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8630C0DE0000000000000004 /* TitlebarStrip.swift */; };
 		8630C0DE0000000000000005 /* TitlebarStripTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8630C0DE0000000000000006 /* TitlebarStripTests.swift */; };
 		1009C0DE0000000000000001 /* PageItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1009C0DE0000000000000002 /* PageItemTests.swift */; };
+		0670C0DE0000000000000001 /* DragTargetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0670C0DE0000000000000002 /* DragTargetTests.swift */; };
 		1009C0DE0000000000000003 /* ItemConsistencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1009C0DE0000000000000004 /* ItemConsistencyTests.swift */; };
 		B1A7C0DE0701000000000007 /* Loopback.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE0701000000000008 /* Loopback.swift */; };
 		9930C0DE0000000000000001 /* EventMonitors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9930C0DE0000000000000002 /* EventMonitors.swift */; };
@@ -1751,6 +1752,7 @@
 		8630C0DE0000000000000004 /* TitlebarStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitlebarStrip.swift; sourceTree = "<group>"; };
 		8630C0DE0000000000000006 /* TitlebarStripTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitlebarStripTests.swift; sourceTree = "<group>"; };
 		1009C0DE0000000000000002 /* PageItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageItemTests.swift; sourceTree = "<group>"; };
+		0670C0DE0000000000000002 /* DragTargetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragTargetTests.swift; sourceTree = "<group>"; };
 		1009C0DE0000000000000004 /* ItemConsistencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsistencyTests.swift; sourceTree = "<group>"; };
 		F1CA273BE8B70DF6C776791A /* FirefoxInstallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirefoxInstallTests.swift; sourceTree = "<group>"; };
 		F1CE3BABC89E3DD76394AC34 /* SmallSurfaceShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmallSurfaceShots.swift; sourceTree = "<group>"; };
@@ -2897,6 +2899,7 @@
 				192E65AD41512C6227E9A03C /* TileLayoutTests.swift */,
 				8630C0DE0000000000000006 /* TitlebarStripTests.swift */,
 				1009C0DE0000000000000002 /* PageItemTests.swift */,
+				0670C0DE0000000000000002 /* DragTargetTests.swift */,
 				1009C0DE0000000000000004 /* ItemConsistencyTests.swift */,
 				4A3DD8FA3DF8FD4B034CA024 /* TopBarTests.swift */,
 				997CDA3695FEF48BF162BDD1 /* AddressOptionsTests.swift */,
@@ -4112,6 +4115,7 @@
 				A08F33F5B078BBE5F98A6003 /* TileLayoutTests.swift in Sources */,
 				8630C0DE0000000000000005 /* TitlebarStripTests.swift in Sources */,
 				1009C0DE0000000000000001 /* PageItemTests.swift in Sources */,
+				0670C0DE0000000000000001 /* DragTargetTests.swift in Sources */,
 				1009C0DE0000000000000003 /* ItemConsistencyTests.swift in Sources */,
 				9992350EAA124066EE5A5A1E /* TopBarTests.swift in Sources */,
 				2C491E9979F751F43A132B66 /* AddressOptionsTests.swift in Sources */,

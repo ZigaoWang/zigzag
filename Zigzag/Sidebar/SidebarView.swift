@@ -1546,6 +1546,7 @@ final class SidebarView: NSView {
         favorites.addSubview(pinnedLine)
         favorites.addSubview(pinnedTiles)
         favorites.below = pinnedTiles
+        for grid in [favorites, pinnedTiles] { grid.isInList = { [weak self] point in self?.list.isPointInPinnedSection(point) == true } }
         list.pinnedTile = { [weak self] id in self?.pinnedTiles.tile(for: id) }
         // Settings › Appearance › Sidebar size: the address and favorites take their new heights, the list moves.
         sizeObserver = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
@@ -1847,6 +1848,7 @@ final class SidebarView: NSView {
         let dockFrame = dockShows && !dockOpen ? bottomFrames(dock: true).dock : frames.dock
         let favoritesHeight = min(gridHeight, Self.favoritesCap(room: frames.listBottom - topEdge))
         favorites.isHidden = gridHeight == 0
+        favorites.reachAbove = holdsAddress && favorites.tileIDs.isEmpty ? Tokens.Space.x4 : Tokens.Space.x2
         favoritesScroll.isHidden = gridHeight == 0
         let out = FavoriteTile.badgeOverhang
         favoritesScroll.frame = NSRect(x: pad, y: topEdge - out, width: width - pad * 2 + out, height: favoritesHeight + out)
@@ -2095,6 +2097,8 @@ final class SidebarView: NSView {
         let gridHeight = ownHeight + lineRoom + pinnedHeight
         let gridShown = min(gridHeight, max(0, (listBottom - topEdge) / 2))
         favorites.isHidden = gridHeight == 0
+        // Folded with no tiles, the list starts above where they would, so the reach is the whole gap under the lights.
+        favorites.reachAbove = holdsAddress && favorites.tileIDs.isEmpty ? Tokens.Sidebar.foldedHeadGap : Tokens.Space.x2
         favoritesScroll.isHidden = gridHeight == 0
         let out = FavoriteTile.badgeOverhang
         favoritesScroll.frame = NSRect(x: pad, y: topEdge - out, width: across + out, height: gridShown + out)

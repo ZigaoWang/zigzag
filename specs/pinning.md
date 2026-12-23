@@ -295,5 +295,9 @@
   Test: AppearanceSwitchesTests.aTileDroppedAmongTheRowsBecomesARowInOneUndo
 - A page taken out of a folder, a favorite or a tab dropped among the rows → as the setting says, unless it was set to a tile, when it's a row.
   Test: AppearanceSwitchesTests.aPageOutOfAFolderFollowsTheSettingUnlessYouMadeItATile
+- While dragging, the pointer held still → its mark and everything under it stay as they are. Moved steadily down or up the sidebar, it meets the favorites, the tiles, the pinned rows and the tabs in that order, none of them twice, with one mark at a time; open, folded, widened or out from the edge, on either side, the address in it or above the page.
+  Test: DragTargetTests.theTargetNeverGoesBackAndForth
+- With no favorite yet, carry a page just above the top tile, or under the address with no tiles → the first favorite's place opens there and what's below moves down; it goes once the pointer leaves it.
+  Test: DragTargetTests.theFirstFavoritesPlaceOpensAboveTheTiles
 - A pinned split → a tile or a row as one, whichever page's menu set it.
   Test: AppearanceSwitchesTests.aPinnedSplitIsATileOrARowAsOne

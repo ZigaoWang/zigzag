@@ -5243,32 +5243,22 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool {
-        let overTiles = dragOverPinnedTiles(at: windowPoint, carrying: carrying)
-        let over = dragOverFavoritesGrid(at: overTiles ? nil : windowPoint, carrying: carrying)
-        return overTiles || over
+        // The favorites first: the first one's place opening or going moves the tiles under it.
+        let over = dragOverFavoritesGrid(at: windowPoint, carrying: carrying)
+        let overTiles = dragOverPinnedTiles(at: over ? nil : windowPoint, carrying: carrying)
+        return over || overTiles
     }
 
     /// Carried over the favorites' tiles, or the band where the first would go.
     func dragOverFavoritesGrid(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool {
         let favorites = sidebar.favorites
         // Favorites are shared by every window: a private one doesn't change them.
-        guard let windowPoint, !tabManager.isPrivate else {
-            favorites.isDropTarget = false
-            return false
-        }
-        // An empty grid still takes drops in the band under the address, or under the top row with the address above
-        // the page.
-        var zone = favorites.convert(favorites.visibleRect.intersection(favorites.ownArea), to: nil)
-        // No favorites yet above the pinned tiles (#539): the same band.
-        let none = favorites.tileIDs.isEmpty && !favorites.isDropTarget && !sidebar.pinnedTiles.isHidden
-        if favorites.isHidden || none {
-            let above: NSView = sidebar.holdsAddress ? sidebar.address : favorites
-            let edge = above.convert(above.bounds, to: nil)
-            zone = NSRect(x: edge.minX, y: edge.minY - Tokens.Space.x10, width: edge.width, height: Tokens.Space.x10)
-        }
-        let over = !tabManager.isPrivate && zone.insetBy(dx: 0, dy: -Tokens.Space.x2).contains(windowPoint)
+        let over = !tabManager.isPrivate && windowPoint.map(favorites.takes) == true
+        let moves = favorites.tileIDs.isEmpty && favorites.isDropTarget != over
         favorites.isDropTarget = over
-        if over { favorites.hoverDrop(at: windowPoint, carrying: carrying) }
+        // Settled at once, so what's under the pointer is read where it now is.
+        if moves { sidebar.layoutSubtreeIfNeeded() }
+        if over, let windowPoint { favorites.hoverDrop(at: windowPoint, carrying: carrying) }
         return over
     }
 
@@ -5995,17 +5985,9 @@ extension BrowserWindowController {
     /// Carried over the pinned tiles: a bar shows where it lands, a tile's middle offers a split.
     func dragOverPinnedTiles(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool {
         let grid = sidebar.pinnedTiles
-        guard let windowPoint, !tabManager.isPrivate, !grid.isHidden, grid.window != nil else {
-            grid.isDropTarget = false
-            return false
-        }
-        // A little past its last row, as the favorites' grid; its top is the line's. The pinned grid lives inside
-        // the favorites' scroll view, where `visibleRect` reaches over the favorites above it, so clip to its own area.
-        let shown = grid.convert(grid.visibleRect.intersection(grid.ownArea), to: nil)
-        let zone = NSRect(x: shown.minX, y: shown.minY - Tokens.Space.x2, width: shown.width, height: shown.height + Tokens.Space.x2)
-        let over = !shown.isEmpty && zone.contains(windowPoint)
+        let over = !tabManager.isPrivate && !grid.isHidden && windowPoint.map(grid.takes) == true
         grid.isDropTarget = over
-        if over { grid.hoverDrop(at: windowPoint, carrying: carrying) }
+        if over, let windowPoint { grid.hoverDrop(at: windowPoint, carrying: carrying) }
         return over
     }
 
@@ -6025,9 +6007,10 @@ extension BrowserWindowController {
         // A tile carried whole is its own grid's to place. In the other grid it would be kept there: a favorite
         // pinned among the tiles (#539), a tile a favorite.
         let own: FavoritesView? = pulled ? nil : favorite ? sidebar.favorites : sidebar.pinnedTiles
-        let overTiles = own !== sidebar.pinnedTiles && dragOverPinnedTiles(at: local, carrying: page)
-        let overFavorites = own !== sidebar.favorites && dragOverFavoritesGrid(at: overTiles ? nil : local, carrying: page)
-        let over = other == nil && !overTiles && !overFavorites && isOverList(point)
+        let overFavorites = own !== sidebar.favorites && dragOverFavoritesGrid(at: local, carrying: page)
+        let overTiles = own !== sidebar.pinnedTiles && dragOverPinnedTiles(at: overFavorites ? nil : local, carrying: page)
+        let overOwn = local.map { own?.takes($0) == true } ?? false
+        let over = other == nil && !overTiles && !overFavorites && !overOwn && isOverList(point)
         sidebar.list.externalHover(at: over ? point : nil, allowsPinned: !tabManager.isPrivate, joining: page, leaving: pulled)
         favoriteSpring(at: local)
         sidebar.list.carryToEdge(at: other == nil ? point : nil)

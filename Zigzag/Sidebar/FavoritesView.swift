@@ -16,6 +16,28 @@ final class FavoritesView: NSView {
         guard let below, !below.isHidden else { return bounds }
         return NSRect(x: 0, y: 0, width: bounds.width, height: preferredHeight)
     }
+    /// Whether a point in the window is the list's, from the space's name down: a grid never takes it.
+    var isInList: ((NSPoint) -> Bool)?
+    /// How far above its tiles the favorites' grid takes what's carried.
+    var reachAbove: CGFloat = Tokens.Space.x2
+    /// Whether something carried at this point in the window is this grid's to place: over its tiles on show or a
+    /// little past them. With no favorite yet, where the first would go, the same before its place opens as after, so
+    /// opening it never takes the pointer off it.
+    func takes(_ windowPoint: NSPoint) -> Bool {
+        guard window != nil, isInList?(windowPoint) != true else { return false }
+        let point = convert(windowPoint, from: nil), past = Tokens.Space.x2
+        let isUnderFavorites = superview is FavoritesView
+        guard tiles.isEmpty, !isUnderFavorites else {
+            // The pinned tiles leave the gap above them to the favorites.
+            let shown = visibleRect.intersection(ownArea)
+            return !shown.isEmpty && NSRect(x: shown.minX, y: shown.minY - (isUnderFavorites ? 0 : past), width: shown.width,
+                                            height: shown.height + (isUnderFavorites ? past : past * 2)).contains(point)
+        }
+        // Scrolled down, the first favorite's place is out of sight.
+        if let scroll = enclosingScrollView, scroll.contentView.bounds.minY > -scroll.contentInsets.top + 1 { return false }
+        let isShut = !isDropTarget && below?.isHidden == false
+        return point.x >= 0 && point.x < bounds.width && point.y >= -reachAbove && point.y < (isShut ? 0 : rowHeight + past)
+    }
     /// The leading page of each tile, in order.
     var tileIDs: [UUID] { tiles.compactMap { $0.bookmark?.id } }
     #if DEBUG
@@ -536,15 +558,15 @@ final class FavoritesView: NSView {
             }
             last = window.convertPoint(toScreen: event.locationInWindow)
             copy.follow(last)
-            let local = self.convert(window.convertPoint(fromScreen: last), from: nil)
-            inside = self.visibleRect.intersection(self.ownArea).insetBy(dx: 0, dy: -Tokens.Space.x2).contains(local)
-            if inside { self.aim(at: local, carried: carried, moving: tile) } else { self.clearAim() }
             let point = window.convertPoint(fromScreen: last)
+            // The rest of the sidebar first: the first favorite's place opening or going moves this grid.
+            copy.showsAlternate = self.onDragMove?(favorite, last) ?? false
+            inside = self.takes(point)
+            if inside { self.aim(at: self.convert(point, from: nil), carried: carried, moving: tile) } else { self.clearAim() }
             self.scrollNearEdge(at: inside ? point : nil) { [weak self] in
                 guard let self, let window = self.window else { return }
                 self.aim(at: self.convert(window.convertPoint(fromScreen: last), from: nil), carried: carried, moving: tile)
             }
-            copy.showsAlternate = self.onDragMove?(favorite, last) ?? false
             // Over the tree's line, the card keeps its fixed lead, so the line's indent shows and the card stays on screen.
             if let (_, list) = SidebarListView.list(at: last), list.lineScreenRect != nil {
                 copy.hangClearOfLine()
