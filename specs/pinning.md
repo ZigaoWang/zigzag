@@ -293,11 +293,15 @@
 - A row dropped between tiles → it's a tile there; a tile dropped among the rows, in no folder → it's a row there; each one ⌘Z.
   Test: AppearanceSwitchesTests.aRowDroppedBetweenTilesBecomesATileInOneUndo
   Test: AppearanceSwitchesTests.aTileDroppedAmongTheRowsBecomesARowInOneUndo
-- A page taken out of a folder, a favorite or a tab dropped among the rows → as the setting says, unless it was set to a tile, when it's a row.
-  Test: AppearanceSwitchesTests.aPageOutOfAFolderFollowsTheSettingUnlessYouMadeItATile
+- A tab, a favorite or a page taken out of a folder dropped among the rows, in no folder → a row there, the setting on or off; pinned from a menu, by the star or with ⌘D it's as the setting says.
+  Test: AppearanceSwitchesTests.whatIsDroppedAmongTheRowsIsARowWhateverTheSetting
+- A page dropped on a tile's or a row's middle, either side of it → the two are a tile or a row as that one was.
+  Test: AppearanceSwitchesTests.aPageDroppedOnAMiddleKeepsTheTileOrRow
 - While dragging, the pointer held still → its mark and everything under it stay as they are. Moved steadily down or up the sidebar, it meets the favorites, the tiles, the pinned rows and the tabs in that order, none of them twice, with one mark at a time; open, folded, widened or out from the edge, on either side, the address in it or above the page.
   Test: DragTargetTests.theTargetNeverGoesBackAndForth
 - With no favorite yet, carry a page just above the top tile, or under the address with no tiles → the first favorite's place opens there and what's below moves down; it goes once the pointer leaves it.
   Test: DragTargetTests.theFirstFavoritesPlaceOpensAboveTheTiles
+- Let go anywhere in the sidebar → it's kept where the mark was: a favorite, a tile, a pinned row or a tab.
+  Test: DragTargetTests.itLandsWhereTheMarkIs
 - A pinned split → a tile or a row as one, whichever page's menu set it.
   Test: AppearanceSwitchesTests.aPinnedSplitIsATileOrARowAsOne

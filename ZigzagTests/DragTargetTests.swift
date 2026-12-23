@@ -13,9 +13,12 @@ struct DragTargetTests {
 
     /// One arrangement of the sidebar.
     struct Case: Sendable, CustomTestStringConvertible {
-        var form: Form, pins: Pins, favorites = 0
-        var testDescription: String { "\(form), \(pins), \(favorites) favorites" }
+        var form: Form, pins: Pins, favorites = 0, setting = false
+        var testDescription: String { "\(form), \(pins), \(favorites) favorites, as tiles \(setting)" }
         nonisolated static let sweeps = Form.allCases.flatMap { form in Pins.allCases.flatMap { pins in [0, 2].map { Case(form: form, pins: pins, favorites: $0) } } }
+        nonisolated static let drops = [Form.open, .topBar, .foldedTopBar].flatMap { form in
+            [Pins.tiles, .folders, .neither].flatMap { pins in [false, true].map { Case(form: form, pins: pins, setting: $0) } }
+        }
     }
 
     /// The part of the sidebar that shows the mark, top to bottom.
@@ -149,7 +152,7 @@ struct DragTargetTests {
         let look = NSApp.appearance
         if let dark { NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
         defer {
-            NSApp.appearance = look
+            if dark != nil { NSApp.appearance = look }
             Library.shared.restore(before)
             BrowserRootView.defaults.removePersistentDomain(forName: name)
             BrowserRootView.defaults = kept
@@ -278,6 +281,60 @@ struct DragTargetTests {
             #expect(favorites.convert(favorites.bounds, to: nil).maxY == shut.maxY, "the place is where the first tile was")
             _ = stage.move(finger, to: NSPoint(x: x, y: shut.minY + 3))
             #expect(!favorites.isDropTarget && grid.convert(grid.bounds, to: nil) == shut, "gone again")
+        }
+    }
+
+    /// Where what was carried is kept now.
+    private func place(of carried: Carried, on stage: Stage) -> Region {
+        let id: UUID? = switch carried {
+        case .tab: stage.tab.bookmarkID
+        case .row: stage.row?.id
+        case .filed: stage.filed?.id
+        case .tile: stage.tile?.id
+        }
+        guard let id, Library.shared.bookmark(id) != nil else { return .tabs }
+        if Library.shared.isFavorite(id) { return .favorites }
+        return Library.shared.isPinnedTile(id) ? .tiles : .pinned
+    }
+
+    /// Let go at the first and last point of each part of the sidebar, going down and up: it's kept where the mark
+    /// was, a tile among the tiles and a row among the rows, whatever Pinned tabs as tiles says. With no mark it stays
+    /// where it was.
+    @Test(arguments: Case.drops)
+    func itLandsWhereTheMarkIs(_ at: Case) throws {
+        for carried in carried(in: at.pins) {
+            for down in [true, false] {
+                var stops: [CGFloat] = []
+                try staged(at.pins, at.form, favorites: 0, setting: at.setting) { stage in
+                    let (finger, _) = try stage.grab(carried)
+                    defer { finger.cancel() }
+                    let span = stage.span, x = stage.x(0.5)
+                    var last: (y: CGFloat, region: Region?)?
+                    for y in stride(from: down ? span.upperBound : span.lowerBound, through: down ? span.lowerBound : span.upperBound, by: down ? -1 : 1) {
+                        let region = stage.move(finger, to: NSPoint(x: x, y: y)).region
+                        if let last, last.region != region { stops += [last.y, y] }
+                        last = (y, region)
+                    }
+                }
+                #expect(!stops.isEmpty)
+                for stop in stops {
+                    try staged(at.pins, at.form, favorites: 0, setting: at.setting) { stage in
+                        let before = place(of: carried, on: stage)
+                        let (finger, _) = try stage.grab(carried)
+                        let span = stage.span, x = stage.x(0.5)
+                        var y = down ? span.upperBound : span.lowerBound
+                        while down ? y > stop : y < stop {
+                            _ = stage.move(finger, to: NSPoint(x: x, y: y))
+                            y += (down ? -1 : 1) * (abs(y - stop) > 30 ? 6 : 1)
+                        }
+                        let shown = stage.move(finger, to: NSPoint(x: x, y: stop))
+                        finger.release(at: NSPoint(x: x, y: stop))
+                        stage.layout()
+                        let landed = place(of: carried, on: stage)
+                        try #require(landed == shown.region ?? before, "\(carried) \(down ? "down" : "up") to \(Int(stop)): \(shown) but landed in \(landed)")
+                    }
+                }
+            }
         }
     }
 }

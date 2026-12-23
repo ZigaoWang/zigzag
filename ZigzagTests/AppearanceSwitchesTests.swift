@@ -442,20 +442,55 @@ struct AppearanceSwitchesTests {
         }
     }
 
-    @Test func aPageOutOfAFolderFollowsTheSettingUnlessYouMadeItATile() throws {
+    /// A tab, a favorite and a folder's page let go among the rows are rows there with the setting on and off, one ⌘Z
+    /// each; the same ones pinned from a menu follow the setting.
+    @Test(arguments: [false, true]) func whatIsDroppedAmongTheRowsIsARowWhateverTheSetting(_ setting: Bool) throws {
         try pinned { controller, marks, space in
-            // Never set: out of its folder it's what the setting makes it, a tile here, as before.
-            SidebarView.pinnedTabsAsTiles = true
-            controller.move(.pinned(marks[2].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0))
-            #expect(Library.shared.bookmark(marks[2].id)?.tile == nil)
-            #expect(controller.sidebar.pinnedTiles.tileIDs.first == marks[2].id)
-            controller.sidebarUndo.undo()
-            // Set to a tile once, dropped among the rows it's a row.
-            SidebarView.pinnedTabsAsTiles = false
-            Library.shared.showAsTile(true, [marks[2].id])
-            controller.move(.pinned(marks[2].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0))
-            #expect(Library.shared.bookmark(marks[2].id)?.tile == false)
-            #expect(rows(controller).first == .bookmark(marks[2].id))
+            SidebarView.pinnedTabsAsTiles = setting
+            Library.shared.showAsTile(false, [marks[0].id])
+            let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/tiles/F")!, title: "F",
+                                                      in: Library.shared.profileID(ofSpace: space))
+            let tab = controller.tabManager.newTab(url: URL(string: "https://example.com/tiles/tab")!, spaceID: space, select: false)
+            let other = controller.tabManager.newTab(url: URL(string: "https://example.com/tiles/other")!, spaceID: space, select: false)
+            defer { tab.close(); other.close() }
+            let before = Library.shared.snapshot
+            let top = SidebarDrop(section: .bookmarks, index: 0, folder: nil, place: .gap(above: nil, below: .bookmark(marks[0].id), depth: 0))
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            @MainActor func dropped(_ page: TabManager.RowPage, _ landing: TabManager.ItemLanding, _ what: String) throws {
+                undo.beginUndoGrouping()
+                controller.move(page, to: .pinned, at: landing)
+                undo.endUndoGrouping()
+                let id = page.isTab ? try #require(tab.bookmarkID) : page.id
+                #expect(rows(controller).contains(.bookmark(id)), "\(what), setting \(setting): a row")
+                #expect(!controller.sidebar.pinnedTiles.tileIDs.contains(id), "\(what), setting \(setting): no tile")
+                undo.undo()
+                #expect(Library.shared.snapshot == before, "\(what): one undo")
+            }
+            try dropped(.tab(tab.id), TabManager.ItemLanding(space: space, index: 0, alone: true), "a tab")
+            try dropped(.pinned(favorite.id), TabManager.ItemLanding(space: space, index: 0), "a favorite")
+            try dropped(.pinned(marks[2].id), TabManager.ItemLanding(space: space, index: 0, gap: top), "a folder's page")
+            undo.beginUndoGrouping()
+            controller.move(.tab(other.id), to: .pinned)
+            undo.endUndoGrouping()
+            #expect(Library.shared.isPinnedTile(try #require(other.bookmarkID)) == setting, "from a menu it's as the setting says")
+        }
+    }
+
+    /// Dropped on either side of a tile's or a row's middle, a page joins it as what it is, the setting on or off.
+    @Test(arguments: [false, true]) func aPageDroppedOnAMiddleKeepsTheTileOrRow(_ setting: Bool) throws {
+        for tile in [false, true] {
+            for onRight in [false, true] {
+                try pinned { controller, marks, space in
+                    SidebarView.pinnedTabsAsTiles = setting
+                    Library.shared.showAsTile(tile, [marks[0].id])
+                    let tab = controller.tabManager.newTab(url: URL(string: "https://example.com/tiles/tab")!, spaceID: space, select: false)
+                    defer { tab.close() }
+                    controller.dropOnMiddle(.tab(tab.id), onto: .pinned(marks[0].id), onRight: onRight)
+                    #expect(Library.shared.pinnedSplit(containing: marks[0].id) != nil)
+                    #expect(Library.shared.isPinnedTile(marks[0].id) == tile, "setting \(setting), a \(tile ? "tile" : "row"), on the \(onRight ? "right" : "left")")
+                }
+            }
         }
     }
 

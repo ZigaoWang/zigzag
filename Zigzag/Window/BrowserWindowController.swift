@@ -4609,6 +4609,7 @@ extension BrowserWindowController: SidebarDelegate {
             }
             guard let primaryRow = pinned.first(where: { $0 == primary }) else { return }
             _ = Library.shared.movePicked(pinned, around: primaryRow, to: drop, in: spaceID)
+            Library.shared.landedAmongRows(markedPinRows(pinned))
         }
     }
 
@@ -4819,6 +4820,7 @@ extension BrowserWindowController: SidebarDelegate {
                     case .bookmark(let id):
                         if Library.shared.spaceID(ofBookmark: id) != space {
                             Library.shared.moveBookmark(id, to: Int.max, in: space)
+                            Library.shared.landedAmongRows([id])
                         }
                     case .folder:
                         self.bring(item, to: space)

@@ -383,7 +383,7 @@ extension BrowserWindowController {
             } else if let folder {
                 if let index { Library.shared.moveBookmark(mark, to: index, in: space, folder: .some(folder)) } else { Library.shared.setFolder(of: mark, to: folder) }
             }
-            if at.asTile { Library.shared.showAsTile(true, [mark]) }
+            if at.asTile { Library.shared.showAsTile(true, [mark]) } else if at.index != nil { Library.shared.landedAmongRows([mark]) }
         }
     }
 
@@ -416,7 +416,7 @@ extension BrowserWindowController {
             let index = at.asTile ? pinnedIndex(forTile: at.index, moving: []) : at.index ?? Library.shared.bookmarks(in: space).count
             Library.shared.pinFavorite(id, in: space, at: index)
             if let folder { Library.shared.moveBookmark(id, to: index, in: space, folder: .some(folder)) }
-            if at.asTile { Library.shared.showAsTile(true, [id]) } else { Library.shared.landedAmongRows(id, wasTile: false) }
+            if at.asTile { Library.shared.showAsTile(true, [id]) } else if at.index != nil || Library.shared.bookmark(id)?.tile == true { Library.shared.landedAmongRows([id]) }
         }
     }
 
@@ -428,15 +428,17 @@ extension BrowserWindowController {
         let moveName = String(localized: "Move Pinned Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Pinned Tab.")
         if let gap = at.gap, space == home {
             // The place transaction moves the pages and every folder's place together.
-            pageChange(moveName) { _ = Library.shared.movePinned(.bookmark(id), to: gap, in: space) }
+            pageChange(moveName) {
+                _ = Library.shared.movePinned(.bookmark(id), to: gap, in: space)
+                Library.shared.landedAmongRows([id])
+            }
         } else if at.index != nil || at.asTile {
             let moving = Set(Library.shared.pinnedSplit(containing: id)?.ids ?? [id])
             let index = at.asTile ? pinnedIndex(forTile: at.index, moving: moving) : at.index ?? Int.max
             pageChange(moveName) {
-                let wasTile = Library.shared.isPinnedTile(id)
                 Library.shared.moveBookmark(id, to: index, in: space, folder: .some(folder))
                 guard folder == nil else { return }
-                if at.asTile { Library.shared.showAsTile(true, [id]) } else { Library.shared.landedAmongRows(id, wasTile: wasTile) }
+                if at.asTile { Library.shared.showAsTile(true, [id]) } else { Library.shared.landedAmongRows([id]) }
             }
         } else if space != home {
             pageChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.moveBookmark(id, to: Int.max, in: space) }
