@@ -130,4 +130,72 @@ struct AppearanceOptionsShots {
             }
         }
     }
+
+    /// Settings › Appearance whole, with the address above the page and in the sidebar, where its width isn't offered.
+    @Test func settingsRows() throws {
+        for place in ["always", "off"] {
+            for dark in [false, true] {
+                try AddressOptionsTests.with(["addressBarPlace": place]) {
+                    let look = NSApp.appearance
+                    NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    defer { NSApp.appearance = look }
+                    let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 960, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+                    window.isReleasedWhenClosed = false
+                    defer { window.close() }
+                    window.appearance = NSApp.appearance
+                    let settings = SettingsView(pane: .appearance)
+                    settings.frame = NSRect(x: 0, y: 0, width: 960, height: 900)
+                    window.contentView = settings
+                    settings.layoutSubtreeIfNeeded()
+                    settings.debugReadNow()
+                    pump(0.3)
+                    settings.layoutSubtreeIfNeeded()
+                    let scroll = try #require(settings.debugScroll), document = try #require(scroll.documentView)
+                    let height = max(900, document.frame.height + settings.bounds.height - scroll.frame.height + 40)
+                    window.setContentSize(NSSize(width: 960, height: height))
+                    settings.frame = NSRect(x: 0, y: 0, width: 960, height: height)
+                    settings.layoutSubtreeIfNeeded()
+                    pump(0.3)
+                    try save(settings, "settings-bar-\(place)-\(dark ? "dark" : "light")")
+                }
+            }
+        }
+    }
+
+    /// A list of links pasted into ⌘T and into the address, and the question before many open.
+    @Test func pastedLinks() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.addSpace(name: "Reading").id
+        let sites = ["https://linux.do/t/topic/482293", "https://github.com/ZigaoWang/zigzag", "https://en.wikipedia.org/wiki/Zigzag", "https://news.ycombinator.com/item?id=1", "https://example.com/"]
+        for state in ["newtab", "address", "address-bar", "ask"] {
+            for dark in [false, true] {
+                try AddressOptionsTests.with(["addressBarPlace": state == "address-bar" ? "always" : "off", "sidebarOnRight": false]) {
+                    let look = NSApp.appearance
+                    NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    defer { NSApp.appearance = look }
+                    let manager = TabManager(spaceID: space)
+                    defer { manager.invalidate() }
+                    manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Zigzag")
+                    let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 640))
+                    defer { controller.window?.close() }
+                    controller.window?.appearance = NSApp.appearance
+                    controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 640)
+                    controller.placeAddress()
+                    controller.root.showsTopBar = state == "address-bar"
+                    pump(0.4)
+                    if state == "ask" {
+                        controller.openLinks(LinkList.links(in: (0..<11).map { "https://example.com/\($0)" }.joined(separator: "\n")) ?? [])
+                    } else {
+                        controller.commandBar.show(mode: state == "newtab" ? .newTab : .editCurrent, anchor: state == "newtab" ? nil : state == "address" ? controller.sidebar.address : controller.root.topBar.pill)
+                        controller.commandBar.debugPaste(sites.joined(separator: "\n"))
+                    }
+                    pump(0.6)
+                    controller.root.layoutSubtreeIfNeeded()
+                    try save(try #require(controller.window?.contentView), "links-\(state)-\(dark ? "dark" : "light")")
+                    controller.commandBar.dismiss()
+                }
+            }
+        }
+    }
 }
