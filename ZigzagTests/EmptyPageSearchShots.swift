@@ -21,7 +21,7 @@ struct EmptyPageSearchShots {
         State(name: "folded", form: .folded), State(name: "hidden", form: .hidden), State(name: "right", onRight: true),
         State(name: "bar", top: true), State(name: "bar-bookmarks", top: true, bookmarks: true),
         State(name: "small", favorites: 12, size: NSSize(width: 560, height: 400)), State(name: "short", favorites: 12, size: NSSize(width: 900, height: 480)),
-        State(name: "open", open: true), State(name: "dragged-middle", favorites: 12, position: ["x": 0.6, "top": 0.42]), State(name: "swipe", favorites: 12, swipe: true),
+        State(name: "open", open: true), State(name: "right-folded", form: .folded, onRight: true), State(name: "swipe", favorites: 12, swipe: true),
     ]
 
     private static func looks(picture: String) -> [Look] {
@@ -104,7 +104,6 @@ struct EmptyPageSearchShots {
                 root.layoutSubtreeIfNeeded()
                 controller.layoutTrafficLights()
                 if state.hover {
-                    root.emptySearch.field.isHovered = true
                     root.emptySearch.favorites.first?.isHovered = true
                 }
                 if state.open { controller.commandBar.show(mode: .newTab) }
@@ -117,7 +116,7 @@ struct EmptyPageSearchShots {
                 root.emptyHint.alphaValue = 1
                 EmptyPageSearchTests.pump(0.2)
                 if let field = state.open ? Optional(controller.commandBar.debugPanelFrame) : root.emptySearch.plan?.field.offsetBy(dx: root.emptySearch.frame.minX, dy: root.emptySearch.frame.minY) {
-                    print("empty \(look.name)-\(state.name): page \(root.cardFrame) field \(field) favorites \(root.emptySearch.plan?.favorites.count ?? 0) mark \(root.emptySearch.plan?.showsMark ?? true)")
+                    print("empty \(look.name)-\(state.name): page \(root.cardFrame) field \(field) favorites \(root.emptySearch.plan?.favorites.count ?? 0) mark \(root.emptyHint.frame)")
                 }
                 try save(try #require(controller.window?.contentView), "\(look.name)-\(state.name)", dark: dark)
                 if state.open { controller.commandBar.dismiss() }
