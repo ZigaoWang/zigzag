@@ -23,6 +23,74 @@ struct WebKitPrivateAPITests {
         (webView.value(forKey: "viewScale") as? NSNumber)?.doubleValue
     }
 
+    private final class Hit: NSObject {
+        @objc var absoluteLinkURL: URL?
+    }
+
+    @Test func onlyWebLinkLookupsArePreviewed() async {
+        let hit = Hit()
+        for address in ["https://example.org/page#section", "http://example.org/"] {
+            hit.absoluteLinkURL = URL(string: address)
+            #expect(WebKitPrivateAPI.previewURL(hit: hit, type: 1) == hit.absoluteLinkURL)
+        }
+        for type in [0, 2, 3, 4, 5, 99] {
+            #expect(WebKitPrivateAPI.previewURL(hit: hit, type: type) == nil)
+        }
+        await withUnavailable(["absoluteLinkURL"]) {
+            #expect(WebKitPrivateAPI.previewURL(hit: hit, type: 1) == nil)
+        }
+        for address in ["mailto:test@example.org", "tel:123", "javascript:void(0)", "file:///tmp", "https:relative"] {
+            hit.absoluteLinkURL = URL(string: address)
+            #expect(WebKitPrivateAPI.previewURL(hit: hit, type: 1) == nil)
+        }
+        #expect(WebKitPrivateAPI.previewURL(hit: NSObject(), type: 1) == nil)
+    }
+
+    @Test func previewRequiresCompatibleWebKitAndAppKit() async {
+        for name in ["_immediateActionAnimationControllerForHitTestResult:withType:userData:", "absoluteLinkURL",
+                     "recognizerDidCompleteAnimation:", "recognizerDidCancelAnimation:"] {
+            await withUnavailable([name]) {
+                #expect(WebKitPrivateAPI.linkPreviewProtocol() == nil)
+            }
+        }
+        if let proto = WebKitPrivateAPI.linkPreviewProtocol() {
+            #expect(WebKitPrivateAPI.linkPreviewInstalled)
+            #expect(LinkPreviewAction(clearIndicator: {}, open: {}).conforms(to: proto))
+        }
+    }
+
+    @Test func previewRequiresIndicatorCleanup() async {
+        let view = BrowserWebView(frame: NSRect(x: 0, y: 0, width: 500, height: 500),
+                                  configuration: Self.ephemeralConfiguration())
+        let window = NSWindow(contentRect: view.frame, styleMask: .titled, backing: .buffered, defer: false)
+        window.contentView = view
+        defer { window.contentView = nil }
+        await withUnavailable(["_clearImmediateActionState"]) {
+            #expect(WebKitPrivateAPI.linkPreviewCleanup(in: view) == nil)
+        }
+        if view.gestureRecognizers.contains(where: { $0.delegate.map { NSStringFromClass(type(of: $0)) } == "WKImmediateActionController" }) {
+            let cleanup = WebKitPrivateAPI.linkPreviewCleanup(in: view)
+            #expect(cleanup != nil)
+            cleanup?()
+        }
+    }
+
+    @Test func previewClearsTheIndicatorOnceBeforeOpening() {
+        var events: [String] = []
+        let recognizer = NSObject()
+        func action() -> LinkPreviewAction {
+            LinkPreviewAction(clearIndicator: { events.append("clear") }) { events.append("open") }
+        }
+        let cancelled = action()
+        cancelled.recognizerDidCancelAnimation(recognizer)
+        cancelled.recognizerDidCompleteAnimation(recognizer)
+        let completed = action()
+        #expect(events.isEmpty)
+        completed.recognizerDidCompleteAnimation(recognizer)
+        completed.recognizerDidCompleteAnimation(recognizer)
+        #expect(events == ["clear", "open"])
+    }
+
     // MARK: Power and data-sharing setup
 
     /// Without `setProcessPool:`, a configuration keeps its own pool rather than failing at set-up (#653).

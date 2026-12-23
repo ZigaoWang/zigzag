@@ -1956,6 +1956,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var miniToggle = Toggle()
     private lazy var autohideMiniChromeToggle = Toggle()
     private lazy var inPageMiniToggle = Toggle()
+    private lazy var previewStyle = DropdownButton()
+    private lazy var previewClick = DropdownButton()
     private lazy var energyToggle = Toggle()
     private let languagePicker = DropdownButton()
     private let launchChoice = DropdownButton()
@@ -2963,6 +2965,42 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         miniGroup.add(FormRow(title: String(localized: "Open ⇧-clicked links in the page", comment: "A setting in Settings › Zigzag Mini."),
                               detail: String(localized: "The Mini opens over the page you clicked from, and Expand makes it a window. When off, ⇧-clicked links open in a Mini window.", comment: "Explanation under “Open ⇧-clicked links in the page” in Settings › Zigzag Mini."),
                               control: inPageMiniToggle))
+
+        previewStyle.options = LinkPreviewPresentation.allCases.map { mode in
+            let title = switch mode {
+            case .popover: String(localized: "Beside the Link", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini.")
+            case .inPageMini: String(localized: "In-Page Mini", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini.")
+            case .standaloneMini: String(localized: "Mini Window", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini.")
+            }
+            return DropdownButton.Option(title: title)
+        }
+        previewStyle.onSelect = { [weak self] index in
+            LinkPreviewPresentation.allCases[index].select()
+            self?.refreshPreviewSettings()
+        }
+        miniGroup.add(FormRow(title: String(localized: "Link preview", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini."),
+                              detail: String(localized: "Choose how links appear when you use the Look Up gesture on a webpage.", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini."),
+                              control: previewStyle))
+        previewClick.options = LinkPreviewActivation.allCases.map { behavior in
+            let title = switch behavior {
+            case .singleClick: String(localized: "Single Click", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini.")
+            case .interactive: String(localized: "Interact with Page", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini.")
+            }
+            return DropdownButton.Option(title: title)
+        }
+        previewClick.onSelect = { index in
+            LinkPreviewPresentation.selected().setActivation(LinkPreviewActivation.allCases[index])
+        }
+        miniGroup.add(FormRow(title: String(localized: "Clicking a preview", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini."),
+                              detail: String(localized: "Open the preview in a new tab or click through the page normally. Each preview style remembers its own setting.", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini."),
+                              control: previewClick))
+        refreshPreviewSettings()
+    }
+
+    private func refreshPreviewSettings() {
+        let mode = LinkPreviewPresentation.selected()
+        previewStyle.selectedIndex = LinkPreviewPresentation.allCases.firstIndex(of: mode) ?? 0
+        previewClick.selectedIndex = LinkPreviewActivation.allCases.firstIndex(of: mode.activation()) ?? 0
     }
 
     /// Network: the profile's proxy.
@@ -5972,6 +6010,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             miniToggle.isOn = MiniWindowController.opensExternalLinks
             autohideMiniChromeToggle.isOn = MiniChromeAutohide.isOn
             inPageMiniToggle.isOn = InPageMiniSettings.isEnabled
+            refreshPreviewSettings()
             miniKeys.keys = Shortcuts.allItems.first { $0.action == #selector(AppDelegate.newMiniWindow(_:)) }.map(Shortcuts.caps) ?? []
             miniRow?.detailText = Self.miniDetail
         }

@@ -4,6 +4,50 @@ import WebKit
 /// Our WKWebView. Only adds what the browser frame needs: context menu tweaks and swipes.
 final class BrowserWebView: WKWebView {
     weak var owner: Tab?
+
+    weak var linkPopup: LinkPreviewHost?
+
+    /// A Look Up inside any preview navigates its live tab. An ordinary Mini still hosts a first popover.
+    func linkPreview(for url: URL, anchor: NSRect) -> LinkPreviewAction? {
+        guard allowsLinkPreview, let owner, owner.webView === self, let window, linkPopup == nil,
+              let cleanup = WebKitPrivateAPI.linkPreviewCleanup(in: self) else { return nil }
+        let browser = WindowManager.shared.controller(for: window)
+        let mini = MiniWindowController.showing(window)
+        let mode: LinkPreviewPresentation
+        if let mini {
+            guard mini.tab === owner, !mini.isLeavingDock else { return nil }
+            mode = .popover
+        } else {
+            guard browser?.inPageMini.canPreview(from: owner) == true else { return nil }
+            mode = .selected()
+        }
+        let source = self.url
+        return LinkPreviewAction(clearIndicator: cleanup) { [weak self, weak owner, weak browser, weak mini, weak window] in
+            guard let self, let owner, let window, self.window === window, self.url == source,
+                  self.owner === owner, owner.webView === self, self.linkPopup == nil else { return }
+            if let mini {
+                guard mini.window === window, mini.tab === owner, !mini.isLeavingDock else { return }
+                if mini.previewActivation != nil {
+                    owner.load(url, by: .page)
+                    return
+                }
+            } else {
+                guard browser?.window === window, browser?.inPageMini.canPreview(from: owner) == true else { return }
+            }
+            switch mode {
+            case .popover:
+                let host = LinkPreviewHost(page: self, anchor: anchor)
+                MiniWindowController.openLinkPopup(url, from: owner, in: browser ?? mini?.source, host: host)
+            case .inPageMini:
+                browser?.inPageMini.openPreview(url, from: owner)
+            case .standaloneMini:
+                guard let browser else { return }
+                let preview = MiniWindowController.open(fromPage: url, configuration: nil, opener: owner, in: browser)
+                preview.previewActivation = mode.activation()
+            }
+        }
+    }
+
     /// Where the page's right-click menu last opened, in this view.
     private var menuPoint: NSPoint?
     /// The user scrolled the page: a section following an element stops moving the page under them (#784).
@@ -185,7 +229,7 @@ final class BrowserWebView: WKWebView {
         if window != nil { Self.debugLastMoveIn = ContinuousClock.now - start }
         #endif
         // Its tab went to the back mid-swipe: the swipe can't finish here any more.
-        if window == nil { swipe.leftWindow() }
+        if window == nil { linkPopup?.dismiss(); swipe.leftWindow() }
         // In sight again: the pages one swipe away are drawn ready.
         if window != nil { snapshots.settle() }
         holdsFocusRequests((window as? BrowserWindow)?.fieldHasKeys == true)
@@ -254,9 +298,10 @@ final class BrowserWebView: WKWebView {
 
     override init(frame: NSRect, configuration: WKWebViewConfiguration) {
         _ = Self.interposed
+        _ = WebKitPrivateAPI.linkPreviewInstalled
         super.init(frame: frame, configuration: configuration)
         // A composition doesn't outlive its page.
-        urlObservation = observe(\.url) { webView, _ in MainActor.assumeIsolated { webView.forgetComposition() } }
+        urlObservation = observe(\.url) { webView, _ in MainActor.assumeIsolated { webView.linkPopup?.dismiss(); webView.forgetComposition() } }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -450,10 +495,26 @@ final class BrowserWebView: WKWebView {
         super.mouseUp(with: event)
     }
 
+    /// What Back does in this page, as its tab and host decide.
+    var backAction: BackAction { owner?.backAction ?? (canGoBack ? .history : .none) }
+
     /// Three-finger swipes, for Macs set to swipe between pages that way: these come as swipe events, not scrolls.
     override func swipe(with event: NSEvent) {
         // In a split, the page swiped is the one that goes, and the one you're in from now on (#170).
-        if event.deltaX > 0, let owner, owner.canGoBackOrReturn { owner.host?.tabWantsFocus(owner); owner.goBack(); return }
+        if event.deltaX > 0, let owner {
+            switch owner.backAction {
+            case .closeMini:
+                Haptics.snap()
+                owner.goBack()
+                return
+            case .history, .returnToOpener:
+                owner.host?.tabWantsFocus(owner)
+                owner.goBack()
+                return
+            case .none:
+                break
+            }
+        }
         if event.deltaX < 0, canGoForward {
             if let owner { owner.host?.tabWantsFocus(owner); owner.goForward() } else { goForward() }
             return

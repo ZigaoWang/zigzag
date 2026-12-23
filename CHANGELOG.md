@@ -5,8 +5,14 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- Use the macOS Look Up gesture on a web link to preview it beside the link, in an in-page Mini or in a Mini window. In Settings › Zigzag Mini, choose whether clicking opens a tab or interacts with the preview.
+
 ### Changed
 - With the sidebar folded to icons, pointing at it now shows the sidebar button, Back, Forward, Reload and the address where the open sidebar has them: the sidebar button right after the window buttons, the other three at the far end. In full screen too. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
+### Fixed
+- A trackpad swipe to go back or forward gives one tap when you can lift your fingers. Pausing after a flick keeps it ready, and pulling back cancels it.
 
 ## [1.1.0] - 2026-12-18
 

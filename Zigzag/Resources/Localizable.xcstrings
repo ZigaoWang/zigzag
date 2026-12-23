@@ -2901,6 +2901,23 @@
         }
       }
     },
+    "Beside the Link" : {
+      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接旁弹窗"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連結旁彈出視窗"
+          }
+        }
+      }
+    },
     "bookmark pin save button hide address bar" : {
       "comment" : "Words that find the Star in the address setting with Find a setting in Settings. Not shown.",
       "localizations" : {
@@ -2980,6 +2997,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "書籤 固定 儲存 按鈕 隱藏 網址列 bookmark pin save button hide address bar"
+          }
+        }
+      }
+    },
+    "Choose how links appear when you use the Look Up gesture on a webpage." : {
+      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择在网页链接上使用“查询”手势时的预览方式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇在網頁連結上使用「查詢」手勢時的預覽方式。"
           }
         }
       }
@@ -3395,6 +3429,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要清除所有網站的 Cookie 與已儲存的資料嗎？"
+          }
+        }
+      }
+    },
+    "Clicking a preview" : {
+      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按预览内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點按預覽內容"
           }
         }
       }
@@ -4727,6 +4778,23 @@
         }
       }
     },
+    "In-Page Mini" : {
+      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页内 Mini"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頁面內 Mini"
+          }
+        }
+      }
+    },
     "Install Command Line Tool…" : {
       "comment" : "Zigzag menu item: links the zigzag command, for coding agents in a terminal, into ~/.local/bin after asking.",
       "localizations" : {
@@ -4893,6 +4961,40 @@
         }
       }
     },
+    "Interact with Page" : {
+      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与网页交互"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與網頁互動"
+          }
+        }
+      }
+    },
+    "Link preview" : {
+      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接预览"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連結預覽"
+          }
+        }
+      }
+    },
     "Manual" : {
       "comment" : "A choice for Proxy in Settings › Network: pages go through a proxy server you enter.",
       "localizations" : {
@@ -4972,6 +5074,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "手動"
+          }
+        }
+      }
+    },
+    "Mini Window" : {
+      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "独立 Mini 窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "獨立 Mini 視窗"
           }
         }
       }
@@ -5822,6 +5941,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟新的終端機視窗，執行 %@ help。如果找不到它，請把 ~/.local/bin 加入你的 PATH。"
+          }
+        }
+      }
+    },
+    "Open the preview in a new tab or click through the page normally. Each preview style remembers its own setting." : {
+      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将预览移入新标签页，或正常操作网页。每种预览方式分别记住此设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將預覽移入新標籤頁，或正常操作網頁。每種預覽方式分別記住此設定。"
           }
         }
       }
@@ -7675,6 +7811,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "側邊欄 新增分頁 按鈕 加號 加入 隱藏 sidebar new tab button plus add hide"
+          }
+        }
+      }
+    },
+    "Single Click" : {
+      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下開啟"
           }
         }
       }

@@ -809,11 +809,10 @@ struct BookmarkFolderTests {
         #expect(!SwipeDecision.commits(progress: 0.6, speed: -800))
     }
 
-    /// Taps a swipe would give over these steps of progress, and whether letting go at the end navigates at `speed`.
-    private func arm(_ steps: [CGFloat], speed: CGFloat = 0) -> (taps: Int, goes: Bool) {
+    private func arm(_ steps: [CGFloat]) -> (taps: Int, goes: Bool) {
         var arming = SwipeArming()
         let taps = steps.filter { arming.step(progress: $0) }.count
-        return (taps, arming.release(progress: steps.last ?? 0, speed: speed))
+        return (taps, arming.armed)
     }
 
     @Test func aFlickHoveringAtTheCutoffTapsOnce() {
@@ -825,11 +824,8 @@ struct BookmarkFolderTests {
             if index > 0 { #expect(arming.armed) }
         }
         #expect(taps == 1)
-        // Let go still going: it goes. Stopped first: it springs back, as in Safari.
-        var going = arming, stopped = arming
-        let goes = going.release(progress: 0.47, speed: 440), backs = !stopped.release(progress: 0.47, speed: 0)
-        #expect(goes)
-        #expect(backs)
+        let tappedAgain = arming.step(progress: 0.47, speed: 0)
+        #expect(!tappedAgain && arming.armed)
     }
 
     @Test func aFlickDisarmsOnlyPastTheMarginBack() {
@@ -842,8 +838,8 @@ struct BookmarkFolderTests {
         // Past the margin from the furthest: empty, no tap, and letting go doesn't go.
         let past = arming.step(progress: 0.34, speed: 400, going: false)
         #expect(!past && !arming.armed)
-        let goes = arming.release(progress: 0.34, speed: 0)
-        #expect(!goes)
+        _ = arming.step(progress: 0.34, speed: 0)
+        #expect(!arming.armed)
     }
 
     @Test func swipeTapsOnceAsItArms() {
@@ -851,19 +847,18 @@ struct BookmarkFolderTests {
         #expect(arm([0.9, 1.01, 0.98, 1.02, 0.96, 1.0]) == (1, true))
         // Fast past the distance.
         #expect(arm([0.2, 0.45, 0.8, 1.2]) == (1, true))
-        // Pulled well back, it disarms, and crossing again is a second tap.
-        #expect(arm([1.05, 0.7, 1.05]) == (2, true))
+        // Pulled well back, it disarms. Crossing again restores the cue silently.
+        #expect(arm([1.05, 0.7, 1.05]) == (1, true))
         #expect(arm([1.05, 0.7]) == (1, false))
         // Short of the distance and stopped: no tap, and letting go doesn't navigate.
         #expect(arm([0.2, 0.5, 0.8]) == (0, false))
-        // A flick still moving as the fingers lift goes, short of the distance.
-        #expect(arm([0.2, 0.5], speed: 900) == (0, true))
-        #expect(!arm([0.2, 0.5], speed: -900).goes)
+        #expect(SwipeDecision.commits(progress: 0.5, speed: 900))
+        #expect(!SwipeDecision.commits(progress: 0.5, speed: -900))
     }
 
     /// What the arrow shows (ring, filled) after each scroll of `deltas`, one every 8 ms toward back, then at each of
     /// `rest` later moments with no new events, the taps, and whether letting go at the end navigates, as SwipeNavigator
-    /// does: each scroll's speed can arm it as a flick, and while a flick has it filled, it looks again as time passes.
+    /// does. Also check zero movement after the flick speed has expired.
     private func replay(_ deltas: [CGFloat], rest: [TimeInterval], distance: CGFloat = 200)
         -> (shown: [(ring: CGFloat, filled: Bool)], taps: Int, goes: Bool) {
         var arming = SwipeArming(), dx: CGFloat = 0, now: TimeInterval = 1, taps = 0
@@ -883,19 +878,28 @@ struct BookmarkFolderTests {
             if arming.step(progress: dx / distance, speed: SwipeDecision.speed(samples, at: now, direction: -1), going: false) { taps += 1 }
             shown.append((min(dx / distance, 1), arming.armed))
         }
-        let goes = arming.release(progress: dx / distance, speed: SwipeDecision.speed(samples, at: now, direction: -1))
-        return (shown, taps, goes)
+        return (shown, taps, arming.armed)
     }
 
-    @Test func aFlickFillsOnlyWhileTheFingersKeepGoing() {
+    @Test func flickPauseThenSlowPullTapsOnlyOnce() {
+        // Reach flick speed, pause beyond the velocity window, then finish at 250 points/second.
+        let deltas = Array(repeating: CGFloat(8), count: 8) + Array(repeating: 0, count: 16) + Array(repeating: 2, count: 60)
+        let swipe = replay(deltas, rest: [], distance: 180)
+        #expect(swipe.shown[7].filled)
+        #expect(swipe.shown[23].filled)
+        #expect(swipe.goes)
+        #expect(swipe.taps == 1)
+    }
+
+    @Test func aTrackpadFlickStaysArmedThroughAPause() {
         // The tester's swipe: fast to about halfway, a zero-delta scroll or two, then the fingers rest (#377).
         let fast = replay(Array(repeating: 12, count: 9) + [0, 0], rest: [0.05, 0.1, 0.5, 1.5])
         // The flick filled it, with one tap, and a zero-delta scroll mid-flick doesn't empty it.
         #expect(fast.shown[8].filled && fast.shown[10].filled)
         #expect(fast.taps == 1)
-        // Resting short of the distance empties it, with no tap, and letting go springs back, as in Safari.
-        #expect(fast.shown.suffix(2).allSatisfy { !$0.filled && $0.ring == fast.shown[8].ring })
-        #expect(!fast.goes)
+        // Once the trackpad taps, resting short of the distance still commits on release.
+        #expect(fast.shown.suffix(2).allSatisfy { $0.filled && $0.ring == fast.shown[8].ring })
+        #expect(fast.goes)
         // Slow to halfway: never filled, and letting go doesn't navigate.
         let slow = replay(Array(repeating: 2, count: 50), rest: [0.5])
         #expect(slow.shown.allSatisfy { !$0.filled })
@@ -911,10 +915,10 @@ struct BookmarkFolderTests {
         #expect(!back.goes)
         // A flick let go while still moving goes, though it never reached the distance.
         #expect(replay(Array(repeating: 12, count: 9), rest: []).goes)
-        // An ordinary swipe to about a third, a pause, then letting go: back home.
+        // A flick just past the minimum progress also stays armed.
         let paused = replay(Array(repeating: 7, count: 10), rest: [0.3])
-        #expect(paused.shown[9].filled && !(paused.shown.last?.filled ?? true))
-        #expect(!paused.goes)
+        #expect(paused.shown[9].filled && paused.shown.last?.filled == true)
+        #expect(paused.goes)
     }
 
     @Test func swipeScriptLooksPastShadowRoots() throws {
@@ -2471,6 +2475,21 @@ struct SwipeExitTests {
 @MainActor
 @Suite(.serialized, .animationsOn)
 struct SwipeGestureTests {
+    @Test func lookUpSkipsSwipeSnapshotsUntilTheNextEvent() {
+        let enabled = SwipeNavigator.isOn
+        let tracking = SwipeNavigator.swipeTrackingOverride
+        defer {
+            SwipeNavigator.isOn = enabled
+            SwipeNavigator.swipeTrackingOverride = tracking
+        }
+        SwipeNavigator.isOn = true
+        SwipeNavigator.swipeTrackingOverride = true
+        #expect(!SwipeNavigator.anyOn(during: .quickLook))
+        #expect(SwipeNavigator.anyOn(during: .scrollWheel))
+        #expect(SwipeNavigator.anyOn(during: nil))
+    }
+
+
     private final class Host: NSWindowController {
         let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
         var tab: Tab?
@@ -2601,7 +2620,7 @@ struct SwipeGestureTests {
         _ = host
     }
 
-    @Test mutating func aPauseShortOfTheDistanceSpringsBack() async throws {
+    @Test mutating func aPauseAfterTheTrackpadTapStillNavigates() async throws {
         guard on else { return }
         let (page, host) = try page()
         let swipe = page.swipeNavigator
@@ -2610,14 +2629,14 @@ struct SwipeGestureTests {
         // An ordinary swipe to a third of the way, armed while it's moving.
         try drag(page, steps: 10, dx: 6)
         #expect(swipe.isArmed && taps == 1)
-        // The fingers stop: the arrow empties by itself, with no tap.
+        // Rest past the velocity sampling window before releasing.
         let stopped = ProcessInfo.processInfo.systemUptime
         now = stopped
         try await Task.sleep(for: .milliseconds(300))
-        #expect(!swipe.isArmed)
-        // Letting go now springs back, as in Safari and Chrome.
+        #expect(swipe.isArmed)
         _ = swipe.handle(try scroll(phase: 4, after: ProcessInfo.processInfo.systemUptime - stopped))
-        #expect(!swipe.isCarryingOn)
+        #expect(swipe.isCarryingOn)
+        swipe.pageArrived()
         #expect(swipe.isClean)
         #expect(taps == 1)
         _ = host
@@ -2669,20 +2688,21 @@ struct SwipeGestureTests {
         _ = host
     }
 
-    @Test mutating func aSlowSwipeTapsOnceAtTheFullDistance() throws {
+    @Test(arguments: [-1, 1])
+    mutating func slowNavigationTapsOnlyAtCommit(_ direction: Int) throws {
         guard on else { return }
         let (page, host) = try page()
         let swipe = page.swipeNavigator
+        swipe.debugCanGo = (true, true)
         var taps = 0
         swipe.tap = { taps += 1 }
-        _ = swipe.handle(try scroll(phase: 1, dx: 10))
-        swipe.debugHeard(left: false, right: false)
-        // 200 points per second, too slow to flick: it arms only once at 180 points.
+        let delta = Int32(-direction * 10)
+        _ = swipe.handle(try scroll(phase: 1, dx: delta), room: (false, false))
         for step in 1...20 {
-            _ = swipe.handle(try scroll(phase: 2, dx: 10, after: 0.05))
+            _ = swipe.handle(try scroll(phase: 2, dx: delta, after: 0.05), room: (false, false))
             #expect(swipe.isArmed == (step >= 17))
+            #expect(taps == (step >= 17 ? 1 : 0))
         }
-        #expect(taps == 1)
         _ = swipe.handle(try scroll(phase: 4, after: 0.05))
         #expect(swipe.isCarryingOn)
         swipe.pageArrived()
@@ -3174,7 +3194,7 @@ struct SwipeGestureTests {
             settle()
             let parallax = SwipeSlide.layout(offset: card.debugSwipePageX, width: width, direction: -1).target
             let badge = stage.debugBadge, shown = stage.debugPresented
-            #expect(stage.armed && taps == round, "in \(round): armed with one tap each time, \(taps) taps")
+            #expect(stage.armed && taps == 1, "in \(round): armed with one tap per gesture, \(taps) taps")
             #expect(badge.opacity == 1 && !badge.hidden && badge.title == name, "in \(round): the badge with the name")
             #expect(badge.frame.minX >= 0 && badge.frame.maxX <= card.debugSwipePageX, "in \(round): in the part uncovered")
             #expect(stage.debugBadgeTitleInk > 0, "in \(round): the name drawn")
@@ -3189,7 +3209,7 @@ struct SwipeGestureTests {
             settle()
             let under = SwipeSlide.layout(offset: card.debugSwipePageX, width: width, direction: -1)
             let out = stage.debugPresented
-            #expect(!stage.armed && taps == round, "out \(round): disarmed, no tap")
+            #expect(!stage.armed && taps == 1, "out \(round): disarmed, no tap")
             #expect(stage.debugBadge.opacity == 0 && abs(CGFloat(stage.debugDim) - under.dim) < 0.01, "out \(round): undone")
             #expect(abs(stage.debugTargetX - under.target) < 0.5 && stage.debugShadowRadius == Tokens.Shadow.panelRadius, "out \(round): undone")
             #expect(out.stage == 1 && out.badge == 0 && abs(CGFloat(out.dim) - under.dim) < 0.01, "out \(round): on screen \(out)")
