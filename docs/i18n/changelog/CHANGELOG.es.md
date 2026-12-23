@@ -11,6 +11,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - El panel de descargas ahora va contando cuánto ha llegado de un archivo aunque el sitio no diga su tamaño, en vez de quedarse en 0 bytes hasta el final, y esa descarga se puede poner en pausa. Gracias a [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - Con “El icono del Dock sigue al espacio” activado, el icono conserva el color del espacio al terminar una descarga, en vez de volver al normal, y al abrirse con varias ventanas toma el color de la que está delante. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 - En una pestaña que durmió, volvió tras reabrir Zigzag o se duplicó, ir atrás y adelante en Reddit muestra la página a la que vas. Antes cambiaba la dirección, pero la página anterior seguía ahí hasta recargar: macOS no avisa del paso a una página así. Si la página no dibuja nada en un segundo, Zigzag ahora la carga, y tu historial se conserva. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- Una pestaña ya no se queda con el nombre de la página equivocada. Tras deslizar entre páginas de un mismo sitio podía conservar el nombre que la página tenía cuando la dejaste, y una página sin título conservaba el nombre de la anterior. Ahora lleva el nombre que tiene la página, o el de su archivo o sitio. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 

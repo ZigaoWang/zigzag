@@ -11,6 +11,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Downloads zeigen jetzt laufend, wie viel von einer Datei schon da ist, auch wenn die Website ihre Größe nicht nennt, statt bis zum Schluss bei 0 Byte zu stehen, und ein solcher Download lässt sich anhalten. Danke an [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - Mit „Dock-Symbol folgt dem Space“ behält das Symbol nach einem fertigen Download die Farbe des Space, statt wieder normal auszusehen, und hat beim Start mit mehreren Fenstern gleich die Farbe des vordersten. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 - In einem Tab, der geschlafen hat, nach einem Neustart zurückkam oder dupliziert wurde, zeigen Zurück und Vorwärts auf Reddit die Seite, zu der du gehst. Bisher änderte sich nur die Adresse, und die alte Seite blieb bis zum Neuladen: macOS teilt so einer Seite den Schritt nicht mit. Zeichnet die Seite innerhalb einer Sekunde nichts, lädt Zigzag sie jetzt, und dein Verlauf bleibt. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- Ein Tab trägt nicht mehr den Namen der falschen Seite. Nach einem Wischen zwischen Seiten derselben Website konnte er den Namen behalten, den die Seite beim Verlassen hatte, und eine Seite ohne Titel behielt den Namen der vorherigen. Jetzt heißt er so wie die Seite, oder wie ihre Datei oder Website. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 

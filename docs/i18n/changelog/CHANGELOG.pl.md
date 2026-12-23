@@ -11,6 +11,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Panel pobranych na bieżąco pokazuje teraz, ile pliku już przyszło, także gdy strona nie podaje jego rozmiaru, zamiast do końca pokazywać 0 bajtów, a takie pobieranie można wstrzymać. Dziękujemy [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - Gdy włączona jest „Ikona w Docku w kolorze przestrzeni”, po zakończeniu pobierania ikona zachowuje kolor przestrzeni, zamiast wracać do zwykłej, a przy otwarciu z kilkoma oknami od razu ma kolor tego na wierzchu. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 - W karcie, która spała, wróciła po ponownym uruchomieniu lub została zduplikowana, Wstecz i Dalej na Reddicie pokazują stronę, na którą przechodzisz. Wcześniej zmieniał się adres, ale stara strona zostawała aż do odświeżenia: macOS nie informuje takiej strony o przejściu. Jeśli strona nic nie narysuje w ciągu sekundy, Zigzag teraz ją wczytuje, a historia zostaje. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- Karta nie zostaje już z nazwą niewłaściwej strony. Po przesunięciu między stronami tej samej witryny mogła zachować nazwę, którą strona miała, gdy ją opuszczałeś, a strona bez tytułu zachowywała nazwę poprzedniej. Teraz karta nosi nazwę strony albo jej pliku lub witryny. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 

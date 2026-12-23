@@ -11,6 +11,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Het downloadpaneel telt nu hoeveel van een bestand binnen is, ook als de site niet zegt hoe groot het is, in plaats van tot het eind op 0 bytes te blijven staan, en zo’n download kun je pauzeren. Met dank aan [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - Met ‘Dock-symbool volgt de space’ aan houdt het symbool de kleur van de space als een download klaar is, in plaats van weer gewoon te worden, en krijgt het bij het openen met meerdere vensters meteen de kleur van het voorste. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 - In een tabblad dat sliep, na opnieuw openen terugkwam of is gedupliceerd, tonen Terug en Vooruit op Reddit de pagina waar je heen gaat. Eerst veranderde alleen het adres en bleef de oude pagina staan tot je herlaadde: macOS meldt de stap niet aan zo'n pagina. Tekent de pagina binnen een seconde niets, dan laadt Zigzag haar nu, en je geschiedenis blijft. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- Een tabblad houdt niet langer de naam van de verkeerde pagina. Na een veeg tussen pagina’s van dezelfde site kon het de naam houden die de pagina had toen je haar verliet, en een pagina zonder titel hield de naam van de vorige. Nu heet het zoals de pagina, of zoals haar bestand of site. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 

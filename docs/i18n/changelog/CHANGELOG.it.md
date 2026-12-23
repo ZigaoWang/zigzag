@@ -11,6 +11,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Il pannello dei download ora conta quanto è arrivato di un file anche quando il sito non ne indica la dimensione, invece di restare a 0 byte fino alla fine, e un download così si può mettere in pausa. Grazie a [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - Con “L’icona del Dock segue lo spazio” attiva, l’icona mantiene il colore dello spazio quando un download finisce, invece di tornare normale, e all’apertura con più finestre prende il colore di quella in primo piano. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 - In una scheda che ha dormito, è tornata dopo una riapertura o è stata duplicata, Indietro e Avanti su Reddit mostrano la pagina in cui vai. Prima cambiava l’indirizzo, ma la vecchia pagina restava finché non la ricaricavi: macOS non avvisa una pagina così dello spostamento. Se la pagina non disegna nulla entro un secondo, ora Zigzag la carica, e la cronologia resta. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- Una scheda non resta più con il nome della pagina sbagliata. Dopo uno scorrimento tra pagine dello stesso sito poteva tenere il nome che la pagina aveva quando l’avevi lasciata, e una pagina senza titolo teneva il nome di quella precedente. Ora ha il nome della pagina, o quello del suo file o sito. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 

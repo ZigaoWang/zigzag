@@ -16,6 +16,7 @@
 - 網站沒有說明檔案大小時，下載面板現在也會持續顯示已下載多少，不再一直停在 0 位元組直到結束；這樣的下載也可以暫停。感謝 [danmdominguez](https://github.com/danmdominguez)。([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
 - 開啟「Dock 圖示跟隨空間」後，下載完成時圖示會保持空間的顏色，不再變回普通圖示；啟動時恢復多個視窗，圖示會直接用最前面視窗的顏色。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 - 在休眠後喚醒、重新打開後恢復或複製出來的分頁裡，Reddit 上的前進和後退會顯示你要前往的頁面。以前網址變了，舊頁面卻一直留著，要重新載入才行，因為 macOS 不會把這一步告訴這樣的頁面。現在如果頁面一秒內什麼都沒畫，Zigzag 會載入它，瀏覽記錄不變。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- 分頁不會再停在錯誤的頁面名稱上。以前在同一個網站的頁面之間滑動後，分頁可能一直顯示你離開那個頁面時的名稱；沒有標題的頁面則會留著上一個頁面的名稱。現在會顯示頁面目前的名稱，沒有的話就用檔案名稱或網站名稱。 ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [1.1.0] - 2026-12-18
 
