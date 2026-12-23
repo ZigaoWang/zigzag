@@ -20,6 +20,7 @@
 - 在沒有收藏的空間裡，拖動側邊欄的分頁不再閃爍。以前在已固定方塊的邊緣附近，或網址正下方，第一個收藏的位置每動一下就打開又關上，把下面的內容推上推下。現在它只在方塊上方打開，而且只在指標停在那裡時打開。感謝 [farfromrefug](https://github.com/farfromrefug)。 ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
 - 打開「已固定分頁顯示為方塊」時，拖到已固定的列之間的分頁、收藏或檔案夾裡的頁面，會在線條顯示的位置成為一列，不再跳到方塊裡。放在列或方塊中間的左側時，也會按那一列或那個方塊的樣子合在一起。感謝 [farfromrefug](https://github.com/farfromrefug)。 ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
 - 在 Beta 版中，「輔助說明 › Zigzag 新功能」現在和更新視窗一樣，先列出上一個 Beta 版之後的新內容，再顯示這個版本的全部說明。以前只有全部說明。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1000](https://github.com/ZigaoWang/zigzag/issues/1000))
+- 還在載入的頁面現在有自己的卡片，用的是空間的顏色，透明玻璃下也不會透出後面的東西。如果要等一會兒，中間會出現網站的圖像和名稱，再過幾秒會顯示「載入時間比平常久」。打不開的頁面也在同一張卡片上。 ([#1029](https://github.com/ZigaoWang/zigzag/issues/1029))
 
 ### 新功能
 - 「設定 › 外觀」新增四個選項，預設都和現在的樣子一樣。關閉「『分頁』字樣」，開啟的分頁上方的文字會換成一條細線；關閉「『新增分頁』列」，側邊欄裡就沒有這一列；把「網址列寬度」設為「寬」，網頁上方的網址會更長；把「網址中的星號」設為「指向時」，只有指向網址時才顯示星號。已固定的網頁一律顯示星號，⌘T 仍然照常新增分頁。([#1030](https://github.com/ZigaoWang/zigzag/issues/1030))
