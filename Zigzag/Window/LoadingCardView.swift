@@ -36,6 +36,8 @@ final class LoadingCardView: NSView {
     private var stage = Stage.nothing
     private var next: DispatchWorkItem?
     private var ground = Tokens.Color.cardBackground
+    /// In a picture the ground is there already: one more solid layer would thicken the card's rounded corners.
+    private var paintsGround = true
     private var shownIcon: NSImage?
     private var page = NSRect.zero
     private var turn = 0
@@ -110,7 +112,7 @@ final class LoadingCardView: NSView {
     static func picture(_ tab: Tab?, in page: NSView, _ card: inout LoadingCardView?) {
         guard let tab, tab.comesOnSurface, !tab.showsErrorDocument else { card?.leave(fading: false); return }
         let shown = card ?? LoadingCardView()
-        if card == nil { page.addSubview(shown); card = shown }
+        if card == nil { shown.paintsGround = false; page.addSubview(shown); card = shown }
         shown.place(page.bounds, page: page.bounds)
         shown.show(tab, on: ground(of: Library.shared.space(tab.spaceID), isPrivate: tab.isPrivate))
     }
@@ -214,7 +216,7 @@ final class LoadingCardView: NSView {
         let ink = inks.quietInk
         name.textColor = ink
         slow.textColor = ink
-        Tokens.Motion.withoutAnimation { layer?.backgroundColor = cgColor(ground) }
+        Tokens.Motion.withoutAnimation { layer?.backgroundColor = paintsGround ? cgColor(ground) : nil }
         icon.contents = nil
         paintIcon(tab?.favicon, fades: false)
     }

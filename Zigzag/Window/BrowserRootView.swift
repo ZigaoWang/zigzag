@@ -5303,6 +5303,8 @@ final class SwipePageView: NSView {
 
     #if DEBUG
     var debugLoadingCard: LoadingCardView? { loadingCard }
+    /// One page's ground as drawn.
+    var debugGround: CGColor? { picture.backgroundColor }
     /// The wordmark's frame in the window as laid out now, nil while a tab shows.
     var debugMarkFrame: NSRect? { mark.isHidden ? nil : mark.convert(mark.bounds, to: nil) }
     /// The corners and edge as drawn: radius, corners, curve, clipped.

@@ -3,8 +3,8 @@ import Testing
 import WebKit
 @testable import Zigzag
 
-/// What's in a page's place before it shows (#1029): its last picture, else the space's own surface, never WebKit's
-/// white; Zigzag's error page on that surface too.
+/// What's in a page's place before it shows (#1029): its last picture, else its card on a solid ground in the space's
+/// color, never WebKit's white; Zigzag's error page on that card too.
 @MainActor @Suite(.serialized)
 struct PageSurfaceTests {
     /// What one frame of the window held for a tab.
@@ -13,12 +13,14 @@ struct PageSurfaceTests {
         var cover: PageHolder.Cover?
         var alpha: CGFloat
         var shows: Bool
+        /// The card is on its own solid ground, as before a page shows; the window's frame shows through it.
+        var surface: Bool
         var frame: Bool
         var error: Bool
         var drawn: Bool
         var description: String {
-            String(format: "%.0f ms: cover %@, alpha %.0f, shows %@, frame %@, error %@, drawn %@", ms, cover.map { "\($0)" } ?? "none", alpha,
-                   "\(shows)", "\(frame)", "\(error)", "\(drawn)")
+            String(format: "%.0f ms: cover %@, alpha %.0f, shows %@, surface %@, frame %@, error %@, drawn %@", ms, cover.map { "\($0)" } ?? "none", alpha,
+                   "\(shows)", "\(surface)", "\(frame)", "\(error)", "\(drawn)")
         }
     }
 
@@ -40,7 +42,8 @@ struct PageSurfaceTests {
         func look() {
             guard let tab = which(), let page = tab.webView, controller.root.card.webView === page else { return }
             looks.append(Look(ms: (CACurrentMediaTime() - start) * 1000, cover: tab.pageHolder?.covering, alpha: page.alphaValue,
-                              shows: tab.pageShows, frame: controller.root.card.showsFrame, error: tab.showsErrorDocument, drawn: tab.hasDrawnPage))
+                              shows: tab.pageShows, surface: Self.isSolid(controller.root.card, for: tab),
+                              frame: controller.root.card.showsFrame, error: tab.showsErrorDocument, drawn: tab.hasDrawnPage))
         }
         let watch = Watch()
         watch.look = look
@@ -56,14 +59,22 @@ struct PageSurfaceTests {
         return looks
     }
 
+    /// `card` stands on the ground a page not shown yet has: the space's own color, solid, nothing showing through it.
+    static func isSolid(_ card: PageCardView, for tab: Tab) -> Bool {
+        guard card.showsSurface, !card.showsFrame, card.debugSurface.layer?.backgroundColor?.alpha == 1 else { return false }
+        let wanted = LoadingCardView.ground(of: Library.shared.space(tab.spaceID), isPrivate: tab.isPrivate)
+        return [false, true].allSatisfy { hex(card.debugGroundColor, dark: $0) == hex(wanted, dark: $0) }
+    }
+
     /// No frame shows WebKit's blank page: the web view is unseen until something of its page is there, and while it
-    /// is, a picture covers it or the card shows the frame.
-    private func noWhite(_ looks: [Look], frameShown: Bool, _ what: String) {
+    /// is, a picture covers it or the card is on its own ground. The window's frame never shows through.
+    private func noWhite(_ looks: [Look], _ what: String) {
         for look in looks {
             #expect(look.shows || look.alpha == 0, "\(what): a page not shown yet was visible at \(look)")
             if !look.shows, look.cover != .picture {
-                #expect(look.frame == frameShown, "\(what): the card's frame at \(look)")
+                #expect(look.surface, "\(what): off the card's ground at \(look)")
             }
+            #expect(!look.frame, "\(what): the window's frame showed through at \(look)")
         }
     }
 
@@ -116,13 +127,14 @@ struct PageSurfaceTests {
         let went = looks.first { $0.cover == nil }
         #expect(went?.shows == true && went?.alpha == 1, "the page as the picture went: \(went.map { "\($0)" } ?? "never")")
         #expect(looks.last?.cover == nil && looks.last?.shows == true)
-        // With a picture, the card is the page's card: never the frame.
-        #expect(looks.allSatisfy { !$0.frame }, "the card showed the frame over a pictured page")
-        noWhite(looks, frameShown: true, "woken")
+        // With a picture, the card is the page's card, in the page's color.
+        #expect(looks.allSatisfy { !$0.surface && !$0.frame }, "the card left the page's color over a pictured page")
+        noWhite(looks, "woken")
     }
 
-    /// A page opened in front, or a woken one with no picture: the space's surface (the frame through the card, as
-    /// on the empty card), light or dark, until the page has drawn; in a private window, the plain private card.
+    /// A page opened in front, or a woken one with no picture: its card, solid in the space's color, light or dark, with
+    /// a card's edge and shadow, until the page has drawn; in a private window, the plain private card. On clear glass
+    /// too, where nothing shows through.
     @Test(arguments: [false, true], [false, true])
     func aPageNotShownYetShowsTheSpacesSurface(dark: Bool, isPrivate: Bool) async throws {
         let server = try ColorPageServer()
@@ -148,24 +160,29 @@ struct PageSurfaceTests {
         }
         let tab = try #require(opened)
         #expect(!looks.isEmpty)
-        noWhite(looks, frameShown: !isPrivate, "\(what) opened")
+        noWhite(looks, "\(what) opened")
         #expect(!tab.pageShows && tab.showsSpaceSurface, "\(what): the page counted as shown before it came")
         #expect(tab.webView?.alphaValue == 0)
         #expect(controller.root.card.webView === tab.webView)
-        #expect(controller.root.card.showsFrame == !isPrivate, "\(what): the card's frame")
+        let card = controller.root.card
+        #expect(Self.isSolid(card, for: tab), "\(what): the card's ground")
+        // The edge and shadow of a card with a page.
+        #expect((card.layer?.shadowOpacity ?? 0) > 0, "\(what): no shadow")
         #expect(controller.root.card.pageColor == nil, "\(what): the card took a page color")
         if isPrivate {
             #expect(PageSurfaceTests.hex(controller.root.card.debugGroundColor, dark: dark) == PageSurfaceTests.hex(Tokens.Color.cardBackground, dark: dark))
         } else {
-            #expect(controller.root.glassFrame == controller.root.bounds, "\(what): no glass under the frame showing through")
-            #expect(!controller.root.glassIsCovered)
+            // Of the space's hue, close to a page's depth: never plain white, never light at night.
+            let ground = try #require(card.debugGroundColor.resolved(in: dark ? .init(named: .darkAqua)! : .init(named: .aqua)!).usingColorSpace(.sRGB))
+            #expect(PageSurfaceTests.hex(card.debugGroundColor, dark: dark) != "ffffff")
+            #expect(dark ? Brand.relativeLuminance(ground) < 0.03 : Brand.relativeLuminance(ground) > 0.8, "\(what): \(ground)")
         }
         try await until { tab.pageShows }
         #expect(tab.pageShows && tab.webView?.alphaValue == 1, "\(what): the page never showed")
-        #expect(!controller.root.card.showsFrame && !tab.showsSpaceSurface)
+        #expect(!card.showsFrame && !card.showsSurface && !tab.showsSpaceSurface)
         #expect(PageSurfaceTests.hex(controller.root.card.pageColor, dark: dark) == "d0e8ff", "\(what): the card's color once the page came")
 
-        // Woken with no picture: the surface too.
+        // Woken with no picture: its card alone too.
         manager.select(first)
         try await Task.sleep(for: .milliseconds(300))
         tab.suspend(because: "test", chosen: true)
@@ -173,7 +190,7 @@ struct PageSurfaceTests {
         tab.debugUseSnapshot(nil)
         let woken = try await frames(of: tab, in: controller, seconds: 0.5) { manager.select(tab) }
         #expect(woken.first?.cover == .surface, "\(what): woken with no picture: \(woken.first.map { "\($0)" } ?? "none")")
-        noWhite(woken, frameShown: !isPrivate, "\(what) woken")
+        noWhite(woken, "\(what) woken")
     }
 
     /// A link followed in the same tab: the page before stays as WebKit keeps it, with nothing over it.
@@ -196,10 +213,10 @@ struct PageSurfaceTests {
             _ = tab.load(address.appendingPathComponent("d0e8ff/slow"))
         }
         #expect(!looks.isEmpty)
-        #expect(looks.allSatisfy { $0.shows && $0.alpha == 1 && $0.cover == nil && !$0.frame }, "\(looks.first { !$0.shows || $0.alpha != 1 || $0.frame }.map { "\($0)" } ?? "")")
+        #expect(looks.allSatisfy { $0.shows && $0.alpha == 1 && $0.cover == nil && !$0.surface && !$0.frame }, "\(looks.first { !$0.shows || $0.alpha != 1 || $0.surface || $0.frame }.map { "\($0)" } ?? "")")
     }
 
-    /// A page that can't load: Zigzag's error page lies on the space's surface, with no ground of its own and dark
+    /// A page that can't load: Zigzag's error page lies on the card the page was waited for on, with no ground of its own and dark
     /// pages leaving it alone; a page arriving after it is unseen until drawn. Nothing white between them.
     @Test(arguments: [false, true])
     func anErrorPageLiesOnTheSpacesSurface(dark: Bool) async throws {
@@ -224,14 +241,14 @@ struct PageSurfaceTests {
         let failing = try #require(URL(string: "http://127.0.0.1:\(closed)/"))
         let opening = try await frames(of: { opened }, in: controller, seconds: 1) { opened = manager.newTab(url: failing, select: true) }
         let tab = try #require(opened)
-        noWhite(opening, frameShown: true, "loading to the error page")
-        #expect(opening.allSatisfy { $0.frame }, "a frame off the surface on the way to the error page")
+        noWhite(opening, "loading to the error page")
+        #expect(opening.allSatisfy { $0.surface }, "a frame off the surface on the way to the error page")
         try await until { tab.showsErrorDocument && tab.pageShows }
         #expect(tab.showsErrorDocument, "no error page came")
         let page = try #require(tab.webView)
         try await Task.sleep(for: .milliseconds(300))
         #expect(page.alphaValue == 1)
-        #expect(controller.root.card.showsFrame, "the error page's card didn't show the frame")
+        #expect(Self.isSolid(controller.root.card, for: tab), "the error page's card left the ground")
         #expect(WebKitPrivateAPI.drawsBackground(of: page) != true, "WebKit drew its own ground under the error page")
         #expect(page.appearance == nil, "the error page didn't follow its window")
         let ground = try await page.callAsyncJavaScript("return [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor, document.documentElement.getAttribute('data-darkreader-mode')]", contentWorld: .page) as? [Any]
@@ -244,10 +261,10 @@ struct PageSurfaceTests {
         }
         try await until { tab.pageShows && !tab.showsErrorDocument }
         #expect(!tab.showsErrorDocument && tab.pageShows)
-        #expect(!controller.root.card.showsFrame)
-        // Every frame: the error page on the frame, the frame alone, or the page.
+        #expect(!controller.root.card.showsFrame && !controller.root.card.showsSurface)
+        // Every frame: the error page on the card's ground, that alone, or the page.
         for look in looks {
-            #expect(look.frame || (look.shows && !look.error), "a frame off the surface before the page came: \(look)")
+            #expect(!look.frame && look.surface || (look.shows && !look.error), "a frame off the surface before the page came: \(look)")
             #expect(look.shows || look.alpha == 0, "a page not shown yet was visible: \(look)")
         }
         #expect(looks.contains { !$0.shows && !$0.error }, "the page after the error page was never held until drawn")
@@ -337,13 +354,13 @@ struct PageSurfaceTests {
                 space.hue2 = hue + 0.1
                 space.brightness = from
                 space.brightness2 = to
-                #expect(Brand.Theme.isLight(Brand.Theme.of(space).inkGrounds) == (space.readableAppearance == "light"), "\(hue) \(from) to \(to)")
+                #expect((SpaceInfo.readable(on: Brand.Theme.of(space).inkGrounds) == "light") == (space.readableAppearance == "light"), "\(hue) \(from) to \(to)")
             }
         }
     }
 
-    /// Mid-swipe, a page with nothing to show yet is the space's surface, as it is once landed; one with a picture is its
-    /// card.
+    /// Mid-swipe, a page with nothing to show yet is its card on its space's ground, saying what it says once landed, in
+    /// the same place; one with a picture is that.
     @Test func aSwipeDrawsAPageNotLoadedYetAsTheSurface() async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
@@ -362,25 +379,45 @@ struct PageSurfaceTests {
         defer { controller.window?.close() }
         let root = controller.root
         root.slidePages(share: 0.5, side: -1, incoming: late, of: work)
-        #expect(root.swipeIncoming.showsFrame, "a page never loaded slid in as a card")
+        let ground = LoadingCardView.ground(of: Library.shared.space(work.id), isPrivate: false)
+        var coming = try #require(root.swipeIncoming.debugLoadingCard)
+        #expect(!root.swipeIncoming.showsFrame && !coming.isHidden && root.swipeIncoming.debugGround == coming.cgColor(ground), "a page never loaded slid in on another ground")
+        #expect(coming.debugStage == .nothing && coming.debugAlphas.content == 0, "asleep, nothing is waited for yet")
+        root.restPages()
+        try await until(3) { coming.isHidden }
+        #expect(coming.isHidden, "left on the picture once it was home")
+        // On its way behind the others for a while: its name is there as it slides, and stays as it lands.
+        late.ensureWebView()
+        late.debugWaited(2)
+        root.slidePages(share: 0.5, side: -1, incoming: late, of: work)
+        coming = try #require(root.swipeIncoming.debugLoadingCard)
+        #expect(coming.debugStage == .name && coming.debugAlphas.content == 1 && !coming.debugIsFading)
+        root.swipeIncoming.layoutSubtreeIfNeeded()
+        let slid = coming.convert(coming.debugIconFrame, to: root.swipeIncoming), size = root.swipeIncoming.frame.size
+        let slidOn = root.swipeIncoming.debugGround
+        #expect(coming.debugGround == nil, "the ground is laid twice, which thickens the card's corners")
         root.restPages()
         manager.switchToSpace(work.id)
         manager.select(late)
         root.layoutSubtreeIfNeeded()
         #expect(root.card.webView != nil && root.card.webView === late.webView)
-        #expect(late.showsSpaceSurface && root.card.showsFrame, "landed: page shown \(late.pageShows), covered as \(late.pageHolder?.covering.map { "\($0)" } ?? "nothing")")
+        let landed = try #require(root.card.debugLoadingCard)
+        #expect(landed.debugStage == .name && landed.debugAlphas.content == 1 && !landed.debugIsFading, "the name came again as it landed")
+        #expect(slidOn != nil && landed.debugGround == slidOn && root.card.frame.size == size)
+        #expect(landed.convert(landed.debugIconFrame, to: root.card) == slid, "the icon moved as it landed: \(slid)")
+        #expect(late.showsSpaceSurface && Self.isSolid(root.card, for: late), "landed: page shown \(late.pageShows), covered as \(late.pageHolder?.covering.map { "\($0)" } ?? "nothing")")
         manager.switchToSpace(home.id)
         late.debugTakePicture(NSImage(size: NSSize(width: 40, height: 40), flipped: false) { NSColor.red.setFill(); $0.fill(); return true })
         late.suspend(because: "test", chosen: true)
         try await until { late.webView == nil }
         root.slidePages(share: 0.5, side: -1, incoming: late, of: work)
-        #expect(!root.swipeIncoming.showsFrame, "a pictured page slid in with no card")
+        #expect(!root.swipeIncoming.showsFrame && root.swipeIncoming.debugLoadingCard?.isHidden != false, "a pictured page slid in as one still coming")
         root.restPages()
         // Its web view made ahead, still out of sight and with nothing of the page: the same.
         late.ensureWebView()
         #expect(!late.pageShows && late.webView?.window == nil && !late.comesOnSurface && late.restingPageColor != nil)
         root.slidePages(share: 0.5, side: -1, incoming: late, of: work)
-        #expect(!root.swipeIncoming.showsFrame, "a pictured page already waking slid in with no card")
+        #expect(!root.swipeIncoming.showsFrame && root.swipeIncoming.debugLoadingCard?.isHidden != false, "a pictured page already waking slid in as one still coming")
         root.restPages()
     }
 
@@ -516,7 +553,7 @@ struct PageSurfaceTests {
             manager.select(other)
             #expect(holder.coverView == nil && controller.root.card.webView === other.webView)
             manager.select(sleeper)
-            #expect(holder.covering == .picture && !controller.root.card.showsFrame)
+            #expect(holder.covering == .picture && !controller.root.card.showsFrame && !controller.root.card.showsSurface)
             #expect(Self.middle(sleeper.wakePicture) == good, "a picture of something else: \(Self.middle(sleeper.wakePicture) ?? "none")")
         }
         sleeper.stopLoading()
@@ -565,11 +602,11 @@ struct PageSurfaceTests {
         let cards = controller.root.paneCards.filter { !$0.isHidden }
         try #require(cards.count == 2)
         let byTab = Dictionary(uniqueKeysWithValues: cards.compactMap { card in card.header.tab.map { ($0.id, card) } })
-        #expect(byTab[panes[0].id]?.showsFrame == false && panes[0].pageHolder?.covering == .picture, "covered as \(panes[0].pageHolder?.covering.map { "\($0)" } ?? "nothing"), page \(panes[0].webView?.frame.size ?? .zero), picture \(panes[0].wakePicture.map { "\($0.width)x\($0.height)" } ?? "none") of \(panes[0].wakePictured?.url?.path ?? "nothing"), dark \(String(describing: panes[0].wakePictured?.dark))")
-        #expect(byTab[panes[1].id]?.showsFrame == true && panes[1].pageHolder?.covering == .surface)
+        #expect(byTab[panes[0].id]?.showsFrame == false && byTab[panes[0].id]?.showsSurface == false && panes[0].pageHolder?.covering == .picture, "covered as \(panes[0].pageHolder?.covering.map { "\($0)" } ?? "nothing"), page \(panes[0].webView?.frame.size ?? .zero), picture \(panes[0].wakePicture.map { "\($0.width)x\($0.height)" } ?? "none") of \(panes[0].wakePictured?.url?.path ?? "nothing"), dark \(String(describing: panes[0].wakePictured?.dark))")
+        #expect(byTab[panes[1].id].map { Self.isSolid($0, for: panes[1]) } == true && panes[1].pageHolder?.covering == .surface)
         try await until { panes.allSatisfy { $0.pageShows } }
         try await Task.sleep(for: .milliseconds(100))
-        #expect(cards.allSatisfy { !$0.showsFrame } && panes.allSatisfy { $0.pageHolder?.coverView == nil })
+        #expect(cards.allSatisfy { !$0.showsFrame && !$0.showsSurface } && panes.allSatisfy { $0.pageHolder?.coverView == nil })
     }
 
     /// An error page in a page of `size`, its words `title` and so on read from the page.
@@ -804,7 +841,7 @@ struct PageSurfaceTests {
             try await until(4) { tab.showsErrorDocument && tab.pageShows }
             try await Task.sleep(for: .milliseconds(300))
             #expect(tab.showsErrorDocument && tab.showsErrorPage && tab.pageShows && page.alphaValue == 1, "\(what): not known as an error page")
-            #expect(controller.root.card.showsFrame && WebKitPrivateAPI.drawsBackground(of: page) == false, "\(what): off the surface")
+            #expect(Self.isSolid(controller.root.card, for: tab) && WebKitPrivateAPI.drawsBackground(of: page) == false, "\(what): off the surface")
             #expect(try await light() == wanted, "\(what): words in the wrong light")
         }
         try await check("first", light: false)
@@ -823,7 +860,7 @@ struct PageSurfaceTests {
         page.goForward()
         try await until { page.url == next && !page.isLoading }
         try await Task.sleep(for: .milliseconds(500))
-        #expect(!tab.showsErrorDocument && !tab.showsErrorPage && tab.pageShows && !controller.root.card.showsFrame, "the page taken for an error page")
+        #expect(!tab.showsErrorDocument && !tab.showsErrorPage && tab.pageShows && !controller.root.card.showsFrame && !controller.root.card.showsSurface, "the page taken for an error page")
         tab.goBack()
         try await check("back again", light: recolored)
         // Restored after a sleep: loaded again, and failing again.
@@ -831,7 +868,7 @@ struct PageSurfaceTests {
         try await until { tab.webView == nil }
         manager.select(tab)
         try await until { tab.showsErrorDocument && tab.pageShows }
-        #expect(tab.showsErrorDocument && controller.root.card.showsFrame, "restored")
+        #expect(tab.showsErrorDocument && Self.isSolid(controller.root.card, for: tab), "restored")
     }
 
     /// A page that overtakes an error page on its way is a page like any other, however close behind; an error page that
@@ -854,7 +891,7 @@ struct PageSurfaceTests {
         try await until { page.title?.hasPrefix("Page") == true && page.url == next && !page.isLoading }
         try await Task.sleep(for: .milliseconds(400))
         #expect(page.title == "Page d0e8ff")
-        #expect(!tab.showsErrorDocument && !tab.showsErrorPage && !controller.root.card.showsFrame, "a page taken for an error page")
+        #expect(!tab.showsErrorDocument && !tab.showsErrorPage && !controller.root.card.showsFrame && !controller.root.card.showsSurface, "a page taken for an error page")
         #expect(WebKitPrivateAPI.drawsBackground(of: page) != false, "a page with no ground")
         #expect(!ErrorPage.isComing(in: page), "an error page still expected")
         // The other way round.
@@ -862,7 +899,7 @@ struct PageSurfaceTests {
         if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) }
         ErrorPage.show(error: failure, url: next, in: page)
         try await until(2) { tab.showsErrorDocument && tab.pageShows }
-        #expect(tab.showsErrorDocument && controller.root.card.showsFrame, "an error page taken for a page")
+        #expect(tab.showsErrorDocument && Self.isSolid(controller.root.card, for: tab), "an error page taken for a page")
     }
 
     /// A page that says a few words and never ends, which WebKit may never call drawn: seen within a few seconds of
@@ -889,7 +926,7 @@ struct PageSurfaceTests {
             }
             try await until(4) { tab.documentCommits > 0 && tab.webView?.url == open && !tab.showsErrorDocument }
             try await until(Tab.longestUnshown + 1) { tab.pageShows }
-            #expect(tab.pageShows && tab.webView?.alphaValue == 1 && !controller.root.card.showsFrame, "from \(start == open ? "the start" : "an error page")")
+            #expect(tab.pageShows && tab.webView?.alphaValue == 1 && !controller.root.card.showsFrame && !controller.root.card.showsSurface, "from \(start == open ? "the start" : "an error page")")
         }
         #expect(Tab.longestUnshown <= 3)
     }
@@ -933,7 +970,7 @@ struct PageSurfaceTests {
         _ = swipe.handle(try scroll(4))
         try await until(4) { tab.showsErrorDocument && tab.pageShows && swipe.isClean }
         #expect(page.url == failing, "the swipe didn't go back")
-        #expect(tab.showsErrorDocument && tab.pageShows && page.alphaValue == 1 && controller.root.card.showsFrame)
+        #expect(tab.showsErrorDocument && tab.pageShows && page.alphaValue == 1 && Self.isSolid(controller.root.card, for: tab))
         #expect(swipe.isClean, "the swipe never landed")
     }
 
