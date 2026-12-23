@@ -83,6 +83,20 @@ struct DialogButtonEdgeShots {
         }
     }
 
+    /// What's New on a beta after the first, with the new points on top.
+    @Test func whatsNewOnABeta() throws {
+        let since = WhatsNew.SinceBeta(title: "New in beta 9", sections: WhatsNew.sections.prefix(2).map {
+            WhatsNew.Section(title: $0.title, items: Array($0.items.prefix(1)))
+        })
+        for dark in [false, true] {
+            let (controller, content, done) = window(dark: dark)
+            defer { WhatsNewSheet.makeRoom(in: controller.window); done() }
+            WhatsNewSheet.present(in: controller, sinceBeta: since)
+            pump(0.6)
+            try check("whats-new-beta", in: content, dark: dark)
+        }
+    }
+
     @Test func savePassword() throws {
         for dark in [false, true] {
             let (controller, content, done) = window(dark: dark)
