@@ -750,7 +750,7 @@ struct SidebarIconsShots {
         let html = ErrorPage.html(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorServerCertificateUntrusted), url: url, canGoBack: true,
                                   proceedLink: url, proxy: nil, style: ErrorPage.style(theme: Brand.Theme.of(space)), nonce: "shot")
         ErrorPage.expect(web.loadSimulatedRequest(URLRequest(url: url), responseHTML: html), in: web)
-        try await until { !web.isLoading && tab.pageShows && tab.showsErrorDocument && controller.root.card.showsFrame }
+        try await until { !web.isLoading && tab.pageShows && tab.showsErrorDocument && controller.root.card.showsSurface }
         _ = try await web.evaluateJavaScript("document.getElementById('toggle').click()")
         tab.debugUseFavicon(siteIcon("H", .systemOrange))
         try await Task.sleep(for: .milliseconds(300))
@@ -885,19 +885,91 @@ struct SidebarIconsShots {
                         hide(root.card)
                         root.emptyHint.alphaValue = 1
                     }
-                    try #require(root.card.showsFrame == (page != "drawn"), "\(look.name) \(page)")
+                    try #require(root.card.showsFrame == (page == "empty"), "\(look.name) \(page)")
                     for widened in [false, true] {
                         if widened { out(root) }
                         pump(1)
                         sidebar.backButton.isEnabled = true
                         StayBehind.reveal(window)
                         pump(0.3)
-                        #expect(root.debugWidenedLine.debugPieces.count == (widened && page != "drawn" ? 1 : 0), "\(look.name) \(page)")
+                        #expect(root.debugWidenedLine.debugPieces.count == (widened && page == "empty" ? 1 : 0), "\(look.name) \(page)")
                         let rep = try capture([window, behind])
                         let scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
                         let crop = CGRect(x: 40 * scale, y: 40 * scale, width: root.bounds.width * scale, height: root.bounds.height * scale)
                         try save(NSBitmapImageRep(cgImage: try #require(rep.cgImage?.cropping(to: crop))), "edge-\(look.name)-\(page)-\(widened ? "widened" : "rest")")
                     }
+                    root.debugEdgePointer(nil)
+                }
+            }
+        }
+    }
+
+    /// The card of a page with nothing to show yet beside the page loaded and the error page (#1029), as the window server
+    /// composites them over a busy window, off every display: icons-load-<look>-<state>.
+    @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
+    func loadShots() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start(), capture = try compositor()
+        defer { SpaceFrameView.debugGlassSeen = false; LoadingCardView.debugName = nil }
+        let looks: [(name: String, dark: Bool, color: SpaceColor, glass: Bool, arguments: [String: Any], states: [String])] = [
+            ("glass-light", false, .slate, true, [:], ["soon", "named", "globe", "long", "error", "loaded", "widened", "widened-loaded", "split"]),
+            ("glass-dark", true, .slate, true, [:], ["soon", "named", "globe", "long", "error", "loaded", "widened", "widened-loaded", "split"]),
+            ("coral", false, .coral, false, [:], ["named", "error", "loaded"]), ("navy", true, .navy, false, [:], ["named", "error", "loaded"]),
+            ("neutral-light", false, .snow, false, [:], ["named", "error", "loaded"]), ("neutral-dark", true, .graphite, false, [:], ["named", "error", "loaded"]),
+            ("bar-light", false, .slate, true, ["addressBarPlace": "always"], ["named", "error", "loaded", "split"]),
+            ("bar-dark", true, .azure, true, ["addressBarPlace": "always"], ["named", "error", "loaded"]),
+        ]
+        for look in looks {
+            for state in look.states {
+                try await stateWindow(dark: look.dark, width: 1000, arguments: look.arguments, color: look.color) { controller, _ in
+                    let root = controller.root, window = try #require(controller.window), manager = controller.tabManager
+                    var space = try #require(Library.shared.spaces.first)
+                    space.translucency = look.glass ? 1 : nil
+                    space.clearGlass = look.glass
+                    space.appearance = look.dark ? "dark" : "light"
+                    Library.shared.setLook(space)
+                    let behind = NSWindow(contentRect: window.frame.insetBy(dx: -40, dy: -40), styleMask: .borderless, backing: .buffered, defer: false)
+                    behind.isReleasedWhenClosed = false
+                    behind.contentView = BusyBackdrop()
+                    defer { behind.close() }
+                    window.orderFront(nil)
+                    behind.order(.below, relativeTo: window.windowNumber)
+                    let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
+                    window.setFrameOrigin(far)
+                    behind.setFrameOrigin(NSPoint(x: far.x - 40, y: far.y - 40))
+                    try #require(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) && !$0.frame.intersects(behind.frame) })
+                    StayBehind.reveal(behind)
+                    StayBehind.reveal(window)
+                    LoadingCardView.debugName = "google.com"
+                    if state.hasPrefix("widened") { root.setSidebarForm(.folded, animated: false) }
+                    if state == "error" {
+                        try await certificatePage(in: controller)
+                    } else if state.hasSuffix("loaded") {
+                        try await drawPage(in: controller, dark: look.dark)
+                    } else {
+                        let tab = manager.newTab(url: address.appendingPathComponent("d0e8ff/never"), select: true)
+                        tab.debugUseFavicon(state == "globe" ? nil : siteIcon("G", .systemBlue))
+                        if state == "split" {
+                            let other = manager.newTab(url: address.appendingPathComponent("ffe0c0/never"), select: false)
+                            other.debugUseFavicon(nil)
+                            manager.makeSplit(tab, with: other)
+                            manager.select(tab)
+                        }
+                        try await Task.sleep(for: .milliseconds(state == "soon" ? 200 : state == "long" ? 8600 : 1000))
+                    }
+                    if state.hasPrefix("widened") { out(root) }
+                    if state != "soon" { pump(0.6) }
+                    StayBehind.reveal(window)
+                    if state != "soon" { pump(0.3) }
+                    if let card = root.card.debugLoadingCard, !card.isHidden {
+                        let all = root.card.debugLoadingCard.map { $0.convert($0.debugIconFrame.union($0.debugNameFrame), to: root) } ?? .zero
+                        print("LOAD \(look.name) \(state): stage \(card.debugStage) block \(all) in \(root.card.frame) top \(root.card.pageTop)")
+                    }
+                    let rep = try capture([window, behind])
+                    let scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
+                    let crop = CGRect(x: 40 * scale, y: 40 * scale, width: root.bounds.width * scale, height: root.bounds.height * scale)
+                    try save(NSBitmapImageRep(cgImage: try #require(rep.cgImage?.cropping(to: crop))), "load-\(look.name)-\(state)")
                     root.debugEdgePointer(nil)
                 }
             }
