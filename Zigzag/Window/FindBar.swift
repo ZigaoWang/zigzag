@@ -857,6 +857,14 @@ class FloatingPanelView: NSView {
     /// What the panel sits over (the sidebar's tabs): faded back while it's open, so nothing peeks around it.
     var recedes: [NSView] = []
 
+    /// The space whose panel it is, when not its window's (a page a swipe pictures).
+    var theme: Brand.Theme? { didSet { refreshColors() } }
+    #if DEBUG
+    /// Its fill and edge as drawn.
+    var debugFace: [CGColor?] { [surface.layer?.backgroundColor, surface.layer?.borderColor] }
+    #endif
+    static func surface(of theme: Brand.Theme) -> NSColor { theme.panel.withAlphaComponent(Tokens.Contrast.isOpaque ? 1 : 0.88) }
+
     private func refreshColors() {
         Tokens.Motion.withoutAnimation {
             material.isHidden = liftedFrom != nil || surfaceTint != nil
@@ -875,7 +883,7 @@ class FloatingPanelView: NSView {
             } else {
                 // The Mac's popover material with the space's panel color thinly over it: native, calm, and opaque
                 // enough that text never fights the page behind. Solid with Reduce Transparency or Increase Contrast.
-                surface.color = Brand.Theme.for(self).panel.withAlphaComponent(Tokens.Contrast.isOpaque ? 1 : 0.88)
+                surface.color = Self.surface(of: theme ?? Brand.Theme.for(self))
             }
             surface.layer?.borderColor = cgColor(edgeColor ?? Tokens.Color.panelEdge)
             surface.layer?.borderWidth = arrowX != nil ? 0 : edgeColor == nil ? Tokens.Metric.hairline : edgeWidth ?? 1.5

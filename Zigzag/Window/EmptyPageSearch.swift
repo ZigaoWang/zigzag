@@ -1,35 +1,33 @@
 import AppKit
 
-/// Where the empty page's search field and favorites go, and whether the wordmark has room beside them. In the page's
-/// own coordinates, top-down.
+/// The empty page with Search on the empty page on: the wordmark, the search field and the favorites, one group with one
+/// center on the page. Top-down, in the page's own coordinates or its superview's, as `page` is.
 struct EmptyPagePlan: Equatable {
     var field: NSRect
     /// One for each favorite that fits, in order; the rest are in the sidebar only.
     var favorites: [NSRect]
-    var showsMark: Bool
 
     static let rowHeight = Tokens.Sidebar.button
     static let gap = Tokens.Space.x2
-    /// From the field to the favorites, and to the page's bottom.
+    /// From the field to the favorites, and what's kept free at the page's bottom.
     static let clearance = Tokens.Space.x4
-    /// What the wordmark keeps clear on every side.
-    static let markClearance = Tokens.Space.x6
+    /// From the wordmark's letters down to the field, and from the page's top to the letters at the least.
+    static let markGap = Tokens.Space.x8
+    static let markTop = Tokens.Space.x6
     static let mostRows = 2
+    /// How far down the page the field's middle is, with room for it.
+    static let middle: CGFloat = 0.375
 
-    /// `usual`: the field where it is until dragged, which says how many rows this page has room for.
-    static func plan(page: NSSize, field: NSRect, usual: NSRect, widths: [CGFloat]) -> EmptyPagePlan {
-        let mark = markInk(in: page)
-        func rowsHeight(_ rows: Int) -> CGFloat { rows == 0 ? 0 : clearance + CGFloat(rows) * rowHeight + CGFloat(rows - 1) * gap }
-        let room = (0...mostRows).last { usual.maxY + rowsHeight($0) + markClearance <= mark.minY } ?? 0
-        let under = (0...mostRows).last { field.maxY + rowsHeight($0) + clearance <= page.height } ?? 0
-
+    static func plan(page: NSRect, widths: [CGFloat]) -> EmptyPagePlan {
+        let field = fieldFrame(in: page)
         var rows: [[CGFloat]] = []
         for width in widths {
             let used = rows.last.map { $0.reduce(0, +) + gap * CGFloat($0.count) } ?? .infinity
             if used + width <= field.width {
                 rows[rows.count - 1].append(width)
             } else {
-                guard rows.count < min(room, under) else { break }
+                let bottom = field.maxY + clearance + CGFloat(rows.count + 1) * rowHeight + CGFloat(rows.count) * gap
+                guard rows.count < mostRows, bottom + clearance <= page.maxY else { break }
                 rows.append([width])
             }
         }
@@ -43,57 +41,72 @@ struct EmptyPagePlan: Equatable {
             }
             y += rowHeight + gap
         }
-        let clear = mark.insetBy(dx: -markClearance, dy: -markClearance)
-        // A rect that only touches the clear room is outside it.
-        let covered = ([field] + favorites).contains { !$0.intersection(clear).isEmpty }
-        return EmptyPagePlan(field: field, favorites: favorites, showsMark: !covered)
+        return EmptyPagePlan(field: field, favorites: favorites)
     }
 
-    /// The wordmark's letters, centered on the page.
-    static func markInk(in page: NSSize) -> NSRect {
-        let size = EmptySpaceMark.size, margin = EmptySpaceMark.margin
-        return NSRect(x: round(page.width / 2 - size.width / 2), y: round(page.height / 2 - size.height / 2), width: size.width, height: size.height)
-            .insetBy(dx: margin, dy: margin)
+    /// Where the field is, and the command bar opened from this page: higher when the bar's whole list wouldn't fit
+    /// under it, never so high that the wordmark has no room.
+    static func fieldFrame(in page: NSRect) -> NSRect {
+        // Even, so it has the same center as everything else here.
+        let width = floor(min(Tokens.Metric.commandBarWidth, page.width - CommandBarPlacement.pageMargin * 2) / 2) * 2
+        let top = max(fieldTop, min(floor(page.height * middle) - fieldHeight / 2, page.height - CommandBarController.fullHeight))
+        let fits = showsMark(in: page) ? top : max(0, min(top, page.height - fieldHeight - clearance))
+        return NSRect(x: round(page.midX - width / 2), y: page.minY + fits, width: width, height: fieldHeight)
+    }
+
+    /// `EmptySpaceMark`'s frame over the field.
+    static func markFrame(in page: NSRect) -> NSRect {
+        let size = EmptySpaceMark.size
+        return NSRect(x: round(page.midX - size.width / 2), y: fieldFrame(in: page).minY - markRise, width: size.width, height: size.height)
+    }
+
+    static func showsMark(in page: NSRect) -> Bool { page.height >= leastHeight }
+
+    private static let fieldHeight = Tokens.Metric.commandBarFieldHeight
+    /// The mark's top over the field's.
+    private static var markRise: CGFloat { markGap + EmptySpaceMark.size.height - EmptySpaceMark.inkInset }
+    /// The field's top at the least, the wordmark over it.
+    private static var fieldTop: CGFloat { markTop + markRise - EmptySpaceMark.inkInset }
+    private static var leastHeight: CGFloat { fieldTop + fieldHeight + clearance }
+
+    /// `markFrame`'s top as the served page writes it (`ViewportPage`), and the height under which there's no mark.
+    static var markCSS: (top: String, leastHeight: String) {
+        ("calc(max(\(Int(fieldTop))px, min(round(down, \(middle * 100)%, 1px) - \(Int(fieldHeight / 2))px, 100% - \(Int(CommandBarController.fullHeight))px)) - \(Int(markRise))px)",
+         "\(Int(leastHeight))px")
     }
 }
 
-/// The colors of what's on the empty page: on the window's frame, on a space's picture, or on a private window's card.
+/// The inks and washes of what's on the empty page: on the window's frame, on a space's picture, or on a private
+/// window's card.
 struct EmptyPageColors {
-    var fieldFill: NSColor, fieldHover: NSColor, fieldPressed: NSColor
     var tile: NSColor, tileHover: NSColor, tilePressed: NSColor
     var prompt: NSColor, name: NSColor
 
     init(space: SpaceInfo?, isPrivate: Bool, onPicture: Bool) {
-        let theme = Brand.Theme.of(isPrivate ? nil : space)
+        let theme = Brand.Theme.of(isPrivate ? nil : space), text = Tokens.Color.textPrimary
+        let anything = !isPrivate && (onPicture || theme.glassSpace != nil)
+        let grounds = isPrivate ? [Tokens.Color.cardBackground] : theme.washGrounds
+        // The bar's own ink where it reads at rest, else the next one up.
+        prompt = Self.ink([Tokens.Color.textTertiary, Tokens.Color.textSecondary, Self.faded(text, 0.68)], else: text,
+                          on: (anything ? [.black, .white] : grounds).map { Self.laid(FloatingPanelView.surface(of: Brand.Theme.of(space)), on: $0) })
         guard !isPrivate, !onPicture else {
             // A panel's own color under everything on a picture, as nothing else reads on any photo.
             let ground = isPrivate ? Tokens.Color.cardBackground : theme.panel
-            fieldFill = isPrivate ? Self.laid(Tokens.Color.fieldFill, on: ground) : ground
-            fieldHover = Self.laid(Tokens.Color.hoverFill, on: fieldFill)
-            fieldPressed = Self.laid(Tokens.Color.pressedFill, on: fieldFill)
             tile = ground
             tileHover = Self.laid(Tokens.Chrome.buttonWash(pressed: false, on: [ground]), on: ground)
             tilePressed = Self.laid(Tokens.Chrome.buttonWash(pressed: true, on: [ground]), on: ground)
-            prompt = Self.ink([Tokens.Color.textSecondary, Tokens.Color.textPrimary.withAlphaComponent(0.68)],
-                              else: Tokens.Color.textPrimary, on: [fieldFill, fieldHover, fieldPressed])
-            name = Self.ink([Tokens.Color.textPrimary], else: Tokens.Color.textPrimary, on: [tile, tileHover, tilePressed])
+            name = Self.ink([text], else: text, on: [tile, tileHover, tilePressed])
             return
         }
-        let grounds = theme.washGrounds, row = theme.rowInk, glass = theme.glassSpace != nil
-        // On clear glass the desktop can be any color: as much of the panel's color under the words as they need to read.
-        func backed(_ washes: [NSColor], for ink: NSColor) -> [NSColor] {
-            guard glass else { return washes }
-            let back = Self.backing(theme.panel, under: washes, for: ink, on: grounds)
-            return washes.map { Self.stacked($0, on: back) }
+        let row = theme.rowInk
+        var tiles = [Tokens.Chrome.openWash(.closedHover, on: grounds), Tokens.Chrome.buttonWash(pressed: false, on: grounds),
+                     Tokens.Chrome.buttonWash(pressed: true, on: grounds)]
+        if theme.glassSpace != nil {
+            // On clear glass the desktop can be any color: as much of the panel's color under the words as they need to read.
+            let back = Self.backing(theme.panel, under: tiles, for: row, on: grounds)
+            tiles = tiles.map { Self.stacked($0, on: back) }
         }
-        // On glass the field is the panel's color alone at rest, as the bar that opens there.
-        let fields = backed(glass ? [.clear, Tokens.Color.hoverFill, Tokens.Color.pressedFill]
-                                : [Tokens.Chrome.field, Tokens.Chrome.fieldHover, Tokens.Chrome.fieldPressed], for: theme.quietInk)
-        let tiles = backed([Tokens.Chrome.openWash(.closedHover, on: grounds), Tokens.Chrome.buttonWash(pressed: false, on: grounds),
-                            Tokens.Chrome.buttonWash(pressed: true, on: grounds)], for: row)
-        (fieldFill, fieldHover, fieldPressed) = (fields[0], fields[1], fields[2])
         (tile, tileHover, tilePressed) = (tiles[0], tiles[1], tiles[2])
-        prompt = Self.ink([theme.quietInk, Self.faded(row, 0.68)], else: row, on: fields.flatMap { fill in grounds.map { Self.laid(fill, on: $0) } })
         name = Self.ink([row], else: row, on: tiles.flatMap { fill in grounds.map { Self.laid(fill, on: $0) } })
     }
 
@@ -155,28 +168,28 @@ struct EmptyPageColors {
     }
 }
 
-/// The ⌘T bar's field at rest on the empty page: pressed or typed at, the bar itself opens in its place.
+/// The ⌘T bar's field at rest on the empty page, on the bar's own panel without its shadow: pressed or typed at, the
+/// bar itself opens in its place.
 final class EmptyPageField: InteractiveView {
+    private let panel = FloatingPanelView()
     private let icon = PassiveImageView()
     private let prompt = PlainTextField(font: CommandBarController.barFont, placeholder: "")
-    var colors: EmptyPageColors? {
-        didSet {
-            guard let colors else { return }
-            icon.contentTintColor = colors.prompt
-            prompt.placeholderAttributedString = CommandBarController.placeholder(CommandBarController.addressPrompt, font: CommandBarController.barFont, color: colors.prompt)
-            stateDidChange(animated: false)
-        }
+
+    func wear(_ colors: EmptyPageColors, theme: Brand.Theme?) {
+        panel.theme = theme
+        prompt.placeholderAttributedString = CommandBarController.placeholder(CommandBarController.addressPrompt, font: CommandBarController.barFont, color: colors.prompt)
     }
 
     init() {
         super.init(frame: .zero)
-        layer?.cornerRadius = Tokens.Radius.panel
-        layer?.cornerCurve = .continuous
-        layer?.borderWidth = Tokens.Metric.hairline
+        // The keyboard's focus ring follows it.
+        layer?.cornerRadius = panel.radius
+        panel.isElevated = false
         CommandBarController.styleField(prompt, icon: icon)
+        icon.contentTintColor = Tokens.Color.textTertiary
         prompt.isEditable = false
         prompt.isSelectable = false
-        [icon, prompt].forEach(addSubview)
+        [panel, icon, prompt].forEach(addSubview)
         setAccessibilityRole(.button)
         setAccessibilityLabel(CommandBarController.addressPrompt)
     }
@@ -189,20 +202,15 @@ final class EmptyPageField: InteractiveView {
 
     override func layout() {
         super.layout()
+        panel.frame = bounds
         icon.frame = CommandBarController.barIconFrame
         prompt.frame = CommandBarController.barFieldFrame(prompt, width: bounds.width)
-    }
-
-    override func stateDidChange(animated: Bool) {
-        guard let colors else { return }
-        let fill = isPressed ? colors.fieldPressed : isHovered ? colors.fieldHover : colors.fieldFill
-        layer?.set(backgroundColor: cgColor(fill), animated: false)
-        layer?.borderColor = cgColor(Tokens.Color.panelEdge)
     }
 
     #if DEBUG
     var debugPrompt: PlainTextField { prompt }
     var debugIcon: NSView { icon }
+    var debugPanel: FloatingPanelView { panel }
     #endif
 }
 
@@ -256,7 +264,8 @@ final class EmptyPageFavorite: InteractiveView {
     private var titleX: CGFloat {
         Self.iconInset + CGFloat(icons.count) * (Tokens.Metric.favicon + Self.iconGap) - Self.iconGap + BookmarksBarView.titleGap
     }
-    var fittingWidth: CGFloat { min(Self.maxWidth, ceil(titleX + title.inkWidth + Self.trailing)) }
+    /// Even, so a row of them has the field's center.
+    var fittingWidth: CGFloat { min(Self.maxWidth, ceil((titleX + title.inkWidth + Self.trailing) / 2) * 2) }
 
     override func layout() {
         super.layout()
@@ -331,15 +340,14 @@ final class EmptyPageSearch: NSView {
     private func recolor() {
         guard let worn else { return }
         let colors = EmptyPageColors(space: worn.space, isPrivate: worn.isPrivate, onPicture: onPicture && !worn.isPrivate)
-        field.colors = colors
+        // In a window the panel is the window's own, as the bar's is; a swipe's picture is of another space.
+        field.wear(colors, theme: onSearch == nil ? Brand.Theme.of(worn.space) : nil)
         favorites.forEach { $0.colors = colors }
     }
 
-    /// Lays it over `page`, with the field at `field` and usually at `usual`, all in the superview's coordinates.
-    /// `gliding`: inside an animation, each view goes there with it.
-    func place(over page: NSRect, field: NSRect, usual: NSRect, gliding: Bool = false) {
-        let plan = EmptyPagePlan.plan(page: page.size, field: field.offsetBy(dx: -page.minX, dy: -page.minY),
-                                      usual: usual.offsetBy(dx: -page.minX, dy: -page.minY), widths: favorites.map(\.fittingWidth))
+    /// Lays it over `page`, in the superview's coordinates. `gliding`: inside an animation, each view goes there with it.
+    func place(over page: NSRect, gliding: Bool = false) {
+        let plan = EmptyPagePlan.plan(page: NSRect(origin: .zero, size: page.size), widths: favorites.map(\.fittingWidth))
         self.plan = plan
         func put(_ view: NSView, _ frame: NSRect) {
             if gliding, !view.isHidden, !view.frame.isEmpty { view.animator().frame = frame } else { view.frame = frame }

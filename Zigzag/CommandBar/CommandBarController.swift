@@ -371,7 +371,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         fetcher.profile = host.commandBarProfile.id
         mouseAtOpen = NSEvent.mouseLocation
         let opening = !isVisible
-        if opening { standsOnField = mode != .editCurrent && host.commandBarStandsOnField }
+        if opening { standsOnField = host.commandBarStandsOnField && !isAnchored }
         if !isVisible {
             host.commandBarWillShow()
             isVisible = true
@@ -387,8 +387,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             history.reset()
             completionAsked = nil
             // Another window may have moved it.
-            position = CommandBarPlacement.load()
-            isMoved = false
+            position = standsOnField ? .standard : CommandBarPlacement.load()
             scrim.frame = isAnchored ? host.commandBarOverlay.bounds : card
             host.commandBarOverlay.addSubview(scrim)
             host.commandBarOverlay.addSubview(panel)
@@ -539,7 +538,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         if host.commandBarIsMovable {
             let placement = self.placement(in: host)
-            return NSRect(origin: origin(in: placement), size: NSSize(width: placement.width, height: Tokens.Metric.commandBarFieldHeight + listHeight))
+            return NSRect(origin: placement.origin(for: position), size: NSSize(width: placement.width, height: Tokens.Metric.commandBarFieldHeight + listHeight))
         }
         let card = host.commandBarPageFrame
         // Room to breathe on both sides of the page, however narrow the window.
@@ -563,7 +562,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             bottom = host.commandBarOverlay.bounds.maxY
         } else if host.commandBarIsMovable {
             let placement = self.placement(in: host)
-            top = origin(in: placement).y
+            top = placement.origin(for: position).y
             bottom = placement.bottom(for: position)
         } else {
             let card = host.commandBarPageFrame
@@ -586,27 +585,18 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// Room a dragged bar always keeps: the field and this many rows.
     private static let minimumRows = 4
 
-    /// Opened in the place of the empty page's field, which is always on the page (`originOnPage`), until dragged.
+    /// The field and its whole list, with the room kept under them.
+    static let fullHeight = Tokens.Metric.commandBarFieldHeight + listInset * 2
+        + Tokens.Metric.commandBarRowHeight * CGFloat(Tokens.Metric.commandBarMaxRows) + Tokens.Space.x4
+
+    /// Opened from the empty page's field, in its place: dragged from there, it's moved for this once, and where it was
+    /// dragged to over a page stays as it was.
     private var standsOnField = false
-    private var isMoved = false
 
-    private func origin(in placement: CommandBarPlacement) -> NSPoint {
-        standsOnField && !isMoved ? placement.originOnPage(for: position) : placement.origin(for: position)
-    }
-
-    /// Where the new tab bar would open on the page now, its field alone, and where it opens until dragged; `bounds`:
-    /// the window's.
-    func restingFrames(in bounds: NSRect) -> (field: NSRect, usual: NSRect)? {
-        guard let host else { return nil }
-        let placement = placement(in: host, bounds: bounds)
-        let size = NSSize(width: placement.width, height: Tokens.Metric.commandBarFieldHeight)
-        return (NSRect(origin: placement.originOnPage(for: CommandBarPlacement.load()), size: size),
-                NSRect(origin: placement.originOnPage(for: .standard), size: size))
-    }
-
-    private func placement(in host: CommandBarHost, bounds: NSRect? = nil) -> CommandBarPlacement {
-        CommandBarPlacement(bounds: bounds ?? host.commandBarOverlay.bounds, page: host.commandBarPageFrame,
-                            minimumHeight: Tokens.Metric.commandBarFieldHeight + Self.listInset * 2 + Tokens.Metric.commandBarRowHeight * CGFloat(Self.minimumRows))
+    private func placement(in host: CommandBarHost) -> CommandBarPlacement {
+        CommandBarPlacement(bounds: host.commandBarOverlay.bounds, page: host.commandBarPageFrame,
+                            minimumHeight: Tokens.Metric.commandBarFieldHeight + Self.listInset * 2 + Tokens.Metric.commandBarRowHeight * CGFloat(Self.minimumRows),
+                            home: standsOnField ? EmptyPagePlan.fieldFrame(in: host.commandBarPageFrame) : nil)
     }
 
     private var isMovable: Bool { isVisible && !isAnchored && host?.commandBarIsMovable == true }
@@ -635,7 +625,6 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private func beginDrag() {
         guard let host else { return }
         dragStart = panel.frame.origin
-        isMoved = true
         snapped = (false, false)
         let overlay = host.commandBarOverlay
         guides.frame = overlay.bounds
@@ -661,13 +650,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         guard dragStart != nil else { return }
         dragStart = nil
         guides.show(x: nil, y: nil)
-        CommandBarPlacement.save(position)
+        if !standsOnField { CommandBarPlacement.save(position) }
     }
 
     /// Animates back to the default position unless Reduce Motion is on.
     private func resetPosition() {
         position = .standard
-        CommandBarPlacement.save(position)
+        if !standsOnField { CommandBarPlacement.save(position) }
         let from = panel.frame
         refitRows()
         let to = panelFrame()

@@ -15,8 +15,6 @@ final class BlankPageView: NSView {
     /// False while the card is empty: a window with a page never makes a web view for its blank one.
     private var isActive = false
     private var hasDrawn = false
-    /// The field or the favorites are where its wordmark is (`EmptyPagePlan`): the native ground shows alone.
-    var standsDown = false { didSet { page?.isHidden = standsDown } }
     /// Whether the card was last told the page is covering it, so a repeat doesn't and a real change always does.
     private var toldCovering = false
     /// What the card asks the page to show, and what the page was last served with (`page` nil until first shown).
@@ -36,6 +34,8 @@ final class BlankPageView: NSView {
         var glass: Bool
         /// The appearance it was drawn in: WebKit left the mark undrawn when the page changed appearance in place.
         var dark = false
+        /// The wordmark is over the search field (`EmptyPagePlan`), not in the page's middle.
+        var search = false
     }
 
     /// The blank page keeps nothing, so it shares no profile's website data.
@@ -77,11 +77,15 @@ final class BlankPageView: NSView {
         sync()
     }
 
+    /// Search on the empty page went on or off: the wordmark moves.
+    func searchChanged() { if let served, served.search != EmptyPageOptions.showsSearch { sync() } }
+
     // MARK: The page
 
     private func sync() {
         guard isActive, var asked else { return }
         asked.dark = effectiveAppearance.isDark
+        asked.search = EmptyPageOptions.showsSearch
         guard let page else {
             load(asked)
             return
@@ -96,7 +100,7 @@ final class BlankPageView: NSView {
         // it has already been drawn for the space arrived at.
         setCovered(false)
         page.load(URLRequest(url: ViewportPage.blankURL(for: asked.space, isPrivate: asked.isPrivate,
-                                                        picture: asked.picture, ground: asked.ground, glass: asked.glass)))
+                                                        picture: asked.picture, ground: asked.ground, glass: asked.glass, search: asked.search)))
     }
 
     private func load(_ look: Look) {
@@ -115,11 +119,10 @@ final class BlankPageView: NSView {
         page.setAccessibilityElement(false)
         page.navigationDelegate = self
         page.alphaValue = 0
-        page.isHidden = standsDown
         addSubview(page)
         self.page = page
         page.load(URLRequest(url: ViewportPage.blankURL(for: look.space, isPrivate: look.isPrivate,
-                                                        picture: look.picture, ground: look.ground, glass: look.glass)))
+                                                        picture: look.picture, ground: look.ground, glass: look.glass, search: look.search)))
     }
 
     /// Drawn or not, and not while a swipe paints the wash. The swap is instant, not faded: the page draws the same mark

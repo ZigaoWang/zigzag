@@ -696,7 +696,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The empty page's field opens the command bar; its favorites are the sidebar's (#1035).
     private func wireEmptySearch() {
-        root.emptyFieldFrames = { [weak self] bounds in self?.commandBar.restingFrames(in: bounds) }
         root.emptyFavorites = { space in
             Library.shared.favoriteTiles(in: Library.shared.profileID(ofSpace: space.id)).map { [$0.0] + $0.partners }
         }
@@ -706,12 +705,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard let self else { return nil }
             return SidebarMenus.itemMenu(for: .pinned(favorite.id), controller: self)
         }
-        for name in [EmptyPageOptions.changed, CommandBarPlacement.changed] {
-            NotificationCenter.default.addObserver(self, selector: #selector(emptySearchChanged), name: name, object: nil)
-        }
+        NotificationCenter.default.addObserver(self, selector: #selector(emptySearchChanged), name: EmptyPageOptions.changed, object: nil)
     }
 
-    @objc private func emptySearchChanged() { root.refreshEmptySearch(animated: false) }
+    @objc private func emptySearchChanged() { root.emptySearchChanged() }
 
     /// A letter typed with the empty page's field showing goes to the command bar, opened there. The key itself then
     /// goes on to the bar's field, so an input method starts with it too.

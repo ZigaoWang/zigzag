@@ -26,21 +26,24 @@ struct CommandBarPlacement {
     let page: NSRect
     /// The field plus `minimumRows`.
     let minimumHeight: CGFloat
+    /// The empty page's field the bar was opened from (`EmptyPagePlan`), its default there.
+    let home: NSRect?
 
-    init(bounds: NSRect, page: NSRect, minimumHeight: CGFloat) {
+    init(bounds: NSRect, page: NSRect, minimumHeight: CGFloat, home: NSRect? = nil) {
+        self.home = home
         self.bounds = bounds
         self.page = page
         self.minimumHeight = minimumHeight
     }
 
-    var width: CGFloat { min(Tokens.Metric.commandBarWidth, page.width - Self.pageMargin * 2) }
+    var width: CGFloat { home?.width ?? min(Tokens.Metric.commandBarWidth, page.width - Self.pageMargin * 2) }
 
     /// Centered on the window, but never touching the page's edges.
     var defaultX: CGFloat {
-        min(max(page.minX + Self.pageMargin, floor(bounds.midX - width / 2)), page.maxX - width - Self.pageMargin)
+        home?.minX ?? min(max(page.minX + Self.pageMargin, floor(bounds.midX - width / 2)), page.maxX - width - Self.pageMargin)
     }
 
-    var defaultTop: CGFloat { page.minY + max(Tokens.Space.x12, floor(page.height * 0.18)) }
+    var defaultTop: CGFloat { home?.minY ?? page.minY + max(Tokens.Space.x12, floor(page.height * 0.18)) }
 
     /// The default bar's center x and top.
     var guideX: CGFloat { defaultX + width / 2 }
@@ -51,13 +54,6 @@ struct CommandBarPlacement {
         let x = position.centerX.map { clampX(bounds.minX + $0 * bounds.width - width / 2) } ?? defaultX
         let top = position.top.map { clampTop(bounds.minY + $0 * bounds.height) } ?? defaultTop
         return NSPoint(x: x, y: top)
-    }
-
-    /// The same, kept whole on the page: over the empty page, whose field is on it (`EmptyPageSearch`).
-    func originOnPage(for position: Position) -> NSPoint {
-        let origin = origin(for: position), margin = Self.edgeMargin
-        return NSPoint(x: max(page.minX + margin, min(origin.x, page.maxX - margin - width)),
-                       y: max(page.minY + margin, min(origin.y, page.maxY - margin - Tokens.Metric.commandBarFieldHeight)))
     }
 
     /// Lowest the list may reach: the page's bottom by default, the window's once moved.
@@ -95,8 +91,6 @@ struct CommandBarPlacement {
     // MARK: Remembering it
 
     static let defaultsKey = "CommandBarPosition"
-    /// Dragged somewhere, or put back: the empty page's field follows.
-    static let changed = Notification.Name("CommandBarPositionChanged")
 
     static func load(from defaults: UserDefaults = .standard) -> Position {
         guard let saved = defaults.dictionary(forKey: defaultsKey) else { return .standard }
@@ -109,7 +103,6 @@ struct CommandBarPlacement {
 
     /// The default is stored as no value, so changes to the default apply.
     static func save(_ position: Position, to defaults: UserDefaults = .standard) {
-        defer { NotificationCenter.default.post(name: changed, object: nil) }
         guard !position.isStandard else { defaults.removeObject(forKey: defaultsKey); return }
         var saved: [String: Double] = [:]
         if let x = position.centerX { saved["x"] = Double(x) }

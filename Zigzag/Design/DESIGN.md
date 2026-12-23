@@ -695,10 +695,11 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   takes the sidebar's plain ink (`textSecondary`). Private windows keep the plain card. A picture chosen in the space's editor (Background) fills the card
   instead, aspect fill and centered, read only while the page is empty; on it the wordmark is laid on in white with
   one soft shadow (`Color.markOnPicture`), since an engraving can't read over every picture.
-  With Search on the empty page on (`EmptyPageSearch`), the command bar's field sits where the bar opens, in the
-  sidebar's field wash with the bar's own hairline, and the favorites are `Sidebar.button` high capsules in up to two
-  rows centered under it. On clear glass both have as much of the panel's color as their words need for 4.5:1, and
-  on a picture they're filled with it. The wordmark keeps `Space.x6` clear.
+  With Search on the empty page on (`EmptyPagePlan`), the wordmark, the command bar's field and the favorites are one
+  group centered on the page: the letters `Space.x8` over the field, the field's middle three eighths down the page, the
+  favorites `Space.x4` under it as `Sidebar.button` high capsules in up to two rows. The field is the bar's own panel
+  without its shadow. On clear glass the capsules have as much of the panel's color as their words need for 4.5:1, and
+  on a picture they're filled with it.
 - **Built-in pages** (History, Settings, Passwords): one plain `Color.surface` (the column of places in Settings and
   Passwords in a light tint of their window's space, `Brand.Theme.for(view).wash`), `PageTitleView` (wordmark, hairline,
   title) at the top left, `PageHeader` with search and actions at the right, `ListItem` for a column of places,

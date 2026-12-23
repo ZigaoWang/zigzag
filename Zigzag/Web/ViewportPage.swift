@@ -23,7 +23,8 @@ enum ViewportPage {
     /// `ground` is the card's color as the window draws it (`ground(_:)`), which may be a look still being edited; with
     /// it the address is the whole page, and a picture shows only if the address names one.
     /// `glass`: the window's frame is see-through, so the wordmark takes the sidebar's plain ink.
-    static func blankURL(for space: UUID, isPrivate: Bool, picture: String? = nil, ground: String? = nil, glass: Bool = false) -> URL {
+    /// `search`: the search field is on the page, so the wordmark is over it.
+    static func blankURL(for space: UUID, isPrivate: Bool, picture: String? = nil, ground: String? = nil, glass: Bool = false, search: Bool = false) -> URL {
         var components = URLComponents(url: blank, resolvingAgainstBaseURL: false)!
         components.queryItems = [URLQueryItem(name: "space", value: space.uuidString)]
         if isPrivate { components.queryItems?.append(URLQueryItem(name: "private", value: "1")) }
@@ -33,6 +34,7 @@ enum ViewportPage {
         if let ground {
             components.queryItems?.append(URLQueryItem(name: "ground", value: ground))
         }
+        if search { components.queryItems?.append(URLQueryItem(name: "search", value: "1")) }
         if glass, !isPrivate { components.queryItems?.append(URLQueryItem(name: "glass", value: "1")) }
         return components.url!
     }
@@ -43,7 +45,7 @@ enum ViewportPage {
     /// What a blank address asks for, as it was written: the space's id (nil if the address names none), whether the
     /// window is private, the picture's stored name if the address carries one Zigzag kept, and the ground's light and
     /// dark colors if it gives them. Only a blank address is answered; any other host reads as no request at all.
-    static func blankRequest(in url: URL) -> (space: UUID?, isPrivate: Bool, picture: String?, ground: (light: String, dark: String)?, glass: Bool)? {
+    static func blankRequest(in url: URL) -> (space: UUID?, isPrivate: Bool, picture: String?, ground: (light: String, dark: String)?, glass: Bool, search: Bool)? {
         guard url.host() == blankHost else { return nil }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let space = items.first { $0.name == "space" }?.value.flatMap(UUID.init(uuidString:))
@@ -53,7 +55,7 @@ enum ViewportPage {
         let isHex = { (s: String) in s.count == 8 && s.allSatisfy(\.isHexDigit) }
         let ground = colors.count == 2 && colors.allSatisfy(isHex) ? (light: "#" + colors[0], dark: "#" + colors[1]) : nil
         let glass = !isPrivate && items.first { $0.name == "glass" }?.value == "1"
-        return (space, isPrivate, picture, ground, glass)
+        return (space, isPrivate, picture, ground, glass, items.contains { $0.name == "search" && $0.value == "1" })
     }
 
     /// The document an address asks for. `space` resolves the id the address names; it is a parameter so a test can
@@ -63,7 +65,7 @@ enum ViewportPage {
         let request = blankRequest(in: url)
         let isPrivate = request?.isPrivate == true
         if let ground = request?.ground {
-            return blankHTML(ground: ground, picture: isPrivate ? nil : request?.picture, glass: request?.glass == true)
+            return blankHTML(ground: ground, picture: isPrivate ? nil : request?.picture, glass: request?.glass == true, search: request?.search == true)
         }
         return blankHTML(for: request?.space.flatMap(space), isPrivate: isPrivate,
                          picture: isPrivate ? nil : request?.picture)
@@ -88,7 +90,7 @@ enum ViewportPage {
     }
 
     /// The page for a ground given as CSS colors, light and dark, and the stored picture on it, if any.
-    static func blankHTML(ground: (light: String, dark: String), picture: String?, glass: Bool = false) -> String {
+    static func blankHTML(ground: (light: String, dark: String), picture: String?, glass: Bool = false, search: Bool = false) -> String {
         // Images decoded before they paint, so the page never shows less than the native card under it.
         let name = picture?.addingPercentEncoding(withAllowedCharacters: Self.nameCharacters) ?? ""
         let photo = picture == nil ? "" : "<img class=\"photo\" alt=\"\" decoding=\"sync\" src=\"\(HistoryPage.scheme)://\(pictureHost)?name=\(name)\">"
@@ -97,7 +99,7 @@ enum ViewportPage {
         @media (prefers-color-scheme: dark){:root{--ground:\(ground.dark)}}
         body{background:var(--ground)}
         .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-        \(markPlacement)
+        \(markPlacement(search: search))
         """
         return document(style: style, body: photo + mark(picture != nil ? .picture : glass ? .glass : .ground))
     }
@@ -107,11 +109,12 @@ enum ViewportPage {
     private static let nameCharacters = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-_"))
 
     /// Where `BrowserRootView.markFrame` puts the native mark, rounded the same way, so the two land on the same pixels.
-    private static var markPlacement: String {
-        let size = EmptySpaceMark.size
+    private static func markPlacement(search: Bool) -> String {
+        let size = EmptySpaceMark.size, over = EmptyPagePlan.markCSS
         func n(_ v: CGFloat) -> String { String(format: "%.3f", v) }
         return ".mark img{position:absolute;width:\(n(size.width))px;height:\(n(size.height))px;"
-            + "left:round(50% - \(n(size.width / 2))px, 1px);top:round(50% - \(n(size.height / 2))px, 1px)}"
+            + "left:round(50% - \(n(size.width / 2))px, 1px);top:\(search ? over.top : "round(50% - \(n(size.height / 2))px, 1px)")}"
+            + (search ? "@media not (min-height:\(over.leastHeight)){.mark{display:none}}" : "")
             + ".mark .dark{display:none}@media (prefers-color-scheme: dark){.mark .light{display:none}.mark .dark{display:block}}"
     }
 

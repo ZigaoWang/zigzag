@@ -565,8 +565,6 @@ final class BrowserRootView: SpaceFrameView {
 
     /// The search field and the favorites on the empty card, with Settings › Appearance › Search on the empty page on.
     let emptySearch = EmptyPageSearch()
-    /// Where the command bar opens in a window of these bounds, and where it does until dragged.
-    var emptyFieldFrames: ((NSRect) -> (field: NSRect, usual: NSRect)?)?
     /// A space's favorites as its sidebar shows them, a tile's pages together.
     var emptyFavorites: ((SpaceInfo) -> [[Bookmark]])?
     var hasEmptySearch: Bool { isEmpty && EmptyPageOptions.showsSearch }
@@ -579,29 +577,28 @@ final class BrowserRootView: SpaceFrameView {
         if hasEmptySearch {
             if let look = emptyLook { emptySearch.show(look.isPrivate ? [] : emptyFavorites?(look.space) ?? [], of: look.space, isPrivate: look.isPrivate) }
             placeEmptySearch(over: tileFrames[0])
-        } else if isEmpty {
-            showEmptyMark(true)
         }
         emptySearch.setShown(hasEmptySearch && !emptySearchGivesWay, animated: animated && window?.isVisible == true)
-        // The picture drawn ahead for a swipe has them too.
-        if !EmptyPageOptions.showsSearch { swipeIncoming.dropEmptySearch() }
     }
 
     private func placeEmptySearch(over page: NSRect, gliding: Bool = false) {
-        guard hasEmptySearch, let places = emptyFieldFrames?(bounds) else { return }
-        emptySearch.place(over: page, field: places.field, usual: places.usual, gliding: gliding)
-        showEmptyMark(emptySearch.plan?.showsMark ?? true)
+        if hasEmptySearch { emptySearch.place(over: page, gliding: gliding) }
     }
 
-    private func showEmptyMark(_ on: Bool) {
-        if emptyHint.isHidden == on { emptyHint.isHidden = !on }
-        if blankPage?.standsDown == on { blankPage?.standsDown = !on }
+    /// Settings › Appearance › Search on the empty page went on or off.
+    func emptySearchChanged() {
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        blankPage?.searchChanged()
+        refreshEmptySearch(animated: false)
+        swipeIncoming.emptySearchChanged()
+        swipeLeaving.emptySearchChanged()
+        drawnAhead = []
     }
 
-    /// What a swipe's picture of `space`'s empty page has on it; nil with the setting off.
-    private func swipeSearch(of space: SpaceInfo) -> SwipePageView.EmptySearch? {
-        guard EmptyPageOptions.showsSearch, let places = emptyFieldFrames?(bounds) else { return nil }
-        return SwipePageView.EmptySearch(favorites: emptyFavorites?(space) ?? [], page: cardFrame, field: places.field, usual: places.usual)
+    /// The favorites on a swipe's picture of `space`'s empty page; nil with the setting off.
+    private func swipeSearch(of space: SpaceInfo) -> [[Bookmark]]? {
+        EmptyPageOptions.showsSearch ? emptyFavorites?(space) ?? [] : nil
     }
 
     /// The empty card's page, made once and reused: a window that never sits empty never makes one.
@@ -2805,7 +2802,8 @@ final class BrowserRootView: SpaceFrameView {
         return (left, right)
     }
 
-    private static func markFrame(in page: NSRect) -> NSRect {
+    static func markFrame(in page: NSRect) -> NSRect {
+        if EmptyPageOptions.showsSearch { return EmptyPagePlan.markFrame(in: page) }
         let size = EmptySpaceMark.size
         return NSRect(x: round(page.midX - size.width / 2), y: round(page.midY - size.height / 2), width: size.width, height: size.height)
     }
@@ -2942,6 +2940,7 @@ final class BrowserRootView: SpaceFrameView {
         ensurePaneBarOffsets()
         let frames = tileFrames
         emptyHint.frame = Self.markFrame(in: frames[0])
+        emptyHint.isHidden = EmptyPageOptions.showsSearch && !EmptyPagePlan.showsMark(in: frames[0])
         placeEmptySearch(over: frames[0])
         paneCards.forEach { $0.isEdgeToEdge = isEdgeToEdge }
         let left = cardLayout(frames[0], at: 0)
@@ -5019,6 +5018,8 @@ final class EmptySpaceMark: NSView {
 
     /// Margin for the text shadow on pictures, so it isn't clipped.
     static let margin: CGFloat = 6
+    /// From the view's edge to its letters.
+    static let inkInset = margin + 2
     static let size = NSSize(width: 28 * WordmarkView.aspect + margin * 2, height: 28 + margin * 2)
     /// On a space picture (`EmptyPageBackdrop`) the engraving isn't legible, so the text draws white with a soft shadow
     /// (`Color.markOnPicture`).
@@ -5041,7 +5042,7 @@ final class EmptySpaceMark: NSView {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         // A dark space has little to shade, so light carries the cut; a light one has little to light, so shade does.
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let ink = WordmarkView.outline(in: bounds.insetBy(dx: 2 + Self.margin, dy: 2 + Self.margin))
+        let ink = WordmarkView.outline(in: bounds.insetBy(dx: Self.inkInset, dy: Self.inkInset))
         if onPicture {
             var fill = NSColor.white.cgColor, shade = NSColor.black.cgColor
             effectiveAppearance.performAsCurrentDrawingAppearance {
@@ -5222,11 +5223,7 @@ final class SwipePageView: NSView {
     private var under: CGFloat = 0
     private let backdrop = EmptyPageBackdrop()
     private let mark = EmptySpaceMark()
-    /// The field and favorites on an empty page's picture: where they go, in this view's superview.
-    struct EmptySearch {
-        var favorites: [[Bookmark]]
-        var page: NSRect, field: NSRect, usual: NSRect
-    }
+    /// The field and favorites on an empty page's picture.
     private let search = EmptyPageSearch()
     private let edge = CALayer()
     private let ambient = CALayer()
@@ -5295,8 +5292,8 @@ final class SwipePageView: NSView {
         laidOut = bounds.size
         surface.frame = bounds
         backdrop.frame = bounds
-        let size = EmptySpaceMark.size
-        mark.frame = NSRect(x: round(bounds.midX - size.width / 2), y: round(bounds.midY - size.height / 2), width: size.width, height: size.height)
+        mark.frame = BrowserRootView.markFrame(in: bounds)
+        if search.isShown { search.place(over: bounds) }
         Tokens.Motion.withoutAnimation {
             edge.frame = bounds
             ambient.frame = bounds
@@ -5413,13 +5410,12 @@ final class SwipePageView: NSView {
     /// Shows `tab` as its picture, or `space`'s empty page when there's no tab, in that space's light or dark; a split
     /// as its `panes`, each picture where its pane sits.
     /// One page's card has `band` of its top under the bar above the page, and a file's bar `under` that.
-    func show(_ tab: Tab?, of space: SpaceInfo, panes: [SwipePane] = [], band: CGFloat = 0, under: CGFloat = 0, search shownSearch: EmptySearch? = nil) {
+    func show(_ tab: Tab?, of space: SpaceInfo, panes: [SwipePane] = [], band: CGFloat = 0, under: CGFloat = 0, search favorites: [[Bookmark]]? = nil) {
         shownTab = tab?.id
         let look = space.windowAppearance
         if appearance !== look { appearance = look }
         backdrop.isHidden = tab != nil
-        showSearch(tab == nil ? shownSearch : nil, of: space)
-        mark.isHidden = tab != nil || (search.isShown && search.plan?.showsMark == false)
+        showSearch(tab == nil ? favorites : nil, of: space)
         backdrop.isActive = tab == nil
         let split = tab == nil || panes.count < 2 ? [] : panes
         showPanes(split, in: look)
@@ -5460,19 +5456,20 @@ final class SwipePageView: NSView {
         tab.comesOnSurface ? LoadingCardView.ground(of: Library.shared.space(tab.spaceID), isPrivate: tab.isPrivate) : solid(tab.restingPageColor)
     }
 
-    private func showSearch(_ shown: EmptySearch?, of space: SpaceInfo) {
-        if let shown {
-            search.show(shown.favorites, of: Library.shared.space(space.id) ?? space, isPrivate: false)
-            let at = NSPoint(x: -frame.minX, y: -frame.minY)
-            search.place(over: shown.page.offsetBy(dx: at.x, dy: at.y), field: shown.field.offsetBy(dx: at.x, dy: at.y), usual: shown.usual.offsetBy(dx: at.x, dy: at.y))
+    private func showSearch(_ favorites: [[Bookmark]]?, of space: SpaceInfo) {
+        if let favorites {
+            search.show(favorites, of: Library.shared.space(space.id) ?? space, isPrivate: false)
+            search.place(over: bounds)
         }
-        search.setShown(shown != nil, animated: false)
+        search.setShown(favorites != nil, animated: false)
+        mark.frame = BrowserRootView.markFrame(in: bounds)
+        mark.isHidden = shownTab != nil || (favorites != nil && !EmptyPagePlan.showsMark(in: bounds))
     }
 
-    /// The setting went off: nothing of it stays in a picture drawn ahead.
-    func dropEmptySearch() {
-        guard search.isShown else { return }
+    /// The setting went on or off: a picture drawn before is drawn again when it's next shown.
+    func emptySearchChanged() {
         search.setShown(false, animated: false)
+        mark.frame = BrowserRootView.markFrame(in: bounds)
         mark.isHidden = shownTab != nil
     }
 
