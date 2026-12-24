@@ -544,8 +544,11 @@ extension BrowserWindowController {
         Tab.askToLeave(pages) { [weak self] leaves in
             guard leaves, let self, !self.windowClosed else { return }
             tabManager.switchToSpace(space)
-            if tabManager.selectedTab !== page {
-                if let page { tabManager.select(page, claiming: false) } else { tabManager.clearSelection() }
+            if let page {
+                // It may have moved to another window while a page asked.
+                if tabManager.selectedTab !== page, tabManager.tab(with: page.id) === page { tabManager.select(page, claiming: false) }
+            } else if tabManager.selectedTab != nil {
+                tabManager.clearSelection()
             }
             proceed()
         }

@@ -253,6 +253,23 @@ import WebKit
         }
     }
 
+    /// The tab you were on moved to another window while a page asked: after Leave the next tab shows, not an empty space.
+    @Test func aTabMovedAwayWhileAPageAsksIsntGoneBackTo() async throws {
+        try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager
+            let elsewhere = TabManager(spaceID: space)
+            defer { elsewhere.invalidate() }
+            try await use([tabs[1]], in: manager)
+            controller.closeManyWithUndo([tabs[1]])
+            #expect(await until { asking(controller) && manager.selectedTab === tabs[1] })
+            elsewhere.take(tabs[0], from: manager, at: 0)
+            PageDialogSheet.debugConfirm()
+            #expect(await until { tabs[1].isClosed })
+            #expect(manager.selectedTab === tabs[2])
+            #expect(elsewhere.selectedTab === tabs[0])
+        }
+    }
+
     @Test func removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt() async throws {
         try await inWindow(["/plain", "/draft", "/letter"]) { controller, tabs in
             let manager = controller.tabManager
