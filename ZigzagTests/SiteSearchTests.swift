@@ -1165,6 +1165,22 @@ import WebKit
         }
     }
 
+    /// Apple Developer is known by its two-word name: it can be edited without giving it a shortcut (#1057).
+    @Test func aBuiltInWithATwoWordNameCanBeEdited() async throws {
+        try await withStore {
+            let apple = try #require(SiteSearches.builtIns.first { $0.id == "apple developer" })
+            let sheet = SiteSearchSheet.show(.builtIn(apple), in: NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600)))
+            let name = try #require(sheet.selfAndDescendants(of: FilledField.self).first { $0.stringValue == "Apple Developer" })
+            name.stringValue = "Apple Docs"
+            sheet.revalidate()
+            sheet.debugAnswer(true)
+            #expect(SiteSearch.match("apple developer")?.name == "Apple Docs" && SiteSearch.match("developer.apple.com")?.name == "Apple Docs")
+            // Any other shortcut with a space is still refused, for it and for a new site.
+            #expect(SiteSearches.problem(name: "Apple", keyword: "apple docs", template: apple.template, replacing: .builtIn(apple.id)) == .spaceInKeyword)
+            #expect(SiteSearches.problem(name: "Mine", keyword: "apple developer", template: "https://127.0.0.1:9/?q=%s") == .spaceInKeyword)
+        }
+    }
+
     /// The address field's placeholder searches for the example's words, in your language (#792).
     @Test func theAddressPlaceholderUsesTheExampleWords() {
         let placeholder = AddressField().field.placeholder

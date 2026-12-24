@@ -520,8 +520,10 @@ enum SiteSearches {
     static func problem(name: String, keyword: String, template: String, editing id: UUID? = nil, replacing: Replacing? = nil) -> Problem? {
         let keyword = keyword.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .noName }
-        if keyword.contains(where: \.isWhitespace) { return .spaceInKeyword }
-        if keyword.count < 2, keyword != current(editing: id, replacing: replacing)?.lowercased() { return .keywordTooShort }
+        if keyword != current(editing: id, replacing: replacing)?.lowercased() {
+            if keyword.contains(where: \.isWhitespace) { return .spaceInKeyword }
+            if keyword.count < 2 { return .keywordTooShort }
+        }
         if let other = custom.first(where: { $0.id != id && $0.keyword.lowercased() == keyword }) { return .keywordTaken(other.name) }
         if let other = builtIns.first(where: { isOn($0.id) && replacing != .builtIn($0.id) && $0.keys.contains(keyword) }) { return .keywordTaken(other.name) }
         if self.template(template) == nil { return .invalidTemplate }

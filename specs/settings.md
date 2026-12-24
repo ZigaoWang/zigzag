@@ -70,6 +70,9 @@
   Test: SiteSearchTests.removingASiteTakesItsKeywordAway
 - A keyword another site you added or a Zigzag site that's on already uses, in any case, one with a space, or one letter → Add stays off and the sheet says why.
   Test: SiteSearchTests.aKeywordAlreadyUsedIsRefused
+- A site edited with its shortcut left as it is, one letter or two words too ("apple developer") → Save works.
+  Test: SiteSearchLearningTests.aKeywordLeftAsItWasIsNeverTooShort
+  Test: SiteSearchLearningTests.aBuiltInWithATwoWordNameCanBeEdited
 - An address without exactly one %s or {query}, or not http or https with a host → Add stays off and the sheet says the address needs one %s.
   Test: SiteSearchTests.anAddressThatCantSearchIsRefused
 - One of Zigzag's own sites switched off → its keyword and name are no longer offered for Tab; switched on again, they are.
