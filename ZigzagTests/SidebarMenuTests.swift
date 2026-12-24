@@ -163,6 +163,41 @@ struct SidebarMenuTests {
         #expect(picked == "New Space")
     }
 
+    @Test func keysGoOnPastAPointerLeftStill() throws {
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 800, height: 300), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let anchor = NSView(frame: NSRect(x: 100, y: 250, width: 28, height: 28))
+        window.contentView?.addSubview(anchor)
+        window.orderBack(nil)
+        var pointer = NSPoint.zero
+        let held = InteractiveView.heldButtons
+        InteractiveView.debugPointerInWindow = { pointer }
+        InteractiveView.heldButtons = { 0 }
+        defer {
+            InteractiveView.debugPointerInWindow = nil
+            InteractiveView.heldButtons = held
+            window.close()
+        }
+        let menu = try #require(MenuPanel.show(numbered(40), from: anchor, placement: .at(NSPoint(x: 100, y: 290))))
+        defer { menu.close(animated: false) }
+        /// What AppKit does once rows have moved or the pointer has.
+        func lookUnderPointer() { rows(menu).forEach { $0.updateTrackingAreas() } }
+        let frame = menu.convert(menu.bounds, to: nil)
+        pointer = NSPoint(x: frame.midX, y: frame.midY)
+        lookUnderPointer()
+        let first = try #require(menu.highlightedIndex)
+        for step in 1...20 {
+            #expect(menu.handleKey(key(125, in: window)))
+            lookUnderPointer()
+            #expect(menu.highlightedIndex == first + step)
+        }
+        // The pointer moves two rows down: the item under it lights.
+        pointer.y -= menu.rowHeight * 2
+        lookUnderPointer()
+        let lit = rows(menu)[try #require(menu.highlightedIndex)]
+        #expect(lit.bounds.contains(lit.convert(pointer, from: nil)))
+    }
+
     @Test func aButtonsMenuOpensInwardFromTheRightHalf() throws {
         let (_, left) = host()
         let leftMenu = try #require(MenuPanel.show(entries { _ in }, from: left))

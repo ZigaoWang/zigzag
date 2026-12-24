@@ -2532,7 +2532,7 @@ final class MenuPanel: FloatingPanelView {
                 row.onClick = { [weak self] _ in self?.choose(index) }
                 row.onMiddleClick = { [weak self] in self?.choose(index, middle: true) }
                 row.hoverChanged = { [weak self] hovered in
-                    guard let self else { return }
+                    guard let self, !self.root.pointerRests() else { return }
                     if hovered {
                         self.highlighted = self.rows[index].item.isEnabled ? index : nil
                         self.parentMenu?.keepChild()
@@ -3228,7 +3228,10 @@ final class MenuPanel: FloatingPanelView {
         case .keyDown:
             return handleKey(event) ? nil : event
         case .scrollWheel:
-            if inside { return event }
+            if inside {
+                restingPointer = nil
+                return event
+            }
             close(animated: false)
             return event
         default:
@@ -3350,7 +3353,19 @@ final class MenuPanel: FloatingPanelView {
         highlight(next)
     }
 
+    /// Where the pointer was when a key last lit an item; nil once it moved or scrolled.
+    private var restingPointer: NSPoint?
+
+    /// The pointer hasn't moved since a key lit an item: a row that scrolls under it leaves the light where it is.
+    private func pointerRests() -> Bool {
+        guard let restingPointer, let window else { return false }
+        if InteractiveView.pointer(in: window) == restingPointer { return true }
+        self.restingPointer = nil
+        return false
+    }
+
     private func highlight(_ index: Int) {
+        root.restingPointer = window.map(InteractiveView.pointer(in:))
         highlighted = index
         let row = rows[index]
         list.scrollToVisible(row.frame)

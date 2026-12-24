@@ -1297,6 +1297,8 @@
   Test: FolderPeekTests.aRowLitAsAMenuClosesOpensNothingUntilThePointerComesOntoIt
 - Home or End in a menu, with an item lit or not → its first or last item that can be chosen.
   Test: SidebarMenuTests.homeAndEndGoToTheirEndsOfAMenuJustOpened
+- The arrow keys, Home, End or a name typed, in a menu long enough to scroll → the item they reach stays lit, though others slide under a pointer left still; move the pointer onto another item and it lights.
+  Test: SidebarMenuTests.keysGoOnPastAPointerLeftStill
 - A very long title in a menu (a bookmark's, a page's) → it ends in "…" and shows whole under the pointer; the menu stays inside the window, and a submenu opens beside it where there's room.
   Test: SidebarMenuTests.aLongTitleIsCutShortAndSubmenusStayBesideIt
   Test: SidebarMenuTests.aMenuIsNeverWiderThanItsWindow
