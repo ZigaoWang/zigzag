@@ -1134,7 +1134,7 @@
   Test: SidebarRowMenuTests.commandWWithNothingToCloseAmongThePickedRowsBeeps
 - A press on empty sidebar space, below the rows or anywhere blank under the address, also one that goes on to drag the window → the picked rows let go; nothing opens or scrolls. ⌘- and ⇧-presses there keep them, and a double-click there still does what Settings says.
   Test: EverydayFlowsTests.aPressOnEmptySidebarSpaceLetsGoOfPickedRows
-- A plain click or a right-click on a group of tabs' row with rows picked → they let go too, and the group opens or shuts, or its menu opens, as ever.
+- A plain click or a right-click on a group of tabs' row with rows picked → they let go, and the group opens or shuts, or its menu opens, as ever.
   Test: FolderRowClickTests.aClickOnAGroupsRowLetsGoOfPickedRows
 - Esc while the picked rows hold the keys → they let go.
   Test: SidebarDeleteKeyTests.escLetsGoOfPickedRows

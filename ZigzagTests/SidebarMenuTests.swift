@@ -836,6 +836,50 @@ struct SidebarRowMenuTests {
         names.compactMap { Library.shared.addBookmark(url: URL(string: "https://example.com/pin/\($0)")!, title: $0, to: space) }
     }
 
+    enum PickedAct: String, CaseIterable, Sendable { case file, remove }
+
+    /// ⌘A, then Add to New Folder or ⌫: an open folder keeps the pages in it.
+    @Test(arguments: PickedAct.allCases) func afterSelectAllAFolderKeepsItsPages(act: PickedAct) throws {
+        try inWindow(["A"]) { controller, _, space in
+            let pages = pins(["x", "y", "z"], in: space).map(\.id)
+            let folder = try #require(Library.shared.addFolder(named: "F", with: [pages[0], pages[1]], in: space)).id
+            controller.listSetFolderOpen(folder, true)
+            let list = controller.sidebar.list
+            list.mark(pins: [pages[2]])
+            list.selectAll(nil)
+            #expect(list.marked.contains(.folder(folder)))
+            switch act {
+            case .file:
+                controller.fileMarked(list.marked, in: nil)
+                let made = Library.shared.folder(folder)?.parentID
+                #expect(made != nil)
+                #expect(Library.shared.folderID(containing: pages[2]) == made)
+            case .remove:
+                controller.listRemove(list.marked)
+                #expect(Library.shared.bookmark(pages[2]) == nil)
+            }
+            #expect(Library.shared.folders(in: space).pages(in: folder) == [pages[0], pages[1]])
+        }
+    }
+
+    /// ⌘W with only a folder and an unloaded pinned page picked: a beep, and nothing changes.
+    @Test func commandWWithNothingToCloseAmongThePickedRowsBeeps() throws {
+        try inWindow(["A", "B"]) { controller, tabs, space in
+            let pages = pins(["x", "y"], in: space).map(\.id)
+            let folder = try #require(Library.shared.addFolder(named: "F", with: [pages[0]], in: space)).id
+            let list = controller.sidebar.list
+            list.mark(pins: [pages[1]], folders: [folder])
+            #expect(list.marksHaveFocus)
+            let heard = DispatchSemaphore(value: 0)
+            AlertSound.use { heard.signal() }
+            defer { AlertSound.use(nil) }
+            controller.closeTab(nil)
+            #expect(heard.wait(timeout: .now() + 2) == .success)
+            #expect(Set(list.marked) == [.folder(folder), .bookmark(pages[1])])
+            #expect(controller.tabManager.currentTabs.map(\.id) == tabs.map(\.id))
+        }
+    }
+
     /// A folder of pages and more pinned pages into the tabs: in order, redrawn a few times rather than once a page, one ⌘Z.
     @Test func manyPinnedPagesIntoTheTabsRedrawTheListAFewTimes() throws {
         try inWindow(["A"]) { controller, _, space in
@@ -924,50 +968,6 @@ struct SidebarRowMenuTests {
             #expect(Library.shared.pinnedSplits(in: space).map(\.left) == [pages[0].id, pages[2].id])
             undo.undo()
             #expect(Library.shared.bookmark(pages[4].id)?.icon == nil)
-        }
-    }
-
-    enum PickedAct: String, CaseIterable, Sendable { case file, remove }
-
-    /// ⌘A, then Add to New Folder or ⌫: an open folder keeps the pages in it.
-    @Test(arguments: PickedAct.allCases) func afterSelectAllAFolderKeepsItsPages(act: PickedAct) throws {
-        try inWindow(["A"]) { controller, _, space in
-            let pages = pins(["x", "y", "z"], in: space).map(\.id)
-            let folder = try #require(Library.shared.addFolder(named: "F", with: [pages[0], pages[1]], in: space)).id
-            controller.listSetFolderOpen(folder, true)
-            let list = controller.sidebar.list
-            list.mark(pins: [pages[2]])
-            list.selectAll(nil)
-            #expect(list.marked.contains(.folder(folder)))
-            switch act {
-            case .file:
-                controller.fileMarked(list.marked, in: nil)
-                let made = Library.shared.folder(folder)?.parentID
-                #expect(made != nil)
-                #expect(Library.shared.folderID(containing: pages[2]) == made)
-            case .remove:
-                controller.listRemove(list.marked)
-                #expect(Library.shared.bookmark(pages[2]) == nil)
-            }
-            #expect(Library.shared.folders(in: space).pages(in: folder) == [pages[0], pages[1]])
-        }
-    }
-
-    /// ⌘W with only a folder and an unloaded pinned page picked: a beep, and nothing changes.
-    @Test func commandWWithNothingToCloseAmongThePickedRowsBeeps() throws {
-        try inWindow(["A", "B"]) { controller, tabs, space in
-            let pages = pins(["x", "y"], in: space).map(\.id)
-            let folder = try #require(Library.shared.addFolder(named: "F", with: [pages[0]], in: space)).id
-            let list = controller.sidebar.list
-            list.mark(pins: [pages[1]], folders: [folder])
-            #expect(list.marksHaveFocus)
-            let heard = DispatchSemaphore(value: 0)
-            AlertSound.use { heard.signal() }
-            defer { AlertSound.use(nil) }
-            controller.closeTab(nil)
-            #expect(heard.wait(timeout: .now() + 2) == .success)
-            #expect(Set(list.marked) == [.folder(folder), .bookmark(pages[1])])
-            #expect(controller.tabManager.currentTabs.map(\.id) == tabs.map(\.id))
         }
     }
 
