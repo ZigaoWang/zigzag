@@ -713,6 +713,35 @@ struct DownloadStartTests {
         }
     }
 
+    /// A download whose part is gone leaves its temporary name free, and a later one may take it: clearing or removing
+    /// the first leaves the later one's part, which goes with its own row.
+    @Test func aLaterDownloadKeepsThePartUnderANameAnEarlierOneHad() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("DownloadParts-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        let part = folder.appendingPathComponent("disk.dmg.download")
+        try Data("part".utf8).write(to: part)
+        func item(_ state: DownloadItem.State) -> DownloadItem {
+            let item = DownloadItem(filename: "disk.dmg", sourceURL: URL(string: "https://example.com/disk.dmg"), isPrivate: false)
+            manager.debugSetDestination(folder.appendingPathComponent("disk.dmg"), of: item)
+            manager.debugSetPartial(part, of: item)
+            manager.debugSetState(state, of: item)
+            return item
+        }
+        let later = item(.paused), cleared = item(.cancelled), removed = item(.failed)
+        manager.debugReplaceItems(with: [later, cleared, removed])
+        manager.remove(removed)
+        #expect(FileManager.default.fileExists(atPath: part.path))
+        manager.clearFinished(isPrivate: false)
+        #expect(manager.items.map(\.id) == [later.id])
+        #expect(FileManager.default.fileExists(atPath: part.path))
+        manager.remove(later)
+        #expect(!FileManager.default.fileExists(atPath: part.path))
+    }
+
     /// The hidden page a download is fetched again on goes with it: given up on, removed or cleared.
     @Test func aHiddenPageGoesWithItsDownload() async throws {
         let parts = try await Parts(isPrivate: true)

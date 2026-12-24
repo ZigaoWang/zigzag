@@ -35,6 +35,8 @@
 - Resume right after Pause → the download goes on where it stopped; Cancel right after Pause gives it up, and Try Again starts over.
   Test: DownloadStartTests.resumeRightAfterPauseGoesOnWhereItStopped
   Test: DownloadStartTests.cancelRightAfterPauseGivesItUp
+- A canceled or failed download removed, cleared or tried again → only its own part goes, never the file of a later download that has its name since.
+  Test: DownloadStartTests.aLaterDownloadKeepsThePartUnderANameAnEarlierOneHad
 - An extension's "overwrite" → replaces only the file that same extension saved itself, and only while that file is still the one there; a file that took the name since (its download failed, or you made one) keeps its place, and the download is saved under a new name beside it.
   Test: ExtensionDownloadOwnershipTests.onlyAFinishedDownloadsFileIsItsOwn
   Test: DownloadBesideTests.aFileThatTookTheNameMeanwhileKeepsItsPlace

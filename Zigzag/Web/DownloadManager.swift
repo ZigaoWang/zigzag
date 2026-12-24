@@ -458,6 +458,7 @@ final class DownloadManager: NSObject {
         item.speed = speed
     }
     func debugSetDestination(_ url: URL?, of item: DownloadItem) { item.destination = url }
+    func debugSetPartial(_ url: URL?, of item: DownloadItem) { item.partial = url }
     /// For tests: lists these downloads instead, and gives back the ones it listed.
     @discardableResult
     func debugReplaceItems(with list: [DownloadItem]) -> [DownloadItem] {
@@ -645,7 +646,14 @@ final class DownloadManager: NSObject {
         item.resumeData = nil
         item.resumesOnceStopped = false
         helpers[item.id] = nil
-        if let file = item.partial ?? item.destination { try? FileManager.default.removeItem(at: file) }
+        if let file = item.partial ?? item.destination, !isTaken(file, from: item) { try? FileManager.default.removeItem(at: file) }
+    }
+
+    /// Whether a later download has this file: `item`'s own part was already gone, which left its name free.
+    private func isTaken(_ file: URL, from item: DownloadItem) -> Bool {
+        items.prefix { $0 !== item }.contains { later in
+            [later.partial, later.destination].contains { $0?.path.caseInsensitiveCompare(file.path) == .orderedSame }
+        }
     }
 
     func cancel(_ item: DownloadItem) {
