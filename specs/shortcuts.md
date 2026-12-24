@@ -141,8 +141,9 @@
   Test: MenuShortcutsTests.keysWithShiftAndASignAreTakenFromTheItemThatHasThem
 - An item's row says which one its keys were taken from → until the next change to a shortcut, on whichever row.
   Test: MenuShortcutsTests.whereKeysWereTakenFromIsSaidUntilTheNextChange
-- Give an item ⇧ with a number or a sign → it has the key as the menu bar writes it (⇧⌘2, though ⇧2 types @). An item with the same keys loses them however it writes them, and a shortcut saved as typed (⇧⌘@) keeps working.
+- Give an item ⇧ with a number or a sign → it has the key as the menu bar writes it (⇧⌘2, though ⇧2 types @). An item with the same keys loses them however it writes them (Show Spelling and Grammar's ⌘: is ⇧⌘; on a U.S. keyboard), and a shortcut saved as typed (⇧⌘@) keeps working. Zoom In keeps ⌘+, which a keypad types.
   Test: MenuShortcutsTests.aSignWithShiftIsGivenAsTheMenuBarWritesIt
+  Test: MenuShortcutsTests.aSignTheMenuBarWritesWithoutShiftIsTakenToo
   Test: MenuShortcutsTests.aShortcutSavedAsASignStillWorks
   Test: MenuShortcutsTests.theSpaceListStepsOnItsOwnKeysWithShiftAndANumber
 - Give an item keys an extension's command runs on → the command keeps them and is named. On a U.S. keyboard that's ⇧⌘, but not ⇧⌘2, which a command never gets there.

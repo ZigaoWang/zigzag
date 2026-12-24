@@ -338,6 +338,34 @@ import Testing
         }
     }
 
+    /// ⇧⌘; runs Show Spelling and Grammar, ":" with ⌘ in the menu bar. Given to Show Reader it's Reader's, and Reset gives
+    /// it back. ⇧⌘= leaves Zoom In ⌘+, which a keypad types.
+    @Test func aSignTheMenuBarWritesWithoutShiftIsTakenToo() throws {
+        try Self.changingShortcuts {
+            let reader = try item(#selector(BrowserWindowController.toggleReader(_:)))
+            let spelling = try item(#selector(NSText.showGuessPanel(_:))), zoom = try item(#selector(BrowserWindowController.zoomIn(_:)))
+            @MainActor func give(_ code: UInt16, _ typed: String) throws {
+                let row = ShortcutRow(title: "Show Reader", item: reader)
+                row.debugRecord()
+                row.debugPress(try press(code, [.command, .shift], typed: typed))
+            }
+            try #require(spelling.keyEquivalent == ":" && spelling.keyEquivalentModifierMask == .command)
+            try give(41, ":")
+            #expect(reader.keyEquivalent == ";" && reader.keyEquivalentModifierMask == [.command, .shift])
+            #expect(spelling.keyEquivalent.isEmpty)
+            #expect(ShortcutRow.lastTaken?.from == spelling.title)
+
+            Shortcuts.reset(spelling)
+            #expect(spelling.keyEquivalent == ":" && spelling.keyEquivalentModifierMask == .command)
+            #expect(reader.keyEquivalent.isEmpty)
+
+            try give(24, "+")
+            #expect(reader.keyEquivalent == "=" && reader.keyEquivalentModifierMask == [.command, .shift])
+            #expect(zoom.keyEquivalent == "+" && zoom.keyEquivalentModifierMask == .command)
+            #expect(ShortcutRow.lastTaken?.from == nil)
+        }
+    }
+
     /// A key that types a sign with ⇧, what it types without it, and the key an item given it has.
     @Test(arguments: [
         ("U.S.", "@", "2", "2"), ("U.S.", "|", "\\", "\\"), ("U.S.", "+", "=", "="), ("U.S.", "t", "t", "t"),

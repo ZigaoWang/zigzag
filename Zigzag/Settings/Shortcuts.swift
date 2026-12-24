@@ -211,30 +211,32 @@ enum Shortcuts {
         guard let id = id(item) else { return nil }
         var saved = overrides
         let combo = menuSpelling(of: spellings)
-        let previous = allItems.filter { $0 !== item && !$0.keyEquivalent.isEmpty && spellings.contains(Self.combo(of: $0)) }
-        for other in previous {
-            guard let otherID = self.id(other) else { continue }
-            write(Combo.none, to: other)
-            saved[otherID] = Combo.none
-        }
+        let previous = take(itemKeys(for: spellings), for: item, in: &saved)
         write(combo, to: item)
         saved[id] = combo == defaults[id] ? nil : combo
         overrides = saved
         changed.send(())
-        return previous.first
+        return previous
+    }
+
+    /// Leaves the other items on any of these keys with none; the first of them.
+    @discardableResult
+    private static func take(_ keys: [Combo], for item: NSMenuItem, in saved: inout [String: Combo]) -> NSMenuItem? {
+        let others = allItems.filter { $0 !== item && !$0.keyEquivalent.isEmpty && keys.contains(combo(of: $0)) }
+        for other in others {
+            guard let id = id(other) else { continue }
+            write(Combo.none, to: other)
+            saved[id] = Combo.none
+        }
+        return others.first
     }
 
     static func reset(_ item: NSMenuItem) {
         guard let id = id(item), let shipped = defaults[id] else { return }
-        // Its shipped keys may have gone to something else since; they come back here.
-        if let other = owner(of: shipped, besides: item), let otherID = self.id(other) {
-            var saved = overrides
-            write(Combo.none, to: other)
-            saved[otherID] = Combo.none
-            overrides = saved
-        }
-        write(shipped, to: item)
         var saved = overrides
+        // Its shipped keys may have gone to something else since; they come back here.
+        take([shipped] + spellings(typing: shipped), for: item, in: &saved)
+        write(shipped, to: item)
         saved[id] = nil
         overrides = saved
         changed.send(())
@@ -343,6 +345,29 @@ enum Shortcuts {
         guard typed.flags.contains(.shift), let key = typed.key.first, key.isNumber || key.isPunctuation || key.isSymbol,
               let plain = withoutShift?.lowercased(), !plain.isEmpty, plain != typed.key else { return [typed] }
         return [typed, Combo(key: plain, modifiers: typed.modifiers)]
+    }
+
+    /// What a keypad types without ⇧.
+    private static let keypad = "0123456789.,+-*/="
+
+    /// `spellings`, and the sign alone: Show Spelling and Grammar is ":" with ⌘, and ⇧⌘; runs it. Not a sign a keypad
+    /// types, so Zoom In keeps ⌘+.
+    static func itemKeys(for spellings: [Combo]) -> [Combo] {
+        guard spellings.count > 1, let typed = spellings.first, !keypad.contains(typed.key) else { return spellings }
+        return spellings + [Combo(key: typed.key, modifiers: typed.flags.subtracting(.shift).rawValue)]
+    }
+
+    /// The `spellings` of the press that types an item's sign with ⇧ on this keyboard: ⇧⌘; for ":" with ⌘.
+    private static func spellings(typing combo: Combo) -> [Combo] {
+        guard !combo.flags.contains(.shift), !keypad.contains(combo.key) else { return [] }
+        for code in UInt16(0)...50 {
+            guard let press = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: combo.flags.union(.shift), timestamp: 0, windowNumber: 0,
+                                               context: nil, characters: combo.key, charactersIgnoringModifiers: combo.key, isARepeat: false, keyCode: code),
+                  press.characters(byApplyingModifiers: .shift) == combo.key else { continue }
+            let keys = spellings(of: press)
+            if keys.count > 1 { return keys }
+        }
+        return []
     }
 
     /// The spelling an item is given: the digit, which a French keyboard types with ⇧, or else the key without ⇧.
