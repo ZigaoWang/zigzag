@@ -63,6 +63,20 @@ import Testing
 
     private func middle(_ view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil) }
 
+    /// A favorite, once what the bar completes from has it.
+    private func addFavorite(_ address: String) async {
+        let profile = Profiles.shared.default.id
+        _ = Library.shared.addFavorite(url: URL(string: address)!, title: "Kept", in: profile)
+        await CommandBarSearchIndexStore.shared.prepare(profileID: profile)?.value
+    }
+
+    /// Once History has answered what the bar asked before this: its reads are one queue.
+    private func historyAnswered() async {
+        await Task.yield()
+        _ = await Profiles.shared.default.history.completionSites(for: "zq", asker: 0)
+        try? await Task.sleep(for: .milliseconds(20))
+    }
+
     private func rows(_ bar: CommandBarController) -> [String] {
         (bar.debugState["rows"] as? [[String: Any]] ?? []).map { $0["kind"] as? String ?? "" }
     }
@@ -277,6 +291,48 @@ import Testing
         pointer.x += 2
         row.mouseMoved(with: try mouse(.mouseMoved, at: pointer, in: window))
         #expect(second.debugState["selected"] as? Int == 0)
+    }
+
+    /// Suggestions arriving while a row is pressed wait: letting go opens the row that was pressed.
+    @Test func suggestionsArrivingMidPressLeaveThePressedRowInPlace() throws {
+        let host = Host()
+        let (bar, window, _) = try bar(host)
+        defer { bar.dismiss(restoringFocus: false) }
+        try type("zqcat", in: window)
+        let row = rowViews(bar)[1]
+        row.mouseDown(with: try mouse(.leftMouseDown, at: middle(row), in: window))
+        bar.debugSuggest(["zqcat toys", "zqcat videos"])
+        row.mouseUp(with: try mouse(.leftMouseUp, at: middle(row), in: window))
+        #expect(host.opened == [.suggestion("zqcat videos")])
+    }
+
+    /// A bar closed mid-press leaves no row pressed, which would hold results back the next time it opens.
+    @Test func aBarClosedMidPressLeavesNoRowPressed() throws {
+        let host = Host()
+        let (bar, window, _) = try bar(host)
+        try type("zqcat", in: window)
+        let row = rowViews(bar)[1]
+        row.mouseDown(with: try mouse(.leftMouseDown, at: middle(row), in: window))
+        #expect(row.isPressed)
+        bar.dismiss(restoringFocus: false)
+        #expect(!row.isPressed)
+    }
+
+    /// Nor does a completion come in above a pressed row and move it down.
+    @Test func aCompletionArrivingMidPressLeavesThePressedRowInPlace() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        await addFavorite("https://gritstone.com")
+        let host = Host()
+        let (bar, window, editor) = try bar(host)
+        defer { bar.dismiss(restoringFocus: false) }
+        bar.debugType("grits")
+        let row = rowViews(bar)[0]
+        row.mouseDown(with: try mouse(.leftMouseDown, at: middle(row), in: window))
+        await historyAnswered()
+        #expect(editor.string == "grits")
+        row.mouseUp(with: try mouse(.leftMouseUp, at: middle(row), in: window))
+        #expect(host.opened == [.search("grits")])
     }
 
     /// Over the address (⌘L), a suggestion fills the same way.

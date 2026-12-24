@@ -65,6 +65,9 @@
 - Results coming up in the command bar under a pointer that isn't moving → what you typed stays chosen for Return; moving the pointer onto a row picks it.
   Test: CommandBarFillTests.aRowUnderARestingPointerIsPickedOnlyOnceItMoves
   Test: CommandBarFillTests.thePointerWhereTheBarOpenedPicksNothing
+- Results still arriving while a row in the command bar is pressed → they wait for your next letter, and letting go opens the row you pressed.
+  Test: CommandBarFillTests.suggestionsArrivingMidPressLeaveThePressedRowInPlace
+  Test: CommandBarFillTests.aCompletionArrivingMidPressLeavesThePressedRowInPlace
 - ⌘R → reload. ⇧⌘R → reload ignoring the cache.
   Test: DeveloperToolTests.shiftCommandRReloadsIgnoringTheCache
 - ⌥⌘R → Reader on or off; on a loading page it waits, and ⌥⌘R again on that tab cancels the wait.

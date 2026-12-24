@@ -475,6 +475,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         endKeyword()
         if let typingMonitor { EventMonitors.remove(typingMonitor) }
         typingMonitor = nil
+        // Closed mid-press, a row may never hear the release.
+        rows.forEach { $0.isPressed = false }
         fetcher.cancel()
         scrim.hide()
         dragStart = nil
@@ -836,14 +838,16 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     /// Something read in the background arrived (History's pages, web suggestions) and joins the list. A row you've
     /// moved to stays the one picked; when it would go, the list waits for your next letter instead, so the selection
-    /// never jumps under you and Return does what's showing.
+    /// never jumps under you and Return does what's showing. So too while a row is pressed: letting go opens that row.
     private func mergeArrived(source: String) {
-        guard isVisible, let fresh = currentResults(source: source) else { return }
+        guard isVisible, !isRowPressed, let fresh = currentResults(source: source) else { return }
         guard selectedIndex != 0, results.indices.contains(selectedIndex) else { display(fresh, animated: true); return }
         guard let index = fresh.firstIndex(of: results[selectedIndex]) else { return }
         display(fresh, animated: true)
         select(index)
     }
+
+    private var isRowPressed: Bool { rows.contains(where: \.isPressed) }
 
     /// The rows for what's typed now, from what's at hand: History's part as far as it's been read.
     private func currentResults(source: String) -> [CommandResult]? {
@@ -1353,8 +1357,9 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     }
 
     /// History's sites arrived for what you typed: the completion they give fills in now, as if it had come at once,
-    /// unless you've moved on since (the caret moved, a row picked with the arrows; another letter asks afresh).
+    /// unless you've moved on since (the caret moved, a row picked with the arrows or pressed; another letter asks afresh).
     private func completionArrived() {
+        if isRowPressed { completionAsked = nil }
         guard isVisible, let asked = completionAsked, asked == typed, !isScoped, mode != .history, selectedIndex == 0,
               let editor = field.currentEditor() as? NSTextView, !editor.hasMarkedText() else { return }
         let atEnd = field.stringValue == typed && editor.selectedRange == NSRange(location: (typed as NSString).length, length: 0)
@@ -1689,6 +1694,12 @@ extension CommandBarController {
     func debugActivate(_ result: CommandResult) { activate(result, modifiers: []) }
 
     var debugFetcher: SuggestionFetcher { fetcher }
+
+    /// Suggestions arriving a moment after the last letter, as the engine's do.
+    func debugSuggest(_ list: [String]) {
+        suggestions = list
+        mergeArrived(source: "suggestions")
+    }
 
     /// `barrows <path>`: the chip, what's typed, the hint and each row.
     var debugState: [String: Any] {
