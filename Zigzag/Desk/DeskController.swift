@@ -1372,13 +1372,7 @@ final class DeskController {
         }
     }
 
-    private func closeDuplicates(in space: UUID) {
-        guard let manager else { return }
-        let extra = duplicateTabs(in: space)
-        guard !extra.isEmpty else { return }
-        if let controller { controller.closeManyWithUndo(extra) } else { manager.close(extra) }
-        reload(animated: true)
-    }
+    private func closeDuplicates(in space: UUID) { close(Set(duplicateTabs(in: space).map(\.id))) }
 
     /// Closes the tabs behind these cards, a split's two pages together. ⌘Z brings them back, like closing them
     /// from the sidebar. The arrow keys move on to the next card, or the one before at the end.

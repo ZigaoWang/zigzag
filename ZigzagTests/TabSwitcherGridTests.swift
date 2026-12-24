@@ -205,6 +205,25 @@ extension TabSwitcherGridTests {
         }
     }
 
+    /// Close Duplicates says how many it closed, with Undo, as closing picked cards does; a single one goes quietly.
+    @Test func closingDuplicatesSaysHowManyWithUndo() async throws {
+        @MainActor func views<T: NSView>(_ type: T.Type, in view: NSView) -> [T] { ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { views(type, in: $0) } }
+        for copies in [1, 2] {
+            try await inOverview(["page", "other"] + Array(repeating: "page", count: copies)) { controller, tabs in
+                let overlay = controller.root.overlay
+                let header = try #require(views(DeskHeaderView.self, in: overlay).first { $0.duplicates > 0 })
+                #expect(header.duplicates == copies)
+                header.duplicatesButton.onClick?(try mouse(.leftMouseUp, at: .zero, in: controller))
+                #expect(tabs.map(\.isClosed) == [false, false] + Array(repeating: true, count: copies))
+                let toast = views(ToastView.self, in: overlay).last { !$0.dismissing }
+                #expect(toast?.symbol == (copies > 1 ? "xmark.circle" : nil))
+                #expect(toast.map { !$0.actionButton.isHidden } ?? (copies == 1), "with Undo")
+                controller.sidebarUndo.undo()
+                #expect(controller.tabManager.currentTabs.count == tabs.count)
+            }
+        }
+    }
+
     /// A plain click on a split's card opens the page under it.
     @Test func aPlainClickOnASplitsCardOpensTheHalfClicked() async throws {
         try await inOverview(["first", "left", "right"], split: true) { controller, tabs in
