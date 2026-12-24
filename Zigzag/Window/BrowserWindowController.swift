@@ -5827,6 +5827,7 @@ extension BrowserWindowController {
     func bringForwardForEdge() {
         EdgeSidebar.shared.hide(animated: false)
         guard let window else { return }
+        ComingForward.asks("a pick in the edge sidebar")
         if NSApp.isHidden { NSApp.unhide(nil) }
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)

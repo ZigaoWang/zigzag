@@ -42,6 +42,27 @@ struct DiagnosticsTests {
     }
 }
 
+/// What Zigzag coming forward leaves in the problem report (#1015, #1033).
+@MainActor struct ComingForwardTests {
+    @Test func aNoteSaysWhatAskedAndWhatWasOut() {
+        let unasked = ComingForward.Moment(asked: nil, click: 12.34, key: 0.52, desktop: 0.31, edge: nil, out: ["Picture in Picture"])
+        #expect(ComingForward.detail("a full screen window", unasked)
+            == "a full screen window; nothing in Zigzag asked; last click 12.3 s, key 0.5 s; desktop changed 0.3 s before; on every desktop: Picture in Picture")
+        let asked = ComingForward.Moment(asked: ("an extension", 0.1), click: 1, key: 9, desktop: nil, edge: 0, out: [])
+        #expect(ComingForward.detail("Zigzag", asked)
+            == "Zigzag; asked by an extension 0.1 s before; last click 1.0 s, key 9.0 s; edge sidebar out 0.0 s before")
+    }
+
+    @Test func onlyWindowsOnEveryDesktopAreNamed() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        #expect(ComingForward.floating(window) == nil)
+        window.collectionBehavior = [.canJoinAllSpaces]
+        #expect(ComingForward.floating(window) == "a window on top")
+        #expect(ComingForward.floating(MiniPlayerPanel()) == "mini player")
+    }
+}
+
 /// An exception AppKit caught after it left a Swift job: test builds crash on it, the app notes it. Left to AppKit,
 /// it leaves the concurrency runtime pointing at the job's freed frame, where a later isolated deinit crashed.
 @MainActor

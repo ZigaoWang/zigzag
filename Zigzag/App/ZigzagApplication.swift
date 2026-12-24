@@ -102,11 +102,13 @@ final class ZigzagApplication: NSApplication {
     /// Running for AI apps alone, Zigzag never comes forward until you open it.
     override func activate() {
         guard !Self.staysBehind, !Headless.isBackgroundOnly else { return }
+        ComingForward.asksForApp()
         super.activate()
     }
 
     override func activate(ignoringOtherApps flag: Bool) {
         guard !Self.staysBehind, !Headless.isBackgroundOnly else { return }
+        ComingForward.asksForApp()
         super.activate(ignoringOtherApps: flag)
     }
 }

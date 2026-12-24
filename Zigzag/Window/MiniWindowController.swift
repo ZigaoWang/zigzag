@@ -2254,6 +2254,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             // Only this window comes up, not every browser window held for a link.
             MiniLinkWake.activatingForOneWindow()
         }
+        ComingForward.asks("a page moving out of Zigzag Mini")
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }

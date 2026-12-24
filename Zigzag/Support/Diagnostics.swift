@@ -171,6 +171,99 @@ nonisolated enum Diagnostics {
     }
 }
 
+/// Notes each time Zigzag comes to the front, or a browser window takes the keyboard right after a desktop change or
+/// the edge sidebar, for Help › Report a Problem (#1015, #1033): what in Zigzag asked for it, if anything did, how long
+/// ago you last clicked or pressed a key, and which windows were on every desktop. Never a page or a site.
+@MainActor
+enum ComingForward {
+    static let kind = "Came forward"
+    /// A request or a change this long ago no longer explains a window coming up.
+    static let recent: TimeInterval = 2
+
+    /// The moment of one coming forward, in seconds since each thing happened; nil when it didn't.
+    struct Moment {
+        var asked: (what: String, ago: TimeInterval)?
+        var click: TimeInterval
+        var key: TimeInterval
+        var desktop: TimeInterval?
+        var edge: TimeInterval?
+        var out: [String] = []
+    }
+
+    private static var asked: (what: String, at: Date)?
+    private static var desktopChanged: Date?
+    private static var edgeWent: Date?
+    private static var observers: [NSObjectProtocol] = []
+
+    /// Something in Zigzag is about to bring a window or Zigzag forward.
+    static func asks(_ what: String) { asked = (what, Date()) }
+
+    /// Zigzag activates itself: named only when nothing more exact just asked.
+    static func asksForApp() {
+        if let asked, Date().timeIntervalSince(asked.at) < 0.5 { return }
+        asks("Zigzag itself")
+    }
+
+    static func edgeWentAway() { edgeWent = Date() }
+
+    static func start() {
+        guard observers.isEmpty else { return }
+        let center = NotificationCenter.default
+        observers = [
+            NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { desktopChanged = Date() }
+            },
+            center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { note("Zigzag") }
+            },
+            center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
+                let window = note.object as? NSWindow
+                MainActor.assumeIsolated { becameKey(window) }
+            },
+        ]
+    }
+
+    private static func becameKey(_ window: NSWindow?) {
+        guard window?.windowController is BrowserWindowController else { return }
+        let now = moment()
+        guard now.desktop != nil || now.edge != nil else { return }
+        note(window?.styleMask.contains(.fullScreen) == true ? "a full screen window" : "a window", now)
+    }
+
+    private static func note(_ what: String, _ now: Moment? = nil) {
+        Diagnostics.note(kind, detail(what, now ?? moment()), limit: 300, keepingLast: 12)
+    }
+
+    private static func moment() -> Moment {
+        let now = Date(), state = CGEventSourceStateID.combinedSessionState
+        func ago(_ date: Date?) -> TimeInterval? { date.map { now.timeIntervalSince($0) }.flatMap { $0 < recent ? $0 : nil } }
+        return Moment(asked: asked.flatMap { ask in ago(ask.at).map { (ask.what, $0) } },
+                      click: CGEventSource.secondsSinceLastEventType(state, eventType: .leftMouseDown),
+                      key: min(CGEventSource.secondsSinceLastEventType(state, eventType: .keyDown),
+                               CGEventSource.secondsSinceLastEventType(state, eventType: .flagsChanged)),
+                      desktop: ago(desktopChanged), edge: EdgeSidebar.shared.isShowing ? 0 : ago(edgeWent),
+                      out: NSApp.windows.filter(\.isVisible).compactMap(floating))
+    }
+
+    /// What a window that's on every desktop is; nil for any other.
+    static func floating(_ window: NSWindow) -> String? {
+        if PictureInPicture.isPanel(window) { return "Picture in Picture" }
+        if window is MiniPlayerPanel { return "mini player" }
+        if window is EdgeSidebarPanel { return "edge sidebar" }
+        return window.collectionBehavior.contains(.canJoinAllSpaces) ? "a window on top" : nil
+    }
+
+    static func detail(_ what: String, _ now: Moment) -> String {
+        func seconds(_ time: TimeInterval) -> String { String(format: "%.1f s", time) }
+        var parts = [what, now.asked.map { "asked by \($0.what) \(seconds($0.ago)) before" } ?? "nothing in Zigzag asked",
+                     "last click \(seconds(now.click)), key \(seconds(now.key))"]
+        if let desktop = now.desktop { parts.append("desktop changed \(seconds(desktop)) before") }
+        if let edge = now.edge { parts.append("edge sidebar out \(seconds(edge)) before") }
+        if !now.out.isEmpty { parts.append("on every desktop: \(now.out.joined(separator: ", "))") }
+        return parts.joined(separator: "; ")
+    }
+}
+
 /// Runs `write` at most once per `interval` while changes keep coming, and at once on `flush`.
 nonisolated final class CoalescedWrite: Sendable {
     let interval: TimeInterval

@@ -4109,6 +4109,7 @@ extension Tab: WKUIDelegate {
     /// browser to show it here (WKUIDelegatePrivate, unpublished). Without it, Return from another tab does nothing.
     @objc(_webViewFullscreenMayReturnToInline:)
     func webViewFullscreenMayReturnToInline(_ webView: WKWebView) {
+        ComingForward.asks("Picture in Picture's Return")
         host?.tabWantsToBeShown(self)
     }
 
@@ -4128,7 +4129,10 @@ extension Tab: WKUIDelegate {
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
         // Asked as it closes: its tab comes to the front, so the question isn't asked out of sight.
-        if leaveAnswer != nil, !isUnattended { host?.tabWantsToBeShown(self) }
+        if leaveAnswer != nil, !isUnattended {
+            ComingForward.asks("a page asking before it closes")
+            host?.tabWantsToBeShown(self)
+        }
         // With no one there it leaves, as WebKit did without asking, and the app is told.
         noteUnanswered(.leave, message)
         Task { @MainActor in

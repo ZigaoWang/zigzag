@@ -1854,6 +1854,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             // In Chrome the popup that asked closes as the window takes focus; the window is where it continues.
             // Its popup page often opens the window before Zigzag has shown the popup at all: then it isn't shown.
             if configuration.shouldBeFocused == false {
+                ComingForward.asks("an extension's window")
                 WindowManager.shared.keyController?.window?.makeKeyAndOrderFront(nil)
             } else if isPopupShown(for: extensionContext.uniqueIdentifier) {
                 closePopups(for: extensionContext.uniqueIdentifier)
@@ -2324,6 +2325,7 @@ extension BrowserWindowController: WKWebExtensionWindow {
     func screenFrame(for context: WKWebExtensionContext) -> CGRect { window?.screen?.frame ?? .null }
 
     func focus(for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
+        ComingForward.asks("an extension")
         window?.makeKeyAndOrderFront(nil)
         completionHandler(nil)
     }
