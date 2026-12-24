@@ -843,8 +843,9 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             return .cancel
         }
         if navigationAction.targetFrame?.isMainFrame == true {
-            downloads.noteMainFrame(WebKitPrivateAPI.mainFrameNavigation(of: navigationAction),
-                                    askedBy: SiteOrigin.of(navigationAction.sourceFrame.securityOrigin))
+            downloads.noteMainFrame(WebKitPrivateAPI.mainFrameNavigation(of: navigationAction), to: navigationAction.request.url, in: webView,
+                                    by: PageLink(site: SiteOrigin.of(navigationAction.sourceFrame.securityOrigin),
+                                                 wasClicked: PopupNotice.isUserInitiated(navigationAction)))
             // A form is sent again only once you say so, as in a tab.
             if PageDialogs.sendsFormAgain(navigationAction) {
                 let sends = await PageDialogs.sendFormAgain(webView, window: window)
@@ -1025,9 +1026,10 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             let disposition = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition") ?? ""
             let name = DownloadHandoff.name(for: url, given: DownloadCoordinator.filename(from: disposition))
             let wasClicked = downloads.mainFrameWasClicked && navigationResponse.isForMainFrame
+            let link = navigationResponse.isForMainFrame ? downloads.mainFrameLink : PageLink()
             if await handOffIfWanted(url, request: URLRequest(url: url), appliesToLinks: false, name: name, mime: mime,
-                                     wasClicked: wasClicked,
-                                     pageOrigin: navigationResponse.isForMainFrame ? downloads.mainFrameAsker : nil) {
+                                     wasClicked: wasClicked || link.wasClicked,
+                                     pageOrigin: link.site) {
                 return .cancel
             }
             // Then the site's download permission decides. An unclicked page response never asks; a frame's file

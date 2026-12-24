@@ -31,6 +31,27 @@ struct DownloadCoordinatorTests {
         #expect(coordinator.frameSites(for: file) == ["https://ads.example", "https://files.example"])
     }
 
+    /// What a page knew of a link Zigzag opens goes with the load of its own address, once: not with a restored page
+    /// decided before it, nor with a later one.
+    @Test func aLinkGoesWithItsOwnAddressOnce() throws {
+        let coordinator = DownloadCoordinator(), webView = WKWebView()
+        let results = try #require(URL(string: "https://search.example/?q=report"))
+        let file = try #require(URL(string: "https://files.example/export.docx"))
+        let link = PageLink(site: "https://search.example", wasClicked: true, askedRule: UUID())
+        DownloadCoordinator.expect(link, to: file, in: webView)
+        coordinator.noteMainFrame(nil, to: results, in: webView, by: PageLink())
+        #expect(coordinator.mainFrameLink == PageLink())
+        coordinator.noteMainFrame(nil, to: file, in: webView, by: PageLink())
+        #expect(coordinator.mainFrameLink == link)
+        coordinator.noteMainFrame(nil, to: file, in: webView, by: PageLink())
+        #expect(coordinator.mainFrameLink == PageLink())
+        // Another load of Zigzag's takes its place.
+        DownloadCoordinator.expect(link, to: file, in: webView)
+        DownloadCoordinator.expect(nil, to: file, in: webView)
+        coordinator.noteMainFrame(nil, to: file, in: webView, by: PageLink())
+        #expect(coordinator.mainFrameLink == PageLink())
+    }
+
     @Test func responseDecisionsAndFilenames() {
         let coordinator = DownloadCoordinator()
         #expect(coordinator.decide(mimeType: "text/html", contentDisposition: "attachment; filename=\"page.html\"",

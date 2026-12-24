@@ -3478,9 +3478,11 @@ extension MiniWindowController: TabHost {
 
     func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, features: WKWindowFeatures) -> WKWebView? {
         let pending = BrowserWebView.takePendingDisposition(for: tab.webView)
+        let sender = tab.linkSender(asker: action.sourceFrame.securityOrigin,
+                                    wasClicked: pending != nil || PopupNotice.isUserInitiated(action))
         // Open Link in Zigzag Mini, in Zigzag Mini: the link opens right here, as a ⇧-click on it does.
         if pending == .mini, let url = action.request.url {
-            tab.load(url, by: .page)
+            tab.load(url, by: sender)
             return nil
         }
         // Docked: only a request that would take this window's focus is rerouted into the peek. A background tab,
@@ -3492,12 +3494,12 @@ extension MiniWindowController: TabHost {
            Self.keepsDockedLink(navigationType: action.navigationType, opensInBackground: opensInBackground,
                                 hasWindowFeatures: hasFeatures, hasPendingCommand: pending != nil,
                                 loads: Tab.route(forPageLink: url, from: tab.url) == .load) {
-            tab.load(url, by: .page)
+            tab.load(url, by: sender)
             return nil
         }
         if pending == .newWindow || pending == .privateWindow, let url = action.request.url {
             if Tab.route(forPageLink: url, from: tab.url) == .load {
-                WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: isPrivate || pending == .privateWindow, by: .page, profile: tab.linkProfile)
+                WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: isPrivate || pending == .privateWindow, by: sender, profile: tab.linkProfile)
             } else {
                 tab.openFromPage(url, isClick: true, asker: action.sourceFrame.securityOrigin)
             }

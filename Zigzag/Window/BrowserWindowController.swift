@@ -3248,10 +3248,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         view.onClose = { [weak self] in self?.closeReader() }
         view.onOptions = { [weak self] in self?.toggleReaderOptions() }
         // The article's links are the page's, wherever they open.
-        view.onOpenLink = { [weak self] link in self?.closeReader(); tab.load(link, by: .page) }
-        view.onPeekLink = { [weak self] link in self?.open(link, disposition: .mini, opener: tab, by: .page) }
-        view.onBackgroundLink = { [weak self] link in self?.open(link, disposition: .backgroundTab, opener: tab, by: .page) }
-        view.onForegroundLink = { [weak self] link in self?.open(link, disposition: .foregroundTab, opener: tab, allowSwitch: false, by: .page) }
+        view.onOpenLink = { [weak self] link in self?.closeReader(); tab.load(link, by: tab.linkSender(wasClicked: true)) }
+        view.onPeekLink = { [weak self] link in self?.open(link, disposition: .mini, opener: tab, by: tab.linkSender(wasClicked: true)) }
+        view.onBackgroundLink = { [weak self] link in self?.open(link, disposition: .backgroundTab, opener: tab, by: tab.linkSender(wasClicked: true)) }
+        view.onForegroundLink = { [weak self] link in
+            self?.open(link, disposition: .foregroundTab, opener: tab, allowSwitch: false, by: tab.linkSender(wasClicked: true))
+        }
         view.currentSpace = { [weak self] in self?.tabManager.currentSpace }
         view.show(article, from: url, icon: tab.favicon)
         reader = view
@@ -4161,7 +4163,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             let tab = tabManager.newTab(url: url, spaceID: space, select: false, opener: opener, by: sender, httpFallback: httpFallback)
             // Background link with the sidebar hidden, on a site or one of Zigzag's own pages: show a note. Not for tabs
             // Zigzag opened itself, which have no opener (guide, restore).
-            if sender == .page || (sender == .zigzag && opener != nil) { newTabNote.show(tab) }
+            if sender.isPage || (sender == .zigzag && opener != nil) { newTabNote.show(tab) }
         case .mini:
             openInMini(url, configuration: nil, opener: opener ?? tabManager.selectedTab, by: sender)
         case .newWindow:
@@ -4315,9 +4317,9 @@ extension BrowserWindowController: TabHost {
         open(url, disposition: disposition, opener: tab, allowSwitch: false, by: sender)
     }
 
-    func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool) -> Bool {
+    func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool, by sender: Tab.LoadSender = .page) -> Bool {
         let byApp = AgentControl.shared.opensBehind(tab)
-        return openRouted(url, arrival: arrival, from: tab, inBackground: inBackground || byApp, keepsCommandBar: byApp, by: .page)
+        return openRouted(url, arrival: arrival, from: tab, inBackground: inBackground || byApp, keepsCommandBar: byApp, by: sender)
     }
 
     @discardableResult
@@ -4353,6 +4355,7 @@ extension BrowserWindowController: TabHost {
         }
         // Your own choice from the page's menu is never an app's.
         let byApp = BrowserWebView.pendingDisposition(for: tab.webView) == nil && AgentControl.shared.opensBehind(tab)
+        let sender = tab.linkSender(asker: action.sourceFrame.securityOrigin, wasClicked: true)
         // Site routes (#286) apply to Open Link in New Tab and clicked new-tab links. Sized windows (sign-in pop-ups)
         // and Zigzag Mini are skipped.
         if let url = action.request.url, Tab.route(forPageLink: url, from: tab.url) == .load,
@@ -4364,7 +4367,7 @@ extension BrowserWindowController: TabHost {
             if pending == .foregroundTab || pending == .backgroundTab || clicked {
                 let flags = action.modifierFlags
                 let background = byApp || pending == .backgroundTab || (clicked && flags.contains(.command) && !flags.contains(.shift))
-                if openRouted(url, arrival: .linkNewTab, from: tab, inBackground: background, keepsCommandBar: byApp, by: .page) {
+                if openRouted(url, arrival: .linkNewTab, from: tab, inBackground: background, keepsCommandBar: byApp, by: sender) {
                     _ = BrowserWebView.takePendingDisposition(for: tab.webView)
                     return nil
                 }
@@ -4376,7 +4379,7 @@ extension BrowserWindowController: TabHost {
             // From a private window, it is private too. Only a link to the web: an app's asks from the page here.
             if pending == .newWindow || pending == .privateWindow, let url = action.request.url {
                 if Tab.route(forPageLink: url, from: tab.url) == .load {
-                    WindowManager.shared.newWindow(url: url, showCommandBar: false, isPrivate: tabManager.isPrivate || pending == .privateWindow, by: .page)
+                    WindowManager.shared.newWindow(url: url, showCommandBar: false, isPrivate: tabManager.isPrivate || pending == .privateWindow, by: sender)
                 } else {
                     tab.openFromPage(url, isClick: true, asker: action.sourceFrame.securityOrigin)
                 }

@@ -578,6 +578,55 @@ struct PageDownloadsTests {
         }
     }
 
+    /// A link Zigzag opens itself, here a pinned page's to another site, is asked about for the page it was on, as a
+    /// click of yours: WebKit says neither of the new tab's load.
+    @Test func aLinkOpenedInATabOfItsOwnIsHandedOffForItsPage() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        let page = try #require(SiteOrigin.of(setup.site))
+        let rule = attachmentRule(setup)
+        func pinnedTab() async throws -> Tab {
+            let tab = try await setup.tab()
+            tab.bookmarkID = UUID()
+            return tab
+        }
+        try await with(rule, in: setup) { handedOff in
+            try await setup.click("attachmentLink", in: pinnedTab())
+            let request = try await theHandoff(handedOff)
+            #expect(setup.host.tabs.count == 2)
+            #expect(request?.pageOrigin == page)
+            #expect(request.map { DownloadHandoff.maySendCookies($0) } == true)
+        }
+        // Save in Zigzag kept for the page's site covers it there.
+        try await withSiteAnswers(asking: false) {
+            SitePermissions.remember("browser", subject: PermissionSubject.handoff(rule.id), origin: page, profile: Profile.defaultID)
+            try await with(rule, in: setup) { handedOff in
+                try await setup.click("attachmentLink", in: pinnedTab())
+                #expect(try await setup.saved("linked.docx") == "attachment linked.docx")
+                #expect(handedOff().isEmpty)
+            }
+        }
+    }
+
+    /// A search result's new tab brings the results back first; the rule already asked about the link still isn't asked
+    /// about its file.
+    @Test func aResultsNewTabKeepsWhatWasAskedAboutItsLink() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        let rule = attachmentRule(setup)
+        try await with(rule, in: setup) { handedOff in
+            let results = try await setup.tab()
+            let history = try #require(results.interactionStateForSaving)
+            let tab = Tab(url: nil, spaceID: results.spaceID)
+            tab.host = setup.host
+            setup.host.tabs.append(tab)
+            tab.restoreHistory(history, thenLoad: setup.otherSite.appending(path: "attachment/found.docx"),
+                               by: .link(PageLink(site: SiteOrigin.of(setup.site), wasClicked: true, askedRule: rule.id)))
+            #expect(try await setup.saved("found.docx") == "attachment found.docx")
+            #expect(handedOff().isEmpty)
+        }
+    }
+
     /// Open in Browser answered for a link that opens a new tab: the file it turns out to be is saved, not offered to
     /// the same rule again. Another rule may still take it.
     @Test func aNewTabLinkLeftInTheBrowserIsNotAskedAboutAgain() async throws {

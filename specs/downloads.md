@@ -211,13 +211,16 @@
 - Hand Off kept on an Open URL rule that still asks where to open → where that question can't be seen (a tab in the background, a pop-up) the link opens or the file saves in Zigzag, as with no answer kept.
   Test: DownloadRuleTests.aKeptHandOffThatAsksWhereNeedsItsQuestionSeen
   Test: PageDownloadsTests.aPopupsFileIsSavedWhenItsRuleStillAsksWhere
-- A file from another server than the page's → its handoff is asked about, and answered, for the page's site, through redirects too; an address you typed is asked about for the site it ends at.
+- A file from another server than the page's → its handoff is asked about, and answered, for the page's site, through redirects too, and in the tab, window or Zigzag Mini its link opens of its own; an address you typed is asked about for the site it ends at.
   Test: PageDownloadsTests.aFileOnAnotherServerIsHandedOffForItsPage
   Test: PageDownloadsTests.aPopupsFileOnAnotherServerIsHandedOffForItsPage
   Test: PageDownloadsTests.thePagesAnswerCoversAFileOnAnotherServer
+  Test: PageDownloadsTests.aLinkOpenedInATabOfItsOwnIsHandedOffForItsPage
+  Test: DownloadCoordinatorTests.aLinkGoesWithItsOwnAddressOnce
 - A site's cookies → go along only for the page's own site or a link you clicked.
   Test: DownloadRuleTests.cookiesGoOnlyToThePagesOwnSiteOrAClick
   Test: PageDownloadsTests.aFileOnAnotherServerIsHandedOffForItsPage
+  Test: PageDownloadsTests.aLinkOpenedInATabOfItsOwnIsHandedOffForItsPage
 - A file type rule → saves those files to its folder, or saves them and opens them in the Mac's app.
   Test: DownloadRuleTests.aDestinationIsTheFirstThatMatches
 - An Open rule's Keep in → the downloads folder, by the name Save downloads to shows, the first choice and what older rules read, follows Save downloads to; Temporary Files uses Zigzag's own `0o700` folder inside the system temporary folder; Other Folder saves to the rule's own folder. The note under the fields says where the file goes for what's picked.
@@ -287,6 +290,7 @@
   Test: PageDownloadsTests.aNewTabLinkClickedTwiceIsHandedOffOnce
 - A link that opens a new tab, left in the browser at its rule's question → the tab opens it, and that rule isn't asked again for the file it turns out to be; another rule still may take it.
   Test: PageDownloadsTests.aNewTabLinkLeftInTheBrowserIsNotAskedAboutAgain
+  Test: PageDownloadsTests.aResultsNewTabKeepsWhatWasAskedAboutItsLink
 - A token in a rule's folder → one folder's name: a `/`, `:` or leading dot in the server's file name or type, the space's name or the address can't climb out of the folder or pick another.
   Test: DownloadRuleTests.aFoldersTokensCantClimbOut
 - `{file_raw}` → the saved file's own bytes, base64, for a service that loads the metafile itself; an XML-RPC body sends it as `<base64>` and a JSON-RPC body as base64 text.

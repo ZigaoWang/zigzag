@@ -449,9 +449,9 @@ final class DownloadManager: NSObject {
     /// A handoff returned `.handedOff`: the sidebar's downloads ring answers, and the Dock when Zigzag is behind.
     let handoffCompleted = Signal<DownloadItem>()
     private var windows: [ObjectIdentifier: NSWindow] = [:]
-    /// The origin at download start; the tab may have navigated by the time the destination is decided, and it
-    /// decides whether cookies may go along.
-    private var origins: [ObjectIdentifier: String] = [:]
+    /// The page's site at download start, and whether you clicked: the tab may have navigated by the time the
+    /// destination is decided, and they decide whether cookies may go along.
+    private var links: [ObjectIdentifier: PageLink] = [:]
     /// The folder the last save sheet was pointed at, to start there next time.
     private var lastFolder: URL?
 
@@ -585,7 +585,7 @@ final class DownloadManager: NSObject {
 @discardableResult
     func track(_ download: WKDownload, window: NSWindow?, saveTo destination: URL? = nil, replacing owned: FileIdentity? = nil,
                openedByRule: Bool = false, rulesAlreadyDeclined: Bool = false,
-               addonsFile: ExtensionStore.PublishedAddonsFile? = nil, profile: UUID? = nil, isForgotten: Bool = false) -> DownloadItem {
+               addonsFile: ExtensionStore.PublishedAddonsFile? = nil, link: PageLink? = nil, profile: UUID? = nil, isForgotten: Bool = false) -> DownloadItem {
         let identifier = ObjectIdentifier(download)
         if let addonsFile { addonsFiles[identifier] = addonsFile } else { addonsFiles.removeValue(forKey: identifier) }
         if openedByRule { ruleOpenedDownloads.insert(identifier) } else { ruleOpenedDownloads.remove(identifier) }
@@ -595,7 +595,8 @@ final class DownloadManager: NSObject {
         download.delegate = self
         if let window { windows[ObjectIdentifier(download)] = window }
         let referrer = download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) }
-        origins[ObjectIdentifier(download)] = SiteOrigin.of(referrer) ?? SiteOrigin.of(download.webView?.url)
+        links[identifier] = PageLink(site: link?.site ?? SiteOrigin.of(referrer) ?? SiteOrigin.of(download.webView?.url),
+                                     wasClicked: link?.wasClicked ?? false)
         let isPrivate = Self.isPrivate(download)
         let item = DownloadItem(filename: download.originalRequest?.url?.lastPathComponent ?? "Download",
                                 sourceURL: download.webView == nil ? nil : download.originalRequest?.url,
@@ -1192,7 +1193,7 @@ extension DownloadManager: WKDownloadDelegate {
         let identifier = ObjectIdentifier(download)
         var destination = Self.uniqueDestination(for: name, avoiding: inProgress)
         let window = windows.removeValue(forKey: identifier)
-        let startedAt = origins.removeValue(forKey: identifier)
+        let link = links.removeValue(forKey: identifier)
         if let item = item(for: download), let earlier = item.partial ?? item.destination {
             // It has its file already: a paused download started over, which replaces its own partial file.
             try? FileManager.default.removeItem(at: earlier)
@@ -1236,13 +1237,13 @@ extension DownloadManager: WKDownloadDelegate {
             // WebKit's name comes from the response or the link's download name.
             let handoffName = DownloadHandoff.name(for: url, given: suggestedFilename)
             var handoff = DownloadHandoff.Request(url: url, referrer: download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) },
-                                                  pageOrigin: startedAt ?? SiteOrigin.of(owner.url ?? download.webView?.url),
+                                                  pageOrigin: link?.site ?? SiteOrigin.of(owner.url ?? download.webView?.url),
                                                   filename: handoffName.filename, filenameIsKnown: handoffName.isKnown,
                                                   mime: (response.mimeType ?? "").lowercased(),
                                                   space: Library.shared.space(owner.spaceID)?.name ?? "",
                                                   dataStore: download.webView?.configuration.websiteDataStore,
                                                   isPrivate: Self.isPrivate(download),
-                                                  window: window, tab: owner)
+                                                  window: window, tab: owner, wasClicked: link?.wasClicked ?? false)
             let decision = await DownloadHandoff.decide(rule, request: handoff, tab: owner, forDownload: true,
                                                          profile: owner.profile.id)
             handoff.place = decision.place
@@ -1677,7 +1678,7 @@ extension DownloadManager: WKDownloadDelegate {
             try? FileManager.default.removeItem(at: pending.file)
         }
         // A failed or cancelled download never reaches the destination decision; clear its state here.
-        origins.removeValue(forKey: ObjectIdentifier(download))
+        links.removeValue(forKey: ObjectIdentifier(download))
         windows.removeValue(forKey: ObjectIdentifier(download))
         chosenDestinations.removeValue(forKey: ObjectIdentifier(download))
         ownedDestinations.removeValue(forKey: ObjectIdentifier(download))

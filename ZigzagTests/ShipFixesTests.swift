@@ -31,6 +31,19 @@ struct ShipFixesTests {
         #expect(!NewTabNote.shows(sidebarVisible: false, sidebarFloating: false, deskVisible: true))
     }
 
+    /// #272: a page's link opened behind it shows one, whatever the page passed along with the link.
+    @Test func aPagesLinkOpenedBehindShowsItsRow() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = manager.newTab(url: URL(string: "about:blank"), spaceID: space)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.root.sidebarVisible = false
+        controller.tab(tab, openURL: try #require(URL(string: "about:blank#behind")), disposition: .backgroundTab, by: tab.linkSender(wasClicked: true))
+        #expect(controller.newTabNote.isShowing)
+    }
+
     /// #272: WebKit's empty tab shows the site it's about to load; once the tab has a page, its own title, live.
     @Test func newTabRowFollowsTheTabsTitle() {
         let site = URL(string: "https://www.youtube.com/watch?v=1")!

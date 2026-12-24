@@ -29,7 +29,7 @@ protocol TabHost: AnyObject {
     /// Swiped back or forward in its page: in a split, that page becomes the one you're in, as a click on it would.
     func tabWantsFocus(_ tab: Tab)
     /// True when a route (#286) opened the link in another space. Only browser windows route.
-    func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool) -> Bool
+    func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool, by sender: Tab.LoadSender) -> Bool
     /// Its page went in or out of full screen in the window (#462).
     func tab(_ tab: Tab, pageFullScreenChanged on: Bool)
     /// The expand button over a page-filled page: the one explicit hand-off to WebKit's own full screen.
@@ -49,7 +49,7 @@ extension TabHost {
     }
     func tabWantsToCloseOnBack(_ tab: Tab) {}
     func tab(_ tab: Tab, openInPageMini url: URL, configuration: WKWebViewConfiguration?, by sender: Tab.LoadSender) -> Bool { false }
-    func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool) -> Bool { false }
+    func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool, by sender: Tab.LoadSender) -> Bool { false }
     /// No space of the window's own for the page here (a web app, Zigzag Mini): The Whole Screen is WebKit's, as before.
     func tab(_ tab: Tab, pageFullScreenChanged on: Bool) {
         if on, !tab.profile.isHeadless, PageFullScreen.fills(for: tab.url) == .screen { PageFullScreen.handToWebKit(tab) }
@@ -1518,18 +1518,19 @@ final class Tab: NSObject {
         case zigzag
         /// A page: its window.open(), a link it opened in a new tab or a card, a link in its article or PDF.
         case page
-        /// The same, for a link this download rule was already asked about and didn't take: the file it turns out to be
-        /// isn't asked about again.
-        case pagePast(rule: UUID)
+        /// The same, for a link of a page that Zigzag opens itself (`linkSender`).
+        case link(PageLink)
         /// A download rule opening its action's address. Rules never catch this load, or it would loop.
         case rule
 
         var isPage: Bool {
             switch self {
-            case .page, .pagePast: true
+            case .page, .link: true
             case .you, .zigzag, .rule: false
             }
         }
+
+        var link: PageLink? { if case .link(let link) = self { link } else { nil } }
     }
 
     /// Where a page may navigate a tab on its own: only the web. App links go to ExternalLinks (which asks); local
@@ -1550,7 +1551,7 @@ final class Tab: NSObject {
     func openFromPage(_ url: URL, isClick: Bool, asker: WKSecurityOrigin?) {
         switch Self.route(forPageLink: url, from: self.url) {
         case .load:
-            load(url, by: .page)
+            load(url, by: linkSender(asker: asker, wasClicked: isClick))
         case .app:
             guard let webView else { return }
             ExternalLinks.open(url, isMainFrame: true, isClick: isClick, linkClick: false, from: webView, asker: asker, byYou: false)
@@ -1630,8 +1631,6 @@ final class Tab: NSObject {
     private var ruleDeclinedURL: URL?
     /// The handoff question was declined; the download manager must not ask again for WebKit's download.
     private var declinedRuleDownload = false
-    /// The rule already asked about the link on its way here (`LoadSender.pagePast`). Cleared with `openedByRule`.
-    private var askedRule: UUID?
     /// Handoffs being asked about or sent, so a second click isn't handed off again.
     private let handoffsUnderWay = HandoffsUnderWay()
     struct OwnLoad: Equatable {
@@ -1731,7 +1730,7 @@ final class Tab: NSObject {
         startsQuietly = false
         extensionWait = nil
         ownLoadPending = sender.isPage ? nil : OwnLoad(sender: sender, url: url)
-        askedRule = if case .pagePast(let rule) = sender { rule } else { nil }
+        DownloadCoordinator.expect(sender.link, to: url, in: webView)
         if httpFallback {
             pendingHTTPFallback = Self.overHTTP(url).map { HTTPFallback(secure: url, plain: $0, sender: sender) }
         } else if let pending = pendingHTTPFallback, !Self.sameAddress(pending.secure, url) {
@@ -3173,8 +3172,9 @@ extension Tab: WKNavigationDelegate {
         } == true
         let ownHistory = decidesMainFrame && (ownHistoryTarget != nil && navigationAction.request.url == ownHistoryTarget || keyHistory)
         if decidesMainFrame {
-            downloads.noteMainFrame(WebKitPrivateAPI.mainFrameNavigation(of: navigationAction),
-                                    askedBy: ownLoad ? nil : SiteOrigin.of(navigationAction.sourceFrame.securityOrigin))
+            downloads.noteMainFrame(WebKitPrivateAPI.mainFrameNavigation(of: navigationAction), to: navigationAction.request.url, in: webView,
+                                    by: ownLoad ? PageLink() : PageLink(site: SiteOrigin.of(navigationAction.sourceFrame.securityOrigin),
+                                                                        wasClicked: userInitiated))
             // A link to a file the viewer couldn't show tries the viewer again (#748).
             if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url { fileViewerFailures.remove(url.withoutFragment) }
             // A route loaded because its page never drew it never sends a form again.
@@ -3206,7 +3206,6 @@ extension Tab: WKNavigationDelegate {
                 ruleOpenedURL = navigationAction.request.url
             } else if [.linkActivated, .formSubmitted, .backForward, .reload].contains(navigationAction.navigationType) {
                 openedByRule = false
-                askedRule = nil
             }
             // A new click re-asks even for a just-declined address.
             if userInitiated, navigationAction.navigationType == .linkActivated { ruleDeclinedURL = nil }
@@ -3297,13 +3296,14 @@ extension Tab: WKNavigationDelegate {
             if (webView.customUserAgent ?? "") != (wanted ?? "") { webView.customUserAgent = wanted }
             if again {
                 // Once this one is refused, so the new one is its own navigation, decided on its own.
-                let request = navigationAction.request
+                let request = navigationAction.request, link = downloads.mainFrameLink
                 DispatchQueue.main.async { [weak self, weak webView] in
                     guard let self, let webView, self.webView === webView else { return }
                     if let ownSender {
                         self.load(url, in: webView, by: ownSender)
                     } else {
                         self.pendingLoadWaits = true
+                        DownloadCoordinator.expect(link, to: url, in: webView)
                         webView.load(request)
                     }
                 }
@@ -3406,8 +3406,9 @@ extension Tab: WKNavigationDelegate {
         if isLinkClick, !isMainFrame, toTheWeb,
            case .newTab(let inFront) = Self.linkActivation(type: navigationAction.navigationType, isMainFrame: false,
                                                            modifiers: navigationAction.modifierFlags, buttonNumber: navigationAction.buttonNumber) {
-            if userInitiated, host?.tab(self, routesLink: url, arrival: .linkNewTab, inBackground: !inFront) == true { return (.cancel, preferences) }
-            host?.tab(self, openURL: url, disposition: inFront ? .foregroundTab : .backgroundTab)
+            let sender = linkSender(asker: navigationAction.sourceFrame.securityOrigin, wasClicked: userInitiated)
+            if userInitiated, host?.tab(self, routesLink: url, arrival: .linkNewTab, inBackground: !inFront, by: sender) == true { return (.cancel, preferences) }
+            host?.tab(self, openURL: url, disposition: inFront ? .foregroundTab : .backgroundTab, by: sender)
             return (.cancel, preferences)
         }
         let followed = isMainFrame && toTheWeb && navigationAction.navigationType == .other ? followedActivation(for: url) : nil
@@ -3418,13 +3419,15 @@ extension Tab: WKNavigationDelegate {
                                                  followed: followed)
             // Site routes (#286) apply to clicks and new-tab links; not Zigzag Mini (⇧), download (⌥) or page-initiated.
             let opensTab = activation.isNewTab
+            let sender = linkSender(asker: navigationAction.sourceFrame.securityOrigin, wasClicked: userInitiated || followed != nil)
             if followed == nil, userInitiated, !signsIn, opensTab || flags.isDisjoint(with: [.shift, .option]),
-               host?.tab(self, routesLink: url, arrival: opensTab ? .linkNewTab : .linkClick, inBackground: opensTab && !flags.contains(.shift)) == true {
+               host?.tab(self, routesLink: url, arrival: opensTab ? .linkNewTab : .linkClick, inBackground: opensTab && !flags.contains(.shift),
+                         by: sender) == true {
                 return (.cancel, preferences)
             }
             switch activation {
             case .newTab, .mini:
-                openApart(url, as: activation)
+                openApart(url, as: activation, by: sender)
                 return (.cancel, preferences)
             case .download:
                 if DownloadManager.shared.bringForwardStarting(url, in: webView) { return (.cancel, preferences) }
@@ -3436,7 +3439,7 @@ extension Tab: WKNavigationDelegate {
             // pinned Gmail is still Gmail when you come back. A site installed as an app sends it to the browser.
             // Signing in still happens right here.
             if !signsIn, bookmarkID != nil || isFavorite || keepsSite, let here = self.url, Self.leavesSite(from: here, to: url) {
-                host?.tab(self, openURL: url, disposition: .foregroundTab)
+                host?.tab(self, openURL: url, disposition: .foregroundTab, by: sender)
                 return (.cancel, preferences)
             }
         }
@@ -3539,14 +3542,20 @@ extension Tab: WKNavigationDelegate {
         return followed ?? .page
     }
 
+    /// Who loads a link of this page that Zigzag opens itself, in another tab, a card or another space. The new page knows
+    /// nothing of this one, so what its file's handoff needs of it goes along. `asker`: the frame's, when WebKit says.
+    func linkSender(asker: WKSecurityOrigin? = nil, wasClicked: Bool) -> LoadSender {
+        .link(PageLink(site: asker.flatMap(SiteOrigin.of) ?? SiteOrigin.of(webView?.url ?? url), wasClicked: wasClicked))
+    }
+
     /// Opens a clicked link in its new tab or Zigzag Mini.
-    private func openApart(_ url: URL, as activation: LinkActivation) {
+    private func openApart(_ url: URL, as activation: LinkActivation, by sender: LoadSender) {
         switch activation {
         case .newTab(let inFront):
-            host?.tab(self, openURL: url, disposition: inFront ? .foregroundTab : .backgroundTab)
+            host?.tab(self, openURL: url, disposition: inFront ? .foregroundTab : .backgroundTab, by: sender)
         case .mini:
-            if host?.tab(self, openInPageMini: url, configuration: nil, by: .page) == true { return }
-            host?.tab(self, openURL: url, disposition: .mini)
+            if host?.tab(self, openInPageMini: url, configuration: nil, by: sender) == true { return }
+            host?.tab(self, openURL: url, disposition: .mini, by: sender)
         case .page, .download:
             break
         }
@@ -3559,14 +3568,15 @@ extension Tab: WKNavigationDelegate {
         if let webView { PageInput.notePress(in: webView) }
         let activation = Self.linkActivation(type: .linkActivated, isMainFrame: true, modifiers: click.modifierFlags,
                                              buttonNumber: click.buttonNumber == 2 ? 4 : 0)
+        let sender = linkSender(wasClicked: true)
         switch activation {
         case .newTab(let inFront):
-            if host?.tab(self, routesLink: url, arrival: .linkNewTab, inBackground: !inFront) == true { return }
-            openApart(url, as: activation)
+            if host?.tab(self, routesLink: url, arrival: .linkNewTab, inBackground: !inFront, by: sender) == true { return }
+            openApart(url, as: activation, by: sender)
         case .mini:
-            openApart(url, as: activation)
+            openApart(url, as: activation, by: sender)
         case .page, .download:
-            load(url, by: .page)
+            load(url, by: sender)
         }
     }
 
@@ -3574,7 +3584,7 @@ extension Tab: WKNavigationDelegate {
     /// gets none, matching the off path that opens the standalone Mini.
     @discardableResult
     func openPageHandledMini(_ url: URL) -> Bool {
-        host?.tab(self, openInPageMini: url, configuration: nil, by: .page) == true
+        host?.tab(self, openInPageMini: url, configuration: nil, by: linkSender(wasClicked: true)) == true
     }
 
     /// Where a request for a new window opens. A real link click uses `linkActivation`'s precedence (⌘ wins, ⇧ alone is
@@ -3730,10 +3740,11 @@ extension Tab: WKNavigationDelegate {
             let name = DownloadHandoff.name(for: target, given: DownloadCoordinator.filename(from: disposition))
             let filename = name.filename
             let wasClicked = downloads.mainFrameWasClicked && navigationResponse.isForMainFrame
+            let link = navigationResponse.isForMainFrame ? downloads.mainFrameLink : PageLink()
             if await handOffIfWanted(target, request: URLRequest(url: target), appliesToLinks: false, webView: webView,
                                      name: name, mime: mime,
-                                     wasClicked: wasClicked,
-                                     pageOrigin: navigationResponse.isForMainFrame ? downloads.mainFrameAsker : nil) {
+                                     wasClicked: wasClicked || link.wasClicked,
+                                     pageOrigin: link.site, askedRule: link.askedRule) {
                 closeIfOnlyADownload(webView)
                 return .cancel
             }
@@ -3826,18 +3837,18 @@ extension Tab: WKNavigationDelegate {
     /// A second click while the first is still asked or sent isn't handed off again (#714).
     private func handOffIfWanted(_ url: URL, request: URLRequest, appliesToLinks: Bool, webView: WKWebView,
                                  name: (filename: String, isKnown: Bool)? = nil, mime: String = "", wasClicked: Bool = false,
-                                 pageOrigin: String? = nil) async -> Bool {
+                                 pageOrigin: String? = nil, askedRule: UUID? = nil) async -> Bool {
         await handoffsUnderWay.once(url, asLink: appliesToLinks) {
             await self.handOff(url, request: request, appliesToLinks: appliesToLinks, webView: webView, name: name, mime: mime,
-                               wasClicked: wasClicked, pageOrigin: pageOrigin)
+                               wasClicked: wasClicked, pageOrigin: pageOrigin, askedRule: askedRule)
         }
     }
 
     /// Runs the first matching rule. True means it took the URL and the navigation is cancelled. Uses this tab's cookie
-    /// store and space.
+    /// store and space. `askedRule`: the one already asked about the link that led here, which isn't asked again.
     private func handOff(_ url: URL, request: URLRequest, appliesToLinks: Bool, webView: WKWebView,
                          name: (filename: String, isKnown: Bool)?, mime: String, wasClicked: Bool,
-                         pageOrigin: String?) async -> Bool {
+                         pageOrigin: String?, askedRule: UUID?) async -> Bool {
         // Zigzag and extension pages are never handed off. A rule-opened page can't be taken again by its rule.
         guard !openedByRule, !wasOpenedByRule(url), !wasDeclined(url) else { return false }
         guard url.scheme?.lowercased() != HistoryPage.scheme, !Self.isExtensionPage(url) else { return false }
@@ -3918,7 +3929,6 @@ extension Tab: WKNavigationDelegate {
         let byRule = openedByRule || wasOpenedByRule(download.originalRequest?.url)
         let declined = declinedRuleDownload || wasDeclined(download.originalRequest?.url)
         openedByRule = false
-        askedRule = nil
         declinedRuleDownload = false
         DownloadManager.shared.track(download, window: host?.hostWindow, openedByRule: byRule, rulesAlreadyDeclined: declined)
         closeIfOnlyADownload(webView, download)
@@ -3928,11 +3938,11 @@ extension Tab: WKNavigationDelegate {
         let byRule = openedByRule || wasOpenedByRule(download.originalRequest?.url)
         let declined = declinedRuleDownload || wasDeclined(download.originalRequest?.url)
         openedByRule = false
-        askedRule = nil
         declinedRuleDownload = false
         let store = addonsInstall.flatMap { $0.click.covers(download.originalRequest?.url) ? $0.file : nil }
         addonsInstall = nil
-        DownloadManager.shared.track(download, window: host?.hostWindow, openedByRule: byRule, rulesAlreadyDeclined: declined, addonsFile: store)
+        DownloadManager.shared.track(download, window: host?.hostWindow, openedByRule: byRule, rulesAlreadyDeclined: declined, addonsFile: store,
+                                     link: navigationResponse.isForMainFrame ? downloads.mainFrameLink : nil)
         closeIfOnlyADownload(webView, download)
     }
 
@@ -4048,7 +4058,6 @@ extension Tab: WKNavigationDelegate {
         pendingHTTPFallback = nil
         // The rule-opened page arrived, so its links and downloads are normal again.
         openedByRule = false
-        askedRule = nil
         ruleOpenedURL = nil
         ruleDeclinedURL = nil
         declinedRuleDownload = false
@@ -4298,7 +4307,6 @@ extension Tab: WKNavigationDelegate {
         endAddressWait(by: navigation)
         // Failed load: clear rule-opened and declined state.
         openedByRule = false
-        askedRule = nil
         declinedRuleDownload = false
         // Retrying over http; the address stays until that load shows.
         if fallBackToHTTP(after: error as NSError, in: webView) { return }
@@ -4478,7 +4486,7 @@ extension Tab: WKUIDelegate {
                                                  buttonNumber: navigationAction.buttonNumber)
             if activation == .mini, let url = navigationAction.request.url {
                 if openPageHandledMini(url) { return nil }
-                host?.tab(self, openURL: url, disposition: .mini)
+                host?.tab(self, openURL: url, disposition: .mini, by: linkSender(asker: navigationAction.sourceFrame.securityOrigin, wasClicked: true))
                 return nil
             }
         }
@@ -4581,6 +4589,8 @@ extension Tab: WKUIDelegate {
                                            space: Library.shared.space(spaceID)?.name ?? "",
                                            dataStore: webView.configuration.websiteDataStore, isPrivate: isPrivate,
                                            window: host?.hostWindow, tab: self, wasClicked: wasClicked)
+        // For the tab it opens when the rule doesn't take it.
+        let past = PageLink(site: base.pageOrigin, wasClicked: true, askedRule: rule.id)
         Task { @MainActor in
             // Clicked again while it's still asked or sent, it's one handoff, as for a link that opens here.
             _ = await handoffsUnderWay.once(url, asLink: true) {
@@ -4595,10 +4605,10 @@ extension Tab: WKUIDelegate {
                         DownloadManager.shared.recordHandoff(rule, request: handoff, profile: self.profile.id)
                     }
                     // Declined or nowhere to open: open the tab it would have opened, since the window was already refused.
-                    if case .noMatch = outcome { self.host?.tab(self, openURL: url, disposition: .foregroundTab, by: .pagePast(rule: rule.id)) }
+                    if case .noMatch = outcome { self.host?.tab(self, openURL: url, disposition: .foregroundTab, by: .link(past)) }
                 case .browser:
                     // The window was refused, so open the link in a tab.
-                    self.host?.tab(self, openURL: url, disposition: .foregroundTab, by: .pagePast(rule: rule.id))
+                    self.host?.tab(self, openURL: url, disposition: .foregroundTab, by: .link(past))
                 case .cancel:
                     break
                 }

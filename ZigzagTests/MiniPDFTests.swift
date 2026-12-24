@@ -264,7 +264,7 @@ struct MiniPDFTests {
         var hostWindow: NSWindow? { nil }
         func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender) { opened.append(disposition) }
         func tab(_ tab: Tab, openInPageMini url: URL, configuration: WKWebViewConfiguration?, by sender: Tab.LoadSender) -> Bool { miniInPage }
-        func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool) -> Bool { routed += 1; return false }
+        func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool, by sender: Tab.LoadSender) -> Bool { routed += 1; return false }
         func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, features: WKWindowFeatures) -> WKWebView? { nil }
         func tabDidRequestClose(_ tab: Tab) {}
         func tabWantsToReturnToOpener(_ tab: Tab) {}
