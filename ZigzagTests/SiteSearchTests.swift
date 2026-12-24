@@ -310,6 +310,66 @@ import WebKit
         }
     }
 
+    private final class Host: CommandBarHost {
+        let window: NSWindow? = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: true)
+        let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        let commandBarProfile: Profile
+        var opened: [CommandResult.Kind] = []
+        init(profile: Profile = Profiles.shared.default) {
+            commandBarProfile = profile
+            window?.isReleasedWhenClosed = false
+            window?.contentView = overlay
+        }
+        var commandBarOverlay: NSView { overlay }
+        var commandBarPageFrame: NSRect { overlay.bounds }
+        func commandBarAnchor(asked: NSView?) -> NSView? { asked }
+        var commandBarTabs: TabManager? { nil }
+        var commandBarTab: Tab? { nil }
+        var commandBarSpace: SpaceInfo? { nil }
+        var commandBarIsPrivate: Bool { false }
+        func commandBarWillShow() {}
+        func commandBarRestoreFocus() {}
+        func commandBarOpen(_ kind: CommandResult.Kind, modifiers: NSEvent.ModifierFlags, editing: Bool) -> Bool {
+            opened.append(kind)
+            return true
+        }
+        func commandBarDidHide() {}
+    }
+
+    /// A bar over `host` with nothing suggested, searching the site whose keyword is `keyword`.
+    private func openBar(over host: Host, searching keyword: String) throws -> CommandBarController {
+        // An icon it has isn't fetched.
+        FaviconStore.shared.remember(NSImage(size: NSSize(width: 16, height: 16)), for: try #require(SiteSearch.exact(keyword)).home)
+        let bar = CommandBarController(host: host)
+        bar.debugFetcher.debugAnswer = { _ in [] }
+        bar.show(mode: .newTab)
+        bar.debugType(keyword)
+        bar.debugTab()
+        #expect(bar.isSearchingSite)
+        return bar
+    }
+
+    /// Before anything is typed in a site's search, the pages under it are that site's: not another's whose name ends
+    /// the same, nor every site under ".co.uk" (#1057).
+    @Test func aSitesSearchListsOnlyItsOwnPages() async throws {
+        try await withStore {
+            let sites = [(home: "https://ex.test", own: "https://help.ex.test/cats", other: "https://netflex.test"),
+                         (home: "https://www.zqargos.co.uk", own: "https://zqargos.co.uk/cats", other: "https://www.zqnews.co.uk")]
+            for (index, site) in sites.enumerated() {
+                let profile = Profile(id: UUID())
+                // The other site has more pages, visited more.
+                let others = (0..<60).map { (URL(string: "\(site.other)/watch/\($0)?from=\(site.home)")!, "Other", 50, Date()) }
+                #expect(profile.history.importVisits(others + [(URL(string: site.own)!, "Cats", 1, Date())]).imported == 61)
+                #expect(SiteSearches.save(CustomSiteSearch(name: "Zq \(index)", keyword: "zq\(index)", template: site.home + "/search?q=%s")) != nil)
+                let host = Host(profile: profile)
+                let bar = try openBar(over: host, searching: "zq\(index)")
+                defer { bar.dismiss(restoringFocus: false) }
+                for _ in 0..<200 where bar.debugResults.count < 2 { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(bar.debugResults.map(\.kind) == [.open(URL(string: site.home)!), .history(URL(string: site.own)!)])
+            }
+        }
+    }
+
     @Test func settingsListsYourSitesThenZigzagsOwn() async throws {
         try await withStore {
             #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tb", template: Self.taobao)) != nil)

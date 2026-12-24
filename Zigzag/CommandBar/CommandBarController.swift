@@ -929,13 +929,14 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             }
             // Nothing typed yet: the site itself and where you've been on it, so the bar doesn't empty out at Tab.
             if q.isEmpty {
-                let domain = (scope.home.host() ?? "").split(separator: ".").suffix(2).joined(separator: ".")
+                let site = SiteIdentity(url: scope.home)?.site ?? ""
                 var seen = Set([TabManager.normalize(scope.home)])
                 results = [CommandResult(kind: .open(scope.home), title: scope.name, detail: CommandRanker.displayURL(scope.home),
                                          icon: FaviconStore.shared.cachedIcon(for: scope.home), symbol: "globe")]
-                for entry in (sources.history ? history.pages(for: domain, limit: 12) ?? [] : []) where results.count < 6 {
+                // Far more than it shows: History finds the text in other addresses too, x.com in netflix.com.
+                for entry in (sources.history ? history.pages(for: site, limit: 60) ?? [] : []) where results.count < 6 {
                     let key = TabManager.normalize(entry.url)
-                    guard entry.url.host()?.hasSuffix(domain) == true, entry.url.path.count > 1, !SearchFolding.isSearchResultsPage(entry.url),
+                    guard SiteIdentity(url: entry.url)?.site == site, entry.url.path.count > 1, !SearchFolding.isSearchResultsPage(entry.url),
                           seen.insert(key).inserted else { continue }
                     results.append(CommandResult(kind: .history(entry.url), title: entry.title.isEmpty ? CommandRanker.displayURL(entry.url) : entry.title,
                                                  detail: CommandRanker.displayURL(entry.url), icon: SiteIcons.shownIcon(for: entry.url, privateStore: host.commandBarTabs?.privateStore)))
