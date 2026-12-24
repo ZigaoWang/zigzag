@@ -507,6 +507,11 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A pinned page dragged down the list from another window lands where the line shows, not a row below. A tab let go on a live folder there goes back to its row, and the trackpad taps at each new place. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - With iCloud's open tabs on, closing a tab on another Mac no longer ends the call or screen share it's in here. A tab group renamed or folded on another Mac changes here too when it's in a second window. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - The bar on the update card stands still when Reduce Motion is on. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In a short window, the colors and icons in the space editor scroll, so Profile and everything under it stays in reach. In a narrow one, extension buttons no longer push the address out of the bar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- The tab list glides to its new place when a row of favorites, something playing or the update card comes or goes, instead of jumping. When there are more tabs than fit, the last ones fade out at the bottom again. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A tab you drag right after switching spaces can be dropped as usual. Swiping sideways on a private window's sidebar no longer pulls in a space it can't go to. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Save password? no longer asks about a password you left behind for Forgot password? or another link, one that's already saved, or a username you've since corrected. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Turning favorites or spaces back on for iCloud no longer brings back what you removed on another Mac, or doubles a space you renamed there. A pinned page too big for iCloud no longer keeps a second Mac on Syncing…. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

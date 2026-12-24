@@ -506,6 +506,11 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een vastgezette pagina die je vanuit een ander venster omlaag sleept, komt waar de lijn staat, niet een rij lager. Een tabblad dat je daar op een livemap loslaat, gaat terug naar zijn rij, en het trackpad tikt bij elke nieuwe plek. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Met open tabbladen in iCloud beëindigt het sluiten van een tabblad op een andere Mac niet langer het gesprek of de schermdeling die hier loopt. Een tabbladgroep die je op een andere Mac hernoemt of inklapt, verandert nu ook hier als die in een tweede venster staat. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - De balk op de updatekaart staat stil als ‘Verminder beweging’ aanstaat. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In een laag venster scrollen de kleuren en symbolen in de space-editor, zodat ‘Profiel’ en alles daaronder bereikbaar blijft. In een smal venster duwen extensieknoppen het adres niet meer uit de balk. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- De tabbladlijst glijdt naar zijn nieuwe plek als een rij favorieten, iets wat afspeelt of de updatekaart verschijnt of verdwijnt, in plaats van te verspringen. Passen niet alle tabbladen, dan vervagen de laatste onderaan weer. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Een tabblad dat je meteen na het wisselen van space sleept, kun je gewoon neerzetten. Zijwaarts vegen op de navigatiekolom van een privévenster haalt geen space meer binnen waar het niet heen kan. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ‘Wachtwoord bewaren?’ vraagt niet meer naar een wachtwoord dat je achterliet voor ‘Wachtwoord vergeten?’ of een andere link, dat al bewaard is, of met een gebruikersnaam die je intussen hebt verbeterd. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als je favorieten of spaces weer aanzet voor iCloud, komt niet meer terug wat je op een andere Mac hebt verwijderd, en een space die je daar hebt hernoemd verschijnt niet dubbel. Een vastgezette pagina die te groot is voor iCloud houdt een tweede Mac niet meer op ‘Bezig met synchroniseren…’. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

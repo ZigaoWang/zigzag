@@ -506,6 +506,11 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Una página fijada que arrastras hacia abajo desde otra ventana queda donde indica la línea, no una fila más abajo. Una pestaña que sueltas allí sobre una carpeta dinámica vuelve a su fila, y el trackpad da un toque en cada lugar nuevo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Con las pestañas abiertas en iCloud, cerrar una pestaña en otro Mac ya no corta la llamada o la pantalla compartida que tiene aquí. Un grupo de pestañas que renombras o pliegas en otro Mac también cambia aquí si está en una segunda ventana. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - La barra de la tarjeta de actualización se queda quieta cuando «Reducir movimiento» está activado. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- En una ventana baja, los colores e iconos del editor de espacios se desplazan, así que «Perfil» y lo que hay debajo siguen a mano. En una estrecha, los botones de las extensiones ya no sacan la dirección de la barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- La lista de pestañas se desliza a su nuevo sitio cuando aparece o desaparece una fila de favoritos, algo en reproducción o la tarjeta de actualización, en vez de saltar. Si hay más pestañas de las que caben, las últimas vuelven a difuminarse abajo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Una pestaña que arrastras justo después de cambiar de espacio se puede soltar como siempre. Deslizar hacia un lado en la barra lateral de una ventana privada ya no trae un espacio al que no puede ir. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- «¿Guardar contraseña?» ya no pregunta por una contraseña que dejaste atrás al pulsar «¿Has olvidado la contraseña?» u otro enlace, por una que ya está guardada ni por un nombre de usuario que has corregido. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Volver a activar los favoritos o los espacios en iCloud ya no trae de vuelta lo que quitaste en otro Mac ni duplica un espacio al que cambiaste el nombre allí. Una página fijada demasiado grande para iCloud ya no deja a un segundo Mac en «Sincronizando…». ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

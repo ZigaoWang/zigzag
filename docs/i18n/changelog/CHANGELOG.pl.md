@@ -506,6 +506,11 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przypięta strona przeciągnięta w dół listy z innego okna ląduje tam, gdzie pokazuje linia, a nie wiersz niżej. Karta upuszczona tam na folder na żywo wraca do swojego wiersza, a gładzik stuka przy każdym nowym miejscu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gdy otwarte karty są w iCloud, zamknięcie karty na innym Macu nie kończy już rozmowy ani udostępniania ekranu, które trwa w niej tutaj. Grupa kart przemianowana lub zwinięta na innym Macu zmienia się też tutaj, gdy jest w drugim oknie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Pasek na karcie aktualizacji stoi w miejscu, gdy włączone jest „Ogranicz ruch”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- W niskim oknie kolory i ikony w edytorze przestrzeni się przewijają, więc „Profil” i wszystko pod nim jest w zasięgu. W wąskim przyciski rozszerzeń nie wypychają już adresu z paska. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Lista kart płynnie przesuwa się na nowe miejsce, gdy pojawia się lub znika rząd ulubionych, coś odtwarzanego albo karta aktualizacji, zamiast przeskakiwać. Gdy kart jest więcej, niż się mieści, ostatnie znów rozmywają się na dole. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Kartę przeciągniętą tuż po zmianie przestrzeni można upuścić jak zwykle. Przesunięcie w bok na pasku bocznym prywatnego okna nie wciąga już przestrzeni, do której nie może ono przejść. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- „Zachować hasło?” nie pyta już o hasło porzucone dla „Nie pamiętasz hasła?” lub innego łącza, o już zachowane ani o nazwę użytkownika, którą od tego czasu poprawiono. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ponowne włączenie ulubionych lub przestrzeni w iCloud nie przywraca już tego, co usunięto na innym Macu, ani nie dubluje przestrzeni, której nazwę tam zmieniono. Przypięta strona za duża dla iCloud nie zatrzymuje już drugiego Maca na „Synchronizowanie…”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -506,6 +506,11 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Una pagina fissata trascinata verso il basso da un’altra finestra finisce dove indica la linea, non una riga più sotto. Un pannello rilasciato lì su una cartella live torna alla sua riga, e il trackpad dà un tocco a ogni nuova posizione. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Con i pannelli aperti in iCloud, chiudere un pannello su un altro Mac non interrompe più la chiamata o la condivisione dello schermo in corso qui. Un gruppo di pannelli rinominato o chiuso su un altro Mac cambia anche qui quando è in una seconda finestra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - La barra sulla scheda dell’aggiornamento resta ferma quando “Riduci movimento” è attivo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In una finestra bassa, i colori e le icone dell’editor dello spazio scorrono, così “Profilo” e ciò che c’è sotto restano a portata di mano. In una stretta, i pulsanti delle estensioni non spingono più l’indirizzo fuori dalla barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- L’elenco dei pannelli scivola al suo nuovo posto quando compare o scompare una riga di preferiti, qualcosa in riproduzione o la scheda di aggiornamento, invece di saltare. Se i pannelli sono più di quelli che ci stanno, gli ultimi sfumano di nuovo in basso. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un pannello che trascini subito dopo aver cambiato spazio si può rilasciare come sempre. Scorrere di lato sulla barra laterale di una finestra privata non fa più entrare uno spazio in cui non può andare. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Salvare la password?” non chiede più di una password che hai abbandonato per “Password dimenticata?” o un altro link, di una già salvata o di un nome utente che nel frattempo hai corretto. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Riattivare i preferiti o gli spazi per iCloud non fa più tornare ciò che hai rimosso su un altro Mac, né duplica uno spazio che hai rinominato lì. Una pagina fissata troppo grande per iCloud non lascia più un secondo Mac su “Sincronizzazione…”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

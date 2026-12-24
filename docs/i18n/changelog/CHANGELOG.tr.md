@@ -506,6 +506,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Başka bir pencereden listede aşağı sürüklediğiniz sabitlenmiş sayfa bir satır aşağıya değil, çizginin gösterdiği yere yerleşiyor. Orada canlı bir klasöre bırakılan sekme satırına geri dönüyor, izleme dörtgeni de her yeni yerde hafifçe titreşiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Açık sekmeler iCloud’dayken başka bir Mac’te bir sekmeyi kapatmak artık buradaki aramayı veya ekran paylaşımını sonlandırmıyor. Başka bir Mac’te adı değişen veya katlanan sekme grubu, ikinci bir pencerede olsa da burada değişiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Hareketi Azalt açıkken güncelleme kartındaki çubuk hareket etmiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Alçak bir pencerede Space düzenleyicisindeki renkler ve simgeler kaydırılıyor, böylece “Profil” ve altındakiler elinizin altında kalıyor. Dar bir pencerede genişletme düğmeleri artık adresi çubuğun dışına itmiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir favori sırası, çalan bir şey ya da güncelleme kartı gelip gittiğinde sekme listesi sıçramak yerine yeni yerine kayıyor. Sekmeler sığmadığında sonuncular altta yeniden silikleşerek bitiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Space değiştirdikten hemen sonra sürüklediğiniz sekme her zamanki gibi bırakılabiliyor. Özel bir pencerenin kenar çubuğunda yana kaydırmak, artık gidemeyeceği bir Space’i içeri çekmiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Parola kaydedilsin mi?” artık “Parolanızı mı unuttunuz?” ya da başka bir bağlantı için bıraktığınız parolayı, zaten kayıtlı olanı veya sonradan düzelttiğiniz kullanıcı adını sormuyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Favorileri ya da Space’leri iCloud için yeniden açmak artık başka bir Mac’te kaldırdıklarınızı geri getirmiyor, orada adını değiştirdiğiniz Space’i de ikilemiyor. iCloud için fazla büyük olan sabitlenmiş bir sayfa ikinci Mac’i “Eşzamanlanıyor…” durumunda bırakmıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

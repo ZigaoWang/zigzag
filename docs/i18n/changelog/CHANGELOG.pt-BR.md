@@ -506,6 +506,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma página fixada arrastada para baixo a partir de outra janela fica onde a linha indica, não uma linha abaixo. Uma aba solta ali sobre uma pasta dinâmica volta para o lugar dela, e o trackpad dá um toque a cada novo lugar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Com as abas abertas no iCloud, fechar uma aba em outro Mac não encerra mais a chamada ou o compartilhamento de tela que ela tem aqui. Um grupo de abas renomeado ou recolhido em outro Mac também muda aqui quando está em uma segunda janela. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A barra no cartão de atualização fica parada quando “Reduzir movimento” está ativado. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Em uma janela baixa, as cores e os ícones do editor de espaço rolam, e “Perfil” e tudo abaixo continuam ao alcance. Em uma estreita, os botões das extensões não empurram mais o endereço para fora da barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A lista de abas desliza para o novo lugar quando uma fileira de favoritos, algo em reprodução ou o cartão de atualização aparece ou some, em vez de pular. Quando há mais abas do que cabem, as últimas voltam a esmaecer embaixo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Uma aba arrastada logo depois de trocar de espaço pode ser solta normalmente. Deslizar para o lado na barra lateral de uma janela privada não puxa mais um espaço para o qual ela não pode ir. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Salvar senha?” não pergunta mais sobre uma senha que você deixou para trás ao clicar em “Esqueceu a senha?” ou em outro link, uma que já está salva ou um nome de usuário que você corrigiu depois. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Reativar os favoritos ou os espaços no iCloud não traz mais de volta o que você removeu em outro Mac, nem duplica um espaço que você renomeou lá. Uma página fixada grande demais para o iCloud não deixa mais um segundo Mac em “Sincronizando…”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
