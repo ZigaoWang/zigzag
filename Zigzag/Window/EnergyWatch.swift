@@ -230,9 +230,15 @@ final class EnergyWatch {
         Toast.show(text, symbol: "bolt",
                    action: (String(localized: "Keep Awake", comment: "Button in the toast saying a busy tab will sleep soon: keeps it awake."), { [weak self] in
                        guard let self else { return }
-                       self.spared.formUnion(ids)
-                       self.pending[pid] = nil
+                       self.keepAwake(ids, of: pid, site: site)
                    }), duration: 30, closes: true, in: controller)
+    }
+
+    /// Keep Awake on the warning: these tabs are let be, and nothing more is said about their site.
+    private func keepAwake(_ ids: [UUID], of pid: Int32, site: String) {
+        spared.formUnion(ids)
+        told.insert(site)
+        pending[pid] = nil
     }
 
     /// The warning ran out and the tabs are still busy: they sleep now, and it says so, with a way to find one.

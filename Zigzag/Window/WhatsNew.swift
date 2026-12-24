@@ -573,6 +573,12 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
         let key = Shortcuts.latinKey(of: event)
         if mods == .command && key == "q" || AppDelegate.isQuitKey(event) { return event }
         if mods == .command, key == "c", window?.firstResponder is NSTextView { return event }
+        // Tab goes round its two buttons, as in the other sheets; the one it's on takes Return and Space.
+        if mods.isEmpty, event.keyCode == 48 {
+            window?.moveFocus(among: buttons.onScreenOrder, backward: event.modifierFlags.contains(.shift))
+            return nil
+        }
+        if mods.isEmpty, [36, 49, 76].contains(event.keyCode), buttons.onScreenOrder.contains(where: { $0 === window?.firstResponder }) { return event }
         if mods.isEmpty && [36, 76, 53].contains(event.keyCode) || mods == .command && key == "w" { close(); return nil }
         guard mods.isEmpty || mods == .command else { return nil }
         let clip = scroll.contentView

@@ -212,6 +212,31 @@ struct PanelPolishShots {
         }
     }
 
+    /// A long notice in a narrow window keeps its whole sentence, its button under it where they'd be cut beside it, and a
+    /// message its button brings up stays.
+    @Test func aLongNoticeIsWhole() throws {
+        let long = "Diese Website braucht vielleicht einen neueren Browser, oder Kompatibilität in den Website-Einstellungen"
+        let (window, host) = Self.host(NSSize(width: 372, height: 140), dark: false, margin: 0)
+        defer { window.close() }
+        Toast.show(long, symbol: "exclamationmark.triangle", action: (title: "Website-Einstellungen", run: { [weak host] in
+            if let host { Toast.show("Nothing to undo", over: host, area: host.bounds, announces: false) }
+        }), duration: 60, closes: true, over: host, area: host.bounds, announces: false)
+        Self.pump(0.7)
+        let toast = try #require(host.subviews.compactMap { $0 as? ToastView }.first)
+        try Self.save(host, "toast-long", dark: false)
+        let whole = (long as NSString).boundingRect(with: NSSize(width: toast.label.frame.width - Label.inset * 2, height: 1000), options: .usesLineFragmentOrigin,
+                                                    attributes: [.font: try #require(toast.label.font)]).height
+        #expect(toast.label.frame.height >= floor(whole) && toast.label.frame.height > toast.label.lineHeight * 1.5, "\(toast.label.frame) \(whole)")
+        #expect(toast.stacks && toast.actionButton.frame.minY >= toast.label.frame.maxY)
+        #expect(toast.bounds.maxY - toast.actionButton.frame.maxY == toast.bounds.maxX - toast.actionButton.frame.maxX)
+        #expect(toast.closeButton.frame.midY == toast.icon.frame.midY && toast.label.frame.maxX - Label.inset < toast.closeButton.frame.minX)
+        #expect(toast.actionButton.accessibilityPerformPress())
+        Self.pump(0.5)
+        let after = try #require(host.subviews.compactMap { $0 as? ToastView }.first)
+        #expect(after.label.stringValue == "Nothing to undo" && !after.dismissing)
+        Toast.hide(over: host)
+    }
+
     // MARK: - Settings
 
     @Test func settingsPanes() throws {

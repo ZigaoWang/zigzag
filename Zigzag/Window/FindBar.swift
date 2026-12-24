@@ -1222,6 +1222,10 @@ final class ToastView: FloatingPanelView {
     }
 
     static let height = Tokens.Metric.toastHeight
+    /// The most lines beside its buttons; words that need more have the toast's width, the buttons under them.
+    private static let mostLines = 4
+    /// Its buttons are under the words.
+    private(set) var stacks = false { didSet { if stacks != oldValue { needsLayout = true } } }
 
     var fittingWidth: CGFloat {
         (icon.image == nil ? Tokens.Space.x4 : Tokens.Space.x3 + Tokens.Metric.favicon + Tokens.Space.x2) + label.inkWidth + trailingWidth
@@ -1250,59 +1254,83 @@ final class ToastView: FloatingPanelView {
     /// The space around the text: the icon on the left, the action (or padding) on the right.
     private var chromeWidth: CGFloat { fittingWidth - label.inkWidth }
 
-    /// One line if it fits, else two wrapped lines, never wider than the page.
+    /// Where the words start: after the icon.
+    private var textX: CGFloat { icon.image == nil ? Tokens.Space.x4 : Tokens.Space.x3 + Tokens.Metric.favicon + Tokens.Space.x2 }
+
+    /// The words' width in a toast `width` wide: beside the buttons, or over them, beside only what closes it.
+    private func textWidth(in width: CGFloat) -> CGFloat {
+        guard stacks else { return width - chromeWidth }
+        let corner = [closeButton, optionsButton].filter { !$0.isHidden }.reduce(0) { $0 + $1.frame.width + Tokens.Space.x1 }
+        return width - textX - (corner == 0 ? Tokens.Space.x4 : corner + Tokens.Space.x2)
+    }
+
+    private func textHeight(in width: CGFloat) -> CGFloat {
+        ceil(label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: width + Label.inset * 2, height: 1000)).height ?? label.lineHeight * 2)
+    }
+
+    /// One line if it fits, else wrapped into as many as its words need, up to `mostLines`, never wider than the page.
+    /// More than that beside its buttons, and they go under the words.
     func size(maxWidth: CGFloat) -> NSSize {
         let width = min(ceil(fittingWidth), maxWidth)
-        let textWidth = width - chromeWidth
-        let wraps = label.inkWidth > textWidth + 0.5
+        stacks = false
+        let beside = textWidth(in: width)
+        let wraps = label.inkWidth > beside + 0.5
         label.usesSingleLineMode = !wraps
-        label.maximumNumberOfLines = wraps ? 2 : 1
+        label.maximumNumberOfLines = wraps ? 0 : 1
         label.lineBreakMode = wraps ? .byWordWrapping : .byTruncatingTail
         label.cell?.wraps = wraps
         label.cell?.truncatesLastVisibleLine = true
-        let textHeight = wraps ? ceil(label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: textWidth + Label.inset * 2, height: 200)).height ?? label.lineHeight * 2) : label.lineHeight
         radius = wraps ? Tokens.Radius.panel : Self.height / 2
-        return NSSize(width: width, height: max(Self.height, textHeight + Tokens.Space.x4))
+        guard wraps else { return NSSize(width: width, height: Self.height) }
+        stacks = hasActions && textHeight(in: beside) > label.lineHeight * (CGFloat(Self.mostLines) + 0.5)
+        // Without buttons to put under them, or longer still (a page's title), they're cut there.
+        label.maximumNumberOfLines = Self.mostLines
+        let height = textHeight(in: textWidth(in: width))
+        return NSSize(width: width, height: max(Self.height, height + Tokens.Space.x4) + (stacks ? Tokens.Metric.toastButtonHeight + buttonInset : 0))
     }
 
+    /// From the toast's edge to its buttons, bottom and right alike: closer in a capsule, whose ends they run with.
+    private var buttonInset: CGFloat { stacks ? Tokens.Space.x2 : (Self.height - Tokens.Metric.toastButtonHeight) / 2 }
+
     private func layoutContent() {
-        var x = icon.image == nil ? Tokens.Space.x4 : Tokens.Space.x3
+        // What's beside the words is on their middle; over the buttons, on the middle of their first line.
+        let middle = stacks ? Self.height / 2 : bounds.height / 2
         if icon.image != nil {
-            icon.frame = NSRect(x: x, y: (bounds.height - Tokens.Metric.favicon) / 2, width: Tokens.Metric.favicon, height: Tokens.Metric.favicon)
+            icon.frame = NSRect(x: Tokens.Space.x3, y: middle - Tokens.Metric.favicon / 2, width: Tokens.Metric.favicon, height: Tokens.Metric.favicon)
             spinner.frame = icon.frame
-            x = icon.frame.maxX + Tokens.Space.x2
         }
         let actionWidth = actionButton.isHidden ? 0 : actionButton.fittingWidth
         var right = bounds.width
         if !closeButton.isHidden {
             let side = closeButton.frame.width
-            closeButton.frame.origin = NSPoint(x: bounds.width - (Self.height - side) / 2 - side, y: (bounds.height - side) / 2)
+            closeButton.frame.origin = NSPoint(x: bounds.width - (Self.height - side) / 2 - side, y: middle - side / 2)
             right = closeButton.frame.minX - Tokens.Space.x1
         }
         if !optionsButton.isHidden {
             let side = optionsButton.frame.width
-            optionsButton.frame.origin = NSPoint(x: right - side, y: (bounds.height - side) / 2)
+            optionsButton.frame.origin = NSPoint(x: right - side, y: middle - side / 2)
             right = optionsButton.frame.minX - Tokens.Space.x1
         }
         if hasActions {
             // Inset evenly from the toast's edge, top, bottom and right alike, so the pill runs with the capsule. The
             // right inset is a one-line toast's, the room `fittingWidth` keeps, so wrapped text never runs under it.
             let h = Tokens.Metric.toastButtonHeight
-            var end = closeButton.isHidden ? bounds.width - (Self.height - h) / 2 : right
+            let y = stacks ? bounds.height - buttonInset - h : (bounds.height - h) / 2
+            var end = stacks || closeButton.isHidden ? bounds.width - buttonInset : right
             if !actionButton.isHidden {
-                actionButton.frame = NSRect(x: end - actionWidth, y: (bounds.height - h) / 2, width: actionWidth, height: h)
+                actionButton.frame = NSRect(x: end - actionWidth, y: y, width: actionWidth, height: h)
                 end = actionButton.frame.minX - Tokens.Space.x1
             }
             if !secondaryButton.isHidden {
                 let width = secondaryButton.fittingWidth
-                secondaryButton.frame = NSRect(x: end - width, y: (bounds.height - h) / 2, width: width, height: h)
+                secondaryButton.frame = NSRect(x: end - width, y: y, width: width, height: h)
             }
         }
-        let textWidth = bounds.width - chromeWidth
-        let h = label.usesSingleLineMode ? label.lineHeight : bounds.height - Tokens.Space.x4
+        let textWidth = textWidth(in: bounds.width)
+        let h = label.usesSingleLineMode ? label.lineHeight : stacks ? textHeight(in: textWidth) : bounds.height - Tokens.Space.x4
         // The text field draws its text Label.inset in from its edges: set it that much wider, so the ink sits
         // exactly where the padding ends, the same both ends.
-        label.frame = NSRect(x: x - Label.inset, y: label.usesSingleLineMode ? label.centeredY(in: bounds.height) : (bounds.height - h) / 2,
+        label.frame = NSRect(x: textX - Label.inset, y: label.usesSingleLineMode ? label.centeredY(in: bounds.height) : stacks ? Tokens.Space.x2 : (bounds.height - h) / 2,
                              width: textWidth + Label.inset * 2, height: h)
     }
 }
@@ -1485,8 +1513,9 @@ enum Toast {
             let shownAt = Date()
             toast.actionButton.onClick = { [weak toast] _ in
                 guard Toast.acceptsAction(shownAt: shownAt) else { return }
-                action.run()
+                // First, so what the action says itself (why an Undo couldn't) stays up.
                 toast?.dismiss()
+                action.run()
             }
         }
         toast.optionsButton.isHidden = options == nil

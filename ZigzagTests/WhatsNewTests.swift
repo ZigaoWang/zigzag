@@ -275,6 +275,35 @@ struct WhatsNewTests {
         #expect(EventMonitors.counts["WhatsNew", default: 0] == monitors - 1, "⌘Ц didn't close it")
     }
 
+    /// With Full Keyboard Access, Tab goes round the sheet's two buttons, and Return and Space press the one it's on;
+    /// with neither reached, Return still closes the sheet.
+    @Test func tabGoesRoundTheSheetsButtons() throws {
+        let access = InteractiveView.debugKeyboardAccess
+        InteractiveView.debugKeyboardAccess = true
+        defer { InteractiveView.debugKeyboardAccess = access }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { WhatsNewSheet.makeRoom(in: controller.window); done() }
+        WhatsNewSheet.present(in: controller, sinceBeta: nil)
+        let window = try #require(controller.window)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let sheet = try #require(window.contentView?.subviews.compactMap { $0 as? WhatsNewSheet }.first)
+        let tab = try NSEvent.key(48, [], typed: "\t", in: window)
+        var reached: [NSResponder?] = []
+        for _ in 0..<3 {
+            #expect(sheet.handle(tab) == nil)
+            reached.append(window.firstResponder)
+        }
+        #expect(reached[0] is PillButton && reached[1] is PillButton && reached[0] !== reached[1] && reached[2] === reached[0])
+        for (code, typed) in [(36, "\r"), (49, " ")] as [(UInt16, String)] {
+            let press = try NSEvent.key(code, [], typed: typed, in: window)
+            #expect(sheet.handle(press) === press, "\(code) goes to the button")
+        }
+        window.makeFirstResponder(nil)
+        let monitors = EventMonitors.counts["WhatsNew", default: 0], enter = try NSEvent.key(36, [], typed: "\r", in: window)
+        #expect(sheet.handle(enter) == nil)
+        #expect(EventMonitors.counts["WhatsNew", default: 0] == monitors - 1, "Return didn't close it")
+    }
+
     /// The sheet's headings from the top down.
     private func headings(_ since: WhatsNew.SinceBeta?) throws -> [String] {
         let (controller, done) = BookmarkStoreTests.window()

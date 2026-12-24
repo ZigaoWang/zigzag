@@ -28,6 +28,8 @@
   Test: TutorialTests.aBurstOfSkipsSkipsOneStep
 - A step done, its card fading into what changed → a click where Skip was skips nothing.
   Test: TutorialTests.skipDuringADoneNoteSkipsNothing
+- A panel or a Zigzag Mini open that isn't the step's → the card fades out and takes no clicks, nor does VoiceOver find it, until it's closed.
+  Test: TutorialTests.theCardTakesNoClicksWhileItsAside
 - Skip on the last step → the last card, Start Browsing, as when every step is done.
   Test: TutorialTests.skipGoesStraightToTheNextStep
 - Skip on Make a space with only one space → going back to your first space is skipped with it: there's no other space to go back from.

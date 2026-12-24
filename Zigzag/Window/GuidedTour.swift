@@ -226,7 +226,8 @@ final class GuidedTour: NSView {
 
     /// Everything outside the pill goes straight to the browser, so you can do the step while the guide is up.
     override func hitTest(_ point: NSPoint) -> NSView? {
-        card.frame.contains(convert(point, from: superview)) ? super.hitTest(point) : nil
+        // Out of the way of another panel or on its way out, its card is still there, unseen.
+        !isAside && !ending && card.frame.contains(convert(point, from: superview)) ? super.hitTest(point) : nil
     }
 
     /// One skip per step, and only the step the card shows: a burst of clicks, or one while the card is changing,
@@ -324,11 +325,15 @@ final class GuidedTour: NSView {
         // Back from stepping aside as the step's own card.
         if aside, asksToEnd { asksToEnd = false }
         let alpha: CGFloat = aside ? 0 : 1
+        // Faded out it's hidden from VoiceOver too.
+        if !aside { card.isHidden = false }
         if alphaValue != alpha {
             if animated {
-                Tokens.Motion.animate(Tokens.Motion.snap, evenFromKeyboard: true) { self.animator().alphaValue = alpha }
+                Tokens.Motion.animate(Tokens.Motion.snap, evenFromKeyboard: true, { self.animator().alphaValue = alpha },
+                                      completion: { [weak self] in if let self, self.isAside { self.card.isHidden = true } })
             } else {
                 alphaValue = alpha
+                card.isHidden = aside
             }
         }
         refresh(animated: animated)
@@ -544,9 +549,17 @@ final class GuidedTour: NSView {
     private var shownStep: String?
 
     /// The ⇧-click step needs a page full of links: an article, opened for you, rather than asking you to find one.
+    /// One already open in this space (the guide picked up at the next launch) is gone back to.
     private func openArticle() {
         guard let controller, controller.tabManager.selectedTab?.url?.host()?.hasSuffix("wikipedia.org") != true,
               let url = URL(string: "https://en.wikipedia.org/wiki/Web_browser") else { return }
+        let manager = controller.tabManager
+        if let open = manager.tabs(in: manager.currentSpaceID).first(where: {
+            $0.url?.host()?.hasSuffix("wikipedia.org") == true && $0.url?.path == url.path
+        }) {
+            manager.select(open)
+            return
+        }
         controller.open(url, disposition: .foregroundTab, allowSwitch: false)
     }
 

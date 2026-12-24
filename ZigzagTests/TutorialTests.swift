@@ -383,6 +383,27 @@ struct TutorialTests {
         }
     }
 
+    /// Out of the way of a panel, the card takes no clicks and VoiceOver doesn't find it; back again, it does.
+    @Test func theCardTakesNoClicksWhileItsAside() throws {
+        try inWindow { controller in
+            let tour = try start(at: "pin", in: controller)
+            let card = try #require(GuidedTour.cardFrame(in: controller.root.overlay))
+            let middle = controller.root.overlay.convert(NSPoint(x: card.midX, y: card.midY), to: tour.superview)
+            try #require(tour.hitTest(middle) != nil)
+            DownloadsPanel.show(from: controller.sidebar.downloadsAnchor, in: controller)
+            defer { DownloadsPanel.closeCurrent() }
+            tour.debugTick()
+            #expect(tour.hitTest(middle) == nil)
+            pump()
+            #expect(GuidedTour.cardFrame(in: controller.root.overlay) == nil)
+            DownloadsPanel.closeCurrent()
+            pump()
+            tour.debugTick()
+            pump()
+            #expect(tour.hitTest(middle) != nil && GuidedTour.cardFrame(in: controller.root.overlay) != nil)
+        }
+    }
+
     @Test func aBurstOfSkipsSkipsOneStep() throws {
         try inWindow { controller in
             let tour = try start(at: "pin", in: controller)

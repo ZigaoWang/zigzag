@@ -42,6 +42,8 @@
   Test: ReportChannelsTests.aboutSaysStarOnGitHubBesideSourceCode
 
 ## What's New
+- Tab with Full Keyboard Access on → goes round All Release Notes and Done; Return and Space press the one it's on. With neither, Return closes the notes and Space reads on.
+  Test: WhatsNewTests.tabGoesRoundTheSheetsButtons
 - Help › What's New in Zigzag on a beta after the first → the notes start with "New in beta N", the points that weren't in the beta before it, in Zigzag's language, then the version's number and all of its notes. All Release Notes opens every version's notes in a tab.
   Test: WhatsNewTests.aBetaStartsWithWhatsNewSinceTheLast
   Test: WhatsNewTests.theSheetShowsTheNewPointsFirst
