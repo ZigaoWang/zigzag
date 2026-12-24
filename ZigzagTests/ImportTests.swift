@@ -811,6 +811,44 @@ struct ImportStopTests {
         #expect(view.debugSubtitleText.contains("nothing to remove"))
     }
 
+    /// The import finishes while the question is up: the finished screen waits for the answer, so Undo It still takes
+    /// everything back, and Keep What Came or Cancel shows what came.
+    @Test func anImportEndingUnderTheQuestionWaitsForItsAnswer() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 560), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        for answer in [ConfirmSheet.Choice.confirm, .cancel, .alternate] {
+            let view = ImportView(presentation: .window, detect: { [] })
+            window.contentView = view
+            let undo = ImportUndo()
+            let mark = undo.mark()
+            let space = Library.shared.addSpace(name: "Imported \(UUID().uuidString)")
+            undo.record(since: mark)
+            view.debugBeginImporting(summaries: [summary("Arc", bookmarks: 86)], undo: undo)
+            view.debugAskToStop()
+            view.debugImportEnded()
+            #expect(view.debugStage == .importing)
+            let sheet = try #require(view.subviews.last as? ConfirmSheet)
+            switch answer {
+            case .confirm: sheet.debugConfirm()
+            case .cancel: sheet.debugCancel()
+            case .alternate: sheet.debugAlternate()
+            }
+            for _ in 0..<200 where view.debugStage != .done { try? await Task.sleep(for: .milliseconds(10)) }
+            #expect(view.debugStage == .done)
+            if answer == .alternate {
+                #expect(view.debugTitleText == "Import stopped")
+                #expect(view.debugSubtitleText.contains("Removed what came over"))
+                #expect(Library.shared.space(space.id) == nil)
+            } else {
+                #expect(view.debugTitleText == "You’re all set")
+                #expect(Library.shared.space(space.id) != nil)
+            }
+        }
+    }
+
     /// Bookmarks take back only the pages and folders they added, where they are still as the import left them.
     @Test func bookmarksUndoRemovesAddedPagesAndFolders() async throws {
         await BookmarkStoreTests.loaded()

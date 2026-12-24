@@ -76,6 +76,8 @@ final class ImportView: NSView {
     private var undo: ImportUndo?
     /// A stop question is up: a window close waits for its answer.
     private var askingToStop = false
+    /// Everything came over while the stop question was up: the finished screen waits for its answer.
+    private var endedWhileAsking = false
     /// The import has been told to stop and is finishing its current write or undo; the window waits for it.
     private var stopping = false
     private var extensionFailures: [ExtensionImport.Failure] = []
@@ -314,7 +316,7 @@ final class ImportView: NSView {
             }
             if !Task.isCancelled, data.contains(.extensions) { await importExtensions() }
             guard !Task.isCancelled else { return }
-            finish()
+            importEnded()
         }
     }
 
@@ -439,12 +441,21 @@ final class ImportView: NSView {
                                                    comment: "Button in the Import window's stop question: stop and take back what has already come over.")) { [weak self] choice in
             guard let self else { return }
             self.askingToStop = false
+            let ended = self.endedWhileAsking
+            self.endedWhileAsking = false
             switch choice {
-            case .confirm: self.stopImport(undoing: false)
             case .alternate: self.stopImport(undoing: true)
+            case _ where ended: self.finish()
+            case .confirm: self.stopImport(undoing: false)
             case .cancel: break
             }
         }
+    }
+
+    /// Everything came over. With the stop question up, Undo It can still take it back, so its answer comes first.
+    private func importEnded() {
+        guard askingToStop else { finish(); return }
+        endedWhileAsking = true
     }
 
     /// What has already come over, for the stop question: a browser's own sentence, and which ones are still at it.
@@ -679,10 +690,10 @@ final class ImportView: NSView {
     func debugNotNow() { secondaryAction() }
     /// For the stop tests: importing with nothing to read, then the question a close asks. A shot can name what has
     /// already come over and which browsers are working or waiting.
-    func debugBeginImporting(summaries: [ImportCoordinator.Summary] = [], working: String? = nil, waiting: [String] = []) {
+    func debugBeginImporting(summaries: [ImportCoordinator.Summary] = [], working: String? = nil, waiting: [String] = [], undo: ImportUndo = ImportUndo()) {
         self.summaries = summaries
         stage = .importing
-        undo = ImportUndo()
+        self.undo = undo
         stopping = false
         title.stringValue = String(localized: "Bringing it over…", comment: "Title of the Import window while importing.")
         primary.title = String(localized: "Importing…", comment: "Main button in the Import window while importing.")
@@ -703,6 +714,7 @@ final class ImportView: NSView {
         needsLayout = true
     }
     func debugAskToStop() { askToStop() }
+    func debugImportEnded() { importEnded() }
     func debugFinishStopped(_ report: ImportUndo.Report? = nil) { finishStopped(report: report) }
     /// For the stop tests: an extensions row still preparing when Stop lands.
     func debugShowExtensionsPreparing() {
@@ -746,7 +758,7 @@ final class ImportView: NSView {
                 guard !Task.isCancelled else { return }
                 await run(row, scope, primaryPassword: primaryPassword, undo: undo)
                 guard !Task.isCancelled else { return }
-                finish()
+                importEnded()
             }
         case .fullDiskAccess:
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!)

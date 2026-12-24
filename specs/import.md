@@ -26,6 +26,8 @@
   Test: ImportStopTests.aProfileWithABookmarkOfYoursStays
 - A page visited again since the import, or a password changed since → it stays as it is now, not as the import left it.
   Test: ImportStopTests.historyUndoLeavesAPageVisitedAgain
+- The import finishes while the question is up → the finished screen waits for the answer: Undo It still takes everything back, Keep What Came and Cancel show what came over.
+  Test: ImportStopTests.anImportEndingUnderTheQuestionWaitsForItsAnswer
 - Undo It with nothing come over yet → says so, and the window can still be closed with Done.
   Test: ImportStopTests.undoWithNothingToTakeBackSaysSo
 - Stopping also ends what is still waiting: browsers not started yet are not run, and extensions being prepared or downloaded are discarded rather than added.
