@@ -7109,10 +7109,10 @@
         "value": "Sertifikasına güvenilmiyor. Zigzag’den çıkana kadar yine de ziyaret etmeyi seçtiniz."
       }
     },
-    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins and history. Make sure you have your recovery phrases. This can’t be undone.": {
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Genişletmeleri ve içerdiği her şey, cüzdanlar dahil, girişleri ve geçmişiyle birlikte silinir. Kurtarma ifadelerinizin elinizde olduğundan emin olun. Bu işlem geri alınamaz."
+        "value": "Genişletmeleri ve içerdiği her şey, cüzdanlar dahil, girişleri, geçmişi ve yer işaretleriyle birlikte silinir. Kurtarma ifadelerinizin elinizde olduğundan emin olun. Bu işlem geri alınamaz."
       }
     },
     "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
@@ -7163,10 +7163,10 @@
         "value": "Bu Mac’teki ayarları ve verileri de silinir. Chrome Web Store’dan yeniden ekleyebilirsiniz."
       }
     },
-    "Its sign-ins, history, favorites and extensions are deleted, with everything the extensions hold, wallets included.": {
+    "Its sign-ins, history, bookmarks, favorites and extensions are deleted, with everything the extensions hold, wallets included.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Girişleri, geçmişi, favorileri ve genişletmeleri, genişletmelerin sakladığı her şeyle birlikte (cüzdanlar dahil) silinir."
+        "value": "Girişleri, geçmişi, yer işaretleri, favorileri ve genişletmeleri, genişletmelerin sakladığı her şeyle birlikte (cüzdanlar dahil) silinir."
       }
     },
     "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.": {

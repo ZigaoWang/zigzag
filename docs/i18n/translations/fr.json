@@ -5976,10 +5976,10 @@
         "value": "Son certificat n’est pas approuvé. Vous avez choisi de le consulter quand même, jusqu’à ce que vous quittiez Zigzag."
       }
     },
-    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins and history. Make sure you have your recovery phrases. This can’t be undone.": {
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Ses extensions et tout ce qu’elles contiennent, y compris les portefeuilles, sont supprimés, ainsi que ses connexions et son historique. Assurez-vous de disposer de vos phrases de récupération. Cette action est irréversible."
+        "value": "Ses extensions et tout ce qu’elles contiennent, y compris les portefeuilles, sont supprimés, ainsi que ses connexions, son historique et ses signets. Assurez-vous de disposer de vos phrases de récupération. Cette action est irréversible."
       }
     },
     "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
@@ -6036,10 +6036,10 @@
         "value": "Ses réglages et ses données sur ce Mac sont également supprimés. Vous pourrez l’ajouter à nouveau depuis le Chrome Web Store."
       }
     },
-    "Its sign-ins, history, favorites and extensions are deleted, with everything the extensions hold, wallets included.": {
+    "Its sign-ins, history, bookmarks, favorites and extensions are deleted, with everything the extensions hold, wallets included.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Ses connexions, son historique, ses favoris et ses extensions sont supprimés, avec tout ce que contiennent les extensions, portefeuilles compris."
+        "value": "Ses connexions, son historique, ses signets, ses favoris et ses extensions sont supprimés, avec tout ce que contiennent les extensions, portefeuilles compris."
       }
     },
     "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.": {

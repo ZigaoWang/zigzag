@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// Bookmarks as kept (#630): where new ones go, moving and undoing, saving, searching and each profile's own.
@@ -176,6 +177,9 @@ struct BookmarkStoreTests {
         store.update(UUID()) { tree in tree.add(Self.page("kept"), to: tree.bar) }
         store.finishWriting()
         #expect(try Data(contentsOf: file) == future)
+        // A deleted profile's bookmarks may still be in it.
+        #expect(await store.forget(UUID()) == false)
+        #expect(try Data(contentsOf: file) == future)
     }
 
     @Test func aChangeBeforeTheReadWaitsForIt() async throws {
@@ -245,24 +249,6 @@ struct BookmarkStoreTests {
         #expect(store.search("work", in: work).count == 1)
     }
 
-    /// A removed profile's bookmarks go from the file, so no later backup has them, and the others' stay.
-    @Test func aRemovedProfilesBookmarksGo() async throws {
-        await Self.loaded()
-        let store = BookmarkStore.shared, info = Library.shared.addProfile(name: "Removed bookmarks test"), kept = UUID()
-        defer { store.restore(store.snapshot.filter { $0.key != kept }) }
-        for profile in [info.id, kept] { store.update(profile) { tree in tree.add(Self.page("page"), to: tree.bar) } }
-        store.finishWriting()
-        func listed() throws -> Set<UUID> {
-            let stored = try #require(JSONStore.decode(BookmarkStore.Stored.self, from: Data(contentsOf: store.file)))
-            return Set(stored.profiles.map(\.profile))
-        }
-        #expect(try listed().isSuperset(of: [info.id, kept]))
-        #expect(await Profiles.shared.remove(info.id))
-        #expect(store.tree(info.id).allPages.isEmpty)
-        #expect(try !listed().contains(info.id))
-        #expect(try listed().contains(kept))
-    }
-
     /// A newer Zigzag's file, which isn't written over, may still have them: said, so the removal is tried again.
     @Test func aRemovalWaitsForANewerFile() async throws {
         let file = Self.temporaryFile()
@@ -274,6 +260,105 @@ struct BookmarkStoreTests {
         #expect(await store.forget(profile) == false)
         let own = BookmarkStore(file: Self.temporaryFile(), read: false)
         #expect(await own.forget(profile))
+    }
+
+    // MARK: A profile deleted (#1057)
+
+    /// The profiles the file has bookmarks for.
+    private static func profilesSaved(in file: URL) throws -> Set<UUID> {
+        let data = try Data(contentsOf: file)
+        return Set(try #require(JSONStore.decode(BookmarkStore.Stored.self, from: data)).profiles.map(\.profile))
+    }
+
+    @Test func forgettingAProfileWaitsForTheReadAndLeavesTheOthers() async throws {
+        let file = Self.temporaryFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let work = UUID(), home = UUID()
+        let first = BookmarkStore(file: file, read: false)
+        for id in [work, home] { first.update(id) { tree in tree.add(Self.page("mail"), to: tree.bar) } }
+        first.finishWriting()
+        #expect(try Self.profilesSaved(in: file) == [work, home])
+        // Asked before the file is read.
+        let store = BookmarkStore(file: file)
+        #expect(await store.forget(work))
+        #expect(try Self.profilesSaved(in: file) == [home])
+        #expect(store.search("mail", in: work).isEmpty && store.search("mail", in: home).count == 1)
+        #expect(store.tree(home) == first.tree(home))
+        // Asked again, there's nothing to do.
+        #expect(await store.forget(work))
+    }
+
+    /// Deleted, or its data deleted once it's in no list.
+    @Test func deletingAProfileDeletesItsBookmarks() async throws {
+        await Self.loaded()
+        let store = BookmarkStore.shared, library = Library.shared, before = store.snapshot
+        defer { store.restore(before) }
+        let work = library.addProfile(name: "Bookmarks to delete").id, unlisted = UUID(), home = UUID()
+        for id in [work, unlisted, home] { store.update(id) { tree in tree.add(Self.page("mail"), to: tree.bar) } }
+        store.finishWriting()
+        #expect(try Self.profilesSaved(in: store.file).isSuperset(of: [work, unlisted, home]))
+        // Removing a store before WebKit has started crashes in WebKit.
+        _ = WKWebsiteDataStore.nonPersistent()
+        #expect(await Profiles.shared.remove(work))
+        await Profiles.shared.eraseOrphan(unlisted)
+        let saved = try Self.profilesSaved(in: store.file)
+        #expect(!saved.contains(work) && !saved.contains(unlisted) && saved.contains(home))
+        #expect(store.snapshot[work] == nil && store.snapshot[unlisted] == nil)
+        // Nothing is left for the next start.
+        #expect(!library.directory.deleting.contains { $0.id == work || $0.id == unlisted })
+    }
+
+    @Test func aDeletionIsntDoneWhileItsBookmarksAreInTheFile() async throws {
+        await Self.loaded()
+        let store = BookmarkStore.shared, library = Library.shared, before = store.snapshot
+        let gone = UUID()
+        store.update(gone) { tree in tree.add(Self.page("mail"), to: tree.bar) }
+        store.finishWriting()
+        // Taken for a newer Zigzag's, it isn't written over.
+        JSONStore.keepNewerFile(at: store.file)
+        defer {
+            // Read again, it's this Zigzag's.
+            _ = JSONStore.loadVersioned(BookmarkStore.Stored.self, from: store.file)
+            store.restore(before)
+            store.finishWriting()
+            library.finishedRemovingProfile(gone)
+        }
+        _ = WKWebsiteDataStore.nonPersistent()
+        await Profiles.shared.eraseOrphan(gone)
+        #expect(try Self.profilesSaved(in: store.file).contains(gone))
+        // The next start finishes it.
+        #expect(library.directory.deleting.contains { $0.id == gone })
+    }
+
+    @Test func redoBringsBackNothingOfADeletedProfile() async throws {
+        await Self.loaded()
+        let (controller, done) = Self.window()
+        defer { done() }
+        let store = BookmarkStore.shared, profile = UUID()
+        controller.bookmarkChange(BrowserWindowController.addBookmarkName, profile: profile) { tree in tree.add(Self.page("first"), to: tree.bar) }
+        controller.sidebarUndo.undo()
+        #expect(store.tree(profile).allPages.isEmpty)
+        _ = await store.forget(profile)
+        controller.sidebarUndo.redo()
+        #expect(store.snapshot[profile] == nil)
+    }
+
+    @Test func theDeleteSheetSaysBookmarksGo() throws {
+        let library = Library.shared
+        let profile = library.addProfile(name: "Bookmarks to delete").id
+        defer {
+            library.removeProfile(profile)
+            library.finishedRemovingProfile(profile)
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        ProfileSheets.confirmDelete(profile, in: host)
+        let sheet = try #require(host.subviews.compactMap { $0 as? FormSheet }.last)
+        defer { sheet.close() }
+        let words = sheet.selfAndDescendants(of: NSTextField.self).map(\.stringValue)
+        #expect(words.contains { $0.hasPrefix("Its sign-ins, history, favorites, bookmarks and extensions are deleted") })
     }
 
     /// A file whose folders are twenty thousand deep → opens, lists and saves like any other (#941).

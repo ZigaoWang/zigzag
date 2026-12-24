@@ -7109,10 +7109,10 @@
         "value": "Het certificaat wordt niet vertrouwd. Je hebt ervoor gekozen de website toch te bezoeken, totdat je Zigzag stopt."
       }
     },
-    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins and history. Make sure you have your recovery phrases. This can’t be undone.": {
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
       "stringUnit": {
         "state": "translated",
-        "value": "De extensies en alles wat ze bevatten, inclusief wallets, worden verwijderd, samen met de aanmeldingen en geschiedenis. Zorg dat je je herstelzinnen hebt. Dit kan niet ongedaan worden gemaakt."
+        "value": "De extensies en alles wat ze bevatten, inclusief wallets, worden verwijderd, samen met de aanmeldingen, geschiedenis en bladwijzers. Zorg dat je je herstelzinnen hebt. Dit kan niet ongedaan worden gemaakt."
       }
     },
     "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
@@ -7163,10 +7163,10 @@
         "value": "De instellingen en gegevens op deze Mac worden ook verwijderd. Je kunt de extensie opnieuw toevoegen via de Chrome Web Store."
       }
     },
-    "Its sign-ins, history, favorites and extensions are deleted, with everything the extensions hold, wallets included.": {
+    "Its sign-ins, history, bookmarks, favorites and extensions are deleted, with everything the extensions hold, wallets included.": {
       "stringUnit": {
         "state": "translated",
-        "value": "De aanmeldingen, geschiedenis, favorieten en extensies worden verwijderd, met alles wat de extensies bevatten, inclusief wallets."
+        "value": "De aanmeldingen, geschiedenis, bladwijzers, favorieten en extensies worden verwijderd, met alles wat de extensies bevatten, inclusief wallets."
       }
     },
     "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.": {

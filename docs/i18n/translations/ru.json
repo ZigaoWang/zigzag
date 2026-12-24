@@ -6582,10 +6582,10 @@
         "value": "Его сертификату нет доверия. Вы решили всё равно открыть его, пока не завершите Zigzag."
       }
     },
-    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins and history. Make sure you have your recovery phrases. This can’t be undone.": {
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Его расширения и всё, что они хранят, включая кошельки, удаляются вместе с входами и историей. Убедитесь, что у вас есть фразы восстановления. Это нельзя отменить."
+        "value": "Его расширения и всё, что они хранят, включая кошельки, удаляются вместе с входами, историей и закладками. Убедитесь, что у вас есть фразы восстановления. Это нельзя отменить."
       }
     },
     "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
@@ -6642,10 +6642,10 @@
         "value": "Его настройки и данные на этом Mac тоже удаляются. Вы можете добавить его снова из Chrome Web Store."
       }
     },
-    "Its sign-ins, history, favorites and extensions are deleted, with everything the extensions hold, wallets included.": {
+    "Its sign-ins, history, bookmarks, favorites and extensions are deleted, with everything the extensions hold, wallets included.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Его входы, история, избранное и расширения удаляются вместе со всем, что хранят расширения, включая кошельки."
+        "value": "Его входы, история, закладки, избранное и расширения удаляются вместе со всем, что хранят расширения, включая кошельки."
       }
     },
     "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.": {

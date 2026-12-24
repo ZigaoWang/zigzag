@@ -148,16 +148,16 @@ final class BookmarkStore {
         changed.send(profile)
     }
 
-    /// A removed profile's bookmarks go, and from the file at once. False when the file may still have them.
+    /// Takes a deleted profile's bookmarks out, once they're read. True when the file has none of them any more; false
+    /// when it couldn't be written (a newer Zigzag's, or the disk is full).
     func forget(_ profile: UUID) async -> Bool {
         await withCheckedContinuation { done in whenLoaded { done.resume() } }
+        // A redo of its first bookmark no longer matches, so it can't write that back.
+        Self.emptyTrees[profile] = nil
         guard let tree = trees.removeValue(forKey: profile) else { return fileStatus != .newer }
         for page in tree.allPages { entries[page.id] = nil }
         changed.send(profile)
-        let stored = self.stored, file = self.file
-        return await withCheckedContinuation { done in
-            writer.async { done.resume(returning: JSONStore.saveVersioned(stored, to: file)) }
-        }
+        return await withCheckedContinuation { done in write(waiting: false) { done.resume(returning: $0) } }
     }
 
     func save() {
@@ -173,7 +173,8 @@ final class BookmarkStore {
         Stored(profiles: trees.keys.sorted { $0.uuidString < $1.uuidString }.map { Stored.Profile(profile: $0, tree: trees[$0]!) })
     }
 
-    private func write(waiting: Bool) {
+    /// `done` hears, on the writer's queue, whether it was written.
+    private func write(waiting: Bool, done: (@Sendable (Bool) -> Void)? = nil) {
         saveDebouncer.cancel()
         guard isLoaded else { return }
         #if DEBUG
@@ -181,7 +182,10 @@ final class BookmarkStore {
         #endif
         let stored = self.stored, file = self.file
         // Encoded on the writer's queue too: ten thousand bookmarks are a few milliseconds the main thread keeps.
-        writer.async { _ = JSONStore.saveVersioned(stored, to: file) }
+        writer.async {
+            let saved = JSONStore.saveVersioned(stored, to: file)
+            done?(saved)
+        }
         if waiting { writer.sync {} }
     }
 

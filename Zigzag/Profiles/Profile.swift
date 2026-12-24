@@ -139,8 +139,8 @@ final class Profiles {
 
     // MARK: Removing a profile
 
-    /// Removes a profile and everything it kept: its extensions and what they stored, its sign-ins and website
-    /// data. Its spaces move to the first profile. It can't be undone.
+    /// Removes a profile and everything it kept: its extensions and what they stored, its bookmarks, its sign-ins and
+    /// website data. Its spaces move to the first profile. It can't be undone.
     ///
     /// The removal is written down before anything is erased (the library's `deleting` list), so one that's cut
     /// short is finished the next time Zigzag starts. That's also when WebKit lets go of the store: it won't remove
@@ -233,10 +233,12 @@ final class Profiles {
         await Self.erase(id)
     }
 
-    /// Has WebKit remove a profile's store, then removes what WebKit leaves of its extensions' storage. Only then
-    /// is the removal done; if WebKit won't yet, it stays written down for the next start.
+    /// Takes a profile's bookmarks out of the file all profiles share, has WebKit remove its store, then removes what
+    /// WebKit leaves of its extensions' storage. Only then is the removal done; if the file can't be written or WebKit
+    /// won't yet, it stays written down for the next start.
     private static func eraseStore(_ id: UUID) async {
         guard id != Profile.defaultID else { return }
+        let bookmarksGone = await BookmarkStore.shared.forget(id)
         do {
             try await WKWebsiteDataStore.remove(forIdentifier: id)
         } catch {
@@ -244,9 +246,9 @@ final class Profiles {
             guard !FileManager.default.fileExists(atPath: ExtensionStore.websiteData(ofStore: id).deletingLastPathComponent().path) else { return }
         }
         try? FileManager.default.removeItem(at: ExtensionStore.extensionData(ofController: id))
-        // The profile is only finished once its bookmarks and every update backup are clean too; if one can't be
-        // changed, the record stays and the next launch tries again.
-        guard await BookmarkStore.shared.forget(id), UpdateBackup.forget(profile: id) else { return }
+        // The profile is only finished once every update backup is clean too; if one can't be changed, the
+        // record stays and the next launch tries again.
+        guard UpdateBackup.forget(profile: id), bookmarksGone else { return }
         Library.shared.finishedRemovingProfile(id)
     }
 }

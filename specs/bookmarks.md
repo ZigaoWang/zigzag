@@ -200,9 +200,13 @@ bookmarks and folders in your order.
 ## Profiles
 - Each profile → bookmarks of its own; the bar, the page, the panel and the command bar show those of the profile the window's space is in.
   Test: BookmarkStoreTests.eachProfileKeepsItsOwn
-- Delete a profile in Settings › Profiles → its bookmarks are deleted with the rest of its data, and the sheet says so first. What can't be deleted now is at the next start.
-  Test: BookmarkStoreTests.aRemovedProfilesBookmarksGo
+- Delete a profile, or data from one that's no longer listed → its bookmarks are erased with the rest, for good, and the sheet that asks says so; other profiles' stay. Cut short, or while the bookmarks file can't be written, it's finished at the next start.
+  Test: BookmarkStoreTests.deletingAProfileDeletesItsBookmarks
+  Test: BookmarkStoreTests.forgettingAProfileWaitsForTheReadAndLeavesTheOthers
   Test: BookmarkStoreTests.aRemovalWaitsForANewerFile
+  Test: BookmarkStoreTests.aDeletionIsntDoneWhileItsBookmarksAreInTheFile
+  Test: BookmarkStoreTests.redoBringsBackNothingOfADeletedProfile
+  Test: BookmarkStoreTests.theDeleteSheetSaysBookmarksGo
 
 ## iCloud
 - Bookmarks → stay on this Mac for now; Sync with iCloud doesn't carry them.

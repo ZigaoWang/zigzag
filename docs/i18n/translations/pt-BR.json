@@ -6198,10 +6198,10 @@
         "value": "O certificado dele não é confiável. Você escolheu visitá-lo mesmo assim, até encerrar o Zigzag."
       }
     },
-    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins and history. Make sure you have your recovery phrases. This can’t be undone.": {
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
       "stringUnit": {
         "state": "translated",
-        "value": "As extensões dele e tudo o que elas guardam, inclusive carteiras, são excluídos, junto com os logins e o histórico. Confirme que você tem suas frases de recuperação. Isto não pode ser desfeito."
+        "value": "As extensões dele e tudo o que elas guardam, inclusive carteiras, são excluídos, junto com os logins, o histórico e os marcadores. Confirme que você tem suas frases de recuperação. Isto não pode ser desfeito."
       }
     },
     "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
@@ -6258,10 +6258,10 @@
         "value": "Os ajustes e os dados dela neste Mac também são excluídos. Você pode adicioná-la novamente pela Chrome Web Store."
       }
     },
-    "Its sign-ins, history, favorites and extensions are deleted, with everything the extensions hold, wallets included.": {
+    "Its sign-ins, history, bookmarks, favorites and extensions are deleted, with everything the extensions hold, wallets included.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Os logins, o histórico, os favoritos e as extensões dele são excluídos, com tudo o que as extensões guardam, inclusive carteiras."
+        "value": "Os logins, o histórico, os marcadores, os favoritos e as extensões dele são excluídos, com tudo o que as extensões guardam, inclusive carteiras."
       }
     },
     "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.": {
