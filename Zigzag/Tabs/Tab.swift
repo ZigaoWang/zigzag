@@ -724,22 +724,28 @@ final class Tab: NSObject {
         if settingsChanged, developer.needsReload(from: DeveloperState()) { reloadForDeveloperChoices() }
     }
 
-    /// Reloads for a developer tools change, unless `PageImages.defersReload` reloads once the rule is in.
+    /// Reloads for a developer tools change, unless `PageImages.defersReload` reloads once the rule is in. A sleeping
+    /// tab stays asleep: it takes them as it wakes.
     private func reloadForDeveloperChoices() {
-        if let webView, PageImages.defersReload(of: webView) { return }
+        guard let webView, !PageImages.defersReload(of: webView) else { return }
         reload()
     }
 
-    /// What you chose for this tab with the developer tools (`DeveloperState`). Read through `developerInEffect`.
     /// The last size the page had with the developer tools, for Toggle Page Size to give it again.
     private(set) var developerLastSize: CGSize?
 
+    /// What you chose for this tab with the developer tools (`DeveloperState`). Read through `developerInEffect`.
     var developer = DeveloperState() {
         didSet {
             guard developer != oldValue else { return }
             if let size = developer.size { developerLastSize = size }
-            applyDeveloperState()
-            applyDeveloperStateToPage()
+            // A page's size is laid out by its window alone: dragging it leaves the page's look be.
+            var resized = oldValue
+            resized.size = developer.size
+            if developer != resized {
+                applyDeveloperState()
+                applyDeveloperStateToPage()
+            }
             // What a page is told and allowed as it loads shows once it has loaded again.
             if isDevelopment, developer.needsReload(from: oldValue) { reloadForDeveloperChoices() }
             changed.send(.developer)

@@ -43,6 +43,33 @@ struct DeveloperStateTests {
         }
     }
 
+    /// Dragging the page's size asks nothing else of the page; any other choice is put on it at once.
+    @Test func aChangeOfSizeLeavesThePagesLookBe() {
+        withDefaults {
+            let tab = Tab(url: URL(string: "http://localhost:1/"), spaceID: UUID())
+            let webView = tab.ensureWebView()
+            defer { tab.close() }
+            // Set by hand: whatever puts the choices on the page takes it off.
+            webView.mediaType = "print"
+            for width in 300..<310 { tab.developer.size = CGSize(width: width, height: 600) }
+            #expect(webView.mediaType == "print")
+            tab.developer.outlines = true
+            #expect(webView.mediaType == nil)
+        }
+    }
+
+    /// Turning Developer Mode off reloads the pages open; a tab asleep stays asleep.
+    @Test func aSleepingTabStaysAsleepWhenDeveloperModeGoes() {
+        withDefaults {
+            let tab = Tab(url: URL(string: "http://localhost:1/"), spaceID: UUID())
+            tab.developer.userAgent = .iPhone
+            #expect(tab.isDevelopment && tab.webView == nil)
+            DeveloperTools.isOn = false
+            tab.refreshDevelopment(settingsChanged: true)
+            #expect(!tab.isDevelopment && tab.webView == nil)
+        }
+    }
+
     @Test func aChoiceIsForThePageTheWebViewIsGoingTo() {
         withDefaults {
             let tab = Tab(url: URL(string: "http://localhost:1/"), spaceID: UUID())
