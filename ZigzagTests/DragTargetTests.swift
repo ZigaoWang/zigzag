@@ -308,6 +308,68 @@ struct DragTargetTests {
         }
     }
 
+    /// Pages pinned meanwhile, by a live folder or another Mac, or a tab that closed itself: the rows and the line stay
+    /// as they are, and what's let go lands between the rows the line showed.
+    @Test func itLandsWhereTheLineIsWhenTheListChangedMeanwhile() throws {
+        for below in [false, true] {
+            try staged(.rows, .open, favorites: 0) { stage in
+                let space = stage.space
+                let (finger, _) = try stage.grab(.row)
+                defer { finger.cancel() }
+                @MainActor func titles() -> [String] { Library.shared.bookmarks(in: space).map(\.title) }
+                let end = try #require(Library.shared.bookmarks(in: space).first { $0.title == (below ? "R2" : "R0") })
+                let row = try #require(stage.list.row(forBookmark: end.id))
+                let frame = row.convert(row.bounds, to: nil)
+                let point = NSPoint(x: frame.midX, y: below ? frame.minY + 2 : frame.maxY - 2)
+                _ = stage.move(finger, to: point)
+                let line = try #require(stage.list.debugInsertionLine)
+                for i in 0..<3 { _ = Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/drag/n\(i)")!, title: "N\(i)", to: space, at: i) }
+                try #require(titles() == ["N0", "N1", "N2", "R0", "R1", "R2"])
+                stage.layout()
+                #expect(stage.list.debugInsertionLine == line && row.convert(row.bounds, to: nil) == frame, "nothing moves while it's carried")
+                finger.release(at: point)
+                stage.layout()
+                #expect(titles() == (below ? ["N0", "N1", "N2", "R0", "R2", "R1"] : ["N0", "N1", "N2", "R1", "R0", "R2"]), "\(titles())")
+            }
+        }
+        try staged(.neither, .open, favorites: 0) { stage in
+            let manager = stage.controller.tabManager
+            let more = ["D", "E"].map { manager.newTab(url: URL(string: "http://127.0.0.1:9/drag/\($0)"), spaceID: stage.space, select: false, title: $0) }
+            stage.list.reload(animated: false)
+            stage.layout()
+            @MainActor func titles() -> [String] { manager.tabs(in: stage.space).map(\.displayTitle) }
+            try #require(titles() == ["A", "B", "C", "D", "E"])
+            let (finger, start) = try stage.grab(.tab)
+            defer { finger.cancel() }
+            let row = try #require(stage.list.row(for: more[0]))
+            let point = NSPoint(x: start.x, y: row.convert(row.bounds, to: nil).maxY - 2)
+            _ = stage.move(finger, to: point)
+            manager.close(stage.first)
+            stage.layout()
+            finger.release(at: point)
+            #expect(titles() == ["C", "B", "D", "E"], "\(titles())")
+        }
+    }
+
+    /// The folder it's held over is deleted meanwhile: what's carried stays where it was.
+    @Test(arguments: [Carried.tab, .row])
+    func heldOverAFolderThatGoesItStaysWhereItWas(_ carried: Carried) throws {
+        try staged(.folders, .open, favorites: 0) { stage in
+            let shut = try #require(Library.shared.folders(in: stage.space).first { $0.name == "Shut" })
+            let (finger, _) = try stage.grab(carried)
+            defer { finger.cancel() }
+            let row = try #require(stage.list.row(forFolder: shut.id) as? FolderRowView)
+            let point = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+            _ = stage.move(finger, to: point)
+            #expect(row.isDropTarget)
+            Library.shared.removeFolder(shut.id)
+            let after = Library.shared.snapshot
+            finger.release(at: point)
+            stage.layout()
+            #expect(Library.shared.snapshot == after && stage.tab.bookmarkID == nil)
+        }
+    }
+
     /// Where what was carried is kept now.
     private func place(of carried: Carried, on stage: Stage) -> Region {
         let id: UUID? = switch carried {

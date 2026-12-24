@@ -486,7 +486,31 @@ nonisolated struct DragSnapshot {
         return DropLine(y: (shown.last?.frame.maxY ?? first.frame.maxY) + rowGap / 2, depth: depth)
     }
 
+    /// Where a drop goes in `now`, the list as it has changed since: as far as it was from the row below its line, else
+    /// from the one above. Nil when the folder it goes in is gone.
+    func settled(_ drop: SidebarDrop, in now: DragSnapshot) -> SidebarDrop? {
+        if let folder = drop.folder, now.folderByID[folder] == nil { return nil }
+        func shift(_ place: (DragSnapshot) -> Int?) -> Int? { place(self).flatMap { was in place(now).map { $0 - was } } }
+        let moved: Int? = switch drop.place {
+        case .onto(let item): shift { $0.pages(of: item)?.end }
+        case .gap(let above, let below, _):
+            shift { list in below.flatMap(list.pages)?.first } ?? shift { list in above.flatMap(list.pages)?.end }
+        }
+        var result = drop
+        result.index = min(max(0, drop.index + (moved ?? 0)), now.order.count)
+        return result
+    }
+
     // MARK: What the rows and folders hold
+
+    /// Where a row's own pages start in `order`, and one past where they end.
+    private func pages(of item: SidebarItem) -> (first: Int, end: Int)? {
+        switch item {
+        case .bookmark(let id): pageIndex[id].map { ($0, $0 + 1) }
+        case .folder(let id): folderFirst[id].flatMap { first in folderEnd[id].map { (first, $0) } }
+        default: nil
+        }
+    }
 
     /// The page index of the first page at or below a row: where a gap above that row lands in the page list.
     private func firstPage(atOrAfter row: Int) -> Int? {
@@ -748,6 +772,23 @@ nonisolated struct TabDropSnapshot {
         return (ranked.last.map { rows[$0].item }, nil)
     }
 
+    /// Where a drop goes in `now`, the list as it has changed since: as far as it was from the row below its line, else
+    /// from the one above, and under its tab while that's there.
+    func settled(_ drop: SidebarDrop, in now: TabDropSnapshot) -> SidebarDrop {
+        func shift(_ place: (TabDropSnapshot) -> Int?) -> Int? { place(self).flatMap { was in place(now).map { $0 - was } } }
+        let (above, below): (SidebarItem?, SidebarItem?) = if case .gap(let above, let below, _) = drop.place { (above, below) } else { gap(at: drop.index) }
+        let moved = shift { list in below.flatMap(list.row).map(list.listIndex(atOrAfter:)) }
+            ?? shift { list in above.flatMap(list.row).map { list.listIndex(atOrAfter: $0 + 1) } }
+        var result = drop
+        result.index = min(max(0, drop.index + (moved ?? 0)), now.list.count)
+        // A row that's gone gives its part to the one now in its place.
+        let there = now.gap(at: result.index)
+        let up = above.flatMap { now.row(of: $0) == nil ? there.above : $0 }, down = below.flatMap { now.row(of: $0) == nil ? there.below : $0 }
+        if case .gap(_, _, let depth) = drop.place { result.place = .gap(above: up, below: down, depth: depth) }
+        if let parent = drop.folder, now.positions[parent] == nil { result.folder = now.tabGapParent(above: up, below: down) }
+        return result
+    }
+
     /// How far a tab is nested, for the line's step under it.
     func level(of tab: UUID) -> Int? { levels[tab] }
 
@@ -757,6 +798,8 @@ nonisolated struct TabDropSnapshot {
     private var rankedRows: [Int] {
         rows.indices.filter { !carried.contains(rows[$0].item) && firstTab(of: $0) != Int.max }
     }
+
+    private func row(of item: SidebarItem) -> Int? { rows.firstIndex { $0.item == item } }
 
     /// Where a row's first tab sits in the list. A split's row starts at its first half.
     private func firstTab(of row: Int) -> Int {

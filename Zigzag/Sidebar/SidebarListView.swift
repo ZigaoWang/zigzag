@@ -3768,7 +3768,7 @@ final class SidebarListView: NSView {
 
         var landing: NSView?
         if let mouse {
-            landing = drop(drag, at: mouse, into: external)
+            landing = drop(settled(drag), at: mouse, into: external)
         } else {
             delegate?.listDragEnded()
             if let manager, manager.currentSpaceID != drag.originSpace { delegate?.listSwitchSpaceDuringDrag(drag.originSpace) }
@@ -3783,6 +3783,26 @@ final class SidebarListView: NSView {
         layoutSubtreeIfNeeded()
         drag.copy.land(on: landing)
         syncHover()
+    }
+
+    /// The drag with its place read again in the list as it is now. Rows that came or went while it was carried (a live
+    /// folder's, sync's, a tab that closed itself) aren't shown until it ends, and its indexes were counted without them.
+    private func settled(_ drag: DragState) -> DragState {
+        guard let drop = drag.drop else { return drag }
+        var drag = drag
+        items = buildItems()
+        shownLayout = frames(for: items)
+        switch drop.section {
+        case .bookmarks:
+            drag.drop = drag.snapshot.settled(drop, in: dragSnapshot(carrying: drag.item, carried: drag.carried))
+        case .tabs:
+            let now = tabSnapshot(carrying: drag.item, carried: drag.carried, alone: drag.together.count == 1)
+            let settled = drag.tabSnapshot.settled(drop, in: now)
+            drag.originIndex += settled.index - drop.index
+            drag.tabSnapshot = now
+            drag.drop = settled
+        }
+        return drag
     }
 
     /// Whether a point (in the window) is in the pinned section: at or below the space's name as it shows now. Above
