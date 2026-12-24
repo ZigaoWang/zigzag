@@ -200,8 +200,9 @@ enum PageTranslator {
     }
 
     #if DEBUG
-    /// ZIGZAG_FAKE_TRANSLATION=1: each piece comes back marked instead of translated, for a test copy without Apple's languages.
-    static let fakesTranslation = ProcessInfo.processInfo.environment["ZIGZAG_FAKE_TRANSLATION"] == "1"
+    /// ZIGZAG_FAKE_TRANSLATION=1: each piece comes back marked instead of translated, for tests and a test copy without
+    /// Apple's languages.
+    static var fakesTranslation = ProcessInfo.processInfo.environment["ZIGZAG_FAKE_TRANSLATION"] == "1"
     #endif
 
     /// The page's language for the offer, like Safari and Chrome: what the page says it's in (`lang`, then a

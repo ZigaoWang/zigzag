@@ -2625,7 +2625,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func translateMore(_ tab: Tab, from source: Locale.Language?) {
         let key = ObjectIdentifier(tab)
         guard tab.isTranslated, !tab.isClosed, let webView = tab.webView, translations.run(for: key) == nil,
-              !planningTranslation.contains(key), followingTranslation.insert(key).inserted else { return }
+              !isPlanningTranslation(tab), followingTranslation.insert(key).inserted else { return }
         Task { @MainActor [weak self, weak tab] in
             let text = await PageTranslator.more(in: webView)
             let target = PageTranslator.readerLanguage
@@ -2649,8 +2649,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// Each tab's translation while it runs.
     private var translations = TranslationRuns<ObjectIdentifier, PageTranslation>()
-    /// Tabs whose page is being read to work out what to translate, before their translation starts.
-    private var planningTranslation: Set<ObjectIdentifier> = []
+    /// Tabs whose page is being read to work out what to translate, before their translation starts, and which
+    /// document it is (`Tab.documentCommits`).
+    private var planningTranslation: [ObjectIdentifier: Int] = [:]
     /// The tab whose "Translating…" is showing.
     private weak var translationToastTab: Tab?
     /// Sites already offered this session, so browsing a site in another language doesn't ask on every page.
@@ -2663,6 +2664,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// translation can wait on a prompt that never comes up, or not answer at all. A long page that keeps coming
     /// back keeps going (#465).
     private static let translationTimeout: TimeInterval = 45
+
+    /// Whether the document in `tab` now is being read, not one it has left.
+    private func isPlanningTranslation(_ tab: Tab) -> Bool { planningTranslation[ObjectIdentifier(tab)] == tab.documentCommits }
 
     /// The page in view: a Zigzag Mini's, or the tab you're on.
     private func translationInView(_ tab: Tab) -> Bool {
@@ -2750,9 +2754,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let site = ContentBlocker.site(of: tab.url)
         let never = (tab.foreignLanguage.map { choices.neverLanguages.contains(PageTranslator.code(of: $0)) } ?? false)
             || site.map { choices.neverSites.contains($0) || neverTranslatedHere.contains($0) } ?? false
-        let key = ObjectIdentifier(tab)
         return (PageTranslator.offersButton(foreign: foreign, translated: tab.isTranslated, never: never), tab.isTranslated,
-                translations.run(for: key).map { !$0.quiet } ?? planningTranslation.contains(key))
+                translations.run(for: ObjectIdentifier(tab)).map { !$0.quiet } ?? isPlanningTranslation(tab))
     }
 
     /// The translate button's menu: Translate or Show Original, then the Always and Never choices.
@@ -2832,7 +2835,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             if translationInView(tab) { showTranslating(running) }
             return
         }
-        guard !planningTranslation.contains(key) else { return }
+        guard !isPlanningTranslation(tab) else { return }
         let site = ContentBlocker.site(of: tab.url)
         if tab.isTranslated {
             PageTranslator.follow(webView, nil)
@@ -2843,7 +2846,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             if translationInView(tab) { hideTranslationToast(tab) }
             return
         }
-        planningTranslation.insert(key)
+        let document = tab.documentCommits
+        planningTranslation[key] = document
         updateTranslateButton()
         // Read the page's language again now: what was seen as it loaded can be out of date (a site that changes
         // its page without loading a new one), and translating from the wrong language never finishes.
@@ -2854,12 +2858,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // to find what it's in (#218).
         Task { @MainActor [weak self] in
             defer {
-                self?.planningTranslation.remove(key)
+                if self?.planningTranslation[key] == document { self?.planningTranslation[key] = nil }
                 self?.updateTranslateButton()
             }
             let target = PageTranslator.readerLanguage
             let kept = site.flatMap { self?.translatedSites[$0] }
             let seen = await PageTranslator.pageLanguage(of: webView, header: tab.headerLanguage) ?? (webView.isLoading ? tab.foreignLanguage : nil)
+            // Another page came in meanwhile: it's offered or translated on its own.
+            guard tab.documentCommits == document else { return }
             // Watched from here, so nothing the page adds while it's translated is missed.
             let text = await PageTranslator.text(in: webView, watching: true)
             let planned = await Task.detached(priority: .userInitiated) {
@@ -2869,7 +2875,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             var status: [LanguageAvailability.Status] = []
             for group in planned { status.append(await PageTranslator.status(from: group.source, to: target)) }
             let (groups, unsupported, offer) = PageTranslator.runnable(planned, status: status, asked: asked)
-            guard let self, tab.webView === webView, !tab.isClosed else { return }
+            guard let self, tab.webView === webView, tab.documentCommits == document, !tab.isClosed else { return }
             // Not translating after all: the page isn't watched.
             if offer || groups.isEmpty { PageTranslator.restore(in: webView) }
             // Language not installed: offer it so the user starts the download.

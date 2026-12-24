@@ -1146,3 +1146,59 @@ extension PageTranslatorTests {
         #expect(PageTranslator.fits(Locale.Language(identifier: "zh-Hans"), "上海是一座城市"))
     }
 }
+
+/// Translation in a window: what happens on its own, and what the toasts say.
+extension PageTranslatorTests {
+    private static let dutchPage = "<html lang=\"nl\"><body>\(dutchArticle)</body></html>"
+
+    /// A window with an empty tab in front, and a server with `pages` by path. Translation is faked and into English,
+    /// with only the languages in `always` set to Always Translate.
+    private func inWindow(always: [String] = [], offers: Bool = true, pages: [String: String],
+                          _ body: (BrowserWindowController, TabManager, Tab, URL) async throws -> Void) async throws {
+        let defaults = UserDefaults.standard
+        let keys = ["TranslateInto", "TranslateOffers", "TranslateAlways", "TranslateNever", "TranslateNeverSites"]
+        let saved = keys.map { (key: $0, value: defaults.object(forKey: $0)) }
+        let library = Library.shared.snapshot, faked = PageTranslator.fakesTranslation
+        defer {
+            for (key, value) in saved { if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) } }
+            PageTranslator.fakesTranslation = faked
+            Library.shared.restore(library)
+        }
+        for key in keys { defaults.removeObject(forKey: key) }
+        defaults.set("en", forKey: "TranslateInto")
+        defaults.set(offers, forKey: "TranslateOffers")
+        defaults.set(always, forKey: "TranslateAlways")
+        PageTranslator.fakesTranslation = true
+        let server = try LocalPageServer { _, path in
+            pages[path].map { LocalPageServer.Reply.html($0) } ?? LocalPageServer.Reply(status: "404 Not Found")
+        }
+        defer { server.stop() }
+        let address = try await server.start()
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let front = Tab(url: nil, title: "Front", spaceID: space)
+        manager.adopt([front], in: space)
+        manager.select(front)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        try await body(controller, manager, front, address)
+    }
+
+    /// A link followed just as its page is being read: what was read is of the page before, so the new one isn't
+    /// taken as translated, and it's translated on its own.
+    @Test func aPageArrivingWhileOneIsReadIsntTakenAsTranslated() async throws {
+        try await inWindow(always: ["nl"], pages: ["/nl": Self.dutchPage]) { controller, manager, _, address in
+            let tab = manager.newTab(url: address.appendingPathComponent("nl"), select: false)
+            #expect(await waitFor(10) { tab.foreignLanguage != nil })
+            let webView = try #require(tab.webView)
+            controller.translatePage(tab: tab)
+            tab.webView(webView, didCommit: nil)
+            let taken = await waitFor(1) { tab.isTranslated }
+            #expect(!taken)
+            manager.select(tab)
+            tab.reload()
+            #expect(await waitFor(10) { tab.isTranslated })
+        }
+    }
+}

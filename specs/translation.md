@@ -34,3 +34,7 @@
   Test: PageTranslatorTests.aTranslatedPageStaysTranslatedOnARouteOfItsOwn
 - A long page → translated all the way down, a round at a time, what's on and near the screen first.
   Test: PageTranslatorTests.aLongPageIsTranslatedAllTheWayDownWhatsOnScreenFirst
+
+## While a page is translated
+- Another page arrives in the tab while the one before is still being read → it isn't taken as translated; it's translated or offered on its own.
+  Test: PageTranslatorTests.aPageArrivingWhileOneIsReadIsntTakenAsTranslated
