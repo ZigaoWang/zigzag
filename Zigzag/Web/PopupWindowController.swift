@@ -365,10 +365,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         guard let area = (NSScreen.screens.first { $0.frame.contains(center) } ?? parent?.screen ?? NSScreen.main)?.visibleFrame else {
             return frame
         }
-        frame.size = NSSize(width: min(frame.width, area.width), height: min(frame.height, area.height))
-        frame.origin.x = min(max(frame.minX, area.minX), area.maxX - frame.width)
-        frame.origin.y = min(max(frame.minY, area.minY), area.maxY - frame.height)
-        return frame
+        return WindowPlace.fitted(frame, in: area)
     }
 
     private func tellExtensions(_ change: WKWebExtension.TabChangedProperties) {

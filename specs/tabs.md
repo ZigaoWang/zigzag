@@ -267,6 +267,11 @@
 - A link opened in a new window from an installed site or Zigzag Mini → on the page's profile, in the window that came back or in a new one.
   Test: SessionSafetyTests.aLinkThatBringsBackTheSessionOpensOnItsPagesProfile
   Test: AppAndMiniLinkTests.aLinkInANewWindowOpensOnTheProfileOfItsPage
+- A window or a Zigzag Mini that comes back with the display it was on gone or at another size → whole on the display showing most of it, made smaller only if it's bigger than that; with none showing any of it, in a new window's usual place, one after another in steps. With its displays as they were, it's exactly where you left it, hanging off an edge or not.
+  Test: WindowPlaceTests.aWindowSavedOnABiggerDisplayIsWholeOnThisOne
+  Test: WindowPlaceTests.aWindowOnTheSameDisplaysStaysWhereYouLeftIt
+  Test: WindowPlaceTests.aSessionFromABiggerDisplayComesBackWhole
+  Test: WindowPlaceTests.aMiniFromABiggerDisplayComesBackWhole
 - The first save of each launch keeps the session that launch found beside it as an earlier copy, with its tabs' back and forward lists and the time it was saved.
   Test: SessionSafetyTests.theFirstSaveOfALaunchKeepsAnEarlierCopy
 - A saved session that can't be read (cut short when the Mac lost power) → the earlier copy comes back instead, with its back and forward lists, and a toast says the last session couldn't be read and an earlier one was opened; the unreadable file is set aside, not deleted.

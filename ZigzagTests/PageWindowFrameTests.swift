@@ -260,3 +260,95 @@ struct PageWindowFrameTests {
         #expect(window.collectionBehavior.contains(.fullScreenAuxiliary))
     }
 }
+
+/// Where browser windows go: whole on the displays there are, unless you left one hanging off an edge yourself.
+@MainActor @Suite(.serialized) struct WindowPlaceTests {
+    // Each display's frame and, under its menu bar, its usable area.
+    private let big = (frame: NSRect(x: 0, y: 0, width: 2560, height: 1440), area: NSRect(x: 0, y: 0, width: 2560, height: 1415))
+    private let laptop = (frame: NSRect(x: 0, y: 0, width: 1512, height: 982), area: NSRect(x: 0, y: 0, width: 1512, height: 944))
+    private let right = (frame: NSRect(x: 1512, y: 0, width: 1920, height: 1080), area: NSRect(x: 1512, y: 0, width: 1920, height: 1055))
+
+    @Test func aWindowSavedOnABiggerDisplayIsWholeOnThisOne() {
+        func restored(_ frame: NSRect) -> NSRect? { WindowPlace.restored(frame, savedOn: [big.frame], now: [laptop]) }
+        // Off the right and the top: moved in, as big as it was.
+        #expect(restored(NSRect(x: 1000, y: 500, width: 1200, height: 800)) == NSRect(x: 312, y: 144, width: 1200, height: 800))
+        // A sliver of it would have shown.
+        #expect(restored(NSRect(x: 1500, y: 100, width: 900, height: 700)) == NSRect(x: 612, y: 100, width: 900, height: 700))
+        // Bigger than the display: as big as that.
+        #expect(restored(big.area) == laptop.area)
+        // Whole here too: where it was.
+        #expect(restored(NSRect(x: 100, y: 80, width: 1200, height: 800)) == NSRect(x: 100, y: 80, width: 1200, height: 800))
+        // None of it shows: the usual place instead.
+        #expect(restored(NSRect(x: 1600, y: 100, width: 900, height: 700)) == nil)
+    }
+
+    @Test func aWindowOnTheSameDisplaysStaysWhereYouLeftIt() {
+        // Hanging off the bottom right.
+        let hanging = NSRect(x: 1000, y: -300, width: 1200, height: 800)
+        #expect(WindowPlace.restored(hanging, savedOn: [laptop.frame], now: [laptop]) == hanging)
+        // Another display plugged in, or gone, that it wasn't on.
+        #expect(WindowPlace.restored(hanging, savedOn: [laptop.frame], now: [laptop, right]) == hanging)
+        // Across two displays, and then with one of them gone.
+        let across = NSRect(x: 1000, y: 100, width: 1000, height: 700)
+        #expect(WindowPlace.restored(across, savedOn: [laptop.frame, right.frame], now: [laptop, right]) == across)
+        #expect(WindowPlace.restored(across, savedOn: [laptop.frame, right.frame], now: [laptop]) == NSRect(x: 512, y: 100, width: 1000, height: 700))
+        // A session from before the displays were saved.
+        #expect(WindowPlace.restored(hanging, savedOn: nil, now: [laptop]) == hanging)
+    }
+
+    /// A window mostly off the right of the display the tests run on.
+    private func mostlyOff(_ size: NSSize) throws -> NSRect {
+        let area = try #require(NSScreen.screens.first).visibleFrame
+        return NSRect(x: area.maxX - 40, y: area.minY.rounded(.up), width: min(size.width, area.width), height: min(size.height, area.height).rounded(.down))
+    }
+
+    /// The whole way through a session file, onto the display the tests run on.
+    @Test func aSessionFromABiggerDisplayComesBackWhole() throws {
+        let off = try mostlyOff(NSSize(width: 1000, height: 700))
+        let away = NSRect(origin: NSPoint(x: 90000, y: 90000), size: off.size)
+        let space = Library.shared.spaces[0].id
+        let states = [off, away, away].map { frame in
+            let tab = SessionState.TabState(id: UUID(), url: nil, title: "Kept", lastActivated: Date(), createdAt: Date())
+            return SessionState.WindowState(frame: WindowPlace.numbers(frame), displays: [[0, 0, 99999, 99999]], sidebarVisible: true, sidebarWidth: 240,
+                                            currentSpaceID: space, spaces: [SessionState.SpaceTabs(spaceID: space, tabs: [tab], selectedTabID: tab.id)],
+                                            bookmarkTabs: [])
+        }
+        let folder = try FileManager.default.scratchFolder("WindowPlace")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("Session.json")
+        try #require(JSONStore.encode(SessionState(windows: states))).write(to: file)
+
+        let windows = WindowManager.shared
+        let before = Set(windows.controllers.map(ObjectIdentifier.init))
+        windows.reopenLastSession(kept: file, keptTabStates: folder.appendingPathComponent("Kept"), tabStates: folder.appendingPathComponent("TabState"))
+        let made = windows.controllers.filter { !before.contains(ObjectIdentifier($0)) }
+        defer {
+            made.forEach { $0.window?.close() }
+            windows.forgetClosedForTesting()
+        }
+        let frames = made.compactMap { $0.window?.frame }
+        try #require(frames.count == 3)
+        for frame in frames { #expect(WindowPlace.isWhole(frame, in: WindowPlace.areas), "\(frame)") }
+        #expect(frames[0].size == off.size)
+        // Two from a display that's gone: not one exactly over the other.
+        #expect(frames[1].origin != frames[2].origin)
+    }
+
+    @Test func aWindowKnowsTheDisplaysItsOn() throws {
+        let screen = try #require(NSScreen.screens.first)
+        let saved = WindowPlace.displays(showing: screen.visibleFrame.insetBy(dx: 20, dy: 20))
+        #expect(saved == [WindowPlace.numbers(screen.frame)])
+        #expect(WindowPlace.restored(WindowPlace.numbers(screen.visibleFrame), savedOn: saved) == screen.visibleFrame)
+    }
+
+    /// Zigzag Mini too, through an update's restart.
+    @Test func aMiniFromABiggerDisplayComesBackWhole() throws {
+        let off = try mostlyOff(NSSize(width: 500, height: 600))
+        let url = try #require(URL(string: "http://127.0.0.1:9/mini"))
+        let mini = MiniWindowController.reopen(UpdateRelaunch.Mini(url: url, title: "Mini", spaceID: Library.shared.spaces[0].id, frame: WindowPlace.numbers(off),
+                                                                   displays: [[0, 0, 99999, 99999]], keepOnTop: false, interactionState: nil))
+        defer { mini.window?.close() }
+        let frame = try #require(mini.window?.frame)
+        #expect(WindowPlace.isWhole(frame, in: WindowPlace.areas) && frame.size == off.size, "\(frame)")
+    }
+}

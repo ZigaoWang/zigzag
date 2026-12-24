@@ -3310,9 +3310,8 @@ extension MiniWindowController {
     var savedForRelaunch: UpdateRelaunch.Mini? {
         // A docked Mini belongs to its page: reopening it as a window would strand a second copy of the page.
         guard !isLeaving, !isDockedInPage, !isPrivate, let window, let url = tab.url else { return nil }
-        let frame = window.frame
         return UpdateRelaunch.Mini(url: url, title: tab.title, spaceID: tab.spaceID,
-                                   frame: [frame.origin.x, frame.origin.y, frame.width, frame.height],
+                                   frame: WindowPlace.numbers(window.frame), displays: WindowPlace.displays(showing: window.frame),
                                    keepOnTop: KeepOnTop.isOn(window), interactionState: tab.interactionStateForSaving)
     }
 
@@ -3324,10 +3323,8 @@ extension MiniWindowController {
         let tab = Tab(url: saved.url, title: saved.title, spaceID: space, interactionState: saved.interactionState)
         // Its page starts no sound until you use it.
         tab.isRestored = true
-        let f = saved.frame
         let area = NSScreen.main?.visibleFrame ?? NSRect(origin: .zero, size: Tokens.Metric.windowDefaultSize)
-        var frame = f.count == 4 ? NSRect(x: f[0], y: f[1], width: f[2], height: f[3]) : nil
-        if let rect = frame, !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(rect) }) { frame = nil }
+        let frame = WindowPlace.restored(saved.frame, savedOn: saved.displays)
         let controller = make(tab: tab, frame: frame ?? Self.frame(size: openingSize, in: area, taken: all.compactMap { $0.window?.frame }),
                               overFullScreen: false)
         present(controller, focusesPage: false)

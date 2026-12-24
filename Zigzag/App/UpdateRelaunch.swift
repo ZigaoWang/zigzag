@@ -11,6 +11,8 @@ enum UpdateRelaunch {
         var title: String
         var spaceID: UUID
         var frame: [Double]
+        /// The displays the window was on, each as its frame.
+        var displays: [[Double]]? = nil
         var keepOnTop: Bool
         /// Its back/forward list and place on the page.
         var interactionState: Data?

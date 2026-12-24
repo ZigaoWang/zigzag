@@ -39,6 +39,8 @@ nonisolated struct SessionState: Codable, Sendable {
 
     nonisolated struct WindowState: Codable, Sendable {
         var frame: [Double]
+        /// The displays the window was on, each as its frame; nil in older sessions.
+        var displays: [[Double]]? = nil
         var sidebarVisible: Bool
         var sidebarWidth: Double
         /// Folded to its column of icons (#737), or folded when hidden; nil in older sessions.
@@ -685,7 +687,7 @@ final class WindowManager {
                                           selectedTabID: manager.selectedTab(in: space.id)?.id)
         }
         let bookmarkTabs = withTabs ? manager.bookmarkTabs.map { SessionState.BookmarkTabState(bookmarkID: $0.key, tab: state($0.value)) } : []
-        return SessionState.WindowState(frame: [frame.origin.x, frame.origin.y, frame.width, frame.height],
+        return SessionState.WindowState(frame: WindowPlace.numbers(frame), displays: WindowPlace.displays(showing: frame),
                                         sidebarVisible: controller.root.isSidebarShown,
                                         sidebarWidth: Double(controller.root.preferredSidebarWidth),
                                         sidebarFolded: controller.root.showsFolded,
@@ -1053,9 +1055,9 @@ final class WindowManager {
     private func makeWindow(_ windowState: SessionState.WindowState, history: [UUID: Data] = [:],
                             store: TabStore?) -> (controller: BrowserWindowController, ids: Set<UUID>) {
             let (manager, allIDs) = restoredTabs(windowState, history: history, store: store)
-            let f = windowState.frame
-            var frame: NSRect? = f.count == 4 ? NSRect(x: f[0], y: f[1], width: f[2], height: f[3]) : nil
-            if let rect = frame, !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(rect) }) { frame = nil }
+            // On no display there is now: the usual place, each a step on from the last.
+            let frame = WindowPlace.restored(windowState.frame, savedOn: windowState.displays)
+                ?? WindowPlace.free(BrowserWindowController.defaultFrame(), taken: controllers.compactMap { $0.window?.frame }, in: WindowPlace.areas)
             let controller = makeController(manager: manager, frame: frame, sidebarVisible: windowState.sidebarVisible, sidebarFolded: windowState.sidebarFolded,
                                             sidebarWidth: CGFloat(windowState.sidebarWidth))
             return (controller, allIDs)

@@ -1074,3 +1074,76 @@ extension BrowserWindow: TouchPress.Handling {
         return true
     }
 }
+
+/// Where windows go on the displays there are. `areas`: each display's usable area (`NSScreen.visibleFrame`).
+enum WindowPlace {
+    static var areas: [NSRect] { NSScreen.screens.map(\.visibleFrame) }
+
+    /// `frame` whole inside `area`, made smaller only if it's bigger than that.
+    static func fitted(_ frame: NSRect, in area: NSRect) -> NSRect {
+        let size = NSSize(width: min(frame.width, area.width), height: min(frame.height, area.height))
+        return NSRect(x: min(max(frame.minX, area.minX), area.maxX - size.width),
+                      y: min(max(frame.minY, area.minY), area.maxY - size.height), width: size.width, height: size.height)
+    }
+
+    /// The area showing the most of `frame`; nil when none shows any.
+    static func area(showing frame: NSRect, of areas: [NSRect]) -> NSRect? {
+        areas.filter { $0.intersects(frame) }.max { shared($0, frame) < shared($1, frame) }
+    }
+
+    /// Whether the areas show all of `frame`, one display or several together. Rounding aside.
+    static func isWhole(_ frame: NSRect, in areas: [NSRect]) -> Bool {
+        areas.reduce(0) { $0 + shared($1, frame) } >= (frame.width - 1) * (frame.height - 1)
+    }
+
+    private static func shared(_ area: NSRect, _ frame: NSRect) -> CGFloat {
+        let both = area.intersection(frame)
+        return both.width * both.height
+    }
+
+    /// Where a window opened from one at `frame` goes: a step down and to the right. Past the right edge it starts
+    /// again at the left, past the bottom at the top, so it's always whole.
+    static func next(after frame: NSRect, in areas: [NSRect]) -> NSRect {
+        var next = frame.offsetBy(dx: Tokens.Space.x6, dy: -Tokens.Space.x6)
+        guard !isWhole(next, in: areas), let area = Self.area(showing: frame, of: areas) else { return next }
+        if next.maxX > area.maxX { next.origin.x = area.minX }
+        if next.minY < area.minY { next.origin.y = area.maxY - next.height }
+        return fitted(next, in: area)
+    }
+
+    /// `frame`, or a few steps on from it when windows (`taken`) are already right there.
+    static func free(_ frame: NSRect, taken: [NSRect], in areas: [NSRect]) -> NSRect {
+        var frame = frame
+        for _ in taken where taken.contains(where: { abs($0.minX - frame.minX) < 2 && abs($0.maxY - frame.maxY) < 2 }) {
+            frame = next(after: frame, in: areas)
+        }
+        return frame
+    }
+
+    /// The displays showing any of `frame`, saved with it (`restored`).
+    static func displays(showing frame: NSRect) -> [[Double]] {
+        NSScreen.screens.map(\.frame).filter { $0.intersects(frame) }.map(numbers)
+    }
+
+    /// A saved frame on the displays there are now. It stays as it was while the ones it was on are still there, hanging
+    /// off an edge or not, or where it's whole anyway. Otherwise it's made whole on the one showing most of it. nil:
+    /// none shows any of it.
+    static func restored(_ frame: NSRect, savedOn displays: [NSRect]?, now: [(frame: NSRect, area: NSRect)]) -> NSRect? {
+        let areas = now.map(\.area)
+        guard let area = Self.area(showing: frame, of: areas) else { return nil }
+        // An older session doesn't say which displays: left as it was.
+        guard let displays, !displays.allSatisfy({ display in now.contains { $0.frame == display } }) else { return frame }
+        return isWhole(frame, in: areas) ? frame : fitted(frame, in: area)
+    }
+
+    /// The same, from the numbers a file keeps.
+    static func restored(_ frame: [Double], savedOn displays: [[Double]]?) -> NSRect? {
+        rect(frame).flatMap { restored($0, savedOn: displays?.compactMap(rect), now: NSScreen.screens.map { ($0.frame, $0.visibleFrame) }) }
+    }
+
+    static func numbers(_ frame: NSRect) -> [Double] { [frame.origin.x, frame.origin.y, frame.width, frame.height] }
+
+    private static func rect(_ numbers: [Double]) -> NSRect? {
+        numbers.count == 4 ? NSRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3]) : nil
+    }
+}
