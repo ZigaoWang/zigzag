@@ -148,6 +148,47 @@ import WebKit
         }
     }
 
+    /// Back in a tab a link opened closes it. Stay leaves its split as it was, too; the opener takes its pane only once
+    /// the page has gone.
+    @Test func backToTheOpenerAsksAndStayKeepsTheTab() async throws {
+        try await inWindow(["/draft", "/plain", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager
+            let tab = tabs[0], opener = tabs[1], beside = tabs[2]
+            tab.opener = opener
+            manager.makeSplit(tab, with: beside)
+            manager.select(tab)
+            try #require(tab.returnsToOpener)
+            try click(tab, y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            tab.goBack()
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!tab.isClosed && manager.selectedTab === tab)
+            #expect(manager.partners(of: tab).contains { $0 === beside })
+            #expect(manager.partners(of: opener).isEmpty)
+
+            tab.goBack()
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { tab.isClosed })
+            #expect(manager.selectedTab === opener)
+            #expect(manager.partners(of: opener).contains { $0 === beside })
+        }
+    }
+
+    @Test func backToTheOpenerFromAPageThatNeverAsksClosesAtOnce() async throws {
+        try await inWindow(["/plain", "/plain"]) { controller, tabs in
+            tabs[0].opener = tabs[1]
+            try click(tabs[0], y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            tabs[0].goBack()
+            #expect(tabs[0].isClosed)
+            #expect(controller.tabManager.selectedTab === tabs[1])
+            #expect(!asking(controller))
+        }
+    }
+
     @Test func closingTheWindowAsksAndStayKeepsItOpen() async throws {
         try await inWindow(["/draft"]) { controller, tabs in
             let window = try #require(controller.window)

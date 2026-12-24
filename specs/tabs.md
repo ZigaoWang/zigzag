@@ -51,6 +51,9 @@
 - A page with changes it may lose (a beforeunload handler, after you've clicked or typed in it) → a link, a reload or ⌘W asks “Leave this page?”; Stay keeps the page and its tab as they were, Leave goes on.
   Test: LeavePageTests.aLinkAsksAndStayKeepsThePageLeaveFollowsIt
   Test: LeavePageTests.commandWAsksAndStayKeepsTheTab
+- Back in a tab a link opened, with nothing earlier in it (the button, its shortcut or a swipe), closes that tab → its page asks the same first; Stay keeps the tab where it was, in its split too.
+  Test: LeavePageTests.backToTheOpenerAsksAndStayKeepsTheTab
+  Test: LeavePageTests.backToTheOpenerFromAPageThatNeverAsksClosesAtOnce
 - Close a window whose tabs close with it → each such page asks the same, one at a time, its tab brought to the front; Stay keeps the window open.
   Test: LeavePageTests.closingTheWindowAsksAndStayKeepsItOpen
 - Quit an installed app from its Dock icon, or with Q in ⌘Tab, while its page would ask → its window comes forward and asks the same; Stay keeps it open and puts its Dock icon back. A page that doesn't ask closes at once.
