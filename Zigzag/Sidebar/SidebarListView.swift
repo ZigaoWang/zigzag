@@ -1618,12 +1618,14 @@ final class SidebarListView: NSView {
         case .tabGroup(let id):
             // Same as a folder: click toggles, menu renames, ungroups or closes.
             guard let row = view as? FolderRowView else { return }
-            row.onClick = { [weak self] _ in
-                guard let open = self?.manager?.group(id)?.isOpen else { return }
-                self?.delegate?.listSetGroupOpen(id, !open)
+            row.onClick = { [weak self] event in
+                guard let self, let open = self.manager?.group(id)?.isOpen else { return }
+                // It can't be picked itself; a plain click lets go of the picked rows, as on any row.
+                if event.modifierFlags.isDisjoint(with: [.command, .shift]) { self.clearMarks() }
+                self.delegate?.listSetGroupOpen(id, !open)
             }
             row.onRename = { [weak self] name in self?.delegate?.listRenameGroup(id, to: name) }
-            row.onRightClick = { [weak self] _ in self?.delegate?.listMenu(for: item) }
+            row.onRightClick = { [weak self] _ in self?.menu(for: item) }
             row.onDragStart = { [weak self, weak row] event in
                 guard let self, let row else { return false }
                 return self.beginDrag(item, view: row, event: event)

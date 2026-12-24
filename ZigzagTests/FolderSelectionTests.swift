@@ -435,6 +435,40 @@ struct FolderRowClickTests {
         #expect(Set(list.marked) == [.folder(work), .bookmark(pages[2].id)])
     }
 
+    /// A group's row can't be picked: a plain click or a right-click on it lets go of the picked rows, ⌘ or ⇧ keeps them.
+    @Test func aClickOnAGroupsRowLetsGoOfPickedRows() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.addSpace(name: "Group Row Click").id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = (0..<4).map { Tab(url: nil, title: "\($0)", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[0])
+        let group = try #require(manager.makeGroup(with: [tabs[2], tabs[3]], name: "Group"))
+        let host = Host(manager)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 400), styleMask: [.borderless],
+                              backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let list = SidebarListView(frame: NSRect(x: 0, y: 0, width: 240, height: 400))
+        window.contentView?.addSubview(list)
+        list.delegate = host
+        list.reload(animated: false)
+        let plain = NSEvent.mouseEvent(with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                       windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        let row = try #require(list.groupRow(group) as? FolderRowView)
+
+        list.mark(pages: [tabs[0], tabs[1]])
+        row.onClick?(commandClick())
+        #expect(list.marked.count == 2)
+        row.onClick?(plain)
+        #expect(list.marked.isEmpty)
+        list.mark(pages: [tabs[0], tabs[1]])
+        _ = row.onRightClick?(plain)
+        #expect(list.marked.isEmpty)
+    }
+
     /// A ⌘-click on a tab row marks only the clicked row, not the current page, and toggles it again.
     @Test func commandClickingATabRowMarksItOnTheFirstClick() throws {
         let before = Library.shared.snapshot

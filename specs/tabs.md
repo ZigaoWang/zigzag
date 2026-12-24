@@ -1135,6 +1135,8 @@
 - Drag picked rows onto the middle of a tab's or a pinned page's row → the line shows on that side of it, and they all land there, in order. Only one page alone is offered a split there.
   Test: SidebarPostTestFixTests.aPickedTabSetDroppedOnARowsMiddleLandsThereWhole
   Test: TabDropTests.aPickedSetOnATabsMiddleTakesTheGap
+- A plain click or a right-click on a group of tabs' row with rows picked → they let go too, and the group opens or shuts, or its menu opens, as ever.
+  Test: FolderRowClickTests.aClickOnAGroupsRowLetsGoOfPickedRows
 - Switching spaces → the picked rows let go.
   Test: EverydayFlowsTests.switchingSpacesLetsGoOfPickedRows
 
