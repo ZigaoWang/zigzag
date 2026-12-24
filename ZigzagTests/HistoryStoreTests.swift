@@ -261,6 +261,21 @@ struct HistoryStoreTests {
         #expect(store.recent(limit: 10).map(\.title) == ["b2", "a3", "a2"])
     }
 
+    /// A page in two of the browser's profiles takes one place, keeps its larger count and is left out once at most.
+    @Test func aPageInTwoProfilesTakesOnePlaceInAnImportOverItsCap() {
+        let store = HistoryStore(path: ":memory:")
+        func page(_ name: String, _ title: String, _ count: Int, _ time: TimeInterval) -> (URL, String, Int, Date) {
+            (URL(string: "https://example.com/\(name)")!, title, count, Date(timeIntervalSince1970: time))
+        }
+        let first = [page("both", "Now", 2, 40), page("untitled", "", 1, 30), page("old", "Old", 1, 5)]
+        let second = [page("both", "Then", 7, 20), page("untitled", "Named", 1, 15), page("last", "Last", 1, 10), page("old", "Old", 1, 4)]
+        let result = store.importVisits(first + second, limit: 3)
+        #expect(result.imported == 3 && result.skipped == 1)
+        let pages = store.recent(limit: 10)
+        #expect(pages.map(\.title) == ["Now", "Named", "Last"])
+        #expect(pages.first?.visitCount == 7)
+    }
+
     /// While History's file is busy, an import says it failed instead of counting pages that would be dropped when it opens.
     @Test func anImportWhileTheFileIsBusySaysItFailed() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)

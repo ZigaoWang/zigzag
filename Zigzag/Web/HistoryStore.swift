@@ -137,15 +137,26 @@ final class HistoryStore {
         guard whileInMemory || !database.isOnlyInMemory else { return HistoryImport(failed: true) }
         let cap = max(0, limit)
         // Over the cap the newest pages come in, whichever of the browser's profiles they were in.
-        let entries = entries.count > cap ? entries.sorted { $0.3 > $1.3 } : entries
+        let isOver = entries.count > cap
+        let entries = isOver ? entries.sorted { $0.3 > $1.3 } : entries
         var rows: [HistoryDatabase.ImportRow] = []
         rows.reserveCapacity(min(entries.count, cap))
+        var places: [String: Int] = [:], leftOut = Set<String>()
         var skipped = 0
         for (url, title, count, date) in entries {
             guard Self.shouldRecord(url) else { continue }
-            guard rows.count < cap else { skipped += 1; continue }
-            rows.append((url: url.absoluteString, host: Self.normalizedHost(url), title: title,
-                         count: Int32(clamping: max(1, count)), when: date.timeIntervalSince1970))
+            let address = url.absoluteString, count = Int32(clamping: max(1, count))
+            if isOver {
+                // A page several of the profiles have takes one place, with the largest count.
+                if let place = places[address] {
+                    rows[place].count = max(rows[place].count, count)
+                    if rows[place].title.isEmpty { rows[place].title = title }
+                    continue
+                }
+                guard rows.count < cap else { skipped += leftOut.insert(address).inserted ? 1 : 0; continue }
+                places[address] = rows.count
+            }
+            rows.append((url: address, host: Self.normalizedHost(url), title: title, count: count, when: date.timeIntervalSince1970))
         }
         let result = HistoryDatabase.importRows(rows, into: db)
         return HistoryImport(imported: result.imported, skipped: result.skipped + skipped, failed: result.failed)
