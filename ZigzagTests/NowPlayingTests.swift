@@ -271,10 +271,14 @@ struct NowPlayingTests {
         }
     }
 
-    /// Paused from its card, then gone to: it stays paused, the page can play it, and the card comes back with it. The
-    /// page is muted and its audio is silence, too short for WebKit to make the test host the Mac's Now Playing app.
-    @Test func aTabPausedFromItsCardPlaysAgainFromItsPage() async throws {
-        let html = "<!doctype html><title>Music</title><script>\(NowPlayingCaptureTests.helpers) window.a = new Audio(wav(0.5)); a.loop = true;</script>"
+    /// A page with a Play of its own at its top, in a window's tab, paused from its Now Playing card from another tab.
+    /// The page is muted and its audio is silence, too short for WebKit to make the test host the Mac's Now Playing app.
+    private func pausedFromItsCard(_ body: (BrowserWindowController, _ tab: Tab, _ other: Tab, WKWebView) async throws -> Void) async throws {
+        let html = """
+        <!doctype html><title>Music</title><style>body { margin: 0 } button { display: block; width: 200px; height: 100px }</style>
+        <button onclick="a.paused ? a.play() : a.pause()">Play</button>
+        <script>\(NowPlayingCaptureTests.helpers) window.a = new Audio(wav(0.5)); a.loop = true;</script>
+        """
         let server = try LocalPageServer { _, _ in .html(html) }
         let address = try await server.start()
         defer { server.stop() }
@@ -291,28 +295,75 @@ struct NowPlayingTests {
         try await LongVideoSessionTests.Session.waitUntilLoaded(tab)
         let webView = try #require(tab.webView)
         try #require(webView.setPageAudioMuted(true) == true, "this WebKit can't mute the page, so it isn't run with sound")
-        func card() -> NowPlayingView? { controller.sidebar.nowPlayingCards.first { $0.tab === tab && !$0.isLeaving } }
-        func isPaused() async throws -> Bool { try await webView.evaluateJavaScript("a.paused") as? Bool == true }
-
         try await wait("the page is up") { try await webView.evaluateJavaScript("!!window.a") as? Bool == true }
         _ = try await webView.evaluateJavaScript("a.play(); 1")
         try await wait("it plays") { tab.soundsForNowPlaying }
         manager.select(other)
-        try await wait("its card shows") { card() != nil }
-        let shown = try #require(card())
+        try await wait("its card shows") { card(of: tab, in: controller) != nil }
+        let shown = try #require(card(of: tab, in: controller))
         shown.playButton.accessibilityPerformPress()
         #expect(tab.isPlaybackPaused && shown.isPaused)
-        try await wait("paused from its card") { try await isPaused() }
+        try await wait("paused from its card") { try await isPaused(webView) }
+        try await body(controller, tab, other, webView)
+    }
 
-        manager.select(tab)
-        #expect(!tab.isPlaybackPaused && card() == nil)
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(try await isPaused())
-        _ = try await webView.evaluateJavaScript("a.play(); 1")
-        try await wait("the page plays it") { try await !isPaused() && tab.soundsForNowPlaying }
+    private func card(of tab: Tab, in controller: BrowserWindowController) -> NowPlayingView? {
+        controller.sidebar.nowPlayingCards.first { $0.tab === tab && !$0.isLeaving }
+    }
 
-        manager.select(other)
-        try await wait("its card is back") { card()?.isPaused == false }
+    private func isPaused(_ webView: WKWebView) async throws -> Bool { try await webView.evaluateJavaScript("a.paused") as? Bool == true }
+
+    /// A real click `y` points from the page's top.
+    private func click(_ webView: WKWebView, y: CGFloat) throws {
+        let window = try #require(webView.window)
+        let point = webView.convert(NSPoint(x: 100, y: webView.isFlipped ? y : webView.bounds.height - y), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            if type == .leftMouseDown { webView.mouseDown(with: event) } else { webView.mouseUp(with: event) }
+        }
+    }
+
+    /// A press in the page gives it its Play back and starts nothing by itself; the card comes back with the sound.
+    @Test func aTabPausedFromItsCardPlaysAgainFromItsPage() async throws {
+        try await pausedFromItsCard { controller, tab, other, webView in
+            controller.tabManager.select(tab)
+            try await wait("its page shows") { webView.window != nil }
+            try click(webView, y: 300)
+            #expect(!tab.isPlaybackPaused)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(try await isPaused(webView))
+            try click(webView, y: 50)
+            try await wait("the page's Play plays it") { try await !isPaused(webView) && tab.soundsForNowPlaying }
+            controller.tabManager.select(other)
+            try await wait("its card is back") { card(of: tab, in: controller)?.isPaused == false }
+        }
+    }
+
+    /// Landed on without a press in the page (the tab beside it closed, ⌃Tab going by): still paused from its card.
+    @Test func passingThroughATabPausedFromItsCardKeepsTheCard() async throws {
+        try await pausedFromItsCard { controller, tab, other, webView in
+            controller.tabManager.select(tab)
+            try await wait("its page shows") { webView.window != nil }
+            #expect(tab.isPlaybackPaused && card(of: tab, in: controller) == nil)
+            controller.tabManager.select(other)
+            try await wait("its card is back, paused") { card(of: tab, in: controller)?.isPaused == true }
+            card(of: tab, in: controller)?.playButton.accessibilityPerformPress()
+            try await wait("the card plays it") { try await !isPaused(webView) }
+        }
+    }
+
+    /// Out of the tab list there's no card at all: one click on the page's Play plays it.
+    @Test func aTabPausedFromItsCardPlaysInZigzagMini() async throws {
+        try await pausedFromItsCard { controller, tab, _, webView in
+            controller.openInMini(tab)
+            try await wait("its page is in the Mini") { webView.window != nil && webView.window !== controller.window }
+            let mini = try #require(webView.window)
+            defer { mini.close() }
+            #expect(tab.isPlaybackPaused)
+            try click(webView, y: 50)
+            try await wait("the page's Play plays it") { try await !isPaused(webView) }
+        }
     }
 }
 
@@ -493,8 +544,8 @@ struct NowPlayingCaptureTests {
         }
     }
 
-    /// A call has no Play on its page: paused from its card, it's heard again once you go to its tab.
-    @Test func aCallPausedFromItsCardGoesOnWhenYouGoToIt() async throws {
+    /// A call has no Play on its page: paused from its card, it's heard again once you press in the page.
+    @Test func aCallPausedFromItsCardGoesOnOnceYouPressInIt() async throws {
         try await page(running: Self.sound["a call's remote audio"]!) { tab, webView in
             @MainActor func waitUntil(paused: Bool) async throws -> Bool {
                 for _ in 0..<100 {
