@@ -1070,16 +1070,37 @@ final class SyncSession {
         onChange?()
     }
 
+    /// Records another Mac changed first, as iCloud has them: all of one send's at once, since settling reads and lays
+    /// out the whole library.
+    func savesConflicted(_ records: [SyncRemote]) {
+        guard !isClosed, !records.isEmpty else { return }
+        onEvent?("save met a newer version", records.map(\.name))
+        let claim = records.contains { $0.name == SyncName.claim }
+        if claim, state.merged, state.claimed {
+            lostClaim()
+            return
+        }
+        for record in records { arrive(record.name, record) }
+        if state.merged {
+            settle()
+        } else if claim {
+            // Another Mac claimed it first: this one waits for it, reading everything again.
+            state.base[SyncName.claim] = nil
+            state.unsent.remove(SyncName.claim)
+            onWaiting?()
+        }
+        onChange?()
+    }
+
     func saveFailed(_ name: String, _ failure: SyncSaveFailure) {
         guard !isClosed else { return }
         let why = switch failure {
-        case .conflict: "save met a newer version"
         case .conflictUnread: "save met a newer version, fetching it"
         case .gone: "save found it removed"
         case .zoneMissing: "save found the zone gone"
-        case .typeMissing: ""
+        case .conflict, .typeMissing: ""
         }
-        // A missing type is noted once, by its owner.
+        // A missing type is noted once, by its owner, and a conflict by `savesConflicted`.
         if !why.isEmpty { onEvent?(why, [name]) }
         switch failure {
         case .typeMissing:
@@ -1088,19 +1109,8 @@ final class SyncSession {
             state.unsent.insert(name)
             onTypeMissing?(type)
         case .conflict(let record):
-            if name == SyncName.claim, state.merged, state.claimed {
-                lostClaim()
-                return
-            }
-            arrive(name, record)
-            if state.merged {
-                settle()
-            } else if name == SyncName.claim {
-                // Another Mac claimed it first: this one waits for it, reading everything again.
-                state.base[name] = nil
-                state.unsent.remove(name)
-                onWaiting?()
-            }
+            savesConflicted([record])
+            return
         case .conflictUnread:
             // Stays unsent, so it goes up again once the fetch has merged it.
             if state.base[name] != nil { state.unsent.insert(name) }

@@ -232,12 +232,14 @@ import Testing
         let sentAt = realTime ? Date() : clock
         saves = []
         deletes = []
-        var saved: [SyncRemote] = []
+        var saved: [SyncRemote] = [], newer: [SyncRemote] = []
         for name in names {
             guard let upload = session.upload(name) else { continue }
             sent += 1
             switch cloud.save(upload, at: realTime ? Date() : clock - skew) {
             case .saved(let record): saved.append(record)
+            // The claim goes up alone, before the rest.
+            case .failed(.conflict(let record)) where name != SyncName.claim: newer.append(record)
             case .failed(let failure): session.saveFailed(name, failure)
             }
         }
@@ -247,6 +249,7 @@ import Testing
             if cloud.delete(name) { removed.append(name) } else { session.deleteFailed(name, .gone) }
         }
         session.deleted(removed)
+        session.savesConflicted(newer)
     }
 }
 
@@ -2167,6 +2170,23 @@ extension SyncLibrary {
         b.sync()
         #expect(cloud.remote(page).map { String(decoding: $0.payload, as: UTF8.self).contains("\"title\":\"A\"") } == true)
         #expect(b.library.titles(in: "Personal") == ["A"])
+    }
+
+    @Test func theConflictsOfOneSendSettleTogether() {
+        let (_, a, b) = twoMacs(Sample.library([Sample.space("Personal", ["a", "b", "c"].map { Sample.page($0) })]))
+        func rename(_ mac: FakeMac, _ name: String) {
+            mac.edit { $0.editSpace("Personal") { space in for i in space.bookmarks.indices { space.bookmarks[i].title = name } } }
+        }
+        // Both rename every pin, B later, and B sends before it reads A's.
+        rename(a, "A")
+        b.clock = a.clock + 5
+        rename(b, "B")
+        a.sync()
+        let settled = b.session.state.fetches
+        b.send()
+        #expect(b.session.state.fetches == settled + 1)
+        b.sync(); a.sync()
+        for mac in [a, b] { #expect(mac.library.titles(in: "Personal") == ["B", "B", "B"]) }
     }
 
     @Test func aRecordFetchedTwiceOrLateChangesNothing() throws {

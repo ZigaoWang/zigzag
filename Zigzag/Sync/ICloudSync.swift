@@ -1642,6 +1642,7 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
                 owner?.noteSend(saved: sent.savedRecords.map(\.recordID.recordName), refused: refused)
                 if full { owner?.iCloudFull() }
             }
+            var newer: [SyncRemote] = []
             for failure in sent.failedRecordSaves {
                 let name = failure.record.recordID.recordName
                 // A kind iCloud's schema doesn't have yet: only its records wait; the rest keeps syncing.
@@ -1651,7 +1652,7 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
                 }
                 switch failure.error.code {
                 case .serverRecordChanged:
-                    if let server = failure.error.serverRecord { session.saveFailed(name, .conflict(Self.remote(server))) } else { session.saveFailed(name, .conflictUnread) }
+                    if let server = failure.error.serverRecord { newer.append(Self.remote(server)) } else { session.saveFailed(name, .conflictUnread) }
                 case .zoneNotFound, .userDeletedZone:
                     if !session.state.merged { syncEngine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: ICloudSync.zoneID))]) }
                     // Deleted by the user, it's removed; not found, it may be a reset, and the database is asked.
@@ -1672,6 +1673,7 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
                     owner?.engineEvent(.failed(failure.error.localizedDescription))
                 }
             }
+            session.savesConflicted(newer)
             for (id, error) in sent.failedRecordDeletes {
                 switch error.code {
                 case .unknownItem:
