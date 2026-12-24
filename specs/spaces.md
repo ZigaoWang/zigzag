@@ -133,8 +133,9 @@
   Test: SiteRoutesTests.whatYouDoYourselfIsRouted
 - A link from another app that starts Zigzag with nothing to bring back, or comes with no window to go to → its window opens in its rule's space.
   Test: SiteRoutesTests.aLinkThatOpensAWindowOpensInItsSpace
-- The page already open in its rule's space, in a tab or pinned → that one comes forward, never a second beside it.
+- A link that opens in front, to a page already open in its rule's space, in a tab or pinned → that one comes forward. A link to another part of the page (#section) opens there in a tab of its own.
   Test: SiteRoutesTests.aRoutedLinkGoesToTheOpenPinnedPage
+  Test: SiteRoutesTests.aRoutedLinkGoesToThePartOfThePageItNames
 - A redirect, script, frame, form, pop-up, back, forward or reload → stays where it is.
   Test: SiteRoutesTests.whatThePageDoesOnItsOwnIsNot
 - A link to a sign-in page → stays in the tab that sent you; typed, it still goes to its space.
