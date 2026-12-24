@@ -23,6 +23,9 @@ extension ZigzagBackup {
         for profile in profiles {
             if profile.isDefault || directory.profile(profile.id) != nil {
                 merge.profileIDs[profile.id] = profile.id
+            } else if profile.isHeadless {
+                // AI Apps stays the hidden profile it is: the one here, or one made with its role.
+                merge.profileIDs[profile.id] = directory.addHeadless(name: profile.name ?? profile.displayName, color: profile.color).id
             } else if directory.deleting.contains(where: { $0.id == profile.id }) {
                 // Being erased here: what was on it goes to the first profile.
                 merge.profileIDs[profile.id] = Profile.defaultID
@@ -86,7 +89,8 @@ extension ZigzagBackup {
                 merge.contents.spaces.append(look)
                 directory.assign(space: look.id, to: profile)
                 merge.spaceIDs[space.id] = look.id
-                merge.spaces += 1
+                // The AI Apps space is in none of your lists, so it isn't counted as one that came over.
+                if directory.headless?.id != profile { merge.spaces += 1 }
             }
         }
 

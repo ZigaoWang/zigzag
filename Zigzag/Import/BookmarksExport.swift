@@ -3,7 +3,7 @@ import Foundation
 /// File › Export Your Data…'s bookmarks file: the Netscape bookmarks HTML every browser imports. One folder per space,
 /// in the sidebar's order, holding its pinned pages and folders as the sidebar nests them (a split's pages one after
 /// another) and, when asked, its open tabs. Favorites, which every space of a profile shares, are a folder of their own.
-/// With more than one profile, each profile is a folder around its favorites and spaces.
+/// With more than one profile of yours, each is a folder around its favorites and spaces.
 enum BookmarksExport {
     indirect enum Node: Equatable {
         case page(title: String, url: URL)
@@ -56,11 +56,13 @@ enum BookmarksExport {
                 }
             }
         }
-        guard profiles.count > 1 else {
+        // AI Apps isn't one of yours: its space is in none of your lists.
+        let yours = profiles.filter { !$0.isHeadless }
+        guard yours.count > 1 else {
             contents(of: Profile.defaultID, depth: 0)
             return result
         }
-        for profile in profiles {
+        for profile in yours {
             result.append((0, .folder(name: profile.displayName)))
             contents(of: profile.id, depth: 1)
         }

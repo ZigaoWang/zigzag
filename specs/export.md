@@ -7,6 +7,8 @@
   Test: ExportTests.theBookmarksFileNestsAsTheSidebarAndReadsBackThroughTheImporter
 - More than one profile → a folder per profile around its own favorites and spaces; with Open tabs on, each space's open tabs in an Open Tabs folder inside it.
   Test: ExportTests.eachProfileIsAFolderWithItsOwnFavoritesAndSpaces
+- The AI Apps profile → left out of the bookmarks file, and not counted as one of your profiles.
+  Test: HeadlessTests.aBookmarksFileLeavesTheirSpaceOut
 - Pages that aren't on the web (Zigzag's own, like Settings and History, a pinned new tab, a file) → left out of the bookmarks file, pinned, favorite or open: only http and https addresses are written, and a Favorites or Open Tabs folder left with nothing isn't either.
   Test: ExportTests.theBookmarksFileLeavesOutWhatIsntAWebPage
 - Private windows' tabs → never exported.
@@ -51,6 +53,8 @@
   Test: ExportTests.aNewMacsFirstSpaceTakesTheBackupsLook
 - Profiles → come back with their spaces and favorites.
   Test: ExportTests.profilesComeBackWithTheirSpacesAndFavorites
+- The AI Apps profile in a backup → comes back as the hidden one, into the one here if there is one, with its space and history; never as one of yours.
+  Test: HeadlessTests.aBackupRestoresTheirProfileHidden
 - A profile's icon → comes back with it; one that isn't text is left out.
   Test: ExportTests.aProfilesIconComesBackFromABackup
 - A page whose ID is taken here → comes back under a new one.

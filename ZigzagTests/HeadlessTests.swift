@@ -50,6 +50,55 @@ struct HeadlessTests {
         #expect(DownloadManager.aiAppsFolder(for: yours) == nil)
     }
 
+    /// AI Apps isn't yours to take to another browser: with one profile of your own, a bookmarks file has no profile
+    /// folders, and nothing of AI Apps'.
+    @Test func aBookmarksFileLeavesTheirSpaceOut() {
+        let (backup, yours) = Self.backupWithTheirs()
+        #expect(BookmarksExport.tree(backup) == [.folder(name: "Yours", children: [.page(title: "Mine", url: yours)])])
+    }
+
+    /// Restored, AI Apps is the hidden profile it was: the one here or a new one, never one of yours, and what's kept
+    /// in it never lands in yours.
+    @Test func aBackupRestoresTheirProfileHidden() throws {
+        let (backup, _) = Self.backupWithTheirs()
+        let theirs = try #require(backup.profiles.last?.id)
+        let read = try ZigzagBackup.decode(try backup.encoded()).get()
+        var here = ProfileDirectory()
+        for hasOwn in [false, true] {
+            if hasOwn { here.addHeadless(name: "AI Apps") }
+            let merge = read.merged(into: Library.Contents(spaces: [], favorites: [], favoriteSplits: [], siteRoutes: [], directory: here))
+            let directory = merge.contents.directory
+            let hidden = try #require(directory.headless)
+            if hasOwn { #expect(hidden == here.headless) }
+            #expect(directory.all.filter { !$0.isHeadless }.map(\.id) == [Profile.defaultID])
+            #expect(directory.all.count == 2)
+            // History goes where the profile did.
+            #expect(merge.profileIDs[theirs] == hidden.id)
+            #expect(merge.contents.spaces.map(\.name) == ["Yours", "AI Apps"])
+            #expect(merge.contents.spaces.map { directory.profileID(ofSpace: $0.id) } == [Profile.defaultID, hidden.id])
+            #expect(merge.spaces == 1)
+            // Again: nothing twice.
+            let again = read.merged(into: merge.contents)
+            #expect(again.contents.directory == directory)
+            #expect(again.contents.spaces.count == 2)
+        }
+    }
+
+    /// Your one space with a pinned page, and AI Apps' with one of its own.
+    private static func backupWithTheirs() -> (backup: ZigzagBackup, yours: URL) {
+        let mine = URL(string: "https://example.com/mine")!
+        var directory = ProfileDirectory()
+        let theirs = directory.addHeadless(name: "AI Apps")
+        var yours = SpaceInfo(name: "Yours", color: .sky), hidden = SpaceInfo(name: "AI Apps", color: .rose)
+        yours.bookmarks = [Bookmark(url: mine, title: "Mine")]
+        hidden.bookmarks = [Bookmark(url: URL(string: "https://example.com/theirs")!, title: "Theirs")]
+        var backup = ZigzagBackup()
+        backup.profiles = directory.all
+        backup.spaces = [yours, hidden]
+        backup.spaceProfiles = [hidden.id.uuidString: theirs.id]
+        return (backup, mine)
+    }
+
     /// A --headless request from another copy is ignored while headless mode is off.
     @Test func notAskedForWhileOff() {
         let waiting = Headless.waitingSince
