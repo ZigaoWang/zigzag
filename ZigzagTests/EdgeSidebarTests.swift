@@ -2024,6 +2024,43 @@ struct EdgeSidebarTests {
         #expect(controller.window?.isKeyWindow == false)
     }
 
+    /// Closing a clicked-into preview before the activation grace ends keeps the panel out with the keyboard.
+    @Test func aPreviewClosedDuringActivationGraceKeepsThePanelOut() async throws {
+        EdgeSidebar.debugAppIsActive = true
+        EdgeSidebar.debugPageHasKeyboard = true
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer {
+            done()
+            EdgeSidebar.debugAppIsActive = nil
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        let (panel, _) = try panelParts()
+        EdgeSidebar.debugHoldsOpen = false
+        EdgeSidebar.debugPointer = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        EdgeSidebar.shared.debugActivationChanged()
+        #expect(EdgeSidebar.shared.dismissPreview())
+        try? await Task.sleep(for: .milliseconds(250))
+        #expect(EdgeSidebar.shared.isShowing)
+    }
+
+    /// An activation change with the sidebar not holding the keyboard puts the panel away after the grace.
+    @Test func activationWithoutTheSidebarKeyboardHidesThePanel() async throws {
+        EdgeSidebar.debugAppIsActive = true
+        EdgeSidebar.debugPageHasKeyboard = false
+        let (controller, _, _, done) = panelWithTabs(["https://example.test/a"])
+        defer {
+            done()
+            EdgeSidebar.debugAppIsActive = nil
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        let (panel, _) = try panelParts()
+        EdgeSidebar.debugHoldsOpen = false
+        EdgeSidebar.debugPointer = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+        EdgeSidebar.shared.debugActivationChanged()
+        #expect(await until(2) { !EdgeSidebar.shared.isShowing })
+    }
+
     /// A page that never had the keyboard leaves it where it is when it folds back.
     @Test func aPageFoldingBackUnclickedLeavesTheKeyboard() async throws {
         let (controller, _, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])

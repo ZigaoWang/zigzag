@@ -283,6 +283,14 @@ final class EdgeSidebar {
         isShowing && window?.isKeyWindow != true
     }
 
+    /// Whether Zigzag is the app in front.
+    private var appIsActive: Bool {
+        #if DEBUG
+        if let active = Self.debugAppIsActive { return active }
+        #endif
+        return NSApp.isActive
+    }
+
     /// The pointer on screen: every read of it here comes through this.
     private var pointer: NSPoint {
         #if DEBUG
@@ -525,7 +533,7 @@ final class EdgeSidebar {
                 guard let self else { return }
                 self.activationWork = nil
                 guard self.isShowing else { return }
-                if NSApp.isActive, self.preview?.window?.isKeyWindow == true { return }
+                if self.appIsActive, self.sidebarHasKeyboard { return }
                 self.hide(animated: false)
             }
         }

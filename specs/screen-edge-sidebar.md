@@ -149,6 +149,7 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   No test yet.
 - The page clicked into, then Esc → the page folds back and the panel keeps the keyboard; the browser window stays where it was. The next Esc closes the panel and gives the keyboard back to the app that was in front before the panel came out.
   Test: EdgeSidebarTests.aPageFoldingBackGivesTheKeyboardToThePanel
+  Test: EdgeSidebarTests.aPreviewClosedDuringActivationGraceKeepsThePanelOut
   Test: EdgeSidebarTests.aPageFoldingBackUnclickedLeavesTheKeyboard
   Test: EdgeSidebarTests.escClosingThePanelGivesTheKeyboardBack
 - Keys pressed in the page clicked into → the page's own first: ⌘W puts it away, its tab still in the list, ⌘R reloads it and ⌘L edits its address. The browser's other keys do what they do in the panel.
