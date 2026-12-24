@@ -1042,6 +1042,8 @@ extension BrowserWindowController {
     func closeMarked(_ items: [SidebarItem]) {
         let tabs = markedTabs(items)
         let pages = markedPinPages(markedPinRows(items)).compactMap(tabManager.bookmarkTab(for:))
+        // Folders, or pinned pages that aren't open.
+        if tabs.isEmpty, pages.isEmpty { AlertSound.beep(); return }
         if tabs.isEmpty { closeManyWithUndo(pages); return }
         closeManyWithUndo(pages + tabs) { [weak self] in self?.showClosedToast(tabs.count) }
     }

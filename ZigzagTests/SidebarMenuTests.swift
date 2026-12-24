@@ -897,6 +897,24 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// ⌘W with only a folder and an unloaded pinned page picked: a beep, and nothing changes.
+    @Test func commandWWithNothingToCloseAmongThePickedRowsBeeps() throws {
+        try inWindow(["A", "B"]) { controller, tabs, space in
+            let pages = pins(["x", "y"], in: space).map(\.id)
+            let folder = try #require(Library.shared.addFolder(named: "F", with: [pages[0]], in: space)).id
+            let list = controller.sidebar.list
+            list.mark(pins: [pages[1]], folders: [folder])
+            #expect(list.marksHaveFocus)
+            let heard = DispatchSemaphore(value: 0)
+            AlertSound.use { heard.signal() }
+            defer { AlertSound.use(nil) }
+            controller.closeTab(nil)
+            #expect(heard.wait(timeout: .now() + 2) == .success)
+            #expect(Set(list.marked) == [.folder(folder), .bookmark(pages[1])])
+            #expect(controller.tabManager.currentTabs.map(\.id) == tabs.map(\.id))
+        }
+    }
+
     /// ⌫ on a picked tab and an open pinned page is one step: one ⌘Z brings back both, the page open.
     @Test func aPickedTabAndAnOpenPinComeBackWithOneUndo() throws {
         try inWindow(["A", "B"]) { controller, tabs, space in
