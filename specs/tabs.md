@@ -158,6 +158,8 @@
   Test: EverydayFlowsTests.aReopenedTabClosesBackToTheTabYouWereOn
 - ⇧⌘T for a tab of a closed window → it opens in the front window on its own.
   Test: ReopenLastClosedTests.aTabOfAClosedWindowComesBackOnItsOwn
+- The last window closed and brought back by a click on the Dock icon → it's no longer among the closed windows, so ⇧⌘T and Recently Closed never open a second copy of it.
+  Test: SessionSafetyTests.aWindowTheDockBroughtBackIsntReopenedAgain
 - ⇧⌘T after ⌘W on a pinned page or favorite → it loads again in its own row, at the page and history it had; opened from its row in between, it's back already and ⇧⌘T passes it over.
   Test: ReopenLastClosedTests.aClosedPinnedPageComesBackInItsPlace
   Test: EverydayFlowsTests.shiftCommandTBringsBackAClosedPinnedTabInItsRow

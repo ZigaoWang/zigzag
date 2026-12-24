@@ -734,6 +734,8 @@ final class WindowManager {
         let shares = TabStore.windowsShareTabs
         let state = shares ? saved : saved.givingWindowsTheirOwnTabs()
         let allIDs = restoreWindows(state.windows, store: shares ? sharedStore ?? TabStore() : nil)
+        // Open again: not offered as closed once its tabs close.
+        closedWindows.removeAll { Self.isBack($0.state, open: allIDs) }
         SnapshotStore.prune(keeping: allIDs)
         // Open tabs sync (#595): these count from when the session was saved.
         SyncTabsHost.shared.noteRestored(allIDs, saved: savedAt ?? Date())

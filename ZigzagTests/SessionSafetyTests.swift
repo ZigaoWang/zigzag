@@ -215,6 +215,35 @@ import Testing
         #expect(back.map { $0.tabManager.allTabs.contains { $0.url == link } } == [true, false, false])
     }
 
+    /// tabs.md: "The last window closed and brought back by a click on the Dock icon → it's no longer among the closed
+    /// windows".
+    @Test func aWindowTheDockBroughtBackIsntReopenedAgain() async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try await closeLeftoverWindows(windows)
+        windows.forgetClosedForTesting()
+        try #require(!windows.freshStartUnused && !windows.sessionWaiting)
+        let kept = makeWindow("kept")
+        let keptID = try #require(kept.tabManager.selectedTab?.id)
+        kept.window?.close()
+        await settle()
+        try #require(everyday(windows).isEmpty)
+        // As a click on the Dock icon does.
+        windows.reopen()
+        defer { everyday(windows).forEach { $0.window?.close() } }
+        let back = try #require(everyday(windows).first)
+        let manager = back.tabManager
+        // Its tab closes while the window stays open on another.
+        manager.newTab(url: URL(string: "http://127.0.0.1:9/session/other")!)
+        manager.close(try #require(manager.tab(with: keptID)))
+        #expect(windows.recentlyClosedWindows.isEmpty)
+        // ⇧⌘T brings the tab back, and there's nothing more to bring back.
+        windows.reopenLastClosed(from: manager)
+        #expect(manager.allTabs.contains { $0.url?.path == "/session/kept" })
+        #expect(!windows.canReopenLastClosed(from: manager))
+        #expect(everyday(windows).count == 1)
+    }
+
     /// tabs.md: "With a private window in front, a link from another app that opens in a tab ... → the browser window you
     /// used last that isn't private".
     @Test func withAPrivateWindowInFrontLinksGoToTheWindowUsedLast() async throws {
