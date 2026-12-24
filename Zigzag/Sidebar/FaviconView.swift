@@ -204,7 +204,8 @@ final class FaviconView: NSView {
     /// Shows what it was last given at once: in a row handed to another tab, that tab's icon never fades in from this
     /// one's.
     func settle() {
-        imageLayer.removeAnimation(forKey: "swap")
+        // A transition is kept under this key whatever it was added with.
+        imageLayer.removeAnimation(forKey: kCATransition)
         for layer in [imageLayer, spinner.layer] { layer?.removeAnimation(forKey: "fade") }
     }
 
@@ -431,7 +432,7 @@ final class FaviconView: NSView {
                     fade.type = .fade
                     fade.duration = Tokens.Motion.selection
                     fade.timingFunction = Tokens.Motion.easeOut
-                    imageLayer.add(fade, forKey: "swap")
+                    imageLayer.add(fade, forKey: kCATransition)
                 }
             }
             imageLayer.contentsScale = scale

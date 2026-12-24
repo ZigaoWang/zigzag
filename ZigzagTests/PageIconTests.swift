@@ -358,9 +358,9 @@ struct SiteIconTests {
         window.contentView?.addSubview(view)
         view.image = icon(.systemRed)
         view.layoutSubtreeIfNeeded()
-        func moving() -> [String] { layers(view.layer).flatMap { $0.animationKeys() ?? [] }.filter { $0 == "swap" || $0 == "fade" } }
+        func moving() -> [String] { layers(view.layer).flatMap { $0.animationKeys() ?? [] }.filter { $0 == kCATransition || $0 == "fade" } }
         view.image = icon(.systemBlue)
-        #expect(moving() == ["swap"])
+        #expect(moving() == [kCATransition])
         view.settle()
         #expect(moving().isEmpty)
     }
