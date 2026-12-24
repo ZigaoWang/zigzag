@@ -483,7 +483,7 @@ enum SidebarMenus {
         if folder.live != nil { return liveFolderMenu(for: folder, controller: controller) }
         // First item, as in Safari's bookmark folders.
         var open: [NSMenuItem] = []
-        if !Library.shared.allBookmarkIDs(inFolder: folder.id).isEmpty {
+        if !controller.pagesListed(inFolder: folder.id).isEmpty {
             open.append(Item(String(localized: "Open All in Tabs", comment: "Item in a folder's context menu in the sidebar: opens every page in the folder and the folders inside it as new tabs."), symbol: Symbol.openAll) { controller.openAllInTabs(folder.id) })
         }
         var view = [Item(folder.isOpen ? String(localized: "Close Folder", comment: "Item in a folder's context menu in the sidebar.") : String(localized: "Open Folder", comment: "Item in a folder's context menu in the sidebar."), symbol: folder.isOpen ? Symbol.collapse : Symbol.expand) { controller.listSetFolderOpen(folder.id, !folder.isOpen) }]

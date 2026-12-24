@@ -525,16 +525,9 @@ final class SidebarListView: NSView {
         guard let manager else { return [] }
         var result: [SidebarItem] = [.header]
         let spaceID = spaceOverride ?? manager.currentSpaceID
-        var bookmarks = Library.shared.bookmarks(in: spaceID)
-        let collapsed = Self.isCollapsed(spaceID)
+        var (bookmarks, folders) = Library.shared.pins(in: spaceID, isPrivate: manager.isPrivate)
         // Folded, the section still shows the pinned page you're on, so where you are never disappears.
-        var folders = Library.shared.folders(in: spaceID)
-        // A private window has no live folders: what's new and read is yours.
-        if manager.isPrivate, folders.contains(where: { $0.live != nil }) {
-            let live = Set(folders.filter { $0.live != nil }.flatMap(\.bookmarkIDs))
-            bookmarks.removeAll { live.contains($0.id) }
-            folders.removeAll { $0.live != nil }
-        }
+        let collapsed = Self.isCollapsed(spaceID)
         // A private window with Show Favorites and pinned tabs off shows a space with none (#885).
         if !SidebarView.showsSavedPages(isPrivate: manager.isPrivate) {
             bookmarks = []

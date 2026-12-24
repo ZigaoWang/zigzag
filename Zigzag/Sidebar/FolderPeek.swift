@@ -14,19 +14,20 @@ enum FolderPeek {
     /// With more pages than this, the panel has a filter.
     static let filterThreshold = 8
 
-    /// The folder's rows as the sidebar would show them with every folder open.
-    static func entries(of folderID: UUID) -> [Entry] {
+    /// The folder's rows as the window's sidebar would show them with every folder open.
+    static func entries(of folderID: UUID, isPrivate: Bool) -> [Entry] {
         let library = Library.shared
-        guard let space = library.spaces.first(where: { $0.folders?.contains { $0.id == folderID } == true }) else { return [] }
+        guard let space = library.spaceID(ofFolder: folderID) else { return [] }
+        let pins = library.pins(in: space, isPrivate: isPrivate)
         // The right page of a pinned split rides in its left page's row.
-        let riders = Set(library.pinnedSplits(in: space.id).flatMap(\.riders))
-        let folders = (space.folders ?? []).map { folder -> BookmarkFolder in
+        let riders = Set(library.pinnedSplits(in: space).flatMap(\.riders))
+        let folders = pins.folders.map { folder -> BookmarkFolder in
             var open = folder
             open.isOpen = true
             open.tucked = nil
             return open
         }
-        let pinned = PinnedRows.of(bookmarks: space.bookmarks.map(\.id).filter { !riders.contains($0) }, folders: folders,
+        let pinned = PinnedRows.of(bookmarks: pins.pages.map(\.id).filter { !riders.contains($0) }, folders: folders,
                                    current: nil, isOpen: { _ in false })
         guard let start = pinned.rows.firstIndex(of: .folder(folderID)) else { return [] }
         let base = (pinned.depth[.folder(folderID)] ?? 0) + 1
@@ -425,7 +426,7 @@ final class FolderPeekController {
               row.window === controller.window, let folderRow = row as? FolderRowView, !folderRow.isOpen, !folderRow.isRenaming,
               list(of: row)?.isDragging != true, !isButtonDown, !HoverHold.holds(row), !controller.miniPlayer.isUnderPointer,
               place(row: row, panel: nil) == .row else { return }
-        let entries = FolderPeek.entries(of: folder)
+        let entries = FolderPeek.entries(of: folder, isPrivate: controller.tabManager.isPrivate)
         guard entries.contains(where: { $0.page != nil }), let name = Library.shared.folder(folder)?.name else { return }
         present(folder, name: name, entries: entries, row: row)
     }
@@ -547,8 +548,8 @@ final class FolderPeekController {
 
     /// The library changed under the open panel: it shows the folder as it is now, or goes with its pages.
     func libraryChanged() {
-        guard let panel, let folderID else { return }
-        let entries = FolderPeek.entries(of: folderID)
+        guard let panel, let folderID, let controller else { return }
+        let entries = FolderPeek.entries(of: folderID, isPrivate: controller.tabManager.isPrivate)
         guard entries.contains(where: { $0.page != nil }), let row, row.window != nil else { hide(); return }
         guard entries != panel.entries else { return }
         panel.reload(entries)

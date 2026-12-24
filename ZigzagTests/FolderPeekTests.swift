@@ -9,10 +9,10 @@ struct FolderPeekTests {
     private var space: UUID { Library.shared.spaces[0].id }
 
     /// A window on the first space with one tab, and a shut folder of `count` pinned pages named Page 0, Page 1, ….
-    private func inWindow(pages count: Int = 3, _ body: (BrowserWindowController, BookmarkFolder, [Bookmark]) async throws -> Void) async throws {
+    private func inWindow(pages count: Int = 3, isPrivate: Bool = false, _ body: (BrowserWindowController, BookmarkFolder, [Bookmark]) async throws -> Void) async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
-        let manager = TabManager(spaceID: space)
+        let manager = TabManager(spaceID: space, isPrivate: isPrivate)
         defer { manager.invalidate() }
         let tab = Tab(url: nil, title: "Tab", spaceID: space)
         manager.adopt([tab], in: space)
@@ -69,13 +69,48 @@ struct FolderPeekTests {
             #expect(panel.pages.map(\.id) == pins.map(\.id) + [inner.id])
             #expect(panel.filter == nil)
             // The folder inside is a line over its page, which is set in.
-            let entries = FolderPeek.entries(of: folder.id)
+            let entries = FolderPeek.entries(of: folder.id, isPrivate: false)
             #expect(entries.count == 5)
             #expect(entries[3] == .folder(try #require(Library.shared.folder(nested.id)).opened, depth: 0))
             #expect(entries[4] == .page(inner, depth: 1))
             // Beside the sidebar, over the page.
             #expect(panel.frame.minX >= controller.root.sidebarContainer.frame.maxX)
             #expect(Library.shared.folder(folder.id)?.isOpen == false)
+        }
+    }
+
+    /// A live folder inside it and its pages: listed in a window, never in a private one, nor opened with the rest there.
+    @Test(arguments: [false, true])
+    func aPrivateWindowsPanelHasNoLiveFolder(isPrivate: Bool) async throws {
+        try await inWindow(isPrivate: isPrivate) { controller, folder, pins in
+            func fill(_ parent: UUID) throws -> Bookmark {
+                let live = try #require(Library.shared.addLiveFolder(named: "Feed", source: .feed(URL(string: "http://127.0.0.1:9/peek/feed")!), limit: 10,
+                                                                     namedByFeed: false, in: space, parent: parent))
+                Library.shared.setLiveItems([LiveItem(key: "new", url: URL(string: "http://127.0.0.1:9/peek/new")!, title: "New", bookmarkID: UUID())],
+                                            ofFolder: live.id)
+                Library.shared.setFolderOpen(parent, false)
+                return try #require(Library.shared.allBookmarkIDs(inFolder: live.id).first.flatMap(Library.shared.bookmark))
+            }
+            let peek = controller.folderPeek
+            let new = try fill(folder.id)
+            let shown = isPrivate ? pins.map(\.id) : pins.map(\.id) + [new.id]
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            #expect(Set(panel.pages.map(\.id)) == Set(shown))
+            #expect(panel.entries.count == (isPrivate ? 3 : 5))
+            // The library changing under it brings none in.
+            Library.shared.updateBookmark(pins[0].id, title: "Renamed")
+            #expect(peek.panel?.pages.first { $0.id == pins[0].id }?.title == "Renamed")
+            #expect(Set(panel.pages.map(\.id)) == Set(shown))
+            peek.hide()
+            controller.openAllInTabs(folder.id)
+            let opened = controller.tabManager.currentTabs.compactMap(\.url)
+            #expect(opened.count == shown.count && opened.contains(new.url) == !isPrivate)
+            // With nothing else in it, it's an empty folder there.
+            let outer = try #require(Library.shared.addFolder(named: "Outer", with: [], in: space))
+            _ = try fill(outer.id)
+            peek.rested(on: outer.id, row: try row(controller, outer.id))
+            #expect(peek.isOpen == !isPrivate)
         }
     }
 

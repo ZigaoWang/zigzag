@@ -5168,11 +5168,18 @@ extension BrowserWindowController: SidebarDelegate {
     }
     /// Open All in Tabs confirms above this many pages.
     static let openAllAsksPast = 10
+    /// The pages this window lists in the folder and its subfolders, in list order.
+    func pagesListed(inFolder id: UUID) -> [Bookmark] {
+        guard let space = Library.shared.spaceID(ofFolder: id) else { return [] }
+        let pins = Library.shared.pins(in: space, isPrivate: tabManager.isPrivate)
+        let inside = pins.folders.pages(in: id)
+        return pins.pages.filter { inside.contains($0.id) }
+    }
     /// Opens every page in the folder and its subfolders as new tabs, in list order, where new tabs go; the first
     /// shows (#343). The pinned pages stay as they are. ⌘Z closes the new tabs again.
     func openAllInTabs(_ folderID: UUID) {
         guard let folder = Library.shared.folder(folderID) else { return }
-        let pages = Library.shared.allBookmarkIDs(inFolder: folderID).compactMap { Library.shared.bookmark($0) }
+        let pages = pagesListed(inFolder: folderID)
         guard !pages.isEmpty else { return }
         let open = { [weak self] in
             guard let self else { return }

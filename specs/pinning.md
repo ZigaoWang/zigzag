@@ -279,8 +279,9 @@
   Test: LiveFeedTests.asksGitHubForTheListsOfAUser
 - A live folder in the sidebar → its site's icon (GitHub's for a GitHub list) with a small live chip; the plain folder with the chip until an icon is there.
   Test: LiveFoldersTests.itWearsItsSitesIcon
-- Opening one of its pages → it opens in place as a pinned page does, and its dot goes; Mark All as Read takes every dot off. A private window shows no live folders and reads nothing.
+- Opening one of its pages → it opens in place as a pinned page does, and its dot goes; Mark All as Read takes every dot off. A private window shows no live folders and reads nothing: a folder with one inside lists only its own pages there, and Open All in Tabs opens only those.
   Test: LiveFoldersTests.openingAPageReadsIt
+  Test: FolderPeekTests.aPrivateWindowsPanelHasNoLiveFolder
 - A feed entry whose only link is a magnet link → it is in the folder, titled by the link's name; opening it goes to a matching link rule or the app for magnet links, with no tab opened.
   Test: LiveFoldersTests.openingAMagnetEntryHandsItOffWithNoTab
 - A feed entry with a second title beside its own, as podcasts (itunes:title) and galleries (media:title) have → its own is the one shown.

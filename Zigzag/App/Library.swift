@@ -1769,6 +1769,15 @@ final class Library {
 
     func folders(in spaceID: UUID) -> [BookmarkFolder] { space(spaceID)?.folders ?? [] }
 
+    /// A space's pinned pages and folders as a window lists them. A private one has no live folders: what's new and
+    /// read is yours.
+    func pins(in spaceID: UUID, isPrivate: Bool) -> (pages: [Bookmark], folders: [BookmarkFolder]) {
+        let pages = bookmarks(in: spaceID), all = folders(in: spaceID)
+        guard isPrivate, all.contains(where: { $0.live != nil }) else { return (pages, all) }
+        let live = Set(all.filter { $0.live != nil }.flatMap(\.bookmarkIDs))
+        return (pages.filter { !live.contains($0.id) }, all.filter { $0.live == nil })
+    }
+
     func folder(_ id: UUID) -> BookmarkFolder? {
         for space in spaces { if let f = space.folders?.first(where: { $0.id == id }) { return f } }
         return nil
