@@ -46,6 +46,8 @@
   Test: EverydayFlowsTests.pagesLeftQuicklyKeepTheirTitlesInHistory
 - A page that changes its title while the next one loads → the title is the page's you see, never the next one's.
   Test: EverydayFlowsTests.aTitleChangedWhileTheNextPageLoadsIsThePagesShown
+- A page you've been to that fails to load → still listed by its own title, not the error page's.
+  Test: EverydayFlowsTests.aPageThatFailsToLoadKeepsItsTitleInHistory
 
 ## Search
 - Words typed → pages with every word in the title or address, in any order, ignoring case, accents and full-width letters.

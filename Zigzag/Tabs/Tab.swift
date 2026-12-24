@@ -2808,7 +2808,8 @@ final class Tab: NSObject {
 
     /// Written once the title settles: a page that counts in its title ("(3) Inbox") isn't a database write every second.
     private func recordTitle(_ title: String, for url: URL) {
-        guard !isPrivate else { return }
+        // An error page's title is its site's name.
+        guard !isPrivate, url != errorShownFor else { return }
         if let waiting = titleWrite {
             // For a page since left, it has settled.
             if waiting.url != url { waiting.work.perform() }
@@ -3943,7 +3944,13 @@ extension Tab: WKNavigationDelegate {
             if !isErrorPage {
                 recognizeErrorPage(in: webView) { [weak self, weak webView] isError in
                     guard let self, let webView, let url = webView.url else { return }
-                    if isError { self.showErrorIcon(for: url) } else if asked { self.recordHistory(url, title: webView.title) }
+                    if isError {
+                        // Its title came before it was known to be one.
+                        if self.titleWrite?.url == url { self.titleWrite?.work.cancel(); self.titleWrite = nil }
+                        self.showErrorIcon(for: url)
+                    } else if asked {
+                        self.recordHistory(url, title: webView.title)
+                    }
                 }
             }
             boundUnshown(in: webView)

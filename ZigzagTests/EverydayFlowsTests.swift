@@ -1997,6 +1997,31 @@ import WebKit
         }
     }
 
+    /// history.md: a page you've been to that fails to load, or whose error page you go back to, is still listed by its own title.
+    @Test func aPageThatFailsToLoadKeepsItsTitleInHistory() async throws {
+        let down = OSAllocatedUnfairLock(initialState: false)
+        let server = try LocalPageServer { _, path in
+            // A server error with nothing in it shows Zigzag's error page.
+            if path == "/first", down.withLock({ $0 }) { return .init(status: "503 Service Unavailable") }
+            return .html("<title>\(path.dropFirst())</title><p>\(path.dropFirst())")
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        let first = base.appendingPathComponent("first"), second = base.appendingPathComponent("second")
+        try await pageWindow(first) { _, tab in
+            #expect(await until(10) { tab.profile.history.item(for: first)?.entry.title == "first" })
+            down.withLock { $0 = true }
+            for back in [false, true] {
+                if back { tab.goBack() } else { tab.reload() }
+                #expect(await until(10) { tab.showsErrorDocument && !["", "first", "second"].contains(tab.title) }, "back: \(back)")
+                // The next page's title writes one still waiting.
+                tab.load(second, by: .you)
+                #expect(await until(10) { tab.title == "second" }, "back: \(back)")
+                #expect(tab.profile.history.item(for: first)?.entry.title == "first", "back: \(back)")
+            }
+        }
+    }
+
     /// A file in Quick Look is pictured for a swipe back to it as the viewer shows it, not as the blank page under it.
     @Test func aQuickLookFileIsPicturedAsItsViewerShowsIt() async throws {
         try #require(SwipeNavigator.anyOn, "swiping between pages is off on this Mac")
