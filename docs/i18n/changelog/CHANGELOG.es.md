@@ -461,6 +461,13 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Una extensión que lee miles de marcadores o un historial largo ya no detiene Zigzag un momento, y las extensiones que esperan a que te ausentes siguen cada una el tiempo que pidió. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Mientras una app de IA pide usar tu sesión, Esc ahora cierra primero la barra de comandos o el menú que esté delante. Antes rechazaba la app. La tarjeta también se queda en el centro de la página al abrir o plegar la barra lateral. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Detener, en la franja que muestra las apps de IA trabajando, ahora sigue ahí mientras la franja dice Listo, y sigue cortando su acceso. Antes el botón desaparecía un momento antes que la franja. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Permisos de sitios en Ajustes › Privacidad: la búsqueda ahora encuentra todos los sitios, no solo los 30 primeros, y aparecen los que pueden acceder a apps de este Mac. Si quitas el estilo personalizado de un sitio o lo restableces todo, se ve al momento en sus páginas abiertas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al borrar la caché, las cookies o los datos de un sitio en Ajustes, los tamaños que se muestran ahora se actualizan siempre. Si aún se estaban calculando, podían volver los antiguos. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- La dirección de proxy que estás escribiendo en Ajustes se queda en su perfil cuando eliges otro, y la lista de sitios que no usan el proxy ahora indica las entradas que no puede usar, como los rangos de direcciones. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ajustes ya no ofrece una actualización que ya se está descargando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al elegir los sitios que puede usar una extensión, puedes pegar la dirección completa de una página. Y cuando una extensión pide acceso, su opción del menú abre Ajustes justo en esa extensión. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Informar de un problema guarda ahora lo último que falló en lugar de lo primero, y anota también un bloqueo durante el que cambiaste de app. Borrar el historial elimina también el último informe guardado en este Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Textos más claros en Ajustes: al activar “Sincronizar con iCloud” se dice que las contraseñas se sincronizan por separado y qué versión se conserva, WebRTC y la traducción explican lo que hacen, y al eliminar una extensión solo se menciona Chrome Web Store si vino de allí. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

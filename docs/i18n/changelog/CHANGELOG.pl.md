@@ -461,6 +461,13 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Rozszerzenie, które czyta tysiące zakładek albo długą historię, nie zatrzymuje już Zigzaga na chwilę, a rozszerzenia czekające, aż odejdziesz od Maca, kierują się każde swoim czasem. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gdy aplikacja AI prosi o użycie twojego logowania, Esc zamyka teraz najpierw pasek poleceń lub menu z przodu. Wcześniej odrzucał prośbę aplikacji. Karta zostaje też na środku strony, gdy pasek boczny się otwiera lub zwija. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Przycisk „Zatrzymaj” na pasku pokazującym pracę aplikacji AI zostaje teraz, dopóki pasek mówi, że skończyły, i nadal odcina im dostęp. Wcześniej znikał chwilę przed paskiem. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Uprawnienia witryn w Ustawieniach › Prywatność: wyszukiwanie znajduje teraz każdą witrynę, a nie tylko pierwsze 30, a na liście są też witryny, którym zezwolono na dostęp do aplikacji na tym Macu. Usunięcie własnego stylu witryny lub wyzerowanie wszystkiego od razu widać na jej otwartych stronach. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Po wyczyszczeniu w Ustawieniach pamięci podręcznej, plików cookie lub danych witryny pokazywane rozmiary zawsze się teraz aktualizują. Wcześniej, gdy trwało jeszcze liczenie, mogły wrócić stare. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Adres proxy wpisywany w Ustawieniach zostaje przy swoim profilu, gdy wybierzesz inny, a lista witryn omijających proxy wskazuje teraz wpisy, których nie może użyć, na przykład zakresy adresów. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ustawienia nie proponują już uaktualnienia, które jest właśnie pobierane. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Wybierając witryny, z których może korzystać rozszerzenie, możesz wkleić cały adres strony. A gdy rozszerzenie prosi o dostęp, pozycja w jego menu otwiera Ustawienia dokładnie przy nim. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- „Zgłoś problem” zachowuje teraz ostatnie, a nie pierwsze rzeczy, które się nie udały, i odnotowuje zawieszenie, podczas którego przełączono się na inną aplikację. Wyczyszczenie historii usuwa też ostatni raport zapisany na tym Macu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Jaśniejsze teksty w Ustawieniach: przy włączaniu „Synchronizuj z iCloud” widać, że hasła są synchronizowane osobno i która wersja zostaje, WebRTC i tłumaczenie mówią, co robią, a przy usuwaniu rozszerzenia Chrome Web Store pojawia się tylko wtedy, gdy stamtąd pochodzi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

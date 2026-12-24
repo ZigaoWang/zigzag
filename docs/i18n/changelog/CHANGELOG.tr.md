@@ -461,6 +461,13 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Binlerce yer işaretini veya uzun bir geçmişi okuyan bir genişletme artık Zigzag’i bir an durdurmuyor; Mac’in başından ayrılmanızı bekleyen genişletmelerin her biri de kendi istediği süreye uyuyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir yapay zekâ uygulaması oturumunuzu kullanmak isterken Esc artık önce öndeki komut çubuğunu veya menüyü kapatıyor. Önceden uygulamayı reddediyordu. Kenar çubuğu açılıp katlandığında kart da sayfanın ortasında kalıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Çalışan yapay zekâ uygulamalarını gösteren şeritteki Durdur, şerit bittiğini söylerken de artık yerinde kalıyor ve erişimlerini yine kesiyor. Önceden düğme şeritten az önce kayboluyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ayarlar › Gizlilik’teki site izinlerinde arama artık yalnızca ilk 30 siteyi değil, her siteyi buluyor ve bu Mac’teki uygulamalara erişmesine izin verdiğiniz siteler de listeleniyor. Bir sitenin özel stilini kaldırdığınızda veya her şeyi sıfırladığınızda açık sayfaları hemen değişiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ayarlar’da önbelleği, çerezleri veya bir sitenin verilerini sildiğinizde gösterilen boyutlar artık her zaman güncelleniyor. Önceden, hesaplama sürerken silerseniz eski boyutlar geri gelebiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ayarlar’da yazmakta olduğunuz proxy adresi, başka bir profil seçtiğinizde kendi profilinde kalıyor. Proxy kullanmayan sitelerin listesi de artık adres aralıkları gibi kullanamadığı girdileri belirtiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ayarlar artık zaten indirilmekte olan bir güncellemeyi önermiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir genişletmenin kullanabileceği siteleri seçerken bir sayfanın tam adresini yapıştırabilirsiniz. Erişim isteyen bir genişletmenin menüsündeki öğe de Ayarlar’ı doğrudan o genişletmede açıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Sorun Bildir” artık ilk değil, en son ters giden şeyleri saklıyor ve başka bir uygulamaya geçtiğiniz bir donmayı da kaydediyor. Geçmişi silmek, bu Mac’te kayıtlı son raporu da siliyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ayarlar’daki metinler daha açık: “iCloud ile eşzamanla” açılırken parolaların ayrıca eşzamanlandığı ve hangi sürümün kaldığı yazıyor, WebRTC ve çeviri ne yaptıklarını söylüyor, bir genişletme silinirken Chrome Web Store yalnızca oradan geldiyse anılıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

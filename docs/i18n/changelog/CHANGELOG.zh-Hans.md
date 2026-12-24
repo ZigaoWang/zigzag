@@ -469,6 +469,13 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 扩展读取几千个书签或很长的历史记录时，Zigzag 不会再停顿一下；等你离开电脑才动作的扩展，现在各自按自己要求的时间来。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - AI 应用请求使用你的登录状态时，按 Esc 现在会先关掉前面的命令栏或菜单。以前会直接拒绝应用。边栏展开或折叠时，这张卡片也会留在网页中间。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 显示 AI 应用正在操作的那一条上，“停止”按钮现在会在显示完成时继续留着，点按仍会结束它们的访问。以前按钮会比那一条早一点消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “设置”›“隐私”里的网站权限：搜索现在能找到所有网站，不再只限前 30 个；允许访问这台 Mac 上 App 的网站也会列出来。移除某个网站的自定样式或全部重置后，它已打开的网页会马上更新。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在“设置”里清除缓存、Cookie 或某个网站的数据后，显示的大小现在一定会更新。以前如果还在计算时就清除，可能又会显示旧的大小。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在“设置”里输入代理地址时切换到其他个人资料，输入的内容现在会留在原来的个人资料里。不走代理的网站列表也会指出用不了的条目，比如地址段。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 正在下载的更新，“设置”里不再提示更新。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 选择扩展可以使用的网站时，现在可以直接粘贴网页的完整地址。扩展请求访问时，它菜单里的那一项会打开“设置”并直接定位到这个扩展。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “报告问题”现在保留最近出的问题，而不是最早的；Zigzag 卡住时你切换到了其他 App，也会记下来。清除历史记录时，这台 Mac 上存储的上一份报告也会一起删除。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “设置”里的说明更清楚了：打开“与 iCloud 同步”时，会说明密码另外同步、以及保留哪个版本；WebRTC 和翻译的说明与实际一致；移除扩展时，只有来自 Chrome 网上应用店的才会提到它。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

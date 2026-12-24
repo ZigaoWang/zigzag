@@ -466,6 +466,13 @@
 - 延伸功能讀取幾千個書籤或很長的瀏覽記錄時，Zigzag 不會再停頓一下；等你離開電腦才動作的延伸功能，現在各自依自己要求的時間來。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - AI App 要求使用你的登入狀態時，按 Esc 現在會先關掉前面的指令列或選單。以前會直接拒絕 App。側邊欄展開或收合時，這張卡片也會留在網頁中間。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 顯示 AI App 正在操作的那一條上，「停止」按鈕現在會在顯示完成時繼續留著，按一下仍會結束它們的取用權限。以前按鈕會比那一條早一點消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 「設定」›「隱私」裡的網站權限：搜尋現在能找到所有網站，不再只限前 30 個；允許存取這台 Mac 上 App 的網站也會列出來。移除某個網站的自訂樣式或全部重設後，它已開啟的網頁會馬上更新。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在「設定」裡清除快取、Cookie 或某個網站的資料後，顯示的大小現在一定會更新。以前如果還在計算時就清除，可能又會顯示舊的大小。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在「設定」裡輸入代理地址時切換到其他個人資料，輸入的內容現在會留在原來的個人資料裡。不走代理的網站列表也會指出用不了的項目，比如位址範圍。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 正在下載的更新，「設定」裡不再提示更新。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 選擇延伸功能可以使用的網站時，現在可以直接貼上網頁的完整網址。延伸功能要求存取時，它選單裡的那一項會打開「設定」並直接定位到這個延伸功能。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 「報告問題」現在保留最近出的問題，而不是最早的；Zigzag 卡住時你切換到了其他 App，也會記下來。清除瀏覽記錄時，這台 Mac 上儲存的上一份報告也會一起刪除。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 「設定」裡的說明更清楚了：打開「與 iCloud 同步」時，會說明密碼另外同步、以及保留哪個版本；WebRTC 和翻譯的說明與實際一致；移除延伸功能時，只有來自 Chrome 線上應用程式商店的才會提到它。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

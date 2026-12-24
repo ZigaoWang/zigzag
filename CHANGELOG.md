@@ -462,6 +462,13 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - An extension that reads thousands of bookmarks or a long history no longer makes Zigzag stop for a moment, and extensions that wait for you to be away each go by the time they asked for. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - While an AI app asks to use your sign-in, Esc now closes the command bar or a menu in front first. Before, it refused the app. The card also stays in the middle of the page when the sidebar opens or folds. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Stop, on the strip that shows AI apps at work, now stays while the strip says Done, and still ends their access. Before, the button went away a moment before the strip did. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Site Permissions in Settings › Privacy: Find a setting now finds every site, not just the first 30 shown, and sites you allowed to reach apps on this Mac are listed. Taking away a site's custom style, or resetting everything, shows on its open pages at once. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Clearing the cache, cookies or a site's data in Settings now always updates the sizes shown. Clearing while they were still being counted could bring the old ones back. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A proxy address you're typing in Settings stays with its profile when you pick another one, and the list of sites that skip the proxy now names entries it can't use, such as address ranges. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Settings no longer offers an update that's already downloading. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Choosing the sites an extension may use: you can paste a page's whole address, and its Wants Access item opens Settings at that extension. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Report a Problem keeps the latest things that went wrong instead of the first, and notes a freeze you switched away from. Clearing history also deletes the last report saved on this Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Clearer words in Settings: turning on Sync with iCloud says your passwords sync separately and which version is kept, WebRTC and translation say what they do, and removing an extension mentions the Chrome Web Store only if it came from there. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
