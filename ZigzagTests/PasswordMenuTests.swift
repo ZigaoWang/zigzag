@@ -564,6 +564,13 @@ struct PasswordMenuTests {
         }
     }
 
+    /// Presses the form's button and gives a site the time it takes to answer.
+    private func pressButton(_ webView: WKWebView) async throws {
+        let (x, y) = try await spot("#go", in: webView)
+        try await click(webView, x: x, y: y)
+        try await Task.sleep(for: .milliseconds(200))
+    }
+
     /// Fills the form as the menu does and presses its button.
     private func signIn(_ webView: WKWebView, password: String = "fake-pass") async throws {
         let site = try #require(Origin(webView.url))
@@ -571,8 +578,7 @@ struct PasswordMenuTests {
                                                                                "expectedOrigin": site.description],
                                                   in: nil, contentWorld: .defaultClient)
         #expect(await value("p", in: webView) == password)
-        let (x, y) = try await spot("#go", in: webView)
-        try await click(webView, x: x, y: y)
+        try await pressButton(webView)
     }
 
     /// The site takes what was sent, as a page that signs in by script does: the form goes and the address changes.
@@ -637,8 +643,7 @@ struct PasswordMenuTests {
             try await show(form(password: "new-password", button: "Change password"), in: webView)
             #expect(try await fillStrong(webView, origin: site.description)?["index"] as? Int == 0)
             try await PasswordCapture.shared.filledGenerated(SecretString("Strong-1-abc"), origin: site, username: "sam@example.com", sameForm: false, in: popup)
-            let (x, y) = try await spot("#go", in: webView)
-            try await click(webView, x: x, y: y)
+            try await pressButton(webView)
             try await takeLogin(webView, to: "/changed")
             try await waitForLogin(in: vault) { !$0.isPendingGenerated }
 
@@ -703,6 +708,68 @@ struct PasswordMenuTests {
         }
     }
 
+    /// A Cancel in the form is often a submit button as far as the page goes, and the password was never sent.
+    @Test(arguments: ["Cancel", "Abbrechen", "取消"]) func aPopUpsOwnCancelSendsNothing(button: String) async throws {
+        try await withPopUp(form(password: "current-password", button: button)) { app, popup, _ in
+            try await signIn(popup.webView)
+            popup.webViewDidClose(popup.webView)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!asksToSave(in: app))
+        }
+    }
+
+    /// Cancel leads to a page without the form, as from one site's sign-in back to another's: what was typed, or sent and
+    /// turned down, was asked about.
+    @Test(arguments: [false, true]) func aCancelThatLeadsToAnotherPageOffersNothing(sent: Bool) async throws {
+        let html = form(password: "current-password", button: "Sign in") + """
+        <a id="cancel" href="/canceled">Cancel</a><script>if (location.pathname !== '/signin') document.querySelector('form').remove()</script>
+        """
+        try await withPopUp(html) { app, popup, _ in
+            let webView = popup.webView
+            if sent {
+                try await signIn(webView)
+            } else {
+                // As your own typing reaches the page.
+                _ = try await webView.evaluateJavaScript("document.getElementById('p').focus(); document.execCommand('insertText', false, 'half-typed')")
+                #expect(await value("p", in: webView) == "half-typed")
+            }
+            let (x, y) = try await spot("#cancel", in: webView)
+            // The page may go while the click is still being waited for.
+            try? await click(webView, x: x, y: y)
+            #expect(await until { !webView.isLoading && webView.url?.path == "/canceled" })
+            // A page says whether it has a form a moment after it has loaded.
+            try await Task.sleep(for: .seconds(1))
+            #expect(!PasswordCapture.shared.debugAsks(onClosing: popup))
+            popup.webViewDidClose(webView)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!asksToSave(in: app))
+        }
+    }
+
+    /// A strong password whose form was canceled isn't the account's.
+    @Test func aStrongPasswordCanceledInAPopUpStaysPending() async throws {
+        try await withPopUp(form(password: "new-password", button: "Abbrechen")) { app, popup, vault in
+            let webView = popup.webView, site = try #require(Origin(webView.url))
+            #expect(try await fillStrong(webView, origin: site.description)?["index"] as? Int == 0)
+            try await PasswordCapture.shared.filledGenerated(SecretString("Strong-1-abc"), origin: site, username: "new@example.com", sameForm: false, in: popup)
+            try await pressButton(webView)
+            popup.webViewDidClose(webView)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(try await vault.all().map(\.isPendingGenerated) == [true])
+            #expect(!asksToSave(in: app))
+        }
+    }
+
+    /// No site answers at the very press: a pop-up that closes with it was canceled, whatever its button says.
+    @Test func aPopUpThatClosesAtThePressTookNothing() {
+        let sent = Date()
+        #expect(!PasswordCapture.closingTakes(sent: sent, pressed: sent, closed: sent.addingTimeInterval(0.01)))
+        #expect(PasswordCapture.closingTakes(sent: sent, pressed: sent, closed: sent.addingTimeInterval(0.5)))
+        // The page it went on to closes at once.
+        #expect(PasswordCapture.closingTakes(sent: sent, leaving: true, pressed: sent, closed: sent.addingTimeInterval(0.01)))
+        #expect(!PasswordCapture.closingTakes(sent: sent, pressed: sent.addingTimeInterval(2), closed: sent.addingTimeInterval(3)))
+    }
+
     @Test func aPrivateWindowsPopUpOffersNothingToSave() async throws {
         try await withPopUp(form(password: "current-password", button: "Sign in"), store: .nonPersistent()) { app, popup, vault in
             try await signIn(popup.webView)
@@ -720,8 +787,7 @@ struct PasswordMenuTests {
             #expect(try await fillStrong(webView, origin: site.description)?["index"] as? Int == 0)
             try await PasswordCapture.shared.filledGenerated(SecretString("Strong-1-abc"), origin: site, username: "new@example.com", sameForm: false, in: popup)
             #expect(try await vault.all().map(\.isPendingGenerated) == [true])
-            let (x, y) = try await spot("#go", in: webView)
-            try await click(webView, x: x, y: y)
+            try await pressButton(webView)
             popup.webViewDidClose(webView)
             try await waitForLogin(in: vault) { !$0.isPendingGenerated }
             let saved = try await vault.all()

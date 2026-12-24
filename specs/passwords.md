@@ -58,10 +58,16 @@
 ## Saving
 - Sign in with a password you typed → once the site takes it, Save password? (or Update password?) at the top of the page; a wrong one, the form back empty, is never offered.
   Test: DialogPasswordFixesTests.failedSignInIsDropped
-- Sign in on a site's pop-up window → once the site takes it, or the pop-up closes itself, the same question comes up as the pop-up closes, over the page that opened it, and stays while that page is on its own site. A pop-up closed by you, or by its own Cancel, before the site answered → nothing is offered.
+- Sign in on a site's pop-up window → once the site takes it, or the pop-up closes itself, the same question comes up as the pop-up closes, over the page that opened it, and stays while that page is on its own site.
   Test: PasswordMenuTests.aSignInPopUpThatClosesItselfOffersToSave
   Test: PasswordMenuTests.aPopUpYouCloseOnceSignedInOffersToSave
+- A pop-up closed by you, or by its own Cancel, before the site answered → nothing is offered.
   Test: PasswordMenuTests.aPopUpClosedBeforeTheSiteAnswersOffersNothing
+  Test: PasswordMenuTests.aCancelThatLeadsToAnotherPageOffersNothing
+  Test: PasswordMenuTests.aPopUpThatClosesAtThePressTookNothing
+- Type a password and press Cancel → it wasn't sent, so nothing is offered.
+  Test: PasswordMenuTests.aPopUpsOwnCancelSendsNothing
+  Test: PasswordMenuTests.aStrongPasswordCanceledInAPopUpStaysPending
 - A pop-up that stays open after a sign-in → only the last login sent there is asked about as it closes, and not if that account was saved or changed since.
   Test: PasswordMenuTests.aStrongPasswordTakenSinceLeavesNothingToAsk
   Test: PasswordMenuTests.aLaterSignInLeavesNothingToAsk
