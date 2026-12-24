@@ -116,7 +116,7 @@
 - Notifications changed while the site's page is open → its `Notification.permission` follows without a reload, so after a Block, Ask lets it ask again. So does Reset Permissions, after an answer given for the page only too.
   Test: LiveBlockTests.anOpenPageHearsItsNotificationAnswerChange
   Test: LiveBlockTests.resetPermissionsLetsThePageAskForNotificationsAgain
-- Site changed to Allow or Ask after a Block → a frame from another site on its open pages goes by its own kept answer.
+- Location changed to Allow or Ask after a Block → every frame on the site's open pages follows, except one from another site with an answer of its own kept there, which goes by that.
   Test: LocationBlockTests.aFrameFromElsewhereGoesByItsOwnAnswer
 - A kept answer changing → leaves the answer kept for the site alone, so the next load is already what you chose, with no question.
   Test: LivePermissionsTests.changingAKeptAnswerSaysWhatChanged

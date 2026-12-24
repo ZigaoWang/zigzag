@@ -185,14 +185,12 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    /// What a frame's guard is told then. A frame from another site goes by its own kept answer, as its questions do;
-    /// nil leaves it refused.
+    /// What a frame's guard is told then. A frame from another site goes by the answer kept for it there, else by the
+    /// site's; nil leaves it refused.
     static func restoring(allowed: Bool?, frame: String?, site: String, profile: UUID) -> PageGuard.Command? {
-        var allowed = allowed
-        if frame != site {
-            allowed = SitePermissions.answerKey(frame: frame, page: site).flatMap { SitePermissions.location(origin: $0, profile: profile) }
-        }
-        return switch allowed {
+        let own = frame == site ? nil
+            : SitePermissions.answerKey(frame: frame, page: site).flatMap { SitePermissions.location(origin: $0, profile: profile) }
+        return switch own ?? allowed {
         case true?: .allowLocation
         case false?: nil
         case nil: .askLocation

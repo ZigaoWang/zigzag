@@ -133,7 +133,7 @@ struct LocationBlockTests {
         }
     }
 
-    /// The site's Allow or Ask lifts the refusal for its own frames; one from another site goes by its own answer.
+    /// The site's Allow or Ask lifts the refusal in every frame, except one from another site with a No kept for it.
     @Test func aFrameFromElsewhereGoesByItsOwnAnswer() throws {
         let suite = "zigzag-location-block-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -147,8 +147,10 @@ struct LocationBlockTests {
         let key = try #require(SitePermissions.answerKey(frame: frame, page: site))
         #expect(PageLocation.restoring(allowed: true, frame: site, site: site, profile: profile) == .allowLocation)
         #expect(PageLocation.restoring(allowed: nil, frame: site, site: site, profile: profile) == .askLocation)
-        #expect(PageLocation.restoring(allowed: true, frame: frame, site: site, profile: profile) == .askLocation)
-        #expect(PageLocation.restoring(allowed: true, frame: nil, site: site, profile: profile) == .askLocation)
+        for elsewhere in [frame, nil] {
+            #expect(PageLocation.restoring(allowed: true, frame: elsewhere, site: site, profile: profile) == .allowLocation)
+            #expect(PageLocation.restoring(allowed: nil, frame: elsewhere, site: site, profile: profile) == .askLocation)
+        }
         SitePermissions.remember("deny", subject: PermissionSubject.location, origin: key, profile: profile)
         #expect(PageLocation.restoring(allowed: true, frame: frame, site: site, profile: profile) == nil)
         SitePermissions.remember("allow", subject: PermissionSubject.location, origin: key, profile: profile)
