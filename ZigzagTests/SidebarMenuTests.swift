@@ -420,7 +420,7 @@ struct SidebarMenuTests {
     @Test func aMenuBehindAnotherAppClosesOnAClickInThatApp() throws {
         let watch = MenuPanel.watchOtherApps, active = SidebarView.appIsActive
         defer { MenuPanel.watchOtherApps = watch; SidebarView.appIsActive = active; MenuPanel.current?.close(animated: false) }
-        var click: (() -> Void)?
+        var click: (@MainActor () -> Void)?
         MenuPanel.watchOtherApps = { click = $0; return nil }
         let (_, anchor) = host()
         SidebarView.appIsActive = { false }

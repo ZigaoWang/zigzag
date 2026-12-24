@@ -2889,7 +2889,7 @@ final class MenuPanel: FloatingPanelView {
 
     /// Runs its block at a click in another app; mouse events need no permission. The test host hears none, so the real
     /// mouse never closes a test's menu.
-    static var watchOtherApps: (@escaping () -> Void) -> Any? = AppDelegate.isHostingTests ? { _ in nil } : { clicked in
+    static var watchOtherApps: (@escaping @MainActor () -> Void) -> Any? = AppDelegate.isHostingTests ? { _ in nil } : { clicked in
         NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { _ in
             MainActor.assumeIsolated { clicked() }
         }
