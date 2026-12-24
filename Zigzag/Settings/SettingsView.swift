@@ -2992,7 +2992,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                               control: autohideMiniChromeToggle))
         inPageMiniToggle.onChange = { on in InPageMiniSettings.isEnabled = on }
         miniGroup.add(FormRow(title: String(localized: "Open ⇧-clicked links in the page", comment: "A setting in Settings › Zigzag Mini."),
-                              detail: String(localized: "The Mini opens over the page you clicked from, and Expand makes it a window. When off, ⇧-clicked links open in a Mini window.", comment: "Explanation under “Open ⇧-clicked links in the page” in Settings › Zigzag Mini."),
+                              detail: String(localized: "The Mini opens over the page you clicked from, and its Open in Window button makes it a window. When off, ⇧-clicked links open in a Mini window.", comment: "Explanation under “Open ⇧-clicked links in the page” in Settings › Zigzag Mini."),
                               control: inPageMiniToggle))
 
         previewStyle.options = LinkPreviewPresentation.allCases.map { mode in
