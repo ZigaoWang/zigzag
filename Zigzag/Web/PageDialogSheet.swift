@@ -29,6 +29,8 @@ final class PageDialogSheet: NSView {
         case page
         /// What the page is loading (a sign-in, a certificate), until that stops or another page is in its place.
         case load
+        /// The proxy every page goes through, until it's answered or its page closes: others wait on it.
+        case proxy
     }
 
     /// An entry in a choice list (e.g. a certificate a site asks for).
@@ -416,7 +418,7 @@ final class PageDialogSheet: NSView {
 
     /// The page closed (its tab, or a new process): its dialogs answer "cancel" and go, and those waiting their turn are
     /// never shown. As `left`, what's about `subjects` goes unanswered.
-    static func cancel(for page: WKWebView, about subjects: Set<Subject> = [.page, .load], as result: Result = .cancelled) {
+    static func cancel(for page: WKWebView, about subjects: Set<Subject> = [.page, .load, .proxy], as result: Result = .cancelled) {
         drop(queue[ObjectIdentifier(page)]) { subjects.contains($0.subject) }
         for sheet in open.compactMap(\.sheet) where sheet.page === page && subjects.contains(sheet.subject) { sheet.finish(result) }
         open = open.filter { $0.sheet?.isUp == true }

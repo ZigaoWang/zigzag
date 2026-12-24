@@ -14,13 +14,13 @@ enum PageDialogs {
     private static var blocked: [ObjectIdentifier: Bool] = [:]
 
     /// A page loaded (a reload included): its count and any block are forgotten, as in Safari, and what the page before
-    /// it still asks goes.
+    /// it still asks goes. A proxy's sign-in stays: other pages wait on it.
     static func pageLoaded(_ webView: WKWebView) {
         shown[ObjectIdentifier(webView)] = nil
         blocked[ObjectIdentifier(webView)] = nil
         endFormQuestion(webView, overtaken: true)
         AuthenticationPrompt.end(on: webView)
-        PageDialogSheet.cancel(for: webView, as: .left)
+        PageDialogSheet.cancel(for: webView, about: [.page, .load], as: .left)
     }
 
     /// Stop was pressed: what the load waited for an answer to goes with it.
@@ -704,7 +704,7 @@ enum AuthenticationPrompt {
         let host = proxy ? ProxyCheck.address(challenge.protectionSpace.host, port: challenge.protectionSpace.port) : challenge.protectionSpace.host
         let result = await PageDialogSheet.ask(in: window, title: String(localized: "Sign in to \(host)", comment: "Title of the sheet a site's HTTP sign-in asks with. The placeholder is the site's host name."), message: Words.sentences(message, unencrypted),
                                                fields: fields, confirmTitle: String(localized: "Sign In", comment: "Button in a site's HTTP sign-in sheet."), showsCancel: true, offersBlock: false, page: page,
-                                               about: proxy ? .page : .load, savedLogins: offered, tag: tag)
+                                               about: proxy ? .proxy : .load, savedLogins: offered, tag: tag)
         guard case .confirmed(let values) = result, values.count == 2 else { return (.cancelAuthenticationChallenge, nil) }
         // Only once you've signed in with it is a saved login "used". Private windows leave no trace, not even that.
         if let saved, !isPrivate { await markUsed(saved.logins, signingInWith: values) }

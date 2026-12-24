@@ -122,3 +122,5 @@
   Test: SiteSignInTests.aPageStillWaitingAsksOnceTheOneThatAskedHasGone
 - Stop with a second sign-in waiting behind the first, or behind a message from the page → it never shows; the message stays.
   Test: SiteSignInTests.stopTakesASignInStillWaitingToo
+- The proxy pages go through asks to sign in, and the page it asks on stops or goes elsewhere → its sheet stays up, and its answer is for every page waiting.
+  Test: SiteSignInTests.aProxysSignInStaysForEveryPageWaiting
