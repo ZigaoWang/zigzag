@@ -25,6 +25,8 @@
   Test: ShutFolderClosedPinTests.aClosedPageStaysUnderItsShutFolderUntilYouLeaveTheSpace
   Test: EverydayFlowsTests.aClosedPinnedTabStaysWhereItShows
   Test: EverydayFlowsTests.aClosedFavoriteStaysInFavorites
+- ⌘W on a favorite that's open in another space too → you stay in the space you're in.
+  Test: TabCloseSelectionTests.aFavoriteUsedInTwoSpacesClosesInTheSpaceYouAreIn
 - ⌘W on the last tab of a space → the space's most recent page, else the space shows empty.
   Test: TabCloseSelectionTests.closingTheLastTabGoesToTheSpacesRecentPageElseEmpty
   Test: EverydayFlowsTests.closingTheLastTabOfASpace

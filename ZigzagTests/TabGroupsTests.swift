@@ -512,6 +512,62 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// A favorite chosen in two spaces belongs to the one you're in, however you got there: ⌘T then ⌘W comes back to
+    /// it, and ⌘W on it stays in the space.
+    @Test(arguments: [true, false]) func aFavoriteUsedInTwoSpacesClosesInTheSpaceYouAreIn(byDrag: Bool) throws {
+        try inWindow(["A", "B"]) { controller, tabs in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            manager.adopt([Tab(url: nil, title: "C", spaceID: other)], in: other)
+            let favorite = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/two/favorite")!, title: "Favorite",
+                                                      in: Library.shared.profileID(ofSpace: space))
+            manager.openBookmark(favorite)
+            let page = try #require(manager.bookmarkTab(for: favorite.id))
+            manager.switchToSpace(other)
+            manager.openBookmark(favorite)
+            #expect(manager.currentSpaceID == other && page.spaceID == other)
+            // Back by a switch, or by a drag that opened the space and was dropped in it.
+            if byDrag {
+                manager.showSpaceKeepingPage(space)
+                controller.listDropFinished()
+            } else {
+                manager.switchToSpace(space)
+            }
+            #expect(manager.selectedTab === page && page.spaceID == space)
+            let opened = manager.newTab(url: nil, spaceID: space, select: true)
+            controller.closeTab(nil)
+            #expect(opened.isClosed)
+            #expect(manager.selectedTab === page)
+            controller.closeTab(nil)
+            #expect(page.isClosed)
+            #expect(manager.currentSpaceID == space)
+            #expect(manager.selectedTab === tabs[0])
+        }
+    }
+
+    /// A favorite shown beside a tab of one space comes alone to another space it's chosen in, as when it's clicked
+    /// there: the tab stays where it is.
+    @Test func aFavoriteBesideATabComesAloneToAnotherSpace() throws {
+        try inWindow(["A", "B"]) { controller, tabs in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            let favorite = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/two/pair")!, title: "Favorite",
+                                                      in: Library.shared.profileID(ofSpace: space))
+            manager.switchToSpace(other)
+            manager.openBookmark(favorite)
+            let page = try #require(manager.bookmarkTab(for: favorite.id))
+            manager.switchToSpace(space)
+            manager.openBookmark(favorite)
+            manager.makeSplit(page, with: tabs[1])
+            #expect(manager.panes(of: page).count == 2)
+            manager.switchToSpace(other)
+            #expect(manager.selectedTab === page && manager.panes(of: page).count == 1)
+            #expect(manager.tabs(in: space).map(\.id) == tabs.map(\.id))
+            controller.closeTab(nil)
+            #expect(page.isClosed && manager.currentSpaceID == other)
+        }
+    }
+
     /// ⇧⌘T on a pinned page that was unpinned since it closed: back as a tab where a new tab opens, not at the top.
     @Test func aClosedPinUnpinnedSinceReopensWhereANewTabWould() throws {
         try inWindow(["A", "B", "C"]) { controller, tabs in

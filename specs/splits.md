@@ -105,6 +105,8 @@
 - A tab and a kept page (pinned, in a folder or a favorite), each in no split, brought side by side by Open in Split View, New Split View or a drop on the page → the two are shown together and nothing kept changes: the kept page stays kept as it was and the tab a tab. This is the one pair that isn't kept, the same for a pinned page and a favorite, whichever of the two you were on. It shows in the pinned page's row; beside a favorite or a pinned tile, the tab keeps its own row.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
   Test: SplitDropTests.whatOpensSideBySide
+- A favorite beside a tab, and you go to another space where that favorite is the page you were on → it shows there alone, as when you click it there; the tab stays in its own space.
+  Test: TabCloseSelectionTests.aFavoriteBesideATabComesAloneToAnotherSpace
 - That pair takes no third page. A tab dropped in its tab's middle on the page, or a kept page in its kept page's, takes that page's place.
   Test: SplitDropTests.thePairOnScreenOnlyTakesNoThird
 - A page dropped on the page beside a pinned or favorite split → it joins as on the split's row, kept there, up to four; in a page's middle it takes that page's place, and the page that was there stays kept on its own. A kept page dropped on the page beside another kept page → the two are a split kept where the one on screen is.

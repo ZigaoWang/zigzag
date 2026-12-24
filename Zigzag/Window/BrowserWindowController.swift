@@ -947,7 +947,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             Headless.showWindow(over: self)
             return false
         }
-        let before = tabManager.currentSpace, leaving = tabManager.selectedTab, leavingSplit = swipeSplit(of: leaving)
+        let before = tabManager.currentSpace, leaving = tabManager.selectedTab, leavingSplit = swipeSplit(of: leaving, in: before.id)
         let side: CGFloat = offset < 0 ? 1 : -1
         // The pages set off with the lists the moment the fingers lift, before the switch's work, so nothing waits on
         // it (#649, #650); when the picture coming in isn't of the page landed on, they go once it has switched.
@@ -1025,10 +1025,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         for container in [root.sidebarContainer, edgeContainer].compactMap({ $0 }) { container.endLanding() }
         // A fresh picture of the page leaving, for when the fingers lift and the live page turns to the new space.
         if !root.pagesSlid {
-            for tab in swipeSplit(of: tabManager.selectedTab)?.panes ?? [tabManager.selectedTab].compactMap({ $0 }) { tab.captureSnapshot(keep: false) }
+            for tab in swipeSplit(of: tabManager.selectedTab, in: space.id)?.panes ?? [tabManager.selectedTab].compactMap({ $0 }) { tab.captureSnapshot(keep: false) }
         }
         let incoming = tabManager.selectedTab(in: next.id)
-        root.slidePages(share: share, side: side, incoming: incoming, split: swipeSplit(of: incoming), of: next)
+        root.slidePages(share: share, side: side, incoming: incoming, split: swipeSplit(of: incoming, in: next.id), of: next)
         showsSwipeLook = true
         let (color, end) = root.paint(space, toward: next, share: share)
         root.sidebarContainer.tint = color
@@ -1039,11 +1039,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         copyEdgeLook()
     }
 
-    /// The split `tab` is in, as a swipe shows it: its pages and their shape; nil for a page alone.
-    private func swipeSplit(of tab: Tab?) -> (panes: [Tab], shape: TileShape)? {
+    /// The split `tab` is in, as a swipe shows it in `space`: its pages and their shape; nil for a page alone. A
+    /// favorite beside a tab of another space comes alone, as it does once you're there.
+    private func swipeSplit(of tab: Tab?, in space: UUID) -> (panes: [Tab], shape: TileShape)? {
         guard let tab, let pair = tabManager.split(for: tab) else { return nil }
         let panes = pair.ids.compactMap { tabManager.tab(with: $0) }
-        return panes.count == pair.count ? (panes, pair.shape) : nil
+        guard panes.count == pair.count, panes.allSatisfy({ $0.isFavorite || $0.spaceID == space }) else { return nil }
+        return (panes, pair.shape)
     }
 
     /// Gets the spaces either side ready for a swipe before it starts: their pages' pictures made ready to draw, in
@@ -1051,15 +1053,17 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func prepareSwipe(to spaces: [UUID]) {
         guard !tabManager.isPrivate else { return }
         // The page on screen as its picture, dressed now for the lift.
-        root.readySwipePanes(swipeSplit(of: tabManager.selectedTab)?.panes.count ?? 0)
-        root.readyLeaving(tabManager.selectedTab, split: swipeSplit(of: tabManager.selectedTab), of: tabManager.currentSpace)
+        let current = swipeSplit(of: tabManager.selectedTab, in: tabManager.currentSpaceID)
+        root.readySwipePanes(current?.panes.count ?? 0)
+        root.readyLeaving(tabManager.selectedTab, split: current, of: tabManager.currentSpace)
         for id in spaces {
             guard let space = Library.shared.space(id) else { continue }
             // Only a picture of pixels (from disk or WebKit): one drawn by code draws on the main thread when shown.
             let selected = tabManager.selectedTab(in: id)
             // A split's cards made now too, each with its strip.
-            root.readySwipePanes(max(swipeSplit(of: selected)?.panes.count ?? 0, swipeSplit(of: tabManager.selectedTab)?.panes.count ?? 0))
-            for tab in swipeSplit(of: selected)?.panes ?? [selected].compactMap({ $0 }) {
+            let split = swipeSplit(of: selected, in: id)
+            root.readySwipePanes(max(split?.panes.count ?? 0, current?.panes.count ?? 0))
+            for tab in split?.panes ?? [selected].compactMap({ $0 }) {
                 if let picture = tab.snapshot, !picture.representations.contains(where: { $0 is NSCustomImageRep }) { tab.prepareReadySnapshot() }
             }
             root.prepareGlass(for: space)
@@ -1075,7 +1079,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func drawSwipeAhead(to id: UUID) {
         guard !tabManager.isPrivate, !showsSwipeLook, let space = Library.shared.space(id), window?.isVisible == true else { return }
         let incoming = tabManager.selectedTab(in: id)
-        root.drawSwipeAhead(incoming, split: swipeSplit(of: incoming), of: space)
+        root.drawSwipeAhead(incoming, split: swipeSplit(of: incoming, in: id), of: space)
     }
 
     /// Tells WebKit a page is about to come into `window` (nil: it isn't after all). Moved in unannounced, a page that
@@ -4606,7 +4610,8 @@ extension BrowserWindowController: SidebarDelegate {
     /// own page, as if you'd switched to it; dropped back home, the page you were on stays in front. Either way the
     /// selection matches what's showing, so ⌘W closes the page you see.
     func listDropFinished() {
-        guard shownTab !== tabManager.selectedTab else { return }
+        // A favorite chosen in both spaces is on screen already, and still comes along.
+        guard shownTab !== tabManager.selectedTab || shownTab?.isFavorite == true && shownTab?.spaceID != tabManager.currentSpaceID else { return }
         if let shown = shownTab, tabManager.tab(with: shown.id) != nil, shown.spaceID == tabManager.currentSpaceID {
             tabManager.select(shown)
         } else {

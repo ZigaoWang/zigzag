@@ -820,17 +820,9 @@ final class TabManager {
         Autofill.shared.hide()
         // The Mac's Passwords list belongs to the page it opened on.
         if tab !== selectedTab { Autofill.shared.closeSystemPasswords() }
-        // Favorites belong to every space of their profile: they open in the one you're in. Reached from a space
-        // on another profile (the command bar, an extension), one opens in a space of its own profile.
-        if tab.isFavorite {
-            let home = tab.homeProfile
-            if profile === home {
-                tab.setSpace(currentSpaceID)
-            } else if Profiles.shared.profile(forSpace: tab.spaceID) !== home, let space = space(for: home) {
-                tab.setSpace(space)
-            }
-            // Shown beside a tab of another space, it comes alone: that pair was the tab's.
-            if let guest = partner(of: tab), guest.bookmarkID == nil, guest.spaceID != tab.spaceID { unsplit(tab) }
+        if bringFavorite(tab) {
+            structureChanged()
+            selectionChanged()
         }
         if tab.spaceID != currentSpaceID {
             currentSpaceID = tab.spaceID
@@ -856,6 +848,28 @@ final class TabManager {
         selectionChanged()
         // After the pages arrive, so the losing window sees them gone.
         for loser in losers { loser.pageTaken() }
+    }
+
+    /// Favorites belong to every space of their profile: one opens in the space you're in. Reached from a space on
+    /// another profile (the command bar, an extension), it opens in a space of its own profile. True when it was shown
+    /// beside a tab of another space: it comes alone, as that pair was the tab's.
+    private func bringFavorite(_ tab: Tab) -> Bool {
+        guard tab.isFavorite else { return false }
+        let home = tab.homeProfile
+        if profile === home {
+            tab.setSpace(currentSpaceID)
+        } else if Profiles.shared.profile(forSpace: tab.spaceID) !== home, let space = space(for: home) {
+            tab.setSpace(space)
+        }
+        guard let guest = partner(of: tab), guest.bookmarkID == nil, guest.spaceID != tab.spaceID else { return false }
+        unsplit(tab, notify: false)
+        return true
+    }
+
+    /// The same for the favorite a space already showed when you go there, unless another window has its page.
+    private func bringChosenFavorite() -> Bool {
+        guard let tab = selectedTab, !isShownElsewhere(tab) else { return false }
+        return bringFavorite(tab)
     }
 
     /// Selects without counting as your switch, so tabs opened from others still close back toward them.
@@ -1024,6 +1038,7 @@ final class TabManager {
         left?.captureSnapshot()
         left?.markActivated()
         currentSpaceID = id
+        let pairEnded = bringChosenFavorite()
         changed.send(.space)
         Brand.themeChanged.send(())
         // Where you were on the page you left, as selecting another tab notes it, in case it has to load again while
@@ -1035,6 +1050,7 @@ final class TabManager {
             tab.ensureWebView()
             if tab !== left { tab.shown() }
         }
+        if pairEnded { structureChanged() }
         selectionChanged()
     }
 
@@ -1148,12 +1164,14 @@ final class TabManager {
     /// Ends a drag that opened another space and was dropped there: it becomes the space you're in, its colors and
     /// its own page with it, the rest of what a switch does.
     func settleInShownSpace() {
+        let pairEnded = bringChosenFavorite()
         Brand.themeChanged.send(())
         if let tab = selectedTab {
             tab.markActivated()
             promote(tab)
             tab.ensureWebView()
         }
+        if pairEnded { structureChanged() }
         selectionChanged()
     }
 
@@ -1232,6 +1250,7 @@ final class TabManager {
         }
         if !spaceIDs.contains(currentSpaceID) || !keepsTo(currentSpaceID) {
             currentSpaceID = Self.firstSpace(keepingTo: keepsToProfile)
+            _ = bringChosenFavorite()
             changed.send(.space)
             selectionChanged()
         }
