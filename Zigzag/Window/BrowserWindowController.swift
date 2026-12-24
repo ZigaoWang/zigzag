@@ -3832,7 +3832,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// The split ended (or began), the tab changed, or the setting did: a page that was in The Whole Screen and is
     /// no longer alone leaves the space. Only the page's own request takes it.
     private func updatePageFullScreenForLayout() {
-        guard let tab = tabManager.selectedTab else { return }
+        // Closed as the last page here: nothing else would give the space back.
+        guard let tab = tabManager.selectedTab else { endWholeScreen(); return }
         if let full = pageFullScreenTab,
            Self.wholeScreenEnds(selectedIsFull: tab === full, inSplit: tabManager.split(for: tab) != nil) {
             // A page that leaves the screen takes its full screen with it; a split keeps the fill in its pane.

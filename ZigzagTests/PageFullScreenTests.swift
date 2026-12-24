@@ -578,6 +578,37 @@ struct WholeScreenLayoutTests {
         #expect(host.heard == [true, false])
     }
 
+    /// A window already in full screen, so nothing asks macOS for the Space, whose first page has The Whole Screen.
+    private func withWholeScreen(_ manager: TabManager, _ tabs: [Tab], _ body: (BrowserWindowController) throws -> Void) throws {
+        manager.adopt(tabs, in: Library.shared.spaces[0].id)
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window as? BrowserWindow)
+        window.fullScreenPhase = .fullScreen
+        tabs[0].isInPageFullScreen = true
+        #expect(controller.hasWholeScreen(tabs[0]))
+        #expect(controller.root.isImmersive)
+        try body(controller)
+    }
+
+    private func page(_ name: String) throws -> Tab {
+        Tab(url: try #require(URL(string: "https://page.invalid/\(name)")), title: name, spaceID: Library.shared.spaces[0].id)
+    }
+
+    /// ⌘W on the only tab while its video has the whole screen: the sidebar and bar come back around the empty page.
+    @Test func closingTheOnlyTabEndsTheWholeScreen() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let video = try page("video")
+        try withWholeScreen(manager, [video]) { controller in
+            manager.close(video)
+            #expect(manager.selectedTab == nil)
+            #expect(!controller.hasWholeScreen(video))
+            #expect(!controller.root.isImmersive)
+        }
+    }
+
     /// Plain Esc in a window in macOS full screen with no page filling itself stays with the page (#942).
     @Test func escInAFullScreenWindowStaysWithThePage() throws {
         let space = Library.shared.spaces[0].id
