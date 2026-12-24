@@ -448,7 +448,7 @@ struct HistoryStoreTests {
     }
 
     /// The copies in the update backups are cleaned behind History: its list answers before they're done, and quitting waits.
-    @Test func theListNeverWaitsForTheBackupsToBeCleaned() throws {
+    @Test func theListNeverWaitsForTheBackupsToBeCleaned() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -464,13 +464,34 @@ struct HistoryStoreTests {
         store.recordVisit(url: url, title: "Page", at: Date(), count: 1)
         HistoryStore.backupCleaning.suspend()
         _ = store.remove([url])
-        let listed = store.page()
+        let listed = await store.pages(before: nil, limit: 10)
         let inBackup = try? Self.rows(at: copy.path).count
         HistoryStore.backupCleaning.resume()
         #expect(listed.isEmpty)
         #expect(inBackup == 1)
         HistoryStore.finishWriting()
         #expect(try Self.rows(at: copy.path).isEmpty)
+    }
+
+    /// The History page's list is read off the main thread: while the file is held, the main thread goes on, here to let it go.
+    @Test func theListNeverHoldsUpTheMainThread() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("History.sqlite").path
+        let holder = try Self.lockedConnection(file, keeping: "https://kept.example/")
+        defer { sqlite3_close(holder) }
+
+        let store = HistoryStore(path: file, busyWaits: [], busyTimeout: 10_000, retryWaits: [30])
+        final class Asked { var yet = false }
+        let asked = Asked()
+        let list = Task {
+            asked.yet = true
+            return await HistoryPage.batch(before: nil, in: store)
+        }
+        while !asked.yet { await Task.yield() }
+        #expect(sqlite3_exec(holder, "COMMIT", nil, nil, nil) == SQLITE_OK)
+        #expect(await list.value.map(\.url.absoluteString) == ["https://kept.example/"])
     }
 
     /// A file still busy after its first background retry is tried again, and says once that pages are only in memory.

@@ -309,11 +309,17 @@ final class HistoryStore {
 
     /// Newest first, for the History window; `before` pages further back.
     func page(before date: Date? = nil, limit: Int = 300) -> [HistoryEntry] {
-        let before = (date ?? .distantFuture).timeIntervalSince1970
-        return database.sync { db in
-            HistoryDatabase.query(db, "SELECT url, title, visit_count, last_visit FROM visits WHERE last_visit < ?1 ORDER BY last_visit DESC LIMIT \(limit)") {
-                sqlite3_bind_double($0, 1, before)
-            }
+        database.sync { Self.page(before: date, limit: limit, in: $0) }
+    }
+
+    /// `page`, read off the main thread.
+    func pages(before date: Date?, limit: Int) async -> [HistoryEntry] {
+        await database.read { Self.page(before: date, limit: limit, in: $0) }
+    }
+
+    nonisolated private static func page(before date: Date?, limit: Int, in db: OpaquePointer?) -> [HistoryEntry] {
+        HistoryDatabase.query(db, "SELECT url, title, visit_count, last_visit FROM visits WHERE last_visit < ?1 ORDER BY last_visit DESC LIMIT \(limit)") {
+            sqlite3_bind_double($0, 1, (date ?? .distantFuture).timeIntervalSince1970)
         }
     }
 
@@ -710,7 +716,10 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
 
     /// Done on the queue, after what's already there, without the caller's thread waiting.
     func read<T: Sendable>(_ work: @escaping @Sendable (OpaquePointer?) -> T) async -> T {
-        await withCheckedContinuation { (done: CheckedContinuation<T, Never>) in queue.async { done.resume(returning: work(self.db)) } }
+        // Something on screen waits for it, so it doesn't run at the queue's own low priority.
+        await withCheckedContinuation { (done: CheckedContinuation<T, Never>) in
+            queue.async(qos: .userInitiated, flags: .enforceQoS) { done.resume(returning: work(self.db)) }
+        }
     }
 
     /// Once everything sent before has been done. False while the file still has pages taken out of History: only the

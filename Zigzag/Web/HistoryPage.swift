@@ -171,7 +171,9 @@ enum HistoryPage {
             switch action {
             case "page":
                 let before = (body["before"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
-                replyHandler(HistoryPage.sessions(HistoryPage.batch(before: before, in: HistoryPage.profile(of: message.webView).history)), nil)
+                Task { [history = HistoryPage.profile(of: message.webView).history] in
+                    replyHandler(HistoryPage.sessions(await HistoryPage.batch(before: before, in: history)), nil)
+                }
             case "search":
                 let query = (body["query"] as? String) ?? ""
                 // Read and grouped off the main thread, and handed over as one string, so each letter typed shows at
@@ -226,12 +228,12 @@ enum HistoryPage {
     }
 
     /// The next stretch of history before `before`, ending where a session ends: a batch that stopped halfway
-    /// through an afternoon would show it as two sessions, and removing one would leave the other.
-    private static func batch(before: Date?, limit: Int = 200, in history: HistoryStore) -> [HistoryEntry] {
-        var entries = history.page(before: before, limit: limit)
+    /// through an afternoon would show it as two sessions, and removing one would leave the other. Read off the main thread.
+    static func batch(before: Date?, limit: Int = 200, in history: HistoryStore) async -> [HistoryEntry] {
+        var entries = await history.pages(before: before, limit: limit)
         guard entries.count == limit else { return entries }
         while let last = entries.last {
-            let more = history.page(before: last.lastVisit, limit: 50)
+            let more = await history.pages(before: last.lastVisit, limit: 50)
             var joining = 0
             while joining < more.count, HistoryClusters.continues(joining == 0 ? last : more[joining - 1], with: more[joining]) { joining += 1 }
             entries += more.prefix(joining)

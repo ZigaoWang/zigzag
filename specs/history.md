@@ -21,6 +21,8 @@
   Test: HistoryStoreTests.searchNeverFindsClearedPagesStillInTheFile
 - History cleared, or pages taken out → they go from the copies in the update backups too, in the background: History's list never waits for it, and quitting does.
   Test: HistoryStoreTests.theListNeverWaitsForTheBackupsToBeCleaned
+- History's list → read off the main thread, however long its file takes to answer.
+  Test: HistoryStoreTests.theListNeverHoldsUpTheMainThread
 - An import while History's file is only in memory → says it failed rather than counting pages that would be dropped when the file opens.
   Test: HistoryStoreTests.anImportWhileTheFileIsBusySaysItFailed
 - A history import with a page that can't be saved → nothing is imported and nothing is reported as new; one over 100,000 pages imports the first 100,000 and says how many were left out.
