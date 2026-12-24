@@ -305,13 +305,22 @@ final class PageDialogSheet: NSView {
         case 48 where plain:
             window.moveFocus(among: inputs.map(\.field) + [rememberPill].compactMap { $0 } + buttons.onScreenOrder, backward: event.modifierFlags.contains(.shift))
             return nil
-        // Typing stops here rather than reach the page underneath; shortcuts and the function keys (F12) go on.
-        default: return plain && page != nil && !hasKeyboard && !Self.isFunctionKey(event) ? nil : event
+        default:
+            guard page != nil, !Self.isShortcut(event) else { return event }
+            // Typing stops here rather than go on to the page underneath, as it would from a button too. Only the
+            // dialog's text and Space on a button take it.
+            let focused = hasKeyboard ? window.firstResponder : nil
+            return focused is NSTextView || (focused is InteractiveView && plain && event.keyCode == 49) ? event : nil
         }
     }
 
-    private static func isFunctionKey(_ event: NSEvent) -> Bool {
-        event.charactersIgnoringModifiers?.unicodeScalars.first.map { (NSF1FunctionKey...NSF35FunctionKey).contains(Int($0.value)) } == true
+    /// Not typing: ⌘ or ⌃ with a key, a function key (F12), or keys a menu item or an extension answers to, as ⌥ alone
+    /// also types characters (@ on a German keyboard).
+    private static func isShortcut(_ event: NSEvent) -> Bool {
+        if !event.modifierFlags.isDisjoint(with: [.command, .control]) { return true }
+        guard let combo = Shortcuts.combo(from: event), let key = combo.key.unicodeScalars.first else { return false }
+        return (NSF1FunctionKey...NSF35FunctionKey).contains(Int(key.value)) || BrowserWindow.menuItem(for: event, in: NSApp.mainMenu) != nil
+            || ExtensionShortcuts.extensionUsing(combo) != nil
     }
 
     /// Into `host`, or where it's seen while `host` isn't: in what covers the page (`Tab.pageCover`), or over a page not

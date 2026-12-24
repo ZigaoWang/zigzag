@@ -192,7 +192,7 @@
   Test: PermissionPromptTests.returnPressesTheFocusedAnswer
   Test: DialogPasswordFixesTests.returnPressesTheSavePromptsFocusedButton
   Test: DialogPasswordFixesTests.returnPressesThePageDialogsFocusedButton
-- Typing, Space, the arrows or Delete with a page's own dialog up (an alert, a sign-in, Leave this page?) and the keyboard on the page → nothing reaches the page underneath. Shortcuts and F12 work as ever.
+- Typing (with Option too), the arrows or Delete with a page's own dialog up (an alert, a sign-in, Leave this page?) and the keyboard on the page or on one of the dialog's buttons → nothing reaches the page underneath. Space presses the button the keyboard is on, and does nothing on the page. Shortcuts and F12 work as ever.
   Test: DialogPasswordFixesTests.typingStaysOutOfThePageUnderADialog
 - Tab with a page's own dialog up → goes round the dialog's fields and, with Full Keyboard Access, its checkbox and buttons, never out to the page.
   Test: DialogPasswordFixesTests.tabGoesRoundAPageDialog

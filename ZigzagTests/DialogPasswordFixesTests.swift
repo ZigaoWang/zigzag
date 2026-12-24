@@ -252,20 +252,45 @@ struct DialogPasswordFixesTests {
         }
     }
 
-    /// Typing with a page's dialog up doesn't reach the page underneath; shortcuts and F12 go on, and the dialog's own
-    /// field takes what's typed in it.
+    /// Typing with a page's dialog up doesn't reach the page underneath, with the keyboard on the page or on a button,
+    /// which takes only Space. Shortcuts and F12 go on, and the dialog's own field takes what's typed in it.
     @Test func typingStaysOutOfThePageUnderADialog() async throws {
+        let menu = NSApp.mainMenu ?? NSMenu(), hadMenu = NSApp.mainMenu != nil
+        if !hadMenu { NSApp.mainMenu = menu }
+        // No layout has this key, so nothing else answers to it.
+        let item = NSMenuItem(title: "", action: nil, keyEquivalent: "\u{E123}")
+        item.keyEquivalentModifierMask = .option
+        menu.addItem(item)
+        defer {
+            menu.removeItem(item)
+            if !hadMenu { NSApp.mainMenu = nil }
+        }
         try await withDialog(fields: [.init(placeholder: "Name")]) { window, sheet, _ in
-            let typed: [(UInt16, String)] = [(0, "a"), (49, " "), (51, "\u{7f}"), (125, "\u{F701}")]
-            for (code, text) in typed {
-                #expect(sheet.handle(try NSEvent.key(code, typed: text, in: window), in: window) == nil, "key \(code)")
+            let typed: [(UInt16, NSEvent.ModifierFlags, String)] = [(0, [], "a"), (51, [], "\u{7f}"), (125, [], "\u{F701}"), (37, .option, "\u{E124}")]
+            let shortcuts: [(UInt16, NSEvent.ModifierFlags, String)] = [(13, .command, "w"), (111, [], "\u{F70F}"), (37, .option, "\u{E123}")]
+            let space = try NSEvent.key(49, typed: " ", in: window)
+            @MainActor func check(_ place: String) throws {
+                for (code, modifiers, text) in typed {
+                    let event = try NSEvent.key(code, modifiers, typed: text, in: window)
+                    #expect(sheet.handle(event, in: window) == nil, "key \(code) on \(place)")
+                }
+                for (code, modifiers, text) in shortcuts {
+                    let event = try NSEvent.key(code, modifiers, typed: text, in: window)
+                    #expect(sheet.handle(event, in: window) === event, "key \(code) on \(place)")
+                }
             }
-            for event in [try NSEvent.key(13, .command, typed: "w", in: window), try NSEvent.key(111, typed: "\u{F70F}", in: window)] {
-                #expect(sheet.handle(event, in: window) === event, "key \(event.keyCode)")
+            try check("the page")
+            #expect(sheet.handle(space, in: window) == nil)
+            try withKeyboardAccess {
+                #expect(window.makeFirstResponder(try #require(sheet.selfAndDescendants(of: DialogButtons.self).first?.trailing.first)))
+                try check("Cancel")
+                #expect(sheet.handle(space, in: window) === space)
             }
             #expect(window.makeFirstResponder(try #require(sheet.selfAndDescendants(of: FilledField.self).first).field))
-            let letter = try NSEvent.key(0, typed: "a", in: window)
-            #expect(sheet.handle(letter, in: window) === letter)
+            for (code, modifiers, text) in typed {
+                let event = try NSEvent.key(code, modifiers, typed: text, in: window)
+                #expect(sheet.handle(event, in: window) === event, "key \(code) in the field")
+            }
         }
     }
 
