@@ -79,6 +79,29 @@ struct ExtensionShortcutsTests {
         }
     }
 
+    @Test func removedFromOneProfileItsKeysStayInTheOther() async throws {
+        try await clean {
+            let work = try ExtensionFolderTests.Workspace(["action": [String: Any](),
+                                                           "commands": ["toggle": ["suggested_key": ["default": "Alt+Shift+K"], "description": "Toggle it"] as [String: Any]]])
+            defer { work.cleanUp() }
+            let kept = await work.addProfile(), other = await work.addProfile(), id = work.id
+            for profile in [kept, other] { #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) != nil) }
+            let new = Shortcuts.Combo(key: "j", modifiers: NSEvent.ModifierFlags([.command, .option]).rawValue)
+            try ExtensionShortcuts.set(new, for: "toggle", of: id, in: ExtensionShortcuts.contexts(in: [kept.extensions, other.extensions]), menu: nil)
+
+            ExtensionStore.uninstall(id, from: other)
+            #expect(ExtensionShortcuts.isCustom(commandID: "toggle", of: id))
+            // The next launch.
+            kept.extensions.unload(id)
+            let context = try #require(await kept.extensions.load(id))
+            #expect(ExtensionShortcuts.combo(of: try command("toggle", in: context)) == new)
+
+            // Removed from the last one, they're gone.
+            ExtensionStore.uninstall(id, from: kept)
+            #expect(!ExtensionShortcuts.isCustom(commandID: "toggle", of: id))
+        }
+    }
+
     @Test func keysAnotherCommandAnswersToAreRefused() async throws {
         try await clean {
             let (first, a) = try await makeExtension("keys-first", name: "First")

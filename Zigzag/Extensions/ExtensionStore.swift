@@ -1391,6 +1391,8 @@ enum ExtensionStore {
             // An unpacked extension's own folder belongs to its developer; only our record of it goes.
             try? FileManager.default.removeItem(at: folder(for: id))
             if !unpacked { removedIDs.insert(id) }
+            // Its keys are the same in every profile.
+            ExtensionShortcuts.forget(id)
             forgetWhatWasRead()
         }
         profile.extensions.forget(id)

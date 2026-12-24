@@ -658,7 +658,6 @@ final class ExtensionHost: NSObject {
     /// Deletes what an extension stored (its storage, registered scripts, rule cache, what its pages kept in this
     /// profile's store), for removal.
     func removeData(for id: String) {
-        ExtensionShortcuts.forget(id)
         let store = store
         websiteDataRemoval = Task { [previous = websiteDataRemoval] in
             await previous?.value

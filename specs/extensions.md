@@ -388,6 +388,8 @@
   Test: ExtensionShortcutsTests.settingsListsAnExtensionsCommandsUnderShortcuts
 - Click a command's keys and type new ones, or × to leave it none, ↩ back to the extension's own → kept, and put back each time the extension loads.
   Test: ExtensionShortcutsTests.keysGivenAreKeptAndPutBackWhenItLoadsAgain
+- Those keys are the same in every profile: removing the extension from one profile leaves them in the others, and removing it from the last forgets them.
+  Test: ExtensionShortcutsTests.removedFromOneProfileItsKeysStayInTheOther
 - Keys a Zigzag command or another extension's command answers to → refused, saying which; nothing changes. A Zigzag command can't take keys an extension uses either.
   Test: ExtensionShortcutsTests.keysAnotherCommandAnswersToAreRefused
 - A Firefox add-on's `commands.update` and `commands.reset` → change or put back its own command's keys as Settings does, Firefox's shortcut strings read the Mac way (Ctrl and Command are ⌘, MacCtrl is ⌃); keys it can't have are refused with the reason.

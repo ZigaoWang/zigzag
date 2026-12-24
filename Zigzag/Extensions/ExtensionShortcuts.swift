@@ -131,7 +131,7 @@ enum ExtensionShortcuts {
         changed.send(())
     }
 
-    /// Forgets an extension's keys, once it's removed.
+    /// Forgets an extension's keys, once no profile has it.
     static func forget(_ extensionID: String) {
         saved = saved.filter { !$0.key.hasPrefix(extensionID + "\n") }
         shipped = shipped.filter { !$0.key.hasPrefix(extensionID + "\n") }
