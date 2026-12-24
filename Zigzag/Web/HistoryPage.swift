@@ -660,7 +660,9 @@ function marked(text) {
 const selected = new Set();
 let anchor = null, focusing = false;
 const rowsNow = () => [...list.querySelectorAll('.row')];
-const currentRow = () => document.activeElement?.closest?.('#list .row') || null;
+// The row that answers the keys while nothing on the page has focus: a stack just clicked, as a click gives it none.
+let keyed = null;
+const currentRow = () => (document.activeElement === document.body ? rowsNow().find((r) => r.key === keyed && selected.has(r.key)) : document.activeElement?.closest?.('#list .row')) || null;
 function paint() {
   for (const r of rowsNow()) { const on = selected.has(r.key); r.classList.toggle('selected', on); r.setAttribute('aria-selected', on); }
 }
@@ -739,7 +741,7 @@ function toggle(cluster, box, open = !cluster.open) {
   if (open) opened.add(stackKey(cluster)); else opened.delete(stackKey(cluster));
   const fresh = clusterElement(cluster);
   box.replaceWith(fresh);
-  if (focused) { focusing = true; fresh.firstChild.focus({ preventScroll: true }); focusing = false; }
+  if (focused) { focusing = true; fresh.firstChild.focus({ preventScroll: true }); focusing = false; } else keyed = fresh.firstChild.key;
   return fresh;
 }
 

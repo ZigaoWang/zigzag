@@ -68,6 +68,8 @@
   Test: HistoryPageTests.arrowsChooseExtendAndOpenStacks
 - → on a stack → it opens; ← closes it, or goes from a page to its stack.
   Test: HistoryPageTests.arrowsChooseExtendAndOpenStacks
+- A click on a stack → it opens or closes and has the keyboard: the arrows go on from it, and Return, Delete and Esc act on it.
+  Test: HistoryPageTests.aClickedStackAnswersTheKeys
 - Delete → the chosen rows (a stack: all its pages) leave History, the next row is chosen, and ⌘Z brings them back.
   Test: HistoryPageTests.deleteRemovesTheChosenAndCommandReturnOpensThem
 - ⌘Return → the chosen pages open in tabs behind this one; typing on a row goes to the search field.

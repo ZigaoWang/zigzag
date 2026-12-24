@@ -358,6 +358,38 @@ struct HistoryPageTests {
         withExtendedLifetime(window) {}
     }
 
+    /// A stack clicked open or shut answers the keys: ↑ and ↓ go on from it, → and ← open and close it, Esc lets go of it
+    /// and Delete removes its pages. A row only pressed, as a drag starts, leaves Delete alone (#1057).
+    @Test func aClickedStackAnswersTheKeys() async throws {
+        let (webView, window, browser) = try await load()
+        // As the mouse does it: pressed, which takes the focus off the search field, then clicked.
+        func down(on row: Int) -> String {
+            "document.activeElement.blur(); rowsNow()[\(row)].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));"
+        }
+        let click = down(on: 2) + "rowsNow()[2].click();"
+        _ = try await run(webView, click)
+        #expect(try await rows(webView) == ["GitHub A", "GitHub B", "example.com*", "Example 1", "Example 2", "Example 3", "Café news"])
+        try await press(webView, "ArrowDown")
+        #expect(try await rows(webView) == ["GitHub A", "GitHub B", "example.com", "Example 1*", "Example 2", "Example 3", "Café news"])
+        _ = try await run(webView, click)
+        #expect(try await rows(webView) == ["GitHub A", "GitHub B", "example.com*", "Café news"])
+        try await press(webView, "ArrowRight")
+        #expect(try await rows(webView).count == 7)
+        _ = try await run(webView, click)
+        try await press(webView, "Escape")
+        #expect(try await rows(webView) == ["GitHub A", "GitHub B", "example.com", "Café news"])
+        _ = try await run(webView, down(on: 0))
+        #expect(try await rows(webView) == ["GitHub A*", "GitHub B", "example.com", "Café news"])
+        try await press(webView, "Backspace")
+        #expect(browser.asked("delete").isEmpty)
+        _ = try await run(webView, click)
+        try await press(webView, "Backspace")
+        try await wait(webView, for: "rowsNow().length === 3 && chosenRows().length === 1")
+        #expect(browser.asked("delete").last?["urls"] as? [String] == ["https://example.com/1", "https://example.com/2", "https://example.com/3"])
+        #expect(try await rows(webView) == ["GitHub A", "GitHub B", "Café news*"])
+        withExtendedLifetime(window) {}
+    }
+
     /// Delete removes what's chosen (a stack: all its pages) and chooses the row after; ⌘Return opens the chosen
     /// pages in tabs behind; typing on a row goes to the search field.
     @Test func deleteRemovesTheChosenAndCommandReturnOpensThem() async throws {
