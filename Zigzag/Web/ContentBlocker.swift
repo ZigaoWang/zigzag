@@ -18,6 +18,7 @@ enum ContentBlocker {
 
     private static let enabledKey = "BlockAdsAndTrackers"
     private static let allowedKey = "AdsAllowedSites"
+    private static let lastUsedKey = "BlocklistsLastUsed"
 
     static var isEnabled: Bool {
         get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
@@ -140,6 +141,7 @@ enum ContentBlocker {
     static func use(_ lists: [WKContentRuleList]) {
         earlierLists = (earlierLists + ruleLists).filter { !lists.contains($0) }
         ruleLists = lists
+        UserDefaults.standard.set(lists.compactMap(\.identifier), forKey: lastUsedKey)
         changed.send()
     }
 
@@ -163,9 +165,12 @@ enum ContentBlocker {
     /// Every list a web view may have from Zigzag.
     private static var everyList: [WKContentRuleList] { ruleLists + earlierLists + [fallbackList].compactMap { $0 } }
 
-    /// The names of Zigzag's lists, those still compiling too: a page left without them stays so when they're ready.
+    /// The names of Zigzag's lists, those still compiling and those yet to be looked up at launch too: a page left
+    /// without them stays so when they're ready.
     private static var listNames: Set<String> {
-        Set(everyList.compactMap(\.identifier) + [fallbackID] + (version.map { [Bundled.blocking.prefix + $0, Bundled.hiding.prefix + $0] } ?? []))
+        let compiling = version.map { [Bundled.blocking.prefix + $0, Bundled.hiding.prefix + $0] } ?? []
+        let lastUsed = UserDefaults.standard.stringArray(forKey: lastUsedKey) ?? []
+        return Set(everyList.compactMap(\.identifier) + [fallbackID] + compiling + lastUsed)
     }
 
     // MARK: Site filters

@@ -187,6 +187,28 @@ struct ContentBlockerTests {
         }
     }
 
+    /// The first launch after an update can load a page before the last version's lists are looked up: one without ad
+    /// blocking goes without those too.
+    @Test func aPageLoadedBeforeTheLastListsAreFoundGoesWithoutThem() async throws {
+        let server = try Self.pages()
+        let site = try await server.start(), allowed = try Self.localhost(site)
+        defer { server.stop() }
+        try await TestLists.using(allowed: ["localhost"]) {
+            try await TestLists.withStore { store in
+                let last = try await TestLists.compiled("zigzag-blocklist-last", in: store)
+                #expect(UserDefaults.standard.stringArray(forKey: "BlocklistsLastUsed") == ["zigzag-test-list"])
+                UserDefaults.standard.set(["zigzag-blocklist-last"], forKey: "BlocklistsLastUsed")
+                let app = try await Self.tab(at: allowed.appending(path: "app"))
+                defer { app.close() }
+                ContentBlocker.use([last])
+                let opened = try await Self.tab(at: site.appending(path: "opened"), openedBy: app)
+                defer { opened.close() }
+                #expect(try await TestLists.loadsAds(in: opened.ensureWebView()) == false)
+                #expect(try await TestLists.loadsAds(in: app.ensureWebView()))
+            }
+        }
+    }
+
     // MARK: Each page's own
 
     private static func pages() throws -> LocalPageServer {
