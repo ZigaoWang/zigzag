@@ -265,6 +265,9 @@
 - Settings › Zigzag Mini → choose a popover, an in-page Mini or a separate window. Each remembers whether a click opens a tab or interacts with the page. Shift-click keeps its own setting.
   Test: InPageMiniPolicyTests.lookUpRemembersClicksSeparatelyFromShiftClick
   Test: InPageMiniHostTests.onlyClickToOpenMovesTheLivePage
+- Link preview set to Off → Look Up on a link does what WebKit and the Mac do on their own, everywhere, and Clicking a preview leaves the Settings page. Beside the Link is the default.
+  Test: InPageMiniHostTests.offLeavesLinksToWebKit
+  Test: InPageMiniHostTests.offHidesClickingAPreview
 - The popover follows the source pane. Its web content takes two thirds of the source width and height, scaled down together when space is tight.
   Test: InPageMiniHostTests.popupWebViewMatchesTwoThirdsOfTheSource
   Test: InPageMiniHostTests.popupFollowsSplitResizeWithoutWindowResize
@@ -275,8 +278,9 @@
 - The command bar opens → the popover goes. The sidebar or the bar comes out over the page → the popover steps aside, and comes back after.
   Test: InPageMiniHostTests.theCommandBarPutsTheLinkPreviewAway
   Test: InPageMiniHostTests.theLinkPreviewStepsAsideForTheSidebar
-- The popover's strip holds Close, In-Page Mini, Expand, the address and Open in. Site Controls and Copy Link never cover the address.
+- The popover's strip holds Close, In-Page Mini, Expand, the address and Open in. Site Controls and Copy Link never cover the address. A hairline edge, light or dark with its page, sets it off from the page behind.
   Test: InPageMiniHostTests.theLinkPreviewsStripKeepsTheAddressClear
+  Test: InPageMiniHostTests.theLinkPreviewHasAnEdge
 - The source page leaves its window → its popover closes without asking. A link preview never counts as the getting-started guide's ⇧-click step.
   Test: InPageMiniHostTests.aPreviewWhosePageLeftClosesWithoutAsking
   Test: InPageMiniHostTests.aLinkPreviewIsNotTheGuidesMini

@@ -1659,6 +1659,64 @@ extension InPageMiniHostTests {
         }
     }
 
+    /// Runs `body` with the link preview settings in a scratch suite.
+    private func withScratchPreviewSettings(_ body: () throws -> Void) rethrows {
+        let name = "LinkPreview.\(UUID())"
+        let saved = InPageMiniSettings.defaults
+        InPageMiniSettings.defaults = UserDefaults(suiteName: name)!
+        defer {
+            InPageMiniSettings.defaults.removeScratchSuite(name)
+            InPageMiniSettings.defaults = saved
+        }
+        try body()
+    }
+
+    @Test func offLeavesLinksToWebKit() throws {
+        // nil is what WKWebView's own hook answers, so nil from ours leaves everything to it.
+        let selector = NSSelectorFromString("_immediateActionAnimationControllerForHitTestResult:withType:userData:")
+        if WKWebView.instancesRespond(to: selector), let own = class_getMethodImplementation(WKWebView.self, selector) {
+            typealias Hook = @convention(c) (AnyObject, Selector, AnyObject?, Int, AnyObject?) -> AnyObject?
+            #expect(unsafeBitCast(own, to: Hook.self)(WKWebView(), selector, nil, 1, nil) == nil)
+        }
+        let link = try #require(URL(string: "https://example.org"))
+        try withScratchPreviewSettings {
+            try inWindow { browser, tab in
+                // A Mini's page asks the same hook, and needs no browser window in front.
+                let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser, by: .page)
+                defer { mini.window?.close() }
+                let page = try #require(mini.tab.webView)
+                guard WebKitPrivateAPI.linkPreviewCleanup(in: page) != nil else { return }
+                for mode in LinkPreviewPresentation.allCases {
+                    mode.select()
+                    #expect((page.linkPreview(for: link, anchor: .zero) == nil) == (mode == .off), "\(mode)")
+                }
+            }
+        }
+    }
+
+    @Test func offHidesClickingAPreview() throws {
+        func rows(in view: NSView) -> [FormRow] { view.subviews.flatMap { ($0 as? FormRow).map { [$0] } ?? rows(in: $0) } }
+        try withScratchPreviewSettings {
+            for mode in LinkPreviewPresentation.allCases {
+                mode.select()
+                let settings = SettingsView(pane: .mini)
+                settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 900)
+                settings.layoutSubtreeIfNeeded()
+                let row = try #require(rows(in: settings).first { $0.searchText.hasPrefix("Clicking a preview") })
+                #expect(row.isHidden == (mode == .off), "\(mode)")
+            }
+        }
+    }
+
+    @Test func theLinkPreviewHasAnEdge() throws {
+        try inWindow { browser, tab in
+            let (mini, _) = try preview(from: tab, in: browser)
+            defer { mini.window?.close() }
+            #expect(mini.root.layer?.borderWidth == Tokens.Metric.hairline)
+            #expect(mini.root.layer?.borderColor == mini.root.strip.cgColor(Tokens.Color.panelEdge))
+        }
+    }
+
     @Test func aPreviewWhosePageLeftClosesWithoutAsking() async throws {
         let server = try LocalPageServer { _, _ in .html("<title>edits</title><body onbeforeunload=\"return 'x'\">") }
         defer { server.stop() }
