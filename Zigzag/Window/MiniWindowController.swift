@@ -3422,7 +3422,7 @@ extension MiniWindowController: CommandBarHost {
         strip.title.isHidden = false
         strip.isEditing = false
         chromeActivityChanged()
-        PageQuestions.turnFreed(in: self)
+        PageQuestions.barClosed(in: self)
     }
 
     /// The field takes the strip's light or dark, not the window's: it sits in the strip.

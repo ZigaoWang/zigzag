@@ -6116,7 +6116,7 @@ extension BrowserWindowController: CommandBarHost {
     func commandBarDidHide() {
         root.emptySearchGivesWay = false
         if root.isImmersive { root.hideTopBar() }
-        PageQuestions.turnFreed(in: self)
+        PageQuestions.barClosed(in: self)
     }
 }
 

@@ -171,6 +171,17 @@ extension BrowserWindowController: PromptHost {
         }
     }
 
+    /// The command bar closed: the questions that waited for it come up on the next turn, once what it opened is in
+    /// front.
+    static func barClosed(in host: PromptHost) {
+        DispatchQueue.main.async { [weak host] in
+            for case let question as PermissionPrompt in host?.promptOverlay.subviews ?? [] where question.waitsForBar {
+                question.waitsForBar = false
+                question.followTab()
+            }
+        }
+    }
+
     /// A question closed or yielded to another tab: show the oldest waiting one for this page, and move a toast back
     /// up.
     static func turnFreed(in host: PromptHost) {

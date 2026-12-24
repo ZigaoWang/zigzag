@@ -1121,6 +1121,8 @@ final class PermissionPrompt: FloatingPanelView {
     private weak var askingTab: Tab?
     /// Checked again just before showing, in case the page was answered while this waited.
     var recheck: (() -> PermissionAnswer?)?
+    /// Asked with the command bar open: it comes up once the bar has closed (`PageQuestions.barClosed`).
+    var waitsForBar = false
     private weak var controller: PromptHost?
     private var tabsToken: SignalToken?
     private var waitingToken: SignalToken?
@@ -1404,7 +1406,8 @@ final class PermissionPrompt: FloatingPanelView {
         let inFront = controller.promptShows(tab)
         if inFront, isHidden {
             if let known = recheck?() { finish(known); return }
-            guard !controller.promptIsCovered else { return }
+            if controller.promptIsCovered { waitsForBar = true }
+            guard !waitsForBar else { return }
             // Placed hidden so a card over another split pane doesn't block it (`PageQuestions`).
             place(in: controller)
             guard PageQuestions.mayShow(self, in: controller.promptOverlay) else { return }

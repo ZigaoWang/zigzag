@@ -8,6 +8,8 @@
 - A site asks while you type in the command bar, in a window or in Zigzag Mini → the bar stays as it is, and the card comes up once it closes.
   Test: PageQuestionsTests.aQuestionWaitsForTheCommandBar
   Test: PageQuestionsTests.aQuestionInZigzagMiniWaitsForTheCommandBar
+- The command bar opens another tab while a question waits for it → the card stays out of sight until you're back on the page that asked. Taking that page to another site puts the question off, and it never shows.
+  Test: PageQuestionsTests.aQuestionWaitsForWhatTheCommandBarOpens
 - A click on the page with a card up → puts the question off, as Esc and × do, but not in its first half second (a second for an AI app's): the second click of a double-click that brought it up leaves it there.
   Test: PageQuestionsTests.aDoubleClickLeavesTheQuestionItBroughtUp
 - Both pages of a split ask, and you answer one → the other's card stays up.

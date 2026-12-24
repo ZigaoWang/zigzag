@@ -97,6 +97,39 @@ struct PageQuestionsTests {
         await expectItWaits(for: mini.commandBar, .editCurrent, mini.tab, in: mini)
     }
 
+    /// Return in the bar, a question of the page under it waiting. In a new tab, the question is neither shown nor read
+    /// until its own page is back; taking that page to another site, it never is.
+    @Test func aQuestionWaitsForWhatTheCommandBarOpens() async throws {
+        let server = try LocalPageServer { _, _ in LocalPageServer.Reply.html("<!doctype html><title>page</title>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        for mode in [CommandBarController.Mode.newTab, .editCurrent] {
+            let (controller, tabs, done) = window(tabs: 1)
+            defer { done() }
+            let host = "\(mode).example", words = "\(host): Use your location?", bar = controller.commandBar
+            var heard: [String] = []
+            let listening = Announcement.debugPosted.observe { heard.append($0) }
+            defer { listening.cancel() }
+            bar.show(mode: mode)
+            let asked = Task { await PermissionPrompt.ask(host: host, what: "your location", symbol: "location", in: controller, tab: tabs[0], title: "Use your location") }
+            #expect(await until { !cards(in: controller).isEmpty })
+            let card = try #require(cards(in: controller).first)
+            Tokens.Motion.asFromKey { bar.debugActivate(CommandResult(kind: .open(site), title: "", detail: "")) }
+            #expect(!bar.isVisible)
+            // Past the turn a waiting question comes up on.
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(card.shownAt == .distantFuture && !heard.contains(words), "\(mode)")
+            if mode == .newTab {
+                #expect(controller.tabManager.selectedTab !== tabs[0])
+                controller.tabManager.select(tabs[0])
+                #expect(await until { PermissionPrompt.isShowing(in: controller) })
+                #expect(heard.filter { $0 == words }.count == 1, "\(heard)")
+                PermissionPrompt.debugAnswer(nil, in: controller)
+            }
+            #expect(await asked.value == nil)
+        }
+    }
+
     /// A press at `point`, in the overlay's coordinates.
     private func press(at point: NSPoint, in controller: BrowserWindowController) throws -> NSEvent {
         let window = try #require(controller.window)
