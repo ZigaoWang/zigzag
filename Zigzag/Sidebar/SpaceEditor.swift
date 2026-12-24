@@ -2376,7 +2376,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     }
 
     /// Renamed elsewhere: the field shows the new name, unless it's emptied to type another or mid-word in an input
-    /// method, and closing neither puts the old one back nor undoes it.
+    /// method, and closing neither puts the old one back nor undoes it. Nor does Esc take a new space away then.
     private func takeName(_ name: String) {
         let editor = nameField.currentEditor() as? NSTextView
         if !nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, editor?.hasMarkedText() != true {
@@ -2385,6 +2385,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         }
         savedName = name
         edits.remove(.name)
+        onCancel = nil
     }
 
     /// Use Default Colors, like its swatch (debug bridge).

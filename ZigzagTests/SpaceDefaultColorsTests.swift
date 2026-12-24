@@ -784,6 +784,30 @@ struct SpaceEditorTests {
         }
     }
 
+    /// Esc doesn't take away a space just made once it's been named on another Mac or in another window (#1057).
+    @Test func escKeepsANewSpaceNamedElsewhere() async throws {
+        try await inWindow { controller, space in
+            let library = Library.shared
+            let names: [(typed: String?, given: String)] = [("Den", "Attic"), (nil, "Loft")]
+            for name in names {
+                let editor = try open(space, in: controller)
+                var takenAway = false
+                editor.onCancel = { takenAway = true }
+                if let typed = name.typed { editor.debugType(typed) }
+                library.renameSpace(space, to: name.given)
+                editor.cancel()
+                #expect(!takenAway && SpaceEditorPanel.current == nil)
+                #expect(library.space(space)?.name == name.given)
+            }
+            // Untouched, it still goes.
+            let editor = try open(space, in: controller)
+            var takenAway = false
+            editor.onCancel = { takenAway = true }
+            editor.cancel()
+            #expect(takenAway)
+        }
+    }
+
     /// The AI Apps space shows its own profile, which isn't one to change: on another, it would turn up among yours (#1057).
     @Test func theAIAppsSpaceStaysOnItsProfile() throws {
         let library = Library.shared
