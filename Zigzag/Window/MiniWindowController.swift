@@ -2280,7 +2280,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     // MARK: Moving into Zigzag
 
     /// The browser window this one's pages go to: the front everyday window on this desktop, else the front one
-    /// anywhere, else the session brought back, else a new one. Never a private window: Zigzag Mini isn't private.
+    /// anywhere, else the one used last, else the session brought back, else a new one. Never a private window: Zigzag
+    /// Mini isn't private.
     static func browserWindow() -> BrowserWindowController {
         let manager = WindowManager.shared
         let key = manager.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 }
@@ -2290,7 +2291,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             guard let window = controller.window else { return false }
             return window.isOnActiveSpace && window.isVisible && !window.isMiniaturized
         }
-        return here ?? key ?? everyday.last ?? manager.restoreIfNoWindows() ?? manager.newWindow(showCommandBar: false)
+        return here ?? key ?? manager.lastUsedWindow ?? manager.restoreIfNoWindows() ?? manager.newWindow(showCommandBar: false)
     }
 
     /// The window in front when it's on this desktop, else the frontmost one that is; nil when none is.

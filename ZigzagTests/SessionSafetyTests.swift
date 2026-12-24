@@ -123,6 +123,47 @@ import Testing
         #expect(window.root.overlay.subviews.contains { $0 is ToastView })
     }
 
+    // MARK: Several windows
+
+    /// A window out of the way with one tab, at `/session/<name>`.
+    private func makeWindow(_ name: String, isPrivate: Bool = false) -> BrowserWindowController {
+        WindowManager.shared.newWindow(url: URL(string: "http://127.0.0.1:9/session/\(name)")!, showCommandBar: false, isPrivate: isPrivate, placement: .behind)
+    }
+
+    /// tabs.md: "With a private window in front, a link from another app that opens in a tab ... → the browser window you
+    /// used last that isn't private".
+    @Test func withAPrivateWindowInFrontLinksGoToTheWindowUsedLast() async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try await closeLeftoverWindows(windows)
+        windows.forgetClosedForTesting()
+        // Neither the first made nor the last: the one used last is in between.
+        let oldest = makeWindow("oldest"), used = makeWindow("used"), newest = makeWindow("newest"), closing = makeWindow("closing")
+        let secret = makeWindow("secret", isPrivate: true)
+        defer { [oldest, used, newest, secret].forEach { $0.window?.close() } }
+        // A tab closed in a window closed since.
+        let closed = closing.tabManager.newTab(url: URL(string: "http://127.0.0.1:9/session/closed")!)
+        closing.tabManager.close(closed)
+        closing.window?.close()
+        for window in [newest, oldest, used, secret] { windows.windowBecameKey(window) }
+        try #require(windows.keyController === secret)
+        func has(_ path: String) -> [Bool] {
+            [oldest, used, newest, secret].map { $0.tabManager.allTabs.contains { $0.url?.path == path } }
+        }
+        #expect(MiniQuickOpen.tabs === used.tabManager)
+        windows.openHandedOff(URL(string: "http://127.0.0.1:9/session/link")!)
+        #expect(has("/session/link") == [false, true, false, false])
+        let page = ArcImporter.OpenPage(url: URL(string: "http://127.0.0.1:9/session/imported")!, title: "Imported")
+        #expect(ArcImporter.openInWindow([(space: nil, tabs: [ArcImporter.OpenTab(pages: [page])])]) == 1)
+        #expect(has("/session/imported") == [false, true, false, false])
+        let record = try #require(windows.recentlyClosed.tabs.last { $0.url?.path == "/session/closed" })
+        #expect(windows.reopenClosedTab(record.id))
+        #expect(has("/session/closed") == [false, true, false, false])
+        // With none of them on this desktop, a Mini's page goes there too.
+        for window in [oldest, used, newest] { window.window?.orderOut(nil) }
+        #expect(MiniWindowController.browserWindow() === used)
+    }
+
     // MARK: The welcome
 
     /// A first launch: the welcome up and its browser window waiting behind it, unseen. The welcome is an empty window

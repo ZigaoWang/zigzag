@@ -759,6 +759,8 @@
   Test: MiniLinkWakeTests.eachWayZigzagComesForward
   Test: MiniLinkWakeTests.missionControlNeverWaits
   Test: MiniLinkWakeTests.theMissionControlShieldIsFound
+- With a private window in front, a link from another app that opens in a tab, one in Zigzag's own windows, a page out of Zigzag Mini, open tabs from an import or a closed window's tab an extension reopens → the browser window you used last that isn't private; a Mini's page prefers one on this desktop.
+  Test: SessionSafetyTests.withAPrivateWindowInFrontLinksGoToTheWindowUsedLast
 
 ## Handoff
 - The key window's tab on an http or https page → offered to your other devices; never a private window, Zigzag's own pages, a file, an error page or this Mac's own address.

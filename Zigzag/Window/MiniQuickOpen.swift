@@ -21,10 +21,10 @@ final class MiniQuickOpen: NSWindowController, NSWindowDelegate {
     var debugPanelFrame: NSRect { barFrameOnScreen }
     #endif
 
-    /// The browser window Zigzag Mini belongs to: the front everyday one, if there is one.
+    /// The browser window Zigzag Mini belongs to: the front everyday one, else the one used last, if there is one.
     private static var browser: BrowserWindowController? {
         let manager = WindowManager.shared
-        return manager.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 } ?? manager.controllers.last { !$0.tabManager.isPrivate }
+        return manager.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 } ?? manager.lastUsedWindow
     }
 
     /// The space Zigzag Mini wears: the one you're in, in the front browser window, else your first.

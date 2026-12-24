@@ -677,7 +677,7 @@ enum ArcImporter {
         guard bySpace.contains(where: { !$0.tabs.isEmpty }) else { return 0 }
         let windows = WindowManager.shared
         let key = windows.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 }
-        guard let manager = (key ?? windows.controllers.last { !$0.tabManager.isPrivate } ?? windows.restoreIfNoWindows())?.tabManager else { return 0 }
+        guard let manager = (key ?? windows.lastUsedWindow ?? windows.restoreIfNoWindows())?.tabManager else { return 0 }
         return open(bySpace.map { ($0.space ?? manager.currentSpaceID, $0.tabs) }, in: manager)
     }
 

@@ -312,6 +312,9 @@ final class WindowManager {
         }?.element
     }
 
+    /// The everyday window you used last, with a private one in front too; nil with none open.
+    var lastUsedWindow: BrowserWindowController? { mostRecentlyFocused(controllers.filter { !$0.tabManager.isPrivate }) }
+
     func windowBecameKey(_ controller: BrowserWindowController) {
         // AI apps' window in the background, shown to watch them: never taken for one of yours.
         guard controllers.contains(where: { $0 === controller }) else { return }
@@ -524,7 +527,7 @@ final class WindowManager {
         // instead of starting over with the welcome (and then saving over what you opened).
         if Self.needsOnboarding { UserDefaults.standard.set(true, forKey: "ImportOfferDismissed") }
         let key = keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 }
-        if let controller = key ?? controllers.last(where: { !$0.tabManager.isPrivate }) ?? restoreIfNoWindows() {
+        if let controller = key ?? lastUsedWindow ?? restoreIfNoWindows() {
             // Routed sites open in their space (#286).
             if fromAnotherApp, controller.openRouted(url, arrival: .otherApp, by: .zigzag) {
                 controller.window?.makeKeyAndOrderFront(nil)
@@ -871,7 +874,7 @@ final class WindowManager {
         guard orphanedClosedTabs.contains(where: { $0.id == id }) else { return false }
         if !controllers.contains(where: { !$0.tabManager.isPrivate }) { reopen() }
         let front = keyController?.tabManager
-        let into = front.flatMap { $0.isPrivate ? nil : $0 } ?? controllers.first { !$0.tabManager.isPrivate }?.tabManager
+        let into = front.flatMap { $0.isPrivate ? nil : $0 } ?? lastUsedWindow?.tabManager
         guard let into, let index = orphanedClosedTabs.lastIndex(where: { $0.id == id }) else { return false }
         let record = orphanedClosedTabs.remove(at: index)
         controllers.first { $0.tabManager === into }?.window?.makeKeyAndOrderFront(nil)
@@ -934,7 +937,7 @@ final class WindowManager {
             manager.reopenClosedTab(id)
         case .tabOfClosedWindow:
             if !controllers.contains(where: { !$0.tabManager.isPrivate }) { reopen() }
-            let into = front.flatMap { $0.isPrivate ? nil : $0 } ?? controllers.first { !$0.tabManager.isPrivate }?.tabManager
+            let into = front.flatMap { $0.isPrivate ? nil : $0 } ?? lastUsedWindow?.tabManager
             guard let into, let record = orphanedClosedTabs.popLast() else { return }
             controllers.first { $0.tabManager === into }?.window?.makeKeyAndOrderFront(nil)
             into.reopenFromClosedWindow(record)
