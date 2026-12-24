@@ -547,6 +547,51 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// The site and the buttons move the window too, as with the toolbar above the page, and a click on them still
+    /// clicks. Back and Forward stay put: they're held for the pages that way.
+    @Test func theSiteAndButtonsOfAHidingToolbarMoveTheMini() async throws {
+        try await withToolbarOverThePage { mini, window, drags in
+            let strip = mini.root.strip
+            let controls: [InteractiveView] = [strip.title, strip.reloadButton, strip.siteButton, strip.pinButton, strip.copyButton,
+                                               strip.openButton, strip.backButton]
+            for control in controls {
+                var clicks = 0
+                control.onClick = { _ in clicks += 1 }
+                control.isEnabled = true
+                let from = middle(of: control), before = drags().count
+                let press = try mouse(.leftMouseDown, at: from, in: window)
+                window.sendEvent(press)
+                window.sendEvent(try mouse(.leftMouseDragged, at: NSPoint(x: from.x + 3, y: from.y), in: window))
+                #expect(drags().count == before)
+                window.sendEvent(try mouse(.leftMouseDragged, at: NSPoint(x: from.x + 6, y: from.y), in: window))
+                window.sendEvent(try mouse(.leftMouseUp, at: NSPoint(x: from.x + 6, y: from.y), in: window))
+                if control === strip.backButton {
+                    #expect(drags().count == before)
+                    continue
+                }
+                #expect(drags().count == before + 1)
+                #expect(drags().last === press)
+                #expect(clicks == 0)
+                window.sendEvent(try mouse(.leftMouseDown, at: from, in: window))
+                window.sendEvent(try mouse(.leftMouseUp, at: from, in: window))
+                #expect(clicks == 1)
+                #expect(drags().count == before + 1)
+            }
+            // Off, a button is the empty toolbar.
+            strip.copyButton.isEnabled = false
+            #expect(window.contentView?.hitTest(middle(of: strip.copyButton)) === strip)
+            strip.backButton.isEnabled = false
+            #expect(window.contentView?.hitTest(middle(of: strip.backButton)) === strip.backButton)
+
+            // Above the page, the title bar does it.
+            MiniChromeAutohide.setOn(false, in: MiniChromeAutohide.defaults)
+            MiniWindowController.chromeAutohideChanged()
+            window.layoutIfNeeded()
+            #expect(strip.title.onDragStart == nil)
+            #expect(window.contentView?.hitTest(middle(of: strip.copyButton)) === strip.copyButton)
+        }
+    }
+
     /// Over a page it's docked in, the Mini stays where it is, and the page under its toolbar still hears nothing.
     @Test func theEmptyPartOfADockedToolbarMovesNothing() throws {
         try inWindow { browser, tab in
@@ -565,6 +610,7 @@ struct InPageMiniHostTests {
             #expect(hit === mini.root.strip)
             hit.mouseDown(with: try mouse(.leftMouseDown, at: empty, in: window))
             hit.mouseUp(with: try mouse(.leftMouseUp, at: empty, in: window))
+            #expect(mini.root.strip.title.onDragStart == nil)
             #expect(drags == 0)
             #expect(page.heard.isEmpty)
         }

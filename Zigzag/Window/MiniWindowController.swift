@@ -3859,10 +3859,31 @@ final class MiniStripView: TitlebarStrip {
     /// What the site gets before the shortcut and a long space name: whole, up to twice the least of a pane's address.
     private var siteRoom: CGFloat { min(title.siteWidth, Tokens.Pane.addressMinWidth * 2) }
 
-    // MARK: Presses on the empty strip
+    // MARK: Moving the window
 
     /// The strip lies over the page (`MiniRootView.chromeOverlay`) rather than above it.
-    var isOverPage = false
+    var isOverPage = false { didSet { if isOverPage != oldValue { refreshDragging() } } }
+
+    /// Above the page the title bar moves the window by the site and these buttons too; over it they start that
+    /// themselves. Back and Forward are held for their pages, and the space and ⋯ open on the press.
+    private func refreshDragging() {
+        let moves = isOverPage && !isDocked
+        let controls: [InteractiveView] = [title, reloadButton, siteButton, wholePageButton, pinButton, copyButton, openButton]
+        for control in controls {
+            control.onDragStart = moves ? { [weak self] press in
+                guard let window = self?.window, window.dragMovesWindow else { return false }
+                window.performDrag(with: press)
+                return true
+            } : nil
+        }
+    }
+
+    /// A button that's off is the empty strip then, as it is above the page.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        guard isOverPage, !isDocked, let control = hit as? InteractiveView, !control.isEnabled, !control.holdOpensMenu else { return hit }
+        return self
+    }
 
     /// Over a page AppKit hands on what the strip doesn't take to that page, and moves the window by none of it:
     /// the strip is the title bar here (#1058).
@@ -3887,7 +3908,13 @@ final class MiniStripView: TitlebarStrip {
     /// Open in goes into More before its words get shorter than this.
     static let narrowestOpen: CGFloat = Tokens.Space.x12 * 2
     /// A docked Mini moves with its page, so its strip needs no room to drag it by.
-    var isDocked = false { didSet { if isDocked != oldValue { needsLayout = true } } }
+    var isDocked = false {
+        didSet {
+            guard isDocked != oldValue else { return }
+            refreshDragging()
+            needsLayout = true
+        }
+    }
     private var dragRoom: CGFloat { isDocked ? Tokens.Space.x2 : Self.narrowestDrag }
     /// The buttons the strip has no room for, in its menu under ⋯, as a split pane's strip has them.
     let moreButton = TitlebarStrip.button("ellipsis", toolTip: String(localized: "More", comment: "Tooltip of a button in the strip on top of each page of a narrow split view: opens a menu with the split's buttons that don't fit."))

@@ -301,6 +301,8 @@
 - Drag a standalone Zigzag Mini by the empty part of a toolbar that hides → the window moves, from the moment the toolbar shows and whether or not the Mini is in front; a double-click there does what the Mac's title bar does. Over the page a Mini is docked in, a press there does nothing. The page under the toolbar never gets the press (#1058).
   Test: InPageMiniHostTests.theEmptyPartOfAHidingToolbarMovesTheMini
   Test: InPageMiniHostTests.theEmptyPartOfADockedToolbarMovesNothing
+- Drag it by the site, Reload, Site Controls, the pin, Copy Link or Open in → the window moves and nothing is clicked, as with the toolbar above the page. Back and Forward stay put, held for the pages that way.
+  Test: InPageMiniHostTests.theSiteAndButtonsOfAHidingToolbarMoveTheMini
 - Esc, a click on the dimmed page, ⌘W, the page's `window.close()` or switching tabs → the Mini over the page closes.
   Test: InPageMiniHostTests.escClosesTheDockedMini
   Test: InPageMiniHostTests.aClickOnTheDimClosesTheDockedMini
