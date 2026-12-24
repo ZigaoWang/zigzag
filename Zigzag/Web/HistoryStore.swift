@@ -264,6 +264,7 @@ final class HistoryStore {
         // kept by profile, so with several profiles they go for all: cleared never leaves a trace behind. An icon stays
         // where a site still has a page, here or in another profile.
         Diagnostics.forget(since: date)
+        ProblemReport.forget(since: date)
         // Dark pages' sites seen dark are a list of sites visited in the profile, so they go too.
         DarkSeen.forget(scope: DarkSeen.scope(ofProfile: profile), since: date)
         // So are the sites held near 60 fps.

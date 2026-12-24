@@ -67,6 +67,22 @@ struct FreezeWatchTests {
         }
     }
 
+    /// You click another app during a freeze: it's written all the same once the main thread is free again.
+    @Test func aFreezeYouLeaveDuringIsWritten() async throws {
+        let log = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-freezes-\(UUID().uuidString).log")
+        defer { try? FileManager.default.removeItem(at: log) }
+        MainThreadStack.prepare()
+        let watch = Freezes(log: log)
+        watch.debugStartByHand()
+        defer { watch.stop() }
+        watch.debugTurned(busy: true)
+        blockInTheKernel(for: 1.6)
+        watch.debugRest()
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(text(log).contains(" froze for "))
+        #expect(text(log).contains("blockInTheKernel"))
+    }
+
     /// While the main thread waits for work, the watcher waits too, instead of waking four times a second.
     @Test func anIdleMainThreadIsNotWatched() async throws {
         let log = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-freezes-\(UUID().uuidString).log")

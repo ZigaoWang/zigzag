@@ -44,6 +44,8 @@ nonisolated final class Freezes: @unchecked Sendable {
         Thread { [weak self] in self?.watch() }.start()
     }
     func debugTurned(busy: Bool) { turned(busy: busy) }
+    /// As when you go to another app.
+    @MainActor func debugRest() { rest() }
     #endif
     /// A freeze still going this long is written down while it lasts, and again at the second, so one that never
     /// ends (Zigzag force quit) is in the log too.
@@ -128,7 +130,10 @@ nonisolated final class Freezes: @unchecked Sendable {
     @MainActor private func rest() {
         if let observer { CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes) }
         observer = nil
-        beat.withLock { $0.active = false }
+        beat.withLock { s in
+            s.active = false
+            s.last = Date()
+        }
     }
 
     /// The main thread looked at its run loop: about to work (`busy`) or to wait for work.
@@ -174,10 +179,7 @@ nonisolated final class Freezes: @unchecked Sendable {
                 looks = [MainThreadStack.capture()]
                 nextLook = now.addingTimeInterval(lookEvery)
                 written = 0
-            } else if !active {
-                frozenSince = nil
-                looks = []
-            } else if busy, gap >= min(threshold, 0.5) {
+            } else if counts, gap >= min(threshold, 0.5) {
                 // Still stuck: another look, to see where it's spending the time.
                 if now >= nextLook, looks.count < Self.maxLooks {
                     looks.append(MainThreadStack.capture())
@@ -188,6 +190,7 @@ nonisolated final class Freezes: @unchecked Sendable {
                     if report(now.timeIntervalSince(since), since: since, looks: looks, ongoing: true) { written += 1 } else { written = Self.stillFrozenAfter.count }
                 }
             } else if let since = frozenSince {
+                // Over, or you went to another app during it.
                 frozenSince = nil
                 let length = last.timeIntervalSince(since)
                 // Longer than this is the Mac asleep, not Zigzag stuck, unless it was seen stuck (a look found work).

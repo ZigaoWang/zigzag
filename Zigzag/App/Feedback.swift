@@ -29,8 +29,8 @@ enum Feedback {
         return components.url
     }
 
-    /// "Zigzag 0.1.2 (3) beta" and "macOS 26.0.1", then room to write.
-    static var versions: String { "Zigzag \(version) beta\nmacOS \(macOS)\n\n" }
+    /// "Zigzag 0.1.2 (3)" and "macOS 26.0.1", then room to write.
+    static var versions: String { "Zigzag \(version)\nmacOS \(macOS)\n\n" }
 
     /// "0.1.2 (3)".
     static var version: String {

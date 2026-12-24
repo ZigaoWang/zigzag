@@ -36,6 +36,40 @@ struct DiagnosticsTests {
         #expect(event?.detail == "(NSURLErrorDomain -1202)")
     }
 
+    /// Something that keeps happening on one site: the latest are kept, not the first.
+    @Test func theLatestOfARepeatedProblemAreKept() {
+        let kind = "Test repeated \(UUID().uuidString)", started = Date()
+        defer { Diagnostics.forget(since: started) }
+        for i in 1...23 { Diagnostics.note(kind, site: "a.example", "n\(i)") }
+        Diagnostics.note(kind, site: "b.example", "other")
+        let kept = Diagnostics.events.filter { $0.kind == kind }
+        #expect(kept.filter { $0.site == "a.example" }.map(\.detail) == (4...23).map { "n\($0)" })
+        #expect(kept.last?.site == "b.example")
+    }
+
+    /// What's noted before the last run's events are read, as damaged history is, stays after them.
+    @Test func whatWasNotedEarlyInLaunchStays() {
+        func event(_ kind: String) -> Diagnostics.Event { .init(date: Date(), kind: kind, site: nil, detail: nil) }
+        let previous = (0..<300).map { event("p\($0)") }
+        let all = Diagnostics.joined(previous, [event("started")], [event("early")])
+        #expect(all.count == 300)
+        #expect(all.suffix(3).map(\.kind) == ["p299", "started", "early"])
+    }
+
+    /// A report names sites too: clearing history takes the one written since, or any when everything goes.
+    @Test func clearingHistoryTakesTheReport() throws {
+        let report = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-report-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: report) }
+        try Data("a".utf8).write(to: report)
+        ProblemReport.forget(since: Date().addingTimeInterval(60), at: report)
+        #expect(FileManager.default.fileExists(atPath: report.path))
+        ProblemReport.forget(since: Date().addingTimeInterval(-3600), at: report)
+        #expect(!FileManager.default.fileExists(atPath: report.path))
+        try Data("a".utf8).write(to: report)
+        ProblemReport.forget(since: nil, at: report)
+        #expect(!FileManager.default.fileExists(atPath: report.path))
+    }
+
     @Test func errorsNameTheirCode() {
         let error = NSError(domain: NSURLErrorDomain, code: -1200, userInfo: [NSLocalizedDescriptionKey: "Secure connection failed"])
         #expect(Diagnostics.describe(error) == "Secure connection failed (NSURLErrorDomain -1200)")

@@ -17,11 +17,19 @@ nonisolated enum Diagnostics {
     }
 
     private static let keep = 300
+    /// The latest of one kind on one site that are kept, so one page in a loop of errors can't push out everything else.
+    private static let keepPerSite = 20
     private static let state = OSAllocatedUnfairLock(initialState: State())
     private struct State {
         var events: [Event] = []
-        /// Events per page, so one page in a loop of errors can't push out everything else.
-        var perSite: [String: Int] = [:]
+
+        /// Drops the oldest of those that match, down to the latest `count`.
+        mutating func keepLatest(_ count: Int, where matches: (Event) -> Bool) {
+            let mine = events.indices.filter { matches(events[$0]) }
+            guard mine.count > count else { return }
+            let drop = Set(mine.prefix(mine.count - count))
+            events = events.indices.filter { !drop.contains($0) }.map { events[$0] }
+        }
     }
     private static let queue = DispatchQueue(label: "app.zigzag.diagnostics", qos: .utility)
     /// A stalling Mac notes events every few seconds; the file is rewritten at most this often.
@@ -42,30 +50,21 @@ nonisolated enum Diagnostics {
         // A private window's own words (an error quoting a host, a certificate naming its site) never land here:
         // only an error's code, which names nothing.
         let detail = isPrivate ? detail.flatMap(errorCode) : detail.map { clean($0, limit: limit) }
-        let added = state.withLock { s -> Bool in
+        state.withLock { s in
             let now = Date()
             if var last = s.events.last, last.kind == kind, last.site == site, last.detail == detail, now.timeIntervalSince(last.date) < 60 {
                 last.count += 1
                 s.events[s.events.count - 1] = last
             } else {
-                let key = "\(site ?? "")|\(kind)"
-                // A page throwing the same kind of thing over and over: the first 20 say enough.
-                guard s.perSite[key, default: 0] < 20 else { return false }
-                s.perSite[key, default: 0] += 1
                 s.events.append(Event(date: now, kind: kind, site: site, detail: detail))
                 if let keepingLast {
-                    let mine = s.events.indices.filter { s.events[$0].kind == kind }
-                    if mine.count > keepingLast {
-                        let drop = Set(mine.prefix(mine.count - keepingLast))
-                        s.events = s.events.indices.filter { !drop.contains($0) }.map { s.events[$0] }
-                    }
-                    s.perSite[key] = min(s.perSite[key, default: 0], keepingLast)
+                    s.keepLatest(keepingLast) { $0.kind == kind }
+                } else {
+                    s.keepLatest(keepPerSite) { $0.kind == kind && $0.site == site }
                 }
                 if s.events.count > keep { s.events.removeFirst(s.events.count - keep) }
             }
-            return true
         }
-        guard added else { return }
         log.notice("\(kind, privacy: .public) \(site ?? "", privacy: .private) \(detail ?? "", privacy: .private)")
         save(kind, with: saver)
     }
@@ -82,7 +81,6 @@ nonisolated enum Diagnostics {
     static func forget(since date: Date?) {
         state.withLock { s in
             s.events.removeAll { date == nil || $0.date >= date! }
-            s.perSite = [:]
         }
         saver.flushSoon()
     }
@@ -96,16 +94,17 @@ nonisolated enum Diagnostics {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let previous = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([Event].self, from: $0) } ?? []
         let endedBadly = FileManager.default.fileExists(atPath: runningMark.path)
-        state.withLock { s in
-            s.events = Array(previous.suffix(keep - 2))
-            if !previous.isEmpty || endedBadly {
-                s.events.append(Event(date: Date(), kind: endedBadly ? "Zigzag started after quitting unexpectedly" : "Zigzag started",
-                                      site: nil, detail: version))
-            }
-        }
+        let started = previous.isEmpty && !endedBadly ? []
+            : [Event(date: Date(), kind: endedBadly ? "Zigzag started after quitting unexpectedly" : "Zigzag started", site: nil, detail: version)]
+        state.withLock { $0.events = joined(previous, started, $0.events) }
         try? Data().write(to: runningMark)
         Freezes.shared.start()
         if endedBadly { saver.flushSoon() }
+    }
+
+    /// The last run's events, the start, then what was noted before this read them, as damaged history is.
+    static func joined(_ previous: [Event], _ started: [Event], _ early: [Event]) -> [Event] {
+        Array((previous + started + early).suffix(keep))
     }
 
     /// Zigzag is quitting properly: the record is saved, and the next launch knows it wasn't a crash.

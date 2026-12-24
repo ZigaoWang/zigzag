@@ -168,6 +168,12 @@ enum ProblemReport {
         }.value
     }
 
+    /// Clearing history: a report written since then goes too, as it names the sites you were on.
+    nonisolated static func forget(since date: Date?, at report: URL = file) {
+        guard let written = (try? FileManager.default.attributesOfItem(atPath: report.path))?[.modificationDate] as? Date else { return }
+        if date.map({ written >= $0 }) ?? true { try? FileManager.default.removeItem(at: report) }
+    }
+
     /// Everything but the crash reports: versions, the Mac, what's open and the settings that matter.
     static var openNow: String {
         var lines = ["Zigzag problem report", "Written \(Date().formatted(date: .abbreviated, time: .standard))", ""]
