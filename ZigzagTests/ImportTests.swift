@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Testing
 import SQLite3
+import os
 @testable import Zigzag
 
 /// Known answers made outside Zigzag (Python's PBKDF2 and openssl), so these check Chromium's real scheme,
@@ -819,14 +820,14 @@ struct ImportStopTests {
     }
 
     /// History takes back exactly what the import added, and puts back a visit it changed.
-    @Test func historyUndoTakesBackOnlyTheImportsRows() {
+    @Test func historyUndoTakesBackOnlyTheImportsRows() async {
         let store = HistoryStore(path: ":memory:")
         let old = URL(string: "https://old.test/")!, fresh = URL(string: "https://new.test/")!
         #expect(store.importVisits([(old, "Old", 3, Date(timeIntervalSince1970: 1_000))]).imported == 1)
-        let (result, changes) = store.importVisitsRecording([
+        let (result, changes) = await store.importVisits([
             (old, "Imported Old", 5, Date(timeIntervalSince1970: 2_000)),
             (fresh, "New", 1, Date(timeIntervalSince1970: 2_000)),
-        ])
+        ], recording: true)
         #expect(result.imported == 1)
         #expect(changes.count == 2)
         let back = store.undoImport(changes)
@@ -844,8 +845,8 @@ struct ImportStopTests {
         let undo = ImportUndo()
         // Visited just now, so what other tests visited doesn't push it out of the newest ten.
         var summary = ImportCoordinator.Summary(source: "Arc")
-        ImportCoordinator.applyArcHistory([nil: [(url, "Arc History", 1, Date())]],
-                                          into: profile, undo: undo, summary: &summary)
+        await ImportCoordinator.applyArcHistory([nil: [(url, "Arc History", 1, Date())]],
+                                                into: profile, undo: undo, summary: &summary)
         #expect(summary.history == 1)
         #expect(profile.history.recent(limit: 10).contains { $0.url == url })
         let report = await undo.undo()
@@ -853,11 +854,25 @@ struct ImportStopTests {
         #expect(!profile.history.recent(limit: 10).contains { $0.url == url })
     }
 
+    /// What's waiting on the main thread runs before a browser's history is all in: the window answers meanwhile.
+    @Test func theWindowAnswersWhileHistoryIsWritten() async {
+        let site = "while-writing-\(UUID().uuidString.lowercased()).test"
+        let visits = (0..<2_000).map { (URL(string: "https://\(site)/\($0)")!, "Page \($0)", 1, Date()) }
+        let undo = ImportUndo()
+        var summary = ImportCoordinator.Summary(source: "Arc")
+        let answered = OSAllocatedUnfairLock(initialState: false)
+        DispatchQueue.main.async { answered.withLock { $0 = true } }
+        await ImportCoordinator.applyArcHistory([nil: visits], into: Profiles.shared.default, undo: undo, summary: &summary)
+        #expect(answered.withLock { $0 })
+        #expect(summary.history == 2_000)
+        _ = await undo.undo()
+    }
+
     /// A page visited again since the import is newer than what came over, so it stays.
-    @Test func historyUndoLeavesAPageVisitedAgain() {
+    @Test func historyUndoLeavesAPageVisitedAgain() async {
         let store = HistoryStore(path: ":memory:")
         let url = URL(string: "https://again.test/")!
-        let (_, changes) = store.importVisitsRecording([(url, "Imported", 1, Date(timeIntervalSince1970: 1_000))])
+        let (_, changes) = await store.importVisits([(url, "Imported", 1, Date(timeIntervalSince1970: 1_000))], recording: true)
         #expect(store.importVisits([(url, "Later", 4, Date(timeIntervalSince1970: 3_000))]).imported == 0)
         let back = store.undoImport(changes)
         #expect(back.restored == 0 && back.skipped == 1)

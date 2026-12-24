@@ -27,6 +27,10 @@
 - Stopping also ends what is still waiting: browsers not started yet are not run, and extensions being prepared or downloaded are discarded rather than added.
   Test: ExtensionImportQueueTests.stoppingWhilePreparingThrowsAwayReadyAndInFlightAndStopsTheRest
 
+## History
+- A browser's history, however long → written off the main thread, so the window keeps answering and Stop can be pressed meanwhile.
+  Test: ImportStopTests.theWindowAnswersWhileHistoryIsWritten
+
 ## Passwords from Firefox and Zen
 - A profile with the key Firefox 144 added beside its older one → the passwords saved under either key come over.
   Test: FirefoxDecryptionTests.bothKeysOfAnUpdatedProfileOpenTheirLogins

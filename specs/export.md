@@ -67,6 +67,8 @@
   Test: ExportTests.aBackupTooLargeOrNotAFileIsNotRead
 - Restoring a backup, or asking about one opened from Finder → the file is read and decoded off the main actor, so a large one never freezes the window; merging it into the library happens on the main actor.
   Test: ExportTests.aBackupIsReadOffTheMainThread
+- A backup's History, however long → written off the main actor, so the window keeps answering meanwhile.
+  Test: ExportTests.aLongHistoryIsRestoredWithoutStoppingTheWindow
 - A backup with thousands of folders, spaces or site rules → merged by lookups, not a scan per entry: 20,000 nested folders take moments.
   Test: ExportTests.twentyThousandFoldersMergeQuickly
 - The merge → gives the same spaces, pages, folders, favorites, splits, profiles and site rules as before it was made linear.

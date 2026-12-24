@@ -372,16 +372,12 @@ enum ImportCoordinator {
     /// Imports Arc's history per target profile and records the rows it changed, so Undo It can take Arc's history
     /// back like every other browser's.
     static func applyArcHistory(_ byProfile: [UUID?: [(URL, String, Int, Date)]], into profile: Profile,
-                                undo: ImportUndo?, summary: inout Summary) {
+                                undo: ImportUndo?, summary: inout Summary) async {
         for (profileID, visits) in byProfile {
             let target = profileID.map { Profiles.shared.profile($0) } ?? profile
-            if let undo {
-                let (result, changes) = target.history.importVisitsRecording(visits)
-                summary.addHistory(result)
-                undo.record(history: changes, in: target.id)
-            } else {
-                summary.addHistory(target.history.importVisits(visits))
-            }
+            let (result, changes) = await target.history.importVisits(visits, recording: undo != nil)
+            summary.addHistory(result)
+            undo?.record(history: changes, in: target.id)
         }
     }
 
@@ -454,7 +450,7 @@ enum ImportCoordinator {
                 }.value
                 switch read {
                 case .success(let byProfile):
-                    applyArcHistory(byProfile, into: profile, undo: undo, summary: &summary)
+                    await applyArcHistory(byProfile, into: profile, undo: undo, summary: &summary)
                 case .failure(let error):
                     summary.problems.append(ArcImporter.historyProblem(error))
                 }
@@ -529,13 +525,9 @@ enum ImportCoordinator {
         }
         if choice.contains(.history), !batch.history.isEmpty {
             // Only pages new here count: the same browser again brings nothing new, and says so.
-            if let undo {
-                let (result, changes) = profile.history.importVisitsRecording(batch.history)
-                summary.addHistory(result)
-                undo.record(history: changes, in: profile.id)
-            } else {
-                summary.addHistory(profile.history.importVisits(batch.history))
-            }
+            let (result, changes) = await profile.history.importVisits(batch.history, recording: undo != nil)
+            summary.addHistory(result)
+            undo?.record(history: changes, in: profile.id)
         }
         // Only ever a profile's own store: private windows each have their own, which nothing imported reaches.
         if choice.contains(.signIns) {

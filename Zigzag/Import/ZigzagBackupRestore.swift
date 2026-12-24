@@ -285,16 +285,17 @@ extension ZigzagBackup {
         }
         // Right after the restored window is opened: the library write and the tabs it opened are this import's.
         undo?.record(since: mark)
+        // Held while their history is written, so none is removed meanwhile.
+        let held = Set(merge.profileIDs.values).filter { Profiles.shared.hold($0) }
+        defer { for id in held { Profiles.shared.done(id) } }
         for profile in backup.history ?? [] {
             let here = merge.profileIDs[profile.profile] ?? Profile.defaultID
-            let entries = profile.visits.map { ($0.url, $0.title, $0.count, $0.lastVisit) }
-            if let undo {
-                let (result, changes) = Profiles.shared.profile(here).history.importVisitsRecording(entries, limit: .max)
-                summary.addHistory(result)
-                undo.record(history: changes, in: here)
-            } else {
-                summary.addHistory(Profiles.shared.profile(here).history.importVisits(entries, limit: .max))
-            }
+            let entries = await Task.detached(priority: .userInitiated) {
+                profile.visits.map { ($0.url, $0.title, $0.count, $0.lastVisit) }
+            }.value
+            let (result, changes) = await Profiles.shared.profile(here).history.importVisits(entries, limit: .max, recording: undo != nil)
+            summary.addHistory(result)
+            undo?.record(history: changes, in: here)
         }
         if useSettings, let settings = backup.settings {
             apply(settings, to: .standard, profiles: Set(library.profiles.map(\.id)), icons: icons)

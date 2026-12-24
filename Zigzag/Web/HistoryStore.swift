@@ -131,7 +131,7 @@ final class HistoryStore {
     }
 
     /// `importVisits`' work, on the history's queue.
-    private func importVisits(_ entries: [(URL, String, Int, Date)], limit: Int, whileInMemory: Bool, into db: OpaquePointer?) -> HistoryImport {
+    nonisolated private func importVisits(_ entries: [(URL, String, Int, Date)], limit: Int, whileInMemory: Bool, into db: OpaquePointer?) -> HistoryImport {
         // Pages only in memory are dropped when the real file opens, so an import there would say it worked and
         // then vanish: say it failed, and let the Import window offer trying again once History's file is free.
         guard whileInMemory || !database.isOnlyInMemory else { return HistoryImport(failed: true) }
@@ -149,26 +149,28 @@ final class HistoryStore {
         return HistoryImport(imported: result.imported, skipped: result.skipped + skipped, failed: result.failed)
     }
 
-    /// `importVisits`, keeping each page it changed as it was before and after, so a stopped import can put
-    /// them back (`undoImport`). Only an import that may be stopped pays for the two readings around it; the
-    /// import itself keeps its cap, rollback and in-memory rules.
-    func importVisitsRecording(_ entries: [(URL, String, Int, Date)], limit: Int = HistoryDatabase.maximumImportRows,
-                               whileInMemory: Bool = false) -> (result: HistoryImport, changes: [ImportedVisit]) {
-        let urls = entries.filter { Self.shouldRecord($0.0) }.map { $0.0.absoluteString }
+    /// `importVisits` off the main thread. `recording` keeps each page it changed as it was before and after, so a
+    /// stopped import can put them back (`undoImport`). Only an import that may be stopped pays for the two readings
+    /// around it; the import itself keeps its cap, rollback and in-memory rules.
+    func importVisits(_ entries: [(URL, String, Int, Date)], limit: Int = HistoryDatabase.maximumImportRows,
+                      recording: Bool) async -> (result: HistoryImport, changes: [ImportedVisit]) {
         // One turn on the queue, so a visit written meanwhile is never taken for the import's.
-        let (before, result, after) = database.sync { db in
-            (Self.visitRows(urls, in: db), importVisits(entries, limit: limit, whileInMemory: whileInMemory, into: db), Self.visitRows(urls, in: db))
+        await database.read { [self] db in
+            let urls = recording ? entries.filter { Self.shouldRecord($0.0) }.map { $0.0.absoluteString } : []
+            let before = Self.visitRows(urls, in: db)
+            let result = importVisits(entries, limit: limit, whileInMemory: false, into: db)
+            let after = Self.visitRows(urls, in: db)
+            var changes: [ImportedVisit] = []
+            var seen = Set<String>()
+            for url in urls where seen.insert(url).inserted {
+                guard before[url] != after[url], let address = URL(string: url) else { continue }
+                changes.append(ImportedVisit(url: address, before: before[url], after: after[url]))
+            }
+            return (result, changes)
         }
-        var changes: [ImportedVisit] = []
-        var seen = Set<String>()
-        for url in urls where seen.insert(url).inserted {
-            guard before[url] != after[url], let address = URL(string: url) else { continue }
-            changes.append(ImportedVisit(url: address, before: before[url], after: after[url]))
-        }
-        return (result, changes)
     }
 
-    /// Puts back what `importVisitsRecording` changed, where the page is still as the import left it. A page visited
+    /// Puts back what a recorded import changed, where the page is still as the import left it. A page visited
     /// again since keeps what was added to it, and counts as skipped.
     @discardableResult
     func undoImport(_ visits: [ImportedVisit]) -> (restored: Int, skipped: Int) {
@@ -217,7 +219,7 @@ final class HistoryStore {
     }
 
     /// The rows `urls` have now, by address. On the history's queue.
-    private static func visitRows(_ urls: [String], in db: OpaquePointer?) -> [String: ImportedRow] {
+    nonisolated private static func visitRows(_ urls: [String], in db: OpaquePointer?) -> [String: ImportedRow] {
         guard !urls.isEmpty else { return [:] }
         var found: [String: ImportedRow] = [:]
         var statement: OpaquePointer?
