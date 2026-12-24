@@ -83,6 +83,8 @@
   Test: SavePathTests.thePickerOffersOnlyThisSpacesFolders
 - The sheet's title → Pin Page, Pin Split View or Pin Group; a page or split also gets an Add to Favorites switch, a group doesn't.
   Test: SavePathTests.thePickerNamesWhatItPins
+- Add to Favorites on, then off again → the folder menu is back as it was; the new folder's field shows only if you had chosen New Folder….
+  Test: SavePathTests.favoritesOnAndOffPutsTheFoldersBack
 
 ## The Pinned toast
 - After a pin → a Pinned toast whose menu lists Add to Favorites, Top of Pinned and the space's folders, ticked where the pin is, then New Folder… and Unpin Tab.

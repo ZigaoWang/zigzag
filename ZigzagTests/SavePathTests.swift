@@ -119,6 +119,28 @@ import Testing
         }
     }
 
+    /// Add to Favorites on, then off again: the folder menu is back as it was, with a new folder's field only if one was
+    /// being named.
+    @Test func favoritesOnAndOffPutsTheFoldersBack() throws {
+        try scratch { space, _, _ in
+            let host = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 700))
+            let sheet = SavePlaceSheet.show(page: page(), spaceID: space, in: host) { _ in }
+            defer { sheet.close() }
+            let folder = try #require(sheet.selfAndDescendants(of: DropdownButton.self).first)
+            let newFolder = try #require(sheet.selfAndDescendants(of: FilledField.self).last)
+            let favorites = try #require(sheet.selfAndDescendants(of: Toggle.self).first)
+            favorites.onChange?(true)
+            favorites.onChange?(false)
+            #expect(!folder.isHidden && newFolder.isHidden)
+            try #require(folder.actions.last).run()
+            newFolder.stringValue = "Trips"
+            favorites.onChange?(true)
+            #expect(folder.isHidden && newFolder.isHidden)
+            favorites.onChange?(false)
+            #expect(!folder.isHidden && !newFolder.isHidden && newFolder.stringValue == "Trips")
+        }
+    }
+
     /// A group pinned with the picker into a folder: its own folder goes inside that one, every page still in it, named
     /// as the picker said.
     @Test func aGroupPinnedIntoAFolderGoesWhole() throws {

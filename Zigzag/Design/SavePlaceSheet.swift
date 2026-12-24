@@ -28,6 +28,7 @@ enum SavePlaceSheet {
         var folderIDs: [UUID?] = []
         /// The folder menu's row, and the new folder's field under it, shown only once New Folder… is chosen.
         let folderRow = 1, newFolderRow = 2
+        var namesNewFolder = false
         var form: FormSheet?
 
         func refreshFolders(_ folderID: UUID?) {
@@ -39,6 +40,7 @@ enum SavePlaceSheet {
         }
 
         func showNewFolder(_ showing: Bool) {
+            namesNewFolder = showing
             form?.setHidden(!showing, forRow: newFolderRow)
             form?.layoutSubtreeIfNeeded()
             if showing { newFolder.field.window?.makeFirstResponder(newFolder.field) }
@@ -84,7 +86,7 @@ enum SavePlaceSheet {
         }
         everySpace.onChange = { on in
             form?.setHidden(on, forRow: folderRow)
-            form?.setHidden(on, forRow: newFolderRow)
+            form?.setHidden(on || !namesNewFolder, forRow: newFolderRow)
             form?.layoutSubtreeIfNeeded()
             form?.revalidate()
         }
