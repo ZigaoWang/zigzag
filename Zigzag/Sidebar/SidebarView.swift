@@ -1614,7 +1614,11 @@ final class SidebarView: NSView {
         favorites.addSubview(pinnedTiles)
         favorites.below = pinnedTiles
         for grid in [favorites, pinnedTiles] {
-            grid.isInList = { [weak self] point in self?.list.isPointInPinnedSection(point) == true }
+            grid.isInList = { [weak self] point in
+                guard let self, self.list.isPointInPinnedSection(point) else { return false }
+                // Making room for the tiles, the list is where it's going.
+                return self.glides == 0 || self.convert(point, from: nil).y >= self.listGoal.minY
+            }
             grid.dropAccent = { [weak self] in self?.dropAccent }
             grid.onTileFocus = { [weak self] tile, focused in self?.tileFocused(tile, focused) }
         }
