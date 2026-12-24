@@ -44,6 +44,8 @@
   Test: ImportStopTests.theWindowAnswersWhileHistoryIsTakenBack
 
 ## Open tabs from Arc and Dia
+- The first import into a new Zigzag, whose one empty space has the name of one of Arc's spaces → that space stays, with Arc's open tabs in it. An empty first space none of Arc's shares a name with still gives way to Arc's.
+  Test: ArcSidebarShapesTests.aNewZigzagsFirstSpaceKeepsItsNamesakesOpenTabs
 - Open tabs whose addresses differ only after the # (a web app's views) → each opens. Importing again → a page already open in that space isn't opened twice, also one that has moved on to another view since.
   Test: ArcOpenTabsTests.tabsThatDifferOnlyAfterTheHashAllOpen
 
