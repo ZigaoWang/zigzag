@@ -216,7 +216,7 @@
   Test: DialogPasswordFixesTests.theQuitKeyGetsPastTheSheetOnALayoutWithoutLatinLetters
   Test: QuitDownloadsTests.theQuitKeyAgainQuits
   Test: QuitDownloadsTests.aChangedQuitKeyAgainQuits
-- With VoiceOver on, a site's question, Save password?, a page's own dialog, a confirmation or a form comes up → its words are read once, and not again when its tab comes back. A download rule's script is read as it starts and as it ends.
+- With VoiceOver on, a site's question, Save password?, a page's own dialog, a confirmation or a form comes up → its words are read once, the lines under a question (the files an AI app would upload) too, and not again when its tab comes back. A download rule's script is read as it starts and as it ends.
   Test: DialogPasswordFixesTests.voiceOverReadsASheetOnce
   Test: DialogPasswordFixesTests.voiceOverReadsAQuestionOverThePageOnce
 

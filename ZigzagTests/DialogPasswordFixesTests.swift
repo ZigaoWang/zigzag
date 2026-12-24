@@ -376,8 +376,8 @@ struct DialogPasswordFixesTests {
         #expect(heard.last == Words.sentences("Read a Form", "Once too."))
     }
 
-    /// A site's question and Save password? are read as they slide in, not again as their tab comes back; a script's
-    /// notice as it starts and as it ends.
+    /// A site's question, with the lines under it, and Save password? are read as they slide in, not again as their tab
+    /// comes back; a script's notice as it starts and as it ends.
     @Test func voiceOverReadsAQuestionOverThePageOnce() async throws {
         let server = try LocalPageServer { _, _ in LocalPageServer.Reply.html("<!doctype html><title>page</title>") }
         let site = try await server.start()
@@ -403,9 +403,10 @@ struct DialogPasswordFixesTests {
             #expect(isUp())
             #expect(heard.filter { $0 == words }.count == 1, "\(heard)")
         }
-        let name = try #require(site.host())
-        let asked = Task { await PermissionPrompt.ask(host: name, what: "your camera", symbol: "video.fill", in: controller, tab: tabs[0], title: "Use your camera") }
-        try await check("\(name): Use your camera?") { PermissionPrompt.isShowing(in: controller) }
+        let name = try #require(site.host()), files = "resume.pdf\nphoto.jpg"
+        let asked = Task { await PermissionPrompt.ask(host: name, what: "", symbol: "arrow.up.doc", in: controller, tab: tabs[0], title: "Upload these files",
+                                                      detail: files, showsEveryLine: true) }
+        try await check(Words.sentences("\(name): Upload these files?", files)) { PermissionPrompt.isShowing(in: controller) }
         PermissionPrompt.debugAnswer(nil, in: controller)
         _ = await asked.value
         SavePasswordPrompt.debugPreview(in: controller)

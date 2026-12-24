@@ -1084,6 +1084,8 @@ final class PermissionPrompt: FloatingPanelView {
     private var hasAppIcon = false
     private let request = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
     private let asker = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
+    /// The words under the question in place of the site (the files to upload), for VoiceOver to read after it.
+    private var detail: String?
     /// Keeps the answer for the site; hidden where nothing can be kept.
     private let remember = Checkbox()
     private var remembers = false
@@ -1279,6 +1281,7 @@ final class PermissionPrompt: FloatingPanelView {
             let prompt = PermissionPrompt(frame: .zero)
             prompt.cancelToken = cancellation?.changed.observe { [weak prompt] in prompt?.finish(nil) }
             prompt.request.stringValue = String(localized: "\(request)?", comment: "A site's permission question: the request, then a question mark, like “Use your camera?”.")
+            prompt.detail = detail
             prompt.asker.stringValue = detail ?? host.withoutWWW
             if detail != nil {
                 // A sentence wraps; a bare host and a list's lines keep their ends.
@@ -1455,7 +1458,7 @@ final class PermissionPrompt: FloatingPanelView {
     /// arriving, seen now and then, not a key. It never fades up out of the page.
     private func slideIn() {
         // Said once, not each time its tab comes back.
-        if shownAt == .distantFuture { Announcement.post(accessibilityLabel() ?? "", priority: .high) }
+        if shownAt == .distantFuture { Announcement.post(Words.sentences(accessibilityLabel() ?? "", detail), priority: .high) }
         shownAt = Date()
         slidesFromTop = true
         present()
