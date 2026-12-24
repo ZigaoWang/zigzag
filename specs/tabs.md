@@ -374,6 +374,10 @@
   Test: InPageMiniHostTests.aPromotedMiniFollowsTheStandaloneChromePreference
   Test: InPageMiniHostTests.overlayChromeStaysForSearchingAndEditingThenHidesAwayFromTheTop
   Test: InPageMiniHostTests.theEdgePreviewKeepsOverlayChromeWhateverThePreference
+- Window › Keep on Top with the keyboard in a Mini docked over the page → it's the browser window's, and the Mini stays over it.
+  Test: KeepOnTopTests.aMiniOverThePageIsPartOfItsWindow
+- Two links clicked in another app, each in its own Mini, then both Minis closed → you're back in that app, as with one.
+  No test yet.
 - Hide the Mini’s toolbar when not in use turned on or off → open standalone Zigzag Minis change at once; a hidden toolbar comes down near the top even while the Mini isn't the front window, and the window's traffic lights hide and show with it. ⌘W and the Window menu still close, minimize and zoom it.
   Test: InPageMiniHostTests.openMinisFollowTheToolbarSettingAtOnce
   Test: InPageMiniHostTests.aHiddenToolbarFollowsThePointerWhenTheMiniIsNotKey

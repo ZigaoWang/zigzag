@@ -196,6 +196,27 @@ struct MiniWindowTests {
         #expect(standard.root.chromeRevealed)
     }
 
+    /// ⌘+ says how far the page is zoomed, as in a browser window, and reload folded into ⋯ has its name and its keys.
+    @Test func itsCommandsAreABrowserWindows() throws {
+        let host = "zoom-said.invalid"
+        defer { ZoomLevels.forget(host: host) }
+        let mini = MiniWindowController.open(url: URL(string: "https://\(host)/")!)
+        defer { mini.window?.close() }
+        try #require(mini.tab.webView).pageZoom = 1
+        mini.zoomIn(nil)
+        let said = mini.overlay.subviews.compactMap { ($0 as? ToastView)?.label.stringValue }
+        #expect(said == [ZoomLevels.percent(ZoomLevels.step(1, by: 1))])
+
+        let strip = MiniStripView()
+        strip.frame = NSRect(x: 0, y: 0, width: 120, height: Tokens.Metric.miniStripHeight)
+        for (loading, title) in [(false, SidebarView.reloadTitle), (true, SidebarView.stopTitle)] {
+            strip.showNavigation(canGoBack: false, canGoForward: false, isLoading: loading)
+            strip.layout()
+            let item = strip.foldedMenu().items.first { $0.title == title }
+            #expect(item?.keyEquivalent == (loading ? "." : "r"), "\(strip.foldedMenu().items.map(\.title))")
+        }
+    }
+
     // MARK: After a restart
 
     /// A page opened in Zigzag Mini may start sound on its own; back after Zigzag's own restart, it waits for you (#493).

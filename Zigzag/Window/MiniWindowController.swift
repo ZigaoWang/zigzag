@@ -1558,9 +1558,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             guard returnTo != nil else { return }
             browserKeyToken = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] note in
                 guard let window = note.object as? NSWindow, window is BrowserWindow else { return }
-                // Its own window turns key as Zigzag comes forward for the link: that isn't using another one.
+                // A Mini's window turns key as Zigzag comes forward for a link, this one's or a later one's: that isn't
+                // using a browser window.
                 MainActor.assumeIsolated {
-                    guard let self, window !== self.window else { return }
+                    guard let self, !(window.windowController is MiniWindowController) else { return }
                     self.returnTo = nil
                 }
             }
@@ -2516,7 +2517,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
 
     /// The strip's Copy Link, and ⇧⌘C: the page's address, with the toast a browser window shows.
     @objc func copyPageURL(_ sender: Any?) {
-        guard let url = tab.url, !isLeaving else { return }
+        guard let url = tab.shownURL, !isLeaving else { return }
         CleanLink.write(url, title: tab.displayTitle)
         Toast.show(String(localized: "Link copied", comment: "Toast after the page's address is copied."), symbol: "link", over: overlay, area: promptToastPlace.area)
     }
@@ -3046,13 +3047,15 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         webView.pageZoom = zoom
         // A private Mini's zoom lasts only as long as the page: nothing about the site is saved.
         if !tab.isPrivate { ZoomLevels.set(zoom, for: url) }
+        Toast.show(ZoomLevels.percent(zoom), symbol: zoom < 1 ? "minus.magnifyingglass" : zoom > 1 ? "plus.magnifyingglass" : "magnifyingglass",
+                   over: overlay, area: promptToastPlace.area)
     }
 
+    /// ⌥⌘I again puts it away, as in a browser window.
     @objc func showWebInspector(_ sender: Any?) {
         guard let webView = tab.webView, webView.responds(to: NSSelectorFromString("_inspector")),
-              let inspector = webView.perform(NSSelectorFromString("_inspector"))?.takeUnretainedValue() as? NSObject,
-              inspector.responds(to: NSSelectorFromString("show")) else { return }
-        inspector.perform(NSSelectorFromString("show"))
+              let inspector = webView.perform(NSSelectorFromString("_inspector"))?.takeUnretainedValue() as? NSObject else { return }
+        inspector.callIfPresent(inspector.inspectorFlag("isVisible") ? "close" : "show")
     }
 
     // MARK: Closing
@@ -3903,11 +3906,14 @@ final class MiniStripView: TitlebarStrip {
 
     func refreshColors() { [spaceChip, title, openButton].forEach { $0.stateDidChange(animated: false) } }
 
+    private var isLoading = false
+
     /// Back and Forward only when there's a page that way, dimmed otherwise, as in a browser window; Reload is Stop
     /// while the page loads, with what it does now in its tooltip.
     func showNavigation(canGoBack: Bool, canGoForward: Bool, isLoading: Bool) {
         backButton.isEnabled = canGoBack
         forwardButton.isEnabled = canGoForward
+        self.isLoading = isLoading
         reloadButton.symbol = isLoading ? "xmark" : "arrow.clockwise"
         reloadButton.toolTip = SidebarView.reloadTip(loading: isLoading)
     }
@@ -4088,7 +4094,10 @@ final class MiniStripView: TitlebarStrip {
         if isFolded(forwardButton) {
             page.append(item(forwardButton, title: String(localized: "Forward", comment: "Tooltip of the sidebar's forward button."), #selector(MiniWindowController.goForward(_:))))
         }
-        if isFolded(reloadButton) { page.append(item(reloadButton, title: reloadButton.toolTip ?? "")) }
+        if isFolded(reloadButton) {
+            page.append(isLoading ? item(reloadButton, title: SidebarView.stopTitle, #selector(MiniWindowController.stopLoading(_:)))
+                                  : item(reloadButton, title: SidebarView.reloadTitle, #selector(MiniWindowController.reloadPage(_:))))
+        }
         if isFolded(wholePageButton), showsWholePage { window.append(item(wholePageButton, title: wholePageButton.toolTip ?? "")) }
         if isFolded(siteButton) { window.append(item(siteButton, title: siteButton.toolTip ?? "")) }
         if isFolded(pinButton), !hidesPin {

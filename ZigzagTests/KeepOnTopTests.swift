@@ -49,6 +49,22 @@ struct KeepOnTopTests {
         #expect(count.value == 2)
     }
 
+    /// With the keyboard in a Mini docked over a page, it's the window under it that's kept on top, the Mini with it.
+    @Test func aMiniOverThePageIsPartOfItsWindow() {
+        let under = window()
+        let mini = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.borderless], backing: .buffered, defer: true)
+        mini.isReleasedWhenClosed = false
+        #expect(KeepOnTop.windowYoureIn(mini) === mini)
+        mini.isOverlayChild = true
+        under.addChildWindow(mini, ordered: .above)
+        defer { under.removeChildWindow(mini) }
+        #expect(KeepOnTop.windowYoureIn(mini) === under && KeepOnTop.windowYoureIn(under) === under)
+        KeepOnTop.set(true, for: under)
+        #expect(mini.level == .floating)
+        KeepOnTop.set(false, for: under)
+        #expect(mini.level == .normal)
+    }
+
     @Test func onlyOrdinaryWindowsCanBeKeptOnTop() {
         #expect(KeepOnTop.applies(to: window()))
         #expect(!KeepOnTop.applies(to: nil))

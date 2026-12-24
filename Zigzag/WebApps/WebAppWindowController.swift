@@ -321,7 +321,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     @objc func printPage(_ sender: Any?) { PagePrinting.print(tab, in: window) }
 
     @objc func copyPageURL(_ sender: Any?) {
-        guard let url = tab.url else { return }
+        guard let url = tab.shownURL else { return }
         CleanLink.write(url, title: tab.displayTitle)
         Toast.show(String(localized: "Link copied", comment: "Toast after the page's address is copied."), symbol: "link", over: overlay, area: promptToastPlace.area)
     }

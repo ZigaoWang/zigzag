@@ -16,7 +16,12 @@ enum KeepOnTop {
     /// The window Window › Keep on Top is for: the one you're in, else the front one of Zigzag's that can be kept on
     /// top (Zigzag in the background).
     static var frontWindow: NSWindow? {
-        NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.orderedWindows.first { $0.isVisible && applies(to: $0) }
+        (NSApp.keyWindow ?? NSApp.mainWindow).map(windowYoureIn) ?? NSApp.orderedWindows.first { $0.isVisible && applies(to: $0) }
+    }
+
+    /// A Mini docked over a page is part of the window under it, which it follows up and down.
+    static func windowYoureIn(_ window: NSWindow) -> NSWindow {
+        (window as? BrowserWindow)?.isOverlayChild == true ? window.parent ?? window : window
     }
 
     /// Whether the window can be kept on top: an ordinary titled window, not a panel or a sheet.

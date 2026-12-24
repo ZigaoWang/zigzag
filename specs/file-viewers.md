@@ -37,6 +37,8 @@
 ## Text and code
 - Open a .txt, .log or source file (.swift, .py, .js, .json5, Makefile, Dockerfile and the like) on your Mac → it shows in the tab in monospace with line numbers, and the address bar names the file.
   Test: FileViewerTests.aCodeFileOpensWithNumbersWrapAndRaw
+- Copy Link or File › Share on a file from the web, in a tab, Zigzag Mini or an installed app's window → the file's own address, never the viewer's.
+  No test yet.
 - A web page sent as plain text, or as JavaScript, CSS or another text type → shows the same way at its own address.
   Test: FileViewerTests.whichResponsesOpenInAViewer
 - A file in a language the viewer knows → comments, strings, numbers and keywords in light colors; plain text, and a file past 2 MB, without colors.

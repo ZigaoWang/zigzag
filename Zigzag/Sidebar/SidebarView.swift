@@ -2497,11 +2497,11 @@ final class SidebarView: NSView {
 
     /// "Reload (⌘R)", or "Stop (⌘.)" while the page loads: what the button does now, with its shortcut.
     static func reloadTip(loading: Bool) -> String {
-        loading ? Shortcuts.tooltip(String(localized: "Stop", comment: "Tooltip of the sidebar's reload button while the page loads: stops loading."),
-                                    for: #selector(BrowserWindowController.stopLoading(_:)))
-                : Shortcuts.tooltip(String(localized: "Reload", comment: "Tooltip of the sidebar's reload button."),
-                                    for: #selector(BrowserWindowController.reloadPage(_:)))
+        loading ? Shortcuts.tooltip(stopTitle, for: #selector(BrowserWindowController.stopLoading(_:)))
+                : Shortcuts.tooltip(reloadTitle, for: #selector(BrowserWindowController.reloadPage(_:)))
     }
+    static var stopTitle: String { String(localized: "Stop", comment: "Tooltip of the sidebar's reload button while the page loads: stops loading.") }
+    static var reloadTitle: String { String(localized: "Reload", comment: "Tooltip of the sidebar's reload button.") }
 
     func reloadSpaces(current: UUID) {
         let spaces = listedSpaces()

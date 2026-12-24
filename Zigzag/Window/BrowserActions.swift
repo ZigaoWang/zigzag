@@ -154,7 +154,7 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     /// File › Share…: the page's address and title to Messages, Mail, AirDrop, Notes and the rest, from the address bar.
     @objc func sharePage(_ sender: Any?) {
-        guard let tab = selectedTab, let url = tab.url else { return }
+        guard let tab = selectedTab, let url = tab.shownURL else { return }
         // From the address bar, or the top of the page with the sidebar hidden, which stays hidden.
         let anchor = addressAnchor
         let picker = NSSharingServicePicker(items: [CleanLink.clean(url) as NSURL])

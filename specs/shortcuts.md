@@ -141,6 +141,8 @@
   Test: PopupWindowTests.aPrivatePopUpKeepsYourZoomWhileOnTheSite
 - ⌘0 on a page you've pinched in on → its usual size, in an installed app's window as in a tab.
   Test: WebAppWindowTests.actualSizeUndoesAPinch
+- ⌘+, ⌘− or ⌘0 in Zigzag Mini → a toast says the zoom, as in a browser window.
+  Test: MiniWindowTests.itsCommandsAreABrowserWindows
 - Page zoom changed in Settings › Appearance → open pages at the old one take the new one at once, in tabs, installed apps' windows and Minis; a site with its own zoom, and a Mini's section, keep theirs.
   Test: ZoomStepperTests.pageZoomReachesInstalledAppsAndMinis
 - ⌘P → print; a PDF prints as itself.
@@ -151,7 +153,7 @@
   No test yet.
 - ⌘O → pick a file; it opens in a new tab.
   No test yet.
-- ⌥⌘I (or F12) → Web Inspector opens, or closes if open.
+- ⌥⌘I (or F12) → Web Inspector opens, or closes if open, in Zigzag Mini too.
   Test: DeveloperToolsTests.developerMenuHasChromesKeys
 - ⇧⌘2 → Capture dims the page; ⇧⌘2 again or Esc leaves it, and so does going to another tab.
   Test: MenuShortcutsTests.shiftCommandTwoOpensCaptureAndEscLeaves
