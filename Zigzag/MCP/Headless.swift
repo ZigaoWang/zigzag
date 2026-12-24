@@ -119,7 +119,8 @@ enum Headless {
         isBackgroundOnly = false
         idleTimer?.invalidate()
         idleTimer = nil
-        NSApp.setActivationPolicy(.regular)
+        // The test host stays out of the Dock.
+        if !AppDelegate.isHostingTests { NSApp.setActivationPolicy(.regular) }
         let waiting = whenOpened
         whenOpened = nil
         waiting?()

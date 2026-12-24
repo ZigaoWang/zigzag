@@ -127,13 +127,12 @@ struct HeadlessTests {
     /// as a link does: it no longer quits by itself with your windows open.
     @Test func aHandedOffPageOrAFileMakesItYours() throws {
         let page = try #require(URL(string: "http://127.0.0.1:9/handed-off"))
-        let delegate = AppDelegate(), windows = WindowManager.shared, policy = NSApp.activationPolicy()
+        let delegate = AppDelegate(), windows = WindowManager.shared
         delegate.launched = true
         let controller = windows.newWindow(url: URL(string: "http://127.0.0.1:9/"), showCommandBar: false, placement: .behind)
         windows.debugTarget = controller
         defer {
             Headless.becomeRegular()
-            NSApp.setActivationPolicy(policy)
             windows.debugTarget = nil
             controller.window?.close()
             windows.forgetClosedForTesting()
