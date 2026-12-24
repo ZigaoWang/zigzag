@@ -999,6 +999,7 @@
   Test: MiniPlayerPageTests.aSmallProductVideoNeverFollows
 - A card's preview inside a link → it never follows.
   Test: MiniPlayerTests.aHomepagesHoverPreviewNeverFollows
+  Test: MiniPlayerPageTests.aVideoInAWebComponentFollows
 - A video however far down a page that keeps many (a feed) → it follows, and its row has Show Video, as the page's first would.
   Test: MiniPlayerPageTests.aVideoFarDownALongFeedFollows
 - A video in a web component that keeps its player in an open shadow root → it follows, only it shows in the card, and its row has Show Video, as for one in the page itself, whatever soundless clips the page plays beside it.

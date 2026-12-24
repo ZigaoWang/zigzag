@@ -682,18 +682,22 @@ struct MiniPlayerPageTests {
     }
 
     /// A player in a web component, whose video's events never reach the document: once looked for, it follows and
-    /// its pause is heard, and so are a new component's as it stops; one inside a link is still a preview (#1057).
+    /// its pause is heard, and so are a new component's as it stops; one inside a link, the page's or a card's own
+    /// around the slot it's in, is still a preview (#1057).
     @Test(.enabled("Needs a page canvas that draws") { await canvasDraws() })
     func aVideoInAWebComponentFollows() async throws {
         let (webView, window) = await open(Self.playing("""
-        <x-player id='first'></x-player><a href='/next'><x-player id='second'></x-player></a><div id='more'></div>
+        <x-player id='first'></x-player><a href='/next'><x-player id='second'></x-player></a>
+        <x-card id='card'><x-player id='slotted'></x-player></x-card><div id='more'></div>
         <script>
         window.player = (host) => {
-          host.attachShadow({ mode: 'open' }).innerHTML = "<video playsinline style='display:block;width:640px;height:240px'></video>";
+          host.attachShadow({ mode: 'open' }).innerHTML = "<video playsinline style='display:block;width:640px;height:170px'></video>";
           return host.shadowRoot.firstChild;
         };
         addEventListener('load', () => {
+          document.getElementById('card').attachShadow({ mode: 'open' }).innerHTML = "<a href='/next'><slot></slot></a>";
           window.first = player(document.getElementById('first')); window.second = player(document.getElementById('second'));
+          window.slotted = player(document.getElementById('slotted'));
           start(first);
         });
         </script>
@@ -712,13 +716,13 @@ struct MiniPlayerPageTests {
         #expect(followed(in: webView)?.index == 0)
         // Another component comes and plays as the first stops: heard of with no look asked for.
         try await page("first.pause(); window.third = player(document.getElementById('more')); start(third); return true")
-        let moved = try await videos(in: webView) { $0.count == 3 && $0[2].isPlaying }
-        #expect(moved.map(\.isPlaying) == [false, false, true])
-        #expect(moved.map(\.isInLink) == [false, true, false])
+        let moved = try await videos(in: webView) { $0.count == 4 && $0[3].isPlaying }
+        #expect(moved.map(\.isPlaying) == [false, false, false, true])
+        #expect(moved.map(\.isInLink) == [false, true, true, false])
         // One in a link plays with its sound on: the page's own preview, which stays.
         try await page("third.pause(); start(second); return true")
-        let preview = try await videos(in: webView) { $0.count == 3 && $0[1].isPlaying }
-        #expect(preview.map(\.isPlaying) == [false, true, false])
+        let preview = try await videos(in: webView) { $0.count == 4 && $0[1].isPlaying }
+        #expect(preview.map(\.isPlaying) == [false, true, false, false])
         #expect(followed(in: webView) == nil)
     }
 

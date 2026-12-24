@@ -22,7 +22,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       // The web component an element is inside, and the next element out from one as the page draws it.
       const host = (e) => { const r = e.getRootNode(); return r instanceof ShadowRoot ? r.host : null; };
       const outer = (e) => e.assignedSlot || e.parentElement || host(e);
-      const inLink = (e) => !!e && (!!e.closest('a[href]') || inLink(host(e)));
+      const inLink = (e) => { for (; e; e = outer(e)) if (e.matches('a[href]')) return true; return false; };
       // The videos you started or changed the sound of yourself: one that plays or changes volume within a second of
       // your own press on it, or a key while it's in view (not typing in a field). A press elsewhere on the page, a
       // finger scrolling a feed or a click through a link to another page doesn't start the video that plays next.
