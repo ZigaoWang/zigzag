@@ -70,6 +70,8 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.openAllKeepsTheFoldersOrder
 - Open All in Tabs from a bookmarks folder → one ⌘Z closes every tab it opened.
   Test: BookmarksPageTests.openAllIsOneUndo
+- Several chosen bookmarks opened in tabs behind, from their right-click menu or with ⌘Return → in order, and one ⌘Z closes them.
+  Test: BookmarksPageTests.openingSeveralChosenIsOneUndo
 - New Folder → a folder named New Folder at the top of the folder shown, its name ready to change.
   Test: BookmarksPageTests.newFolderGoesAtTheTopReadyToRename
 - Dragging rows → they move together to the line between two rows, or into a folder when let go on its middle row or on a folder in the column; a folder never goes into itself; one ⌘Z puts them back.

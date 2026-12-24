@@ -549,6 +549,31 @@ struct BookmarksPageTests {
         #expect(controller.tabManager.currentTabs.count == start)
     }
 
+    /// Several chosen, from their menu or with ⌘Return: in tabs behind in their order, and one ⌘Z closes them.
+    @Test func openingSeveralChosenIsOneUndo() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let manager = controller.tabManager, undo = controller.sidebarUndo
+        let here = manager.newTab(url: URL(string: "http://localhost:9/here"), select: true)
+        let pages = (0..<3).map { BookmarkItem.page(URL(string: "http://127.0.0.1:9/chosen/\($0)")!, title: "\($0)") }
+        BookmarkStore.shared.update(controller.bookmarkProfile) { tree in for page in pages { tree.add(page, to: tree.other) } }
+        let start = manager.currentTabs.map(\.id), urls = pages.compactMap(\.url)
+        func opened() -> [URL?] { manager.currentTabs.filter { !start.contains($0.id) }.map(\.url) }
+        controller.bookmarkMenu(for: pages.map(\.id)).performActionForItem(at: 0)
+        #expect(opened() == urls && manager.selectedTab === here)
+        undo.undo()
+        #expect(manager.currentTabs.map(\.id) == start)
+        controller.openBookmarks(urls, .backgroundTab)
+        #expect(opened() == urls && manager.selectedTab === here)
+        undo.undo()
+        #expect(manager.currentTabs.map(\.id) == start)
+        // One alone opens as a click would, with nothing to undo.
+        let could = undo.canUndo
+        controller.openBookmarks([urls[0]], .backgroundTab)
+        #expect(opened() == [urls[0]] && undo.canUndo == could)
+    }
+
     @Test func newFolderGoesAtTheTopReadyToRename() async throws {
         await BookmarkStoreTests.loaded()
         let (controller, done) = BookmarkStoreTests.window()

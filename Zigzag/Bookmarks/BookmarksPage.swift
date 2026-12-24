@@ -73,7 +73,7 @@ enum BookmarksPage {
             case "open":
                 let how = body["how"] as? String
                 let urls = ids().compactMap { BookmarkStore.shared.tree(profile)[$0]?.url }
-                for url in urls { window?.openBookmark(url, how == "front" ? .foregroundTab : how == "behind" ? .backgroundTab : .currentTab) }
+                window?.openBookmarks(urls, how == "front" ? .foregroundTab : how == "behind" ? .backgroundTab : .currentTab)
             case "menu":
                 if let window, let webView {
                     MenuPanel.show(menu: window.bookmarkMenu(for: ids(), profile: profile), from: webView, placement: .at(point(in: webView)))
