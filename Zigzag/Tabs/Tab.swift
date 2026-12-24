@@ -408,9 +408,9 @@ final class Tab: NSObject {
     /// In a call, sharing your screen, in Picture in Picture or the mini player, waiting on a pop-up it opened, or used
     /// by an AI app: never slept or archived.
     var isInUse: Bool {
-        if AgentControl.shared.isUsing(id) { return true }
+        if isInMiniPlayer || AgentControl.shared.isUsing(id) { return true }
         guard let webView else { return false }
-        return isInMiniPlayer || webView.cameraCaptureState != .none || webView.microphoneCaptureState != .none || webView.isPictureInPictureActive
+        return webView.cameraCaptureState != .none || webView.microphoneCaptureState != .none || webView.isPictureInPictureActive
             || webView.isSharingScreen || PopupWindowController.isOpener(self)
     }
     /// Its video is playing in the window's mini player, its page with it, or its page is kept in the window for its sound.
