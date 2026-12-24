@@ -309,3 +309,59 @@ struct SiteIconTests {
         }
     }
 }
+
+/// How a site's icon is drawn where it's shown.
+@MainActor struct IconDrawingTests {
+    /// A window on a display of this scale.
+    private final class Display: NSWindow {
+        var scale: CGFloat = 1
+        override var backingScaleFactor: CGFloat { scale }
+    }
+
+    private func icon(_ color: NSColor) -> NSImage {
+        NSImage(size: NSSize(width: 32, height: 32), flipped: false) { rect in
+            color.setFill()
+            rect.fill()
+            return true
+        }
+    }
+
+    private func layers(_ layer: CALayer?) -> [CALayer] { layer.map { [$0] + ($0.sublayers ?? []).flatMap(layers) } ?? [] }
+
+    /// The widest picture the view draws, in pixels.
+    private func pixels(_ view: FaviconView) -> Int {
+        layers(view.layer).compactMap { $0.contents }.filter { CFGetTypeID($0 as CFTypeRef) == CGImage.typeID }.map { ($0 as! CGImage).width }.max() ?? 0
+    }
+
+    /// Moved to a sharper display, an icon is drawn again at its pixels rather than stretched.
+    @Test func anIconIsDrawnAgainForASharperDisplay() throws {
+        let window = Display(contentRect: NSRect(x: 0, y: 0, width: 40, height: 40), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = FaviconView(frame: NSRect(x: 4, y: 4, width: 16, height: 16))
+        window.contentView?.addSubview(view)
+        view.image = icon(.systemRed)
+        view.layoutSubtreeIfNeeded()
+        #expect(pixels(view) == 16)
+        window.scale = 2
+        view.viewDidChangeBackingProperties()
+        view.layoutSubtreeIfNeeded()
+        #expect(pixels(view) == 32)
+    }
+
+    /// An icon that changes in its row fades; a row given to another tab shows that tab's at once.
+    @Test func aRowGivenToAnotherTabShowsItsIconAtOnce() {
+        let window = Display(contentRect: NSRect(x: 0, y: 0, width: 40, height: 40), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = FaviconView(frame: NSRect(x: 4, y: 4, width: 16, height: 16))
+        window.contentView?.addSubview(view)
+        view.image = icon(.systemRed)
+        view.layoutSubtreeIfNeeded()
+        func moving() -> [String] { layers(view.layer).flatMap { $0.animationKeys() ?? [] }.filter { $0 == "swap" || $0 == "fade" } }
+        view.image = icon(.systemBlue)
+        #expect(moving() == ["swap"])
+        view.settle()
+        #expect(moving().isEmpty)
+    }
+}

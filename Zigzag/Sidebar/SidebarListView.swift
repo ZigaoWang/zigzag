@@ -1148,7 +1148,14 @@ final class SidebarListView: NSView {
         }
         row.isSettingUp = false
         row.layer?.removeAllAnimations()
+        Self.settleIcons(in: row)
         return row
+    }
+
+    private static func settleIcons(in view: NSView) {
+        for child in view.subviews {
+            if let icon = child as? FaviconView { icon.settle() } else { settleIcons(in: child) }
+        }
     }
 
     private func dropSpareRows() {

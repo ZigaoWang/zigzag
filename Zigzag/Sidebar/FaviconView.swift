@@ -194,6 +194,20 @@ final class FaviconView: NSView {
         refreshColors()
     }
 
+    /// On another display: the icon, its globe and its marks are drawn again at its scale.
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        lastGlobeDark = nil
+        needsLayout = true
+    }
+
+    /// Shows what it was last given at once: in a row handed to another tab, that tab's icon never fades in from this
+    /// one's.
+    func settle() {
+        imageLayer.removeAnimation(forKey: "swap")
+        for layer in [imageLayer, spinner.layer] { layer?.removeAnimation(forKey: "fade") }
+    }
+
     /// The chip on its corner, drawn again only when its size, the screen or its color changes; and the gap cut out
     /// of the icon round it (the rest of the cut reaching well past the icon).
     private func layoutBadge() {
