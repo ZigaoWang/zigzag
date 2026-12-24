@@ -658,6 +658,27 @@ struct CertificateDetailsTests {
         #expect(details.failure?.isEmpty == false)
     }
 
+    /// Checking… and a certificate that couldn't be had are one line, with no empty one under it.
+    @MainActor @Test func theCertificatePageHasNoEmptyLine() throws {
+        let page = CertificatePage()
+        page.onRetry = {}
+        func lines(_ page: CertificatePage) -> [NSRect] {
+            page.setFrameSize(NSSize(width: 300, height: page.height(for: 300, pad: 16)))
+            page.layoutSubtreeIfNeeded()
+            return page.debugLines
+        }
+        let checking = lines(page)
+        #expect(checking.count == 1 && page.height(for: 300, pad: 16) == checking[0].maxY + 16)
+        page.showUnavailable()
+        let unavailable = lines(page)
+        #expect(unavailable.count == 2 && unavailable[1].minY - unavailable[0].maxY == Tokens.Space.x3)
+        // A reason is under its message only where there is one, and goes with the certificate it was about.
+        page.details = CertificateDetails.from(try trust(anchored: false))
+        #expect(lines(page).count == 3)
+        page.showUnavailable()
+        #expect(lines(page).count == 2)
+    }
+
     /// The page tells the panel when its height changes: the details came, or another certificate of the chain was
     /// chosen, whose details can be longer (#220).
     @MainActor @Test func choosingAnotherCertificateResizesThePanel() throws {

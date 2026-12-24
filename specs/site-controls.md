@@ -13,6 +13,8 @@
   Test: SitePanelLayoutTests.aFingerGetsTallRows
 - Secure connection on an https page WebKit showed without a certificate (a service worker's, as on Discourse sites like linux.do) → still opens the certificate, asked of the site once while the panel is open; if it can't be had, the page says so.
   Test: CertificateTrustTests.siteControlsAskTheSiteForACertificateWebKitDidntReport
+- The certificate page while it's checking, or with no certificate to be had → its message alone, with no empty line under it; opened with a finger, the chain's rows are as tall as the panel's others.
+  Test: CertificateDetailsTests.theCertificatePageHasNoEmptyLine
 - View › Site Controls… or the command bar's Site Controls… on a web page → the panel opens for the page in front, as from the button by its address; off on a page that isn't on the web.
   Test: MenuShortcutsTests.siteControlsOpensFromTheMenuAndTheCommandBar
 

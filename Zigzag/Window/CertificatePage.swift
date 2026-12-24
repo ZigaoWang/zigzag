@@ -43,6 +43,9 @@ final class CertificatePage: NSView {
         wantsLayer = true
         trustIcon.imageScaling = .scaleNone
         [trustIcon, trust, failure, chainLabel].forEach { addSubview($0) }
+        // Only a certificate that isn't trusted has a reason, and so a line for it.
+        failure.isHidden = true
+        chainLabel.isHidden = true
         trust.stringValue = String(localized: "Checking…", comment: "On the certificate page of the site panel, while the certificate is read.")
         trust.textColor = Tokens.Color.textSecondary
         // Every state has its mark, so the words sit in one place from Checking… to the answer.
@@ -75,7 +78,14 @@ final class CertificatePage: NSView {
 
     private func rebuild() {
         chainRows.forEach { $0.removeFromSuperview() }
-        guard let details else { return }
+        guard let details else {
+            chainRows = []
+            fields.forEach { $0.name.removeFromSuperview(); $0.value.removeFromSuperview() }
+            fields = []
+            fingerprint = nil
+            [failure, chainLabel].forEach { $0.isHidden = true }
+            return
+        }
         retryRow.isHidden = true
         trust.textColor = Tokens.Color.textPrimary
         trust.stringValue = details.isTrusted
@@ -108,6 +118,10 @@ final class CertificatePage: NSView {
     }
 
     #if DEBUG
+    /// Where its message, the reason, Try Again and the chain's name are, those that show.
+    var debugLines: [NSRect] {
+        ([trust, failure, retryRow, chainLabel] as [NSView]).filter { !$0.isHidden && $0.superview != nil }.map(\.frame)
+    }
     var debugOffersRetry: Bool { !retryRow.isHidden && retryRow.superview != nil }
     func debugRetry() { showChecking(); onRetry?() }
     #endif
@@ -260,7 +274,7 @@ final class CertificatePage: NSView {
 
 /// One certificate in the chain: its name, and what it is at the end.
 private final class ChainRow: InteractiveView {
-    static let height = Tokens.Page.rowHeight
+    static var height: CGFloat { PanelLinkRow.height }
     private let name: Label
     private let role: Label
 
