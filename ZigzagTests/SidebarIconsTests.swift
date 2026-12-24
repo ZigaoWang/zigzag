@@ -3438,6 +3438,29 @@ struct SidebarIconsTests {
         #expect(!root.isSidebarFloatingVisible)
     }
 
+    /// So does a favorite's tile, and a pinned tab's with pinned tabs as tiles.
+    @Test(arguments: [true, false])
+    func keyboardFocusOnAFavoriteOrPinnedTileBringsItOut(_ favorite: Bool) throws {
+        try with(["addressBarPlace": "off", SidebarView.pinnedTilesKey: true]) {
+            try window { controller, _ in
+                let space = Library.shared.spaces[0].id
+                let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/pin")!, title: "Pin", to: space))
+                fold(controller)
+                controller.reloadPinnedTiles()
+                settle(controller)
+                let root = controller.root, sidebar = controller.sidebar
+                root.debugEdgePointer(NSPoint(x: 700, y: 300))
+                defer { root.debugEdgePointer(nil) }
+                let mark = try #require(favorite ? Library.shared.favorites(in: Library.shared.profileID(ofSpace: space)).last : pin)
+                let tile = try #require((favorite ? sidebar.favorites : sidebar.pinnedTiles).tile(for: mark.id) as? FavoriteTile)
+                try #require(sidebar.isFolded && !root.isSidebarFloatingVisible)
+                tile.keyboardFocusChanged?(true)
+                #expect(root.isSidebarFloatingVisible, "at once")
+                #expect(controller.window?.firstResponder === tile, "\(String(describing: controller.window?.firstResponder))")
+            }
+        }
+    }
+
     /// The Mini player keeps clear of the whole sidebar out over the column, not of the column's width alone.
     @Test func theMiniPlayerKeepsClearOfTheWholeSlideOut() throws {
         let (controller, _, tabs, close) = try foldedWindow(["A", "B"])

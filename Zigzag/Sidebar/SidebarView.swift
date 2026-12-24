@@ -1570,7 +1570,7 @@ final class SidebarView: NSView {
         layer?.masksToBounds = true
         for pane in [main, panes.left, panes.right] {
             pane.list.unfoldForRename = { [weak self] item in self?.unfoldForRename(item) }
-            pane.list.onTileFocus = { [weak self] item, tile, focused in self?.tileFocused(item, tile, focused) }
+            pane.list.onTileFocus = { [weak self] _, tile, focused in self?.tileFocused(tile, focused) }
         }
 
         for button in [sidebarButton, backButton, forwardButton, reloadButton] { addSubview(button) }
@@ -1609,6 +1609,7 @@ final class SidebarView: NSView {
         for grid in [favorites, pinnedTiles] {
             grid.isInList = { [weak self] point in self?.list.isPointInPinnedSection(point) == true }
             grid.dropAccent = { [weak self] in self?.dropAccent }
+            grid.onTileFocus = { [weak self] tile, focused in self?.tileFocused(tile, focused) }
         }
         list.pinnedTile = { [weak self] id in self?.pinnedTiles.tile(for: id) }
         // Settings › Sidebar › Sidebar size: the address and favorites take their new heights, the list moves.
@@ -2339,7 +2340,7 @@ final class SidebarView: NSView {
 
     /// Keyboard focus onto a tile (#1010): the column widens at once, the focus staying on the tile, now a row.
     /// Leaving the sidebar with the focus lets it go back (`BrowserRootView.SidebarHold`).
-    private func tileFocused(_ item: SidebarItem, _ tile: NSView, _ focused: Bool) {
+    private func tileFocused(_ tile: NSView, _ focused: Bool) {
         guard focused, isFolded, !isWidened, foldedRestBlocked?() != true else { return }
         onFocusUnfold?()
         hideFoldedLabel()

@@ -271,6 +271,8 @@ final class FavoritesView: NSView {
     var onDragPart: ((Bookmark, FavoriteTile, @escaping (Bool) -> Void, NSEvent) -> Bool)?
     /// Off in the screen edge's sidebar: a drag would leave its panel.
     var allowsDragging = true
+    /// Keyboard focus came onto a tile, or left it.
+    var onTileFocus: ((NSView, Bool) -> Void)?
 
     static var tileHeight: CGFloat { Tokens.Sidebar.favoriteHeight }
 
@@ -442,6 +444,7 @@ final class FavoritesView: NSView {
                     guard let self, let tile else { return }
                     self.onHoverPage?(hovering ? tile.pageUnderPointer : nil, tile)
                 }
+                tile.keyboardFocusChanged = { [weak self, weak tile] focused in if let tile { self?.onTileFocus?(tile, focused) } }
                 // Moving across a split's or tile group's parts reports each part.
                 tile.onHoverPart = { [weak self, weak tile] page in
                     guard let self, let tile, let page else { return }
