@@ -68,6 +68,10 @@
   Test: PasswordsWindowTests.aSiteYouChooseNeverForIsListedAtOnce
 - A site's icon arrives → its row and the pane beside it show it in place of the letter; icons are fetched only for the rows in view.
   Test: PasswordsWindowTests.iconsShowAsTheyArriveAndOnlyForRowsInView
+- Go to another login or kind, or close the window, with changes to a login not saved → asks Save your changes? first, with Save, Don't Save and Cancel; with nothing changed it goes without asking, and locking drops them. A search leaves the login you're editing beside the list.
+  Test: PasswordsWindowTests.leavingUnsavedChangesAsksFirst
+  Test: PasswordsWindowTests.closingWithUnsavedChangesAsksFirst
+  Test: PasswordsWindowTests.lockingDropsTheEditAndItsQuestion
 - The list changes while you edit a login → its fields keep what you typed, and the cursor.
   Test: PasswordsWindowTests.theCursorStaysInTheFieldWhileTheListUpdates
 - Delete → the login goes from the list at once and the next one is chosen; a second press right after deletes nothing. Allow Saving, and a password no longer weak or reused, go on to the next one too.

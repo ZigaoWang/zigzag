@@ -197,6 +197,73 @@ import Testing
         #expect(buttons.filter { !$0.isHiddenOrHasHiddenAncestor }.count == 1)
     }
 
+    private func question(in view: PasswordsView) throws -> ConfirmSheet {
+        try #require(view.subviews.lazy.compactMap { $0 as? ConfirmSheet }.last, "no question")
+    }
+
+    /// Another login, or a search that leaves this one out, doesn't throw away what was typed (#1057).
+    @Test func leavingUnsavedChangesAsksFirst() async throws {
+        let edited = try await save("a.test")
+        try await save("b.test")
+        let (window, view) = try await openEditing(edited)
+        defer { window.close() }
+        // Nothing changed: it goes on as before.
+        view.debugShow("row 1")
+        #expect(chosen(in: view) == "b.test, sam" && fields(view).isEmpty)
+        #expect(!view.subviews.contains { $0 is ConfirmSheet })
+        view.debugShow("row 0")
+        try await beginEditing(in: view)
+        fields(view)[2].stringValue = "a note"
+        view.search(for: "b.t")
+        #expect(rows(view).count == 1 && chosen(in: view) == nil)
+        try #require(fields(view).count == 3)
+        #expect(fields(view)[2].stringValue == "a note")
+        view.debugShow("row 0")
+        let asked = try question(in: view)
+        asked.debugCancel()
+        asked.removeFromSuperview()
+        #expect(chosen(in: view) == nil && fields(view).last?.stringValue == "a note")
+        view.debugShow("row 0")
+        try question(in: view).debugConfirm()
+        _ = await until { chosen(in: view) == "b.test, sam" }
+        #expect(chosen(in: view) == "b.test, sam" && fields(view).isEmpty)
+        let saved = try await vault.all().first { $0.id == edited.id }
+        #expect(saved?.notes == "a note")
+    }
+
+    @Test func closingWithUnsavedChangesAsksFirst() async throws {
+        let edited = try await save("a.test")
+        let (window, view) = try await openEditing(edited)
+        let controller = PasswordsWindowController(window: window)
+        window.delegate = controller
+        PasswordsWindowController.shared = controller
+        defer { window.close() }
+        #expect(controller.windowShouldClose(window))
+        fields(view)[0].stringValue = "bob"
+        #expect(!controller.windowShouldClose(window))
+        // The red light again, the question still up: it's asked once.
+        #expect(!controller.windowShouldClose(window))
+        #expect(view.subviews.filter { $0 is ConfirmSheet }.count == 1)
+        try question(in: view).debugAlternate()
+        #expect(PasswordsWindowController.shared == nil)
+        let names = try await vault.all().map(\.username)
+        #expect(names == ["sam"])
+    }
+
+    @Test func lockingDropsTheEditAndItsQuestion() async throws {
+        let edited = try await save("a.test")
+        try await save("b.test")
+        let (window, view) = try await openEditing(edited)
+        defer { window.close() }
+        fields(view)[0].stringValue = "bob"
+        view.debugShow("row 1")
+        let asked = try question(in: view)
+        view.debugShow("lock")
+        #expect(fields(view).isEmpty)
+        // On its way out, it takes no more clicks.
+        #expect(asked.hitTest(NSPoint(x: asked.frame.midX, y: asked.frame.midY)) == nil)
+    }
+
     // MARK: Deleting
 
     /// The next login is chosen, and a press meant for the one before doesn't delete it (#1057).

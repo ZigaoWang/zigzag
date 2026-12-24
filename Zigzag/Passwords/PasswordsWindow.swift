@@ -40,6 +40,13 @@ final class PasswordsWindowController: NSWindowController, NSWindowDelegate {
         view.unlock()
     }
 
+    /// Changes to a login that aren't saved yet ask first; the window stays until that's answered.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard let view = sender.contentView as? PasswordsView, view.hasUnsavedEdits else { return true }
+        view.leaveEditing { [weak sender] in sender?.close() }
+        return false
+    }
+
     func windowWillClose(_ notification: Notification) {
         // Closing doesn't lock: reopening soon after shouldn't ask again. Sleep, screen lock or time does.
         Self.shared = nil
@@ -243,6 +250,7 @@ final class PasswordsView: NSView {
 
     private func lock() {
         PasswordAuthentication.lock()
+        if asksAboutEdits { ConfirmSheet.cancelAll(in: self) }
         detail.show(nil)
         setLocked(true)
     }
@@ -325,12 +333,37 @@ final class PasswordsView: NSView {
 
     private func choose(_ category: Category) {
         guard category != self.category else { return }
-        self.category = category
-        selection = nil
-        selectedNever = nil
-        refreshCounts()
-        rebuildList()
-        listScroll.contentView.scroll(to: .zero)
+        leaveEditing { [weak self] in
+            guard let self else { return }
+            self.category = category
+            selection = nil
+            selectedNever = nil
+            refreshCounts()
+            rebuildList()
+            listScroll.contentView.scroll(to: .zero)
+        }
+    }
+
+    var hasUnsavedEdits: Bool { detail.hasUnsavedEdits }
+    private var asksAboutEdits = false
+
+    /// Goes on with `leave`, once you've said what happens to changes that aren't saved yet.
+    func leaveEditing(_ leave: @escaping () -> Void) {
+        guard hasUnsavedEdits else { return leave() }
+        guard !asksAboutEdits else { return }
+        asksAboutEdits = true
+        ConfirmSheet.choose(in: self, title: String(localized: "Save your changes?", comment: "Title of the question in the Passwords window when you leave a login you were editing without saving."),
+                            message: String(localized: "Your changes will be lost if you don’t save them.", comment: "Message of the question in the Passwords window when you leave a login you were editing without saving."),
+                            confirmTitle: String(localized: "Save", comment: "Button that saves the changes to a login in the Passwords window."),
+                            alternateTitle: String(localized: "Don’t Save", comment: "Button in the Passwords window's question about unsaved changes to a login: goes on without them.")) { [weak self] choice in
+            guard let self else { return }
+            asksAboutEdits = false
+            switch choice {
+            case .confirm: detail.saveEdits(then: leave)
+            case .alternate: detail.endEditing(); leave()
+            case .cancel: break
+            }
+        }
     }
 
     private var query: String { search.stringValue.trimmingCharacters(in: .whitespaces).lowercased() }
@@ -362,7 +395,8 @@ final class PasswordsView: NSView {
         } else {
             let shown = visibleCredentials
             contents = shown.map(SiteRow.Content.init)
-            selection = chosen(selection, in: shown.map(\.id), place: place)
+            // Changes that aren't saved yet stay in front of you, whatever the list shows.
+            if !hasUnsavedEdits { selection = chosen(selection, in: shown.map(\.id), place: place) }
         }
         // A site kept twice (once synced, once only here) has one row.
         var listed = Set<SiteRow.Content>()
@@ -394,8 +428,10 @@ final class PasswordsView: NSView {
 
     private func select(_ id: UUID) {
         guard id != selection else { return }
-        selection = id
-        updateSelection(animated: true)
+        leaveEditing { [weak self] in
+            self?.selection = id
+            self?.updateSelection(animated: true)
+        }
     }
 
     private func selectNever(_ origin: Origin) {
@@ -411,6 +447,8 @@ final class PasswordsView: NSView {
         } else {
             rows.forEach { $0.setSelected($0.credentialID == selection, animated: animated) }
             let credential = credentials.first { $0.id == selection }
+            // Gone from the vault meanwhile, what you typed stays until you leave it.
+            guard credential != nil || !hasUnsavedEdits else { return }
             detail.show(credential, isWeak: credential.map { weak.contains($0.id) } ?? false, isReused: credential.map { reused.contains($0.id) } ?? false)
         }
         if animated { detail.settle() }
@@ -797,7 +835,15 @@ private final class DetailView: NSView, NSTextFieldDelegate {
     private var credential: Credential?
     private var neverOrigin: Origin?
     private var revealed: SecretString?
-    private var isEditing = false
+    /// What the fields held as the edit began.
+    private var loaded: (username: String, password: SecretString, notes: String)?
+    private var isEditing: Bool { loaded != nil }
+    /// Something in the fields was changed since.
+    var hasUnsavedEdits: Bool {
+        guard let loaded else { return false }
+        return usernameField.stringValue != loaded.username || notesField.stringValue != loaded.notes
+            || !loaded.password.matches(SecretString(passwordField.stringValue))
+    }
     private var isDeleting = false
     /// When what's shown last gave way to the next one by itself. A press right after, like a double-click's second,
     /// was meant for the one before.
@@ -988,19 +1034,20 @@ private final class DetailView: NSView, NSTextFieldDelegate {
             usernameField.stringValue = credential.username
             passwordField.stringValue = secret.withUnsafeString { $0 }
             notesField.stringValue = credential.notes
-            isEditing = true
+            loaded = (usernameField.stringValue, secret, notesField.stringValue)
             applyEditing()
             window?.makeFirstResponder(usernameField.field)
         }
     }
 
-    private func endEditing() {
-        isEditing = false
+    func endEditing() {
+        loaded = nil
         passwordField.stringValue = ""
         applyEditing()
     }
 
-    private func saveEdits() {
+    /// `then` goes on once they're saved; if they can't be, the fields stay open.
+    func saveEdits(then: (() -> Void)? = nil) {
         guard var edited = credential else { return }
         let newPassword = SecretString(passwordField.stringValue)
         guard !newPassword.isEmpty else { toast(String(localized: "A password can’t be empty.", comment: "Toast when saving a login with its password cleared.")); return }
@@ -1019,6 +1066,7 @@ private final class DetailView: NSView, NSTextFieldDelegate {
                     endEditing()
                 }
                 toast(String(localized: "Saved", comment: "Toast after changes to a login are saved."))
+                then?()
             } catch {
                 toast(String(localized: "Couldn’t save the changes. Try again.", comment: "Toast when changes to a login couldn't be saved."))
             }
