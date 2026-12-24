@@ -513,7 +513,7 @@ final class PageMessages: NSObject, WKScriptMessageHandler {
         switch message.name {
         case "zigzagHover":
             if let body = message.body as? [String: Any], let url = (body["url"] as? String).flatMap(URL.init(string:)) {
-                tab.hoveredLinkChanged(url, title: body["text"] as? String)
+                tab.hoveredLinkChanged(url, text: body["text"] as? String)
             } else {
                 let text = message.body as? String ?? ""
                 tab.hoveredLinkChanged(text.isEmpty ? nil : URL(string: text))

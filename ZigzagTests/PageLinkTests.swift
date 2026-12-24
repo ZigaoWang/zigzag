@@ -577,6 +577,34 @@ struct PinLinkTests {
             #expect(!BrowserWebView.hasPendingMenuChoice(for: page))
         }
     }
+
+    /// The press that opens the menu ends the hover; the link still has its text, on one line.
+    @Test func aLinkIsNamedAfterItsText() async throws {
+        try await onAPage { controller, page, link in
+            _ = try await page.runOwnScript("""
+            (() => {
+              const link = document.querySelector('a');
+              link.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+              link.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }));
+              return 1;
+            })()
+            """)
+            let space = controller.tabManager.currentSpaceID
+            @MainActor func pin(_ url: URL) -> Bookmark? { Library.shared.bookmarks(in: space).first { $0.url == url } }
+            @MainActor func bookmark(_ url: URL) -> BookmarkItem? { BookmarkStore.shared.bookmarks(of: url, in: controller.bookmarkProfile).first }
+            try choose(BrowserWebView.saveToPinsIdentifier, over: link, in: page)
+            #expect(await until { pin(link) != nil })
+            #expect(pin(link)?.title == "Release notes for 1.1")
+            try choose(BrowserWebView.bookmarkLinkIdentifier, over: link, in: page)
+            #expect(await until { bookmark(link) != nil })
+            #expect(bookmark(link)?.title == "Release notes for 1.1")
+            // Another link never gets that text.
+            let other = link.appending(path: "other")
+            try choose(BrowserWebView.saveToPinsIdentifier, over: other, in: page)
+            #expect(await until { pin(other) != nil })
+            #expect(pin(other)?.title == "127.0.0.1")
+        }
+    }
 }
 
 /// A tab host that records the configuration its in-page Mini was offered.

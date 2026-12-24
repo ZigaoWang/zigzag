@@ -46,9 +46,10 @@
   Test: SavePathTests.theStarFollowsAPinMadeFromTheRow
 - Pin a page that's already pinned → it's filed where asked, never a second copy.
   Test: SavePathTests.savingAgainNeverMakesASecondCopy
-- Pin Link in a link's right-click menu → the link is pinned at the end of Pinned without being opened.
+- Pin Link in a link's right-click menu → the link is pinned at the end of Pinned without being opened, named after its text.
   Test: SavePathTests.aQuickSaveFromEachPathLandsAtTheEndOfPinned
   Test: PinLinkTests.pinLinkIsNeverStoppedAsAPopUp
+  Test: PinLinkTests.aLinkIsNamedAfterItsText
 - ⌘D or Pin Group on a tab in a group → the whole group is pinned as one folder named after it; one ⌘Z brings the group back.
   Test: PinnedGroupTests.commandDSavesTheWholeGroupAndUndoes
 - Pin Split View on a page of a split → both pages are pinned and stay a split.

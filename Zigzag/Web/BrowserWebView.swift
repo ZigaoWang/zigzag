@@ -658,17 +658,25 @@ final class BrowserWebView: WKWebView {
     @objc private func bookmarkMenuLink(_ sender: NSMenuItem) {
         guard let owner, !owner.isPrivate, WindowManager.shared.controller(for: window) != nil,
               let original = sender.representedObject as? NSMenuItem, let action = original.action else { return }
-        BrowserWebView.pendingBookmark = (Source(value: self), Date().addingTimeInterval(3))
+        BrowserWebView.pendingBookmark = (Source(value: self), owner.lastHoveredLink, Date().addingTimeInterval(3))
         NSApp.sendAction(action, to: original.target, from: original)
     }
 
-    private static var pendingBookmark: (source: Source, until: Date)?
+    private typealias HoveredLink = (url: URL, text: String)
+    private static var pendingBookmark: (source: Source, hovered: HoveredLink?, until: Date)?
 
-    /// Whether this page's request for a new web view is Bookmark Link…'s, used up.
-    static func takePendingBookmark(for webView: WKWebView?) -> Bool {
-        guard let mark = pendingBookmark, let webView, mark.source.value === webView, Date() < mark.until else { return false }
+    /// Whether this page's request for a new web view, to `url`, is Bookmark Link…'s, used up: the link's text, or nil
+    /// if it isn't.
+    static func takePendingBookmark(for webView: WKWebView?, to url: URL?) -> String? {
+        guard let mark = pendingBookmark, let webView, mark.source.value === webView, Date() < mark.until else { return nil }
         pendingBookmark = nil
-        return true
+        return linkText(mark.hovered, of: url)
+    }
+
+    /// The hovered link's text on one line; empty when WebKit named another link.
+    private static func linkText(_ hovered: HoveredLink?, of url: URL?) -> String {
+        guard let hovered, hovered.url == url else { return "" }
+        return hovered.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     /// Pin Link chosen in the page's menu: the link the menu was opened on, pinned without opening it, named after its
@@ -677,18 +685,19 @@ final class BrowserWebView: WKWebView {
     @objc private func saveMenuLinkToPins(_ sender: NSMenuItem) {
         guard let owner, !owner.isPrivate, WindowManager.shared.controller(for: window) != nil,
               let original = sender.representedObject as? NSMenuItem, let action = original.action else { return }
-        BrowserWebView.pendingPin = (Source(value: self), BrowserWindowController.shiftHeld, Date().addingTimeInterval(3))
+        BrowserWebView.pendingPin = (Source(value: self), BrowserWindowController.shiftHeld, owner.lastHoveredLink, Date().addingTimeInterval(3))
         NSApp.sendAction(action, to: original.target, from: original)
     }
 
     /// Pin Link's link, on its way from WebKit as a request for a new web view: `shiftHeld` asks where.
-    private static var pendingPin: (source: Source, shiftHeld: Bool, until: Date)?
+    private static var pendingPin: (source: Source, shiftHeld: Bool, hovered: HoveredLink?, until: Date)?
 
-    /// Whether this page's request for a new web view is Pin Link's, used up: ⇧ held or not, or nil if it isn't.
-    static func takePendingPin(for webView: WKWebView?) -> Bool? {
+    /// Whether this page's request for a new web view, to `url`, is Pin Link's, used up: ⇧ held or not and the link's
+    /// text, or nil if it isn't.
+    static func takePendingPin(for webView: WKWebView?, to url: URL?) -> (shiftHeld: Bool, text: String)? {
         guard let pin = pendingPin, let webView, pin.source.value === webView, Date() < pin.until else { return nil }
         pendingPin = nil
-        return pin.shiftHeld
+        return (pin.shiftHeld, linkText(pin.hovered, of: url))
     }
 
     /// Whether this page's request for a new web view is a choice in its menu, still to be taken: an Open Link item's,
@@ -703,8 +712,8 @@ final class BrowserWebView: WKWebView {
     /// The choice led nowhere: the page's next request isn't it.
     static func forgetMenuChoice(for webView: WKWebView) {
         _ = takePendingDisposition(for: webView)
-        _ = takePendingPin(for: webView)
-        _ = takePendingBookmark(for: webView)
+        _ = takePendingPin(for: webView, to: nil)
+        _ = takePendingBookmark(for: webView, to: nil)
     }
 
     /// Selected text that's a web address but not a link ("example.com" in a post) gets Open and Open in New Tab at

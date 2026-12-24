@@ -4262,13 +4262,13 @@ extension BrowserWindowController: TabHost {
 
     func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, features: WKWindowFeatures) -> WKWebView? {
         // Pin Link: WebKit named the link the menu was for; it's pinned, and nothing opens.
-        if BrowserWebView.takePendingBookmark(for: tab.webView) {
-            if let url = action.request.url { bookmark(url, title: tab.hoveredLink == url ? tab.hoveredLinkTitle ?? "" : "") }
+        if let text = BrowserWebView.takePendingBookmark(for: tab.webView, to: action.request.url) {
+            if let url = action.request.url { bookmark(url, title: text) }
             return nil
         }
-        if let shiftHeld = BrowserWebView.takePendingPin(for: tab.webView) {
+        if let pin = BrowserWebView.takePendingPin(for: tab.webView, to: action.request.url) {
             if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
-                saveLinkToPins(url, title: tab.hoveredLink == url ? tab.hoveredLinkTitle ?? "" : "", shiftHeld: shiftHeld)
+                saveLinkToPins(url, title: pin.text, shiftHeld: pin.shiftHeld)
             }
             return nil
         }
