@@ -874,7 +874,7 @@ private final class BrowserRow: InteractiveView {
     }
 
     private static let rowHeight: CGFloat = 50
-    private static let pad = Tokens.Space.x4
+    static let pad = Tokens.Space.x4
     /// Text start in a row: past the checkbox and icon (labels keep their own inset).
     static let textInset: CGFloat = pad + 18 + Tokens.Space.x3 + 30 + Tokens.Space.x3 + Label.inset
 
@@ -1382,8 +1382,8 @@ private final class BringPicker: StepContent {
             let h = row.height(for: width)
             row.frame = NSRect(x: 0, y: ry, width: width, height: h)
             ry += h
-            // Separators start at the rows' text.
-            if i < separators.count { separators[i].frame = NSRect(x: BrowserRow.textInset, y: ry, width: width - BrowserRow.textInset, height: Tokens.Metric.hairline) }
+            // Separators run from the rows' text to where their marks and buttons end.
+            if i < separators.count { separators[i].frame = NSRect(x: BrowserRow.textInset, y: ry, width: width - BrowserRow.textInset - BrowserRow.pad, height: Tokens.Metric.hairline) }
         }
         scroll.isHidden = rows.isEmpty
         let room = bounds.height - linkHeight - (hint.stringValue.isEmpty ? 0 : hint.lineHeight + Tokens.Space.x3)

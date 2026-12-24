@@ -264,6 +264,10 @@ struct FirstHourShots {
                         let lines = row.subviews.compactMap { $0 as? Label }.filter { !$0.isHidden }
                         #expect(lines.count == 2 && lines.allSatisfy { !$0.stringValue.isEmpty })
                     }
+                    // The line between them stops as far from the end as the rows' own marks and buttons.
+                    let first = try #require(rows.first)
+                    let line = try #require(first.superview?.subviews.first { $0 is ColorView })
+                    #expect(line.frame.maxX == first.frame.maxX - Tokens.Space.x4)
                 }
             }
         }
