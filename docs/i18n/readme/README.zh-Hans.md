@@ -135,7 +135,7 @@ Zigzag 大约是 170,000 行 Swift 6 和 AppKit，围绕 `WKWebView` 写成。�
 - **网站图标。** 图标来自每个网站本身，已固定标签页、收藏，以及还没打开过的导入书签也是这样。
 - **过滤列表。** 启动时，以及之后列表过期时（每几个小时到每天一次），Zigzag 会从 uBlock Origin 自己的地址（GitHub Pages、Cloudflare Pages 或 jsDelivr）下载 uBlock Origin 的过滤列表，从 Ghostery 的 CDN 下载它的 scriptlet。还会从 zigzagbrowser.com 下载 Zigzag 自己的一份很短的网站修复列表。这些请求不带 Cookie，也不包含任何关于你或你浏览的内容。
 - **扩展。** 安装扩展时从 Chrome 网上应用店下载。启动时，每天最多一次，Zigzag 会问商店你的扩展有没有更新，这会把扩展的 ID 和版本发给 Google。
-- **设置向导。** 欢迎界面会显示几个来自 Google 图标服务的网站图标，并加载维基百科首页作为预览。
+- **设置向导。** 欢迎界面会显示几个来自 Google 图标服务的网站图标。
 
 翻译在你的 Mac 上进行，用的是 Apple 的设备端翻译。欺诈网站警告是 WebKit 自己的，和 Safari 的一样。密码留在你 Mac 的钥匙串里，只通过你自己的 iCloud 钥匙串同步。“帮助 › 报告问题”会写一份你可以先读一遍的报告，除非你自己发送，否则什么都不会发出去。Mac 上的“密码”列表会在 `~/Library/Logs/Zigzag/passwords.log` 里记一份很小的操作日志，从不记录登录信息或网站，并且只留在你的 Mac 上。你的 Zigzag 卡片是在你的 Mac 上，用你账户的名字和 Zigzag 第一次运行的日期生成的，它的图片里只有卡片上显示的内容。
 

@@ -1365,6 +1365,21 @@ struct WelcomeStepTests {
         #expect(Self.says("Not everything came over yet.", in: view))
     }
 
+    /// The moment the last browser is done, so is the step: no wait on top of a quick import.
+    @Test func aQuickImportIsOverAtOnce() async throws {
+        let (view, window) = Self.open(.bring)
+        defer { window.close() }
+        let file = Self.missing()
+        var came = ImportCoordinator.Summary(source: file.lastPathComponent)
+        came.problems = [ImportProblem(message: "It stayed locked.", fix: .retry, retries: ImportCoordinator.Choice.history.rawValue)]
+        view.debugBring(file, summary: came)
+        #expect(try #require(Self.button("Try Again", in: view)).accessibilityPerformPress())
+        #expect(Self.button("Importing…", in: view) != nil)
+        for _ in 0..<1000 where !Self.says("isn’t a password export", in: view) { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(Self.says("isn’t a password export", in: view))
+        #expect(Self.button("Continue", in: view)?.isEnabled == true)
+    }
+
     /// Import pressed before macOS's no was known: Allow Access asks for the OK, and the import goes ahead once it's given.
     @Test func allowingAccessBringsTheBrowserOver() async throws {
         let (view, window) = Self.open(.bring)

@@ -13,6 +13,8 @@
   Test: WelcomeStepTests.anUnpickedSiteIsNoFavorite
 - Importing → the line about your Mac's password shows only while a browser macOS asks about (Chrome or one like it) comes over with its passwords or sign-ins.
   Test: WelcomeStepTests.thePasswordLineShowsOnlyWhereMacOSAsks
+- The last browser is done → so is the import step, with Continue ready at once.
+  Test: WelcomeStepTests.aQuickImportIsOverAtOnce
 
 ## What the ring marks
 - Open a new tab → the ring is around New Tab in the sidebar, scrolled into sight if it's out of view; while that row isn't shown (off in Settings › Sidebar, with tabs in the space), nothing is ringed.

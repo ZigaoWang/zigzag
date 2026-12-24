@@ -1132,7 +1132,6 @@ enum DebugBridge {
             if name == "permframes" { debugLog("permframes \(PermissionPrompt.debugFrames(in: host).sorted { $0.key < $1.key })") }
             if name == "permmenu" { PermissionPrompt.debugOpenAnswerMenu(in: host) }
         case "renamepanel": RenamePanel.show(title: "Google", in: controller) { _ in }
-        case "importanim": IntoZigzag.shown?.set(arg == "done" ? .done : .importing)
         case "bartab": controller.commandBar.debugTab()
         case "tour": Tutorial.restart(); GuidedTour.start(in: controller)
         case "tourresume": GuidedTour.start(in: controller)

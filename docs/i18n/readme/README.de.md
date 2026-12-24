@@ -164,8 +164,7 @@ Verbindungen, die Zigzag von selbst aufbaut, abgesehen von den Seiten, die du ö
   Die Anfragen tragen keine Cookies und nichts über dich oder dein Surfen.
 - **Erweiterungen.** Beim Installieren wird eine aus dem Chrome Web Store geladen. Beim Start, höchstens einmal am Tag, fragt Zigzag
   den Store, ob es für deine Erweiterungen Updates gibt, wodurch ihre IDs und Versionen an Google gehen.
-- **Konfiguration.** Die Willkommensbildschirme zeigen ein paar Website-Symbole aus dem Symboldienst von Google und laden die Startseite von Wikipedia
-  als Vorschau.
+- **Konfiguration.** Die Willkommensbildschirme zeigen ein paar Website-Symbole aus dem Symboldienst von Google.
 
 Die Übersetzung läuft auf deinem Mac, mit der Übersetzung von Apple auf dem Gerät. Warnungen vor betrügerischen Websites stammen von WebKit selbst,
 dieselben wie in Safari. Passwörter bleiben im Schlüsselbund deines Macs und werden nur über deinen eigenen iCloud-Schlüsselbund synchronisiert.

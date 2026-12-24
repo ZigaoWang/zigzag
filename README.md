@@ -159,8 +159,7 @@ connections Zigzag makes on its own, apart from the pages you open:
   updates, which sends their IDs and versions to Google.
 - **Live folders.** A live folder checks its feed, site or GitHub list every 30 minutes (hourly in Low Power Mode),
   without cookies.
-- **Setup.** The welcome screens show a few site icons from Google's icon service and load Wikipedia's front page
-  as a preview.
+- **Setup.** The welcome screens show a few site icons from Google's icon service.
 - **iCloud sync.** Off until you turn on Sync with iCloud in Settings › General. Then your spaces, profiles' names,
   pinned tabs, folders, favorites, live folders' sources, the sites you chose for spaces and settings go to the
   private database of your own iCloud account, which only you can read; nothing goes to me. Open tabs, history,

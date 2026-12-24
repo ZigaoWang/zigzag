@@ -162,8 +162,7 @@ connessioni che Zigzag stabilisce da solo, oltre alle pagine che apri:
   Le richieste non portano cookie, né nulla su di te o sulla tua navigazione.
 - **Estensioni.** Installarne una la scarica dal Chrome Web Store. All’avvio, al massimo una volta al giorno, Zigzag
   chiede allo store se le tue estensioni hanno aggiornamenti, e questo invia a Google i loro ID e le loro versioni.
-- **Configurazione.** Le schermate di benvenuto mostrano alcune icone di siti dal servizio di icone di Google e caricano la pagina iniziale di Wikipedia
-  come anteprima.
+- **Configurazione.** Le schermate di benvenuto mostrano alcune icone di siti dal servizio di icone di Google.
 
 La traduzione avviene sul tuo Mac, con la Traduzione sul dispositivo di Apple. Gli avvisi sui siti web fraudolenti sono quelli di WebKit,
 gli stessi di Safari. Le password restano nel Portachiavi del tuo Mac e si sincronizzano solo tramite il tuo Portachiavi di iCloud.
