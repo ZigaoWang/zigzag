@@ -2072,7 +2072,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         askToClosePage { [weak self] leaves in
             guard leaves else { return }
             self?.closeInPage(focusBack: false, animated: false)
-            target.newTab(sender)
+            // Pressed again while the page decided, ⌘T doesn't put the bar away.
+            target.showNewTab()
             Self.bringForward(target)
         }
     }

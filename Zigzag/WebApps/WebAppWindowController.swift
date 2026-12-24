@@ -326,7 +326,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         var waiting = false
         tab.askToLeave { leaves in
             guard waiting else { answered = leaves; return }
-            if leaves { sender.close() }
+            if leaves, !self.isClosing { sender.close() }
         }
         if let answered { return answered }
         waiting = true

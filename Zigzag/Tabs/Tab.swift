@@ -4854,7 +4854,8 @@ final class LeaveAsk {
     /// How long after Stay a close is still WebKit's own.
     static let stays: TimeInterval = 1
 
-    private var answer: ((Bool) -> Void)?
+    /// Whoever waits on it: who asked first, and any who asked again while it was deciding.
+    private var answers: [(Bool) -> Void] = []
     private var turn = 0
     private var askedAt: TimeInterval = 0
     private var stayedAt = -TimeInterval.infinity
@@ -4863,25 +4864,25 @@ final class LeaveAsk {
     /// WebKit gave up on it: a yes that comes later isn't passed on.
     private var timedOut = false
 
-    var isAsking: Bool { answer != nil }
+    var isAsking: Bool { !answers.isEmpty }
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     /// Asks `page` whether it may go, at once when it has no beforeunload handler. With its question up already, `show`
-    /// brings that one to the front and nothing closes.
+    /// brings that one to the front and nothing closes. Asked again while it decides, all get the one answer.
     func ask(_ page: WKWebView, show: () -> Void, done: @escaping (Bool) -> Void) {
         if questionShows, !isAsking || PageDialogSheet.isUp(on: page) {
             show()
             done(false)
             return
         }
-        guard !isAsking else { done(false); return }
-        guard !page.tryClose() else { done(true); return }
+        guard isAsking || !page.tryClose() else { done(true); return }
         ask(done)
     }
 
     func ask(_ done: @escaping (Bool) -> Void) {
+        answers.append(done)
+        guard answers.count == 1 else { return }
         turn += 1
-        answer = done
         askedAt = now
         timedOut = false
     }
@@ -4917,9 +4918,10 @@ final class LeaveAsk {
 
     private func finish(_ leaves: Bool) {
         questionShows = false
-        let done = answer
-        answer = nil
-        done?(leaves)
+        // Emptied first: the first to hear may close the page, which calls the rest off.
+        let waiting = answers
+        answers = []
+        waiting.forEach { $0(leaves) }
     }
 }
 

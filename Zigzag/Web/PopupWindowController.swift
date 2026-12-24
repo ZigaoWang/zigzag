@@ -508,7 +508,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         var waiting = false
         askToLeave { leaves in
             guard waiting else { answered = leaves; return }
-            if leaves { sender.close() }
+            if leaves, !self.isClosed { sender.close() }
         }
         if let answered { return answered }
         waiting = true

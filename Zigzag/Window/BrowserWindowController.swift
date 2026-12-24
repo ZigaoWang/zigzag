@@ -4054,7 +4054,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         var waiting = false
         Tab.askToLeave(pagesClosing(with: sender)) { leaves in
             guard waiting else { answered = leaves; return }
-            if leaves { sender.close() }
+            if leaves, !self.windowClosed { sender.close() }
         }
         if let answered { return answered }
         waiting = true

@@ -417,6 +417,61 @@ import WebKit
         }
     }
 
+    /// ⌘W and then ⌘Q on a page slow to say whether it may go: one question, and both go by its answer.
+    @Test func aSecondCloseWhileAPageDecidesGetsTheSameAnswer() async throws {
+        try await withPatience(60) {
+            try await inWindow(["/slow"]) { controller, tabs in
+                let tab = tabs[0]
+                try click(tab, y: 150)
+                try await Task.sleep(for: .milliseconds(300))
+                var quits = false
+                for leaves in [false, true] {
+                    controller.closeTab(nil)
+                    _ = AppDelegate.pagesLeave(tabs, fromKey: false) { _ in quits = true }
+                    #expect(!asking(controller), "still deciding")
+                    #expect(await until { asking(controller) })
+                    if leaves { PageDialogSheet.debugConfirm() } else { PageDialogSheet.debugCancel() }
+                    try await Task.sleep(for: .milliseconds(700))
+                    #expect(!asking(controller), "asked once")
+                    #expect(tab.isClosed == leaves && quits == leaves, "Leave: \(leaves)")
+                }
+            }
+        }
+    }
+
+    @Test func closingTheWindowWhileATabDecidesClosesBoth() async throws {
+        try await withPatience(60) {
+            try await inWindow(["/plain", "/slowplain"]) { controller, tabs in
+                let window = try #require(controller.window)
+                try await use([tabs[1]], in: controller.tabManager)
+                controller.closeWithUndo(tabs[1])
+                for _ in 0..<2 { #expect(!controller.windowShouldClose(window)) }
+                #expect(await until { controller.windowClosed && tabs[1].isClosed })
+                #expect(!asking(controller))
+            }
+        }
+    }
+
+    /// ⌫ twice on a tab and a pinned page that takes its time: they go once, as one ⌘Z.
+    @Test func removingTwiceWhileAPageDecidesIsOneUndo() async throws {
+        try await withPatience(60) {
+            try await inWindow(["/plain", "/slowplain", "/plain"]) { controller, tabs in
+                let manager = controller.tabManager
+                try await use([tabs[1]], in: manager)
+                manager.bookmarkTab(tabs[1], in: space)
+                let pin = try #require(tabs[1].bookmarkID)
+                for _ in 0..<2 { controller.listRemove([.bookmark(pin), .tab(tabs[2].id)]) }
+                #expect(!tabs[1].isClosed && !tabs[2].isClosed, "still deciding")
+                #expect(await until { tabs[1].isClosed && tabs[2].isClosed })
+                try await Task.sleep(for: .milliseconds(300))
+                #expect(Library.shared.bookmark(pin) == nil)
+                controller.sidebarUndo.undo()
+                #expect(manager.bookmarkTab(for: pin) != nil)
+                #expect(manager.currentTabs.count == 2)
+            }
+        }
+    }
+
     /// Asking already, for a link or a reload of its own behind another tab: closing the tab or the window, or quitting,
     /// shows that question.
     @Test func aQuestionAlreadyUpShowsWhenItsTabCloses() async throws {
@@ -707,6 +762,34 @@ import WebKit
             PageDialogSheet.debugConfirm()
             #expect(await until { mini.tab.isClosed })
             #expect(manager.selectedTab === tabs[0])
+        }
+    }
+
+    /// Esc on a Mini slow to say whether it may go, then another tab: the Mini closes, and you stay where you went.
+    @Test func leavingTheTabOfAMiniThatIsDecidingClosesIt() async throws {
+        try await withPatience(60) {
+            try await inWindow(["/plain", "/plain"]) { controller, tabs in
+                let mini = try await openMini("/slowplain", from: tabs[0], in: controller)
+                mini.closeInPage(asking: true)
+                #expect(!mini.tab.isClosed, "still deciding")
+                controller.tabManager.select(tabs[1])
+                #expect(await until { mini.tab.isClosed })
+                try await Task.sleep(for: .milliseconds(300))
+                #expect(controller.tabManager.selectedTab === tabs[1])
+            }
+        }
+    }
+
+    @Test func commandTTwiceWhileAMiniDecidesOpensTheBar() async throws {
+        try await withPatience(60) {
+            try await inWindow(["/plain"]) { controller, tabs in
+                let mini = try await openMini("/slowplain", from: tabs[0], in: controller)
+                for _ in 0..<2 { mini.newTab(nil) }
+                #expect(!controller.commandBar.isVisible, "still deciding")
+                #expect(await until { mini.tab.isClosed })
+                try await Task.sleep(for: .milliseconds(300))
+                #expect(controller.commandBar.isVisible && controller.commandBar.mode == .newTab)
+            }
         }
     }
 
@@ -1003,6 +1086,37 @@ import WebKit
         }, isGone: { WebAppWindowController.controller(for: app.id) == nil })
         #expect(restartsAtEachQuit == [0, 1], "Stay starts its small app again")
         #expect(restarts == 1, "Leave doesn't")
+    }
+
+    /// Its close button, then Quit from its Dock icon while the page decides: it closes, and its small app isn't started
+    /// again.
+    @Test func quittingAnInstalledAppThatIsClosingClosesIt() async throws {
+        let space = self.space
+        let server = try LocalPageServer(Self.respond)
+        let site = try await server.start()
+        defer { server.stop() }
+        let app = WebApp(id: "0000000000000577", name: "Slow", url: try #require(URL(string: site.absoluteString + "/slowplain")),
+                         profileID: Library.shared.profileID(ofSpace: space), spaceID: space, bundlePath: "/nonexistent/Slow.app", created: Date())
+        let saved = WebAppInstaller.isLauncherRunning
+        defer { WebAppInstaller.isLauncherRunning = saved }
+        var restarts = 0
+        WebAppInstaller.isLauncherRunning = { id in
+            if id == app.id { restarts += 1 }
+            return false
+        }
+        try await withPatience(60) {
+            WebAppWindowController.show(app)
+            let controller = try #require(WebAppWindowController.controller(for: app.id))
+            defer { if !controller.tab.isClosed { controller.window?.close() } }
+            #expect(await until { controller.tab.webView?.title == "draft" && !controller.tab.isLoading })
+            try click(controller.tab, y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!controller.windowShouldClose(try #require(controller.window)))
+            WebAppStore.handle(WebAppLink.make(.close, id: app.id))
+            #expect(WebAppWindowController.controller(for: app.id) != nil, "still deciding")
+            #expect(await until { WebAppWindowController.controller(for: app.id) == nil })
+            #expect(restarts == 0)
+        }
     }
 
     @Test func quittingAnInstalledAppWhosePageDoesntAskClosesIt() async throws {

@@ -77,6 +77,13 @@
 - Close a tab, its window or a pop-up, or quit, while its page already asks “Leave this page?” for a link or a reload, behind another tab too → that question comes to the front, and nothing closes.
   Test: LeavePageTests.aQuestionAlreadyUpShowsWhenItsTabCloses
   Test: LeavePageTests.aQuestionAlreadyUpKeepsItsPopUpOpen
+- Close a tab, its window, a Mini or an installed app again another way, or quit, while the page is still deciding whether to ask → it asks once at most, and both go by the one answer.
+  Test: LeavePageTests.aSecondCloseWhileAPageDecidesGetsTheSameAnswer
+  Test: LeavePageTests.closingTheWindowWhileATabDecidesClosesBoth
+  Test: LeavePageTests.removingTwiceWhileAPageDecidesIsOneUndo
+  Test: LeavePageTests.leavingTheTabOfAMiniThatIsDecidingClosesIt
+  Test: LeavePageTests.commandTTwiceWhileAMiniDecidesOpensTheBar
+  Test: LeavePageTests.quittingAnInstalledAppThatIsClosingClosesIt
 - Remove an open pinned page or favorite, from its menu or with ⌫ on picked rows → its page asks the same first; Stay keeps it where it was, open.
   Test: LeavePageTests.removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt
 - A page that asks as it closes with the tab overview up → the overview goes and the page shows, with its question.

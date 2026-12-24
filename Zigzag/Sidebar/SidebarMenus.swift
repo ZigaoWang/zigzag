@@ -1006,8 +1006,9 @@ extension BrowserWindowController {
     /// Takes pinned pages out of the sidebar, open ones closing first. ⌘Z (or Undo on the toast) puts them back. Open
     /// ones with changes they may lose ask first, unless `asking` is false (they already did).
     func removePinnedWithUndo(_ pins: [UUID], asking: Bool = true) {
-        guard !tabManager.isPrivate, !pins.isEmpty else { return }
-        let ids = markedPinPages(pins)
+        // Asked for twice while a page decided, they went the first time.
+        let ids = markedPinPages(pins).filter { Library.shared.bookmark($0) != nil }
+        guard !tabManager.isPrivate, !ids.isEmpty else { return }
         if asking {
             askToLeave(ids.compactMap(tabManager.bookmarkTab(for:))) { [weak self] in self?.removePinnedWithUndo(pins, asking: false) }
             return
@@ -1081,6 +1082,7 @@ extension BrowserWindowController {
         // Asked before the first step, so both come in one event and one ⌘Z.
         askToLeave(markedPinPages(pins).compactMap(tabManager.bookmarkTab(for:)) + tabs) { [weak self] in
             guard let self else { return }
+            let tabs = tabs.filter { !$0.isClosed }
             // The pins last: ⌘Z starts with them, and puts an open one back only while the tabs are as they left them.
             closeManyWithUndo(tabs, asking: false)
             removePinnedWithUndo(pins, asking: false)
