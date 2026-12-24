@@ -716,6 +716,35 @@ struct ClickedLinkTests {
         }
     }
 
+    /// A link rule for the sign-in's site still takes a redirect to any other page there.
+    @Test func aRedirectToASignInIsNeverTakenByALinkRule() async throws {
+        try await onAPageWithSignIn { _, page, _, elsewhere in
+            // Already answered Hand Off, to a program that does nothing.
+            var action = DownloadRuleAction(kind: .runScript)
+            action.scriptPath = "/usr/bin/true"
+            var rule = DownloadRule(name: "Elsewhere \(UUID().uuidString)", applies: .linksAndDownloads, match: .startsWith,
+                                    pattern: elsewhere, action: action)
+            rule.handoffAnswer = "handOff"
+            let store = DownloadRulesStore.shared
+            store.replace([rule] + store.rules)
+            let port = URL(string: elsewhere)?.port
+            @MainActor func taken() -> [DownloadItem] {
+                DownloadManager.shared.items.filter { $0.state == .handedOff && $0.sourceURL?.port == port }
+            }
+            defer {
+                store.replace(store.rules.filter { $0.id != rule.id })
+                for record in taken() { DownloadManager.shared.remove(record) }
+            }
+            try await click("out", in: page)
+            #expect(await until { !taken().isEmpty })
+            #expect(taken().map { $0.sourceURL?.path } == ["/article"] && page.title == "page")
+            try await click("login", in: page)
+            #expect(await until { page.title == "elsewhere" && !page.isLoading })
+            #expect(page.url?.absoluteString == "\(elsewhere)/adfs/form")
+            #expect(taken().count == 1)
+        }
+    }
+
     /// A link that opens a new tab for a site allowed WebRTC: the page that stays doesn't get it.
     @Test func aLinkForANewTabLeavesThisPagesSettingsAlone() async throws {
         guard WebRTCProtection.isAvailable else { return }

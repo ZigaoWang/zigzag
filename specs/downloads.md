@@ -184,6 +184,8 @@
   Test: DownloadRuleTests.aRulesOwnAnswerStandsForEverySite
 - A tab in the background or Zigzag behind another app → no question; the file saves in Zigzag unless an answer was kept.
   Test: DownloadRuleTests.aQuestionIsOnlyAskedWhereItCanBeSeen
+- A clicked link that redirects to a sign-in → signs in in its tab, whatever Links and Downloads rule covers the sign-in's site; a redirect anywhere else is still the rule's.
+  Test: ClickedLinkTests.aRedirectToASignInIsNeverTakenByALinkRule
 - A site's cookies → go along only for the page's own site or a link you clicked.
   Test: DownloadRuleTests.cookiesGoOnlyToThePagesOwnSiteOrAClick
 - A file type rule → saves those files to its folder, or saves them and opens them in the Mac's app.
