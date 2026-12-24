@@ -70,6 +70,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         scroll.drawsBackground = false
         scroll.useSlimScroller()
         scroll.borderType = .noBorder
+        content.setBoundsOrigin(NSPoint(x: -Self.ringRoom, y: -Self.ringRoom))
         scroll.documentView = content
         panel.addSubview(scroll)
         [topEdge, bottomEdge].forEach { $0.isHidden = true; panel.addSubview($0) }
@@ -381,6 +382,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         return min(preferred, room - margin * 2)
     }
     private let rowGap = Tokens.Space.x3
+    /// The rows scroll in a view this much bigger than they are on every side, so a control's focus ring shows whole.
+    private static let ringRoom = Tokens.Metric.focusGap + Tokens.Metric.focusRing
 
     private func height(of row: Row, width: CGFloat) -> CGFloat {
         if row.height > 0 { return row.height }
@@ -471,8 +474,9 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         let scrolls = self.rowsHeight(width: inner) > viewport
         let rowsWidth = scrolls ? Self.clipWidth(inner: inner, height: viewport, style: scroll.scrollerStyle) : inner
         let rowsHeight = self.rowsHeight(width: rowsWidth)
-        scroll.frame = NSRect(x: pad, y: y, width: inner, height: viewport)
-        content.frame = NSRect(x: 0, y: 0, width: rowsWidth, height: max(rowsHeight, viewport))
+        let ring = Self.ringRoom
+        scroll.frame = NSRect(x: pad, y: y, width: inner, height: viewport).insetBy(dx: -ring, dy: -ring)
+        content.frame = NSRect(x: 0, y: 0, width: rowsWidth + ring * 2, height: max(rowsHeight, viewport) + ring * 2)
         // Labels share a column, and every control runs from its edge to the row's end, where switches sit. Whether
         // labels go above is decided at the full width, so a scroller showing never moves them.
         let labelWidth = labelColumn
@@ -519,8 +523,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
 
     @objc private func rowsScrolled() {
         let clip = scroll.contentView.bounds
-        topEdge.isHidden = clip.minY <= 0
-        bottomEdge.isHidden = content.frame.height - clip.maxY <= 1
+        topEdge.isHidden = clip.minY <= Self.ringRoom
+        bottomEdge.isHidden = content.frame.height - clip.maxY <= Self.ringRoom + 1
     }
 }
 

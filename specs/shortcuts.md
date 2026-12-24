@@ -192,6 +192,7 @@
   Test: FormSheetTests.tabReachesEveryButton
 - With Full Keyboard Access, Tab onto a sliding switch (Settings › Network's Proxy, Reader's typeface) → a ring round it; ← and → choose the segment beside it and stop at the ends. One that's off or hidden is passed by.
   Test: FormSheetTests.tabReachesASlidingSwitch
+  Test: FormSheetTests.aFormScrollsToASwitchsWholeRing
   Test: SlidingSwitchTests.theArrowsChooseTheSegmentBesideIt
 - With Full Keyboard Access, Return on a button Tab reached in a form → presses it, but never one that deletes: that takes Space or a click. In a field or on a switch, Return confirms the form.
   Test: FormSheetTests.returnPressesTheFocusedButton

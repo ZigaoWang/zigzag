@@ -3802,7 +3802,7 @@ final class SlidingSwitch: NSView {
     override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
         focus.show(true, around: focusShape)
-        scrollToVisible(bounds)
+        scrollToVisible(focusShape.boundingBox.insetBy(dx: -Tokens.Metric.focusRing / 2, dy: -Tokens.Metric.focusRing / 2))
         return true
     }
 

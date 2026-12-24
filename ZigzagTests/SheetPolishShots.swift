@@ -61,7 +61,8 @@ import Testing
             let content = try #require(scroll.documentView)
             // Rows end inside what the clip view shows, whatever the scroller takes.
             let scrolls = content.frame.height > scroll.frame.height + 0.5
-            let room = !scrolls ? scroll.frame.width : min(scroll.contentView.bounds.width, FormSheet.clipWidth(inner: scroll.frame.width, height: scroll.frame.height, style: scroll.scrollerStyle))
+            let shown = !scrolls ? scroll.frame.width : min(scroll.contentView.bounds.width, FormSheet.clipWidth(inner: scroll.frame.width, height: scroll.frame.height, style: scroll.scrollerStyle))
+            let room = shown + content.bounds.minX
             let rows = content.subviews.filter { !$0.isHidden && !($0 is Label) }
             for row in rows { #expect(row.frame.maxX <= room + 0.5, "\(name): \(row) \(row.frame) past \(room)") }
             // A switch is its own size wherever it is.

@@ -270,19 +270,49 @@ struct FormSheetTests {
         let access = InteractiveView.debugKeyboardAccess
         InteractiveView.debugKeyboardAccess = true
         defer { InteractiveView.debugKeyboardAccess = access }
-        let kinds = (0..<3).map { _ in SlidingSwitch([.text("Feed"), .text("GitHub")]) }
+        let kinds = (0..<3).map { _ in SlidingSwitch([.text("Feed"), .text("GitHub")]) }, address = FilledField(placeholder: "Address")
         kinds[1].isEnabled = false
-        let (window, sheet) = try shown([FormSheet.Row(label: nil, view: FilledField(placeholder: "Address")), FormSheet.Row(label: nil, view: kinds[0]),
+        let (window, sheet) = try shown([FormSheet.Row(label: nil, view: kinds[0]), FormSheet.Row(label: nil, view: address),
                                          FormSheet.Row(label: nil, view: kinds[1]), FormSheet.Row(label: nil, view: kinds[2], isHidden: true)], height: 400)
         defer { sheet.close(); window.close() }
-        func isRinged() -> Bool { kinds[0].layer?.sublayers?.contains { $0 is CAShapeLayer } == true }
-        let tab = try NSEvent.key(48, typed: "\t", in: window)
-        #expect(sheet.handle(tab, in: window) == nil)
+        let tab = try NSEvent.key(48, typed: "\t", in: window), back = try NSEvent.key(48, .shift, typed: "\u{19}", in: window)
+        #expect(sheet.handle(back, in: window) == nil)
         #expect(window.firstResponder === kinds[0])
-        #expect(isRinged())
+        #expect(try showsWholeRing(kinds[0], in: sheet))
+        #expect(sheet.handle(tab, in: window) == nil)
+        #expect((window.firstResponder as? NSTextView)?.delegate === address.field)
+        #expect(ring(of: kinds[0]) == nil)
         #expect(sheet.handle(tab, in: window) == nil)
         #expect(window.firstResponder is PillButton)
-        #expect(!isRinged())
+    }
+
+    /// Reached at either end of a form that scrolls, a switch shows with its whole ring, and there's no line at that end.
+    @Test func aFormScrollsToASwitchsWholeRing() throws {
+        let access = InteractiveView.debugKeyboardAccess
+        InteractiveView.debugKeyboardAccess = true
+        defer { InteractiveView.debugKeyboardAccess = access }
+        let first = SlidingSwitch([.text("Feed"), .text("GitHub")]), last = SlidingSwitch([.text("Feed"), .text("GitHub")])
+        let views: [NSView] = [first] + (0..<18).map { FilledField(placeholder: "\($0)") } + [last]
+        let (window, sheet) = try shown(views.map { FormSheet.Row(label: nil, view: $0) }, height: 400)
+        defer { sheet.close(); window.close() }
+        #expect(window.makeFirstResponder(last))
+        #expect(try showsWholeRing(last, in: sheet))
+        #expect(sheet.debugEdges.top && !sheet.debugEdges.bottom)
+        #expect(window.makeFirstResponder(first))
+        #expect(try showsWholeRing(first, in: sheet))
+        #expect(!sheet.debugEdges.top && sheet.debugEdges.bottom)
+    }
+
+    private func ring(of kind: SlidingSwitch) -> CAShapeLayer? {
+        kind.layer?.sublayers?.lazy.compactMap { $0 as? CAShapeLayer }.first
+    }
+
+    /// Whether `kind` is ringed and the view its rows scroll in cuts none of the ring off.
+    private func showsWholeRing(_ kind: SlidingSwitch, in sheet: FormSheet) throws -> Bool {
+        let clip = try #require(sheet.selfAndDescendants(of: OverlayScrollView.self).first).contentView
+        guard let ring = ring(of: kind), let path = ring.path else { return false }
+        let drawn = path.boundingBox.insetBy(dx: -ring.lineWidth / 2, dy: -ring.lineWidth / 2)
+        return clip.bounds.insetBy(dx: -0.01, dy: -0.01).contains(kind.convert(drawn, to: clip))
     }
 
     /// Rows taller than the window scroll under a line over the buttons, and one under the heading once scrolled; a
