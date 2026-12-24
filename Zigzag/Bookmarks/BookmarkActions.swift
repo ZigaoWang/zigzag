@@ -29,7 +29,9 @@ extension BrowserWindowController {
         let store = BookmarkStore.shared
         store.whenLoaded { [weak self] in
             guard let self else { return }
-            if let existing = store.bookmarks(of: url, in: profile).first {
+            let same = store.bookmarks(of: url, in: profile), key = BookmarkAddress.keyWithFragment(url)
+            // The one of this very view first: others of the page can differ after the #.
+            if let existing = same.first(where: { $0.url.map(BookmarkAddress.keyWithFragment) == key }) ?? same.first {
                 BookmarkPanel.show(existing.id, profile: profile, isNew: false, in: self)
                 return
             }

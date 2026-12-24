@@ -17,6 +17,8 @@ bookmarks and folders in your order.
   Test: SettingsSearchTests.bookmarkPageCanHaveAShortcut
 - Bookmark Page… on a page that's already bookmarked → the same panel for that bookmark, never a second copy.
   Test: BookmarkEditorTests.bookmarkingAgainEditsTheSameBookmark
+- Bookmark Page… on a page with several bookmarks that differ after the # → the panel for the one with the page's own address, or the newest.
+  Test: BookmarkEditorTests.aViewsOwnBookmarkIsTheOneShown
 - A pinned page bookmarked, or a bookmarked page pinned → both work and stay apart: bookmarking never pins, pinning never bookmarks, removing one leaves the other, and the star shows only whether it's pinned.
   Test: BookmarkEditorTests.pinningAndBookmarkingStayApart
 - A new bookmark → goes in the folder you last put one in; at first in the Bookmarks Bar while the bar is shown, else in Other Bookmarks.
