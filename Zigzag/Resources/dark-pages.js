@@ -617,11 +617,22 @@
   // Dark Reader's own nodes and Zigzag's aren't the page changing.
   const ours = (node) => node.nodeType !== 1 || node === prepaint || node === freeze || node === fallback
     || (node.classList && node.classList.contains('darkreader')) || (node.getAttribute('name') || '') === 'darkreader';
-  const theirs = (records) => records.some((r) => r.type === 'attributes' ? !ours(r.target)
-    : [...r.addedNodes, ...r.removedNodes].some((n) => !ours(n)));
+  const theirs = (records) => records.flatMap((r) => (r.type === 'attributes' ? [r.target] : [...r.addedNodes, ...r.removedNodes]))
+    .filter((n) => !ours(n));
   // What else can change the look: the body's own children (an app's root put in or swapped), and the head's style
   // sheets, their media and addresses, and its color-scheme and theme-color.
-  const content = new MutationObserver((records) => { if (theirs(records)) checkSoon(400); });
+  const content = new MutationObserver((records) => { if (theirs(records).length) checkSoon(400); });
+  const headLook = 'style, link[rel~="stylesheet" i], meta[name="color-scheme"], meta[name="theme-color"]';
+  // A script, preload or icon put in the head changes no look by itself: once the page has loaded, one look when they
+  // stop coming, for what they drew.
+  let quietTimer = 0;
+  const headContent = new MutationObserver((records) => {
+    const nodes = theirs(records);
+    if (!nodes.length) return;
+    clearTimeout(quietTimer);
+    if (document.readyState !== 'complete' || nodes.some((n) => n.matches(headLook) || n.querySelector(headLook))) checkSoon(400);
+    else quietTimer = setTimeout(() => checkSoon(0), 2000);
+  });
   let watchedBody = null;
   const watchBody = () => {
     if (document.body && document.body !== watchedBody) {
@@ -634,7 +645,7 @@
   const watchHead = () => {
     if (document.head && document.head !== watchedHead) {
       watchedHead = document.head;
-      content.observe(watchedHead, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'media', 'disabled', 'content'] });
+      headContent.observe(watchedHead, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'rel', 'media', 'disabled', 'content'] });
     }
   };
   // A fade of the root's or body's background, once it's done.
@@ -693,6 +704,6 @@
     state: () => ({ wanted, darkened, native, color: colorOf(), engine: 'darkreader', forced: forced(), plain: DarkReader.plain === true }),
     // The plain script, which steps aside for Dark Reader's (`retire`) once dark pages are wanted.
     plain: DarkReader.plain === true,
-    retire() { retired = true; clearTimeout(checkTimer); themes.disconnect(); content.disconnect(); delete window.__zigzagDark; },
+    retire() { retired = true; clearTimeout(checkTimer); themes.disconnect(); content.disconnect(); headContent.disconnect(); delete window.__zigzagDark; },
   };
 })();

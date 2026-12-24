@@ -526,6 +526,41 @@ struct DarkReaderTests {
         }
     }
 
+    /// Scripts and preloads put in a loaded page's head don't each have it looked at again (#1057); a preload turned into
+    /// a style sheet does.
+    @Test func onlyWhatChangesTheLookInTheHeadIsLookedAt() async throws {
+        try await withDefaults { () async throws in
+            DarkPages.mode = .off
+            let window = offScreenWindow()
+            defer { window.orderOut(nil) }
+            let webView = await page("<html><head></head><body style='background:#fff;margin:0;min-height:600px'><p>Light.</p></body></html>", in: window)
+            try await countLooks(webView)
+            // Between the looks two and five seconds after a page has loaded.
+            let looks = try await webView.callAsyncJavaScript("""
+            const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+            await wait(2300);
+            const before = window.looks;
+            for (let i = 0; i < 8; i++) {
+              const script = document.createElement('script');
+              script.type = 'text/plain';
+              document.head.appendChild(script);
+              await wait(100);
+            }
+            const scripts = window.looks - before;
+            const link = document.createElement('link');
+            link.rel = 'preload';
+            link.as = 'style';
+            link.href = 'data:text/css,';
+            document.head.appendChild(link);
+            await wait(100);
+            link.rel = 'stylesheet';
+            await wait(700);
+            return [scripts, window.looks - before].join();
+            """, arguments: [:], in: nil, contentWorld: DarkPages.world) as? String
+            #expect(looks == "0,1")
+        }
+    }
+
     /// Past a dark page's edges, its own dark; past any other where dark pages are wanted, the ground.
     @Test func aDarkPageShowsItsOwnDarkPastItsEdges() {
         let ground = DarkPages.background(black: false)
