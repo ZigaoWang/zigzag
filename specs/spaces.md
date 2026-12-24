@@ -116,6 +116,8 @@
   Test: LeavePageTests.openInZigzagMovesThePageWithoutAskingOnTheSameProfile
 - A link from another app that opens in Zigzag Mini → the Mini is in its rule's space, with that space's profile.
   Test: MiniWindowTests.aLinkFromAnotherAppOpensInItsSitesSpace
+- Zigzag Mini opened with no browser window open, and no rule for its link → it's in your first space, never AI Apps'.
+  Test: MiniWindowTests.withNoBrowserWindowItsInYourFirstSpace
 
 ## Profiles
 - New Profile in the space editor → a profile named after the space, holding only that space.

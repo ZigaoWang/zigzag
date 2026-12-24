@@ -75,6 +75,23 @@ struct MiniWindowTests {
         #expect(MiniWindowController.space(for: link, fromAnotherApp: true) == front)
     }
 
+    /// With no browser window open it's in your first space, even with AI Apps' before it in the library.
+    @Test func withNoBrowserWindowItsInYourFirstSpace() throws {
+        let library = Library.shared
+        let before = library.snapshot
+        let theirs = library.headlessSpace().id
+        let profile = try #require(library.directory.headless)
+        defer {
+            library.restore(before)
+            _ = library.removeProfile(profile.id)
+            library.finishedRemovingProfile(profile.id)
+        }
+        let first = try #require(library.yourSpaces.first).id
+        library.moveSpace(theirs, before: first)
+        try #require(library.spaces.first?.id == theirs)
+        #expect(MiniQuickOpen.space(in: nil).id == first)
+    }
+
     /// Every way another app hands over a page ends in `takes` (#246): Apple Event `open location` (Python webbrowser, most apps), document open (`open -a`, Finder), and Handoff.
     @Test func everyLinkFromAnotherAppGoesToZigzagMiniWhenOn() {
         func viaAppleEvent(_ string: String) -> Bool? {
