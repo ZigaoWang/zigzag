@@ -65,11 +65,11 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// The space the window wears and the page's profile comes from: the one it was installed from, else another of
-    /// that profile's, else the first.
+    /// that profile's, else the first. For an app whose profile was deleted, that profile is the first one.
     static func space(for app: WebApp) -> UUID {
-        let library = Library.shared
-        if let space = library.space(app.spaceID), library.profileID(ofSpace: space.id) == app.profileID { return space.id }
-        return library.spaces(in: app.profileID).first?.id ?? library.spaces[0].id
+        let library = Library.shared, profile = Profiles.shared.profile(app.profileID).id
+        if let space = library.space(app.spaceID), library.profileID(ofSpace: space.id) == profile { return space.id }
+        return library.spaces(in: profile).first?.id ?? library.spaces[0].id
     }
 
     static func frameName(_ id: String) -> String { "WebApp \(id)" }

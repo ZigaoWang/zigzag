@@ -142,6 +142,58 @@ struct WebAppWindowTests {
         }
     }
 
+    // MARK: Its profile deleted (#1057)
+
+    /// Whether the tab's page, titled "page", has loaded.
+    private func loads(_ tab: Tab) async -> Bool {
+        for _ in 0..<250 {
+            if tab.webView?.isLoading == false, tab.webView?.title == "page" { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    /// Its page is made again on the first profile, in its own space, whichever profile the first space is on.
+    @Test func anAppOpenFromADeletedProfileMovesToTheFirst() async throws {
+        let server = try LocalPageServer { _, _ in .html("<!doctype html><title>page</title>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let library = Library.shared, before = library.snapshot, first = library.spaces[0].id
+        let work = library.addProfile(name: "Apps from Work").id, school = library.addProfile(name: "Apps from School").id
+        defer {
+            library.restore(before)
+            for id in [work, school] {
+                library.removeProfile(id)
+                library.finishedRemovingProfile(id)
+            }
+        }
+        let office = library.addSpace(name: "Office", profile: work).id
+        library.setProfile(school, forSpace: first)
+        func open(in space: UUID) throws -> WebAppWindowController {
+            let id = String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(16))
+            WebAppWindowController.show(WebApp(id: id, name: "Page", url: site, profileID: library.profileID(ofSpace: space), spaceID: space,
+                                               bundlePath: "/nonexistent/Page.app", created: Date()))
+            return try #require(WebAppWindowController.controller(for: id))
+        }
+        let app = try open(in: office), other = try open(in: first)
+        defer { for controller in [app, other] { controller.window?.close() } }
+        #expect(await loads(app.tab))
+        #expect(await loads(other.tab))
+        let page = try #require(app.tab.webView), otherPage = try #require(other.tab.webView)
+        #expect(app.tab.profile.id == work && page.configuration.websiteDataStore !== Profiles.shared.default.store)
+
+        #expect(await Profiles.shared.remove(work))
+        let moved = try #require(app.tab.webView)
+        #expect(moved !== page && moved.configuration.websiteDataStore === Profiles.shared.default.store)
+        #expect(app.tab.profile.isDefault && app.tab.spaceID == office)
+        #expect(moved.window === app.window)
+        #expect(await loads(app.tab))
+        // Opened again later, it's there too.
+        #expect(WebAppWindowController.space(for: app.app) == office)
+        // An app from another profile keeps its page.
+        #expect(other.tab.webView === otherPage && other.tab.profile.id == school)
+    }
+
     // MARK: The menu bar
 
     private func items(_ menu: NSMenu) -> [NSMenuItem] {

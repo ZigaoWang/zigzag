@@ -160,6 +160,8 @@ final class Profiles {
         others[id] = nil
         for popup in PopupWindowController.all where popup.webView.configuration.websiteDataStore === profile.storeIfMade { popup.window?.close() }
         for mini in MiniWindowController.all { mini.settleProfile() }
+        // An installed app stays on its own profile, so only this one's are moved.
+        for window in WebAppWindowController.all where window.tab.profile === profile { window.tab.setSpace(WebAppWindowController.space(for: window.app)) }
         if let host = profile.startedExtensions { await host.shutDown() }
         ProfileKey.forget(id)
         ProxySignIns.set(nil, for: id)
