@@ -493,6 +493,7 @@
     // only on a page that needs it, not first on every page with a dark look of its own too.
     else if (native === null) { putPrepaint(); send(); return; }
     apply(native !== true);
+    if (!darkened) spotsSeen = lightSpots();
     send();
   };
 
@@ -536,6 +537,12 @@
     }
     return found;
   };
+  // Whether the page's ground, and what's at the window's middle, are light; `spotsSeen`: as the last look left them.
+  const lightSpots = () => [document.body, document.elementFromPoint(innerWidth / 2, innerHeight / 2)].map((el) => {
+    const c = backgroundOf(el);
+    return !!c && lightness(c) >= 0.5;
+  });
+  let spotsSeen = [];
   // Only the top page tells Zigzag; a frame's look is the page's business.
   const send = () => {
     if (!isTop || retired) return;
@@ -574,13 +581,19 @@
   // once, as the theme ends up, so Dark Reader takes over a page that went light, or steps aside for one that went
   // dark, before much of the other is drawn; and again a little later, for a site whose script finishes it in steps.
   // A page animating its background changes on every frame: after three looks in a second they're 400 ms apart, and the
-  // bar is told the color in between.
+  // bar is told the color in between. One that turns light where dark pages are wanted is looked at then, before it's
+  // drawn white.
   const themeLooks = [];
   let settleTimer = 0, colorTimer = 0;
+  const colorChanged = () => {
+    colorTimer = 0;
+    if (wanted && !darkened && lightSpots().some((light, i) => light && !spotsSeen[i])) checkSoon(0, true);
+    else send();
+  };
   const themeChanged = () => {
     const often = themeLooks.length === 3 && performance.now() - themeLooks[0] < 1000;
     checkSoon(often ? 400 : 40, true);
-    if (often && !colorTimer) colorTimer = setTimeout(() => { colorTimer = 0; send(); }, 40);
+    if (often && !colorTimer) colorTimer = setTimeout(colorChanged, 40);
     clearTimeout(settleTimer);
     settleTimer = setTimeout(() => checkSoon(0, true), 700);
   };

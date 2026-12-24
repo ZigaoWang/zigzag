@@ -400,6 +400,41 @@ struct DarkReaderTests {
         }
     }
 
+    /// A dark page whose script animates its background to white is darkened as it turns light, not once it has been drawn
+    /// white (#1057), whether the body or an element over it paints the background.
+    @Test(arguments: ["body", "#app"]) func aDarkPageAnimatedToLightIsNeverDrawnWhite(_ part: String) async throws {
+        try await withDefaults { () async throws in
+            DarkPages.mode = .always
+            let html = """
+            <html><head><style>
+            body { margin: 0; }
+            \(part) { min-height: 600px; background: var(--bg); color: #888; }
+            </style></head><body style="--bg: #111111"><div id="app"><p>Words.</p></div></body></html>
+            """
+            let window = offScreenWindow()
+            defer { window.orderOut(nil) }
+            let webView = await page(html, in: window)
+            let dark = await until { (try? await state(webView))?["native"] as? Bool == true }
+            #expect(dark)
+            // Over 400 ms, and no more than a step a frame, so a busy Mac doesn't skip ahead between two looks.
+            let brightest = try await js(webView, """
+            const ground = getComputedStyle(document.querySelector('\(part)'));
+            const start = performance.now();
+            let brightest = 0;
+            for (let done = 0; done < 1;) {
+              await new Promise(requestAnimationFrame);
+              done = Math.min(1, done + .04, (performance.now() - start) / 400);
+              const v = Math.round(17 + 238 * done);
+              document.body.style.setProperty('--bg', `rgb(${v}, ${v}, ${v})`);
+              brightest = Math.max(brightest, parseInt(ground.backgroundColor.slice(4)));
+            }
+            return brightest / 255;
+            """) as? Double
+            #expect(brightest ?? 1 < 0.75)
+            #expect(try await state(webView)["darkened"] as? Bool == true)
+        }
+    }
+
     /// With dark pages off, a site switching its theme keeps its fades, and the bar is told the theme's color at once
     /// (#1057).
     @Test func aSitesOwnFadesRunWithDarkPagesOff() async throws {
