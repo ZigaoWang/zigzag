@@ -476,7 +476,9 @@ enum FilePage {
                     top: calc((var(--line-height) - \(Int(Checkbox.side))px) / 2); width: \(Int(Checkbox.side))px; height: \(Int(Checkbox.side))px; margin: 0;
                     box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--paper), var(--ink) 25%); border-radius: \(Int(Checkbox.boxRadius))px;
                     background: var(--paper); }
-    li.task input:checked { border-color: transparent; background: var(--link) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.2 6.2l2 2 3.8-4.4' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px no-repeat; }
+    li.task input:checked { border-color: transparent; background: var(--accent); }
+    li.task input:checked::after { content: ""; position: absolute; inset: -1px; background: var(--on-accent);
+                                   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.7 7.3L6.1 10.2 10.4 3.7' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
     hr { height: 1px; margin: calc(var(--line-height) * 1.5) 0; border: 0; background: var(--rule); }
     del { color: var(--soft); }
     sup, sub { line-height: 0; font-size: .75em; }
@@ -537,6 +539,7 @@ enum FilePage {
       main { max-width: none; }
       pre, .source { white-space: pre-wrap; overflow: visible; }
       .lines .l { white-space: pre-wrap !important; }
+      li.task input { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .grid thead th, .grid .r { position: static; }
       table { overflow: visible; }
       img, pre, blockquote, tr { break-inside: avoid; }

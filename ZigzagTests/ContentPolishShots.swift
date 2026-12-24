@@ -442,9 +442,14 @@ struct ContentPolishShots {
             const box = document.querySelector('li.task input').getBoundingClientRect();
             const open = getComputedStyle(document.querySelector('li.task input:not(:checked)'));
             const openBox = document.querySelector('li.task input:not(:checked)').getBoundingClientRect();
+            const done = document.querySelector('li.task input:checked'), probe = document.createElement('i');
+            probe.style.color = 'var(--accent)'; probe.style.backgroundColor = 'var(--on-accent)'; document.body.append(probe);
+            const accent = getComputedStyle(probe), check = getComputedStyle(done, '::after');
+            const task = { fill: getComputedStyle(done).backgroundColor === accent.color, mark: check.backgroundColor === accent.backgroundColor, side: check.width };
+            probe.remove();
             const td = getComputedStyle(document.querySelector('article td'));
             const th = getComputedStyle(document.querySelector('article th'));
-            return { starts, box: [box.width, box.height], tdSide: td.borderLeftWidth, thBottom: th.borderBottomWidth, thShadow: th.boxShadow,
+            return { starts, task, box: [box.width, box.height], tdSide: td.borderLeftWidth, thBottom: th.borderBottomWidth, thShadow: th.boxShadow,
                      tdPadding: td.padding, tdFont: td.fontSize + '/' + td.lineHeight,
                      open: [open.borderTopWidth, open.borderTopColor, open.backgroundColor, open.display, open.visibility].join(' '), openBox: [openBox.left, openBox.top, openBox.width] };
             """
@@ -455,6 +460,9 @@ struct ContentPolishShots {
             // The checkbox is the app's: 14pt square.
             let box = r["box"] as? [Double] ?? []
             #expect(box == [Double(Checkbox.side), Double(Checkbox.side)], "\(box)")
+            // Ticked, it wears the space's accent, its check in the accent's own ink.
+            let task = r["task"] as? [String: Any] ?? [:]
+            #expect(task["fill"] as? Bool == true && task["mark"] as? Bool == true && task["side"] as? String == "\(Int(Checkbox.side))px", "\(task)")
             // Tables as the CSV grid: no cell borders, a rule under the header, the grid's padding and type.
             #expect(r["tdSide"] as? String == "0px", "\(String(describing: r["tdSide"]))")
             #expect((r["thShadow"] as? String)?.contains("inset") == true, "\(String(describing: r["thShadow"]))")
