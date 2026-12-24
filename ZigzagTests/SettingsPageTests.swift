@@ -1566,6 +1566,43 @@ struct SettingsListDragTests {
         #expect(order() == ["Between", "Dragtest zebra", "Dragtest mango", "Dragtest apple", "After"])
     }
 
+    /// AI Apps' space has no row here. Yours still land where the line shows, and one dropped last stays before theirs
+    /// when that's the library's last.
+    @Test func aSpaceLandsWhereTheLineShowsWithAIAppsSpaceThere() throws {
+        let library = Library.shared
+        let before = library.snapshot
+        library.addSpace(name: "Dragtest apple")
+        let theirs = library.headlessSpace().id
+        let profile = try #require(library.directory.headless)
+        defer {
+            library.restore(before)
+            _ = library.removeProfile(profile.id)
+            library.finishedRemovingProfile(profile.id)
+        }
+        try #require(library.spaces.last?.id == theirs)
+
+        /// The first space listed dropped last, and the order the rows then have.
+        func firstGoesLast(_ settings: SettingsView, _ window: NSWindow) throws -> [UUID] {
+            let rows = settings.debugSpaceRows
+            try carry(try #require(rows.first), under: true, try #require(rows.last), in: window)
+            return rows.dropFirst().map(\.spaceID) + [rows[0].spaceID]
+        }
+        do {
+            let (settings, window) = settings(.spaces)
+            defer { window.close() }
+            for _ in library.yourSpaces {
+                let order = try firstGoesLast(settings, window)
+                #expect(library.spaces.map(\.id) == order + [theirs])
+            }
+        }
+        // One made after theirs: theirs is among yours now.
+        library.addSpace(name: "Dragtest mango")
+        let (settings, window) = settings(.spaces)
+        defer { window.close() }
+        let order = try firstGoesLast(settings, window)
+        #expect(library.yourSpaces.map(\.id) == order && library.space(theirs) != nil)
+    }
+
     @Test func aProfileFoundByASearchLandsAmongTheRowsShown() throws {
         let library = Library.shared
         let made = ["Dragtest apple", "Between", "Dragtest mango", "After"].map { library.addProfile(name: $0).id }

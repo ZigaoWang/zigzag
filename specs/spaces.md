@@ -87,9 +87,10 @@
   Test: SpaceSwitchLookTests.aSpaceScrolledOutOfSightTakesNoDrop
 - Drag a space's key along the bar → the space moves where the bar showed.
   Test: SpaceReorderTests.aDropMovesTheSpaceWhereTheBarShowed
-- The same, or VoiceOver's Move Left and Move Right, with AI Apps' space there too, which your bar leaves out → the space still goes where the bar showed.
+- The same, or VoiceOver's Move Left and Move Right, with AI Apps' space there too, which your bar leaves out → the space still goes where the bar showed, and one dragged in Settings › Spaces where the line showed. Dropped last, it goes right after the last space listed.
   Test: HeadlessWindowSpacesTests.yourSpacesMoveWhereTheBarShowsWithTheirsAmongThem
   Test: SpaceReorderTests.aPlaceAlongTheBarIsBesideTheSpaceShownThere
+  Test: SettingsListDragTests.aSpaceLandsWhereTheLineShowsWithAIAppsSpaceThere
 - Hover or press a space key → the same washes as the toolbar's buttons; a press shrinks it in place.
   Test: SpaceSwitchLookTests.aSpaceKeyHoversAndPressesInPlace
 

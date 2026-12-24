@@ -6094,7 +6094,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private func beginDrag(_ row: SpaceSettingsRow, event: NSEvent) -> Bool {
         SpaceEditorPanel.current?.close()
         let spaceID = row.spaceID
-        return carry(row, among: spaceRows.map { ($0.spaceID, $0) }, in: spacesGroup, event: event, drop: { next in
+        return carry(row, among: spaceRows.map { ($0.spaceID, $0) }, of: { Library.shared.spaces.map(\.id) }, in: spacesGroup, event: event, drop: { next in
             BrowserWindowController.changeLibrary(String(localized: "Move Space", comment: "What Edit › Undo undoes after a space is dragged to a new place.")) {
                 Library.shared.moveSpace(spaceID, before: next)
             }
@@ -6107,7 +6107,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// A profile drags as a space does, among the profiles after the first, which stays first.
     private func beginProfileDrag(_ row: ProfileSettingsRow, event: NSEvent) -> Bool {
         let profileID = row.profileID
-        return carry(row, among: profileRows.dropFirst().map { ($0.profileID, $0) }, in: profilesGroup, event: event, drop: { next in
+        return carry(row, among: profileRows.dropFirst().map { ($0.profileID, $0) }, of: { Library.shared.profiles.map(\.id) }, in: profilesGroup, event: event, drop: { next in
             let others = Library.shared.profiles.dropFirst().map(\.id).filter { $0 != profileID }
             Library.shared.moveProfile(profileID, to: next.flatMap(others.firstIndex(of:)) ?? others.count)
         }, reload: { [weak self] in
@@ -6117,10 +6117,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }
 
     /// Carries `row` among `rows` in `group`: it stays faint in place, a see-through copy follows the pointer, and a
-    /// line marks where it lands. `drop` hears which of `rows` it now goes before, nil at the end; `reload` rebuilds the
-    /// list and gives the row the copy lands on.
-    private func carry(_ row: CarriedSettingsRow, among rows: [(id: UUID, row: CarriedSettingsRow)], in group: NSView, event: NSEvent,
-                       drop: @escaping (UUID?) -> Void, reload: @escaping () -> CarriedSettingsRow?) -> Bool {
+    /// line marks where it lands. `order` is the whole list, with what has no row (AI Apps' space); `drop` hears which of
+    /// it the row now goes before, nil at the end; `reload` rebuilds the list and gives the row the copy lands on.
+    private func carry(_ row: CarriedSettingsRow, among rows: [(id: UUID, row: CarriedSettingsRow)], of order: @escaping () -> [UUID],
+                       in group: NSView, event: NSEvent, drop: @escaping (UUID?) -> Void, reload: @escaping () -> CarriedSettingsRow?) -> Bool {
         // A row a search hides keeps an old frame: only those shown are places to land.
         let shown = rows.filter { !$0.row.isHidden }
         guard let window, shown.count > 1, let startIndex = shown.firstIndex(where: { $0.row === row }) else { return false }
@@ -6147,7 +6147,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }, ended: { [self] released in
             line.removeFromSuperview()
             CarriedSettingsRow.isReordering = false
-            if released, target != startIndex { drop(SpaceReorder.next(id, at: target, among: others.map(\.id), in: rows.map(\.id))) }
+            if released, target != startIndex { drop(SpaceReorder.next(id, at: target, among: others.map(\.id), in: order())) }
             let landing = reload()
             layoutSubtreeIfNeeded()
             row.alphaValue = 1
