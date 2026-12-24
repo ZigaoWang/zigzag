@@ -87,6 +87,23 @@ struct NavigationKindTests {
         }
     }
 
+    /// "id." is a sign-in host on most sites and the Indonesian edition on some (#1057).
+    @Test func anIndonesianEditionIsNoSignIn() {
+        let elsewhere = url("https://pinned.example/")
+        for text in ["https://id.wikipedia.org/wiki/Jakarta", "https://id.m.wikipedia.org/wiki/Jakarta",
+                     "https://id.wiktionary.org/wiki/kata", "https://id.linkedin.com/jobs"] {
+            let page = url(text)
+            #expect(NavigationKind.of(page) == .ordinary, "\(text)")
+            #expect(!SiteRoutes.isSignIn(page), "\(text)")
+            #expect(HistoryMenuDays.isListed(entry(text)), "\(text)")
+            #expect(Tab.leavesSite(from: elsewhere, to: page), "\(text)")
+        }
+        for text in ["https://id.atlassian.com/", "https://id.example.org/", "https://id.wikipedia.org.example.com/",
+                     "https://auth.wikimedia.org/idwiki/wiki/Istimewa:Masuk_log", "https://id.linkedin.com/login"] {
+            #expect(NavigationKind.of(url(text)) == .signIn, "\(text)")
+        }
+    }
+
     @Test func namedProvidersStaySignIn() {
         for text in [
             "https://login.microsoftonline.com/common/oauth2/authorize?client_id=1",

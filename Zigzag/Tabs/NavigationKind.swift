@@ -25,6 +25,12 @@ nonisolated enum NavigationKind: String, Sendable, Equatable, CaseIterable {
     private static let tabSignInHostPrefixes = [
         "accounts.", "login.", "auth.", "signin.", "sso.", "id.", "appleid.",
     ]
+    /// Sites whose "id." is their Indonesian edition, not a sign-in host.
+    private static let indonesianEditions: Set<String> = [
+        "wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiquote.org", "wikisource.org", "wikimedia.org",
+        "wikihow.com", "linkedin.com", "pinterest.com", "quora.com", "tradingview.com", "investing.com", "aliexpress.com",
+        "indeed.com", "scribd.com",
+    ]
     /// Tab's old path prefixes.
     private static let tabSignInPathPrefixes = ["/login", "/signin", "/sign-in", "/oauth", "/sso"]
     /// History's old sign-in hosts, matched as domains so their subdomains count too. `idmsa.apple.com` is Apple's
@@ -41,7 +47,8 @@ nonisolated enum NavigationKind: String, Sendable, Equatable, CaseIterable {
     private static func isSignInPage(_ url: URL) -> Bool {
         let host = url.host()?.lowercased() ?? ""
         let path = url.path.lowercased()
-        if tabSignInHostPrefixes.contains(where: { host.hasPrefix($0) }) { return true }
+        if let prefix = tabSignInHostPrefixes.first(where: { host.hasPrefix($0) }),
+           prefix != "id." || !indonesianEditions.contains(SiteIdentity(url: url)?.site ?? "") { return true }
         if tabSignInPathPrefixes.contains(where: { path.hasPrefix($0) }) { return true }
         let site = normalizedHost(url)
         if historySignInHosts.contains(where: { site == $0 || site.hasSuffix("." + $0) }) { return true }
