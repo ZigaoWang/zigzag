@@ -380,71 +380,120 @@ struct SiteBoostsTests {
         return await done()
     }
 
-    /// WebKit gives a frame the clicks over it: the picker covers the one the pointer is on, in a shadow root too, so
-    /// the click zaps it and never reaches it (#1057).
-    @Test func aFrameIsZappedRatherThanClicked() async throws {
+    /// Zap Element's picker on a page in a window off screen.
+    @MainActor
+    private final class PickerPage {
         let picked = Picked()
-        let configuration = WKWebViewConfiguration()
-        configuration.userContentController.add(picked, contentWorld: PageBoosts.world, name: ZapPicker.messageName)
-        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 400), configuration: configuration)
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 600, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = webView
-        window.orderFrontRegardless()
-        defer { window.close() }
-        await load(#"""
-        <html><body style="margin:0">
-        <p id="text" style="margin:0;height:60px">Text</p>
-        <iframe id="ad" title="Advertisement" style="display:block;border:0;width:300px;height:140px"
-          srcdoc="<script>onmousedown = () => { parent.pressed = true }</script>Ad"></iframe>
-        <ad-slot id="slot" style="display:block;height:140px"></ad-slot>
-        <script>document.getElementById('slot').attachShadow({ mode: 'open' }).innerHTML = `<div style="padding:20px">
-          <iframe style="display:block;border:0;width:300px;height:90px" srcdoc="<script>onmousedown = () => { parent.pressed = true }<\/script>Slot"></iframe></div>`;</script>
-        </body></html>
-        """#, in: webView)
-        let sized = await waitFor { (try? await webView.evaluateJavaScript("innerWidth")) as? Int == 600 }
-        #expect(sized)
+        let webView: WKWebView
+        private let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 600, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
+
+        init() {
+            let configuration = WKWebViewConfiguration()
+            configuration.userContentController.add(picked, contentWorld: PageBoosts.world, name: ZapPicker.messageName)
+            webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 400), configuration: configuration)
+            // Off screen it counts as hidden, and gets no frames, unless WebKit is told not to look.
+            let occlusion = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
+            if webView.responds(to: occlusion) {
+                typealias Setter = @convention(c) (AnyObject, Selector, Bool) -> Void
+                unsafeBitCast(webView.method(for: occlusion), to: Setter.self)(webView, occlusion, false)
+            }
+            window.isReleasedWhenClosed = false
+            window.contentView = webView
+            window.orderFrontRegardless()
+        }
+
+        func close() { window.close() }
+
         func run(_ script: String) async throws -> Any? {
             try await webView.evaluateJavaScript(script, in: nil, contentWorld: PageBoosts.world)
         }
-        // What WebKit tells the page as the pointer comes to a point.
+
+        /// The id of what's outlined.
+        func outlined() async throws -> String? { try await run("window.__zigzagZap.target().id") as? String }
+
+        /// What the page has on top at a point.
+        func top(x: Int, y: Int) async throws -> String? { try await run("document.elementFromPoint(\(x), \(y)).localName") as? String }
+
+        /// What WebKit tells the page as the pointer comes to a point. After a real click WebKit has a place for the
+        /// pointer and tells the page of it by itself, so these come before one.
         func point(_ event: String, x: Int, y: Int) async throws {
             _ = try await run("""
             document.elementFromPoint(\(x), \(y)).dispatchEvent(new MouseEvent('\(event)', { clientX: \(x), clientY: \(y), bubbles: true, composed: true }));
             """)
         }
+
         func click(x: Double, y: Double) throws {
-            let place = webView.convert(NSPoint(x: x, y: webView.isFlipped ? y : webView.bounds.height - y), to: nil)
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                let event = try #require(NSEvent.mouseEvent(with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                let event = try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: 400 - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
                 if type == .leftMouseDown { webView.mouseDown(with: event) } else { webView.mouseUp(with: event) }
             }
         }
-        let outlined = "window.__zigzagZap.target().id"
-        _ = try await run(PageBoosts.pickerSource(accent: "#3366ff", hint: "Pick") + "\n;true")
-        try await point("mousemove", x: 20, y: 20)
-        #expect(try await run(outlined) as? String == "text")
-        try await point("mouseover", x: 100, y: 120)
-        #expect(try await run(outlined) as? String == "ad")
-        try click(x: 100, y: 120)
-        let zapped = await waitFor { picked.messages.count == 1 }
-        #expect(zapped)
-        #expect(picked.messages.last?["zap"] as? String == "#ad")
-        #expect(picked.messages.last?["name"] as? String == "Advertisement")
-        // Off the frame, the frame isn't covered any more.
-        try await point("mousemove", x: 20, y: 20)
-        #expect(try await run("document.elementFromPoint(100, 120).id") as? String == "ad")
-        // One in a shadow root goes with the element it's in, as the rest of that element does.
-        try await point("mousemove", x: 5, y: 210)
-        #expect(try await run(outlined) as? String == "slot")
-        try click(x: 100, y: 265)
-        let slotZapped = await waitFor { picked.messages.count == 2 }
-        #expect(slotZapped)
-        #expect(picked.messages.last?["zap"] as? String == "#slot")
-        #expect(try await webView.evaluateJavaScript("window.pressed === undefined") as? Bool == true)
-        _ = try await run(PageBoosts.stopSource + "\n;true")
-        #expect(try await run("document.elementFromPoint(100, 120).id") as? String == "ad")
+    }
+
+    private func withPicker(on html: String, _ body: (PickerPage) async throws -> Void) async throws {
+        let page = PickerPage()
+        defer { page.close() }
+        await load(html, in: page.webView)
+        let sized = await waitFor { (try? await page.webView.evaluateJavaScript("innerWidth")) as? Int == 600 }
+        #expect(sized)
+        _ = try await page.run(PageBoosts.pickerSource(accent: "#3366ff", hint: "Pick") + "\n;true")
+        try await body(page)
+    }
+
+    /// A frame that says when it's pressed.
+    private static func frame(_ attributes: String) -> String {
+        #"<iframe \#(attributes) frameborder="0" srcdoc="<script>onmousedown = () => { parent.pressed = true }</script>Ad"></iframe>"#
+    }
+
+    /// WebKit gives a frame the clicks over it: the picker covers the one the pointer is on, so the click zaps it and
+    /// never reaches it (#1057).
+    @Test func aFrameIsZappedRatherThanClicked() async throws {
+        try await withPicker(on: """
+        <!doctype html><html><body>
+        <p id="text">Text</p>
+        \(Self.frame(#"id="ad" title="Advertisement" width="300" height="140""#))
+        </body></html>
+        """) { page in
+            try await page.point("mousemove", x: 20, y: 25)
+            #expect(try await page.outlined() == "text")
+            try await page.point("mouseover", x: 100, y: 120)
+            #expect(try await page.outlined() == "ad")
+            #expect(try await page.top(x: 100, y: 120) == "zigzag-zap")
+            // Off the frame, it isn't covered any more.
+            try await page.point("mousemove", x: 20, y: 25)
+            #expect(try await page.outlined() == "text")
+            #expect(try await page.top(x: 100, y: 120) == "iframe")
+            try await page.point("mouseover", x: 100, y: 120)
+            try page.click(x: 100, y: 120)
+            let zapped = await waitFor { !page.picked.messages.isEmpty }
+            #expect(zapped)
+            #expect(page.picked.messages.first?["zap"] as? String == "#ad")
+            #expect(page.picked.messages.first?["name"] as? String == "Advertisement")
+            #expect(try await page.webView.evaluateJavaScript("window.pressed === undefined") as? Bool == true)
+            _ = try await page.run(PageBoosts.stopSource + "\n;true")
+            #expect(try await page.top(x: 100, y: 120) == "iframe")
+        }
+    }
+
+    /// Frames in a shadow root go with the element they're in, as the rest of that element does (#1057).
+    @Test func framesInAShadowRootAreZappedRatherThanClicked() async throws {
+        let inside = #"<div style="padding:20px">"# + Self.frame(#"style="display:block" width="300" height="90""#) + "</div>"
+        for y in [60] {
+            try await withPicker(on: """
+            <!doctype html><html><body style="margin:0"><ad-slot id="slot" style="display:block"></ad-slot><script>
+            document.getElementById('slot').attachShadow({ mode: 'open' }).innerHTML = \(PageFilters.jsString(inside));
+            </script></body></html>
+            """) { page in
+                try await page.point("mousemove", x: 5, y: 5)
+                #expect(try await page.outlined() == "slot")
+                try page.click(x: 100, y: Double(y))
+                let zapped = await waitFor { !page.picked.messages.isEmpty }
+                #expect(zapped, "the frame at \(y)")
+                #expect(page.picked.messages.first?["zap"] as? String == "#slot")
+                #expect(try await page.webView.evaluateJavaScript("window.pressed === undefined") as? Bool == true)
+            }
+        }
     }
 
     /// An element whose selector is too long to keep says it can't be zapped, instead of nothing (#1057).
