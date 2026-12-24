@@ -263,7 +263,8 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.aClickInTheWidenedColumnLetsItWidenAgain
   Test: SidebarIconsTests.aClickWithTheCardOutLetsItWidenAgain
 - Press a row's × and hold as long as you like → the × stays under the pointer, and letting go on it closes the tab: the
-  one you're in, one behind it, one playing sound, with its hover card out or not.
+  one you're in, one behind it, one playing sound, with its hover card out or not, and however late a busy Mac brings
+  the press.
   Test: SidebarIconsTests.theCloseButtonClosesAWidenedRow
 - Widened, a row is the open sidebar's row: rest on it as long as there (`Motion.previewDelay`) → its page's hover
   card beside the sidebar; click, ×, middle-click, menu, drag and drop as there. A menu from it, a drag from it, a

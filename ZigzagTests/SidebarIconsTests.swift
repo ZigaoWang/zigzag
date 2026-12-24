@@ -1289,6 +1289,12 @@ struct SidebarIconsTests {
             #expect(hit === row.closeButton, "\(kind): the press goes to \(String(describing: hit))")
             InteractiveView.heldButtons = { 1 }
             defer { InteractiveView.heldButtons = { NSEvent.pressedMouseButtons } }
+            // The button is down before its press is delivered, by as long as the app is busy.
+            for _ in 0..<3 {
+                root.followPointer()
+                sidebar.refreshHover()
+            }
+            #expect(!row.closeButton.isHidden, "\(kind): still there before the press gets here")
             try send(.leftMouseDown, at: place, in: controller)
             // Held for a few looks at the pointer.
             for _ in 0..<6 {
@@ -1302,6 +1308,65 @@ struct SidebarIconsTests {
             while manager.currentTabs.contains(where: { $0 === tab }), Date().timeIntervalSince(start) < 3 { try await Task.sleep(for: .milliseconds(50)) }
             #expect(!manager.currentTabs.contains { $0 === tab }, "\(kind): closed")
         }
+    }
+
+    /// The pointer at `point` (window terms) for everything that asks where it is.
+    private func holdPointer(at point: NSPoint, in controller: BrowserWindowController) {
+        SidebarView.pointerInWindow = { point }
+        InteractiveView.debugPointerInWindow = { point }
+        controller.root.debugEdgePointer(controller.root.convert(point, from: nil))
+    }
+
+    private func releasePointer(in controller: BrowserWindowController) {
+        SidebarView.pointerInWindow = nil
+        InteractiveView.debugPointerInWindow = nil
+        controller.root.debugEdgePointer(nil)
+        controller.previews.hide()
+        controller.previews.debugRow = nil
+        controller.folderPeek.hide()
+    }
+
+    /// A row scrolled out of sight isn't hovered by a pointer over what covers it, and one carried off isn't kept
+    /// hovered by the button that carries it.
+    @Test func whatIsOutOfSightOrCarriedIsNotHovered() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let content = try #require(window.contentView)
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 200, height: 100)), document = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 400))
+        let row = InteractiveView(frame: NSRect(x: 0, y: 80, width: 200, height: 40))
+        document.addSubview(row)
+        scroll.documentView = document
+        content.addSubview(scroll)
+        window.orderFrontRegardless()
+        var pointer = NSPoint(x: 50, y: 90)
+        InteractiveView.debugPointerInWindow = { pointer }
+        InteractiveView.heldButtons = { 0 }
+        defer {
+            InteractiveView.debugPointerInWindow = nil
+            InteractiveView.heldButtons = { NSEvent.pressedMouseButtons }
+            window.close()
+        }
+        row.refreshHover()
+        #expect(row.isHovered, "the part in sight")
+        pointer.y = 110
+        row.refreshHover()
+        #expect(!row.isHovered, "the part cut off")
+
+        pointer.y = 90
+        row.refreshHover()
+        InteractiveView.heldButtons = { 1 }
+        var during: Bool?
+        row.onDragStart = { _ in
+            pointer = NSPoint(x: 50, y: 20)
+            row.refreshHover()
+            during = row.isHovered
+            return true
+        }
+        for (type, y) in [(NSEvent.EventType.leftMouseDown, 90.0), (.leftMouseDragged, 80), (.leftMouseUp, 20)] {
+            window.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: 50, y: y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+        }
+        #expect(during == false)
     }
 
     /// Out over the page with nothing holding it, the column goes back by its own watch on the pointer, with no event

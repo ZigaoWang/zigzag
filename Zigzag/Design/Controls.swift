@@ -342,8 +342,10 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         if holdsPress { return }
         let at = windowPoint ?? Self.pointer(in: window)
         let point = convert(at, from: nil)
-        // With the button held, something is being dragged: rows sliding under it aren't hovered.
-        let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && Self.heldButtons() == 0 && !isInert
+        // With the button held, something may be dragged: rows sliding under it don't light up. One lit already stays,
+        // as the button is down before its press gets here, and a × gone by then would miss it (#1010).
+        // Scrolled out of sight, it isn't what's under the pointer.
+        let inside = bounds.contains(point) && visibleRect.contains(point) && !isHiddenOrHasHiddenAncestor && (isHovered || Self.heldButtons() == 0) && !isInert
             && !HoverHold.holds(self) && !isCoveredByPanel(at: at)
         if inside != isHovered { isHovered = inside }
     }
@@ -459,8 +461,10 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         if distance > 4, let onDragStart {
             // Picked up, it's no longer being pressed: it doesn't keep the pressed look through the whole drag.
             isPressed = false
-            if onDragStart(start) {
-                dragging = true
+            // Carried from here on: the drag may run its own loop before it answers.
+            dragging = true
+            dragging = onDragStart(start)
+            if dragging {
                 isPressed = false
                 mouseDownEvent = nil
             }
