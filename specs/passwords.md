@@ -19,6 +19,8 @@
   Test: PasswordMenuTests.theMenuMovingToAnotherWindowGivesTheFirstPageItsKeysBack
 - Switch tabs → the menu goes, and the Mac's list with it.
   No test yet.
+- Another page arrives in its tab → the menu goes; one arriving in another tab, or in another window, leaves it open.
+  Test: PasswordMenuTests.aPageArrivingBehindLeavesTheMenuOpen
 - Zoom the page, resize the window or pane, or the page moves the field → the menu stays under the field, never over it.
   Test: PasswordMenuTests.theMenuFollowsAFieldThatMoves
 - A pinched-in page → the menu opens under the field.

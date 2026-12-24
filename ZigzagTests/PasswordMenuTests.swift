@@ -286,6 +286,49 @@ struct PasswordMenuTests {
         #expect(!Autofill.enterMayFill(focusedByUser: false, menuOnScreen: false))
     }
 
+    /// The menu stays while a page arrives in a tab behind, and goes as one arrives in its own (#1057).
+    @Test func aPageArrivingBehindLeavesTheMenuOpen() async throws {
+        // A name field's menu needs no saved passwords read.
+        let server = try LocalPageServer { _, path in
+            .html(path == "/form" ? "<!doctype html><title>form</title><input id='u' autocomplete='name'>" : "<!doctype html><title>other</title>")
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let front = Tab(url: site.appendingPathComponent("form"), title: "Front", spaceID: space)
+        let behind = Tab(url: site.appendingPathComponent("behind"), title: "Behind", spaceID: space)
+        manager.adopt([front, behind], in: space)
+        manager.select(front)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        WindowManager.shared.debugController = controller
+        defer {
+            Autofill.shared.hide()
+            WindowManager.shared.debugController = nil
+            controller.window?.close()
+        }
+        func until(_ condition: () -> Bool) async throws -> Bool {
+            for _ in 0..<250 where !condition() { try await Task.sleep(for: .milliseconds(20)) }
+            return condition()
+        }
+        #expect(try await until { front.webView?.title == "form" && front.webView?.isLoading == false && front.pageShows })
+        let page = try #require(front.webView)
+        let (x, y) = try await spot("#u", in: page)
+        try await click(page, x: x, y: y)
+        #expect(try await until { Autofill.shared.isShowing })
+
+        _ = behind.ensureWebView()
+        #expect(try await until { behind.webView?.title == "other" && behind.webView?.isLoading == false })
+        #expect(Autofill.shared.isShowing, "closed by a page in another tab")
+
+        front.load(site.appendingPathComponent("next"))
+        #expect(try await until { page.title == "other" })
+        #expect(!Autofill.shared.isShowing, "still open over the next page")
+    }
+
     /// A menu in an offscreen window isn't visible.
     @Test func aMenuInAHiddenWindowIsNotOnScreen() throws {
         let menu = AutofillMenu(items: [.generate], origin: try #require(Origin(URL(string: "https://example.com"))))

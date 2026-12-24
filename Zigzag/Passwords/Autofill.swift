@@ -46,6 +46,8 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     private var target: (webView: BrowserWebView, frame: WKFrameInfo, origin: Origin)?
     /// Bumped on every focus change, so a slow vault lookup for an old field never shows a menu.
     private var generation = 0
+    /// The page the last field was focused in, which a lookup under way is for.
+    private weak var focusedPage: WKWebView?
     /// The new-password field's own rules, for the generator.
     private var rules = PasswordGenerator.Rules()
     /// Hides the menu as a scroll over the page starts, as Safari's goes (#378).
@@ -77,6 +79,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         switch kind {
         case "focus":
             generation += 1
+            focusedPage = webView
             let profile = Profiles.shared.profile(ofPage: webView)
             let fills = Self.isOn(in: profile)
             debugLog("autofill focus main=\(message.frameInfo.isMainFrame) on=\(fills) form=\(body["isForm"] ?? "-") new=\(body["isNew"] ?? "-")")
@@ -397,6 +400,14 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         self.menu = nil
         target = nil
         menu.dismiss()
+    }
+
+    /// Another page is in `webView`: a menu open on the one before goes, and so does a lookup for it. A menu on another
+    /// page stays.
+    func pageChanged(in webView: WKWebView) {
+        guard focusedPage === webView || target?.webView === webView else { return }
+        if focusedPage === webView { generation += 1 }
+        hide()
     }
 
     /// A page going away (its tab closed or put to sleep, its window closed): the menu lets go of it, so nothing

@@ -3881,7 +3881,7 @@ extension Tab: WKNavigationDelegate {
         // Answers to the last page's questions were for that page: this one asks again.
         permissionAnswers.forget()
         // A sign-in menu belongs to the page it opened on.
-        Autofill.shared.hide()
+        Autofill.shared.pageChanged(in: webView)
         // Its dialogs start over: blocking them was for the page you blocked, not a reload of it.
         PageDialogs.pageLoaded(webView)
         // Back after its page stopped: why, if it's something you'd otherwise wonder about.
