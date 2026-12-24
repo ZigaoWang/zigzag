@@ -103,6 +103,8 @@
   Test: SiteSearchLearningTests.enterRefusesAStaleTabAndAnAddressWithoutTheExactQuery
   Test: SiteSearchLearningTests.urlTemplateLearnsTheChangedSearchParameter
   Test: SiteSearchLearningTests.urlTemplateRefusesUnsafeOrAmbiguousMatches
+- An address you land on with a parameter that looks like a key or token (sid, a CSRF token, a very long value) → learned without it.
+  Test: SiteSearchLearningTests.urlTemplateLearnsTheChangedSearchParameter
 - A form → only one sent by GET with one text field, that you typed in, and nothing else changed by you; never one with a password, file, text area or other kind of field, a field or form marked username or current-password, a hidden field that looks like a key or token, or one the page sends itself.
   Test: SiteSearchLearningTests.formsThatAreNotASearchAreNotLearned
 - An address learned → https only, on the same site as the page you searched on, with one place for the words; anything else is dropped.

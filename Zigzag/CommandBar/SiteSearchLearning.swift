@@ -176,10 +176,15 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
 
     // MARK: - Forms
 
-    /// Hidden fields that carry who you are or a one-time key: such a form is never kept.
+    /// Fields that carry who you are or a one-time key: a form with one is never kept, and an address is kept without it.
     private static let secretWords = ["token", "csrf", "xsrf", "nonce", "session", "secret", "signature", "auth", "password", "passwd",
                                       "apikey", "api_key", "ticket", "otp", "jwt"]
     private static let secretNames: Set<String> = ["sid", "sig", "key", "state", "code"]
+
+    private static func isSecret(_ name: String, _ value: String) -> Bool {
+        let lower = name.lowercased()
+        return value.count > 64 || secretNames.contains(lower) || secretWords.contains(where: lower.contains)
+    }
 
     /// The search address a form sends to: https on `domain`, its fields in order with `%s` for the one you typed,
     /// encoded as a browser sends them; nil for anything else.
@@ -191,9 +196,7 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
         for pair in submission.pairs {
             guard let name = encode(pair.name), !pair.name.isEmpty else { return nil }
             guard let value = pair.value else { query.append("\(name)=\(Self.marker)"); continue }
-            let lower = pair.name.lowercased()
-            if value.count > 64 || secretNames.contains(lower) || secretWords.contains(where: lower.contains) { return nil }
-            guard let encoded = encode(value) else { return nil }
+            guard !isSecret(pair.name, value), let encoded = encode(value) else { return nil }
             query.append("\(name)=\(encoded)")
         }
         // A GET form replaces the address's own query with its fields.
@@ -227,9 +230,10 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
     }
 
     /// The search address an address you land on reveals after Enter in a text field: the one query parameter that
-    /// is new or changed from `previous` and whose decoded value equals `typed` exactly, with `%s` in its place. Nil
-    /// for sign-in fields, another site, an address that isn't https, a term already in the previous address, when
-    /// no single parameter matches, or when another parameter also carries the typed text.
+    /// is new or changed from `previous` and whose decoded value equals `typed` exactly, with `%s` in its place and
+    /// without any that looks like a key or token. Nil for sign-in fields, another site, an address that isn't https,
+    /// a term already in the previous address, when no single parameter matches, or when another parameter also
+    /// carries the typed text.
     static func urlTemplate(from previous: URL, to destination: URL, typed: String, field: FieldKind) -> String? {
         guard field.isSearchable else { return nil }
         guard previous.scheme?.lowercased() == "https", destination.scheme?.lowercased() == "https",
@@ -249,9 +253,10 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
         guard candidates.count == 1, let chosen = candidates.first else { return nil }
         // Another parameter carrying the words would stay fixed in the template for every later search.
         guard !new.enumerated().contains(where: { $0.offset != chosen.offset && $0.element.value.contains(typed) }) else { return nil }
-        let query = new.enumerated().map { pair -> String in
+        let query = new.enumerated().compactMap { pair -> String? in
             let offset = pair.offset, item = pair.element
             if offset == chosen.offset { return "\(item.rawName)=\(Self.marker)" }
+            if isSecret(item.name, item.value) { return nil }
             if let raw = item.rawValue { return "\(item.rawName)=\(raw)" }
             return item.rawName
         }.joined(separator: "&")

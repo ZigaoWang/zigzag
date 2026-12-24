@@ -567,6 +567,13 @@ import WebKit
              "https://shop.test/?lang=en&q=%s"),
             ("https://shop.test/", "https://shop.test/find?term2=cats&x=1", "cats", .text,
              "https://shop.test/find?term2=%s&x=1"),
+            // One that looks like a key or token is left out (#1057), unless it's the search itself.
+            ("https://forum.test/", "https://forum.test/search.php?keywords=cats&sid=3f9a7c", "cats", .text,
+             "https://forum.test/search.php?keywords=%s"),
+            ("https://shop.test/?lang=en", "https://shop.test/search?csrf_token=ab12&lang=en&q=cats&t=\(String(repeating: "a", count: 65))#results", "cats", .text,
+             "https://shop.test/search?lang=en&q=%s#results"),
+            ("https://shop.test/", "https://shop.test/search?key=cats&sort=new", "cats", .text,
+             "https://shop.test/search?key=%s&sort=new"),
         ]
         for item in cases {
             let from = try #require(URL(string: item.from))
