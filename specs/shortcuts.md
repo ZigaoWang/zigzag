@@ -144,6 +144,8 @@
   Test: MenuShortcutsTests.aShortcutSavedAsASignStillWorks
   Test: MenuShortcutsTests.theSpaceListStepsOnItsOwnKeysWithShiftAndANumber
   Test: ExtensionShortcutsTests.keysWithShiftAndANumberAreRefusedHoweverTheyreWritten
+- Give an item or an extension's command ⌃Tab, with other modifiers too → it isn't taken, as the tab switcher always gets it, and the row says what ⌃Tab does now.
+  Test: TabNavigationTests.controlTabCantBeGivenToACommand
 - Give an item ⌘⌫ → it runs, and the menu bar and Settings both show ⌘⌫.
   Test: MenuShortcutsTests.commandDeleteRunsTheItemItsGivenTo
 - Update to a version that ships an item on keys you gave to something else → that item comes in without them.

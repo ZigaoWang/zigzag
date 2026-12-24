@@ -691,7 +691,17 @@ final class TabSwitcher {
 
     /// Settings › Tabs › ⌃Tab switches to: recent tabs (Arc's default, this switcher), the recent tabs of the space
     /// in front only (#746), or the next row in the sidebar.
-    enum Order: String, CaseIterable { case recent, recentInSpace, sidebar }
+    enum Order: String, CaseIterable {
+        case recent, recentInSpace, sidebar
+
+        var title: String {
+            switch self {
+            case .recent: String(localized: "Recent Tabs", comment: "A choice for “⌃Tab switches to” in Settings › Tabs: Control-Tab shows the tabs you used last, most recent first.")
+            case .recentInSpace: String(localized: "Recent Tabs in This Space", comment: "A choice for “⌃Tab switches to” in Settings › Tabs: Control-Tab shows the tabs you used last in the space in front, most recent first.")
+            case .sidebar: String(localized: "Next Tab in the Sidebar", comment: "A choice for “⌃Tab switches to” in Settings › Tabs: Control-Tab goes to the tab below in the sidebar, as in Chrome.")
+            }
+        }
+    }
     static let orderKey = "ControlTabOrder"
     static var order: Order {
         get { UserDefaults.standard.string(forKey: orderKey).flatMap(Order.init(rawValue:)) ?? .recent }

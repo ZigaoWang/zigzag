@@ -167,12 +167,14 @@ enum Shortcuts {
         return saved != defaults[id]
     }
 
-    /// A fixed shortcut Zigzag keeps for itself (⌘1–9 for tabs, ⌃1–9 for spaces, ⌘= beside ⌘+, the Vim keys while
+    /// A fixed shortcut Zigzag keeps for itself (⌘1–9 for tabs, ⌃1–9 for spaces, ⌘= beside ⌘+, ⌃Tab, the Vim keys while
     /// they're on): its title, if
     /// these keys are one. They can't be given to anything else, or one of the two would silently stop working.
     static func reserved(_ combo: Combo, in menu: NSMenu? = NSApp.mainMenu) -> String? {
         guard !combo.key.isEmpty else { return nil }
         if VimKeys.isOn, VimKeys.combos.contains(combo), item(for: combo, in: menu) == nil { return VimKeys.title }
+        // The tab switcher takes Tab (U+0019 with ⇧) before the menu bar whenever ⌃ is held.
+        if combo.flags.contains(.control), ["\t", "\u{19}"].contains(combo.key) { return TabSwitcher.order.title }
         func walk(_ menu: NSMenu) -> String? {
             for item in menu.items {
                 if let sub = item.submenu, let found = walk(sub) { return found }

@@ -365,6 +365,31 @@ import Testing
         }
     }
 
+    /// ⌃Tab, with other modifiers too, can't be given to a command, which would never get it: the row says what ⌃Tab
+    /// does, and the command keeps its keys. ⌥⌘Tab isn't the switcher's.
+    @Test func controlTabCantBeGivenToACommand() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: TabSwitcher.orderKey)
+        defer { defaults.set(saved, forKey: TabSwitcher.orderKey) }
+        let next = try #require(Shortcuts.item(for: #selector(BrowserWindowController.selectNextTab(_:)))), before = Shortcuts.combo(of: next)
+        func press(_ flags: NSEvent.ModifierFlags, _ typed: String, code: UInt16 = 48) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                                           characters: typed, charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
+        }
+        let row = ShortcutRow(title: "Next Tab", item: next)
+        row.debugRecord()
+        for (order, says) in [(TabSwitcher.Order.recent, "Used for “Recent Tabs”"), (.sidebar, "Used for “Next Tab in the Sidebar”")] {
+            TabSwitcher.order = order
+            for event in [try press(.control, "\t"), try press([.control, .shift], "\u{19}"), try press([.control, .command], "\t")] {
+                row.debugPress(event)
+                #expect(row.debugField == says)
+                #expect(Shortcuts.combo(of: next) == before)
+            }
+        }
+        row.debugPress(try press([], "\u{1b}", code: 53))
+        #expect(Shortcuts.reserved(Shortcuts.Combo(key: "\t", modifiers: NSEvent.ModifierFlags([.command, .option]).rawValue)) == nil)
+    }
+
     /// With ⌃ held, ← and → step the switcher's cards and wrap as Tab does, Return switches, and macOS's own ⌃-arrow
     /// keys wait meanwhile (#742).
     @Test func controlArrowsStepTheSwitcher() throws {
