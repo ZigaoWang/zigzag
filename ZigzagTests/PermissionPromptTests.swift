@@ -262,6 +262,21 @@ struct PermissionPromptTests {
         }
     }
 
+    /// A menu open over the card, its own dropdown's too, has Return and Esc; once it's closed, they're the card's.
+    @Test func anOpenMenuKeepsItsKeys() async throws {
+        let answer = try await withCard(durations: ["This time", "Always on this site"]) { window, card in
+            let enter = key(36, "\r", in: window), esc = key(53, "\u{1b}", in: window)
+            let dropdown = try #require(card.selfAndDescendants(of: DropdownButton.self).first { !$0.isHidden })
+            #expect(window.makeFirstResponder(dropdown))
+            dropdown.openMenu()
+            let menu = try #require(MenuPanel.current)
+            for event in [enter, esc] { #expect(card.handle(event) === event) }
+            menu.close(animated: false)
+            #expect(card.handle(esc) == nil)
+        }
+        #expect(answer == nil)
+    }
+
     // MARK: The pop-up question's split answer
 
     /// A split answer in a window, with its choices; `chosen` collects what it answers.

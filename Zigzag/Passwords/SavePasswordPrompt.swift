@@ -155,9 +155,9 @@ final class SavePasswordPrompt: FloatingPanelView {
 
     /// The keyboard stays where you were typing: a prompt that appears mid-sign-in must never catch the rest of a
     /// password, or a second Return. Once you click into it, Return saves, or presses the button Tab reached, and Esc
-    /// says Not Now.
+    /// says Not Now. A menu open in the window has its keys.
     func handle(_ event: NSEvent) -> NSEvent? {
-        guard superview != nil, !isHidden, let window, event.window === window else { return event }
+        guard superview != nil, !isHidden, let window, event.window === window, !MenuPanel.isOpen(in: window) else { return event }
         let focused = (window.firstResponder as? NSView).map { $0 === self || $0.isDescendant(of: self) } ?? false
         // Return that commits a word being composed (Chinese, Japanese) belongs to the field.
         guard focused, !((window.firstResponder as? NSTextView)?.hasMarkedText() ?? false) else { return event }

@@ -267,7 +267,8 @@ final class PageDialogSheet: NSView {
     /// reached; Escape cancels. Only when the keyboard is on its page: typing in the sidebar's address, or another pane,
     /// stays there.
     func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
-        guard ownsKeyboard else { return event }
+        // A menu open in the window has the keys.
+        guard ownsKeyboard, !MenuPanel.isOpen(in: window) else { return event }
         // Return that commits a word being composed (Chinese, Japanese) belongs to the field.
         if (window.firstResponder as? NSTextView)?.hasMarkedText() == true { return event }
         // While the saved passwords are listed, the keys choose among them.

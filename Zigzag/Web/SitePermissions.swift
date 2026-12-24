@@ -1536,8 +1536,8 @@ final class PermissionPrompt: FloatingPanelView {
     /// A key while the card is up.
     func handle(_ event: NSEvent) -> NSEvent? {
         guard !isHidden, event.window === window else { return event }
-        // Under notes or the command bar opened after it, Esc is theirs.
-        if WhatsNewSheet.isShowing(in: window) || controller?.promptIsCovered == true { return event }
+        // Under notes or the command bar opened after it, or a menu, the card's dropdown's too, the keys are theirs.
+        if WhatsNewSheet.isShowing(in: window) || controller?.promptIsCovered == true || MenuPanel.isOpen(in: window) { return event }
         let modified = !event.modifierFlags.intersection([.command, .option, .control]).isEmpty
         switch Self.keyAction(keyCode: event.keyCode, modified: modified, focused: hasFocus, shift: event.modifierFlags.contains(.shift)) {
         case .cancel: finish(nil); return nil

@@ -192,6 +192,8 @@
   Test: PermissionPromptTests.returnPressesTheFocusedAnswer
   Test: DialogPasswordFixesTests.returnPressesTheSavePromptsFocusedButton
   Test: DialogPasswordFixesTests.returnPressesThePageDialogsFocusedButton
+- A menu open with a site's question, Save password? or a page's own dialog up, the question's own dropdown too → Return, Esc and the arrows are the menu's.
+  Test: PermissionPromptTests.anOpenMenuKeepsItsKeys
 - A form or a question over Settings, and the keyboard in the new tab bar, the sidebar or the page beside it → keys go there; back in Settings, or after a click on the sheet or around it, they're the sheet's.
   Test: MenuShortcutsTests.sheetsOverSettingsLeaveTheNewTabBarItsKeys
   Test: MenuShortcutsTests.aClickOnASheetOverSettingsBringsTheKeyboardBack
