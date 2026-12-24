@@ -942,7 +942,7 @@ final class MiniSectionPicker: NSObject, WKScriptMessageHandler {
             guard let picker, ZapPicker.isAnotherPage(change, in: picker.tab, from: picker.pageAtStart) else { return }
             picker.stop()
         }
-        Toast.show(hint, symbol: "scope", duration: 4, in: browser, owner: picker)
+        Toast.show(hint, symbol: "scope", duration: 4, owner: picker, in: browser)
     }
 
     /// Whether `point` (in window coordinates) is over the page itself rather than app UI floating over it. A click

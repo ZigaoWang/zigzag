@@ -886,7 +886,7 @@ final class ZapPicker: NSObject, WKScriptMessageHandler {
             guard let picker, isAnotherPage(change, in: picker.tab, from: picker.pageAtStart) else { return }
             picker.stop()
         }
-        Toast.show(hint, symbol: "scope", duration: 4, in: controller, owner: picker)
+        Toast.show(hint, symbol: "scope", duration: 4, owner: picker, in: controller)
     }
 
     static let hint = String(localized: "Click what to zap. Press Esc when you’re done.", comment: "Toast while picking elements to hide on a page with Zap Element from Site Controls.")
