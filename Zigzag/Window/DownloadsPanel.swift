@@ -8,7 +8,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     private let icon = NSImageView()
     private let name = Label("", font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
     private let status = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
-    private let bar = ColorView(color: Tokens.Color.fieldFill)
+    private let bar = ColorView(color: Tokens.Color.progressTrack)
     private let fill = ColorView(color: Tokens.Color.accent)
     let actionButton = IconButton(symbol: "magnifyingglass", size: .compact, toolTip: String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder."))
     /// Pause or resume, beside Cancel, while a download is under way or paused.
@@ -302,8 +302,8 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         needsLayout = true
     }
 
-    /// The progress line under a download that's under way.
-    private static let barHeight: CGFloat = 3
+    /// The progress line under a download that's under way, as thick as the update card's.
+    private static let barHeight = UpdateBar.height
 
     /// File icon column from the row edge; the folder row centers its glyph in it so names and title align.
     static let iconColumn: (x: CGFloat, width: CGFloat) = (CardRow.inset - 2, Tokens.Space.x8)

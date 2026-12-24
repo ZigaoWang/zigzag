@@ -1605,8 +1605,8 @@ enum Tokens {
             highLight: hex(0x000000, alpha: 0.12), highDark: hex(0xFFFFFF, alpha: 0.15))
         static let fieldFill = dynamic(light: hex(0x000000, alpha: 0.045), dark: hex(0xFFFFFF, alpha: 0.06),
             highLight: hex(0x000000, alpha: 0.08), highDark: hex(0xFFFFFF, alpha: 0.11))
-        /// The empty part of a progress ring on the frame (the sidebar's downloads button): plainly there on any space,
-        /// light or dark, and well under the progress drawn over it.
+        /// The empty part of a download's progress (the ring on the sidebar's downloads button, the bar in the downloads
+        /// panel): plainly there on any space, light or dark, and well under the progress drawn over it.
         static let progressTrack = dynamic(light: hex(0x000000, alpha: 0.16), dark: hex(0xFFFFFF, alpha: 0.2),
             highLight: hex(0x000000, alpha: 0.3), highDark: hex(0xFFFFFF, alpha: 0.34))
 
