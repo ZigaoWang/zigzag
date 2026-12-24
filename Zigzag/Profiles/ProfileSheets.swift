@@ -324,9 +324,13 @@ enum ProfileSheets {
                        destructive: true,
                        canConfirm: { [weak typed] in typed?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(name) == .orderedSame }) { confirmed in
             guard confirmed else { return }
-            Task {
-                // An import begun while the question was open: nothing is removed, and it says so.
-                if await !Profiles.shared.remove(id), Profiles.shared.removalBlock(id) == .inUse { tellInUse() }
+            // An installed app's page is loaded again on the first profile: one with changes it may lose asks first.
+            Tab.askToLeave(WebAppWindowController.all.map(\.tab).filter { $0.profile.id == id }) { leaves in
+                guard leaves else { return }
+                Task {
+                    // An import begun while a question was open: nothing is removed, and it says so.
+                    if await !Profiles.shared.remove(id), Profiles.shared.removalBlock(id) == .inUse { tellInUse() }
+                }
             }
         }
     }

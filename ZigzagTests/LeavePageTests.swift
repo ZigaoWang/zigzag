@@ -1370,6 +1370,40 @@ import WebKit
         #expect(PageDialogs.leaveQuestions == questions)
     }
 
+    /// Its page is loaded again on the first profile, so it asks: Stay keeps the profile, Leave deletes it.
+    @Test func deletingAnInstalledAppsProfileAsksAndStayKeepsIt() async throws {
+        let library = Library.shared, before = library.snapshot
+        let work = library.addProfile(name: "Drafts"), space = library.addSpace(name: "Drafts", profile: work.id).id
+        let app = WebApp(id: "0000000000001057", name: "Draft", url: URL(string: "about:blank")!,
+                         profileID: work.id, spaceID: space, bundlePath: "/nonexistent/Draft.app", created: Date())
+        let settings = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        settings.isReleasedWhenClosed = false
+        var controller: WebAppWindowController?
+        defer {
+            controller?.window?.close()
+            settings.close()
+            library.restore(before)
+            library.removeProfile(work.id)
+            library.finishedRemovingProfile(work.id)
+        }
+        let host = try #require(settings.contentView)
+        let isDeleted = { library.directory.profile(work.id) == nil }
+        try await expectClosingAsks(open: { url in
+            var draft = app
+            draft.url = url
+            WebAppWindowController.show(draft)
+            controller = WebAppWindowController.controller(for: app.id)
+            return (controller?.window, { controller?.tab.webView })
+        }, closing: { _ in
+            ProfileSheets.confirmDelete(work.id, in: host)
+            guard let sheet = host.subviews.compactMap({ $0 as? FormSheet }).last else { return true }
+            sheet.selfAndDescendants(of: FilledField.self).first?.stringValue = work.displayName
+            sheet.debugAnswer(true)
+            return isDeleted()
+        }, isGone: isDeleted)
+        #expect(controller?.tab.profile.isDefault == true)
+    }
+
     // MARK: Sending a form again (#1057)
 
     /// A tab in front on what its form led to, the form sent once, and a plain page's tab behind it.

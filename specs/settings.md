@@ -221,8 +221,10 @@
   Test: WebAppTests.connectingOrEjectingADiskUpdatesTheList
 - An installed app deleted from a disk that is connected, or from the startup disk → it leaves the list the next time Settings shows it.
   Test: WebAppTests.anAppGoneFromAConnectedDiskLeaves
-- Delete the profile an app was installed from → its window, if it's open, loads its page again on the first profile at once, as tabs do, and the app opens there from then on, in the space it was installed from while that's there. Apps from other profiles stay as they are.
+- Delete the profile an app was installed from → its window, if it's open, loads its page again on the first profile at once, as tabs do, and the app opens there from then on, in the space it was installed from while that's there. Its window keeps the keyboard in the page. Apps from other profiles stay as they are.
   Test: WebAppWindowTests.anAppOpenFromADeletedProfileMovesToTheFirst
+- That app's page has changes it may lose → once Delete Profile is confirmed, it asks “Leave this page?”; Stay keeps the profile and the page, Leave goes on.
+  Test: LeavePageTests.deletingAnInstalledAppsProfileAsksAndStayKeepsIt
 
 ## Updates
 - An update downloaded on its own that macOS won't install without an administrator's password (a standard account, or a Zigzag.app that isn't yours to change) → the update card offers it with Update and Skip, and the password is asked for only after Update or Check for Updates….
