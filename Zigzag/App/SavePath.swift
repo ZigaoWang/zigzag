@@ -300,22 +300,20 @@ enum SavePath {
 
     /// The defaults that remember the last place a page was filed; a test's own keeps the ones you use out of it.
     static var defaults: UserDefaults = .standard
-    private static let folderKey = "SavePlaceFolder"
+    private static func folderKey(_ spaceID: UUID) -> String { "SavePlaceFolder.\(spaceID.uuidString)" }
+    /// Kept for every space together until 1.1.
+    private static let sharedFolderKey = "SavePlaceFolder"
 
-    /// Remembers where in this space the page was filed, for the picker to open on. A folder it had to make isn't
-    /// remembered: next time it's one of the space's own.
+    /// Remembers where in its space you filed a page in the picker, for it to open on there. A folder it had to make
+    /// isn't remembered: next time it's one of the space's own.
     static func remember(_ place: Place) {
-        if let folder = place.folderID, place.newFolder == nil {
-            defaults.set(folder.uuidString, forKey: folderKey)
-        } else {
-            defaults.removeObject(forKey: folderKey)
-        }
+        defaults.set(place.newFolder == nil ? place.folderID?.uuidString ?? "" : "", forKey: folderKey(place.spaceID))
     }
 
-    /// The place the picker opens on: the last folder a page was filed in, while it's still in this space, else the top
+    /// The place the picker opens on: the last folder you filed a page of this space in, while it's still in this space, else the top
     /// of its Pinned pages. Never another space.
     static func lastPlace(in spaceID: UUID) -> Place {
-        let folder = defaults.string(forKey: folderKey).flatMap { UUID(uuidString: $0) }
+        let folder = (defaults.string(forKey: folderKey(spaceID)) ?? defaults.string(forKey: sharedFolderKey)).flatMap { UUID(uuidString: $0) }
         let there = folder.flatMap { candidate in Library.shared.folders(in: spaceID).first { $0.id == candidate }?.id }
         return Place(spaceID: spaceID, folderID: there)
     }

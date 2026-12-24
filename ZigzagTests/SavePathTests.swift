@@ -416,8 +416,35 @@ import Testing
             // Another space has no last folder of this one's: its top of Pinned.
             #expect(SavePath.lastPlace(in: elsewhere).folderID == nil)
             #expect(SavePath.lastPlace(in: elsewhere).spaceID == elsewhere)
+            // Filing one there leaves this space's as it was.
+            SavePath.remember(SavePath.place(in: elsewhere, folder: nil))
+            #expect(SavePath.lastPlace(in: space).folderID == folder.id)
             // A folder that's gone is no place to open on.
             library.removeFolder(folder.id)
+            #expect(SavePath.lastPlace(in: space).folderID == nil)
+        }
+    }
+
+    /// A plain ⌘D pins at the top and says nothing about the picker's folder; one remembered before spaces had their
+    /// own still counts.
+    @Test func aQuickPinLeavesThePickersFolderAlone() throws {
+        let saved = SavePath.defaults
+        defer { SavePath.defaults = saved }
+        let suite = UserDefaults(suiteName: "SavePathTests.quick")!
+        defer { suite.removeScratchSuite("SavePathTests.quick") }
+        SavePath.defaults = suite
+
+        try scratch { space, _, folder in
+            suite.set(folder.id.uuidString, forKey: "SavePlaceFolder")
+            #expect(SavePath.lastPlace(in: space).folderID == folder.id)
+            SavePath.remember(SavePath.place(in: space, folder: folder.id))
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            #expect(controller.save(page("quick"), to: SavePath.place(in: space, folder: nil)))
+            #expect(SavePath.lastPlace(in: space).folderID == folder.id)
+            SavePath.remember(SavePath.place(in: space, folder: nil))
             #expect(SavePath.lastPlace(in: space).folderID == nil)
         }
     }

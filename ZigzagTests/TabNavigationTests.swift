@@ -46,6 +46,43 @@ import Testing
         }
     }
 
+    /// Duplicate Tab in a row's menu: the copy goes under that row, in its group or out of the one you're in.
+    @Test func aCopyGoesBesideItsOwnRow() throws {
+        let place = TabManager.newTabPlace
+        TabManager.newTabPlace = .next
+        defer { TabManager.newTabPlace = place }
+        try inWindow(["A", "B", "C", "D"]) { controller, tabs, space in
+            let manager = controller.tabManager
+            func titles() -> [String] { manager.tabs(in: space).map(\.displayTitle) }
+            let group = try #require(manager.makeGroup(with: [tabs[0], tabs[1]], name: "Group"))
+            manager.select(tabs[0])
+            controller.duplicate(tabs[3])
+            #expect(titles() == ["A", "B", "C", "D", "D"])
+            #expect(manager.tabs(in: space).map(\.groupID) == [group, group, nil, nil, nil])
+            #expect(manager.selectedTab === manager.tabs(in: space).last)
+            // From outside the group, a copy of one in it stays in it.
+            controller.duplicate(tabs[1])
+            #expect(titles() == ["A", "B", "B", "C", "D", "D"])
+            #expect(manager.tabs(in: space)[2].groupID == group)
+            TabManager.newTabPlace = .top
+            controller.duplicate(tabs[2])
+            #expect(titles().first == "C")
+        }
+    }
+
+    /// An extension's own page has a copy with its address, never an empty tab.
+    @Test func aCopyOfAnExtensionsPageHasItsAddress() throws {
+        try inWindow(["A"]) { controller, _, space in
+            let manager = controller.tabManager, url = try #require(URL(string: "webkit-extension://9b1d1c1e-0000-4000-8000-000000000001/options.html"))
+            let page = Tab(url: url, title: "Options", spaceID: space, interactionState: Data("state".utf8))
+            manager.adopt([page], in: space)
+            try #require(Tab.isExtensionPage(page.url))
+            controller.duplicate(page)
+            let copy = try #require(manager.selectedTab)
+            #expect(copy !== page && copy.url == page.url)
+        }
+    }
+
     /// Settings › Tabs › Vim keys: ⌃J and ⌃K go down and up the sidebar, ⌃H and ⌃L through the spaces; off, the keys
     /// are nobody's. With the command bar open, ⌃J and ⌃K are its list's and the tab stays.
     @Test func vimKeysGoThroughTabsAndSpacesWhenOn() throws {

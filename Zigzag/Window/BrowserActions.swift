@@ -59,8 +59,9 @@ extension BrowserWindowController: NSMenuItemValidation {
         if sidebar.list.marksHaveFocus { closeMarked(sidebar.list.marked); return }
         guard let tab = selectedTab else {
             // An empty space in a window that still has tabs in other spaces: closing the window would take those
-            // too, so ⌘W stops here. With nothing open anywhere, it closes the window as on any Mac.
-            if tabManager.allTabs.contains(where: { $0.bookmarkID == nil }) { AlertSound.beep(); return }
+            // too, so ⌘W stops here. With nothing open anywhere, or another window keeping them, it closes the window
+            // as on any Mac.
+            if tabManager.isLastView, tabManager.allTabs.contains(where: { $0.bookmarkID == nil }) { AlertSound.beep(); return }
             window?.performClose(sender)
             return
         }
@@ -771,7 +772,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         if let shown = tabManager.selectedTab { refreshSavedState(of: shown) }
     }
 
-    /// Saves a page to a place as one ⌘Z, and remembers where in the space it was filed, for the picker to open on.
+    /// Saves a page to a place as one ⌘Z.
     @discardableResult
     func save(_ page: SavePath.Page, to place: SavePath.Place, named name: String? = nil) -> Bool {
         guard !tabManager.isPrivate else { return false }
@@ -781,7 +782,6 @@ extension BrowserWindowController: NSMenuItemValidation {
         }
         guard saved else { return false }
         Tutorial.complete("pin")
-        SavePath.remember(place)
         return true
     }
 
@@ -930,15 +930,17 @@ extension BrowserWindowController: NSMenuItemValidation {
         duplicate(tab)
     }
 
-    /// A copy of a tab, with its back and forward history, opened next to it.
+    /// A copy of a tab, with its back and forward history, opened next to it. An extension's own page comes without its
+    /// history, as it does after a relaunch: its web view is made for the address.
     func duplicate(_ tab: Tab) {
-        let copy = tabManager.newTab(url: nil, title: tab.displayTitle)
-        if let state = tab.interactionStateForSaving {
+        let copy = tabManager.newTab(url: nil, spaceID: tab.bookmarkID == nil ? tab.spaceID : nil, beside: tab, title: tab.displayTitle)
+        if let state = tab.interactionStateForSaving, !Tab.isExtensionPage(tab.url) {
             copy.restoreState(state)
         } else if let url = tab.url {
             copy.load(url)
         }
     }
+
     @objc func suspendPage(_ sender: Any?) {
         guard let tab = selectedTab else { return }
         suspendWithToast([tab])

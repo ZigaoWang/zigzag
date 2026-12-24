@@ -192,6 +192,9 @@
 - ⇧⌘T after ⌘W on a pinned page or favorite → it loads again in its own row, at the page and history it had; opened from its row in between, it's back already and ⇧⌘T passes it over.
   Test: ReopenLastClosedTests.aClosedPinnedPageComesBackInItsPlace
   Test: EverydayFlowsTests.shiftCommandTBringsBackAClosedPinnedTabInItsRow
+- Duplicate Tab in a tab's menu or the menu bar → the copy opens right under that tab, in its group if it's in one; with new tabs at the top or the bottom, it goes there. An extension's own page comes back at its address, without its history.
+  Test: TabNavigationTests.aCopyGoesBesideItsOwnRow
+  Test: TabNavigationTests.aCopyOfAnExtensionsPageHasItsAddress
 - ⇧⌘T for a pinned page or favorite removed since it closed → back as a tab where a new tab opens, as Settings › Tabs says.
   Test: TabCloseSelectionTests.aClosedPinUnpinnedSinceReopensWhereANewTabWould
 - Closed tabs kept for ⇧⌘T → the last 50, however each was closed, a split's half you were in included.

@@ -57,6 +57,20 @@ import Testing
         }
     }
 
+    /// ⌘W in an empty window beside one with the shared tabs closes it: they stay with the other.
+    @Test func commandWClosesAnEmptyWindowBesideOneWithTheTabs() {
+        shared { a, b in
+            a.newTab(url: nil, spaceID: space)
+            let controller = BrowserWindowController(tabManager: b, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            controller.window?.orderBack(nil)
+            #expect(b.selectedTab == nil)
+            controller.closeTab(nil)
+            #expect(controller.window?.isVisible != true)
+            #expect(ids(a).count == 1)
+        }
+    }
+
     @Test func choosingAPageShownInTheOtherWindowBringsItHere() {
         shared { a, b in
             let one = a.newTab(url: nil, spaceID: space)

@@ -476,7 +476,13 @@ final class TabManager {
     /// Where a new tab lands in a space's list: next to the tab it came from, or below the tab you're on; from a page
     /// that isn't in the list, a pinned one or a favorite, at the top. After the others that page already opened
     /// there, so a row of links stays in reading order. Next to a tab means after the tabs nested under it too.
-    private func newTabIndex(in space: UUID, opener: Tab?, select: Bool) -> Int {
+    /// The tab a new one goes beside: `beside` when it's in the space's list, else the one you're on.
+    private func neighbor(_ beside: Tab?, in space: UUID) -> Tab? {
+        if let beside, tabsBySpace[space]?.contains(where: { $0 === beside }) == true { return beside }
+        return space == currentSpaceID ? selectedTab : nil
+    }
+
+    private func newTabIndex(in space: UUID, opener: Tab?, beside: Tab?, select: Bool) -> Int {
         let list = tabsBySpace[space] ?? []
         let nodes = treeNodes(in: space)
         switch Self.otherNewTabPlace {
@@ -484,7 +490,7 @@ final class TabManager {
         case .bottom: return list.count
         case .next:
             func end(of tab: Tab?) -> Int? { list.firstIndex { $0 === tab }.map { TabTree.subtreeEnd(at: $0, in: nodes) } }
-            let here = space == currentSpaceID ? selectedTab : nil
+            let here = neighbor(beside, in: space)
             guard let opener else {
                 let index = end(of: here) ?? 0
                 // Several opened in a row beside the same tab (an extension opening a few pages) keep their order:
@@ -510,15 +516,15 @@ final class TabManager {
     /// at that tab's level, and never breaks into another tab's group.
     /// With Next to Tabs from the Same Site, a page goes with its site's tabs in the space (never a pinned page or
     /// favorite: those keep their places), in the group the last of them is in.
-    private func newTabPlacement(in space: UUID, opener: Tab?, select: Bool, site page: URL?) -> (index: Int, parent: UUID?) {
+    private func newTabPlacement(in space: UUID, opener: Tab?, beside: Tab? = nil, select: Bool, site page: URL?) -> (index: Int, parent: UUID?) {
         let nodes = treeNodes(in: space)
         if Self.nestsOpenedLinks, let opener, opener.bookmarkID == nil, !opener.isOutsideTabList, opener.spaceID == space,
            let at = TabTree.childIndex(of: opener.id, in: nodes) {
             return (at, opener.id)
         }
         if let place = sameSitePlacement(in: space, opener: opener, site: page) { return place }
-        let index = newTabIndex(in: space, opener: opener, select: select)
-        let anchor = opener ?? (space == currentSpaceID ? selectedTab : nil)
+        let index = newTabIndex(in: space, opener: opener, beside: beside, select: select)
+        let anchor = opener ?? neighbor(beside, in: space)
         return (index, TabTree.parent(at: index, preferring: anchor?.bookmarkID == nil ? anchor?.parentID : nil, in: nodes))
     }
 
@@ -536,10 +542,11 @@ final class TabManager {
     private struct PlacedBeside { weak var anchor: Tab?; weak var last: Tab? }
 
     /// `httpFallback`: `url` is https for a scheme-less address; retried over http if unreachable
-    /// (`CommandRanker.Destination`). `keepsToAIApps`: on the AI Apps profile from the start, never yours.
+    /// (`CommandRanker.Destination`). `keepsToAIApps`: on the AI Apps profile from the start, never yours. `beside`: the
+    /// tab it's a copy of, whose place in the list stands for the one you're on.
     @discardableResult
     func newTab(url: URL?, spaceID: UUID? = nil, select: Bool = true, configuration: WKWebViewConfiguration? = nil,
-                opener: Tab? = nil, title: String? = nil, site: URL? = nil, by sender: Tab.LoadSender = .zigzag,
+                opener: Tab? = nil, beside: Tab? = nil, title: String? = nil, site: URL? = nil, by sender: Tab.LoadSender = .zigzag,
                 httpFallback: Bool = false, keepsToAIApps: Bool = false) -> Tab {
         // A page another page opened stays with it: WebKit made it in that page's profile.
         // One WebKit made for a page with no tab of its own here (a Zigzag Mini's, a sign-in window's) goes to a
@@ -558,11 +565,11 @@ final class TabManager {
         if opener == nil, select, configuration == nil, let before = selectedTab, before.spaceID == space { newTabReturns[tab.id] = before.id }
         // Placed once, as Settings says; the list never reorders itself after that.
         // `site`: the page a tab made empty is about to load, for Next to Tabs from the Same Site.
-        let place = newTabPlacement(in: space, opener: opener, select: select, site: url ?? site)
+        let place = newTabPlacement(in: space, opener: opener, beside: beside, select: select, site: url ?? site)
         tab.parentID = place.parent
         tabsBySpace[space, default: []].insert(tab, at: place.index)
         // Opened from a grouped tab right after the group's last tab: join the group. Inside the group it joins anyway.
-        let anchor = opener ?? (space == currentSpaceID ? selectedTab : nil)
+        let anchor = opener ?? neighbor(beside, in: space)
         if let group = anchor?.groupID, anchor?.spaceID == space, place.index > 0, tabs(in: space)[place.index - 1].groupID == group {
             tab.groupID = group
         }

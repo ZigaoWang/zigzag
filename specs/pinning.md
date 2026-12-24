@@ -31,6 +31,8 @@
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile
 - A pinned row let go on another window's favorites or pinned tiles → it becomes a tile there, or joins the tile whose middle it's on. With that window on another profile and its page loaded, the sheet comes up there first, and Cancel leaves the page as it was.
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile
+- Duplicate Tab on a pinned page → the copy is a tab where a new tab opens.
+  No test yet.
 - A pinned page's or favorite's menu while its page is loaded → Reload Page and Duplicate Tab lead the page's items, as in a tab's.
   Test: SidebarRowMenuTests.aPinnedPageOnItsAddressOffersNoWayBack
 - A tab's menu → Move Tab to New Window and Open in Zigzag Mini under Open in Split View; a private window's has neither.
@@ -88,6 +90,8 @@
   Test: SavePathTests.pinTabsOwnKeysNeverAsk
 - The sheet → offers Top of Pinned, the folders of the space you're in (never another space's) and New Folder…, opening on the last folder you used there.
   Test: SavePathTests.thePickerOffersOnlyThisSpacesFolders
+- A plain ⌘D or the star after the sheet → the sheet still opens on the folder you last chose in it, each space on its own.
+  Test: SavePathTests.aQuickPinLeavesThePickersFolderAlone
 - The sheet's title → Pin Page, Pin Split View or Pin Group; a page or split also gets an Add to Favorites switch, a group doesn't.
   Test: SavePathTests.thePickerNamesWhatItPins
 - Add to Favorites on, then off again → the folder menu is back as it was; the new folder's field shows only if you had chosen New Folder….
