@@ -410,6 +410,48 @@ struct MiniWindowTests {
         }
     }
 
+    /// As the strip narrows, Open in's shortcut goes before the site is cut, then a long space name shortens, and the
+    /// site moves off the middle. The space's menu never goes for it (#1057).
+    @Test func theSiteOutlastsTheShortcutAndALongSpaceName() {
+        func strip(space: String, open: String, page: String, width: CGFloat) -> MiniStripView {
+            let strip = MiniStripView()
+            strip.trafficLightsWidth = 60
+            strip.openButton.show(open, keys: "⌘O")
+            strip.spaceChip.show(SpaceInfo(name: space, color: .sky))
+            strip.title.show(Tab(url: URL(string: page), title: "Example", spaceID: UUID()))
+            strip.frame = NSRect(x: 0, y: 0, width: width, height: Tokens.Metric.miniStripHeight)
+            strip.layout()
+            return strip
+        }
+        // Room for everything: the site in the middle, the shortcut on Open in.
+        let wide = strip(space: "Work", open: "Open in Work", page: "https://example.com/", width: 900)
+        #expect(abs(wide.title.frame.midX - 450) <= 0.5 && wide.openButton.showsKeys)
+
+        // The shortcut alone makes the room: the site and the space's name are whole.
+        let narrow = strip(space: "Work", open: "Open in Work", page: "https://example.com/", width: 540)
+        #expect(!narrow.openButton.showsKeys)
+        #expect(narrow.title.frame.width == narrow.title.siteWidth, "\(narrow.debugFrames)")
+        #expect(narrow.spaceChip.frame.width == narrow.spaceChip.fittingWidth)
+        // The field opening over the site leaves the buttons where they were.
+        let site = narrow.siteButton.frame, open = narrow.openButton.frame
+        narrow.isEditing = true
+        narrow.layout()
+        #expect(narrow.siteButton.frame == site && narrow.openButton.frame == open)
+
+        // A long space name shortens too, never to nothing, and only as far as the site needs.
+        let long = strip(space: "Persönliche Projekte", open: "In „Persönliche Projekte“ öffnen",
+                         page: "https://docs.google.com/document/d/1/edit", width: 700)
+        #expect(long.title.frame.width == long.title.siteWidth, "\(long.debugFrames)")
+        #expect(!long.spaceChip.isHidden && long.spaceChip.frame.width >= Tokens.Space.x16)
+        #expect(long.spaceChip.frame.width < long.spaceChip.fittingWidth)
+        #expect(long.title.frame.minX - long.spaceChip.frame.maxX >= Tokens.Space.x2)
+        #expect(long.siteButton.frame.minX - long.title.frame.maxX >= Tokens.Space.x2)
+
+        // No room for the site beside the space's name: nothing else goes for it.
+        let small = strip(space: "Personal", open: "Open in Personal", page: "https://example.com/", width: 520)
+        #expect(!small.spaceChip.isHidden && small.openButton.showsKeys)
+    }
+
     /// A section window that opens at 72 has only its close button, clear of More, and all three once it shows the whole page.
     @Test func aWindowThatOpensNarrowShowsOnlyItsCloseButton() throws {
         let manager = TabManager(spaceID: Library.shared.spaces[0].id, isPrivate: true)

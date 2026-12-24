@@ -660,7 +660,9 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   only on the page's side of light and dark, else the page's own background; the plain card ground until the page
   says. No space color or grain on it. Its ink is light or dark by contrast (`PageBar.inkAppearance`), its
   controls take the neutral fills (`isOnPage`), and a 1px hairline marks its foot only when the page under it is
-  within `PageBar.hairlineContrast` of it. Zigzag Mini keeps its space as the chip that says where Open in goes.
+  within `PageBar.hairlineContrast` of it. Zigzag Mini keeps its space as the chip that says where Open in goes, and
+  the site in the middle: where it doesn't fit whole there, Open in's shortcut goes first, then a long space name
+  shortens and the site moves off the middle.
 - **A site installed as an app** (`WebAppWindowController`, #165): that bar, `Metric.miniStripHeight` tall: the
   traffic lights, back, forward and reload in `Tokens.Pane` sizes on the lights' center line, and the app's name in
   the middle in the window title's font (`titleBarFont`), dimmed while the window isn't key (the host instead, on

@@ -3801,18 +3801,30 @@ final class MiniStripView: TitlebarStrip {
 
     override func layout() {
         super.layout()
+        // While the address is edited the shortcut stays as it was, so no button moves as the field opens.
+        guard !isEditing else { place(); return }
         wantsKeys = true
-        openButton.showsKeys = true
+        favorsSite = false
         place()
-        // A section Mini has the whole-page button besides. Keeping Open in's shortcut too can leave the site no
-        // room at all; then the hint goes first, as it does on any narrow strip, so the space's name and the site
-        // keep theirs (#784).
-        if showsWholePage, openButton.showsKeys, !title.text.isEmpty, title.frame.width == 0 {
-            wantsKeys = false
-            openButton.showsKeys = false
-            place()
-        }
+        guard !title.text.isEmpty, title.frame.width < siteRoom else { return }
+        // The site cut or gone: Open in's shortcut goes first, then a long space name shortens and the site leaves
+        // the middle.
+        let isGone = title.frame.width == 0
+        wantsKeys = false
+        favorsSite = true
+        place()
+        guard title.frame.width < min(siteRoom, Tokens.Pane.addressMinWidth) else { return }
+        // Still too little to read: as it was. A section Mini, with the whole-page button besides, gives up the
+        // shortcut all the same, so the space's name and the site keep their room (#784).
+        wantsKeys = !(showsWholePage && isGone)
+        favorsSite = false
+        place()
     }
+
+    /// The site has less than `siteRoom` in the middle: the strip makes room for it (`layout`).
+    private var favorsSite = false
+    /// What the site gets before the shortcut and a long space name: whole, up to twice the least of a pane's address.
+    private var siteRoom: CGFloat { min(title.siteWidth, Tokens.Pane.addressMinWidth * 2) }
 
     // MARK: Narrow strips
 
@@ -3946,6 +3958,7 @@ final class MiniStripView: TitlebarStrip {
 
     /// Places the strip's controls for the current width and state.
     private func place() {
+        openButton.showsKeys = wantsKeys
         // Every button and pill is the address's height, as far from the strip's top and bottom as from each other.
         let h = Tokens.Pane.addressHeight, b = Tokens.Pane.stripButton, gap = Tokens.Pane.stripGap
         let y = round((bounds.height - h) / 2)
@@ -3981,7 +3994,10 @@ final class MiniStripView: TitlebarStrip {
         var chipWidth = max(0, min(spaceChip.fittingWidth, buttons - Tokens.Space.x2 - left - field))
         if hidesSpaceChip { chipWidth = 0 }
         // Shortened, but never to a letter or two.
-        if chipWidth < min(spaceChip.fittingWidth, Tokens.Space.x16) { chipWidth = 0 }
+        let shortest = min(spaceChip.fittingWidth, Tokens.Space.x16)
+        let dragSide = max(dragRoom, Tokens.Space.x2)
+        if favorsSite, !isEditing { chipWidth = min(chipWidth, max(shortest, buttons - Tokens.Space.x2 - left - siteRoom - dragSide)) }
+        if chipWidth < shortest { chipWidth = 0 }
         spaceChip.frame = NSRect(x: left, y: y, width: chipWidth, height: h)
         spaceChip.isHidden = hidesSpaceChip || chipWidth == 0
         // The site stays in the middle of the window, as wide on both sides as the room beside it allows; with too
@@ -3991,13 +4007,23 @@ final class MiniStripView: TitlebarStrip {
         let titleRoom = min(centeredTitleRoom(leadingEnd: titleStart, trailingStart: buttons),
                             max(0, max(bounds.midX - titleStart, buttons - bounds.midX) - dragRoom) * 2)
         var width = title.width(in: titleRoom)
+        var titleX = bounds.midX - width / 2
+        let start = chipWidth > 0 ? spaceChip.frame.maxX : left - Tokens.Space.x2
+        if favorsSite, width < siteRoom {
+            // The site alone, as near the middle as its neighbors let it be, the room to drag on its roomier side.
+            let dragsBefore = bounds.midX - start >= buttons - bounds.midX
+            let least = start + (dragsBefore ? dragSide : Tokens.Space.x2)
+            let most = buttons - (dragsBefore ? Tokens.Space.x2 : dragSide)
+            width = min(siteRoom, max(0, most - least))
+            titleX = min(max(least, bounds.midX - width / 2), most - width)
+        }
         if width < Tokens.Space.x10 { width = 0 }
-        title.frame = NSRect(x: round(bounds.midX - width / 2), y: y, width: width, height: h)
+        title.frame = NSRect(x: round(titleX), y: y, width: width, height: h)
         // With no room it has no width, and its not-secure mark mustn't show over the buttons.
         title.alphaValue = width > 0 ? 1 : 0
         // Editing the address opens in the room between the space and Site Controls, centered on the window where it
         // can be, and never past either.
-        var fieldLeft = (chipWidth > 0 ? spaceChip.frame.maxX : left - Tokens.Space.x2) + Tokens.Space.x2
+        var fieldLeft = start + Tokens.Space.x2
         var fieldRight = buttons - Tokens.Space.x2
         // Too narrow even so: the buttons beside it step aside while you type, rather than lie under the field.
         let crowded = isEditing && fieldRight - fieldLeft < Self.narrowestField
@@ -4152,6 +4178,12 @@ final class MiniTitleView: InteractiveView {
         return chrome + ink
     }
 
+    /// Width that shows the site whole without the rest of its address, or the name of a page that has no site.
+    var siteWidth: CGFloat {
+        let font = label.font ?? Tokens.Font.body()
+        return chrome + (fullAddress.map { ceil(($0.host as NSString).size(withAttributes: [.font: font]).width) } ?? label.inkWidth)
+    }
+
     /// Non-text width: padding, plus the not-secure mark when shown.
     private var chrome: CGFloat { Self.pad * 2 + 2 + (mark.isHidden ? 0 : Tokens.Space.x3 + Tokens.Space.x1) }
 
@@ -4163,7 +4195,7 @@ final class MiniTitleView: InteractiveView {
         let font = label.font ?? Tokens.Font.body()
         func measure(_ text: String) -> CGFloat { ceil((text as NSString).size(withAttributes: [.font: font]).width) }
         guard FullAddress.shown(fullAddress, room: available - chrome, measure: measure) == .host else { return available }
-        return min(chrome + measure(fullAddress.host), available)
+        return min(siteWidth, available)
     }
 
     override func layout() {
