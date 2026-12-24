@@ -114,6 +114,7 @@ enum ExtensionCenter {
         switch event.window?.windowController {
         case let window as BrowserWindowController: host = window.tabManager.selectedTab?.extensionHost
         case let popup as PopupWindowController: host = self.host(of: popup)
+        case let mini as MiniWindowController: host = mini.isExtensionWindow ? mini.tab.extensionHost : nil
         default: host = Profiles.shared.default.extensions
         }
         return host?.performCommand(for: event) ?? false

@@ -102,6 +102,34 @@ struct ExtensionShortcutsTests {
         }
     }
 
+    /// In Zigzag Mini an extension's command answers to its keys, by the page's own profile; the one that opens its popup
+    /// leaves them to the page, and the edge preview, a tab of the browser's, has none of its own.
+    @Test func aCommandAnswersInZigzagMini() async throws {
+        try await clean {
+            let work = try ExtensionFolderTests.Workspace(["action": ["default_popup": "popup.html"],
+                                                           "background": ["service_worker": "background.js"],
+                                                           "commands": ["_execute_action": ["suggested_key": ["default": "Alt+Shift+Y"]] as [String: Any],
+                                                                        "toggle": ["suggested_key": ["default": "Alt+Shift+K"], "description": "Toggle it"] as [String: Any]]],
+                                                          files: ["popup.html": "<p>popup</p>", "background.js": "browser.commands.onCommand.addListener(() => {});"])
+            defer { work.cleanUp() }
+            let profile = await work.addProfile()
+            #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) != nil)
+            let space = Library.shared.addSpace(name: "Keys", profile: profile.id)
+            let mini = MiniWindowController.open(moving: Tab(url: URL(string: "about:blank"), title: "Page", spaceID: space.id), from: nil)
+            defer { mini.window?.close() }
+            let window = try #require(mini.window)
+            func key(_ typed: String, _ code: UInt16) throws -> NSEvent {
+                try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.option, .shift], timestamp: 0, windowNumber: window.windowNumber,
+                                              context: nil, characters: typed, charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
+            }
+            let toggle = try key("K", 40)
+            try #require(toggle.window === window && mini.tab.extensionHost === profile.extensions)
+            #expect(ExtensionCenter.performCommand(for: toggle))
+            #expect(!ExtensionCenter.performCommand(for: try key("Y", 16)))
+            #expect(!ExtensionCenter.performCommand(for: try key("J", 38)))
+        }
+    }
+
     @Test func deletingTheLastProfileThatHasItForgetsItsKeys() async throws {
         try await clean {
             let work = try ExtensionFolderTests.Workspace(["action": [String: Any](),

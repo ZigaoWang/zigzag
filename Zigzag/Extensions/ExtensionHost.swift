@@ -1746,9 +1746,14 @@ final class ExtensionHost: NSObject {
     /// Keyboard shortcuts declared by extensions (1Password's fill shortcut). In a private window, only allowed ones'.
     func performCommand(for event: NSEvent) -> Bool {
         let window = event.window?.windowController as? BrowserWindowController
-        let inPrivate = window?.tabManager.isPrivate == true
-        for context in contexts where PrivateAccess.sees(isPrivate: inPrivate, allowed: context.hasAccessToPrivateData) && context.performCommand(for: event) {
-            noteInvocation(context.uniqueIdentifier, tab: window?.tabManager.selectedTab)
+        let mini = event.window?.windowController as? MiniWindowController
+        let inPrivate = window?.tabManager.isPrivate ?? mini?.isPrivate ?? false
+        for context in contexts where PrivateAccess.sees(isPrivate: inPrivate, allowed: context.hasAccessToPrivateData) {
+            // Its popup has nowhere to open in a Mini, and would come up over a window behind.
+            if let mini, let command = context.command(for: event), ExtensionShortcuts.opensButton(command.id),
+               context.action(for: mini.tab)?.presentsPopup != false { continue }
+            guard context.performCommand(for: event) else { continue }
+            noteInvocation(context.uniqueIdentifier, tab: window?.tabManager.selectedTab ?? mini?.tab)
             return true
         }
         return false

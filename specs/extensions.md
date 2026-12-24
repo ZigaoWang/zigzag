@@ -463,5 +463,7 @@
   Test: ExtensionShortcutsTests.keysAnotherCommandAnswersToAreRefused
 - A Firefox add-on's `commands.update` and `commands.reset` → change or put back its own command's keys as Settings does, Firefox's shortcut strings read the Mac way (Ctrl and Command are ⌘, MacCtrl is ⌃); keys it can't have are refused with the reason.
   Test: ExtensionShortcutsTests.firefoxShortcutStringsAreRead
+- A command's keys in Zigzag Mini → it runs there, on the Mini's page and in its profile; one that opens the extension's popup leaves the keys to the page.
+  Test: ExtensionShortcutsTests.aCommandAnswersInZigzagMini
 - Shortcuts work in Zigzag's windows only, as before; Reset All in Settings › Shortcuts puts extensions' keys back too.
   Test: ExtensionShortcutsTests.keysGivenAreKeptAndPutBackWhenItLoadsAgain

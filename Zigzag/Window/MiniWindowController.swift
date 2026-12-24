@@ -1593,7 +1593,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             guard let self else { return false }
             if event.type == .leftMouseDown { self.root.pressed(at: self.root.convert(event.locationInWindow, from: nil)) }
             if self.linksNote?.takes(event) == true { return true }
-            return self.handlePreviewClick(event) || self.noteEscape(event)
+            if self.handlePreviewClick(event) || self.noteEscape(event) { return true }
+            // Extensions' shortcuts, before the page gets the keys, as in a browser window.
+            guard event.type == .keyDown, !event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
+            return ExtensionCenter.performCommand(for: event)
         }
         window.setAccessibilityTitle(Self.name)
         // The traffic lights come and go with the strip.

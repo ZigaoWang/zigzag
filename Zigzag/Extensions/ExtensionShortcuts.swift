@@ -225,10 +225,13 @@ enum ExtensionShortcuts {
         hosts.flatMap { host in host.contexts.map { (host.displayName(for: $0.uniqueIdentifier), $0) } }
     }
 
+    /// Whether a command is the one that presses the extension's button.
+    static func opensButton(_ id: String) -> Bool { ["_execute_action", "_execute_browser_action", "_execute_page_action"].contains(id) }
+
     /// What a command is called in the list: its own description, or for the one that opens the extension's
     /// button, what Chrome calls it.
     static func title(of command: WKWebExtension.Command) -> String {
-        if command.id == "_execute_action" || command.id == "_execute_browser_action" || command.id == "_execute_page_action" || command.title.isEmpty {
+        if opensButton(command.id) || command.title.isEmpty {
             return String(localized: "Open the extension", comment: "In Settings › Shortcuts, under an extension's name: the shortcut that opens its button's popup, as Chrome's “Activate the extension”.")
         }
         return command.title
