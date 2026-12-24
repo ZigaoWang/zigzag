@@ -70,13 +70,14 @@
   Test: SitePermissionsPolicyTests.answersKeptBeforeStayWithEveryExistingProfile
 
 ## Changes while a page is open
-- A permission changed to Block, in Site Controls or by answering Don't Allow with Remember → the site's pages that are open lose it at once, without a reload, in every frame, Mini and pop-up: the camera and microphone end, location watches end with the permission error and new requests fail a moment later, WebRTC's calls close and new ones are refused, and notifications go.
+- A permission changed to Block, in Site Controls or by answering Don't Allow with Remember → the site's pages that are open lose it at once, without a reload, in every frame, Mini, installed app and pop-up: the camera and microphone end, location watches end with the permission error and new requests fail a moment later, WebRTC's calls close and new ones are refused, and notifications go.
   Test: LivePermissionsTests.whatCanBeCutLive
   Test: LivePermissionsTests.aBlockReachesThePagesOfThatSiteOnly
   Test: LivePermissionsTests.aBlockClosesTheCallsThatAreUp
   Test: LiveBlockTests.aBlockEndsTheCamera
   Test: LiveBlockTests.aBlockReachesEveryFrame
   Test: LiveBlockTests.aBlockReachesAPopUpsPage
+  Test: LiveBlockTests.aBlockReachesAnInstalledAppsPage
   Test: LiveBlockTests.aRememberedDontAllowReachesOtherTabs
   Test: LiveBlockTests.aFrameThatGoesAwayIsForgotten
 - Don't Allow with Remember from a call embedded in the page → kept for it, and nothing open is cut, so the page's own call goes on.

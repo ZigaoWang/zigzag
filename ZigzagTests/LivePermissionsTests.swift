@@ -219,6 +219,24 @@ struct LiveBlockTests {
         #expect(try await poll("window.peer.signalingState", in: webView, until: "closed") == "closed")
     }
 
+    /// An installed app's window is reached by a kept Block as a tab is.
+    @Test func aBlockReachesAnInstalledAppsPage() async throws {
+        guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }
+        try await scratch {
+            LivePermissions.start()
+            let space = Library.shared.spaces[0].id
+            let app = WebApp(id: "0000liveblock774", name: "Meet", url: URL(string: site + "/")!,
+                             profileID: Library.shared.profileID(ofSpace: space), spaceID: space, bundlePath: "/nonexistent/Meet.app", created: Date())
+            WebAppWindowController.show(app)
+            let controller = try #require(WebAppWindowController.controller(for: app.id))
+            defer { controller.window?.close() }
+            let webView = try await load("", in: controller.tab)
+            _ = try await webView.evaluateJavaScript("window.peer = new RTCPeerConnection(); 1")
+            SitePermissions.setChoice(.block, for: .webRTC, origin: site, profile: controller.tab.profile.id)
+            #expect(try await poll("window.peer.signalingState", in: webView, until: "closed") == "closed")
+        }
+    }
+
     @Test func aRememberedDontAllowReachesOtherTabs() async throws {
         try await scratch {
             var heard: [(SitePermission, String)] = []

@@ -87,11 +87,12 @@ enum LivePermissions {
                          isPrivate: page.isPrivate)
     }
 
-    /// Every page open in the app, across its windows, Minis and pop-ups: a kept answer is the site's, wherever it is.
+    /// Every page open in the app, across its windows, Minis, installed apps and pop-ups: a kept answer is the site's,
+    /// wherever it is.
     static var openPages: [Page] {
         var tabs: [Tab] = []
         for controller in WindowManager.shared.controllers { tabs += controller.tabManager.allTabs }
-        tabs += MiniWindowController.all.map(\.tab)
+        tabs += MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab)
         var seen = Set<ObjectIdentifier>()
         var pages: [Page] = []
         for tab in tabs {
