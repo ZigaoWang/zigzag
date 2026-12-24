@@ -22,7 +22,7 @@ final class CommandRowView: InteractiveView {
     private let icon = FaviconView()
     private let symbolView = NSImageView()
     private let title = Label("", font: Tokens.Font.row(), color: Tokens.Color.textPrimary)
-    private let detail = Label("", font: Tokens.Font.body(), color: Tokens.Color.textTertiary)
+    private let detail = Label("", font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
     /// The sidebar's row size, for suggestions under the sidebar's address.
     var isCompact = false {
         didSet {
