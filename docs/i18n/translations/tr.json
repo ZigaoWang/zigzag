@@ -14727,19 +14727,19 @@
         "value": "Sayfayı Sabitle"
       }
     },
-    "The page is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the page in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
         "value": "Sayfa “%@” Space’inde sabitlenir. “Favorilere Ekle” bunun yerine onu profilin tüm Space’lerinde gösterir."
       }
     },
-    "The group is pinned in %@ as a folder, with all of its tabs.": {
+    "Pins the group in %@ as a folder, with all of its tabs.": {
       "stringUnit": {
         "state": "translated",
         "value": "Grup, “%@” Space’inde, tüm sekmeleriyle bir klasör olarak sabitlenir."
       }
     },
-    "The split view is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the split view in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
         "value": "Bölünmüş görünüm “%@” Space’inde sabitlenir. “Favorilere Ekle” bunun yerine onu profilin tüm Space’lerinde gösterir."

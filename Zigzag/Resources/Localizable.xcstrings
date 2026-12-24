@@ -233513,7 +233513,7 @@
         }
       }
     },
-    "The page is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead." : {
+    "Pins the page in %@. Add to Favorites shows it in all of the profile’s spaces instead." : {
       "comment" : "Under the title of the sheet that pins a page: the space it's pinned in, which the sheet doesn't let you change, and what Add to Favorites means. The placeholder is the space's name.",
       "localizations" : {
         "de" : {
@@ -233531,7 +233531,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La page est épinglée dans %@. Ajouter aux favoris l’affiche plutôt dans tous les espaces du profil."
+            "value" : "Épingle la page dans %@. Ajouter aux favoris l’affiche plutôt dans tous les espaces du profil."
           }
         },
         "it" : {
@@ -233555,13 +233555,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De pagina is vastgezet in %@. Met Voeg toe aan favorieten wordt de pagina in plaats daarvan in alle spaces van het profiel getoond."
+            "value" : "De pagina wordt in %@ vastgezet. Met Voeg toe aan favorieten wordt de pagina in plaats daarvan in alle spaces van het profiel getoond."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strona jest przypięta w przestrzeni „%@”. „Dodaj do ulubionych” pokazuje ją zamiast tego we wszystkich przestrzeniach profilu."
+            "value" : "Strona zostanie przypięta w przestrzeni „%@”. „Dodaj do ulubionych” pokazuje ją zamiast tego we wszystkich przestrzeniach profilu."
           }
         },
         "pt-BR" : {
@@ -233573,7 +233573,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Страница закреплена в «%@». «Добавить в избранное» покажет её во всех пространствах профиля."
+            "value" : "Страница будет закреплена в «%@». «Добавить в избранное» покажет её во всех пространствах профиля."
           }
         },
         "tr" : {
@@ -233596,7 +233596,7 @@
         }
       }
     },
-    "The group is pinned in %@ as a folder, with all of its tabs." : {
+    "Pins the group in %@ as a folder, with all of its tabs." : {
       "comment" : "Under the title of the sheet that pins a tab group: the space it's pinned in as a folder, which the sheet doesn't let you change. The placeholder is the space's name.",
       "localizations" : {
         "de" : {
@@ -233614,7 +233614,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le groupe est épinglé dans %@ en tant que dossier, avec tous ses onglets."
+            "value" : "Épingle le groupe dans %@ en tant que dossier, avec tous ses onglets."
           }
         },
         "it" : {
@@ -233644,7 +233644,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grupa jest przypięta w przestrzeni „%@” jako folder ze wszystkimi swoimi kartami."
+            "value" : "Grupa zostanie przypięta w przestrzeni „%@” jako folder ze wszystkimi swoimi kartami."
           }
         },
         "pt-BR" : {
@@ -233656,7 +233656,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Группа закреплена в «%@» как папка со всеми вкладками."
+            "value" : "Группа будет закреплена в «%@» как папка со всеми вкладками."
           }
         },
         "tr" : {
@@ -233679,7 +233679,7 @@
         }
       }
     },
-    "The split view is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead." : {
+    "Pins the split view in %@. Add to Favorites shows it in all of the profile’s spaces instead." : {
       "comment" : "Under the title of the sheet that pins a split view: the space it's pinned in, which the sheet doesn't let you change, and what Add to Favorites means. The placeholder is the space's name.",
       "localizations" : {
         "de" : {
@@ -233697,7 +233697,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La Split View est épinglée dans %@. Ajouter aux favoris l’affiche plutôt dans tous les espaces du profil."
+            "value" : "Épingle la Split View dans %@. Ajouter aux favoris l’affiche plutôt dans tous les espaces du profil."
           }
         },
         "it" : {
@@ -233721,13 +233721,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Split View is vastgezet in %@. Met Voeg toe aan favorieten wordt de Split View in plaats daarvan in alle spaces van het profiel getoond."
+            "value" : "De Split View wordt in %@ vastgezet. Met Voeg toe aan favorieten wordt de Split View in plaats daarvan in alle spaces van het profiel getoond."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Split View jest przypięty w przestrzeni „%@”. „Dodaj do ulubionych” pokazuje go zamiast tego we wszystkich przestrzeniach profilu."
+            "value" : "Split View zostanie przypięty w przestrzeni „%@”. „Dodaj do ulubionych” pokazuje go zamiast tego we wszystkich przestrzeniach profilu."
           }
         },
         "pt-BR" : {
@@ -233739,7 +233739,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Split View закреплён в «%@». «Добавить в избранное» покажет его во всех пространствах профиля."
+            "value" : "Split View будет закреплён в «%@». «Добавить в избранное» покажет его во всех пространствах профиля."
           }
         },
         "tr" : {

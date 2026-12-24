@@ -11634,10 +11634,10 @@
         "value": "L’encyclopédie libre"
       }
     },
-    "The group is pinned in %@ as a folder, with all of its tabs.": {
+    "Pins the group in %@ as a folder, with all of its tabs.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Le groupe est épinglé dans %@ en tant que dossier, avec tous ses onglets."
+        "value": "Épingle le groupe dans %@ en tant que dossier, avec tous ses onglets."
       }
     },
     "The http:// or https:// prefix is optional.": {
@@ -11676,10 +11676,10 @@
         "value": "La page appartient à une extension supprimée ou désactivée. Réactivez-la dans Réglages › Extensions, ou fermez cet onglet."
       }
     },
-    "The page is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the page in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
-        "value": "La page est épinglée dans %@. Ajouter aux favoris l’affiche plutôt dans tous les espaces du profil."
+        "value": "Épingle la page dans %@. Ajouter aux favoris l’affiche plutôt dans tous les espaces du profil."
       }
     },
     "The page meets the window’s edges instead of floating inside it. Hold ⌥⌘ and drag anywhere on the page to move the window.": {
@@ -11850,10 +11850,10 @@
         "value": "La taille des onglets, des dossiers, des favoris et de l’adresse. Pour tout agrandir sur votre Mac, utilisez Texte plus grand dans Réglages Système › Moniteurs."
       }
     },
-    "The split view is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the split view in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
-        "value": "La Split View est épinglée dans %@. Ajouter aux favoris l’affiche plutôt dans tous les espaces du profil."
+        "value": "Épingle la Split View dans %@. Ajouter aux favoris l’affiche plutôt dans tous les espaces du profil."
       }
     },
     "The tabs open in each space, besides the pinned ones.": {

@@ -12300,10 +12300,10 @@
         "value": "Свободная энциклопедия"
       }
     },
-    "The group is pinned in %@ as a folder, with all of its tabs.": {
+    "Pins the group in %@ as a folder, with all of its tabs.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Группа закреплена в «%@» как папка со всеми вкладками."
+        "value": "Группа будет закреплена в «%@» как папка со всеми вкладками."
       }
     },
     "The http:// or https:// prefix is optional.": {
@@ -12342,10 +12342,10 @@
         "value": "Эта страница принадлежит расширению, которое было удалено или выключено. Включите его снова в разделе «Настройки» › «Расширения» или закройте эту вкладку."
       }
     },
-    "The page is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the page in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Страница закреплена в «%@». «Добавить в избранное» покажет её во всех пространствах профиля."
+        "value": "Страница будет закреплена в «%@». «Добавить в избранное» покажет её во всех пространствах профиля."
       }
     },
     "The page meets the window’s edges instead of floating inside it. Hold ⌥⌘ and drag anywhere on the page to move the window.": {
@@ -12516,10 +12516,10 @@
         "value": "Размер вкладок, папок, избранного и адреса. Чтобы увеличить всё на вашем Mac, используйте «Увеличить текст» в разделе «Системные настройки» › «Мониторы»."
       }
     },
-    "The split view is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the split view in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Split View закреплён в «%@». «Добавить в избранное» покажет его во всех пространствах профиля."
+        "value": "Split View будет закреплён в «%@». «Добавить в избранное» покажет его во всех пространствах профиля."
       }
     },
     "The tabs open in each space, besides the pinned ones.": {

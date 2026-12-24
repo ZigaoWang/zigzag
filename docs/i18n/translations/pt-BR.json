@@ -11880,7 +11880,7 @@
         "value": "A enciclopédia livre"
       }
     },
-    "The group is pinned in %@ as a folder, with all of its tabs.": {
+    "Pins the group in %@ as a folder, with all of its tabs.": {
       "stringUnit": {
         "state": "translated",
         "value": "O grupo é fixado no espaço %@ como pasta, com todas as abas."
@@ -11922,7 +11922,7 @@
         "value": "A página pertence a uma extensão que foi removida ou desativada. Ative-a novamente em Ajustes › Extensões ou feche esta aba."
       }
     },
-    "The page is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the page in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
         "value": "A página é fixada no espaço %@. Adicionar aos favoritos a mostra em todos os espaços do perfil."
@@ -12096,7 +12096,7 @@
         "value": "O tamanho das abas, pastas, favoritos e do endereço. Para deixar tudo no seu Mac maior, use Texto Maior em Ajustes do Sistema › Telas."
       }
     },
-    "The split view is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the split view in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
         "value": "A Split View é fixada no espaço %@. Adicionar aos favoritos a mostra em todos os espaços do perfil."

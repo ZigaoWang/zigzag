@@ -15303,22 +15303,22 @@
         "value": "Przypnij stronę"
       }
     },
-    "The page is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the page in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Strona jest przypięta w przestrzeni „%@”. „Dodaj do ulubionych” pokazuje ją zamiast tego we wszystkich przestrzeniach profilu."
+        "value": "Strona zostanie przypięta w przestrzeni „%@”. „Dodaj do ulubionych” pokazuje ją zamiast tego we wszystkich przestrzeniach profilu."
       }
     },
-    "The group is pinned in %@ as a folder, with all of its tabs.": {
+    "Pins the group in %@ as a folder, with all of its tabs.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Grupa jest przypięta w przestrzeni „%@” jako folder ze wszystkimi swoimi kartami."
+        "value": "Grupa zostanie przypięta w przestrzeni „%@” jako folder ze wszystkimi swoimi kartami."
       }
     },
-    "The split view is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the split view in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Split View jest przypięty w przestrzeni „%@”. „Dodaj do ulubionych” pokazuje go zamiast tego we wszystkich przestrzeniach profilu."
+        "value": "Split View zostanie przypięty w przestrzeni „%@”. „Dodaj do ulubionych” pokazuje go zamiast tego we wszystkich przestrzeniach profilu."
       }
     },
     "Where It’s Pinned": {

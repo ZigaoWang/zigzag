@@ -14733,19 +14733,19 @@
         "value": "Fissa pagina"
       }
     },
-    "The page is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the page in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
         "value": "La pagina viene fissata in %@. Con Aggiungi ai preferiti compare invece in tutti gli spazi del profilo."
       }
     },
-    "The group is pinned in %@ as a folder, with all of its tabs.": {
+    "Pins the group in %@ as a folder, with all of its tabs.": {
       "stringUnit": {
         "state": "translated",
         "value": "Il gruppo viene fissato in %@ come cartella, con tutti i suoi pannelli."
       }
     },
-    "The split view is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the split view in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
         "value": "La vista divisa viene fissata in %@. Con Aggiungi ai preferiti compare invece in tutti gli spazi del profilo."

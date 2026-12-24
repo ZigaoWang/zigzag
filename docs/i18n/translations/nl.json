@@ -14727,22 +14727,22 @@
         "value": "Zet pagina vast"
       }
     },
-    "The page is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the page in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
-        "value": "De pagina is vastgezet in %@. Met Voeg toe aan favorieten wordt de pagina in plaats daarvan in alle spaces van het profiel getoond."
+        "value": "De pagina wordt in %@ vastgezet. Met Voeg toe aan favorieten wordt de pagina in plaats daarvan in alle spaces van het profiel getoond."
       }
     },
-    "The group is pinned in %@ as a folder, with all of its tabs.": {
+    "Pins the group in %@ as a folder, with all of its tabs.": {
       "stringUnit": {
         "state": "translated",
         "value": "De groep wordt in %@ vastgezet als map, met alle tabbladen erin."
       }
     },
-    "The split view is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the split view in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
-        "value": "De Split View is vastgezet in %@. Met Voeg toe aan favorieten wordt de Split View in plaats daarvan in alle spaces van het profiel getoond."
+        "value": "De Split View wordt in %@ vastgezet. Met Voeg toe aan favorieten wordt de Split View in plaats daarvan in alle spaces van het profiel getoond."
       }
     },
     "Where It’s Pinned": {

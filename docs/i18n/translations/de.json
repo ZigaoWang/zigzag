@@ -11634,7 +11634,7 @@
         "value": "Die freie Enzyklopädie"
       }
     },
-    "The group is pinned in %@ as a folder, with all of its tabs.": {
+    "Pins the group in %@ as a folder, with all of its tabs.": {
       "stringUnit": {
         "state": "translated",
         "value": "Die Gruppe wird in „%@“ als Ordner mit all ihren Tabs fixiert."
@@ -11676,7 +11676,7 @@
         "value": "Die Seite gehört zu einer Erweiterung, die entfernt oder ausgeschaltet wurde. Schalte sie unter „Einstellungen“ › „Erweiterungen“ wieder ein oder schließe diesen Tab."
       }
     },
-    "The page is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the page in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
         "value": "Die Seite wird in „%@“ fixiert. „Zu Favoriten hinzufügen“ zeigt sie stattdessen in allen Spaces des Profils."
@@ -11850,7 +11850,7 @@
         "value": "Die Größe von Tabs, Ordnern, Favoriten und Adresse. Um alles auf deinem Mac zu vergrößern, verwende „Größerer Text“ unter „Systemeinstellungen“ › „Displays“."
       }
     },
-    "The split view is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the split view in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
         "value": "Die Split View wird in „%@“ fixiert. „Zu Favoriten hinzufügen“ zeigt sie stattdessen in allen Spaces des Profils."

@@ -14445,19 +14445,19 @@
         "value": "페이지 고정"
       }
     },
-    "The page is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the page in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
         "value": "페이지가 %@에 고정됩니다. 즐겨찾기에 추가하면 대신 프로필의 모든 스페이스에 표시됩니다."
       }
     },
-    "The group is pinned in %@ as a folder, with all of its tabs.": {
+    "Pins the group in %@ as a folder, with all of its tabs.": {
       "stringUnit": {
         "state": "translated",
         "value": "그룹이 모든 탭과 함께 %@에 폴더로 고정됩니다."
       }
     },
-    "The split view is pinned in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
+    "Pins the split view in %@. Add to Favorites shows it in all of the profile’s spaces instead.": {
       "stringUnit": {
         "state": "translated",
         "value": "Split View가 %@에 고정됩니다. 즐겨찾기에 추가하면 대신 프로필의 모든 스페이스에 표시됩니다."
