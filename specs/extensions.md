@@ -191,6 +191,8 @@
   Test: ChromeExtensionAddressTests.chromesAddressBecomesZigzagsOwn
 - A tab on the page of an extension that's still loading, as just after launch → the page opens once the extension has loaded; go somewhere else in the tab meanwhile and it stays there.
   Test: ExtensionTabStateTests.aTabWaitingForAnExtensionStaysWhereYouSendIt
+- That extension still not loaded after 6 seconds → "This extension isn't here".
+  No test yet.
 - The page of an extension that's turned off → "This extension isn't here", at once.
   Test: ExtensionTabStateTests.thePageOfAnExtensionTurnedOffSaysSoAtOnce
 - A website's link to a chrome-extension:// address → goes nowhere; only Zigzag and the extension's own pages open them.
