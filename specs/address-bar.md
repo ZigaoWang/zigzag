@@ -169,6 +169,8 @@
 - Scroll up to the page's very top, or scroll up with the page already there → the bar is back.
   Test: TopBarTests.theVeryTopAlwaysBringsTheBarBack
   Test: TopBarTests.aScrollUpAtThePagesTopBringsTheBarBack
+- It slides back in at the page's top → the page slides down with it, from where it was.
+  Test: TopBarTests.thePageSlidesDownWithTheBarAtItsTop
 - Scroll up with the pointer near the window's top → the bar follows and comes in under the pointer; stopped part way
   there, it slides all the way in.
   Test: TopBarTests.aPartShownBarUnderThePointerComesAllTheWayIn

@@ -112,18 +112,10 @@ final class PageCardView: NSView {
                 animator().frame = toFrame
             }
         }
-        // Laid out at the new band: the clip and header start where they were and slide on the bar's curve.
-        let shift = target - oldBand
-        for view in [clip, header] {
-            let from = view === clip ? shift + kept : shift
-            guard abs(from) > 0.5 else { continue }
-            let animation = CABasicAnimation(keyPath: "transform.translation.y")
-            animation.fromValue = from
-            animation.toValue = 0
-            animation.duration = curve.duration
-            animation.timingFunction = curve.timing
-            view.layer?.add(animation, forKey: "autohideBand")
-        }
+        // Laid out at the new band, the page starts from where it was, a strip on its card riding along (#1059).
+        let place = clip.frame
+        Tokens.Motion.withoutAnimation { clip.frame.origin.y -= target - oldBand + kept }
+        Tokens.Motion.glide(clip, to: place, duration: curve.duration, timing: curve.timing)
     }
     #if DEBUG
     /// The card's own ground layer, for the bar's surface tests.

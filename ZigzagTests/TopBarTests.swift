@@ -1211,6 +1211,39 @@ struct TopBarTests {
         #expect(abs(now - was) <= 1, "coming in: \(was) then \(now)")
     }
 
+    /// How far below its place, on screen, a view's slide has it start: 0 with none.
+    private func slideStart(_ view: NSView) -> CGFloat {
+        guard let layer = view.layer, let slide = layer.animation(forKey: "glide") as? CABasicAnimation,
+              let from = (slide.fromValue as? NSValue)?.caTransform3DValue else { return 0 }
+        return view.superview?.isFlipped == true ? from.m42 : -from.m42
+    }
+
+    /// The same for the page, which rides on a view of its card.
+    private func pageSlideStart(_ root: BrowserRootView, _ tab: Tab) -> CGFloat? {
+        guard let webView = tab.webView else { return nil }
+        return root.card.debugSurface.subviews.first { webView.isDescendant(of: $0) }.map { slideStart($0) }
+    }
+
+    /// With the page at its top the bar comes in over nothing: the page slides down from where it was, no lower first
+    /// (#1059).
+    @Test func thePageSlidesDownWithTheBarAtItsTop() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
+        let (controller, manager, tab) = autohideWindow("slide-down")
+        defer { controller.window?.close(); manager.invalidate() }
+        Tokens.Motion.debugAnimationsOn = true
+        let root = controller.root, travel = root.autohideTravel(at: 0)
+        root.paintTopBar(.systemRed)
+        controller.pageScrolled(to: 0, trusted: false, editing: false, tab: tab)
+        root.setAutohideOffset(travel, at: 0)
+        func top() -> CGFloat { root.card.frame.minY + root.card.band }
+        let was = top()
+        let cg = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 4, wheel2: 0, wheel3: 0))
+        controller.noteScrollGesture(try #require(NSEvent(cgEvent: cg)), inPane: 0)
+        #expect(root.autohideOffset(at: 0) == 0 && top() > was)
+        #expect(pageSlideStart(root, tab) == was - top(), "it starts where it was")
+    }
+
     /// Framed, the bar goes further than the page: up out of the window, past the card's top. The page scrolls back by
     /// its own move, not the bar's, so the content follows the fingers to the bar's last point too (#1059).
     @Test(arguments: [false, true]) func thePageScrollsBackByItsOwnMove(split: Bool) throws {
