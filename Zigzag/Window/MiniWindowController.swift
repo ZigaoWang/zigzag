@@ -1582,6 +1582,14 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         window.setAccessibilityTitle(Self.name)
         // The traffic lights come and go with the strip.
         root.onChromeRevealedChange = { [weak self] in self?.refreshTrafficLightsHidden() }
+        // A file's bar coming or going moves what hangs from the page's top with it.
+        root.card.onTopRoom = { [weak self] _, _ in
+            guard let self else { return }
+            PermissionPrompt.reposition(in: self)
+            NoticeCard.reposition(in: self)
+            Toast.reposition(in: self)
+            self.madeFindBar?.reposition()
+        }
         // A page that opens with overlay chrome is laid out once, in the room it will be shown in: the card is the
         // whole root from the start, not the window's card under a strip that the presentation then takes away.
         if chrome == .overlay {
@@ -2436,7 +2444,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     @objc func copyPageURL(_ sender: Any?) {
         guard let url = tab.url, !isLeaving else { return }
         CleanLink.write(url, title: tab.displayTitle)
-        Toast.show(String(localized: "Link copied", comment: "Toast after the page's address is copied."), symbol: "link", over: overlay, area: overlay.bounds)
+        Toast.show(String(localized: "Link copied", comment: "Toast after the page's address is copied."), symbol: "link", over: overlay, area: promptToastPlace.area)
     }
 
     /// The strip's Site Controls: the browser window's site panel for this page, Dark page and all (#225).
@@ -2451,7 +2459,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     func confirmClear(_ kind: WebsiteData.Kind, of tab: Tab) {
         BrowserWindowController.confirmClear(kind, of: tab, over: overlay) { [weak self] text in
             guard let self else { return }
-            Toast.show(text, symbol: "checkmark.circle", over: self.overlay, area: self.overlay.bounds)
+            Toast.show(text, symbol: "checkmark.circle", over: self.overlay, area: self.promptToastPlace.area)
         }
     }
 
@@ -2877,7 +2885,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         // A page that never finishes loading is asked for at most 30 seconds.
         if (!waiting && tries >= 12) || tries >= 60 {
             endSection(resettingPage: true)
-            Toast.show(Self.sectionNotFound, symbol: "scope", duration: Toast.confirmationDuration, over: overlay, area: overlay.bounds)
+            Toast.show(Self.sectionNotFound, symbol: "scope", duration: Toast.confirmationDuration, over: overlay, area: promptToastPlace.area)
             return
         }
         let next = tries + 1
@@ -3284,7 +3292,7 @@ extension MiniWindowController: FindBarHost {
         chromeActivityChanged()
     }
 
-    var findBarHeaderHeight: CGFloat { 0 }
+    var findBarHeaderHeight: CGFloat { promptTopRoom(for: nil) }
     var findBarOverlay: NSView { overlay }
     var findBarIsCovered: Bool { commandBar.isVisible }
     var findableWebView: WKWebView? { movedOut ? nil : tab.webView }

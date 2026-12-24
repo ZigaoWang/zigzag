@@ -238,7 +238,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     func confirmClear(_ kind: WebsiteData.Kind, of tab: Tab) {
         BrowserWindowController.confirmClear(kind, of: tab, over: overlay) { [weak self] text in
             guard let self else { return }
-            Toast.show(text, symbol: "checkmark.circle", over: self.overlay, area: self.overlay.bounds)
+            Toast.show(text, symbol: "checkmark.circle", over: self.overlay, area: self.promptToastPlace.area)
         }
     }
 
@@ -255,7 +255,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     @objc func copyPageURL(_ sender: Any?) {
         guard let url = tab.url else { return }
         CleanLink.write(url, title: tab.displayTitle)
-        Toast.show(String(localized: "Link copied", comment: "Toast after the page's address is copied."), symbol: "link", over: overlay, area: overlay.bounds)
+        Toast.show(String(localized: "Link copied", comment: "Toast after the page's address is copied."), symbol: "link", over: overlay, area: promptToastPlace.area)
     }
 
     /// The app menu's Quit: the app quits, as any Mac app does, and Zigzag with its other windows stays.

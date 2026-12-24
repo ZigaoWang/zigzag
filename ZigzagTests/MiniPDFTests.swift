@@ -60,6 +60,7 @@ struct MiniPDFTests {
             let mini = MiniWindowController.open(url: site.url("paper.pdf"))
             defer { mini.window?.close() }
             try await expectViewer(in: mini)
+            #expect(mini.findBarHeaderHeight == 0 && mini.promptToastPlace.area.minY == 0)
         }
     }
 
@@ -111,6 +112,9 @@ struct MiniPDFTests {
             let mini = MiniWindowController.open(url: file)
             defer { mini.window?.close() }
             try await expectViewer(in: mini)
+            // The find bar and messages sit under the file's bar.
+            #expect(mini.findBarHeaderHeight == FileHeaderView.height)
+            #expect(mini.promptToastPlace.area.minY == FileHeaderView.height)
         }
     }
 

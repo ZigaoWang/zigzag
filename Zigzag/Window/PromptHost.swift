@@ -38,11 +38,16 @@ protocol PromptHost: AnyObject {
 }
 
 extension PromptHost {
-    func promptTopRoom(for tab: Tab?) -> CGFloat { 0 }
+    /// Default: a file's bar over the window's one page.
+    func promptTopRoom(for tab: Tab?) -> CGFloat { (promptPageViews.first as? PageCardView)?.fileBarRoom ?? 0 }
 
-    /// Default: over the pages, full width, below any question.
+    /// Default: over the pages, full width, below a file's bar and any question.
     var promptToastPlace: (over: NSView, area: NSRect) {
-        (promptOverlay, PageQuestions.area(promptOverlay.bounds, below: PageQuestions.occupied(in: promptOverlay)))
+        let top = promptTopRoom(for: nil)
+        var area = promptOverlay.bounds
+        area.origin.y += top
+        area.size.height -= top
+        return (promptOverlay, PageQuestions.area(area, below: PageQuestions.occupied(in: promptOverlay)))
     }
 
     /// A toast over the page. `action` adds a button (title and handler) for offers (Allow Once, Try Again), which stay
