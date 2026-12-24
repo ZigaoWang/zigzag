@@ -494,6 +494,41 @@ struct AIUseStripShots {
         #expect(!control.isGiven(tabs[1].id) && control.isGiven(tabs[0].id))
         #expect(pointers(pair).isEmpty && pointer.isHidden && !pair.givenButton.isHidden)
     }
+
+    /// Pressed with VoiceOver or the keyboard, which have no place in the row, each page's pointer picks its own page.
+    /// With pictures of rows of two, three and four pages.
+    @Test func aPressOnAPointerPicksItsPage() throws {
+        let control = AgentControl.shared
+        control.reset()
+        defer { control.reset() }
+        let space = Library.shared.spaces[0].id
+        let tabs = ["Wikipedia", "Hacker News", "GitHub", "Documents"].map { Tab(url: URL(string: "https://example.com/"), title: $0, spaceID: space) }
+        for tab in tabs { control.began(.reading, on: tab, by: app) }
+        let height = Tokens.Sidebar.rowHeight, edge = Tokens.Space.x2
+        for dark in [false, true] {
+            let rows: [(count: Int, width: CGFloat)] = [(2, 228), (3, 228), (4, 388)]
+            let holder = NSView(frame: NSRect(x: 0, y: 0, width: 388 + edge * 2, height: edge + (height + edge) * CGFloat(rows.count)))
+            let window = NSWindow(contentRect: holder.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            window.contentView = holder
+            for (i, (count, width)) in rows.enumerated() {
+                let row = TabRowView(frame: NSRect(x: edge, y: edge + (height + edge) * CGFloat(i), width: width, height: height))
+                holder.addSubview(row)
+                row.configure(tab: tabs[0])
+                row.configure(parts: tabs[1..<count].map { TabRowView.Part(page: $0) })
+                row.layoutSubtreeIfNeeded()
+                var picked: [Int] = []
+                row.onClick = { [weak row] event in
+                    guard let row else { return }
+                    picked.append(row.half(at: row.convert(event.locationInWindow, from: nil)))
+                }
+                let pointers = row.subviews.compactMap { $0 as? IconButton }.filter { !$0.isHidden && $0.accessibilityLabel() == AIUseWords.glyphLabel }
+                for pointer in pointers.sorted(by: { $0.frame.minX < $1.frame.minX }) { #expect(pointer.accessibilityPerformPress()) }
+                #expect(picked == Array(0..<count))
+            }
+            try save(holder, "row-splits", dark: dark)
+        }
+    }
 }
 
 /// Serves one page to every request.

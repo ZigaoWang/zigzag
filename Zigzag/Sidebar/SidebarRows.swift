@@ -347,7 +347,18 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let pages = [tab, partner] + extraPages
         guard pages.indices.contains(part), let page = pages[part] else { return }
         // A tab you gave goes back to you; one an app uses in your tabs comes to the front, as the row would.
-        if AgentControl.shared.isGiven(page.id) { AgentControl.shared.takeBack(page.id) } else { onClick?(event) }
+        guard AgentControl.shared.isGiven(page.id) else { onClick?(placed(event, on: glyphButton(part: part))); return }
+        AgentControl.shared.takeBack(page.id)
+    }
+
+    /// `event` as a click on `button`: the row picks the page by where it is, and one from VoiceOver or the keyboard
+    /// isn't on the button.
+    private func placed(_ event: NSEvent, on button: IconButton) -> NSEvent {
+        guard !button.bounds.contains(button.convert(event.locationInWindow, from: nil)) else { return event }
+        let middle = button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
+        return NSEvent.mouseEvent(with: .leftMouseUp, location: middle, modifierFlags: event.modifierFlags,
+                                  timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window?.windowNumber ?? 0,
+                                  context: nil, eventNumber: 0, clickCount: 1, pressure: 0) ?? event
     }
 
     /// The speaker's glyph: the ×'s symbol size and weight, centered on the speaker's body so playing and muted share one place.

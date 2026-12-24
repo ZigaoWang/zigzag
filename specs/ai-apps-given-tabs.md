@@ -98,9 +98,10 @@ In every choice. It replaces the bar that floated over the page.
   Test: AIUseStripShots.toastsMoveWithTheStrip
 - Switching tabs → the strip comes and goes with its page at once; it slides only when an app starts or finishes on the tab in front.
   Test: AIUseStripShots.instantOnTabSwitches
-- While an app works in a tab → its card's edge is a thin line in the space's accent, and its sidebar row shows AI apps' moving pointer glyph after the title in the title's quieter ink, no stock tooltip, in every sidebar; on a tab you gave, clicking it takes the tab back. On a split's row it's after the title of the page the app is in, placed as on a page you gave, and that page's speaker stays where it is.
+- While an app works in a tab → its card's edge is a thin line in the space's accent, and its sidebar row shows AI apps' moving pointer glyph after the title in the title's quieter ink, no stock tooltip, in every sidebar; on a tab you gave, clicking it takes the tab back, and on any other it goes to that tab, pressed with VoiceOver or the keyboard too. On a split's row it's after the title of the page the app is in, placed as on a page you gave, and that page's speaker stays where it is.
   Test: AIUseStripShots.theRowShowsItWhileItWorks
   Test: AIUseStripShots.eachPageOfASplitHasItsOwnPointer
+  Test: AIUseStripShots.aPressOnAPointerPicksItsPage
 - No tool for 10 seconds, the app's session ending, or Stop → the strip says “*App* is done”, the edge and the row's pointer go, and a moment later the strip slides away and the page takes its room back; after the 10 seconds the tab stays in use for the five minutes, so nothing puts it away.
   Test: AIUseStripShots.doneThenGone
 - Stop, and Take Back on a tab you gave → on the strip whenever it shows, while it says done too.
