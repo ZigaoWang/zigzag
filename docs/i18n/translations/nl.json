@@ -13567,6 +13567,12 @@
         "value": "Je spaces, tabbladen, favorieten en geschiedenis gaan terug naar hoe ze vóór de laatste update waren en Zigzag herstart. Aanmeldingen en wachtwoorden worden niet beïnvloed."
       }
     },
+    "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Bookmarks missing since then are added back. Logins and passwords aren’t affected.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Je spaces, tabbladen, favorieten en geschiedenis gaan terug naar hoe ze vóór de laatste update waren en Zigzag herstart. Bladwijzers die sindsdien ontbreken, worden weer toegevoegd. Aanmeldingen en wachtwoorden worden niet beïnvloed."
+      }
+    },
     "Your tabs and spaces are saved, and History › Reopen Last Session brings them back.": {
       "stringUnit": {
         "state": "translated",

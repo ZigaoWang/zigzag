@@ -13898,6 +13898,12 @@
         "value": "Seus espaços, abas, favoritos e histórico voltam a como estavam antes da última atualização, e o Zigzag reinicia. Logins e senhas não são afetados."
       }
     },
+    "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Bookmarks missing since then are added back. Logins and passwords aren’t affected.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Seus espaços, abas, favoritos e histórico voltam a como estavam antes da última atualização, e o Zigzag reinicia. Os marcadores que faltam desde então são adicionados de volta. Logins e senhas não são afetados."
+      }
+    },
     "Your tabs and spaces are saved, and History › Reopen Last Session brings them back.": {
       "stringUnit": {
         "state": "translated",

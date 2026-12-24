@@ -17930,85 +17930,85 @@
         }
       }
     },
-    "Zigzag restarts in %@ with your spaces, tabs and history from before the update. What you have now is saved in a backup." : {
+    "Zigzag restarts in %@ with your spaces, tabs and history from before the update. What you have now is saved in a backup. Restore Data Only also adds back bookmarks missing since then." : {
       "comment" : "Message of the sheet that goes back to the version from before the last update. The placeholder is that version.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag startet in %@ neu, mit deinen Spaces, Tabs und deinem Verlauf von vor dem Update. Dein jetziger Stand wird in einem Backup gesichert."
+            "value" : "Zigzag startet in %@ neu, mit deinen Spaces, Tabs und deinem Verlauf von vor dem Update. Dein jetziger Stand wird in einem Backup gesichert. „Nur Daten wiederherstellen“ fügt auch Lesezeichen wieder hinzu, die seitdem fehlen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag se reinicia en %@ con tus espacios, pestañas e historial de antes de la actualización. Lo que tienes ahora se guarda en una copia de seguridad."
+            "value" : "Zigzag se reinicia en %@ con tus espacios, pestañas e historial de antes de la actualización. Lo que tienes ahora se guarda en una copia de seguridad. «Restaurar solo los datos» también vuelve a añadir los marcadores que falten desde entonces."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag redémarre en %@ avec vos espaces, onglets et historique d’avant la mise à jour. Ce que vous avez maintenant est conservé dans une sauvegarde."
+            "value" : "Zigzag redémarre en %@ avec vos espaces, onglets et historique d’avant la mise à jour. Ce que vous avez maintenant est conservé dans une sauvegarde. « Restaurer les données seulement » remet aussi les signets qui manquent depuis."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag si riavvia in %@ con spazi, pannelli e cronologia di prima dell’aggiornamento. Quello che hai ora viene salvato in un backup."
+            "value" : "Zigzag si riavvia in %@ con spazi, pannelli e cronologia di prima dell’aggiornamento. Quello che hai ora viene salvato in un backup. «Ripristina solo i dati» riaggiunge anche i segnalibri che mancano da allora."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzagは%@で再起動し、スペース、タブ、履歴はアップデート前の状態に戻ります。今の状態はバックアップに保存されます。"
+            "value" : "Zigzagは%@で再起動し、スペース、タブ、履歴はアップデート前の状態に戻ります。今の状態はバックアップに保存されます。「データだけ復元」では、それ以降になくなったブックマークも元に戻ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag가 %@(으)로 재시동되며, 스페이스, 탭, 방문 기록은 업데이트 이전 상태로 돌아갑니다. 지금 상태는 백업에 저장됩니다."
+            "value" : "Zigzag가 %@(으)로 재시동되며, 스페이스, 탭, 방문 기록은 업데이트 이전 상태로 돌아갑니다. 지금 상태는 백업에 저장됩니다. ‘데이터만 복원’은 그 후 없어진 책갈피도 다시 추가합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag herstart in %@ met je spaces, tabbladen en geschiedenis van vóór de update. Wat je nu hebt, wordt bewaard in een reservekopie."
+            "value" : "Zigzag herstart in %@ met je spaces, tabbladen en geschiedenis van vóór de update. Wat je nu hebt, wordt bewaard in een reservekopie. ‘Alleen gegevens herstellen’ voegt ook bladwijzers die sindsdien ontbreken weer toe."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag uruchomi się ponownie w wersji %@ z przestrzeniami, kartami i historią sprzed aktualizacji. Obecny stan zostanie zapisany w kopii zapasowej."
+            "value" : "Zigzag uruchomi się ponownie w wersji %@ z przestrzeniami, kartami i historią sprzed aktualizacji. Obecny stan zostanie zapisany w kopii zapasowej. „Przywróć tylko dane” dodaje też z powrotem zakładki, których od tego czasu brakuje."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Zigzag reinicia na %@ com seus espaços, abas e histórico de antes da atualização. O que você tem agora fica salvo em um backup."
+            "value" : "O Zigzag reinicia na %@ com seus espaços, abas e histórico de antes da atualização. O que você tem agora fica salvo em um backup. “Restaurar só os dados” também adiciona de volta os marcadores que faltam desde então."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag перезапустится в %@ с пространствами, вкладками и историей до обновления. Текущее состояние сохранится в резервной копии."
+            "value" : "Zigzag перезапустится в %@ с пространствами, вкладками и историей до обновления. Текущее состояние сохранится в резервной копии. «Восстановить только данные» также вернёт закладки, пропавшие с тех пор."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag, %@ sürümünde güncellemeden önceki Space’leriniz, sekmeleriniz ve geçmişinizle yeniden başlar. Şu anki hâli bir yedekte saklanır."
+            "value" : "Zigzag, %@ sürümünde güncellemeden önceki Space’leriniz, sekmeleriniz ve geçmişinizle yeniden başlar. Şu anki hâli bir yedekte saklanır. “Yalnızca Verileri Geri Yükle” o zamandan beri eksik olan yer işaretlerini de geri ekler."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 会以 %@ 重新启动，空间、标签页和历史记录回到更新之前的样子。现在的内容会存进备份。"
+            "value" : "Zigzag 会以 %@ 重新启动，空间、标签页和历史记录回到更新之前的样子。现在的内容会存进备份。“只恢复数据”还会补回之后缺少的书签。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 會以 %@ 重新啟動，空間、分頁和瀏覽記錄回到更新之前的樣子。現在的內容會存進備份。"
+            "value" : "Zigzag 會以 %@ 重新啟動，空間、分頁和瀏覽記錄回到更新之前的樣子。現在的內容會存進備份。「只還原資料」還會補回之後缺少的書籤。"
           }
         }
       }
@@ -216356,85 +216356,85 @@
         }
       }
     },
-    "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Logins and passwords aren’t affected." : {
+    "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Bookmarks missing since then are added back. Logins and passwords aren’t affected." : {
       "comment" : "Message of the sheet that restores the backup.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Spaces, Tabs, Favoriten und dein Verlauf werden auf den Stand vor dem letzten Update zurückgesetzt, und Zigzag startet neu. Anmeldungen und Passwörter sind nicht betroffen."
+            "value" : "Deine Spaces, Tabs, Favoriten und dein Verlauf werden auf den Stand vor dem letzten Update zurückgesetzt, und Zigzag startet neu. Lesezeichen, die seitdem fehlen, werden wieder hinzugefügt. Anmeldungen und Passwörter sind nicht betroffen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus espacios, pestañas, favoritos e historial vuelven a como estaban antes de la última actualización, y Zigzag se reinicia. Los inicios de sesión y las contraseñas no se ven afectados."
+            "value" : "Tus espacios, pestañas, favoritos e historial vuelven a como estaban antes de la última actualización, y Zigzag se reinicia. Los marcadores que falten desde entonces se vuelven a añadir. Los inicios de sesión y las contraseñas no se ven afectados."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos espaces, onglets, favoris et historique reviennent à leur état d’avant la dernière mise à jour, et Zigzag redémarre. Les identifiants et les mots de passe ne sont pas concernés."
+            "value" : "Vos espaces, onglets, favoris et historique reviennent à leur état d’avant la dernière mise à jour, et Zigzag redémarre. Les signets qui manquent depuis sont remis. Les identifiants et les mots de passe ne sont pas concernés."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spazi, pannelli, preferiti e cronologia tornano com’erano prima dell’ultimo aggiornamento e Zigzag si riavvia. Accessi e password non sono interessati."
+            "value" : "Spazi, pannelli, preferiti e cronologia tornano com’erano prima dell’ultimo aggiornamento e Zigzag si riavvia. I segnalibri che mancano da allora vengono riaggiunti. Accessi e password non sono interessati."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スペース、タブ、お気に入り、履歴が前回のアップデート前の状態に戻り、Zigzagが再起動します。ログイン情報とパスワードには影響しません。"
+            "value" : "スペース、タブ、お気に入り、履歴が前回のアップデート前の状態に戻り、Zigzagが再起動します。それ以降になくなったブックマークは元に戻ります。ログイン情報とパスワードには影響しません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스페이스, 탭, 즐겨찾기 및 방문 기록이 마지막 업데이트 이전 상태로 돌아가고 Zigzag가 재시동됩니다. 로그인 정보와 암호에는 영향이 없습니다."
+            "value" : "스페이스, 탭, 즐겨찾기 및 방문 기록이 마지막 업데이트 이전 상태로 돌아가고 Zigzag가 재시동됩니다. 그 후 없어진 책갈피는 다시 추가됩니다. 로그인 정보와 암호에는 영향이 없습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je spaces, tabbladen, favorieten en geschiedenis gaan terug naar hoe ze vóór de laatste update waren en Zigzag herstart. Aanmeldingen en wachtwoorden worden niet beïnvloed."
+            "value" : "Je spaces, tabbladen, favorieten en geschiedenis gaan terug naar hoe ze vóór de laatste update waren en Zigzag herstart. Bladwijzers die sindsdien ontbreken, worden weer toegevoegd. Aanmeldingen en wachtwoorden worden niet beïnvloed."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Twoje przestrzenie, karty, ulubione i historia wrócą do stanu sprzed ostatniej aktualizacji, a Zigzag uruchomi się ponownie. Logowania i hasła nie zostaną zmienione."
+            "value" : "Twoje przestrzenie, karty, ulubione i historia wrócą do stanu sprzed ostatniej aktualizacji, a Zigzag uruchomi się ponownie. Zakładki, których od tego czasu brakuje, zostaną dodane z powrotem. Logowania i hasła nie zostaną zmienione."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seus espaços, abas, favoritos e histórico voltam a como estavam antes da última atualização, e o Zigzag reinicia. Logins e senhas não são afetados."
+            "value" : "Seus espaços, abas, favoritos e histórico voltam a como estavam antes da última atualização, e o Zigzag reinicia. Os marcadores que faltam desde então são adicionados de volta. Logins e senhas não são afetados."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваши пространства, вкладки, избранное и история вернутся к состоянию до последнего обновления, и Zigzag перезапустится. Входы и пароли это не затронет."
+            "value" : "Ваши пространства, вкладки, избранное и история вернутся к состоянию до последнего обновления, и Zigzag перезапустится. Закладки, пропавшие с тех пор, вернутся. Входы и пароли это не затронет."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Space’leriniz, sekmeleriniz, favorileriniz ve geçmişiniz son güncellemeden önceki hâline döner ve Zigzag yeniden başlar. Girişler ve parolalar etkilenmez."
+            "value" : "Space’leriniz, sekmeleriniz, favorileriniz ve geçmişiniz son güncellemeden önceki hâline döner ve Zigzag yeniden başlar. O zamandan beri eksik olan yer işaretleri geri eklenir. Girişler ve parolalar etkilenmez."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的空间、标签页、收藏和历史记录会恢复到上次更新之前的样子，然后 Zigzag 会重新启动。登录信息和密码不受影响。"
+            "value" : "你的空间、标签页、收藏和历史记录会恢复到上次更新之前的样子，然后 Zigzag 会重新启动。之后缺少的书签会补回来。登录信息和密码不受影响。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的空間、分頁、收藏和瀏覽記錄會恢復到上次更新之前的樣子，然後 Zigzag 會重新啟動。登入資訊和密碼不受影響。"
+            "value" : "你的空間、分頁、收藏和瀏覽記錄會恢復到上次更新之前的樣子，然後 Zigzag 會重新啟動。之後缺少的書籤會補回來。登入資訊和密碼不受影響。"
           }
         }
       }

@@ -13616,6 +13616,12 @@
         "value": "Deine Spaces, Tabs, Favoriten und dein Verlauf werden auf den Stand vor dem letzten Update zurückgesetzt, und Zigzag startet neu. Anmeldungen und Passwörter sind nicht betroffen."
       }
     },
+    "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Bookmarks missing since then are added back. Logins and passwords aren’t affected.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Deine Spaces, Tabs, Favoriten und dein Verlauf werden auf den Stand vor dem letzten Update zurückgesetzt, und Zigzag startet neu. Lesezeichen, die seitdem fehlen, werden wieder hinzugefügt. Anmeldungen und Passwörter sind nicht betroffen."
+      }
+    },
     "Your tabs and spaces are saved, and History › Reopen Last Session brings them back.": {
       "stringUnit": {
         "state": "translated",

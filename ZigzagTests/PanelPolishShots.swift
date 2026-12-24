@@ -110,7 +110,7 @@ struct PanelPolishShots {
             let bundle = try #require(Bundle(path: Bundle.main.path(forResource: language, ofType: "lproj") ?? ""))
             func word(_ key: String) -> String { bundle.localizedString(forKey: key, value: nil, table: nil) }
             let title = String(format: word("Go back to %@?"), "0.99.0")
-            let message = String(format: word("Zigzag restarts in %@ with your spaces, tabs and history from before the update. What you have now is saved in a backup."), "0.99.0")
+            let message = String(format: word("Zigzag restarts in %@ with your spaces, tabs and history from before the update. What you have now is saved in a backup. Restore Data Only also adds back bookmarks missing since then."), "0.99.0")
             for dark in [false, true] {
                 let (window, host) = Self.host(NSSize(width: 640, height: 440), dark: dark, margin: 0)
                 defer { window.close() }

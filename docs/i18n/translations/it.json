@@ -13573,6 +13573,12 @@
         "value": "Spazi, pannelli, preferiti e cronologia tornano com’erano prima dell’ultimo aggiornamento e Zigzag si riavvia. Accessi e password non sono interessati."
       }
     },
+    "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Bookmarks missing since then are added back. Logins and passwords aren’t affected.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Spazi, pannelli, preferiti e cronologia tornano com’erano prima dell’ultimo aggiornamento e Zigzag si riavvia. I segnalibri che mancano da allora vengono riaggiunti. Accessi e password non sono interessati."
+      }
+    },
     "Your tabs and spaces are saved, and History › Reopen Last Session brings them back.": {
       "stringUnit": {
         "state": "translated",

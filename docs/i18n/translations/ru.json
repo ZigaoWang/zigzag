@@ -14360,6 +14360,12 @@
         "value": "Ваши пространства, вкладки, избранное и история вернутся к состоянию до последнего обновления, и Zigzag перезапустится. Входы и пароли это не затронет."
       }
     },
+    "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Bookmarks missing since then are added back. Logins and passwords aren’t affected.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ваши пространства, вкладки, избранное и история вернутся к состоянию до последнего обновления, и Zigzag перезапустится. Закладки, пропавшие с тех пор, вернутся. Входы и пароли это не затронет."
+      }
+    },
     "Your tabs and spaces are saved, and History › Reopen Last Session brings them back.": {
       "stringUnit": {
         "state": "translated",

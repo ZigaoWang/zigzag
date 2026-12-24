@@ -974,7 +974,7 @@ enum SettingsVersionRow {
             guard let host = button?.window?.contentView else { return }
             if let offer = PreviousApp.offer() { goBack(offer, in: host); return }
             ConfirmSheet.show(in: host, title: String(localized: "Restore from before the last update?", comment: "Title of the sheet that restores the backup."),
-                              message: String(localized: "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Logins and passwords aren’t affected.",
+                              message: String(localized: "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Bookmarks missing since then are added back. Logins and passwords aren’t affected.",
                                               comment: "Message of the sheet that restores the backup."),
                               confirmTitle: String(localized: "Restore and Restart", comment: "Button of the sheet that restores the backup.")) { confirmed in
                 if confirmed, !UpdateBackup.restoreLatestAndRelaunch() { restoreFailed(in: host) }
@@ -996,7 +996,7 @@ enum SettingsVersionRow {
     private static func goBack(_ offer: PreviousApp.Offer, in host: NSView) {
         let old = VersionName.display(offer.app.version)
         ConfirmSheet.choose(in: host, title: String(localized: "Go back to \(old)?", comment: "Title of the sheet that restores the backup from before the last update, when the version from before it is kept too. The placeholder is that version."),
-                            message: String(localized: "Zigzag restarts in \(old) with your spaces, tabs and history from before the update. What you have now is saved in a backup.",
+                            message: String(localized: "Zigzag restarts in \(old) with your spaces, tabs and history from before the update. What you have now is saved in a backup. Restore Data Only also adds back bookmarks missing since then.",
                                             comment: "Message of the sheet that goes back to the version from before the last update. The placeholder is that version."),
                             confirmTitle: String(localized: "Go Back and Restart", comment: "Button of the sheet that goes back to the version from before the last update, with its data."),
                             alternateTitle: String(localized: "Restore Data Only", comment: "Button of the sheet that goes back to the version from before the last update: puts back only the data, staying on this version.")) { choice in

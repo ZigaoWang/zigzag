@@ -13285,6 +13285,12 @@
         "value": "스페이스, 탭, 즐겨찾기 및 방문 기록이 마지막 업데이트 이전 상태로 돌아가고 Zigzag가 재시동됩니다. 로그인 정보와 암호에는 영향이 없습니다."
       }
     },
+    "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Bookmarks missing since then are added back. Logins and passwords aren’t affected.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "스페이스, 탭, 즐겨찾기 및 방문 기록이 마지막 업데이트 이전 상태로 돌아가고 Zigzag가 재시동됩니다. 그 후 없어진 책갈피는 다시 추가됩니다. 로그인 정보와 암호에는 영향이 없습니다."
+      }
+    },
     "Your tabs and spaces are saved, and History › Reopen Last Session brings them back.": {
       "stringUnit": {
         "state": "translated",
