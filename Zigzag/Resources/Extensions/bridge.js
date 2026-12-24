@@ -113,10 +113,17 @@
     };
   }
 
-  // Native messaging the manifest lists as optional, held only as the person allowed it (webkit-differences.js).
-  if ((manifest.optional_permissions || []).includes('nativeMessaging')) {
-    Object.defineProperty(globalThis, '__zigzagNativeHosts', {
-      value: { held: () => send('nativeHosts', 'held', []), request: () => send('nativeHosts', 'request', []), remove: () => send('nativeHosts', 'remove', []) },
+  // Permissions the manifest lists as optional that Zigzag answers for, not WebKit: held only as the person allowed
+  // them (webkit-differences.js).
+  const answered = ['nativeMessaging', 'bookmarks', 'downloads', 'history', 'identity', 'idle', 'notifications', 'offscreen', 'pageCapture', 'power',
+    'privacy', 'proxy', 'sessions', 'sidePanel', 'system.display', 'tabCapture', 'topSites', 'tts', 'userScripts'];
+  // The copy that's loaded asks for native messaging outright, for this bridge.
+  const required = (manifest.permissions || []).filter((name) => name !== 'nativeMessaging');
+  const optional = (manifest.optional_permissions || []).filter((name) => answered.includes(name) && !required.includes(name));
+  if (optional.length) {
+    const ask = (fn) => (names) => send('optionalPermissions', fn, [names]);
+    Object.defineProperty(globalThis, '__zigzagPermissions', {
+      value: { names: optional, held: ask('held'), request: ask('request'), remove: ask('remove') },
       configurable: true,
     });
   }

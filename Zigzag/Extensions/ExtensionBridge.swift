@@ -47,8 +47,8 @@ final class ExtensionBridge {
     let toolbarAppearance: BridgeToolbarAppearance
     /// Which extensions listen for their button's clicks, which the toolbar's click handling asks.
     let actionClicks: BridgeActionClicks
-    /// Open event ports, by extension, with the events each has listeners for.
-    private var ports: [ObjectIdentifier: (port: WKWebExtension.MessagePort, id: String, events: Set<String>, isBackground: Bool)] = [:]
+    /// Open event ports, by extension, with the events each has listeners for (`asked`) and those it may hear.
+    private var ports: [ObjectIdentifier: (port: WKWebExtension.MessagePort, id: String, asked: Set<String>, events: Set<String>, isBackground: Bool)] = [:]
     /// Events that wake a sleeping background that listens to them, as every event does in Chrome.
     private static let wakingEvents: Set<String> = ["notifications.onClicked", "notifications.onClosed", "downloads.onChanged"]
     /// Of those, the ones each extension's background has listened to this run.
@@ -69,7 +69,7 @@ final class ExtensionBridge {
         BridgeFavicons.self, BridgeExtensionFetch.self, BridgeContextMenus.self,
         BridgeOffscreen.self, BridgeSidePanel.self, BridgeTabCapture.self, BridgeProxy.self,
         BridgeWebRequest.self, BridgeUserScripts.self, BridgeOmnibox.self, BridgePasswordSaving.self, BridgePageCapture.self,
-        BridgeToolbarAppearance.self, BridgeNativeHosts.self, BridgeContentScripts.self, BridgeCommandKeys.self,
+        BridgeToolbarAppearance.self, BridgeOptionalPermissions.self, BridgeContentScripts.self, BridgeCommandKeys.self,
         BridgeActionClicks.self, BridgeTabState.self,
     ]
 
@@ -183,10 +183,13 @@ final class ExtensionBridge {
     /// which it stopped listening to (`{ forget }`), so it isn't woken for them.
     func connect(_ port: WKWebExtension.MessagePort, for context: WKWebExtensionContext) {
         let key = ObjectIdentifier(port)
-        ports[key] = (port, context.uniqueIdentifier, [], false)
+        ports[key] = (port, context.uniqueIdentifier, [], [], false)
         port.messageHandler = { [weak self, weak context] message, _ in
             guard let self, let context, let body = message as? [String: Any] else { return }
-            if let stopped = body["forget"] as? [String] { self.heard[context.uniqueIdentifier]?.subtract(stopped) }
+            if let stopped = body["forget"] as? [String] {
+                self.heard[context.uniqueIdentifier]?.subtract(stopped)
+                self.ports[key]?.asked.subtract(stopped)
+            }
             guard let events = body["listen"] as? [String] else { return }
             if body["background"] as? Bool == true { self.ports[key]?.isBackground = true }
             #if DEBUG
@@ -205,6 +208,28 @@ final class ExtensionBridge {
 
     private func listen(_ events: [String], on key: ObjectIdentifier, for context: WKWebExtensionContext) {
         guard let entry = ports[key] else { return }
+        ports[key]?.asked.formUnion(events)
+        entry.port.sendMessage(["listening": hear(events, on: key, for: context)], completionHandler: nil)
+    }
+
+    /// An optional permission was allowed or given up: listeners added before start hearing its events, or stop.
+    func permissionsChanged(for context: WKWebExtensionContext) {
+        let id = context.uniqueIdentifier
+        for (key, entry) in ports where entry.id == id {
+            ports[key]?.events = []
+            if entry.isBackground { heard[id]?.subtract(entry.asked) }
+            hear(Array(entry.asked), on: key, for: context)
+        }
+    }
+
+    /// It gave up those permissions: whatever it held through them (a proxy, a keep-awake) is let go.
+    func release(_ permissions: Set<String>, of extensionID: String) {
+        for namespace in namespaces.values where permissions.contains(type(of: namespace).permission) { namespace.release(extensionID) }
+    }
+
+    /// Sends the port those of `events` it may hear from now on, which are returned.
+    @discardableResult
+    private func hear(_ events: [String], on key: ObjectIdentifier, for context: WKWebExtensionContext) -> [String] {
         // Only events of namespaces it may use.
         let allowed = events.filter { name in
             guard let ns = name.split(separator: ".").first.map(String.init), let namespace = namespaces[ns] else { return false }
@@ -216,10 +241,10 @@ final class ExtensionBridge {
         }
         let waking = Self.wakingEvents.intersection(allowed)
         if ports[key]?.isBackground == true, !waking.isEmpty {
-            heard[entry.id, default: []].formUnion(waking)
+            heard[context.uniqueIdentifier, default: []].formUnion(waking)
             missed.flushSoon { [weak self] in self?.sendMissed() }
         }
-        entry.port.sendMessage(["listening": allowed], completionHandler: nil)
+        return allowed
     }
 
     /// Whether any extension listens to an event, so a namespace only watches (idle, say) while someone cares.
@@ -301,6 +326,8 @@ final class ExtensionBridge {
     /// Tests: every namespace, and each watching as if something listened.
     var debugNamespaces: [any BridgeNamespace] { Array(namespaces.values) }
     func debugStartEvents() { namespaces.values.forEach { $0.startEvents() } }
+    /// Tests: whether an extension has a listener for an event, allowed to hear it or not.
+    func debugAsked(_ event: String, by extensionID: String) -> Bool { ports.values.contains { $0.id == extensionID && $0.asked.contains(event) } }
     /// Tests: hears each event as it's told.
     var debugEmitted: ((String, [Any]) -> Void)?
     /// Tests: an extension's event ports end, as when its background goes to sleep. Still running, its script opens

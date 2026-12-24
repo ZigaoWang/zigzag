@@ -584,13 +584,15 @@
     }
 
     const permissions = api.permissions;
-    // Native messaging a manifest lists as optional: WebKit grants it to every extension for Zigzag's bridge, so it
-    // answered held, and Bitwarden never asked for it and was refused its app (#484). It's held only as the person
-    // allowed it, asked for with Zigzag's sheet (bridge.js); the rest of a question is still WebKit's.
-    const NATIVE = 'nativeMessaging';
-    const nativeHosts = () => globalThis.__zigzagNativeHosts;
-    const namesNative = (asked) => !!asked && Array.isArray(asked.permissions) && asked.permissions.includes(NATIVE);
-    const withoutNative = (asked) => Object.assign({}, asked, { permissions: asked.permissions.filter((name) => name !== NATIVE) });
+    // Permissions a manifest lists as optional that Zigzag's bridge answers for (bridge.js). WebKit refuses to ask for
+    // one it doesn't know ("downloads"), so Violentmonkey's could never be turned on; native messaging it grants to
+    // every extension for the bridge, so Bitwarden never asked and was refused its app (#484). They're held only as
+    // the person allowed them, asked for with Zigzag's sheet, with the other permissions of the same question; the
+    // sites are still WebKit's.
+    const zigzags = () => globalThis.__zigzagPermissions;
+    const listed = (asked) => (asked && Array.isArray(asked.permissions) ? asked.permissions : []);
+    const answeredByZigzag = (asked) => (zigzags() ? listed(asked).filter((name) => zigzags().names.includes(name)) : []);
+    const without = (asked, names) => Object.assign({}, asked, { permissions: listed(asked).filter((name) => !names.includes(name)) });
     const asksNothing = (asked) => !asked.permissions.length && !(Array.isArray(asked.origins) && asked.origins.length);
     const answering = (answer, callback, failed = false) => {
       if (typeof callback !== 'function') return answer;
@@ -600,23 +602,22 @@
     if (permissions && typeof permissions.request === 'function') {
       const request = permissions.request.bind(permissions);
       setMember(['permissions'], 'request', (...args) => {
-        const hosts = nativeHosts();
-        if (!hosts || !namesNative(args[0])) return request(...args);
-        const rest = withoutNative(args[0]);
+        if (!answeredByZigzag(args[0]).length) return request(...args);
+        const sites = Object.assign({}, args[0], { permissions: [] });
         return answering((async () => {
-          if (!asksNothing(rest) && !(await request(rest))) return false;
-          return (await hosts.request()) === true;
+          if (!asksNothing(sites) && !(await request(sites))) return false;
+          return (await zigzags().request(args[0].permissions)) === true;
         })(), args[1]);
       });
     }
     if (permissions && typeof permissions.remove === 'function') {
       const remove = permissions.remove.bind(permissions);
       setMember(['permissions'], 'remove', (...args) => {
-        const hosts = nativeHosts();
-        if (!hosts || !namesNative(args[0])) return remove(...args);
-        const rest = withoutNative(args[0]);
+        const names = answeredByZigzag(args[0]);
+        if (!names.length) return remove(...args);
+        const rest = without(args[0], names);
         return answering((async () => {
-          const removed = (await hosts.remove()) === true;
+          const removed = (await zigzags().remove(names)) === true;
           return asksNothing(rest) ? removed : (await remove(rest)) && removed;
         })(), args[1]);
       });
@@ -624,12 +625,12 @@
     if (permissions && typeof permissions.getAll === 'function') {
       const getAll = permissions.getAll.bind(permissions);
       setMember(['permissions'], 'getAll', (...args) => {
-        const hosts = nativeHosts();
-        if (!hosts) return getAll(...args);
+        if (!zigzags()) return getAll(...args);
         return answering((async () => {
+          const { names, held } = zigzags();
           const all = await getAll();
-          if (!all || !Array.isArray(all.permissions) || !all.permissions.includes(NATIVE) || (await hosts.held()) === true) return all;
-          return withoutNative(all);
+          if (!all || !Array.isArray(all.permissions)) return all;
+          return Object.assign({}, all, { permissions: without(all, names).permissions.concat(await held(names)) });
         })(), args[0], null);
       });
     }
@@ -645,10 +646,11 @@
         const answer = (async () => {
           let query = Object.assign({}, asked);
           let held = true;
-          const hosts = nativeHosts();
-          if (hosts && namesNative(query)) {
-            if ((await hosts.held()) !== true) return false;
-            query = withoutNative(query);
+          const names = answeredByZigzag(query);
+          if (names.length) {
+            const allowed = await zigzags().held(names);
+            if (!names.every((name) => allowed.includes(name))) return false;
+            query = without(query, names);
             if (asksNothing(query)) return true;
           }
           for (let tries = 0; ; tries++) {

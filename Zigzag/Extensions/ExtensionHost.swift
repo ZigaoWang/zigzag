@@ -1131,23 +1131,30 @@ final class ExtensionHost: NSObject {
         installs.approves(WKWebExtension.Permission.nativeMessaging.rawValue, for: context.uniqueIdentifier)
     }
 
-    /// Whether the person allowed the extension's native messaging: what its permissions.contains reads when the
-    /// manifest lists it as optional (BridgeNativeHosts), since WebKit's grant is for Zigzag's bridge.
+    /// Whether the person allowed the extension's native messaging, since WebKit's grant is for Zigzag's bridge.
     func allowsNativeHosts(_ id: String) -> Bool {
         installs.approves(WKWebExtension.Permission.nativeMessaging.rawValue, for: id)
     }
 
-    /// permissions.request for native messaging listed as optional (Bitwarden, before Touch ID unlock): the
-    /// more-access sheet asks, only right after you used the extension, as Chrome requires. Allowed is kept.
-    func askForNativeHosts(_ id: String) async -> Bool {
-        let permission = WKWebExtension.Permission.nativeMessaging.rawValue
+    /// Those of `names` the person allowed (BridgeOptionalPermissions).
+    func heldPermissions(_ names: Set<String>, by id: String) -> Set<String> {
+        names.filter { $0 == WKWebExtension.Permission.nativeMessaging.rawValue ? allowsNativeHosts(id) : bridge.allows($0, for: id) }
+    }
+
+    /// permissions.request naming one Zigzag answers for (Bitwarden's native messaging before Touch ID unlock,
+    /// Violentmonkey's downloads): the more-access sheet asks for all of them, only right after you used the extension,
+    /// as Chrome requires. Allowed is kept.
+    func askForPermissions(_ names: Set<String>, for id: String) async -> Bool {
         guard let context = context(for: id) else { return false }
-        if let answer = Self.nativeHostsAnswer(optional: ExtensionStore.declaredPermissions(id).optional.contains(permission),
-                                               allowed: allowsNativeHosts(id), recentGesture: hasRecentGesture(id)) {
-            if !answer { ExtensionLog.write("\(context.webExtension.displayName ?? id) asked for native messaging; not granted") }
+        let declared = ExtensionStore.declaredPermissions(id), missing = names.subtracting(heldPermissions(names, by: id))
+        let asked = Set(Self.sort(Set(missing.map(WKWebExtension.Permission.init(rawValue:)))).asked.map(\.rawValue))
+        if let answer = Self.requestAnswer(names, declared: declared.required.union(declared.optional), missing: missing, asked: asked,
+                                           recentGesture: hasRecentGesture(id)) {
+            if answer { grant(missing, to: context, approved: false) }
+            else { ExtensionLog.write("\(context.webExtension.displayName ?? id) asked for \(names.sorted().joined(separator: ", ")); not granted") }
             return answer
         }
-        guard let window = windowToAsk(for: context, about: "native messaging") else { return false }
+        guard let window = windowToAsk(for: context, about: "\(asked.sorted())") else { return false }
         return await withCheckedContinuation { continuation in
             var answered = false
             let answer = { (allowed: Bool) in
@@ -1155,39 +1162,48 @@ final class ExtensionHost: NSObject {
                 answered = true
                 continuation.resume(returning: allowed)
             }
-            let report = ExtensionReport(requesting: [permission], id: id)
+            let report = ExtensionReport(requesting: asked, id: id)
             ExtensionSheet.present(Self.moreAccessSheet(for: context, report: report), in: window, onConfirm: { [weak self, weak context] in
                 guard let self, let context, self.context(for: id) === context else { answer(false); return }
                 self.use.touched(id)
-                self.approveNativeHosts(of: context)
+                self.grant(missing, to: context, approved: true)
                 answer(true)
             }, onCancel: { answer(false) })
         }
     }
 
-    /// A request for native messaging answered without asking: held already, or not listed as optional or with no
-    /// recent use (refused). Nil means the sheet asks.
-    static func nativeHostsAnswer(optional: Bool, allowed: Bool, recentGesture: Bool) -> Bool? {
-        guard optional else { return false }
-        if allowed { return true }
+    /// A request answered without asking: all held already or granted quietly (`sort`), one the manifest doesn't list,
+    /// or no recent use (refused). Nil means the sheet asks.
+    static func requestAnswer(_ names: Set<String>, declared: Set<String>, missing: Set<String>, asked: Set<String>, recentGesture: Bool) -> Bool? {
+        guard names.isSubset(of: declared) else { return false }
+        if missing.isEmpty || asked.isEmpty { return true }
         return recentGesture ? nil : false
     }
 
-    /// Records native messaging as the person's approval.
-    private func approveNativeHosts(of context: WKWebExtensionContext) {
-        saveGrants(of: context, approving: [WKWebExtension.Permission.nativeMessaging.rawValue])
+    /// `approved`: the person allowed them, rather than granted quietly.
+    private func grant(_ names: Set<String>, to context: WKWebExtensionContext, approved: Bool) {
+        guard !names.isEmpty else { return }
+        for name in names { context.setPermissionStatus(.grantedExplicitly, for: WKWebExtension.Permission(rawValue: name)) }
+        // As when they're granted at the start (`restoreGrants`).
+        if names.contains(BridgeUserScripts.permission) { context.setPermissionStatus(.grantedExplicitly, for: .scripting) }
+        saveGrants(of: context, approving: approved ? names : [])
+        bridge.permissionsChanged(for: context)
     }
 
-    /// permissions.remove for native messaging listed as optional: no longer allowed, and its helpers end. One the
+    /// permissions.remove for those Zigzag answers for: no longer allowed, and native messaging's helpers end. One the
     /// manifest requires can't be removed, as in Chrome.
-    func forgetNativeHosts(_ id: String) -> Bool {
-        let permission = WKWebExtension.Permission.nativeMessaging.rawValue
+    func forgetPermissions(_ names: Set<String>, of id: String) -> Bool {
+        let native = WKWebExtension.Permission.nativeMessaging.rawValue
         let declared = ExtensionStore.declaredPermissions(id)
-        guard declared.optional.contains(permission), !declared.required.contains(permission) else { return false }
-        let held = allowsNativeHosts(id)
-        installs.update(id) { $0.grantedPermissions?.removeAll { $0 == permission } }
-        NativeMessagingHost.terminateAll(for: id, of: self)
-        return held
+        guard let context = context(for: id), names.isSubset(of: declared.optional.subtracting(declared.required)) else { return false }
+        let held = heldPermissions(names, by: id)
+        installs.update(id) { $0.grantedPermissions?.removeAll { names.contains($0) } }
+        // WebKit's grant of native messaging stays, for the bridge.
+        for name in names where name != native { context.setPermissionStatus(.unknown, for: WKWebExtension.Permission(rawValue: name)) }
+        if names.contains(native) { NativeMessagingHost.terminateAll(for: id, of: self) }
+        bridge.release(names, of: id)
+        bridge.permissionsChanged(for: context)
+        return !held.isEmpty
     }
 
     private func announceExistingWindows(to context: WKWebExtensionContext) {

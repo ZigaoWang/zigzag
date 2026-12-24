@@ -299,12 +299,18 @@ struct SecurityFixesTests {
         #expect((reply["echo"] as? [String: Any])?["command"] as? String == "probe")
     }
 
-    @Test func optionalNativeMessagingIsAskedForOnlyAfterAUse() {
-        // Held already: yes without asking. Asked for with no recent use, or never listed as optional: no.
-        #expect(ExtensionHost.nativeHostsAnswer(optional: true, allowed: true, recentGesture: false) == true)
-        #expect(ExtensionHost.nativeHostsAnswer(optional: true, allowed: false, recentGesture: true) == nil)
-        #expect(ExtensionHost.nativeHostsAnswer(optional: true, allowed: false, recentGesture: false) == false)
-        #expect(ExtensionHost.nativeHostsAnswer(optional: false, allowed: true, recentGesture: true) == false)
+    @Test func optionalPermissionsAreAskedForOnlyAfterAUse() {
+        let declared: Set<String> = ["storage", "downloads", "idle"]
+        func answer(_ names: Set<String>, missing: Set<String>, asked: Set<String>, used: Bool) -> Bool? {
+            ExtensionHost.requestAnswer(names, declared: declared, missing: missing, asked: asked, recentGesture: used)
+        }
+        // Held already, or one Chrome grants quietly: yes without asking.
+        #expect(answer(["downloads"], missing: [], asked: [], used: false) == true)
+        #expect(answer(["idle"], missing: ["idle"], asked: [], used: false) == true)
+        // Asked for with no recent use, or never listed in the manifest: no.
+        #expect(answer(["downloads"], missing: ["downloads"], asked: ["downloads"], used: true) == nil)
+        #expect(answer(["downloads"], missing: ["downloads"], asked: ["downloads"], used: false) == false)
+        #expect(answer(["downloads", "history"], missing: ["history"], asked: ["history"], used: true) == false)
     }
 
     @Test func extensionSiteRequestsStayWithinAccess() throws {

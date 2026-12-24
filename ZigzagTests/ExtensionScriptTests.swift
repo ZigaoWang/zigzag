@@ -1682,8 +1682,9 @@ struct ExtensionScriptTests {
           getAll: () => Promise.resolve({ permissions: ['storage', 'nativeMessaging'], origins: [] }),
         };
         var __held = false, __zigzag = [];
-        globalThis.__zigzagNativeHosts = {
-          held: () => Promise.resolve(__held),
+        globalThis.__zigzagPermissions = {
+          names: ['nativeMessaging'],
+          held: (names) => Promise.resolve(__held ? names : []),
           request: () => { __zigzag.push('request'); __held = true; return Promise.resolve(true); },
           remove: () => { __zigzag.push('remove'); const was = __held; __held = false; return Promise.resolve(was); },
         };
@@ -1720,6 +1721,42 @@ struct ExtensionScriptTests {
         page.evaluateScript("chrome.permissions.request({ permissions: ['tabs'] }).then((v) => { globalThis.__tabs = v; });")
         #expect(page.evaluateScript("__tabs").toBool() == true)
         #expect(page.evaluateScript("__webkit.join()").toString() == "contains tabs,request tabs")
+    }
+
+    /// WebKit refuses to ask for a permission it doesn't know, so Violentmonkey's downloads could never be turned on.
+    @Test func permissionsZigzagAnswersForAreAskedInOneQuestion() {
+        let page = Self.workerWorld(worker: false, setup: """
+        var __webkit = [], __zigzag = [], __held = [];
+        const known = (q) => { if ((q.permissions || []).includes('downloads')) throw new Error("'downloads' is not a valid permission"); };
+        chrome.permissions = {
+          contains: (q) => { known(q); return Promise.resolve(true); },
+          request: (q) => { known(q); __webkit.push((q.permissions || []).join('+') + '|' + (q.origins || []).join('+')); return Promise.resolve(true); },
+          remove: (q) => { known(q); return Promise.resolve(true); },
+          getAll: () => Promise.resolve({ permissions: ['storage'], origins: ['https://a.example/*'] }),
+        };
+        globalThis.__zigzagPermissions = {
+          names: ['downloads'],
+          held: (names) => Promise.resolve(names.filter((name) => __held.includes(name))),
+          request: (names) => { __zigzag.push(names.join('+')); __held = names; return Promise.resolve(true); },
+          remove: (names) => { __held = []; return Promise.resolve(true); },
+        };
+        """)
+        page.evaluateScript("chrome.permissions.contains({ permissions: ['downloads'] }).then((v) => { globalThis.__before = v; });")
+        #expect(page.evaluateScript("__before").toBool() == false)
+        page.evaluateScript("""
+        chrome.permissions.request({ permissions: ['downloads', 'tabs'], origins: ['https://b.example/*'] }).then((v) => { globalThis.__granted = v; });
+        """)
+        #expect(page.evaluateScript("__granted").toBool() == true)
+        #expect(page.evaluateScript("__zigzag.join()").toString() == "downloads+tabs")
+        #expect(page.evaluateScript("__webkit.join()").toString() == "|https://b.example/*")
+        page.evaluateScript("""
+        chrome.permissions.contains({ permissions: ['downloads'] }).then((v) => { globalThis.__after = v; });
+        chrome.permissions.getAll().then((all) => { globalThis.__all = all.permissions.join('+') + '|' + all.origins.join('+'); });
+        """)
+        #expect(page.evaluateScript("__after").toBool() == true)
+        #expect(page.evaluateScript("__all").toString() == "storage+downloads|https://a.example/*")
+        page.evaluateScript("chrome.permissions.remove({ permissions: ['downloads'] }).then(() => chrome.permissions.contains({ permissions: ['downloads'] })).then((v) => { globalThis.__gone = v; });")
+        #expect(page.evaluateScript("__gone").toBool() == false)
     }
 
     @Test func theBackgroundTellsZigzagWhileItListensForButtonClicks() {
@@ -1783,11 +1820,14 @@ struct ExtensionScriptTests {
             return context
         }
         let optional = bridged("{ manifest_version: 3, permissions: ['storage', 'nativeMessaging'], optional_permissions: ['nativeMessaging'] }")
-        optional.evaluateScript("__zigzagNativeHosts.held().then((v) => { globalThis.__held = v; }); __zigzagNativeHosts.request(); __zigzagNativeHosts.remove();")
+        optional.evaluateScript("__zigzagPermissions.held([]).then((v) => { globalThis.__held = v; }); __zigzagPermissions.request([]); __zigzagPermissions.remove([]);")
         #expect(optional.evaluateScript("__held").toBool() == true)
-        #expect(optional.evaluateScript("__sent.join()").toString() == "nativeHosts.held,nativeHosts.request,nativeHosts.remove")
+        #expect(optional.evaluateScript("__sent.join()").toString() == "optionalPermissions.held,optionalPermissions.request,optionalPermissions.remove")
         let required = bridged("{ manifest_version: 3, permissions: ['nativeMessaging'] }")
-        #expect(required.evaluateScript("typeof __zigzagNativeHosts").toString() == "undefined")
+        #expect(required.evaluateScript("typeof __zigzagPermissions").toString() == "undefined")
+        // Those WebKit answers for, and those the manifest requires as well, are left to it.
+        let mixed = bridged("{ manifest_version: 3, permissions: ['storage', 'history'], optional_permissions: ['downloads', 'tabs', 'history'] }")
+        #expect(mixed.evaluateScript("__zigzagPermissions.names.join()").toString() == "downloads")
     }
 
     @Test func nativeMessagingIsWebKitsToAnswerWithoutAnOptionalListing() {

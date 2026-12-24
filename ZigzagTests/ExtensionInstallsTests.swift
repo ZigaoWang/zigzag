@@ -642,6 +642,39 @@ struct ExtensionUpdateGrantsTests {
         #expect(underOne.grantedPermissions == ["storage"])
     }
 
+    /// Permissions WebKit doesn't know and Zigzag answers for: held once allowed, over a relaunch too, until they're
+    /// given up. A listener added before that hears from then on.
+    @Test func anOptionalPermissionZigzagAnswersForIsKeptOnceAllowed() async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        var manifest = Self.manifest("optional@example.com", "1.0", optional: ["idle", "history"])
+        manifest["background"] = ["scripts": ["background.js"]]
+        let script = "chrome.idle.onStateChanged.addListener(() => {});"
+        let id = try await Self.install(manifest, files: ["background.js": Data(script.utf8)], in: work.profile)
+        let host = work.profile.extensions
+        try await #require(host.context(for: id)).loadBackgroundContent()
+        for _ in 0..<200 where !host.bridge.debugAsked("idle.onStateChanged", by: id) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(host.bridge.debugAsked("idle.onStateChanged", by: id))
+        #expect(!host.bridge.isListened("idle.onStateChanged", by: id))
+        #expect(host.heldPermissions(["idle", "history"], by: id).isEmpty)
+
+        // One Chrome grants quietly needs no sheet; history does, and only after a use of the extension.
+        #expect(await host.askForPermissions(["idle"], for: id))
+        #expect(!(await host.askForPermissions(["history"], for: id)))
+        #expect(!(await host.askForPermissions(["bookmarks"], for: id)))
+        #expect(host.heldPermissions(["idle", "history"], by: id) == ["idle"])
+        #expect(host.bridge.isListened("idle.onStateChanged", by: id))
+        await Self.relaunch(id, in: work.profile)
+        #expect(host.heldPermissions(["idle"], by: id) == ["idle"])
+
+        #expect(host.forgetPermissions(["idle"], of: id))
+        #expect(!host.forgetPermissions(["storage"], of: id))
+        #expect(host.heldPermissions(["idle"], by: id).isEmpty)
+        #expect(!host.bridge.isListened("idle.onStateChanged", by: id))
+        await Self.relaunch(id, in: work.profile)
+        #expect(host.heldPermissions(["idle"], by: id).isEmpty)
+    }
+
     @Test func uninstallingForgetsEveryGrant() async throws {
         let work = try await Workspace()
         defer { work.cleanUp() }

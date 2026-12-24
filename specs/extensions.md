@@ -175,6 +175,8 @@
   Test: ExtensionPermissionRequestTests.allowedSitesAreGrantedUnderAnySiteAccess
 - An extension that lists native messaging as optional, as Bitwarden does → it doesn't hold it until it asks (`permissions.request`) right after you used it and you Allow it in the more-access sheet; then it can reach its app on your Mac.
   Test: ExtensionScriptTests.optionalNativeMessagingIsHeldOnlyAsThePersonAllowedIt
+- An extension that lists another permission Zigzag answers for as optional, like downloads, bookmarks, history or notifications → it's asked for the same way, with everything else of the same request in one sheet, kept over relaunches, and events it listened to before you allowed it start coming at once.
+  Test: ExtensionScriptTests.permissionsZigzagAnswersForAreAskedInOneQuestion, SecurityFixesTests.optionalPermissionsAreAskedForOnlyAfterAUse, ExtensionUpdateGrantsTests.anOptionalPermissionZigzagAnswersForIsKeptOnceAllowed
 - An extension's app on your Mac → found from its setup file in Chrome's, Edge's, Brave's, Vivaldi's or Arc's folder, the first one that names the extension and a program that's there.
   Test: SecurityFixesTests.aStaleManifestInOneFolderGivesWayToAWorkingOne
 - That app's helper → started as Chrome starts one: in its own folder, with the extension's origin as its one argument, speaking Chrome's length-prefixed messages.
