@@ -4787,7 +4787,7 @@ extension BrowserWindowController: SidebarDelegate {
 
     private func movePickedNow(_ items: [SidebarItem], around dragged: SidebarItem, to drop: SidebarDrop, in spaceID: UUID) {
         pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")) { [self] in
-            performPickedMove(items, around: dragged, to: drop, in: spaceID)
+            tabManager.together { performPickedMove(items, around: dragged, to: drop, in: spaceID) }
         }
     }
 

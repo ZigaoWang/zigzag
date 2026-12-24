@@ -951,6 +951,26 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// Many picked tabs let go among another space's pinned rows: in order, the list redrawn a few times rather than once a
+    /// tab, one ⌘Z.
+    @Test func manyPickedTabsAmongAnotherSpacesPinsRedrawTheListAFewTimes() throws {
+        let names = (0..<10).map { "T\($0)" }
+        try inWindow(names, local: true) { controller, tabs, space in
+            let manager = controller.tabManager, list = controller.sidebar.list, undo = controller.sidebarUndo
+            let other = Library.shared.addSpace(name: "Pins").id
+            let picked = tabs[1...].map { SidebarItem.tab($0.id) }
+            let top = SidebarDrop(section: .bookmarks, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+            let reloads = list.debugReloads
+            oneStep(undo) { controller.listMovePicked(picked, around: picked[0], to: top, in: other) }
+            #expect(list.debugReloads - reloads < 6, "\(list.debugReloads - reloads) redraws")
+            #expect(Library.shared.bookmarks(in: other).map(\.title) == Array(names[1...]))
+            #expect(manager.tabs(in: space).map(\.displayTitle) == ["T0"])
+            undo.undo()
+            #expect(manager.tabs(in: space).map(\.displayTitle) == names)
+            #expect(Library.shared.bookmarks(in: other).isEmpty)
+        }
+    }
+
     /// ⌘Z after deleting a space of many tabs: all back in order, the list redrawn a few times rather than once a tab.
     @Test func aDeletedSpacesTabsComeBackInAFewRedraws() throws {
         let before = Library.shared.snapshot
