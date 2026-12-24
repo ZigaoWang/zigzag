@@ -430,6 +430,35 @@ import Testing
         #expect(read.skippedEntries == 6)
     }
 
+    /// Settings, History, new tabs, a file and an extension's page come back pinned and as favorites, in the split and
+    /// folder they were in, and a sound backup says nothing was skipped.
+    @Test func everyPinAndFavoriteComesBack() throws {
+        func own(_ address: String, _ title: String) -> Bookmark { Bookmark(url: URL(string: address)!, title: title) }
+        let settings = own("zigzag://settings", "Settings"), file = own("file:///tmp/notes.pdf", "Notes")
+        let first = own("about:blank", "New Tab"), second = own("about:blank", "New Tab"), beside = page("beside", "Beside")
+        var space = SpaceInfo(name: "Work", color: .sky)
+        space.bookmarks = [settings, first, second, beside, file, own("webkit-extension://abc/page.html", "Extension")]
+        space.folders = [BookmarkFolder(name: "Files", bookmarkIDs: [file.id])]
+        space.pinnedSplits = [PinnedSplit(left: second.id, right: beside.id)]
+        var backup = ZigzagBackup()
+        backup.spaces = [space]
+        backup.favorites = [own("zigzag://history", "History"), own("about:blank", "New Tab"), own("about:blank", "New Tab")]
+        let read = try ZigzagBackup.decodeReporting(try backup.encoded()).get()
+        #expect(read.skippedEntries == 0)
+        let merge = read.backup.merged(into: contents([]))
+        let restored = try #require(merge.contents.spaces.first)
+        #expect(restored.bookmarks.map(\.url) == space.bookmarks.map(\.url))
+        #expect(restored.folders?.first?.bookmarkIDs == [file.id])
+        #expect(restored.pinnedSplits?.first?.ids == [second.id, beside.id])
+        #expect(merge.contents.favorites.map(\.url) == backup.favorites.map(\.url))
+        // Again: nothing twice. With one new tab unpinned since, only that one comes back.
+        let again = read.backup.merged(into: merge.contents)
+        #expect(again.pinned == 0 && again.favorites == 0)
+        var fewer = merge.contents
+        fewer.spaces[0].bookmarks.removeAll { $0.id == second.id }
+        #expect(read.backup.merged(into: fewer).pinned == 1)
+    }
+
     /// A header with no sections is not a backup; a missing or null section is counted while the rest still reads.
     @Test func aBackupWithoutSectionsIsNotReadButAMissingOneIsCounted() throws {
         let headerOnly = Data("{\"format\": \"Zigzag Backup\", \"version\": 1}".utf8)

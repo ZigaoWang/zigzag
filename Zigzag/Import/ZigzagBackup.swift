@@ -108,13 +108,13 @@ struct ZigzagBackup {
         guard header.version <= currentVersion else { return .failure(.newer) }
         // A sound backup reads in one go, without touching every entry.
         if var backup = try? decoder.decode(ZigzagBackup.self, from: data) {
-            let skipped = backup.removeNonWebAddresses() + backup.removePicturesPastLimits()
+            let skipped = backup.removeUnusableAddresses() + backup.removePicturesPastLimits()
             return .success(Decoded(backup: backup, skippedEntries: skipped))
         }
         guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return .failure(.unreadable) }
         var reader = TolerantBackupReader(decoder: decoder)
         guard var backup = reader.read(object, format: header.format, version: header.version) else { return .failure(.unreadable) }
-        let skipped = backup.removeNonWebAddresses() + backup.removePicturesPastLimits()
+        let skipped = backup.removeUnusableAddresses() + backup.removePicturesPastLimits()
         return .success(Decoded(backup: backup, skippedEntries: reader.skipped + skipped))
     }
 
@@ -135,17 +135,24 @@ struct ZigzagBackup {
         return before - pageIcons.count - backgrounds.count
     }
 
-    /// A `URL` decodes from any string, relative ones included; a backup only carries web pages, as
-    /// `BookmarkAddress.canBookmark` has it, so anything else is left out and counted (#838).
-    nonisolated private mutating func removeNonWebAddresses() -> Int {
+    /// Whether a pinned page or favorite can have this address: a web page, or what else a tab shows (Zigzag's own
+    /// pages, an empty tab, a file), never a relative address or a script.
+    nonisolated private static func canPin(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased() else { return false }
+        return BookmarkAddress.canBookmark(url) || !["http", "https", "javascript"].contains(scheme)
+    }
+
+    /// A `URL` decodes from any string, relative ones included. Pinned pages and favorites keep what `canPin` allows,
+    /// open tabs and History web pages, as `BookmarkAddress.canBookmark` has it; the rest is left out and counted (#838).
+    nonisolated private mutating func removeUnusableAddresses() -> Int {
         var dropped = 0
         for index in spaces.indices {
             let before = spaces[index].bookmarks.count
-            spaces[index].bookmarks.removeAll { !BookmarkAddress.canBookmark($0.url) }
+            spaces[index].bookmarks.removeAll { !Self.canPin($0.url) }
             dropped += before - spaces[index].bookmarks.count
         }
         let favoritesBefore = favorites.count
-        favorites.removeAll { !BookmarkAddress.canBookmark($0.url) }
+        favorites.removeAll { !Self.canPin($0.url) }
         dropped += favoritesBefore - favorites.count
         if let openTabs {
             self.openTabs = openTabs.compactMap { space in
