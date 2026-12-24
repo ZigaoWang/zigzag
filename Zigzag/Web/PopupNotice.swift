@@ -9,7 +9,7 @@ enum PageInput {
     private static let last = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
     /// `last` and the presses it leaves out (a middle click, ⌘↩), kept when the page goes to another.
     private static let pressed = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
-    /// The last press, while it was a plain click or key: with ⌘, ⇧, ⌥ or ⌃ held it opens things elsewhere.
+    /// The last press, while it can open something in front (`PopupNotice.isPlain`).
     private static let plain = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
     /// How long after your click or key a page may ask for something that needs one (a notification, WebRTC), as
     /// Chrome's transient activation. A pop-up counts for a second instead (`PopupNotice.inputGrace`).
@@ -66,8 +66,8 @@ enum PageInput {
     }
 
     /// Whether `page` may come forward as it asks to (`_focusWebView:`): a link or `window.open` to a tab already open
-    /// by that name, or a site's `popup.focus()`. Only from a page it's related to, right after your plain click or
-    /// key there; one press brings one page forward.
+    /// by that name, or a site's `popup.focus()`. Only from a page it's related to, right after your plain press
+    /// there (`PopupNotice.isPlain`); one press brings one page forward.
     static func bringsForward(_ page: WKWebView, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
         guard let front = pageInFront(), front !== page, areRelated(front, page),
               let press = plain.object(forKey: front)?.doubleValue, now >= press, now - press < questionWindow else { return false }
@@ -178,10 +178,19 @@ enum PopupNotice {
         while let current = view, !(current is WKWebView) { view = current.superview }
         guard let webView = view as? WKWebView else { return }
         if countsAsInput(event.type, keyCode: event.type == .keyDown ? event.keyCode : nil, modifiers: event.modifierFlags) {
-            PageInput.note(in: webView, isPlain: event.modifierFlags.isDisjoint(with: [.command, .shift, .option, .control]))
+            PageInput.note(in: webView, isPlain: isPlain(event, in: webView))
         } else {
             PageInput.notePress(in: webView)
         }
+    }
+
+    /// A click, or a key that presses a link or button: Return, Enter, or Space outside a text field. With ⌘, ⇧, ⌥ or ⌃
+    /// held they open things elsewhere.
+    private static func isPlain(_ event: NSEvent, in webView: WKWebView) -> Bool {
+        guard event.modifierFlags.isDisjoint(with: [.command, .shift, .option, .control]) else { return false }
+        guard event.type == .keyDown else { return true }
+        // WebKit has an input context only while a field you can type in has the keys.
+        return [36, 76].contains(event.keyCode) || event.keyCode == 49 && webView.inputContext == nil
     }
 
     /// Everything that can press a link or button, whether or not it counts as input for a pop-up.

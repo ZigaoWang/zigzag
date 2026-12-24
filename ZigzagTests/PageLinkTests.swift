@@ -600,7 +600,7 @@ struct PageComesForwardTests {
     }
 
     /// ⌘ with a click opens the link behind, so nothing comes forward; nor does a page the one in front has nothing to
-    /// do with, or one asking long after the click.
+    /// do with, one asking long after the click, or one asking while you type.
     @Test func onlyAPlainClickInItsOwnSiteCounts() async throws {
         try await onAPage { controller, tab, page in
             let manager = controller.tabManager, window = try #require(controller.window)
@@ -617,6 +617,24 @@ struct PageComesForwardTests {
             for held in [NSEvent.ModifierFlags.command, .shift, .option] {
                 try click(held)
                 #expect(!PageInput.bringsForward(docs))
+            }
+            @MainActor func press(_ key: UInt16, _ text: String) throws {
+                PopupNotice.noteInput(try #require(NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, characters: text, charactersIgnoringModifiers: text,
+                    isARepeat: false, keyCode: key)))
+            }
+            #expect(await hasKeys(page))
+            for (key, text) in [(36, "\r"), (76, "\u{3}"), (49, " ")] as [(UInt16, String)] {
+                try press(key, text)
+                #expect(PageInput.bringsForward(docs), "key \(key)")
+            }
+            _ = try await page.evaluateJavaScript("document.body.append(document.createElement('textarea')); document.querySelector('textarea').focus(); 1")
+            #expect(await until { page.inputContext != nil })
+            for (key, text) in [(0, "a"), (49, " ")] as [(UInt16, String)] {
+                try click([])
+                try press(key, text)
+                #expect(!PageInput.bringsForward(docs), "key \(key)")
             }
             try click([])
             #expect(!PageInput.bringsForward(other))

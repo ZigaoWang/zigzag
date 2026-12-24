@@ -319,7 +319,7 @@
   Test: CommandClickedLinksTests.aMiddleClickOnADelinkedAnchorOpensItsAddress
   Test: CommandClickedLinksTests.otherClicksOnADelinkedAnchorAreThePages
   Test: CommandClickedLinksTests.aDelinkedAnchorWithAScriptAddressStaysOff
-- Click a link to a tab the page already opened by name (`target="docs"`) → it loads in that tab, which comes forward. A site's own pop-up window behind the others comes back the same way when you click its page's button again. Only right after your plain click or key, and once for each.
+- Click a link to a tab the page already opened by name (`target="docs"`) → it loads in that tab, which comes forward. A site's own pop-up window behind the others comes back the same way when you click its page's button again. Only right after your plain click, Return, or Space outside a text field, and once for each: a page asking on its own while you type stays where it is.
   Test: PageComesForwardTests.aClickBringsTheTabOpenByNameForward
   Test: PageComesForwardTests.aClickBringsThePopUpBack
   Test: PageComesForwardTests.onlyAPlainClickInItsOwnSiteCounts
