@@ -50,6 +50,8 @@ nonisolated struct SessionState: Codable, Sendable {
         var splits: [TabManager.SplitPair]?
         /// Tab groups (#209) with names and open state; nil when none or in older sessions.
         var tabGroups: [TabGroup]? = nil
+        /// The window used last, in front when the session comes back; nil for the others and in older sessions.
+        var isFront: Bool? = nil
     }
 
     var windows: [WindowState]
@@ -318,10 +320,14 @@ final class WindowManager {
     func windowBecameKey(_ controller: BrowserWindowController) {
         // AI apps' window in the background, shown to watch them: never taken for one of yours.
         guard controllers.contains(where: { $0 === controller }) else { return }
+        noteUsed(controller)
+        if #available(macOS 15.4, *) { ExtensionCenter.windowFocused(controller) }
+    }
+
+    private func noteUsed(_ controller: BrowserWindowController) {
         lastKey = controller
         focusCount += 1
         focusedAt[ObjectIdentifier(controller)] = focusCount
-        if #available(macOS 15.4, *) { ExtensionCenter.windowFocused(controller) }
     }
 
     // MARK: Creating
@@ -359,7 +365,7 @@ final class WindowManager {
                    by sender: Tab.LoadSender = .zigzag, placement: Placement = .front) -> BrowserWindowController {
         // Opened for Zigzag Mini alone, the saved windows are still waiting: they come back first, so a new window never
         // saves over them, and a plain ⌘N is simply them.
-        if sessionWaiting, !isPrivate, restoreSession(), url == nil, let restored = controllers.last(where: { !$0.tabManager.isPrivate }) {
+        if sessionWaiting, !isPrivate, restoreSession(), url == nil, let restored = lastUsedWindow {
             restored.window?.makeKeyAndOrderFront(nil)
             return restored
         }
@@ -480,12 +486,12 @@ final class WindowManager {
         if !restoreSession() { newWindow() }
     }
 
-    /// No browser window is open: brings back the saved session and returns its window, so what opens next joins it
+    /// No browser window is open: brings back the saved session and returns its front window, so what opens next joins it
     /// instead of a new window whose first save would wipe it. Nil when one is open or nothing was saved.
     @discardableResult
     func restoreIfNoWindows() -> BrowserWindowController? {
         guard !controllers.contains(where: { !$0.tabManager.isPrivate }), restoreSession() else { return nil }
-        return controllers.last { !$0.tabManager.isPrivate }
+        return lastUsedWindow
     }
 
     /// A new window asked for from outside the browser windows (Zigzag Mini, an installed site, AppleScript): with none
@@ -564,7 +570,12 @@ final class WindowManager {
         // Collected here; encoded and written on the writer's queue, only when changed (a page can flip its address
         // back and forth). With shared tabs (#162), the first window carries the list, the others only their selection.
         var listed = Set<ObjectIdentifier>()
-        let state = SessionState(windows: saved.map { windowState($0, withTabs: listed.insert(ObjectIdentifier($0.tabManager.store)).inserted) })
+        let front = mostRecentlyFocused(saved)
+        let state = SessionState(windows: saved.map { controller in
+            var window = windowState(controller, withTabs: listed.insert(ObjectIdentifier(controller.tabManager.store)).inserted)
+            if controller === front { window.isFront = true }
+            return window
+        })
         // Back/forward lists live in their own files: opaque and occasionally large. Only changed ones are
         // written, and never on the main thread.
         var keep = Set<UUID>()
@@ -719,11 +730,7 @@ final class WindowManager {
         // window.
         let shares = TabStore.windowsShareTabs
         let state = shares ? saved : saved.givingWindowsTheirOwnTabs()
-        var allIDs = Set<UUID>()
-        let store: TabStore? = shares ? sharedStore ?? TabStore() : nil
-        for windowState in state.windows {
-            allIDs.formUnion(restoreWindow(windowState, store: store))
-        }
+        let allIDs = restoreWindows(state.windows, store: shares ? sharedStore ?? TabStore() : nil)
         SnapshotStore.prune(keeping: allIDs)
         // Open tabs sync (#595): these count from when the session was saved.
         SyncTabsHost.shared.noteRestored(allIDs, saved: savedAt ?? Date())
@@ -781,8 +788,7 @@ final class WindowManager {
         let windows = Self.windowsToReopen(saved, open: openTabIDs, shares: shares)
         guard !windows.isEmpty else { return }
         Self.restoreKeptTabStates(of: SessionState(windows: windows), from: keptTabStates, to: tabStates)
-        let store: TabStore? = shares ? sharedStore ?? TabStore() : nil
-        for windowState in windows { restoreWindow(windowState, store: store) }
+        restoreWindows(windows, store: shares ? sharedStore ?? TabStore() : nil)
     }
 
     /// The back/forward lists of a session being kept: copied now, before the fresh session's saves can clean up the
@@ -990,19 +996,47 @@ final class WindowManager {
         return ids.contains(where: open.contains)
     }
 
-    /// Restores one window and returns its tab ids. `history` replaces back/forward lists missing on disk. `store`:
-    /// tabs shared with other windows (#162); existing tabs aren't duplicated and the window selects the shared one.
+    /// Restores a session's windows in the order saved and returns their tab ids. The one used last is shown last, so
+    /// it's in front.
     @discardableResult
-    private func restoreWindow(_ windowState: SessionState.WindowState, history: [UUID: Data] = [:], store: TabStore? = nil) -> Set<UUID> {
+    private func restoreWindows(_ windows: [SessionState.WindowState], store: TabStore?) -> Set<UUID> {
+        var allIDs = Set<UUID>()
+        var front: BrowserWindowController?
+        let frontIndex = windows.lastIndex { $0.isFront == true }
+        for (i, windowState) in windows.enumerated() {
+            let (controller, ids) = makeWindow(windowState, store: store)
+            allIDs.formUnion(ids)
+            if i == frontIndex { front = controller } else { show(controller, as: windowState) }
+        }
+        if let front, let frontIndex {
+            show(front, as: windows[frontIndex])
+            // A link waiting at launch opens in it, before macOS has made any window key.
+            noteUsed(front)
+        }
+        return allIDs
+    }
+
+    /// Restores one closed window. `history` replaces back/forward lists missing on disk. `store`: tabs shared with
+    /// other windows (#162); existing tabs aren't duplicated and the window selects the shared one.
+    private func restoreWindow(_ windowState: SessionState.WindowState, history: [UUID: Data], store: TabStore?) {
+        show(makeWindow(windowState, history: history, store: store).controller, as: windowState)
+    }
+
+    private func show(_ controller: BrowserWindowController, as windowState: SessionState.WindowState) {
+        controller.showWindow(nil)
+        if windowState.isFullScreen == true { controller.window?.toggleFullScreen(nil) }
+    }
+
+    /// A saved window, made but not shown yet, and its tab ids.
+    private func makeWindow(_ windowState: SessionState.WindowState, history: [UUID: Data] = [:],
+                            store: TabStore?) -> (controller: BrowserWindowController, ids: Set<UUID>) {
             let (manager, allIDs) = restoredTabs(windowState, history: history, store: store)
             let f = windowState.frame
             var frame: NSRect? = f.count == 4 ? NSRect(x: f[0], y: f[1], width: f[2], height: f[3]) : nil
             if let rect = frame, !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(rect) }) { frame = nil }
             let controller = makeController(manager: manager, frame: frame, sidebarVisible: windowState.sidebarVisible, sidebarFolded: windowState.sidebarFolded,
                                             sidebarWidth: CGFloat(windowState.sidebarWidth))
-            controller.showWindow(nil)
-            if windowState.isFullScreen == true { controller.window?.toggleFullScreen(nil) }
-            return allIDs
+            return (controller, allIDs)
     }
 
     /// A saved window's tabs, splits and selections, restored before the window is created, plus the tab ids.

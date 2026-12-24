@@ -225,6 +225,8 @@
   Test: SessionSafetyTests.everyWayToOpenAWindowBringsBackTheSessionFirst
 - The same for AppleScript's `make new window` with no address → the window it gets is the one that came back, on a new tab of its own, so a script's next step never changes one of your tabs.
   Test: SessionSafetyTests.aScriptedWindowGetsATabOfItsOwn
+- Quit and open again, or restart for an update, with several windows open → the one you used last is in front, and a link opened at launch goes there. The same whenever the saved windows come back.
+  Test: SessionSafetyTests.theWindowUsedLastComesBackInFront
 - The first save of each launch keeps the session that launch found beside it as an earlier copy, with its tabs' back and forward lists and the time it was saved.
   Test: SessionSafetyTests.theFirstSaveOfALaunchKeepsAnEarlierCopy
 - A saved session that can't be read (cut short when the Mac lost power) → the earlier copy comes back instead, with its back and forward lists, and a toast says the last session couldn't be read and an earlier one was opened; the unreadable file is set aside, not deleted.

@@ -130,6 +130,58 @@ import Testing
         WindowManager.shared.newWindow(url: URL(string: "http://127.0.0.1:9/session/\(name)")!, showCommandBar: false, isPrivate: isPrivate, placement: .behind)
     }
 
+    /// How the saved windows come back.
+    enum Comeback: String, CaseIterable, CustomTestStringConvertible {
+        /// Zigzag opens again, after a quit or an update.
+        case launch
+        /// A link in a new window from Zigzag Mini or an installed site, with no window open.
+        case linkInNewWindow
+        /// ⌘N after a launch for Zigzag Mini alone.
+        case newWindowAfterMini
+        var testDescription: String { rawValue }
+    }
+
+    /// tabs.md: "Quit and open again, or restart for an update, with several windows open → the one you used last is in
+    /// front".
+    @Test(arguments: Comeback.allCases)
+    func theWindowUsedLastComesBackInFront(_ comeback: Comeback) async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try await closeLeftoverWindows(windows)
+        try #require(!windows.freshStartUnused && !windows.sessionWaiting)
+        let made = ["main", "side", "third"].map { makeWindow($0) }
+        let ids = made.compactMap { $0.tabManager.selectedTab?.id }
+        // Back in the first one made as Zigzag quits.
+        for window in made.reversed() { windows.windowBecameKey(window) }
+        windows.saveNow(synchronously: true)
+        let saved = try #require(JSONStore.load(SessionState.self, from: Paths.session))
+        made.forEach { $0.window?.close() }
+        await settle()
+        windows.forgetClosedForTesting()
+        try #require(everyday(windows).isEmpty)
+        // What the quit left for the next launch.
+        windows.finishSaving()
+        try #require(JSONStore.save(saved, to: Paths.session))
+        let link = URL(string: "http://127.0.0.1:9/session/link")!
+        switch comeback {
+        case .launch: #expect(windows.restoreSession())
+        case .linkInNewWindow: windows.newWindowKeepingSession(url: link, by: .page)
+        case .newWindowAfterMini:
+            windows.sessionWaiting = true
+            windows.newWindow()
+        }
+        let back = everyday(windows)
+        defer { back.forEach { $0.window?.close() } }
+        // In the order saved: with shared tabs, the first carries the list.
+        try #require(back.count == made.count)
+        for (window, id) in zip(back, ids) { #expect(window.tabManager.allTabs.contains { $0.id == id }) }
+        #expect(windows.keyController === back[0])
+        #expect(StayBehind.madeKey === back[0].window)
+        // A link waiting at launch joins it.
+        if comeback != .linkInNewWindow { windows.openHandedOff(link) }
+        #expect(back.map { $0.tabManager.allTabs.contains { $0.url == link } } == [true, false, false])
+    }
+
     /// tabs.md: "With a private window in front, a link from another app that opens in a tab ... → the browser window you
     /// used last that isn't private".
     @Test func withAPrivateWindowInFrontLinksGoToTheWindowUsedLast() async throws {
