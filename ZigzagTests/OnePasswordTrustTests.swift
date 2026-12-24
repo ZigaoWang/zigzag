@@ -112,6 +112,11 @@ struct CompanionAppNoticeTests {
         #expect(shows(use: -10, at: 6))
     }
 
+    /// Nothing looks again until the next use, so the first look has to be late enough.
+    @Test func aClockSetBackSlightlyStillShowsItAtTheFirstLook() {
+        #expect(shows(use: -1, at: CompanionAppNotice.firstLook - 0.4))
+    }
+
     @Test func aBackgroundConnectWithNoUseNeverShowsIt() {
         #expect(!shows(use: nil, at: 6))
         #expect(!shows(use: nil, at: 60))

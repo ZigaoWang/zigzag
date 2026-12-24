@@ -1785,6 +1785,8 @@ final class LooksAfterUse<Waiting: AnyObject> {
 /// used the extension in the `useWindow` before it began or while it waits. Background connects never show it.
 enum CompanionAppNotice {
     static let patience: TimeInterval = 6
+    /// The first look comes a little later, as the clock may have been set back slightly while it waited.
+    static let firstLook = patience + 0.5
     static let useWindow: TimeInterval = 10
 
     static func follows(use: Date, waitingSince: Date, now: Date) -> Bool {
@@ -2786,7 +2788,7 @@ final class NativeMessagingHost {
     /// the extension: a connect from its background on its own (start, wake, reconnect) never shows it.
     private func pointAtAppIfWaiting(sent: @escaping () -> Int) {
         let id = extensionID
-        DispatchQueue.main.asyncAfter(deadline: .now() + CompanionAppNotice.patience) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + CompanionAppNotice.firstLook) { [weak self] in
             guard let self, self.isWaitingOnApp else { return }
             ExtensionLog.write("native host for \(id) waiting on the app after \(sent()) sent")
             guard id == ExtensionStore.onePasswordID, self.pointAtAppAfterUse() else { return }
