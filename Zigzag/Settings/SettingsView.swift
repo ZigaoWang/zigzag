@@ -4528,7 +4528,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         alwaysGroup.removeAllRows()
         let system = Locale.Language(identifier: Locale.preferredLanguages.first ?? "en")
         let systemName = PageTranslator.name(of: system)
-        translateInto.options = [DropdownButton.Option(title: String(localized: "\(systemName) (System)",
+        translateInto.options = [DropdownButton.Option(title: String(localized: "System (\(systemName))",
                                                                      comment: "The first choice of Translate pages into, in Settings › Translation: the Mac's language, by name."), image: nil)]
             + languages.map { DropdownButton.Option(title: $0.name, image: nil) }
         translateInto.selectedIndex = PageTranslator.chosenLanguage.flatMap { chosen in languages.firstIndex { $0.id == chosen }.map { $0 + 1 } } ?? 0

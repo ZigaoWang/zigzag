@@ -1123,12 +1123,6 @@
         "value": "%1$@ (%2$@)"
       }
     },
-    "%@ (System)": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%@ (Sistem)"
-      }
-    },
     "%@ afternoon": {
       "stringUnit": {
         "state": "translated",
