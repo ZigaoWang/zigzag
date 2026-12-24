@@ -431,11 +431,18 @@ struct PageFullScreenTests {
 
     /// A player built as a web component inside another: the box that fills the page sits two shadow trees down.
     private static let component = """
-    <!doctype html><html><head><style>body{margin:0;height:3000px}</style></head><body><x-player></x-player><script>
+    <!doctype html><html><head><style>body{margin:0;height:3000px} @layer site { x-player:fullscreen { color: rgb(1, 1, 1) } }</style></head>
+    <body><x-player></x-player><script>
     const outer = document.querySelector('x-player').attachShadow({ mode: 'open' });
-    outer.innerHTML = `<div style="transform: translateZ(0px);"><x-controls></x-controls></div>`;
+    outer.innerHTML = `<style>:host(:fullscreen) #title { color: rgb(2, 2, 2) }</style>
+      <div style="transform: translateZ(0px);"><b id="title">Title</b><x-controls></x-controls></div>`;
     const inner = outer.querySelector('x-controls').attachShadow({ mode: 'open' });
-    inner.innerHTML = `<div id="box" style="color: red; width: 300px; height: 200px;"><video muted></video></div>`;
+    inner.innerHTML = `<style>@layer player { #box:fullscreen #play { color: rgb(3, 3, 3) } } #box { &:fullscreen #mute { color: rgb(4, 4, 4) } }
+      :host { display: block; container-type: inline-size } @container (width > 1px) { #box:fullscreen #time { color: rgb(5, 5, 5) } }</style>
+      <div id="box" style="color: red; width: 300px; height: 200px;"><video muted></video><b id="play"></b><b id="mute"></b><b id="time"></b><b id="exit"></b></div>`;
+    const own = new CSSStyleSheet();
+    own.replaceSync('#box:fullscreen #exit { color: rgb(6, 6, 6) }');
+    inner.adoptedStyleSheets = [own];
     </script></body></html>
     """
 
@@ -452,6 +459,31 @@ struct PageFullScreenTests {
         return told.concat([outer.fullscreenElement === null, inner.fullscreenElement === null])
         """, in: webView) as? [Bool]
         #expect(result == [true, true, true, true, true, true])
+    }
+
+    /// The component's own :fullscreen rules count wherever they are written, and those for the component it is in. The box
+    /// looks as it did otherwise, and the trees are given back as they were.
+    @Test func aWebComponentsOwnFullScreenStylesAreUsed() async throws {
+        let webView = await load(Self.component)
+        let result = try await page("""
+        const box = inner.getElementById('box');
+        const color = (element) => getComputedStyle(element).color;
+        const look = () => ['padding', 'border', 'overflow', 'color'].map(p => getComputedStyle(box).getPropertyValue(p)).join('|');
+        const trees = () => [document.documentElement.outerHTML, outer.innerHTML, inner.innerHTML, outer.adoptedStyleSheets.length, inner.adoptedStyleSheets.length].join();
+        const was = [look(), trees()];
+        await box.requestFullscreen();
+        const inside = [color(outer.host), color(outer.getElementById('title')), ...['play', 'mute', 'time', 'exit'].map(id => color(inner.getElementById(id))),
+                        look() === was[0]];
+        await document.exitFullscreen();
+        return inside.concat([color(inner.getElementById('exit')), look() === was[0], trees() === was[1]])
+        """, in: webView) as? [Any]
+        let values = try #require(result)
+        let colors = values.prefix(6).compactMap { $0 as? String }
+        #expect(colors == (1 ... 6).map { "rgb(\($0), \($0), \($0))" })
+        #expect(values[6] as? Bool == true)
+        #expect(values[7] as? String == "rgb(255, 0, 0)")
+        #expect(values[8] as? Bool == true)
+        #expect(values[9] as? Bool == true)
     }
 
     /// A page WebKit keeps for Back or Forward never starts again, so it gives everything back as it goes.

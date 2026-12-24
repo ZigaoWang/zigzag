@@ -75,8 +75,8 @@
   };
 
   // The element filling the page (in the page around a frame, the frame), whether it came from a video's own
-  // full screen, and what was in its style and its ancestors' before.
-  let current = null, viaVideo = false, saved = [], sheet = null, lifted = false;
+  // full screen, what was in its style and its ancestors' before, and the sheets added for it.
+  let current = null, viaVideo = false, saved = [], sheet = null, adopted = [], lifted = false;
 
   const fill = {
     position: 'fixed', top: '0', right: '0', bottom: '0', left: '0', width: '100vw', height: '100vh',
@@ -122,7 +122,8 @@
       lifted = true;
     } catch (e) { el.removeAttribute('popover'); return; }
     const kept = popoverLook.map((p, i) => (look.getPropertyValue(p) === before[i] ? '' : `${p}: ${before[i]}`)).filter(Boolean);
-    if (kept.length && sheet) { try { sheet.sheet.insertRule(`:where([${MARK}][popover]) { ${kept.join('; ')} }`, sheet.sheet.cssRules.length); } catch (e) {} }
+    const inTree = adopted.find(([root]) => root === el.getRootNode());
+    if (kept.length) addRules(inTree ? inTree[1] : sheet.sheet, [`:where([${MARK}][popover]) { ${kept.join('; ')} }`]);
   };
   const drop = (el) => {
     if (!lifted) return;
@@ -170,7 +171,7 @@
   };
 
   // The page's own :fullscreen rules, matched through the mark: each same-origin sheet's rules that name it,
-  // copied with the mark in its place (in @media and @supports as they were).
+  // copied with the mark in its place, inside what they were in (@media, @layer, @container, another rule).
   const pseudo = /:(?:-webkit-)?full-?screen-ancestor\b|:-webkit-full-screen-document\b|:(?:-webkit-)?full-?screen\b/gi;
   const rewrite = (selector) => selector.replace(pseudo, (m) => {
     const name = m.toLowerCase();
@@ -180,14 +181,12 @@
   });
   const copyRules = (rules, out) => {
     for (const rule of rules) {
-      if (rule instanceof CSSStyleRule) {
-        pseudo.lastIndex = 0;
-        if (pseudo.test(rule.selectorText)) out.push(`${rewrite(rule.selectorText)} { ${rule.style.cssText} }`);
-      } else if ((window.CSSMediaRule && rule instanceof CSSMediaRule) || (window.CSSSupportsRule && rule instanceof CSSSupportsRule)) {
-        const inner = [];
-        try { copyRules(rule.cssRules, inner); } catch (e) {}
-        if (inner.length) out.push(`${rule instanceof CSSMediaRule ? '@media ' + rule.media.mediaText : '@supports ' + rule.conditionText} { ${inner.join('\n')} }`);
-      }
+      pseudo.lastIndex = 0;
+      if (rule.selectorText && pseudo.test(rule.selectorText)) { out.push(rewrite(rule.cssText)); continue; }
+      if (!rule.cssRules || !rule.cssRules.length) continue;
+      const inner = [];
+      copyRules(rule.cssRules, inner);
+      if (inner.length) out.push(`${rule.cssText.slice(0, rule.cssText.indexOf('{'))}{ ${inner.join('\n')} }`);
     }
   };
   const base = [
@@ -195,16 +194,42 @@
     `video[${MARK}] { object-fit: contain !important; }`,
     `iframe[${MARK}] { border: 0 !important; }`,
   ];
-  const addSheet = () => {
+  const copied = (root) => {
     const rules = base.slice();
-    for (const s of document.styleSheets) {
+    for (const s of [...root.styleSheets, ...root.adoptedStyleSheets]) {
       try { copyRules(s.cssRules, rules); } catch (e) {}
     }
+    return rules;
+  };
+  const addRules = (to, rules) => {
+    for (const rule of rules) { try { to.insertRule(rule, to.cssRules.length); } catch (e) {} }
+  };
+  // The document's sheets don't reach into a shadow tree: each one around the element gets its own, and so does the
+  // element's. Its host is marked too, as :fullscreen matches it.
+  const addSheets = (el) => {
+    const rules = copied(document);
     const style = document.createElement('style');
     style.setAttribute(MARK + '-style', '');
     (document.head || document.documentElement).appendChild(style);
-    for (const rule of rules) { try { style.sheet.insertRule(rule, style.sheet.cssRules.length); } catch (e) {} }
+    addRules(style.sheet, rules);
     sheet = style;
+    const roots = el.shadowRoot ? [el.shadowRoot] : [];
+    for (let root = el.getRootNode(); root instanceof ShadowRoot; root = root.host.getRootNode()) roots.push(root);
+    for (const root of roots) {
+      const own = new CSSStyleSheet();
+      addRules(own, copied(root));
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets, own];
+      root.host.setAttribute(MARK, '');
+      adopted.push([root, own]);
+    }
+  };
+  const removeSheets = () => {
+    if (sheet) { sheet.remove(); sheet = null; }
+    for (const [root, own] of adopted) {
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets].filter((s) => s !== own);
+      root.host.removeAttribute(MARK);
+    }
+    adopted = [];
   };
 
   const tell = (target, type) => {
@@ -253,7 +278,7 @@
       a.setAttribute(ANCESTOR, '');
       setStyle(a, freed);
     }
-    addSheet();
+    addSheets(el);
     lift(el);
     watch();
     if (!isTop) post(window.parent, 'enter');
@@ -274,7 +299,7 @@
     restoreStyles();
     el.removeAttribute(MARK);
     document.documentElement.removeAttribute(PAGE);
-    if (sheet) { sheet.remove(); sheet = null; }
+    removeSheets();
     // A frame filling the page leaves with it; the page around a frame that left leaves too.
     if (el.tagName === 'IFRAME' || el.tagName === 'FRAME') { if (!(options && options.fromChild)) post(el.contentWindow, 'exit'); }
     if (!isTop && !(options && options.fromParent)) post(window.parent, 'exit');
