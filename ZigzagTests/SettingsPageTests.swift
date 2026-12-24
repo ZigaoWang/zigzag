@@ -1629,7 +1629,8 @@ struct SettingsListDragTests {
         made.forEach(library.saveRoute)
         let (settings, window) = settings(.spaces)
         defer { window.close() }
-        find("dragtest", in: settings)
+        // With its dash: a rule is found by its space's name too, and other tests' spaces are called Dragtest.
+        find("dragtest-", in: settings)
         let rows = settings.debugRouteRows.filter { !$0.isHidden }
         try #require(rows.count == 2)
         try carry(rows[0], under: true, rows[1], in: window)

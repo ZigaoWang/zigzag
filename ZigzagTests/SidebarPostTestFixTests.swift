@@ -457,7 +457,8 @@ struct SidebarPostTestFixTests {
         clearPinned(in: space)
         let pins = try ["P1", "P2"].map { try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/picked-middle-\($0)")!, title: $0, to: space)) }
         let manager = TabManager(spaceID: space)
-        let tabs = (0..<4).map { manager.newTab(url: URL(string: "https://example.com/picked-middle-\($0)")!, spaceID: space, select: false) }
+        let tabs = (0..<4).map { Tab(url: URL(string: "https://example.com/picked-middle-\($0)")!, title: "T\($0)", spaceID: space) }
+        manager.adopt(tabs, in: space)
         defer { tabs.forEach { $0.close() }; manager.invalidate() }
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
         defer { controller.window?.close() }

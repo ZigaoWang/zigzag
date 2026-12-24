@@ -884,8 +884,9 @@ import Testing
         manager.bookmarkTab(tabs[0], in: space)
         let marks = tabs.compactMap(\.bookmarkID)
         try #require(marks.count == tabs.count)
-        for i in wandered { tabs[i].moveUnloaded(to: URL(string: "http://127.0.0.1:9/elsewhere/\(i)")!, title: "Elsewhere") }
-        tabs.forEach { _ = $0.ensureWebView() }
+        // Side by side they load, and each has landed on its pinned page before any goes on.
+        for tab in tabs { tab.landingUntil = nil }
+        for i in wandered { tabs[i].load(URL(string: "http://127.0.0.1:9/elsewhere/\(i)")!) }
         return marks
     }
 

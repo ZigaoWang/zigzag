@@ -623,9 +623,13 @@ import WebKit
         }
     }
 
-    /// Waits until the step just recorded for ⌘Z is closed, as it is by the next key.
-    private func stepCloses(_ controller: BrowserWindowController) async {
-        _ = await until { controller.sidebarUndo.groupingLevel == 0 }
+    /// `change` as one ⌘Z step of its own: the test host has no events to end one.
+    private func step(_ controller: BrowserWindowController, _ change: () -> Void) {
+        let undo = controller.sidebarUndo
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        change()
+        undo.endUndoGrouping()
     }
 
     /// Esc on a new space takes its own ⌘Z step away too: ⌘Z is then for what came before, whichever profile the space
@@ -645,15 +649,14 @@ import WebKit
                 let home = controller.tabManager.currentSpaceID
                 if onOther { Library.shared.setProfile(profile.id, forSpace: home) }
                 let name = try #require(Library.shared.space(home)).name
-                controller.libraryChange("Rename") { Library.shared.renameSpace(home, to: "Renamed") }
-                await stepCloses(controller)
+                step(controller) { controller.libraryChange("Rename") { Library.shared.renameSpace(home, to: "Renamed") } }
                 let library = Library.shared.snapshot
-                controller.newSpace(nil)
-                await stepCloses(controller)
+                step(controller) { controller.newSpace(nil) }
                 #expect(controller.tabManager.currentSpaceID != home && controller.sidebarUndo.undoActionName == "New Space")
                 try #require(SpaceEditorPanel.current).cancel()
                 #expect(Library.shared.snapshot == library && controller.tabManager.currentSpaceID == home)
-                #expect(controller.sidebarUndo.undoActionName == "Rename" && !controller.sidebarUndo.canRedo)
+                #expect(controller.sidebarUndo.undoActionName == "Rename")
+                #expect(!controller.sidebarUndo.canRedo)
                 controller.sidebarUndo.undo()
                 #expect(Library.shared.space(home)?.name == name)
             }
@@ -667,13 +670,11 @@ import WebKit
         defer { Tutorial.store = store }
         try await inWindow(["A"]) { controller, _ in
             defer { SpaceEditorPanel.current?.close() }
-            controller.newSpace(nil)
+            step(controller) { controller.newSpace(nil) }
             let made = controller.tabManager.currentSpaceID
             SpaceEditorPanel.current?.close()
-            await stepCloses(controller)
             controller.sidebarUndo.undo()
             #expect(Library.shared.space(made) == nil && controller.sidebarUndo.redoActionName == "New Space")
-            await stepCloses(controller)
             controller.sidebarUndo.redo()
             #expect(Library.shared.space(made) != nil && controller.sidebarUndo.undoActionName == "New Space")
         }
@@ -1004,6 +1005,8 @@ import WebKit
             let pin = try #require(tabs[1].bookmarkID)
             manager.select(tabs[0])
             await settle()
+            // Side by side they loaded, and have landed on their pinned pages.
+            for page in tabs[1...] { page.landingUntil = nil }
             controller.sidebar.layoutSubtreeIfNeeded()
             let row = try #require(controller.sidebar.list.row(forBookmark: pin) as? TabRowView)
             #expect(row.awayParts == [false, false])

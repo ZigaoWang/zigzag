@@ -544,7 +544,7 @@ struct PasswordMenuTests {
 
     private func form(password: String, button: String) -> String {
         """
-        <form onsubmit="event.preventDefault()"><input id="u" name="email" autocomplete="username">
+        <meta charset="utf-8"><form onsubmit="event.preventDefault()"><input id="u" name="email" autocomplete="username">
         <input id="p" type="password" autocomplete="\(password)"><button id="go">\(button)</button></form>
         """
     }

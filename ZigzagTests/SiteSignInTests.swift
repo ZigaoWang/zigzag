@@ -568,13 +568,15 @@ struct SiteSignInTests {
         try await Self.sideBySide { window, tabs in
             let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
             let realm = UUID().uuidString
-            let answers = [first, second].map { signIn(on: $0, in: window, realm: realm, proxy: proxy) }
+            let firstAnswer = signIn(on: first, in: window, realm: realm, proxy: proxy)
             #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            let secondAnswer = signIn(on: second, in: window, realm: realm, proxy: proxy)
+            try await Task.sleep(for: .milliseconds(200))
             tabs[0].close()
-            #expect(await answers[0].value == .cancelAuthenticationChallenge)
+            #expect(await firstAnswer.value == .cancelAuthenticationChallenge)
             try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "never asked")
             try Self.press("Sign In", on: second, filling: ["me", "secret"])
-            #expect(await answers[1].value == .useCredential)
+            #expect(await secondAnswer.value == .useCredential)
         }
     }
 
@@ -618,14 +620,16 @@ struct SiteSignInTests {
         try await Self.sideBySide { window, tabs in
             let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
             let realm = UUID().uuidString
-            let answers = [first, second].map { signIn(on: $0, in: window, realm: realm, proxy: true) }
+            let firstAnswer = signIn(on: first, in: window, realm: realm, proxy: true)
             #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            let secondAnswer = signIn(on: second, in: window, realm: realm, proxy: true)
+            try await Task.sleep(for: .milliseconds(200))
             tabs[0].stopLoading()
             first.loadHTMLString("<title>elsewhere</title>", baseURL: URL(string: "http://localhost:8123/"))
             #expect(try await Self.until { first.title == "elsewhere" })
             try #require(PageDialogSheet.isUp(on: first), "went with the page")
             PageDialogSheet.debugConfirm()
-            for answer in answers { #expect(await answer.value == .useCredential) }
+            for answer in [firstAnswer, secondAnswer] { #expect(await answer.value == .useCredential) }
         }
     }
 

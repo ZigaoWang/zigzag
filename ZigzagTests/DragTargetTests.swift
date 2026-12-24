@@ -334,7 +334,8 @@ struct DragTargetTests {
         }
         try staged(.neither, .open, favorites: 0) { stage in
             let manager = stage.controller.tabManager
-            let more = ["D", "E"].map { manager.newTab(url: URL(string: "http://127.0.0.1:9/drag/\($0)"), spaceID: stage.space, select: false, title: $0) }
+            let more = ["D", "E"].map { Tab(url: URL(string: "http://127.0.0.1:9/drag/\($0)"), title: $0, spaceID: stage.space) }
+            manager.adopt(more, in: stage.space)
             stage.list.reload(animated: false)
             stage.layout()
             @MainActor func titles() -> [String] { manager.tabs(in: stage.space).map(\.displayTitle) }

@@ -905,7 +905,8 @@ struct SidebarIconsTests {
                 let favorite = try #require(sidebar.favorites.subviews.compactMap { $0 as? FavoriteTile }.first { $0.bookmark?.title == "Mail" })
                 let page = Tab(url: favorite.bookmark?.url, title: "Mail", spaceID: tabs[0].spaceID)
                 favorite.track(page)
-                let note = try #require(page.notLoadedNote)
+                // A server on this Mac: Developer Mode's line comes first.
+                let note = [TabRowView.developerTip(for: page.url), try #require(page.notLoadedNote)].joined(separator: "\n")
                 #expect(favorite.toolTip == "Mail\n\(note)")
                 let buttons: [InteractiveView] = topButtons(sidebar) + [sidebar.address.siteControlsButton, sidebar.address.saveButton, row.closeButton]
                 #expect((buttons + [favorite, sidebar.downloadsButton]).allSatisfy { tip($0).isEmpty }, "at rest")
