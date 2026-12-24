@@ -1744,6 +1744,68 @@ struct EdgeSidebarTests {
         editor.close()
     }
 
+    /// Picks `title` in `dropdown`'s menu with the keys.
+    private func pick(_ title: String, in dropdown: DropdownButton) throws {
+        dropdown.openMenu()
+        let menu = try #require(MenuPanel.current)
+        let row = try #require(menu.itemTitles.firstIndex(of: title))
+        for _ in menu.itemTitles { menu.debugKey(126) }
+        for _ in 0..<row { menu.debugKey(125) }
+        menu.debugKey(36)
+    }
+
+    /// A choice in a sheet's dropdown changes the sheet: it stays over the panel with what was typed, and the browser
+    /// window stays where it was.
+    @Test func aDropdownInThePanelsSheetKeepsTheSheet() throws {
+        let (controller, _, _, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let (panel, host) = try panelParts()
+        controller.newLiveFolder()
+        let sheet = try #require(Self.find(FormSheet.self, in: host))
+        func all<T: NSView>(_ kind: T.Type, in view: NSView) -> [T] { view.subviews.flatMap { (($0 as? T).map { [$0] } ?? []) + all(kind, in: $0) } }
+        let address = try #require(all(FilledField.self, in: sheet).first { !$0.isHidden })
+        // Not yet an address, so nothing is looked up.
+        address.stringValue = "example"
+        let count = try #require(all(DropdownButton.self, in: sheet).first { !$0.isHidden })
+        let last = try #require(LiveFolder.limits.last)
+        try #require(count.options[count.selectedIndex].title != LiveFolderSheet.limitTitle(last))
+
+        try pick(LiveFolderSheet.limitTitle(last), in: count)
+        #expect(count.options[count.selectedIndex].title == LiveFolderSheet.limitTitle(last))
+        #expect(EdgeSidebar.shared.isShowing)
+        #expect(sheet.window === panel && Self.find(FormSheet.self, in: host) === sheet)
+        #expect(address.stringValue == "example")
+        #expect(StayBehind.madeKey !== controller.window)
+        sheet.close()
+    }
+
+    /// New Profile in the space editor's Profile menu asks over the panel before the space's open pages reload, and
+    /// the editor is still there after Cancel.
+    @Test func theProfileMenuInThePanelAsksOverIt() async throws {
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let (panel, host) = try panelParts()
+        let space = manager.currentSpaceID
+        // The question is about the pages loaded in your windows.
+        let window = WindowManager.shared.newWindow(url: URL(string: "http://127.0.0.1:9/"), spaceID: space, showCommandBar: false, placement: .behind)
+        defer { window.window?.close(); WindowManager.shared.forgetClosedForTesting() }
+        try #require(await until(3) { window.tabManager.selectedTab?.webView != nil })
+        controller.openSpaceEditor(space)
+        let editor = try #require(SpaceEditorPanel.current)
+        defer { editor.close() }
+        try #require(editor.window === panel)
+        let profiles = Library.shared.profiles.map(\.id), profile = Library.shared.profileID(ofSpace: space)
+
+        try pick(ProfileChoice.newForSpace, in: try #require(Self.find(DropdownButton.self, in: editor)))
+        #expect(EdgeSidebar.shared.isShowing)
+        #expect(SpaceEditorPanel.current === editor && editor.window === panel)
+        #expect(StayBehind.madeKey !== controller.window)
+        let question = try #require(Self.find(ConfirmSheet.self, in: host))
+        question.debugCancel()
+        #expect(SpaceEditorPanel.current === editor && editor.window === panel)
+        #expect(Library.shared.profiles.map(\.id) == profiles && Library.shared.profileID(ofSpace: space) == profile)
+    }
+
     /// The panel's Downloads button opens the list in the panel, over the sidebar's lane; the panel stays out.
     @Test func downloadsOpenOverThePanel() throws {
         let (controller, _, _, done) = panelWithTabs(["https://example.test/a"])

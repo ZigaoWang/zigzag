@@ -52,6 +52,9 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
 - The +'s New Folder, New Live Folder or New Space → done in the panel: the folder's name ready to type in its list, the live folder's sheet or the space's editor over it, and the browser window stays where it was.
   Test: EdgeSidebarTests.thePlusMenuIsDoneInThePanel
   Test: EdgeSidebarTests.sheetsAndEditorsFitThePanelsCard
+- Choose from a dropdown in that sheet or editor, like how many pages a live folder shows or a space's Profile → the sheet or editor stays open in the panel with what you typed, and the browser window stays where it was. A question the choice asks, like moving the space to another profile, opens over the panel.
+  Test: EdgeSidebarTests.aDropdownInThePanelsSheetKeepsTheSheet
+  Test: EdgeSidebarTests.theProfileMenuInThePanelAsksOverIt
 - Its Downloads button → the list opens in the panel, over the sidebar's lane, and the panel stays out.
   Test: EdgeSidebarTests.downloadsOpenOverThePanel
 - Clicked into, the menu bar's keys work in it: ⌘W closes the tab whose row is lit and ⌘R reloads it, with the panel still out; a key the window does, like ⌘L, brings the browser window forward to do it there.

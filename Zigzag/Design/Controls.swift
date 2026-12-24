@@ -2155,8 +2155,14 @@ final class DropdownButton: InteractiveView {
 
     func openMenu() {
         guard isEnabled, !options.isEmpty, MenuPanel.current?.anchor !== self else { return }
+        // In the screen edge's sidebar, a choice changes the form it's in, which stays open there.
+        func entry(_ item: MenuPanel.Item) -> MenuPanel.Entry {
+            var item = item
+            item.staysInEdgePanel = true
+            return .item(item)
+        }
         var items: [MenuPanel.Entry] = options.enumerated().map { index, option in
-            .item(MenuPanel.Item(title: option.title, image: option.image, isChecked: index == selectedIndex) { [weak self] in
+            entry(MenuPanel.Item(title: option.title, image: option.image, isChecked: index == selectedIndex) { [weak self] in
                 guard let self else { return }
                 self.selectedIndex = index
                 self.onSelect?(index)
@@ -2164,7 +2170,7 @@ final class DropdownButton: InteractiveView {
         }
         if !actions.isEmpty {
             items.append(.separator)
-            items += actions.map { action in .item(MenuPanel.Item(title: action.title, symbol: action.symbol, action: action.run)) }
+            items += actions.map { action in entry(MenuPanel.Item(title: action.title, symbol: action.symbol, action: action.run)) }
         }
         menuOpen = true
         MenuPanel.show(items, from: self, placement: .over(selectedIndex, textInset: Self.textInset), minWidth: bounds.width,
