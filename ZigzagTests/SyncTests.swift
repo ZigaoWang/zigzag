@@ -3557,12 +3557,14 @@ extension SyncTests {
 // MARK: - Zigzag's own sync, on a stand-in for iCloud
 
 extension SyncTests {
-    /// An `ICloudSync` on `fake`, with settings and a State.json of its own; `done` turns it off and clears them.
-    private func makeSync(_ fake: FakeICloud) -> (sync: ICloudSync, done: () -> Void) {
+    /// An `ICloudSync` on `fake`, with settings and a State.json of its own (`state`, if it synced before); `done` turns
+    /// it off and clears them. `host`: the library it syncs, `fake`'s unless given.
+    private func makeSync(_ fake: FakeICloud, host: SyncHost? = nil, state: SyncState? = nil) -> (sync: ICloudSync, done: () -> Void) {
         let suite = "SyncTests.icloud.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("SyncTests-\(UUID().uuidString).json")
-        let sync = ICloudSync(cloud: fake, host: fake.host, defaults: defaults, stateFile: file)
+        if let state { SyncStateFile(url: file).saveNow(state) }
+        let sync = ICloudSync(cloud: fake, host: host ?? fake.host, defaults: defaults, stateFile: file)
         sync.backUpFirst = { file }
         return (sync, {
             if sync.isOn { sync.turnOff() }
@@ -3586,6 +3588,37 @@ extension SyncTests {
         cloud.records.values.filter { $0.type == SyncBody.pageType }.compactMap { record in
             if case .page(let page) = SyncBody.decode(type: record.type, payload: record.payload) { page.url.lastPathComponent } else { nil }
         }.sorted()
+    }
+
+    @Test func aPageThatShowsOnlyAsZigzagQuitsIsSavedInTheLibrary() throws {
+        let library = Library.shared, before = library.snapshot
+        defer { library.restore(before); library.flush() }
+        // iCloud has a page in the folder that's still in One, where the folder was: it waits.
+        let page = Sample.page("f"), waits = Sample.page("waits", "Waits \(UUID().uuidString)")
+        let folder = BookmarkFolder(name: "F", bookmarkIDs: [page.id])
+        let one = Sample.space("One", [Sample.page("o")]), two = Sample.space("Two", [Sample.page("t"), page], folders: [folder])
+        var contents = library.contents
+        contents.spaces += [one, two]
+        library.replaceContents(contents)
+        var state = SyncState()
+        state.merged = true
+        state.base = SyncMapping.export(AppSyncHost().read(), previous: [:], aliases: SyncAliases()).items
+        state.base[SyncName.page(waits.id)] = SyncItem(.page(SyncPage(url: waits.url, title: waits.title, icon: nil, space: one.id, parent: folder.id, position: "i")),
+                                                       modified: Date())
+        let (sync, done) = makeSync(FakeICloud(FakeCloud(), library: Sample.library([])), host: AppSyncHost(), state: state)
+        defer { done() }
+        sync.turnOn()
+        // The folder is removed here, and Zigzag quits before sync has looked.
+        contents = library.contents
+        if let i = contents.spaces.firstIndex(where: { $0.id == two.id }) {
+            contents.spaces[i].folders = nil
+            contents.spaces[i].bookmarks.removeAll { $0.id == page.id }
+        }
+        library.replaceContents(contents)
+        #expect(library.bookmark(waits.id) == nil)
+        sync.saveNow()
+        #expect(library.spaceID(ofBookmark: waits.id) == one.id)
+        #expect(try String(contentsOf: Paths.library, encoding: .utf8).contains(waits.title))
     }
 
     /// A Mac already syncing, and one that turns sync on from Settings.

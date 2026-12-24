@@ -782,7 +782,10 @@ final class ICloudSync {
         log.saveNow()
         Library.shared.flush()
         localDebouncer.cancel()
+        let written = session?.state.wroteLibrary
         session?.localChanged()
+        // That can lay the library out again: saved too, or the next launch would take what's missing for removed.
+        if session?.state.wroteLibrary != written { Library.shared.flush() }
         writeState(now: true)
     }
 

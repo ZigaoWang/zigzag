@@ -358,6 +358,7 @@
   Test: SyncTests.aPictureIconStaysOnAPageAndAFolderThatWaited
 - A page waits for its folder, and that folder is moved back or removed on this Mac → the page shows in the folder, or at the top of its space. It isn't taken for removed.
   Test: SyncTests.aPageWaitingForAFolderThatIsMovedBackOrRemovedStays
+  Test: SyncTests.aPageThatShowsOnlyAsZigzagQuitsIsSavedInTheLibrary
 - A folder folded or renamed later than another Mac moved it to another space → the later change wins, as for any item, and what's in the folder stays in it.
   Test: SyncTests.aFolderFoldedAfterAnotherMacMovedItKeepsItsPages
 - A folder inside another is folded or renamed on one Mac after another Mac moved the outer one to another space → it stays in the outer one, in the new space, with its pages.
