@@ -1633,10 +1633,10 @@
         "value": "Chrome Web Store"
       }
     },
-    "Drag a tab out to make it a tab of its own.": {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Bir sekmeyi dışarı sürükleyerek kendi başına bir sekme yapın."
+        "value": "Geldikleri sekmenin altında iç içe yer alırlar. Birini dışarı sürükleyerek kendi başına bir sekme yapın."
       }
     },
     "Firefox Add-ons": {

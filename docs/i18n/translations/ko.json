@@ -1621,10 +1621,10 @@
         "value": "Chrome 웹 스토어"
       }
     },
-    "Drag a tab out to make it a tab of its own.": {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "탭을 드래그해서 빼내면 독립된 탭이 됩니다."
+        "value": "원래 탭 아래에 중첩됩니다. 하나를 드래그해서 빼내면 독립된 탭이 됩니다."
       }
     },
     "Firefox Add-ons": {

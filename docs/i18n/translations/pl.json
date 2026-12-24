@@ -1657,10 +1657,10 @@
         "value": "Chrome Web Store"
       }
     },
-    "Drag a tab out to make it a tab of its own.": {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Przeciągnij kartę poza listę, aby zrobić z niej osobną kartę."
+        "value": "Są zagnieżdżane pod kartą, z której pochodzą. Przeciągnij jeden poza listę, aby zrobić z niego osobną kartę."
       }
     },
     "Firefox Add-ons": {

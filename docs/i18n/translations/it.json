@@ -1633,10 +1633,10 @@
         "value": "Chrome Web Store"
       }
     },
-    "Drag a tab out to make it a tab of its own.": {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Trascina un pannello fuori per farne un pannello a sé."
+        "value": "Vengono annidati sotto il pannello da cui provengono. Trascinane uno fuori per farne un pannello a sé."
       }
     },
     "Firefox Add-ons": {

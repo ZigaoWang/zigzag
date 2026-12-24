@@ -1633,10 +1633,10 @@
         "value": "Chrome Web Store"
       }
     },
-    "Drag a tab out to make it a tab of its own.": {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Sleep een tabblad naar buiten om er een eigen tabblad van te maken."
+        "value": "Ze worden onderliggende tabbladen van het tabblad waar ze vandaan komen. Sleep er een naar buiten om er een eigen tabblad van te maken."
       }
     },
     "Firefox Add-ons": {

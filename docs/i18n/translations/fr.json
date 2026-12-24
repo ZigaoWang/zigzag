@@ -4372,10 +4372,10 @@
         "value": "Faites glisser un onglet sur la page"
       }
     },
-    "Drag a tab out to make it a tab of its own.": {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Faites glisser un onglet vers l’extérieur pour en faire un onglet indépendant."
+        "value": "Ils sont imbriqués sous l’onglet dont ils proviennent. Faites-en glisser un vers l’extérieur pour en faire un onglet indépendant."
       }
     },
     "Drag into Another App": {

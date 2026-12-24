@@ -4564,10 +4564,10 @@
         "value": "Arraste uma aba para a página"
       }
     },
-    "Drag a tab out to make it a tab of its own.": {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Arraste uma aba para fora para torná-la uma aba independente."
+        "value": "Eles ficam aninhados sob a aba de onde vieram. Arraste um para fora para torná-lo uma aba independente."
       }
     },
     "Drag into Another App": {

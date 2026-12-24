@@ -4918,10 +4918,10 @@
         "value": "Перетащите вкладку на страницу"
       }
     },
-    "Drag a tab out to make it a tab of its own.": {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Перетащите вкладку наружу, чтобы сделать её отдельной."
+        "value": "Они открываются вложенными под своей вкладкой. Перетащите одну наружу, чтобы сделать её отдельной вкладкой."
       }
     },
     "Drag into Another App": {

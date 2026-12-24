@@ -45557,91 +45557,85 @@
         }
       }
     },
-    "Drag a tab out to make it a tab of its own." : {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own." : {
       "comment" : "Explanation under “Open ⌘-clicked links under their tab” in Settings › Tabs.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ziehe einen Tab heraus, um ihn zu einem eigenständigen Tab zu machen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drag a tab out to make it a tab of its own."
+            "value" : "Sie werden unter dem Tab verschachtelt, aus dem sie stammen. Ziehe einen heraus, um ihn zu einem eigenständigen Tab zu machen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrastra una pestaña hacia fuera para que sea una pestaña independiente."
+            "value" : "Quedan anidados bajo la pestaña de la que proceden. Arrastra uno hacia fuera para que sea una pestaña independiente."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faites glisser un onglet vers l’extérieur pour en faire un onglet indépendant."
+            "value" : "Ils sont imbriqués sous l’onglet dont ils proviennent. Faites-en glisser un vers l’extérieur pour en faire un onglet indépendant."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trascina un pannello fuori per farne un pannello a sé."
+            "value" : "Vengono annidati sotto il pannello da cui provengono. Trascinane uno fuori per farne un pannello a sé."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "タブをドラッグして外に出すと、独立したタブになります。"
+            "value" : "元のタブの下に入れ子になります。ドラッグして外に出すと、独立したタブになります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "탭을 드래그해서 빼내면 독립된 탭이 됩니다."
+            "value" : "원래 탭 아래에 중첩됩니다. 하나를 드래그해서 빼내면 독립된 탭이 됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sleep een tabblad naar buiten om er een eigen tabblad van te maken."
+            "value" : "Ze worden onderliggende tabbladen van het tabblad waar ze vandaan komen. Sleep er een naar buiten om er een eigen tabblad van te maken."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przeciągnij kartę poza listę, aby zrobić z niej osobną kartę."
+            "value" : "Są zagnieżdżane pod kartą, z której pochodzą. Przeciągnij jeden poza listę, aby zrobić z niego osobną kartę."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arraste uma aba para fora para torná-la uma aba independente."
+            "value" : "Eles ficam aninhados sob a aba de onde vieram. Arraste um para fora para torná-lo uma aba independente."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перетащите вкладку наружу, чтобы сделать её отдельной."
+            "value" : "Они открываются вложенными под своей вкладкой. Перетащите одну наружу, чтобы сделать её отдельной вкладкой."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir sekmeyi dışarı sürükleyerek kendi başına bir sekme yapın."
+            "value" : "Geldikleri sekmenin altında iç içe yer alırlar. Birini dışarı sürükleyerek kendi başına bir sekme yapın."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把标签页拖出来，就会成为独立的一个标签页。"
+            "value" : "它们会嵌套在来源标签页下。把其中一个拖出来，就会成为独立的一个标签页。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把分頁拖出來，就會成為獨立的一個分頁。"
+            "value" : "它們會以巢狀方式放在來源分頁下。把其中一個拖出來，就會成為獨立的一個分頁。"
           }
         }
       }

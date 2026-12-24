@@ -1633,10 +1633,10 @@
         "value": "Chrome Web Store"
       }
     },
-    "Drag a tab out to make it a tab of its own.": {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Arrastra una pestaña hacia fuera para que sea una pestaña independiente."
+        "value": "Quedan anidados bajo la pestaña de la que proceden. Arrastra uno hacia fuera para que sea una pestaña independiente."
       }
     },
     "Firefox Add-ons": {

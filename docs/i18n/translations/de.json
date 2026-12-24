@@ -4372,10 +4372,10 @@
         "value": "Ziehe einen Tab auf die Seite"
       }
     },
-    "Drag a tab out to make it a tab of its own.": {
+    "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Ziehe einen Tab heraus, um ihn zu einem eigenständigen Tab zu machen."
+        "value": "Sie werden unter dem Tab verschachtelt, aus dem sie stammen. Ziehe einen heraus, um ihn zu einem eigenständigen Tab zu machen."
       }
     },
     "Drag into Another App": {
