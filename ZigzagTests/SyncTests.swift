@@ -2725,6 +2725,61 @@ extension SyncTests {
         }
     }
 
+    /// The names of the pages side by side in a space, split by split.
+    private func splits(_ mac: FakeMac, in name: String) -> [[String]] {
+        guard let space = mac.library.space(named: name) else { return [] }
+        return (space.pinnedSplits ?? []).map { split in split.ids.compactMap { id in space.bookmarks.first { $0.id == id }?.title } }
+    }
+
+    /// `sent`: B's split is in iCloud before B reads the move.
+    @Test(arguments: [false, true]) func aSplitPinnedInAFolderWhileAnotherMacMovesItStaysASplit(sent: Bool) {
+        let page = Sample.page("f"), left = Sample.page("left"), right = Sample.page("right")
+        let (_, a, b) = twoMacs(oneAndTwo([BookmarkFolder(name: "F", bookmarkIDs: [page.id])], [page]))
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        b.edit { lib in
+            lib.pin(left, inFolder: "F", of: "One")
+            lib.pin(right, inFolder: "F", of: "One")
+            lib.editSpace("One") { $0.pinnedSplits = [PinnedSplit(left: left.id, right: right.id)] }
+        }
+        if sent { b.sync() }
+        a.sync(); b.sync(); a.syncLater(); b.sync(); a.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f", "left", "right"], "\(n)")
+            #expect(splits(mac, in: "Two") == [["left", "right"]], "\(n)")
+            #expect(splits(mac, in: "One").isEmpty, "\(n)")
+        }
+    }
+
+    /// `pagesFirst`: iCloud took the moved pages before it refused the folder.
+    @Test(arguments: [false, true]) func aSplitInAFolderFoldedAfterAnotherMacMovedItStaysASplit(pagesFirst: Bool) {
+        let left = Sample.page("left"), right = Sample.page("right")
+        let folder = BookmarkFolder(name: "F", bookmarkIDs: [left.id, right.id])
+        var library = oneAndTwo([folder], [left, right])
+        library.editSpace("One") { $0.pinnedSplits = [PinnedSplit(left: left.id, right: right.id)] }
+        let (cloud, a, b) = twoMacs(library)
+        // A moves the folder with its split; B folds the folder later, before that arrives.
+        a.edit { lib in
+            lib.moveFolder("F", from: "One", to: "Two")
+            lib.editSpace("One") { $0.pinnedSplits = nil }
+            lib.editSpace("Two") { $0.pinnedSplits = [PinnedSplit(left: left.id, right: right.id)] }
+        }
+        b.clock = a.clock + 5
+        b.edit { $0.editSpace("One") { $0.folders?[0].isOpen = false } }
+        b.sync()
+        a.clock = b.clock + 5
+        if pagesFirst { a.send() }
+        a.sync(); b.sync(); a.syncLater(); b.sync(); a.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.titles(inFolder: "F", of: "One") == ["left", "right"], "\(n)")
+            #expect(splits(mac, in: "One") == [["left", "right"]], "\(n)")
+            #expect(splits(mac, in: "Two").isEmpty, "\(n)")
+        }
+        let kept = cloud.records.values.filter { $0.type == SyncBody.spaceType }.flatMap { record in
+            if case .space(let space) = SyncBody.decode(type: record.type, payload: record.payload) { space.splits } else { [PinnedSplit]() }
+        }
+        #expect(kept.count == 1)
+    }
+
     /// Two Macs with a folder in Two, and its page as an earlier Zigzag left it in iCloud: in One, where the folder was.
     private func twoMacsWithAPageLeftBehind() throws -> (FakeMac, FakeMac) {
         let page = Sample.page("f"), name = SyncName.page(page.id)

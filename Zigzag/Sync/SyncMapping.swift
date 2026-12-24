@@ -676,11 +676,12 @@ enum SyncMapping {
             children[s, default: [:]][parent, default: []].append((page.position, id, false))
         }
 
+        let splits = spaces.map { (space: $0.0, list: $0.1.splits.compactMap { mapped($0, aliases.local) }) }
         for i in newSpaces.indices {
             let s = newSpaces[i].id
             let (list, made) = built(children[s] ?? [:], folders: folderRecords, pages: pageRecords, oldFolders: oldFolders, oldPages: oldPages, aliases: aliases)
-            let splits = spaces.first { $0.0 == s }?.1.splits.compactMap { mapped($0, aliases.local) } ?? []
-            let tidy = Library.tidied(list, made, splits)
+            // Its own splits, then other spaces' whose pages went where their folder is; `tidied` leaves out the rest.
+            let tidy = Library.tidied(list, made, splits.filter { $0.space == s }.flatMap { $0.list } + splits.filter { $0.space != s }.flatMap { $0.list })
             newSpaces[i].bookmarks = tidy.bookmarks
             newSpaces[i].folders = tidy.folders.isEmpty ? nil : tidy.folders
             newSpaces[i].pinnedSplits = tidy.splits.isEmpty ? nil : tidy.splits
