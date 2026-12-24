@@ -190,6 +190,23 @@ struct PanelMotionShots {
         }
     }
 
+    /// Its time runs out behind the save sheet: canceled, the card stays to save or share again. With nothing up it goes.
+    @Test func captureCardStaysAfterTheSaveSheetIsCanceled() throws {
+        let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
+        let size = card.fittingSize
+        let (window, content) = Self.host(NSSize(width: size.width + 48, height: size.height + 48), dark: false)
+        defer { window.close() }
+        card.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
+        content.addSubview(card)
+        card.holds = true
+        card.debugTimeUp()
+        card.holds = false
+        Self.pump(0.8)
+        #expect(!card.debugClosed)
+        card.debugTimeUp()
+        #expect(card.debugClosed)
+    }
+
     /// A tall capture is the picture's tallest, cut cleanly: its last row is the page's own, no fade.
     @Test func captureCardFullPageCutsCleanly() throws {
         for dark in [false, true] {

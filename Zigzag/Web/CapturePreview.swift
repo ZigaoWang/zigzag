@@ -9,8 +9,10 @@ final class CapturePreview: FloatingPanelView {
     var onSave: (() -> Void)?
     var onCopy: (() -> Void)?
     var onClose: (() -> Void)?
-    /// Kept up while a sheet or the share picker it opened is up.
-    var holds = false
+    /// Kept up while a sheet or the share picker it opened is up; then it has its full time again.
+    var holds = false {
+        didSet { if oldValue, !holds { restartTimer() } }
+    }
     /// The tallest it may be: the page it sits in, less its margins.
     var heightLimit: CGFloat = .greatestFiniteMagnitude { didSet { needsLayout = true } }
 
@@ -99,12 +101,8 @@ final class CapturePreview: FloatingPanelView {
             // Dropped or not, it stays: only ×, Esc, a click elsewhere or the time puts it away.
             self.holds = false
             self.thumbnail.alphaValue = 1
-            self.restartTimer()
         }
-        sharing.done = { [weak self] in
-            self?.holds = false
-            self?.restartTimer()
-        }
+        sharing.done = { [weak self] in self?.holds = false }
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel(String(localized: "Screenshot copied", comment: "Toast after taking a screenshot of the whole page."))
@@ -373,6 +371,8 @@ final class CapturePreview: FloatingPanelView {
     /// As a drag of the picture ending, dropped somewhere or not.
     func debugDragEnded(dropped: Bool) { thumbnail.onEnded?(dropped) }
 
+    /// As when its time is up.
+    func debugTimeUp() { closeWhenClear() }
 
     var debugClosed: Bool { closed }
     var debugPictureAlpha: CGFloat { thumbnail.alphaValue }

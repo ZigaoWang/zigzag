@@ -150,6 +150,8 @@
   Test: PageCaptureOnPageTests.fullPageScrollsAtOnceOnASmoothPage
 - While Full Page scrolls the page, a still of what you were looking at covers it, until the page is back there.
   Test: PageCaptureOnPageTests.fullPageUncoversThePageWhereYouWere
+- Canceling the save sheet, or putting the share menu away → the capture's card stays its full time again.
+  Test: PanelMotionShots.captureCardStaysAfterTheSaveSheetIsCanceled
 - Capture… in the command bar → offered on a page that can be captured, found by "capture" or "screenshot".
   Test: CommandActionTests.captureIsOfferedWhereThePageCanBeTaken
 
