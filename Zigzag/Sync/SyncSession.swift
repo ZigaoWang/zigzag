@@ -381,8 +381,16 @@ final class SyncSession {
         // The file's own date as it is now; one ahead of the clock (a clock set wrong) is no guide.
         if let stamp = host.libraryStamp, stamp <= now().addingTimeInterval(60) { state.libraryStamp = stamp }
         onChange?()
-        if export.needsLayout { layOut() }
+        // What waited for a folder moved back or removed here shows now, or the next look would take it for removed.
+        let waited = waiting
+        if !waited.isEmpty, !changes.saves.isEmpty || !changes.deletes.isEmpty {
+            waiting = SyncMapping.waiting(state.base, unsent: state.unsent, kept: keptNames, gone: gone)
+        }
+        if export.needsLayout || !waited.isSubset(of: waiting) { layOut() }
     }
+
+    /// The records of the profiles removed elsewhere and kept here.
+    private var keptNames: Set<String> { Set(state.keptProfiles.map { SyncName.profile(state.aliases.server($0)) }) }
 
     /// At launch and when sync is turned on, before anything here is sent: a Library.json older than the one last
     /// synced (put back from Time Machine or a copy) takes iCloud's version of everything, and nothing is sent. Many
@@ -630,7 +638,7 @@ final class SyncSession {
         // What changed here first, so laying out doesn't undo it.
         localChanged()
         let found = SyncMapping.strays(state.base.filter { !state.heldNames.contains($0.key) }, held: waiting, unsent: state.unsent,
-                                       kept: Set(state.keptProfiles.map { SyncName.profile(state.aliases.server($0)) }), gone: gone)
+                                       kept: keptNames, gone: gone)
         let due = found.filter { strays[$0.key] == $0.value }
         strays = found.filter { due[$0.key] == nil }
         guard !due.isEmpty else { return }

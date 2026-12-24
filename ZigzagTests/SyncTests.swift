@@ -2672,6 +2672,31 @@ extension SyncTests {
         }
     }
 
+    /// `folderRemoved`: the folder is removed there with the page it shows, not moved back.
+    @Test(arguments: [false, true]) func aPageWaitingForAFolderThatIsMovedBackOrRemovedStays(folderRemoved: Bool) {
+        let page = Sample.page("f")
+        let (cloud, a, b) = twoMacs(oneAndTwo([BookmarkFolder(name: "F", bookmarkIDs: [page.id])], [page]))
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        b.edit { $0.pin(Sample.page("new"), inFolder: "F", of: "One") }
+        // A sends the folder and its page, then reads B's new page, which waits; then A changes the folder again.
+        a.send()
+        b.send()
+        a.fetch()
+        #expect(a.library.titles(inFolder: "F", of: "Two") == ["f"])
+        if folderRemoved {
+            a.edit { $0.editSpace("Two") { $0.folders = []; $0.bookmarks.removeAll { $0.id == page.id } } }
+        } else {
+            a.edit { $0.moveFolder("F", from: "Two", to: "One") }
+        }
+        a.edit { $0.editSpace("Two") { $0.icon = "star" } }
+        a.sync(); b.sync(); a.sync(); b.sync()
+        #expect(cloud.records.values.filter { $0.type == SyncBody.pageType }.count == (folderRemoved ? 3 : 4))
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(Set(mac.library.urls(in: "One")) == (folderRemoved ? ["o", "new"] : ["o", "f", "new"]), "\(n)")
+            #expect(mac.library.titles(inFolder: "F", of: "One") == (folderRemoved ? [] : ["f", "new"]), "\(n)")
+        }
+    }
+
     @Test func aFoldersSpaceIsItsOutermostFoldersAndALoopHasOne() {
         let ids = (0..<4).map { _ in UUID() }.sorted { $0.uuidString < $1.uuidString }
         let one = UUID(), two = UUID()
