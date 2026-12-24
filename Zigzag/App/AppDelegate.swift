@@ -383,11 +383,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // An uppercase key equivalent carries ⇧ by itself.
         let flags = combo.key.lowercased() != combo.key ? wanted.union(.shift) : wanted
         guard pressed.flags == flags else { return false }
-        if pressed.key == combo.key.lowercased() { return true }
-        // A layout without Latin letters (Russian, Greek, Hebrew) types its own letter there, and the menu still takes
-        // the key where the letter sits on a US keyboard: so does this.
-        guard !pressed.key.unicodeScalars.allSatisfy(\.isASCII), let code = ansiKeyCode(combo.key) else { return false }
-        return event.keyCode == code
+        // A layout without Latin letters (Russian, Greek, Hebrew) types its own character there, and the menu still
+        // takes the key: so does this.
+        return [pressed.key, Shortcuts.latinKey(of: event)].contains(combo.key.lowercased())
     }
 
     /// Letters and digits by where they sit on a US keyboard (the kVK_ANSI_ codes).

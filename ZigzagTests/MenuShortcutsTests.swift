@@ -269,6 +269,11 @@ import Testing
         #expect(AppDelegate.isQuitKey(key("й", .command, code: 12), combo: quit))
         #expect(!AppDelegate.isQuitKey(key("ц", .command, code: 13), combo: quit))
         #expect(!AppDelegate.isQuitKey(key("й", [.command, .option], code: 12), combo: quit))
+        // Greek and Hebrew have a sign there, not a letter; the sign on a key of its own isn't Quit.
+        #expect(AppDelegate.isQuitKey(key(";", .command, code: 12), combo: quit))
+        #expect(AppDelegate.isQuitKey(key("/", .command, code: 12), combo: quit))
+        #expect(!AppDelegate.isQuitKey(key(";", .command, code: 41), combo: quit))
+        #expect(!AppDelegate.isQuitKey(key("/", .command, code: 44), combo: quit))
         // A custom shortcut goes by its own key's place.
         let custom = Shortcuts.Combo(key: "x", modifiers: NSEvent.ModifierFlags([.command, .option]).rawValue)
         #expect(AppDelegate.isQuitKey(key("ч", [.command, .option], code: 7), combo: custom))
@@ -276,6 +281,18 @@ import Testing
         // A Latin layout with Q elsewhere (AZERTY's A key) goes by the letter, as the menu does.
         #expect(!AppDelegate.isQuitKey(key("a", .command, code: 12), combo: quit))
         #expect(AppDelegate.isQuitKey(key("q", .command, code: 0), combo: quit))
+    }
+
+    /// What a key types and what it types with ⌘ held, as macOS's own layouts have them.
+    @Test(arguments: [
+        ("Russian", "й", "q", 12, "q"), ("Greek", ";", "q", 12, "q"), ("Greek", "ω", "v", 9, "v"), ("Hebrew", "/", "q", 12, "q"),
+        ("Hebrew – PC", "'", "w", 13, "w"), ("Bulgarian", ",", "q", 12, "q"), ("Tifinagh", "ⴰ", "a", 12, "a"),
+        ("French", "a", "a", 12, "a"), ("French", "é", "é", 19, "2"), ("U.S.", ";", ";", 41, ";"),
+        ("Dvorak", "'", "'", 12, "'"), ("Dvorak – QWERTY ⌘", "'", "q", 12, "q"),
+        ("Return", "\r", "\r", 36, "\r"), ("Left arrow", "\u{F702}", "\u{1C}", 123, "\u{F702}"),
+    ] as [(String, String, String, UInt16, String)])
+    func aShortcutsKeyIsTheOneTheMenuTakes(layout: String, typed: String, withCommand: String, code: UInt16, key: String) {
+        #expect(Shortcuts.latinKey(typed: typed, withCommand: withCommand, keyCode: code) == key, "\(layout)")
     }
 
     @Test func onlyTheQuitKeyAsksButDownloadsAlwaysDo() {

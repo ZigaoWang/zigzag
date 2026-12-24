@@ -88,14 +88,18 @@ struct DialogPasswordFixesTests {
         return window
     }
 
-    /// On a Russian layout ⌘Q types ⌘Й: a question lets it through, and ⌘W (⌘Ц) stops there.
+    /// On a Russian layout ⌘Q types ⌘Й, on a Greek one ⌘; and on a Hebrew one ⌘/: a question lets it through, and ⌘W
+    /// (⌘Ц) stops there.
     @Test func theQuitKeyGetsPastTheSheetOnALayoutWithoutLatinLetters() throws {
         let window = testWindow(), host = try #require(window.contentView)
         defer { window.close() }
         let sheet = try question(in: host)
         defer { sheet.debugCancel() }
-        let quit = try NSEvent.key(12, .command, typed: "й", in: window), close = try NSEvent.key(13, .command, typed: "ц", in: window)
-        #expect(sheet.handle(quit, in: window) === quit)
+        for typed in ["й", ";", "/"] {
+            let quit = try NSEvent.key(12, .command, typed: typed, in: window)
+            #expect(sheet.handle(quit, in: window) === quit, "⌘\(typed)")
+        }
+        let close = try NSEvent.key(13, .command, typed: "ц", in: window)
         #expect(sheet.handle(close, in: window) == nil)
     }
 

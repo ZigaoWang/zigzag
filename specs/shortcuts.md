@@ -161,7 +161,9 @@
   Test: QuitDownloadsTests.theQuitSheetHasTheKeysOverOtherSheets
   Test: QuitDownloadsTests.theQuitSheetTakesEscBeforeThePanelUnderIt
   Test: MenuShortcutsTests.aQuestionOverCaptureHasTheKeys
-- Quit's shortcut with a form or a question up, whichever keys it has → quits as anywhere else; again while Zigzag asks before quitting → yes.
+- Quit's shortcut with a form or a question up, whichever keys it has and on a keyboard without Latin letters too → quits as anywhere else; again while Zigzag asks before quitting → yes.
+  Test: MenuShortcutsTests.theQuitKeyOnALayoutWithoutLatinLetters
+  Test: DialogPasswordFixesTests.theQuitKeyGetsPastTheSheetOnALayoutWithoutLatinLetters
   Test: QuitDownloadsTests.theQuitKeyAgainQuits
   Test: QuitDownloadsTests.aChangedQuitKeyAgainQuits
 

@@ -138,11 +138,13 @@ struct FormSheetTests {
         return (window, sheet)
     }
 
-    /// Without Latin letters on the keyboard (Russian: ⌘V types ⌘М), the editing keys go by their place on a US one.
+    /// Without Latin letters on the keyboard (Russian: ⌘V types ⌘М), the editing keys and ⌘Q still get to the field and
+    /// the menu.
     @Test func editingKeysWorkOnALayoutWithoutLatinLetters() throws {
         let (window, sheet) = try shown([FormSheet.Row(label: nil, view: FilledField(placeholder: "Address"))], height: 400)
         defer { sheet.close(); window.close() }
-        for (code, typed) in [(0, "ф"), (8, "с"), (9, "м"), (7, "ч"), (6, "я"), (12, "й")] as [(UInt16, String)] {
+        // Greek has ; and Hebrew / in Q's place.
+        for (code, typed) in [(0, "ф"), (8, "с"), (9, "м"), (7, "ч"), (6, "я"), (12, "й"), (12, ";"), (12, "/")] as [(UInt16, String)] {
             let event = try NSEvent.key(code, .command, typed: typed, in: window)
             #expect(sheet.handle(event, in: window) === event, "⌘\(typed)")
         }
