@@ -521,7 +521,8 @@ final class LiveFolders {
             await refresh(folderID)
             return
         }
-        apply(outcome, to: folderID)
+        // Cut off with the Mac offline, it isn't the site's failure.
+        apply(!isOnline && outcome == .failed(.unreachable, retryAfter: nil) ? .offline : outcome, to: folderID)
     }
 
     func apply(_ outcome: LiveRefresh.Outcome, to folderID: UUID) {

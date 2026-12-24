@@ -481,6 +481,23 @@ struct LiveFoldersTests {
         }
     }
 
+    /// A connection that dropped because the Mac's own did is no failure of the site's either.
+    @Test func aConnectionLostWithTheMacsOwnIsOffline() async throws {
+        let feed = URL(string: "https://example.com/cut-off.xml")!
+        try await withFolder(.feed(feed, found: feed)) { live, folder, _ in
+            live.networkChanged(online: false)
+            Server.answer(feed.absoluteString, .init(error: .networkConnectionLost))
+            await live.refresh(folder.id)
+            #expect(live.state(folder.id).failures == 0 && live.state(folder.id).problem == nil)
+            #expect(live.failure(folder.id) == "You’re offline.")
+            Server.answer(feed.absoluteString, .init(body: Self.rss([("1", "One")])))
+            live.networkChanged(online: true)
+            for _ in 0..<500 where titles(folder.id).isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(titles(folder.id) == ["One"])
+            #expect(live.failure(folder.id) == nil)
+        }
+    }
+
     // MARK: The folder's pages
 
     private func items(_ keys: [String]) -> [LiveItem] {
