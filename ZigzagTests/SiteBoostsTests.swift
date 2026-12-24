@@ -504,10 +504,12 @@ struct SiteBoostsTests {
         }
     }
 
-    /// Frames in a shadow root go with the element they're in, as the rest of that element does (#1057).
+    /// Frames in a shadow root go with the element they're in, as the rest of that element does, whichever of them the
+    /// click is on (#1057).
     @Test func framesInAShadowRootAreZappedRatherThanClicked() async throws {
-        let inside = #"<div style="padding:20px">"# + Self.frame(#"style="display:block" width="300" height="90""#) + "</div>"
-        for y in [60] {
+        let inside = #"<div style="padding:20px">"# + Self.frame(#"style="display:none""#)
+            + Self.frame(#"style="display:block" width="300" height="90""#) + Self.frame(#"style="display:block" width="300" height="90""#) + "</div>"
+        for y in [60, 150] {
             try await withPicker(on: """
             <!doctype html><html><body style="margin:0"><ad-slot id="slot" style="display:block"></ad-slot><script>
             document.getElementById('slot').attachShadow({ mode: 'open' }).innerHTML = \(PageFilters.jsString(inside));

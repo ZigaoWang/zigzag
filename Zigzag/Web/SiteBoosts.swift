@@ -644,7 +644,7 @@ enum PageBoosts {
           const host = document.createElement('zigzag-zap');
           host.style.cssText = 'all: initial; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647;';
           const root = host.attachShadow({ mode: 'closed' });
-          root.innerHTML = '<div class="box"></div><div class="tag"></div><div class="cover" title=""></div>';
+          root.innerHTML = '<div class="box"></div><div class="tag"></div>';
           // A page's Content-Security-Policy can block a <style>, not this.
           const sheet = new CSSStyleSheet();
           sheet.replaceSync(
@@ -653,20 +653,30 @@ enum PageBoosts {
             ' padding: 1px 6px; border-radius: 4px; pointer-events: none; display: none; white-space: nowrap; font-variant-numeric: tabular-nums; }' +
             '.cover { position: fixed; pointer-events: auto; cursor: crosshair; display: none; }');
           root.adoptedStyleSheets = [sheet];
-          const box = root.querySelector('.box'), tag = root.querySelector('.tag'), cover = root.querySelector('.cover');
+          const box = root.querySelector('.box'), tag = root.querySelector('.tag');
           let target = null;
           let moved = false;
-          // A click over a frame goes to the frame, not the page: Zap Element covers the one outlined, or the one in the
+          // A click over a frame goes to the frame, not the page: Zap Element covers the one outlined, or those in the
           // outlined element's shadow root. Open Section's clicks never reach the page.
           const frames = ['iframe', 'object', 'embed'];
-          const frameIn = (element) => frames.includes(element.localName) ? element
-            : element.shadowRoot && element.shadowRoot.querySelector(frames.join());
+          const framesIn = (element) => frames.includes(element.localName) ? [element]
+            : element.shadowRoot ? element.shadowRoot.querySelectorAll(frames.join()) : [];
           const lay = (node, over) => {
             const r = over.getBoundingClientRect();
             Object.assign(node.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
             return r;
           };
-          // What the page has at a point, under the cover.
+          const covers = [];
+          const cover = (found) => {
+            while (covers.length < found.length) {
+              const made = document.createElement('div');
+              made.className = 'cover';
+              made.title = '';
+              covers.push(root.appendChild(made));
+            }
+            covers.forEach((made, i) => { if (found[i]) lay(made, found[i]); else made.style.display = 'none'; });
+          };
+          // What the page has at a point, under a cover.
           const at = (x, y) => {
             const found = document.elementFromPoint(x, y);
             return found !== host ? found : document.elementsFromPoint(x, y).find((element) => element !== host);
@@ -700,8 +710,7 @@ enum PageBoosts {
           const show = (element) => {
             if (element && element.closest && element.closest('svg') && element.closest('svg') !== element) element = element.closest('svg');
             target = block(element);
-            const frame = target && !section && frameIn(target);
-            if (frame) lay(cover, frame); else cover.style.display = 'none';
+            cover(target && !section ? framesIn(target) : []);
             if (!target) { box.style.display = 'none'; tag.style.display = 'none'; return; }
             const r = lay(box, target);
             tag.textContent = target.localName + '  ' + Math.round(r.width) + ' × ' + Math.round(r.height);
