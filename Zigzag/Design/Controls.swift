@@ -1861,7 +1861,8 @@ final class Checkbox: InteractiveView {
         box.layer?.set(backgroundColor: cgColor(fill), animated: false)
         Tokens.Motion.withoutAnimation {
             box.layer?.borderWidth = isOn ? 0 : Tokens.Metric.hairline
-            box.layer?.borderColor = cgColor(Tokens.Color.controlEdge)
+            // An empty box is only its outline: firmer than a button's, which has a word in it.
+            box.layer?.borderColor = cgColor(Tokens.Color.textTertiary)
         }
         check.isHidden = !isOn
         check.contentTintColor = tint.map(Brand.ink(on:)) ?? Brand.Theme.for(self).onAccent
