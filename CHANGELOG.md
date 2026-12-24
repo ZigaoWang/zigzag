@@ -552,6 +552,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A View Source tab keeps its text when you reload or duplicate it, reopen it or let it sleep, and View Source works for HTML files on your Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Look Up on a link to a file no longer saves it: it offers a Download button instead. Short pages that are dark already aren’t darkened again. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - With Split View bars hidden, a page’s bar comes over Reader and Settings too, and Change Icon… works on every page of a pinned Split View. The command bar opens clear of a Zigzag Mini or an icon grid, and the loading line keeps its own window’s color. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Deleting a space asks before a page with unsaved changes goes, and ⌘Z brings its open pinned pages back open, with you on the page you were on. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -775,12 +775,17 @@ enum SpaceEditor {
         controller.openSpaceEditor(spaceID, anchor: controller.sidebar.list.headerView)
     }
 
-    /// Deletes right away: ⌘Z brings the space back with its tabs, so there's nothing to confirm. The toast says what
-    /// went and offers the same Undo, for whoever doesn't know ⌘Z reaches this far.
+    /// Deletes right away: ⌘Z brings the space back with its tabs, so there's nothing to confirm; only a page with
+    /// changes it may lose asks. The toast says what went and offers the same Undo, for whoever doesn't know ⌘Z
+    /// reaches this far.
     static func confirmDelete(spaceID: UUID, in controller: BrowserWindowController) {
         guard let name = Library.shared.space(spaceID)?.name else { return }
-        controller.removeSpaceWithUndo(spaceID)
-        guard Library.shared.space(spaceID) == nil else { return }
+        controller.removeSpaceWithUndo(spaceID) { [weak controller] in
+            if let controller { showDeleted(name, in: controller) }
+        }
+    }
+
+    private static func showDeleted(_ name: String, in controller: BrowserWindowController) {
         // Undo brings back this space, never whatever else was done since.
         Toast.show(String(localized: "Deleted “\(name)”", comment: "Toast after a space is deleted. The name is the space's."), symbol: "trash", action: (String(localized: "Undo", comment: "Button in a toast: undoes what the toast says happened."), { [weak controller] in
             guard let undo = controller?.sidebarUndo, undo.canUndo, undo.undoActionName == String(localized: "Delete Space", comment: "Undo action name, shown in Edit › Undo.") else { return }

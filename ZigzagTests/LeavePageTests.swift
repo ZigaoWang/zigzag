@@ -804,6 +804,39 @@ import WebKit
         }
     }
 
+    /// Delete Space closes its tabs and its open pinned pages, so each with changes asks first, wherever you are; Stay
+    /// keeps the space and all in it.
+    @Test func deletingASpaceAsksAndStayKeepsIt() async throws {
+        try await inWindow(["/plain", "/draft", "/letter"]) { controller, tabs in
+            let manager = controller.tabManager
+            if Library.shared.yourSpaces.count < 2 { _ = Library.shared.addSpace(name: "Other") }
+            try await use([tabs[1], tabs[2]], in: manager)
+            manager.bookmarkTab(tabs[1], in: space)
+            let gone = space, pin = try #require(tabs[1].bookmarkID)
+            controller.removeSpaceWithUndo(gone)
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(Library.shared.space(gone) != nil)
+            #expect(tabs.allSatisfy { !$0.isClosed })
+
+            manager.select(tabs[0])
+            var deleted = false
+            controller.removeSpaceWithUndo(gone) { deleted = true }
+            for tab in [tabs[1], tabs[2]] {
+                #expect(await until { asking(controller) && manager.selectedTab === tab })
+                #expect(!deleted)
+                PageDialogSheet.debugConfirm()
+                #expect(await until { !asking(controller) || manager.selectedTab !== tab })
+            }
+            #expect(await until { deleted })
+            #expect(Library.shared.space(gone) == nil && tabs.allSatisfy { $0.isClosed })
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.space(gone) != nil && manager.bookmarkTab(for: pin) != nil)
+            #expect(manager.tabs(in: gone).count == 2)
+        }
+    }
+
     /// ⌫ on a pinned page that asks and a tab: after Leave both go in one step, and one ⌘Z brings both back.
     @Test func deletingAPinThatAsksWithATabIsOneUndo() async throws {
         try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in

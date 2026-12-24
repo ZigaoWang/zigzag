@@ -551,6 +551,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma aba de código-fonte mantém o texto quando você a recarrega, duplica, reabre ou quando ela é suspensa, e Ver código-fonte funciona com arquivos HTML no Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Buscar em um link para um arquivo não o salva mais: oferece um botão Baixar. Páginas curtas que já são escuras não são escurecidas de novo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Com as barras da Split View ocultas, a de uma página aparece também sobre o Leitor e os Ajustes, e Alterar ícone… funciona em cada página de uma Split View fixada. A barra de comandos abre livre de um Zigzag Mini ou dos ícones, e a linha de carregamento mantém a cor da sua janela. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao apagar um espaço, você é consultado antes de uma página com alterações não salvas sumir, e ⌘Z também reabre as páginas fixadas que estavam abertas, voltando à página em que você estava. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

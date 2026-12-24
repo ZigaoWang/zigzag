@@ -551,6 +551,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Karta ze źródłem strony zachowuje tekst po odświeżeniu, powieleniu, ponownym otwarciu i uśpieniu, a „Wyświetl źródło” działa też dla plików HTML na Macu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Funkcja Sprawdź na linku do pliku już go nie zapisuje, tylko pokazuje przycisk „Pobierz”. Krótkie strony, które są już ciemne, nie są przyciemniane drugi raz. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Przy ukrytych paskach Split View pasek strony pojawia się też nad Czytnikiem i Ustawieniami, a „Zmień ikonę…” działa na każdej stronie przypiętego Split View. Pasek poleceń otwiera się tak, że nie zasłania go Zigzag Mini ani wybór ikon, a linia wczytywania zachowuje kolor swojego okna. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Przy usuwaniu przestrzeni pojawia się pytanie, zanim zniknie strona z niezapisanymi zmianami, a ⌘Z otwiera też z powrotem przypięte strony, które były otwarte, i wraca do strony, która była na wierzchu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

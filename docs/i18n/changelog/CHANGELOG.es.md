@@ -551,6 +551,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Una pestaña de código fuente conserva su texto al recargarla, duplicarla, volver a abrirla o cuando se suspende, y Ver código fuente funciona con los archivos HTML de tu Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Consultar en un enlace a un archivo ya no lo guarda: ofrece un botón Descargar. Las páginas cortas que ya son oscuras no se oscurecen otra vez. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Con las barras de Split View ocultas, la de una página aparece también sobre Lector y Ajustes, y Cambiar icono… funciona en cada página de una Split View fijada. La barra de comandos se abre sin que la tapen un Zigzag Mini ni los iconos, y la línea de carga mantiene el color de su ventana. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al eliminar un espacio, se te pregunta antes de cerrar una página con cambios sin guardar, y ⌘Z también vuelve a abrir sus páginas fijadas que estaban abiertas, y te devuelve a la página en la que estabas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

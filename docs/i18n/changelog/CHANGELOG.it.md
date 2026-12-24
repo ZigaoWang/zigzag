@@ -551,6 +551,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un pannello con il sorgente conserva il testo quando lo ricarichi, lo duplichi, lo riapri o va in stop, e Mostra sorgente funziona con i file HTML sul Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Cerca su un link a un file non lo salva più: propone un pulsante Scarica. Le pagine corte già scure non vengono scurite di nuovo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Con le barre della vista divisa nascoste, quella di una pagina appare anche sopra Lettore e Impostazioni, e Cambia icona… funziona su ogni pagina di una vista divisa fissata. La barra dei comandi si apre libera da Zigzag Mini e dalle icone, e la linea di caricamento mantiene il colore della sua finestra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando elimini uno spazio, ti viene chiesto prima di chiudere una pagina con modifiche non salvate, e ⌘Z riapre anche le pagine fissate che erano aperte, riportandoti a quella in cui eri. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

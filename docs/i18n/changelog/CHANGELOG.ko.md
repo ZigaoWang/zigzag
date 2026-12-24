@@ -551,6 +551,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 소스 보기 탭은 다시 로드하거나 복제하거나 다시 열거나 잠들었다 깨어나도 내용이 남아 있고, Mac에 있는 HTML 파일에서도 소스 보기를 쓸 수 있습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 파일 링크에서 찾아보기를 써도 더 이상 저장되지 않고, 대신 다운로드 버튼이 나타납니다. 이미 어두운 짧은 페이지를 다시 어둡게 만들지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Split View 막대를 숨겨도 읽기 도우미와 설정 위에 페이지의 막대가 나타나고, 고정한 Split View의 모든 페이지에서 아이콘 변경…이 됩니다. 명령 막대는 Zigzag Mini나 아이콘 목록에 가리지 않고 열리며, 로딩 선은 자기 윈도우의 색을 유지합니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 스페이스를 삭제할 때 저장하지 않은 변경 사항이 있는 페이지는 닫기 전에 먼저 묻습니다. ⌘Z를 누르면 열려 있던 고정 페이지도 다시 열리고, 보고 있던 페이지로 돌아갑니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -90,6 +90,12 @@
   Test: SpaceEditorTests.undoLeavesASplitResizedElsewhere
 - Delete a space on another Mac or in another window while its editor is open here → the editor closes, and ⌘Z doesn't bring the space back.
   Test: SpaceEditorTests.aSpaceDeletedElsewhereStaysDeleted
+- Delete a space → it goes at once, its tabs and open pinned pages with it, and a toast offers Undo. ⌘Z brings it back with its tabs in order, its open pinned pages open at the page each was on, and you on the page you were on, in a second window sharing its tabs too.
+  Test: SidebarRowMenuTests.aDeletedSpacesTabsComeBackInAFewRedraws
+  Test: SidebarRowMenuTests.aDeletedSpacesPinnedPagesComeBackOpen
+  Test: SidebarRowMenuTests.aDeletedSpaceComesBackAtYourTabInTheSecondSharingWindow
+- Delete a space with a page in it that has changes it may lose, in any window → that page comes to the front and asks “Leave this page?” first; Stay keeps the space and everything in it.
+  Test: LeavePageTests.deletingASpaceAsksAndStayKeepsIt
 - Choose another picture for a space's empty page, or Remove it, then ⌘Z → the picture is back. One no space uses is deleted the next time Zigzag opens.
   Test: EmptyPageTests.undoingRemoveFindsThePictureAgain
   Test: EmptyPageTests.pruneKeepsOnlyPicturesASpaceNames

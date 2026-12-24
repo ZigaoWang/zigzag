@@ -658,23 +658,38 @@ extension BrowserWindowController {
 
     // MARK: Spaces
 
-    /// Deletes a space; ⌘Z brings back the space, its bookmarks and its tabs, history and all.
-    func removeSpaceWithUndo(_ id: UUID) {
+    /// Deletes a space; ⌘Z brings back the space, its bookmarks and its tabs, history and all. Pages in it with changes
+    /// they may lose ask first, in every window, unless `asking` is false (they already did); Stay on one keeps the
+    /// space. `done` runs once it's gone.
+    func removeSpaceWithUndo(_ id: UUID, asking: Bool = true, then done: (() -> Void)? = nil) {
+        // Asked for twice while a page decided, it went the first time.
         guard Library.shared.yourSpaces.count > 1, let index = Library.shared.index(of: id), let space = Library.shared.space(id) else { return }
+        /// The space's pages open in a window: pinned ones, then its tabs.
+        func open(in window: BrowserWindowController) -> [Tab] {
+            space.bookmarks.compactMap { window.tabManager.bookmarkTab(for: $0.id) } + window.tabManager.tabs(in: id)
+        }
+        let windows = WindowManager.shared.controllers.contains { $0 === self } ? WindowManager.shared.controllers : [self] + WindowManager.shared.controllers
+        if asking {
+            // Windows sharing tabs show the same ones: each asks once.
+            var asked = Set<ObjectIdentifier>()
+            let pages = windows.flatMap(open).filter { asked.insert(ObjectIdentifier($0)).inserted }
+            askToLeave(pages) { [weak self] in self?.removeSpaceWithUndo(id, asking: false, then: done) }
+            return
+        }
         struct Closed {
             weak var window: BrowserWindowController?
             let isPrivate: Bool
-            let selected: UUID?
-            let tabs: [(id: UUID, url: URL?, title: String)]
+            let tabs: [(id: UUID, url: URL?, title: String, isPinned: Bool)]
         }
-        // The space's tabs in every window close first, as closed tabs, so ⌘Z can reopen each where it was.
-        let closed = WindowManager.shared.controllers.map { window in
-            let list = window.tabManager.tabs(in: id)
-            let info = Dictionary(uniqueKeysWithValues: list.map { ($0.id, (url: $0.url, title: $0.displayTitle)) })
-            let selected = window.tabManager.selectedTab(in: id)?.id
+        // Read before any closes: with shared tabs, the first window's closing takes them from the others too.
+        let selected = tabManager.selectedTab(in: id)?.id
+        // The space's pages in every window close first, as closed tabs, so ⌘Z can reopen each where it was.
+        let closed = windows.map { window in
+            let list = open(in: window)
+            let info = Dictionary(list.map { ($0.id, (url: $0.url, title: $0.displayTitle, isPinned: $0.bookmarkID != nil)) }, uniquingKeysWith: { first, _ in first })
             let order = window.tabManager.close(list)
-            return Closed(window: window, isPrivate: window.tabManager.isPrivate, selected: selected,
-                          tabs: order.compactMap { tabID in info[tabID].map { (id: tabID, url: $0.url, title: $0.title) } })
+            return Closed(window: window, isPrivate: window.tabManager.isPrivate,
+                          tabs: order.compactMap { tabID in info[tabID].map { (id: tabID, url: $0.url, title: $0.title, isPinned: $0.isPinned) } })
         }
         let routes = Library.shared.siteRoutes.enumerated().filter { $0.element.spaceID == id }
         Library.shared.removeSpace(id)
@@ -694,10 +709,11 @@ extension BrowserWindowController {
                 }
                 target.tabManager.together {
                     for tab in entry.tabs.reversed() {
-                        // Too long ago to still be among the closed tabs: back as a fresh one.
+                        // Too long ago to still be among the closed tabs: back as a fresh one. A pinned page is there
+                        // with the space, closed.
                         let reopened = target.tabManager.reopenClosedTab(tab.id, select: false)
-                            ?? target.tabManager.newTab(url: tab.url, spaceID: id, select: false, title: tab.title)
-                        if target === controller, tab.id == entry.selected { shown = reopened }
+                            ?? (tab.isPinned ? nil : target.tabManager.newTab(url: tab.url, spaceID: id, select: false, title: tab.title))
+                        if tab.id == selected { shown = reopened.flatMap { controller.tabManager.tab(with: $0.id) } }
                     }
                 }
             }
@@ -706,6 +722,7 @@ extension BrowserWindowController {
             controller.sidebarUndo.setActionName(String(localized: "Delete Space", comment: "Undo action name, shown in the Edit menu as Undo Delete Space."))
         }
         sidebarUndo.setActionName(String(localized: "Delete Space", comment: "Undo action name, shown in the Edit menu as Undo Delete Space."))
+        done?()
     }
 }
 

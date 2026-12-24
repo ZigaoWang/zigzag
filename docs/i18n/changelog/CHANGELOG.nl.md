@@ -551,6 +551,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een tabblad met broncode houdt zijn tekst als je het opnieuw laadt, dupliceert, heropent of laat slapen, en ‘Toon bron’ werkt ook voor html-bestanden op je Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Zoek op bij een link naar een bestand bewaart het niet meer, maar biedt een knop Download aan. Korte pagina’s die al donker zijn, worden niet nog eens donker gemaakt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Met verborgen Split View-balken komt de balk van een pagina ook over Reader en Instellingen, en ‘Wijzig pictogram…’ werkt bij elke pagina van een vastgezette Split View. De opdrachtbalk opent vrij van een Zigzag Mini of de pictogrammen, en de laadlijn houdt de kleur van zijn eigen venster. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als je een space verwijdert, wordt eerst gevraagd of een pagina met niet-bewaarde wijzigingen weg mag, en ⌘Z opent ook de vastgezette pagina’s die open waren weer, met de pagina voor je waar je was. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
