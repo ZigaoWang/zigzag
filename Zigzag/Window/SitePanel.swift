@@ -1657,6 +1657,8 @@ final class SitePanel: FloatingPanelView {
             place(group, NSRect(x: pad, y: y, width: inner, height: height))
             y += height
         }
+        // An action on every row of a list (Reset Permissions, Restore All) stands apart from them, not as one more row.
+        let actionGap = Tokens.Space.x6
 
         switch page {
         case .permissions:
@@ -1671,7 +1673,7 @@ final class SitePanel: FloatingPanelView {
             group(permissionsGroup)
             if !permissionsGroup.rows.isEmpty { end(0, slack: permissionsGroup.bottomSlack) }
             if let resetPermissions, !resetPermissions.isHidden {
-                y += Tokens.Space.x2
+                y += actionGap
                 link(resetPermissions)
                 end(0, slack: resetPermissions.bottomSlack)
             }
@@ -1680,7 +1682,7 @@ final class SitePanel: FloatingPanelView {
             group(zapsGroup)
             if !zapsGroup.rows.isEmpty { end(0, slack: zapsGroup.bottomSlack) }
             if let restoreAllRow {
-                y += Tokens.Space.x2
+                y += actionGap
                 link(restoreAllRow)
                 end(0, slack: restoreAllRow.bottomSlack)
             }

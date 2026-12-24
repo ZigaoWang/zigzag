@@ -231,6 +231,26 @@ struct SitePanelLayoutTests {
         }
     }
 
+    /// Reset Permissions acts on every row over it, so it stands apart from them.
+    @Test func resetStandsApartFromThePermissions() throws {
+        try withStores {
+            let origin = try #require(SiteOrigin.of(url))
+            SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: false, profile: Profile.defaultID)
+            SitePermissions.setChoice(.allow, for: .notifications, origin: origin, profile: Profile.defaultID)
+            let panel = try panel()
+            defer { panel.close() }
+            panel.debugPage("permissions")
+            panel.layoutSubtreeIfNeeded()
+            @MainActor func frame(_ view: NSView) -> NSRect { view.convert(view.bounds, to: panel) }
+            let shown = PanelPolishShots.all(panel).filter { !$0.isHiddenOrHasHiddenAncestor }
+            let rows = shown.compactMap { $0 as? PanelRow }.map { frame($0) }
+            let reset = try #require(shown.compactMap { $0 as? PanelLinkRow }.first { $0.debugTitle == "Reset Permissions" })
+            try #require(rows.count >= 2)
+            #expect(abs(rows[1].minY - rows[0].maxY) <= 0.5)
+            #expect(abs(frame(reset).minY - rows[rows.count - 1].maxY - Tokens.Space.x6) <= 0.5, "\(rows), Reset Permissions \(frame(reset))")
+        }
+    }
+
     /// Opened by a finger, its rows into pages are 44 points tall, as This Site's are.
     @Test func aFingerGetsTallRows() throws {
         try withStores {
