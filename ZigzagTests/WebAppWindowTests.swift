@@ -444,6 +444,25 @@ struct AppAndMiniLinkTests {
         }
     }
 
+    @Test func searchingInAMiniOverThePageStaysInTheMini() async throws {
+        try await besideAWindow { browser, _ in
+            try await withSearchEngine {
+                try await withPage("<p id='words'>two words</p>") { site in
+                    let under = browser.tabManager.newTab(url: site)
+                    let mini = MiniWindowController.open(fromPage: site, configuration: nil, opener: under, in: browser, dockedIn: browser)
+                    defer { mini.window?.close() }
+                    let webView = try await loaded(mini.tab)
+                    let tabs = browser.tabManager.allTabs.count
+                    try await select("#words", in: webView)
+                    try choose("searchSelection:", from: [searchItem()], in: webView)
+                    #expect(await until { mini.tab.url?.query() == "q=two%20words" })
+                    #expect(mini.isDockedInPage)
+                    #expect(browser.tabManager.allTabs.count == tabs && browser.tabManager.selectedTab === under)
+                }
+            }
+        }
+    }
+
     /// The page beside the screen-edge sidebar is a tab of yours: it keeps its page.
     @Test func searchingBesideTheEdgeSidebarOpensATabBehind() async throws {
         try await besideAWindow { browser, _ in

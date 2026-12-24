@@ -305,6 +305,7 @@
   Test: AppAndMiniLinkTests.aBlankWindowFromAnAppIsATabItCanWriteIn
 - Search with… in the right-click menu of text selected in Zigzag Mini or an installed app → the search opens where that page's links in front do: a new tab in the browser window, or the Mini itself while it's over the page.
   Test: AppAndMiniLinkTests.searchingForSelectedTextOpensATabInTheBrowserWindow
+  Test: AppAndMiniLinkTests.searchingInAMiniOverThePageStaysInTheMini
 - Search with… on text selected in a frame of a page → searches for that text, whatever is still selected elsewhere in the page.
   Test: AppAndMiniLinkTests.searchingTakesTheTextTheMenuIsFor
 - Settings › Zigzag Mini › Open ⇧-clicked links in the page off, as it starts → ⇧-click opens the standalone Zigzag Mini as above.
