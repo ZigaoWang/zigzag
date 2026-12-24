@@ -364,7 +364,7 @@ struct ExtensionCompatibilityTests {
                 #expect(overlay.claims["commands"] != nil)
             case "tabState":
                 #expect(overlay.claims["tabs"]?.members?["discard"]?.status == .bridged)
-            case "favicons", "extensionFetch", "toolbarAppearance", "optionalPermissions", "contentScripts", "actionClicks":
+            case "favicons", "extensionFetch", "toolbarAppearance", "optionalPermissions", "contentScripts", "actionClicks", "cookieLooks":
                 continue
             default:
                 #expect(overlay.claims[handler] != nil, "bridge handler \(handler) has no namespace claim")

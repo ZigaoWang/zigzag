@@ -709,6 +709,35 @@ final class BridgeActionClicks: BridgeNamespace {
     func release(_ extensionID: String) { listening.remove(extensionID) }
 }
 
+// MARK: - Cookie looks kept
+
+/// What an extension's background last saw of the cookies it may read, as a digest of each, so one a cookie change
+/// wakes can tell which changed (webkit-differences.js). In memory only.
+@available(macOS 15.4, *)
+@MainActor
+final class BridgeCookieLooks: BridgeNamespace {
+    static let name = "cookieLooks"
+    static let permission = "cookies"
+    weak var host: ExtensionHost?
+    private var looks: [String: [String: String]] = [:]
+    init(host: ExtensionHost) { self.host = host }
+
+    func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        _ = try liveHost()
+        switch fn {
+        case "last": return looks[extensionID]
+        case "keep":
+            // A cookie that's gone has no digest.
+            for (cookie, digest) in args.object(0) { looks[extensionID, default: [:]][cookie] = digest as? String }
+            if looks[extensionID] == nil { looks[extensionID] = [:] }
+            return nil
+        default: throw BridgeError.unsupported(Self.name, fn)
+        }
+    }
+
+    func release(_ extensionID: String) { looks[extensionID] = nil }
+}
+
 // MARK: - Context menu items kept
 
 /// Extension context menu items, persisted across relaunches like Chrome. WebKit drops them on quit, and an

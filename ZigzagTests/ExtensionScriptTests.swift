@@ -1652,6 +1652,48 @@ struct ExtensionScriptTests {
         #expect(background.evaluateScript("__told.join()").toString() == "false x 1 explicit")
     }
 
+    /// WebKit puts a background to sleep 30 seconds after its last event, and a cookie change wakes it with nothing to
+    /// compare the cookies with: a slow LinkedIn sign-in never reached Kondo.
+    @Test func aBackgroundACookieChangeWakesHearsWhichCookie() {
+        func background(jar: String, kept: String) -> JSContext {
+            let world = Self.workerWorld(worker: true, setup: """
+            var __jar = \(jar), __kept = \(kept);
+            chrome.cookies = { getAll: () => Promise.resolve(__jar.map((c) => ({ ...c }))), onChanged: event() };
+            globalThis.__zigzagCookieLooks = {
+              last: () => Promise.resolve(__kept),
+              keep: (changes) => {
+                __kept = { ...__kept, ...changes };
+                for (const id of Object.keys(__kept)) if (__kept[id] === null) delete __kept[id];
+                return Promise.resolve();
+              },
+            };
+            """)
+            world.evaluateScript("""
+            var __told = [];
+            chrome.cookies.onChanged.addListener((info) => __told.push([info.removed, info.cookie.name, info.cookie.value, info.cause].join(' ')));
+            """)
+            world.evaluateScript("__flush()")
+            return world
+        }
+        let lang = "{ name: 'lang', value: 'en', domain: '.linkedin.com', path: '/', storeId: 'p' }"
+        let first = background(jar: "[\(lang)]", kept: "null")
+        #expect(first.evaluateScript("__told.length").toInt32() == 0)
+        let kept = first.evaluateScript("JSON.stringify(__kept)").toString()!
+        #expect(!kept.contains("\"en\""))
+
+        let signedIn = "[\(lang), { name: 'li_at', value: 'a', domain: '.www.linkedin.com', path: '/', storeId: 'p' }]"
+        let woken = background(jar: signedIn, kept: kept)
+        #expect(woken.evaluateScript("__told.join()").toString() == "false li_at a explicit")
+        let later = background(jar: signedIn.replacingOccurrences(of: "'en'", with: "'de'"), kept: woken.evaluateScript("JSON.stringify(__kept)").toString())
+        #expect(later.evaluateScript("__told.join()").toString() == "true lang  overwrite,false lang de explicit")
+        let signedOut = background(jar: "[]", kept: later.evaluateScript("JSON.stringify(__kept)").toString())
+        #expect(signedOut.evaluateScript("__told.sort().join()").toString() == "true lang  explicit,true li_at  explicit")
+        // One with no cookies at all is a look too.
+        #expect(signedOut.evaluateScript("JSON.stringify(__kept)").toString() == "{}")
+        #expect(background(jar: signedIn, kept: "{}").evaluateScript("__told.length").toInt32() == 2)
+        #expect(background(jar: "[]", kept: "null").evaluateScript("JSON.stringify(__kept)").toString() == "{}")
+    }
+
     @Test func permissionsContainsAnswersForAnOriginWithAPort() {
         // WebKit refuses a pattern with a port, as 1Password asks on local sites; Chrome answers, as the pattern without it does.
         let page = Self.workerWorld(worker: false, setup: """

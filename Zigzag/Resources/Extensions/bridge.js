@@ -134,6 +134,14 @@
     configurable: true,
   });
 
+  // What a background last saw of its cookies, for when a change wakes it (webkit-differences.js).
+  if (asked.has('cookies')) {
+    Object.defineProperty(globalThis, '__zigzagCookieLooks', {
+      value: { last: () => send('cookieLooks', 'last', []), keep: (changes) => send('cookieLooks', 'keep', [changes]) },
+      configurable: true,
+    });
+  }
+
   // Whether the background listens for its button's clicks (webkit-differences.js).
   Object.defineProperty(globalThis, '__zigzagActionClicks', {
     value: { listening: (on) => send('actionClicks', 'listening', [on]) },

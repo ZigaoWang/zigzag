@@ -316,6 +316,8 @@
   Test: ExtensionScriptTests.aRuntimeMessageNothingHearsFails
 - A message to a tab with both a frameId and a documentId → reaches that document, as in Chrome.
   Test: ExtensionScriptTests.aTabMessageForAFrameAndItsDocumentReachesThePage
+- A cookie changes while an extension's background is asleep (you take a while to sign in to a site it's waiting for) → it wakes and hears which cookie, as in Chrome.
+  Test: ExtensionScriptTests.aBackgroundACookieChangeWakesHearsWhichCookie
 - An extension that adds a listener for a Zigzag-answered event (`downloads.onChanged`, `bookmarks.onCreated`) and then makes a call → hears every event that call causes, as in Chrome, however late the listener reaches Zigzag.
   Test: ExtensionDownloadsTests.aDownloadWaitsForTheListenerAddedBeforeIt
 - An `alarms` call, `downloads.open` or `identity.getAccounts` without a callback → returns a promise, as in Chrome MV3; with one → the callback gets the answer.

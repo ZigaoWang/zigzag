@@ -70,7 +70,7 @@ final class ExtensionBridge {
         BridgeOffscreen.self, BridgeSidePanel.self, BridgeTabCapture.self, BridgeProxy.self,
         BridgeWebRequest.self, BridgeUserScripts.self, BridgeOmnibox.self, BridgePasswordSaving.self, BridgePageCapture.self,
         BridgeToolbarAppearance.self, BridgeOptionalPermissions.self, BridgeContentScripts.self, BridgeCommandKeys.self,
-        BridgeActionClicks.self, BridgeTabState.self,
+        BridgeActionClicks.self, BridgeTabState.self, BridgeCookieLooks.self,
     ]
 
     init(host: ExtensionHost) {
