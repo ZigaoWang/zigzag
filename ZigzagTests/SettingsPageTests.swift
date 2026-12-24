@@ -1449,4 +1449,19 @@ struct ProfileListSettingsTests {
             #expect(Library.shared.directory.profile(plain.id)?.icon == nil)
         }
     }
+
+    /// New Profile says what comes along with extensions only while they come from another profile.
+    @Test func theNewProfileSheetsNoteFollowsItsChoice() throws {
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let sheet = ProfileSheets.new(in: host)
+        defer { sheet.close() }
+        let start = try #require(sheet.selfAndDescendants(of: DropdownButton.self).first)
+        let words = String(localized: "Extensions are added fresh. Nothing they’ve stored in another profile comes along.", comment: "Note in the sheet that makes a profile, under the choice of which extensions it starts with.")
+        let note = try #require(sheet.selfAndDescendants(of: NSTextField.self).first { $0.stringValue == words })
+        #expect(start.selectedIndex == 0 && note.isHidden)
+        start.onSelect?(1)
+        #expect(!note.isHidden)
+        start.onSelect?(0)
+        #expect(note.isHidden)
+    }
 }

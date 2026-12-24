@@ -186,12 +186,16 @@ enum ProfileSheets {
         start.options = [DropdownButton.Option(title: String(localized: "Start Empty", comment: "Choice in the sheet that makes a profile: it starts with no extensions."), image: nil)]
             + seeds.map { DropdownButton.Option(title: String(localized: "Same as \($0.displayName)", comment: "Choice in the sheet that makes a profile: it starts with the extensions another profile has. The placeholder is that profile's name."), image: nil) }
         start.selectedIndex = 0
+        // Shown once the extensions come from another profile.
+        var note = FormSheet.Row.note(String(localized: "Extensions are added fresh. Nothing they’ve stored in another profile comes along.", comment: "Note in the sheet that makes a profile, under the choice of which extensions it starts with."))
+        note.isHidden = true
         let rows = [
             FormSheet.Row(label: nil, view: name),
             FormSheet.Row(label: String(localized: "Color", comment: "Label of the row of colors in the sheet that makes or edits a profile."), view: dots, height: ColorDots.side + Tokens.Space.x1),
             FormSheet.Row(label: String(localized: "Extensions", comment: "Label in the sheet that makes a profile: which extensions it starts with."), view: start),
-            .note(String(localized: "Extensions are added fresh. Nothing they’ve stored in another profile comes along.", comment: "Note in the sheet that makes a profile, under the choice of which extensions it starts with.")),
+            note,
         ]
+        let noteRow = rows.count - 1
         let pick = IconPick(nil)
         let sheet = FormSheet.show(in: host, title: String(localized: "New Profile", comment: "Title of the sheet that makes a profile."), symbol: "person",
                        message: String(localized: "A profile has its own extensions, sign-ins, history and favorites. Spaces on the same profile share them.", comment: "Under the title of the sheet that makes a profile."),
@@ -205,6 +209,7 @@ enum ProfileSheets {
             done?(made)
         }
         pick.attach(to: sheet)
+        start.onSelect = { [weak sheet] choice in sheet?.setHidden(choice == 0, forRow: noteRow) }
         return sheet
     }
 
