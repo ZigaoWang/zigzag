@@ -312,10 +312,9 @@ final class ImportView: NSView {
         stage = .importing
         stopping = false
         title.stringValue = String(localized: "Bringing it over…", comment: "Title of the Import window while importing.")
-        // Only Chrome and its kin keep their passwords and sign-ins behind a Keychain item that macOS asks about.
-        let fromChromium = chosen.contains { if case .chromium(let browser) = $0.source.kind { browser.safeStorage != nil } else { false } }
+        let locked = ImportCoordinator.behindKeychain(chosen.map(\.source), data)
         let note: String
-        switch (data.contains(.passwords), data.contains(.signIns)) {
+        switch (locked.contains(.passwords), locked.contains(.signIns)) {
         case (true, true): note = String(localized: "macOS will ask for your Mac’s password to open your passwords and sign-ins. Type it, then click Allow.",
                                             comment: "Import window while importing from Chrome or a browser like it. Allow is macOS's own button.")
         case (true, false): note = String(localized: "macOS will ask for your Mac’s password to open your passwords. Type it, then click Allow.",
@@ -324,7 +323,7 @@ final class ImportView: NSView {
                                              comment: "Import window while importing from Chrome or a browser like it. Allow is macOS's own button.")
         case (false, false): note = ""
         }
-        subtitle.stringValue = fromChromium ? note : ""
+        subtitle.stringValue = note
         primary.title = String(localized: "Importing…", comment: "Main button in the Import window while importing.")
         primary.isEnabled = false
         secondary.title = Self.stopTitle

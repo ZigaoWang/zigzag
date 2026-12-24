@@ -1328,6 +1328,26 @@ struct WelcomeStepTests {
         #expect(library.favorites.contains { $0.id == kept.id })
     }
 
+    /// The line about the Mac's password shows only for what macOS will ask about: Chrome's and its kin's passwords
+    /// and sign-ins, never a file's, Safari's or Firefox's.
+    @Test func thePasswordLineShowsOnlyWhereMacOSAsks() throws {
+        let (view, window) = Self.open(.bring)
+        defer { window.close() }
+        view.debugBring(Self.missing())
+        #expect(Self.button("Importing…", in: view) != nil)
+        #expect(!Self.says("macOS will ask for your Mac’s password", in: view))
+
+        func source(_ name: String) throws -> ImportCoordinator.Source {
+            ImportCoordinator.Source(kind: .chromium(try #require(ChromiumImporter.browsers.first { $0.name == name })), name: name, bundleID: nil)
+        }
+        let safari = ImportCoordinator.Source(kind: .safari, name: "Safari", bundleID: nil)
+        let firefox = ImportCoordinator.Source(kind: .firefox(try #require(FirefoxImporter.browsers.first)), name: "Firefox", bundleID: nil)
+        let all: ImportCoordinator.Choice = [.passwords, .bookmarks, .history, .signIns]
+        #expect(ImportCoordinator.behindKeychain([safari, firefox, try source("Comet"), ImportCoordinator.fileSource(Self.missing())], all) == [])
+        #expect(ImportCoordinator.behindKeychain([safari, try source("Chrome")], all) == [.passwords, .signIns])
+        #expect(ImportCoordinator.behindKeychain([try source("Chrome")], [.bookmarks, .history]) == [])
+    }
+
     /// Trying again and getting nowhere doesn't say nothing came over when the first time brought bookmarks.
     @Test func tryAgainKeepsWhatCameBefore() async throws {
         let (view, window) = Self.open(.bring)

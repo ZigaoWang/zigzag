@@ -223,6 +223,15 @@ enum ImportCoordinator {
         Source(kind: .file(url), name: url.lastPathComponent, bundleID: nil)
     }
 
+    /// What of `choice` macOS asks for the Mac's password for. Only Chrome and its kin keep their passwords and
+    /// sign-ins behind a Keychain item.
+    static func behindKeychain(_ sources: [Source], _ choice: Choice) -> Choice {
+        sources.reduce(into: []) { result, source in
+            guard case .chromium(let browser) = source.kind, browser.safeStorage != nil else { return }
+            result.formUnion(choice.intersection(source.offers).intersection([.passwords, .signIns]))
+        }
+    }
+
     /// What a source holds, counted without decrypting anything: "6 passwords, 57 bookmarks and history".
     /// "Spaces, 6 passwords, history": what a browser holds, in one short line.
     nonisolated private static func sentence(_ parts: [String]) -> String {

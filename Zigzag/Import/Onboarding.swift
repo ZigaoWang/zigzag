@@ -1076,6 +1076,8 @@ private final class BringPicker: StepContent {
     private let signIns = OptionRow(String(localized: "Stay signed in to your sites", comment: "Row with a checkbox in the welcome window’s import step: bring over the sites you’re signed in to."),
                                     detail: String(localized: "Brings over your sign-ins from this Mac. Nothing leaves it.", comment: "Under Stay signed in to your sites, in the welcome window’s import step."))
     private var isImporting = false
+    /// What the import now running opens with the Mac's password.
+    private var unlocking: ImportCoordinator.Choice = []
     /// Many browsers or profiles: the list scrolls inside its box instead of running into the buttons.
     private let scroll = NSScrollView()
 
@@ -1246,10 +1248,11 @@ private final class BringPicker: StepContent {
         [emptyHeading, emptyNote, chooseFile].forEach { $0.isHidden = !rows.isEmpty }
         // One line: with sign-ins too, it says the one prompt covers both rather than listing them.
         hint.stringValue = isImporting
-            ? (choice.contains(.signIns) ? String(localized: "macOS will ask for your Mac’s password once. Type it, then click Allow.",
-                                                  comment: "Welcome window’s import step while importing. Allow is macOS's own button.")
-                                         : String(localized: "macOS will ask for your Mac’s password to open your passwords. Type it, then click Allow.",
-                                                  comment: "Import window while importing from Chrome or a browser like it. Allow is macOS's own button."))
+            ? (unlocking.contains(.signIns) ? String(localized: "macOS will ask for your Mac’s password once. Type it, then click Allow.",
+                                                     comment: "Welcome window’s import step while importing. Allow is macOS's own button.")
+                : unlocking.contains(.passwords) ? String(localized: "macOS will ask for your Mac’s password to open your passwords. Type it, then click Allow.",
+                                                          comment: "Import window while importing from Chrome or a browser like it. Allow is macOS's own button.")
+                : "")
             : !problems ? ""
             : broughtAny ? String(localized: "Not everything came over yet.", comment: "Welcome window’s import step when something didn’t come over.")
             : String(localized: "Nothing came over yet.", comment: "Welcome window’s import step when nothing came over because of a problem, explained under each browser.")
@@ -1258,11 +1261,12 @@ private final class BringPicker: StepContent {
     }
 
     private func run(_ rows: [BrowserRow], only: ImportCoordinator.Choice? = nil) {
+        let choice = only ?? self.choice
         isImporting = true
+        unlocking = ImportCoordinator.behindKeychain(rows.map(\.source), choice)
         arrow.set(.importing)
         rows.forEach { $0.state = .waiting }
         refresh()
-        let choice = only ?? self.choice
         let started = Date()
         Task { @MainActor in
             for row in rows {
