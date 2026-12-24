@@ -206,6 +206,13 @@ import WebKit
             #expect(page != nil && window.webView.navigationDelegate == nil)
         }
         #expect(await until { page == nil }, "the pop-up's page is still held")
+        // WebKit keeps the last page closed a while, its scripts with it, until another page comes.
+        let (folder, first, _) = try pages()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let next = Tab(url: first, spaceID: Library.shared.spaces[0].id)
+        next.ensureWebView()
+        #expect(await until { next.webView?.isLoading == false && next.webView?.url != nil })
+        next.close()
         #expect(await until { scripts == nil }, "the pop-up's scripts are still held")
     }
 }
