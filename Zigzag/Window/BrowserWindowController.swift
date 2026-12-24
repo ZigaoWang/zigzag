@@ -73,7 +73,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     lazy var spaceSwitcher = SpaceSwitcher(controller: self)
     /// Holding ⌘ a moment: the number on each favorite and row that ⌘ goes to.
     private(set) var numberHints: NumberHints?
-    /// ⌘Z for sidebar actions; also the window's undo manager, so page text editing shares it.
+    /// ⌘Z for sidebar actions; also the window's undo manager. A page's typing has its own (`PageUndo`).
     /// Each step it remembers holds on to the tabs it can bring back, closed ones too, so it keeps the last hundred
     /// rather than a whole day's worth.
     let sidebarUndo: UndoManager = {
@@ -366,7 +366,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             tab.isLoading ? tab.stopLoading() : tab.reload()
         }
 
-        UndoClock.start()
         tabManager.host = self
         tokens.append(tabManager.changed.observe { [weak self] change in self?.tabManagerChanged(change) })
         tokens.append(Library.shared.changed.observe { [weak self] in self?.libraryChanged() })

@@ -554,6 +554,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Ao apagar um espaço, você é consultado antes de uma página com alterações não salvas sumir, e ⌘Z também reabre as páginas fixadas que estavam abertas, voltando à página em que você estava. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Um favorito, um bloco fixado ou uma aba de outra janela entra no grupo de abas aberto quando você o solta logo abaixo do nome dele. Segure uma linha sobre o espaço de outro perfil e os favoritos desse perfil aparecem, e uma página fixada arrastada para uma janela em que ela também está aberta pergunta antes que alterações não salvas se percam. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Seguir um link, digitar um endereço ou voltar para outro site agora também pergunta “Sair desta página?” se a página tem alterações que pode perder. Antes, só os links dentro do mesmo site perguntavam, e o que você tinha digitado se perdia. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌘Z em uma página desfaz apenas o que você digitou nela ou sua última alteração na barra lateral, o que tiver sido mais recente. Antes, podia desfazer o que foi digitado em outra aba que você não via, e um script da página podia desfazer suas alterações na barra lateral. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

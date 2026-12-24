@@ -2,8 +2,17 @@ import AppKit
 import WebKit
 
 /// Our WKWebView. Only adds what the browser frame needs: context menu tweaks and swipes.
-final class BrowserWebView: WKWebView {
+final class BrowserWebView: WKWebView, PageUndo {
     weak var owner: Tab?
+
+    let typingUndo = WindowUndoManager()
+    override var undoManager: UndoManager? { typingUndo }
+    @objc func undo(_ sender: Any?) { takeUndoStep(redo: false) }
+    @objc func redo(_ sender: Any?) { takeUndoStep(redo: true) }
+
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        offersUndo(item) ?? super.validateUserInterfaceItem(item)
+    }
 
     weak var linkPopup: LinkPreviewHost?
 

@@ -3,7 +3,7 @@ import WebKit
 
 /// An extension's side panel (`chrome.sidePanel`), docked on the window's right beside the page, as in Chrome.
 /// One per window; it stays while you move between tabs, and its header says whose it is, with a way to close it.
-final class ExtensionSidePanelView: NSView {
+final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations {
     static let width: CGFloat = 380
     private let header = NSView()
     private let icon = NSImageView()
@@ -16,6 +16,12 @@ final class ExtensionSidePanelView: NSView {
     /// The tab (the extension's id for it) the panel was opened for, with options for that tab; nil for every tab.
     private(set) var tabID: Int?
     var onClose: (() -> Void)?
+
+    let typingUndo = WindowUndoManager()
+    override var undoManager: UndoManager? { typingUndo }
+    @objc func undo(_ sender: Any?) { takeUndoStep(redo: false) }
+    @objc func redo(_ sender: Any?) { takeUndoStep(redo: true) }
+    func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool { offersUndo(item) ?? true }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -78,6 +84,7 @@ final class ExtensionSidePanelView: NSView {
         PageDialogSheet.cancel(for: webView)
         webView.removeFromSuperview()
         self.webView = nil
+        typingUndo.removeAllActions()
     }
 
     override func layout() {

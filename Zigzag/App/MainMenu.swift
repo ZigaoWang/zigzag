@@ -398,8 +398,8 @@ enum MainMenu {
     private static func editItems(browser: Bool, finds: Bool) -> [NSMenuItem] {
         typealias C = BrowserWindowController
         var items: [NSMenuItem] = [
-            item(String(localized: "Undo", comment: "Edit menu item."), Selector(("undo:")), "z"),
-            item(String(localized: "Redo", comment: "Edit menu item."), Selector(("redo:")), "z", [.command, .shift]),
+            item(String(localized: "Undo", comment: "Edit menu item."), #selector(BrowserWebView.undo(_:)), "z"),
+            item(String(localized: "Redo", comment: "Edit menu item."), #selector(BrowserWebView.redo(_:)), "z", [.command, .shift]),
             .separator(),
             item(String(localized: "Cut", comment: "Edit menu item."), #selector(NSText.cut(_:)), "x"),
             item(String(localized: "Copy", comment: "Edit menu item."), #selector(NSText.copy(_:)), "c"),

@@ -1,9 +1,10 @@
 import AppKit
 import Testing
+import WebKit
 @testable import Zigzag
 
-/// Typing in a field has its own undo, apart from the window's: ⌘Z after leaving the field undoes the sidebar and never
-/// replays typing on text that has changed since (#786).
+/// Typing in a field or a page has its own undo, apart from the window's: ⌘Z after leaving the field undoes the sidebar
+/// and never replays typing on text that has changed since (#786), and in a page it never reaches another page's typing.
 @MainActor @Suite(.serialized) struct FieldUndoTests {
     private func inWindow(_ body: (BrowserWindowController, NSWindow, [Tab]) throws -> Void) throws {
         let before = Library.shared.snapshot
@@ -105,6 +106,159 @@ import Testing
             undo.undo()
             let back = controller.tabManager.selectedTab
             #expect(back?.url == tabs[0].url && back?.isClosed == false)
+        }
+    }
+
+    // MARK: Pages
+
+    /// A step of the window's, as a change in the sidebar makes.
+    private final class Step: NSObject {
+        var isDone = false
+
+        func set(_ done: Bool, with undo: UndoManager) {
+            isDone = done
+            undo.registerUndo(withTarget: self) { $0.set(!done, with: undo) }
+            undo.setActionName("Test Step")
+        }
+    }
+
+    /// A window with two tabs, each on a page with a text field, the first in front.
+    private func inPages(_ body: (BrowserWindowController, [Tab], [BrowserWebView]) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, _ in .html("<title>page</title><input id=field>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = (0..<2).map { Tab(url: nil, title: "T\($0)", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        for tab in tabs.reversed() {
+            manager.select(tab)
+            _ = tab.load(site)
+            #expect(await until { tab.webView?.title == "page" && tab.webView?.isLoading == false })
+        }
+        try await body(controller, tabs, tabs.compactMap { $0.webView as? BrowserWebView })
+    }
+
+    private func until(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<250 {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    private func type(_ text: String, in page: BrowserWebView) async throws {
+        page.window?.makeFirstResponder(page)
+        let script = "document.getElementById('field').focus(); document.execCommand('insertText', false, text)"
+        _ = try await page.callAsyncJavaScript(script, arguments: ["text": text], contentWorld: .page)
+        #expect(await until { page.typingUndo.canUndo })
+    }
+
+    private func text(in page: BrowserWebView) async throws -> String? {
+        try await page.evaluateJavaScript("document.getElementById('field').value") as? String
+    }
+
+    private func holds(_ wanted: String, in page: BrowserWebView) async throws -> Bool {
+        for _ in 0..<100 {
+            if try await text(in: page) == wanted { return true }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    /// Edit › Undo or Redo as the menu bar offers it in the page: its name, nil when it's off.
+    private func offered(_ action: Selector, in page: BrowserWebView) -> String? {
+        let item = NSMenuItem(title: "", action: action, keyEquivalent: "")
+        return page.validateUserInterfaceItem(item) ? item.title : nil
+    }
+
+    private let undo = #selector(BrowserWebView.undo(_:)), redo = #selector(BrowserWebView.redo(_:))
+
+    @Test func undoNeverReachesTypingInAnotherTab() async throws {
+        try await inPages { controller, tabs, pages in
+            try await type("a paragraph", in: pages[0])
+            #expect(!controller.sidebarUndo.canUndo)
+            controller.tabManager.select(tabs[1])
+            #expect(await until { pages[1].window != nil })
+            pages[1].window?.makeFirstResponder(pages[1])
+            #expect(offered(undo, in: pages[1]) == nil && !controller.handleUndoKey(redo: false))
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(try await text(in: pages[0]) == "a paragraph")
+
+            controller.tabManager.select(tabs[0])
+            #expect(await until { pages[0].window != nil })
+            pages[0].window?.makeFirstResponder(pages[0])
+            #expect(offered(undo, in: pages[0]) == pages[0].typingUndo.undoMenuItemTitle)
+            #expect(controller.handleUndoKey(redo: false))
+            #expect(try await holds("", in: pages[0]))
+            pages[0].redo(nil)
+            #expect(try await holds("a paragraph", in: pages[0]))
+        }
+    }
+
+    @Test func undoAndRedoInAPageGoThroughItsTypingAndTheSidebarInTurn() async throws {
+        try await inPages { controller, _, pages in
+            let page = pages[0], step = Step(), sidebar = controller.sidebarUndo
+            try await type("typed", in: page)
+            step.set(true, with: sidebar)
+            #expect(offered(undo, in: page) == sidebar.undoMenuItemTitle)
+            #expect(controller.handleUndoKey(redo: false))
+            #expect(!step.isDone && page.typingUndo.canUndo)
+            #expect(controller.handleUndoKey(redo: false))
+            #expect(try await holds("", in: page))
+            #expect(offered(undo, in: page) == nil && !controller.handleUndoKey(redo: false))
+
+            #expect(controller.handleUndoKey(redo: true))
+            #expect(try await holds("typed", in: page))
+            #expect(!step.isDone && offered(redo, in: page) == sidebar.redoMenuItemTitle)
+            #expect(controller.handleUndoKey(redo: true))
+            #expect(step.isDone && offered(redo, in: page) == nil)
+        }
+    }
+
+    /// The sidebar's step, undone, isn't done again behind what you typed since.
+    @Test func typingLeavesNothingOfTheSidebarsToRedo() async throws {
+        try await inPages { controller, _, pages in
+            let step = Step()
+            step.set(true, with: controller.sidebarUndo)
+            pages[0].window?.makeFirstResponder(pages[0])
+            #expect(controller.handleUndoKey(redo: false))
+            #expect(offered(redo, in: pages[0]) != nil)
+            try await type("typed", in: pages[0])
+            #expect(offered(redo, in: pages[0]) == nil && !controller.handleUndoKey(redo: true))
+            #expect(!step.isDone)
+        }
+    }
+
+    @Test func aPagesScriptNeverUndoesTheSidebar() async throws {
+        try await inPages { controller, _, pages in
+            let step = Step()
+            step.set(true, with: controller.sidebarUndo)
+            pages[0].window?.makeFirstResponder(pages[0])
+            _ = try await pages[0].evaluateJavaScript("document.getElementById('field').focus(); document.execCommand('undo')")
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(step.isDone && controller.sidebarUndo.canUndo)
+        }
+    }
+
+    /// What you typed went with the page before: ⌘Z on the next one goes straight to the sidebar.
+    @Test func anotherPageInTheTabHasNoTypingToUndo() async throws {
+        try await inPages { controller, tabs, pages in
+            let step = Step()
+            step.set(true, with: controller.sidebarUndo)
+            try await type("typed", in: pages[0])
+            let next = try #require(URL(string: "next", relativeTo: pages[0].url)?.absoluteURL)
+            _ = tabs[0].load(next)
+            #expect(await until { pages[0].backForwardList.currentItem?.url == next && !pages[0].isLoading })
+            #expect(!pages[0].typingUndo.canUndo)
+            pages[0].window?.makeFirstResponder(pages[0])
+            #expect(controller.handleUndoKey(redo: false))
+            #expect(!step.isDone)
         }
     }
 }

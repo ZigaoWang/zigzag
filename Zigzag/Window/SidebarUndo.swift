@@ -3,18 +3,14 @@ import WebKit
 
 /// ⌘Z for everything you do in the sidebar. Each action registers its own inverse, and the inverse registers the redo.
 extension BrowserWindowController {
-    /// Routes ⌘Z: text fields keep their own undo; the page keeps it when you worked in it after the sidebar's last
-    /// change. A web app's own undo (Figma, Docs) never shows in an undo manager, so the times alone decide.
+    /// Routes ⌘Z: text fields keep their own undo; in a page, the last step goes, its typing or the sidebar's.
     func handleUndoKey(redo: Bool) -> Bool {
         let responder = window?.firstResponder
         if responder is NSText { return false }
-        guard redo ? sidebarUndo.canRedo : sidebarUndo.canUndo else { return false }
-        if responder is WKWebView, UndoClock.lastPageEdit > UndoClock.lastSidebarEdit { return false }
-        if let page = (responder as? NSView)?.undoManager, page !== sidebarUndo, redo ? page.canRedo : page.canUndo,
-           UndoClock.lastPageEdit > UndoClock.lastSidebarEdit {
-            return false
-        }
-        redo ? sidebarUndo.redo() : sidebarUndo.undo()
+        let page = responder.flatMap { sequence(first: $0, next: \.nextResponder).lazy.compactMap { $0 as? PageUndo }.first }
+        let undo = page?.undoSteps(redo: redo) ?? sidebarUndo
+        guard redo ? undo.canRedo : undo.canUndo else { return false }
+        redo ? undo.redo() : undo.undo()
         return true
     }
 
@@ -787,26 +783,61 @@ extension BrowserWindowController {
     }
 }
 
-enum UndoClock {
-    static var lastSidebarEdit = Date.distantPast
-    /// Set by typing into a page or clicking in one (see BrowserWindow.sendEvent).
-    static var lastPageEdit = Date.distantPast
-    private static var token: NSObjectProtocol?
+/// A page in a window, or the view that holds it. What you type there has undo steps of its own: ⌘Z never reaches typing
+/// in a page you can't see, and a page's own undo never reaches the sidebar's steps.
+@MainActor protocol PageUndo: NSView {
+    var typingUndo: WindowUndoManager { get }
+}
 
-    static func start() {
-        guard token == nil else { return }
-        token = NotificationCenter.default.addObserver(forName: .NSUndoManagerDidCloseUndoGroup, object: nil, queue: .main) { note in
-            let source = (note.object as AnyObject?).map(ObjectIdentifier.init)
-            MainActor.assumeIsolated {
-                if WindowManager.shared.controllers.contains(where: { ObjectIdentifier($0.sidebarUndo) == source }) { lastSidebarEdit = Date() }
-            }
+extension PageUndo {
+    /// Where Undo or Redo is taken from here: the page's typing or the window's own steps, whichever came last.
+    func undoSteps(redo: Bool) -> UndoManager {
+        guard let window = window?.undoManager, window !== typingUndo else { return typingUndo }
+        guard redo ? typingUndo.canRedo : typingUndo.canUndo else {
+            // Typing since leaves nothing of the window's to redo, as in one list.
+            guard redo, let steps = window as? WindowUndoManager, steps.turn(redo: true) < typingUndo.newest else { return window }
+            return typingUndo
         }
+        guard redo ? window.canRedo : window.canUndo, let steps = window as? WindowUndoManager else { return typingUndo }
+        return typingUndo.turn(redo: redo) > steps.turn(redo: redo) ? typingUndo : window
+    }
+
+    func takeUndoStep(redo: Bool) {
+        let steps = undoSteps(redo: redo)
+        redo ? steps.redo() : steps.undo()
+    }
+
+    /// Edit › Undo and Redo, named after the step they take. Nil for any other item.
+    func offersUndo(_ item: any NSValidatedUserInterfaceItem) -> Bool? {
+        let redo = item.action == #selector(BrowserWebView.redo(_:))
+        guard redo || item.action == #selector(BrowserWebView.undo(_:)) else { return nil }
+        let steps = undoSteps(redo: redo)
+        (item as? NSMenuItem)?.title = redo ? steps.redoMenuItemTitle : steps.undoMenuItemTitle
+        return redo ? steps.canRedo : steps.canUndo
     }
 }
 
-/// The window's undo manager, shared with page text editing, and each field's own. Undo or redo while a group is still
-/// open inside another raises in AppKit, which quit Zigzag on ⌘Z; then the step is skipped and noted instead.
+/// The undo manager of a window, a page's typing and a field. Undo or redo while a group is still open inside another
+/// raises in AppKit, which quit Zigzag on ⌘Z; then the step is skipped and noted instead.
 final class WindowUndoManager: UndoManager {
+    private static var turns = 0
+    private static let turnKey = UserInfoKey(rawValue: "turn")
+    /// The turn of the last new step, not one undone or redone.
+    private(set) var newest = 0
+
+    /// Every step is named as it's made: then it gets its turn among all steps (`PageUndo`).
+    override func setActionName(_ name: String) {
+        super.setActionName(name)
+        Self.turns += 1
+        setActionUserInfoValue(Self.turns, forKey: Self.turnKey)
+        if !isUndoing, !isRedoing { newest = Self.turns }
+    }
+
+    /// The turn of the step Undo or Redo takes next; 0 if none.
+    func turn(redo: Bool) -> Int {
+        (redo ? redoActionUserInfoValue(forKey: Self.turnKey) : undoActionUserInfoValue(forKey: Self.turnKey)) as? Int ?? 0
+    }
+
     override func undo() {
         guard groupingLevel <= 1 else { skipped("Undo"); return }
         guarded("Undo") { super.undo() }

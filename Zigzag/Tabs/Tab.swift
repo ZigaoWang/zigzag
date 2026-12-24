@@ -4049,8 +4049,11 @@ extension Tab: WKNavigationDelegate {
             // The page that filled itself is gone; one from the back/forward cache doesn't say it isn't in full screen.
             isInPageFullScreen = false
         }
-        // The picture taken for a tab switch is of the page before.
-        if webView === self.webView { forgetPictured() }
+        // The picture taken for a tab switch is of the page before, and what you typed went with it.
+        if webView === self.webView {
+            forgetPictured()
+            (webView as? BrowserWebView)?.typingUndo.removeAllActions()
+        }
         // What the page before played is forgotten; this one hasn't said.
         if webView === self.webView {
             CaptureSound.shared.forget(webView)

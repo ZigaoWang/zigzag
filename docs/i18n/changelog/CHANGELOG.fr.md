@@ -554,6 +554,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Supprimer un espace demande confirmation avant de fermer une page aux modifications non enregistrées, et ⌘Z rouvre aussi ses pages épinglées qui étaient ouvertes, en revenant à la page où vous étiez. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un favori, une vignette épinglée ou l’onglet d’une autre fenêtre rejoint un groupe d’onglets ouvert quand vous le déposez juste sous son nom. Maintenez une ligne sur l’espace d’un autre profil et les favoris de ce profil s’affichent, et une page épinglée glissée vers une fenêtre où elle est aussi ouverte demande confirmation avant que des modifications non enregistrées soient perdues. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Suivre un lien, saisir une adresse ou revenir en arrière vers un autre site demande maintenant aussi « Quitter cette page ? » si la page a des modifications qu’elle pourrait perdre. Avant, seuls les liens au sein du même site le demandaient, et ce que vous aviez saisi disparaissait. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌘Z dans une page n’annule que ce que vous y avez saisi ou votre dernière modification dans la barre latérale, selon ce qui est le plus récent. Avant, il pouvait annuler une saisie dans un autre onglet que vous ne voyiez pas, et un script de la page pouvait annuler vos modifications dans la barre latérale. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

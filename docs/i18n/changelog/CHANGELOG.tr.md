@@ -554,6 +554,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir Space’i silerken, kaydedilmemiş değişiklikleri olan bir sayfa kapanmadan önce sorulur; ⌘Z açık olan sabitlenmiş sayfaları da yeniden açar ve bulunduğunuz sayfaya döner. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir favori, sabitlenmiş bir kutucuk ya da başka bir pencerenin sekmesi, açık bir sekme grubunun adının hemen altına bırakıldığında gruba katılır. Bir satırı başka bir profilin Space’i üzerinde tuttuğunuzda o profilin favorileri görünür; sabitlenmiş bir sayfa, zaten açık olduğu bir pencereye sürüklendiğinde kaydedilmemiş değişiklikler kaybolmadan önce sorulur. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir bağlantıyı izlemek, adres yazmak veya başka bir siteye geri dönmek, sayfada kaybolabilecek değişiklikler varsa artık “Bu sayfadan ayrılınsın mı?” diye soruyor. Önceden yalnızca aynı site içindeki bağlantılar soruyordu ve yazdıklarınız kayboluyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir sayfada ⌘Z artık yalnızca o sayfada yazdıklarınızı veya kenar çubuğundaki son değişikliğinizi, hangisi daha yeniyse onu geri alıyor. Önceden görmediğiniz başka bir sekmede yazdıklarınızı geri alabiliyordu ve sayfanın kendi betiği kenar çubuğundaki değişikliklerinizi geri alabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

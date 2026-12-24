@@ -212,6 +212,13 @@
   Test: SidebarRowMenuTests.aStepBeforeASplitCameBackStillUndoes
   Test: SidebarRowMenuTests.aSplitsLayoutAndATabsIconUndoAfterThePageCameBack
   Test: LinkListTests.redoAfterOneCameBackPutsThemAllBack
+- ⌘Z in a page, or Edit › Undo → takes back what you typed there or the sidebar's last step, whichever came last; Edit names it. Never typing in a page you can't see. ⇧⌘Z does each again.
+  Test: FieldUndoTests.undoNeverReachesTypingInAnotherTab
+  Test: FieldUndoTests.undoAndRedoInAPageGoThroughItsTypingAndTheSidebarInTurn
+  Test: FieldUndoTests.typingLeavesNothingOfTheSidebarsToRedo
+  Test: FieldUndoTests.anotherPageInTheTabHasNoTypingToUndo
+- A page's own script undoes → only typing in that page, never a step of yours in the sidebar.
+  Test: FieldUndoTests.aPagesScriptNeverUndoesTheSidebar
 - A tab moved to another window, closed there and brought back with ⌘Z → ⌘Z again sends it back to the window and place it came from, in its split; ⌘Z in that window then takes back what you did there before.
   Test: SidebarRowMenuTests.aTabMovedToAWindowGoesBackAfterItClosedAndCameBack
 - ⇧⌘T in an everyday window → never a private tab; private windows reopen only their own.

@@ -555,6 +555,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Deleting a space asks before a page with unsaved changes goes, and ⌘Z brings its open pinned pages back open, with you on the page you were on. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A favorite, a pinned tile or another window’s tab dropped just under an open tab group’s name joins the group. Hold a row over another profile’s space and that profile’s favorites come up, and a pinned page dragged to a window that has it open too asks before unsaved changes are lost. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Following a link, typing an address or going Back to another site now also asks “Leave this page?” if the page has changes it may lose. Before, only links within the same site asked, and what you had typed was gone. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌘Z in a page takes back only what you typed there or your last change in the sidebar, whichever came last. Before, it could take back typing in another tab you couldn't see, and a page's own script could undo your changes in the sidebar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

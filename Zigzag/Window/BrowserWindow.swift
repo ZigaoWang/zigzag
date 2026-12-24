@@ -136,8 +136,8 @@ final class BrowserWindow: NSWindow {
         }
         if Shortcuts.latinKey(of: event) == "z", mods == .command || mods == [.command, .shift] {
             // On a page, the page hears it first, as in Safari and Chrome: web apps (Sheets, Docs, Figma) undo their own
-            // document on ⌘Z. One that lets it pass gets it back from WebKit, and then it's Zigzag's: the sidebar's
-            // undo if that was the last thing done, else the menu's Undo for what you typed.
+            // document on ⌘Z. One that lets it pass gets it back from WebKit, and then the last step goes: what you
+            // typed there or the sidebar's.
             if let view = firstResponder as? NSView, Self.isInPage(view), super.performKeyEquivalent(with: event) { return true }
             if let controller = windowController as? BrowserWindowController, controller.handleUndoKey(redo: mods.contains(.shift)) {
                 return true
@@ -348,7 +348,6 @@ final class BrowserWindow: NSWindow {
             if drop { return }
         }
         if event.type == .keyDown, !event.modifierFlags.contains(.command), firstResponder is WKWebView {
-            UndoClock.lastPageEdit = Date()
             sidebarHasTheClick = false
         }
         if dropsSpentClick(event) { return }
@@ -421,14 +420,10 @@ final class BrowserWindow: NSWindow {
         }
     }
 
-    /// A press at `point`: whether the sidebar has the click, and a click in a page for its own undo.
+    /// A press at `point`: whether the sidebar has the click.
     private func notePress(at point: NSPoint) {
         let hit = contentView?.hitTest(point)
         sidebarHasTheClick = sidebar.map { hit?.isDescendant(of: $0) == true } ?? false
-        // A click in a page counts too: a web app (Figma, Docs) keeps its own undo, which a click can change.
-        if hit.map(Self.isInPage) == true {
-            UndoClock.lastPageEdit = Date()
-        }
     }
 
     /// The side button held down now, and where it went down, while its hold runs (#515).

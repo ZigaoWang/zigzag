@@ -554,6 +554,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przy usuwaniu przestrzeni pojawia się pytanie, zanim zniknie strona z niezapisanymi zmianami, a ⌘Z otwiera też z powrotem przypięte strony, które były otwarte, i wraca do strony, która była na wierzchu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ulubiona strona, przypięty kafelek lub karta z innego okna upuszczone tuż pod nazwą otwartej grupy kart trafiają do tej grupy. Przytrzymaj wiersz nad przestrzenią innego profilu, a pojawią się ulubione tego profilu. Przypięta strona przeciągnięta do okna, w którym też jest otwarta, pyta, zanim przepadną niezapisane zmiany. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Przejście przez link, wpisanie adresu lub powrót do innej witryny teraz też wywołuje pytanie „Opuścić tę stronę?”, gdy strona ma zmiany, które może stracić. Wcześniej pytały tylko linki w obrębie tej samej witryny, a wpisany tekst przepadał. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌘Z na stronie cofa tylko tekst wpisany na niej albo ostatnią zmianę w pasku bocznym, zależnie od tego, co było później. Wcześniej mogło cofnąć tekst wpisany w innej karcie, której nie było widać, a skrypt strony mógł cofać zmiany w pasku bocznym. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
