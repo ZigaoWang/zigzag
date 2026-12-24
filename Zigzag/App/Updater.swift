@@ -1000,10 +1000,13 @@ nonisolated enum UpdateBackup {
     }
 
     /// Adds the backup's bookmarks that aren't among today's; all of them when today's file is gone or can't be read.
-    /// False when they couldn't be written.
+    /// False when the backup's can't be read or they couldn't be written.
     private static func addBackBookmarks(from backup: URL, in root: URL) -> Bool {
-        guard let data = try? Data(contentsOf: backup.appendingPathComponent(bookmarksFile)),
-              let kept = JSONStore.decode(BookmarkStore.Stored.self, from: data), kept.version <= BookmarkStore.Stored.currentVersion else { return true }
+        let copy = backup.appendingPathComponent(bookmarksFile)
+        // A backup from before bookmarks were copied has none.
+        guard FileManager.default.fileExists(atPath: copy.path) else { return true }
+        guard let data = try? Data(contentsOf: copy), let kept = JSONStore.decode(BookmarkStore.Stored.self, from: data),
+              kept.version <= BookmarkStore.Stored.currentVersion else { return false }
         let file = root.appendingPathComponent(bookmarksFile)
         var now = BookmarkStore.Stored(profiles: [])
         if FileManager.default.fileExists(atPath: file.path) {

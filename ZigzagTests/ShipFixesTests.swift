@@ -1418,6 +1418,20 @@ struct UpdateBackupTests {
         #expect(try bookmarks(in: root) == [Profile.defaultID: tree])
     }
 
+    /// Bookmarks in the backup that can't be read are said, and today's stay.
+    @Test func aBackupsDamagedBookmarksAreSaid() throws {
+        var tree = BookmarkTree()
+        tree.add(BookmarkStoreTests.page("news", "News"), to: tree.bar)
+        let root = try makeRoot(bookmarks: [Profile.defaultID: tree])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let backup = try #require(UpdateBackup.make(from: "1.0.0", in: root))
+        try "cut sh".write(to: backup.appendingPathComponent("Bookmarks.json"), atomically: true, encoding: .utf8)
+        try "now".write(to: root.appendingPathComponent("Library.json"), atomically: true, encoding: .utf8)
+        #expect(restore(backup, in: root) == .partlyRestored)
+        #expect(read(root.appendingPathComponent("Library.json")) == "spaces")
+        #expect(try bookmarks(in: root) == [Profile.defaultID: tree])
+    }
+
     @Test func aRemovedProfilesBookmarksGoFromTheBackups() throws {
         let gone = UUID()
         var tree = BookmarkTree(), other = BookmarkTree()
