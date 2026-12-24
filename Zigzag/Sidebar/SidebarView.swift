@@ -1966,7 +1966,10 @@ final class SidebarView: NSView {
         playerDock.isShown = dockShows
         updateCard.frame = frames.update
         let listBottom = frames.listBottom
-        scrollView.frame = NSRect(x: pad, y: listTop, width: width - pad * 2, height: listBottom - listTop)
+        let goal = NSRect(x: pad, y: listTop, width: width - pad * 2, height: listBottom - listTop)
+        // On its way there already: a layout meanwhile, with nothing moved, lets it arrive.
+        if glides == 0 || goal != listGoal || scrollView.frame.minX != goal.minX || scrollView.frame.width != goal.width { scrollView.frame = goal }
+        listGoal = goal
         updateTopSeparator()
         if list.frame.width != scrollView.contentSize.width {
             list.setFrameSize(NSSize(width: scrollView.contentSize.width, height: max(list.frame.height, scrollView.contentSize.height)))
@@ -2214,6 +2217,7 @@ final class SidebarView: NSView {
         topSeparator.alphaValue = 0
 
         let listHead = listTop - list.headroom
+        listGoal = .null
         scrollView.frame = NSRect(x: pad, y: listHead, width: across, height: max(0, listBottom - listHead))
         // The tiles' own height, not what the whole list was: tiles that fit stay put, with no give at the ends, and
         // a place scrolled to with the whole list is brought back into reach.
@@ -2896,8 +2900,17 @@ final class SidebarView: NSView {
     private func makeRoom() {
         needsLayout = true
         guard window != nil else { return }
-        Tokens.Motion.animate(Tokens.Motion.snappy, moves: true) { self.layoutSubtreeIfNeeded() }
+        glides += 1
+        Tokens.Motion.animate(Tokens.Motion.snappy, moves: true, { self.layoutSubtreeIfNeeded() }, completion: { [weak self] in
+            guard let self else { return }
+            self.glides -= 1
+            if self.glides == 0 { self.needsLayout = true }
+        })
     }
+
+    /// How many times room is being made now, and where the list goes: its own frame gets there as it glides.
+    private var glides = 0
+    private var listGoal = NSRect.null
 
     private func tilesHeightChanged(gliding: Bool) {
         if gliding { makeRoom() } else { needsLayout = true }

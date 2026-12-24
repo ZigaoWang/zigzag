@@ -266,15 +266,18 @@ struct SidebarSlideTests {
         defer { Tokens.Motion.debugAnimationsOn = false }
         try inWindow { controller in
             let library = Library.shared, sidebar = controller.sidebar, space = controller.tabManager.currentSpaceID
-            let scroll = try #require(sidebar.list.enclosingScrollView), layer = try #require(scroll.layer)
-            /// Whether `change` moved the list, and whether it glided there.
+            let scroll = try #require(sidebar.list.enclosingScrollView)
+            func settle() { RunLoop.main.run(until: Date() + 0.4); sidebar.layoutSubtreeIfNeeded() }
+            /// Whether `change` moved the list, and whether it glided there, another layout right after it or not.
             @MainActor func moved(_ change: () -> Void) -> (moved: Bool, glided: Bool) {
-                sidebar.layoutSubtreeIfNeeded()
-                layer.removeAllAnimations()
+                settle()
                 let before = scroll.frame
                 change()
+                sidebar.needsLayout = true
                 sidebar.layoutSubtreeIfNeeded()
-                return (scroll.frame != before, layer.animationKeys()?.isEmpty == false)
+                let atOnce = scroll.frame
+                settle()
+                return (scroll.frame != before, scroll.frame != before && atOnce == before)
             }
             let first = moved {
                 if let page = library.addBookmark(url: URL(string: "https://example.com/tile")!, title: "Tile", to: space) {
