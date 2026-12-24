@@ -12,6 +12,11 @@
   Test: HistoryStoreTests.whenTheFileStaysBusyTheAppIsToldOnce
 - A page taken out of History while its file is only in memory → stays out when the file opens; one put back with ⌘Z is written.
   Test: HistoryStoreTests.pagesTakenOutWhileTheFileIsBusyStayOut
+- History cleared, or a page, a site or a stretch of time taken out, while its file is only in memory → the pages the file already had go too when it opens, or as Zigzag quits if it's free by then; ⌘Z brings back all of it, before the file opens and after.
+  Test: HistoryStoreTests.historyClearedWhileTheFileIsBusyStaysCleared
+  Test: HistoryStoreTests.eachRemovalWhileTheFileIsBusyTakesItsPagesFromTheFile
+  Test: HistoryStoreTests.historyPutBackWhileTheFileIsBusyIsAllThere
+  Test: HistoryStoreTests.historyClearedWhileTheFileIsBusyIsClearedAtQuit
 - An import while History's file is only in memory → says it failed rather than counting pages that would be dropped when the file opens.
   Test: HistoryStoreTests.anImportWhileTheFileIsBusySaysItFailed
 - A history import with a page that can't be saved → nothing is imported and nothing is reported as new; one over 100,000 pages imports the first 100,000 and says how many were left out.

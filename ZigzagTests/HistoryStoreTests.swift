@@ -99,12 +99,15 @@ struct HistoryStoreTests {
         #expect(HistoryDatabase.isDamaged(SQLITE_NOTADB) && HistoryDatabase.isDamaged(SQLITE_CORRUPT) && !HistoryDatabase.isDamaged(SQLITE_CANTOPEN))
     }
 
-    /// A second connection that's written a visit and holds the file locked, readers too, until COMMIT.
-    private static func lockedConnection(_ file: String, keeping url: String) throws -> OpaquePointer? {
+    /// A second connection that's written a visit (and `others`) and holds the file locked, readers too, until COMMIT.
+    private static func lockedConnection(_ file: String, keeping url: String, others: [(url: String, host: String, daysAgo: Double)] = []) throws -> OpaquePointer? {
         var holder: OpaquePointer?
         try #require(sqlite3_open(file, &holder) == SQLITE_OK)
         try #require(sqlite3_exec(holder, "CREATE TABLE visits (url TEXT PRIMARY KEY, host TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', visit_count INTEGER NOT NULL DEFAULT 1, last_visit REAL NOT NULL)", nil, nil, nil) == SQLITE_OK)
-        try #require(sqlite3_exec(holder, "INSERT INTO visits (url, host, last_visit) VALUES ('\(url)', 'kept.example', \(Date().timeIntervalSince1970))", nil, nil, nil) == SQLITE_OK)
+        for page in [(url: url, host: "kept.example", daysAgo: 0)] + others {
+            let when = Date().timeIntervalSince1970 - page.daysAgo * 86_400
+            try #require(sqlite3_exec(holder, "INSERT INTO visits (url, host, last_visit) VALUES ('\(page.url)', '\(page.host)', \(when))", nil, nil, nil) == SQLITE_OK)
+        }
         try #require(sqlite3_exec(holder, "BEGIN EXCLUSIVE", nil, nil, nil) == SQLITE_OK)
         return holder
     }
@@ -323,6 +326,112 @@ struct HistoryStoreTests {
             stored = ((try? Self.rows(at: file)) ?? []).map(\.url)
         }
         #expect(Set(stored) == ["https://kept.example/", back.absoluteString, stays.absoluteString])
+    }
+
+    /// A History whose file another connection holds, with https://kept.example/ and `others` in it from an earlier
+    /// session. Its next try is far off unless `retryWaits` says otherwise, so a test decides when the file opens.
+    private struct HeldHistory {
+        let store: HistoryStore
+        let file: String
+        private let folder: URL
+        private let holder: OpaquePointer?
+
+        init(others: [(url: String, host: String, daysAgo: Double)] = [], retryWaits: [TimeInterval] = [30]) throws {
+            folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            file = folder.appendingPathComponent("History.sqlite").path
+            holder = try HistoryStoreTests.lockedConnection(file, keeping: "https://kept.example/", others: others)
+            // A profile of its own, so no other test's archived tabs go with its pages.
+            store = HistoryStore(path: file, profile: UUID(), busyWaits: [0.01], busyTimeout: 20, retryWaits: retryWaits, retriesBeforeNotice: 100)
+            #expect(store.recent().isEmpty)
+        }
+
+        func letGo() { #expect(sqlite3_exec(holder, "COMMIT", nil, nil, nil) == SQLITE_OK) }
+
+        func close() {
+            sqlite3_close(holder)
+            try? FileManager.default.removeItem(at: folder)
+        }
+
+        func visit(_ url: String) { store.recordVisit(url: URL(string: url)!, title: "Page", at: Date(), count: 1) }
+
+        func saved() throws -> Set<String> { Set(try HistoryStoreTests.rows(at: file).map(\.url)) }
+    }
+
+    /// History cleared while its file is busy: what the file held from before goes too once it opens, and ⌘Z then
+    /// brings all of it back.
+    @Test func historyClearedWhileTheFileIsBusyStaysCleared() throws {
+        let held = try HeldHistory()
+        defer { held.close() }
+        held.visit("https://new.example/")
+        let removal = held.store.remove()
+        #expect(removal.visits.map(\.url.absoluteString) == ["https://new.example/"])
+        held.visit("https://after.example/")
+        held.letGo()
+        HistoryStore.finishWriting()
+        #expect(try held.saved() == ["https://after.example/"])
+        #expect(held.store.recent().map(\.url.absoluteString) == ["https://after.example/"])
+
+        held.store.restore(removal)
+        #expect(try held.saved() == ["https://after.example/", "https://kept.example/", "https://new.example/"])
+    }
+
+    /// ⌘Z before the file opens: nothing is missing from it once it does, and this session's visits still add to the
+    /// ones it had.
+    @Test func historyPutBackWhileTheFileIsBusyIsAllThere() throws {
+        let held = try HeldHistory()
+        defer { held.close() }
+        func removeEverything() -> HistoryRemoval { held.store.remove(from: .distantPast, to: Date(timeIntervalSinceNow: 60)) }
+        // Nothing in memory yet, but the file may have pages: still something to undo.
+        let unseen = removeEverything()
+        #expect(unseen.visits.isEmpty && !unseen.isEmpty)
+        held.store.restore(unseen)
+        held.visit("https://kept.example/")
+        held.visit("https://new.example/")
+        held.store.restore(removeEverything())
+        #expect(Set(held.store.recent().map(\.url.absoluteString)) == ["https://kept.example/", "https://new.example/"])
+
+        held.letGo()
+        HistoryStore.finishWriting()
+        #expect(try held.saved() == ["https://kept.example/", "https://new.example/"])
+        #expect(try Self.rows(at: held.file).first { $0.url == "https://kept.example/" }?.count == 2)
+    }
+
+    /// A page, a site, a stretch of time, everything since a time: each goes from the busy file once it opens in the
+    /// background, as it does from an open one.
+    @Test func eachRemovalWhileTheFileIsBusyTakesItsPagesFromTheFile() async throws {
+        // The last is dated ahead, so clearing since tomorrow takes nothing but it.
+        let held = try HeldHistory(others: [("https://one.example/", "one.example", 40), ("https://www.site.example/a", "site.example", 40),
+                                            ("https://site.example/b", "site.example", 40), ("https://range.example/", "range.example", 20),
+                                            ("https://old.example/", "old.example", 40), ("https://since.example/", "since.example", -2)],
+                                   retryWaits: [0.3, 0.05, 0.05])
+        defer { held.close() }
+        _ = held.store.remove([URL(string: "https://one.example/")!])
+        _ = held.store.remove(host: "www.site.example")
+        _ = held.store.remove(from: Date(timeIntervalSinceNow: -30 * 86_400), to: Date(timeIntervalSinceNow: -10 * 86_400))
+        _ = held.store.remove(since: Date(timeIntervalSinceNow: 86_400))
+        held.visit("https://after.example/")
+        held.letGo()
+        var saved: Set<String> = []
+        for _ in 0..<400 where !saved.contains("https://after.example/") {
+            try await Task.sleep(for: .milliseconds(25))
+            saved = (try? held.saved()) ?? []
+        }
+        #expect(saved == ["https://after.example/", "https://kept.example/", "https://old.example/"])
+    }
+
+    /// Quitting before the next try still clears the file if it's free by then, and leaves nothing in its journal.
+    @Test func historyClearedWhileTheFileIsBusyIsClearedAtQuit() throws {
+        let held = try HeldHistory()
+        defer { held.close() }
+        _ = held.store.remove(host: "kept.example")
+        HistoryStore.finishWriting()
+        held.letGo()
+        #expect(try held.saved() == ["https://kept.example/"])
+        HistoryStore.finishWriting()
+        let journal = (try? FileManager.default.attributesOfItem(atPath: held.file + "-wal"))?[.size] as? Int
+        #expect((journal ?? 0) == 0)
+        #expect(try held.saved().isEmpty)
     }
 
     /// A file still busy after its first background retry is tried again, and says once that pages are only in memory.
