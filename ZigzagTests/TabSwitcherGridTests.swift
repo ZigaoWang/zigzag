@@ -135,6 +135,57 @@ struct TabSwitcherGridTests {
                      warm.map { String(format: "%.1f", $0) }.joined(separator: " "), strips[0]))
         #expect(median < 100, "warm open \(median) ms")
     }
+
+    private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// The overview open and at rest over three tabs in a space of their own, its window acting as the key one.
+    private func inOverview(reader: Bool = false, _ body: (BrowserWindowController, BrowserWindow, [Tab]) async throws -> Void) async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("overview-\(UUID().uuidString).html")
+        try "<title>Page</title><p>page".write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let space = Library.shared.addSpace(name: "Overview", color: .sky)
+        defer { Library.shared.removeSpace(space.id) }
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        let tabs = (0..<3).map { Tab(url: file, title: "Page \($0)", spaceID: space.id) }
+        manager.adopt(tabs, in: space.id)
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window as? BrowserWindow)
+        window.debugActsKey = true
+        #expect(await until { tabs[0].webView?.url != nil && tabs[0].webView?.isLoading == false })
+        if reader {
+            let article = Reader.Article(title: "T", byline: "", site: "S", content: "<p>x</p>", length: 1, lang: "en")
+            controller.showReader(article, in: tabs[0], from: try #require(tabs[0].url), store: .nonPersistent())
+        }
+        controller.desk.show()
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(window.fieldHasKeys)
+        try await body(controller, window, tabs)
+    }
+
+    /// Closing the card of the tab you're on, in Reader or not, brings another tab forward under the overview: the next
+    /// key still goes to the overview.
+    @Test(arguments: [false, true]) func theOverviewKeepsTheKeyboardAsCardsClose(reader: Bool) async throws {
+        try await inOverview(reader: reader) { controller, window, tabs in
+            for left in [2, 1] {
+                let keys = try #require(window.firstResponder as? NSTextView, "\(String(describing: window.firstResponder))")
+                keys.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
+                #expect(await until { tabs.filter { !$0.isClosed }.count == left })
+                try await Task.sleep(for: .milliseconds(200))
+            }
+            #expect(window.fieldHasKeys)
+            #expect(controller.desk.isVisible)
+            #expect(!controller.isShowingReader)
+        }
+    }
 }
 
 /// Picking, closing and carrying cards in Show All Tabs.

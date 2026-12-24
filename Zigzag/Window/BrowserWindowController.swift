@@ -1155,6 +1155,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.topBar.showPin(sidebar.address.canSave, pinned: sidebar.address.isSaved)
     }
 
+    /// The page coming forward has the keyboard, unless the command bar or the tab overview is up: they keep it.
+    private var pageTakesKeys: Bool { !commandBar.isVisible && !desk.isVisible }
+
     private func showSelectedTab() {
         Freezes.mark("tab switch")
         SwitchSteps.time("shown tab") { showSelectedTabNow() }
@@ -1184,13 +1187,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             if !isUnattended { SwitchSteps.time("mini player") { miniPlayer.switched(from: before, to: tab.map { tabManager.panes(of: $0) } ?? []) } }
             shownTab = tab
             selectedTabToken = tab?.changed.observe { [weak self] change in self?.selectedTabChanged(change) }
-            if let tab, !tabManager.isShownElsewhere(tab), let webView = pageView(of: tab), window?.isKeyWindow == true, !commandBar.isVisible {
+            if let tab, !tabManager.isShownElsewhere(tab), let webView = pageView(of: tab), window?.isKeyWindow == true, pageTakesKeys {
                 // Reader's article, while it covers the page.
                 let page = readerHere?.webView ?? webView
                 // Not if you opened a field in between (#739); a field that had the keys already, a leaving bar's, doesn't count.
                 let keysAtSelection = window?.firstResponder
                 DispatchQueue.main.async { [weak self] in
-                    guard let window = self?.window as? BrowserWindow,
+                    guard let self, let window = self.window as? BrowserWindow, self.pageTakesKeys,
                           !window.fieldHasKeys || window.firstResponder === keysAtSelection else { return }
                     window.makeFirstResponder(page)
                 }
@@ -3321,7 +3324,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard card.overlay === view else { view.removeFromSuperview(); return }
             card.setOverlay(nil)
         }
-        if let webView = tabManager.selectedTab?.webView { window?.makeFirstResponder(webView) }
+        if pageTakesKeys, let webView = tabManager.selectedTab?.webView { window?.makeFirstResponder(webView) }
         updateReaderButton()
         paintTopBar()
         findBar.pageChanged()
