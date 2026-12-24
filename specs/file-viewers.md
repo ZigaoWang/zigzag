@@ -11,6 +11,8 @@
 - Tables, task lists, strikethrough and fenced code → shown as on GitHub; each heading gets GitHub's anchor.
   Test: MarkdownPageTests.rendersGitHubTablesTaskListsAndFencedCode
   Test: MarkdownPageTests.headingsGetGitHubAnchorsAndNeverTakeTheSourceAnchor
+- Front matter at the start of a file (`key: value` lines between two `---`, as Jekyll, Hugo and Obsidian write it) → a quiet block above the text; it's no heading and doesn't name the tab.
+  Test: MarkdownPageTests.frontMatterShowsApartFromTheText
 - Raw HTML in the file → shown as text; comments are left out, and only plain inline tags like `<br>`, `<kbd>` and `<sup>` work.
   Test: MarkdownPageTests.rawHTMLAndScriptsShowAsTextAndNeverRun
 - The page runs no scripts, frames or forms, whatever the file holds.

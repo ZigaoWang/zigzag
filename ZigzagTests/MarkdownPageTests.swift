@@ -54,6 +54,22 @@ struct MarkdownPageTests {
         #expect(body.contains(#"<h2 id="安装">"#))
     }
 
+    /// What a Jekyll post or an Obsidian note says about itself is neither a rule nor a heading.
+    @Test func frontMatterShowsApartFromTheText() {
+        let post = "---\ntitle: My <post>\ntags:\n- a\n  - b\n\n# a note\ndue date: 2026-01-02\n---\n\nWords.\n"
+        let rendered = MarkdownHTML.render(post, base: fileBase)
+        #expect(rendered.body == "<pre class=\"html\">title: My &lt;post&gt;\ntags:\n- a\n  - b\n\n# a note\ndue date: 2026-01-02</pre>\n<p>Words.</p>\n")
+        #expect(rendered.title == nil)
+        #expect(MarkdownHTML.render("--- \r\ntitle: Notes\r\n...\r\n# Real\r\n", base: fileBase)
+                == .init(body: "<pre class=\"html\">title: Notes</pre>\n<h1 id=\"real\">Real</h1>\n", title: "Real"))
+        // A rule at the top, a heading underlined, or lines that are never closed: as Markdown has them.
+        #expect(html("---\n\nWords: here\n\n---\n") == "<hr>\n<p>Words: here</p>\n<hr>\n")
+        #expect(html("---\nA heading\n---\n") == "<hr>\n<h2 id=\"a-heading\">A heading</h2>\n")
+        #expect(html("---\nNote: this\nand more\n\n---\n").hasPrefix("<hr>\n<p>Note: this\nand more</p>"))
+        #expect(html("---\ntitle: x\n") == "<hr>\n<p>title: x</p>\n")
+        #expect(html("# First\n\n---\ntitle: x\n---\n").contains("<h2 id=\"title-x\">"))
+    }
+
     // MARK: Escaping and scripts
 
     @Test func rawHTMLAndScriptsShowAsTextAndNeverRun() {

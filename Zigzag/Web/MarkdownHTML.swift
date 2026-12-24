@@ -22,16 +22,64 @@ nonisolated struct MarkdownHTML {
     /// `base`: the file's address, for relative links and pictures. `localPicture`: the address a picture on this
     /// Mac is shown from, or nil where the page may not read it.
     static func render(_ text: String, base: URL, localPicture: @escaping (URL) -> URL? = { _ in nil }) -> Rendered {
-        if nestsTooDeep(text) {
+        let front = frontMatter(of: text)
+        let markdown = front.map { String($0.rest) } ?? text
+        if nestsTooDeep(markdown) {
             var out = "<pre>"
             escape(text, into: &out)
             return Rendered(body: out + "</pre>\n", title: nil)
         }
-        let document = Document(parsing: text, options: [.disableSmartOpts, .disableSourcePosOpts])
+        let document = Document(parsing: markdown, options: [.disableSmartOpts, .disableSourcePosOpts])
         var writer = Writer(base: base, localPicture: localPicture)
         writer.out.reserveCapacity(text.utf8.count + text.utf8.count / 2)
+        if let front {
+            writer.out += "<pre class=\"html\">"
+            escape(front.yaml.trimmingCharacters(in: .newlines), into: &writer.out)
+            writer.out += "</pre>\n"
+        }
         writer.visit(document)
         return Rendered(body: writer.out, title: writer.firstH1 ?? writer.firstHeading)
+    }
+
+    /// The front matter a Jekyll post or an Obsidian note starts with, between a first line of `---` and the next `---`
+    /// or `...`, and the text after it. Nil unless every line there reads as YAML's keys and values: `---` is a rule
+    /// or underlines a heading too.
+    static func frontMatter(of text: String) -> (yaml: Substring, rest: Substring)? {
+        let bytes = text.utf8
+        var at = bytes.startIndex
+        /// The next line, without the spaces and line break that end it.
+        func nextLine() -> Substring.UTF8View? {
+            guard at != bytes.endIndex else { return nil }
+            let end = bytes[at...].firstIndex(of: UInt8(ascii: "\n")) ?? bytes.endIndex
+            var line = bytes[at..<end]
+            while let last = line.last, " \t\r".utf8.contains(last) { line.removeLast() }
+            at = end == bytes.endIndex ? end : bytes.index(after: end)
+            return line
+        }
+        guard let first = nextLine(), first.elementsEqual("---".utf8) else { return nil }
+        let start = at
+        var hasKey = false
+        while true {
+            let lineStart = at
+            guard let line = nextLine() else { return nil }
+            if line.elementsEqual("---".utf8) || line.elementsEqual("...".utf8) {
+                return hasKey ? (text[start..<lineStart], text[at...]) : nil
+            }
+            guard let mark = line.first else {
+                if lineStart == start { return nil }
+                continue
+            }
+            // A comment, more of the value above, or an item of its list.
+            if "# \t]}".utf8.contains(mark) || line.elementsEqual("-".utf8) || line.starts(with: "- ".utf8) { continue }
+            guard startsWithKey(line) else { return nil }
+            hasKey = true
+        }
+    }
+
+    /// `title: My post`, `"title": …` or `tags:`.
+    private static func startsWithKey(_ line: Substring.UTF8View) -> Bool {
+        guard let first = line.first, first >= 0x80 || "_\"'".utf8.contains(first) || Character(UnicodeScalar(first)).isLetter else { return false }
+        return line.last == UInt8(ascii: ":") || zip(line, line.dropFirst()).contains { $0 == UInt8(ascii: ":") && $1 == UInt8(ascii: " ") }
     }
 
     /// Past this many levels of quotes, lists, emphasis or brackets, the file shows as plain text: parsing and
