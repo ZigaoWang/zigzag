@@ -1102,7 +1102,15 @@ final class CaptureToolbar: FloatingPanelView {
     var mode: PageCapture.Mode = .area {
         didSet { for (kind, button) in buttons { button.isSelected = kind == mode } }
     }
-    var showsCapture = false { didSet { if showsCapture != oldValue { captureButton.isHidden = !showsCapture; needsLayout = true } } }
+    /// Capture takes the place of the line before ×: its fill already sets the two apart.
+    var showsCapture = false {
+        didSet {
+            guard showsCapture != oldValue else { return }
+            captureButton.isHidden = !showsCapture
+            lines[1].isHidden = showsCapture
+            needsLayout = true
+        }
+    }
     /// Icons alone, where the page is too narrow for the names.
     var compact = false { didSet { if compact != oldValue { buttons.values.forEach { $0.showsTitle = !compact }; needsLayout = true } } }
 
@@ -1167,11 +1175,13 @@ final class CaptureToolbar: FloatingPanelView {
     private static let inset = Tokens.Space.x1 + 2
     private static let gap: CGFloat = 2
     private static let lineRoom = Tokens.Space.x2 + 1
+    /// From Visible to Capture's fill.
+    private static let captureRoom = Tokens.Space.x2
 
     func fittingWidth(compact: Bool) -> CGFloat {
         let modes = Self.order.compactMap { buttons[$0]?.fittingWidth(titled: !compact) }.reduce(0, +) + Self.gap * CGFloat(Self.order.count - 2)
-        let capture = showsCapture ? captureButton.fittingWidth + Self.gap : 0
-        return ceil(Self.inset * 2 + modes + Self.lineRoom * 2 + capture + Tokens.Metric.controlHeight)
+        let beforeCancel = showsCapture ? Self.captureRoom + captureButton.fittingWidth + Self.gap : Self.lineRoom
+        return ceil(Self.inset * 2 + modes + Self.lineRoom + beforeCancel + Tokens.Metric.controlHeight)
     }
 
     private func layoutButtons() {
@@ -1190,11 +1200,7 @@ final class CaptureToolbar: FloatingPanelView {
         }
         x -= Self.gap
         lines[1].frame = NSRect(x: x + (Self.lineRoom - 1) / 2, y: (bounds.height - Tokens.Space.x4) / 2, width: 1, height: Tokens.Space.x4)
-        x += Self.lineRoom
-        if showsCapture {
-            captureButton.frame = NSRect(x: x, y: y, width: captureButton.fittingWidth, height: h)
-            x = captureButton.frame.maxX + Self.gap
-        }
+        if showsCapture { captureButton.frame = NSRect(x: x + Self.captureRoom, y: y, width: captureButton.fittingWidth, height: h) }
         cancelButton.frame = NSRect(x: bounds.width - Self.inset - h, y: y, width: h, height: h)
     }
 }

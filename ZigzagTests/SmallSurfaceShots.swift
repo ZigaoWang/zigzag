@@ -274,6 +274,18 @@ struct SmallSurfaceShots {
                 host.addSubview(tag)
                 pump(0.2)
                 try PanelPolishShots.save(host, name, dark: dark)
+                let parts = PanelPolishShots.all(bar)
+                let visible = try #require(parts.compactMap { $0 as? CaptureButton }.max { $0.frame.minX < $1.frame.minX }).frame
+                let cancel = try #require(parts.first { $0 is IconButton }).frame
+                let lines = parts.filter { $0 is ColorView && $0.frame.width == 1 && !$0.isHidden }.map(\.frame)
+                if capture {
+                    // Capture stands apart from Visible by its fill, with no line beside it.
+                    let pill = try #require(parts.first { $0 is PillButton }).frame
+                    #expect(lines.count == 1 && lines[0].maxX < visible.minX, "\(name) \(lines)")
+                    #expect(pill.minX - visible.maxX == Tokens.Space.x2 && pill.maxX < cancel.minX, "\(name) \(visible) \(pill) \(cancel)")
+                } else {
+                    #expect(lines.count == 2 && lines[1].minX > visible.maxX && lines[1].maxX < cancel.minX, "\(name) \(lines)")
+                }
             }
         }
     }
