@@ -708,6 +708,32 @@ import Testing
         #expect(merge.contents.spaces[1].bookmarks.count == 5)
     }
 
+    /// A backup's settings show in windows already open, and one that's the same as here does nothing.
+    @Test func restoredSettingsTakeEffectAtOnce() async throws {
+        let folder = try temporaryExportFolder()
+        let (controller, done) = BookmarkStoreTests.window()
+        let keys = ["sidebarOnRight", "borderlessPage"]
+        let saved = keys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
+        defer {
+            for (key, value) in saved { if let value { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
+            NotificationCenter.default.post(name: BrowserRootView.sidebarSideChanged, object: nil)
+            done()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        UserDefaults.standard.set(true, forKey: "borderlessPage")
+        let borderless = ExportCounter()
+        let observer = NotificationCenter.default.addObserver(forName: BrowserRootView.borderlessChanged, object: nil, queue: nil) { _ in borderless.value += 1 }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        let onRight = controller.root.sidebarOnRight
+        var backup = ZigzagBackup()
+        backup.settings = ZigzagBackup.Settings(values: ["sidebarOnRight": .bool(!onRight), "borderlessPage": .bool(true)])
+        let file = folder.appendingPathComponent("Settings.zigzagbackup")
+        try backup.encoded().write(to: file)
+        _ = await ZigzagBackup.restore(file, settings: true)
+        #expect(controller.root.sidebarOnRight == !onRight)
+        #expect(borderless.value == 0)
+    }
+
     // MARK: Opened from Finder
 
     @Test func aBackupOpenedFromFinderGoesToTheImportWindowNeverATab() {

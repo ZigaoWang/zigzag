@@ -1341,8 +1341,8 @@ final class AppSyncHost: SyncHost {
 
 // MARK: - What a synced preference does
 
-/// A preference sync writes takes effect as the same change made here does: what its own setter does besides saving
-/// it (telling windows, open pages, the content blocker or extensions) is done too, once per write.
+/// A preference sync or a restored backup writes takes effect as the same change made here does: what its own setter
+/// does besides saving it (telling windows, open pages, the content blocker or extensions) is done too, once per write.
 enum SyncedPreferenceEffects {
     /// Carried preferences whose setters only save them: read each time they're used, so nothing more is needed.
     static let readWhenUsed: Set<String> = [
@@ -1415,7 +1415,7 @@ enum SyncedPreferenceEffects {
     /// Every carried preference with an effect.
     static var keysWithEffects: Set<String> { effects.reduce([]) { $0.union($1.keys) } }
 
-    /// After sync wrote `changed`, which held `before`.
+    /// After sync or a backup wrote `changed`, which held `before`.
     static func apply(changed: Set<String>, before: [String: SettingValue?]) {
         // A profile's own preference counts as its kind.
         let kinds = Set(changed.map { key in SyncPreferences.profileKeys.first { key.hasPrefix($0.rawValue + ".") }?.rawValue ?? key })
