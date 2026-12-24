@@ -248,6 +248,61 @@ struct DeveloperMoreTests {
         }
     }
 
+    /// A page whose script says it ran, holding a frame whose own script does.
+    nonisolated private static func respond(method: String, path: String) -> LocalPageServer.Reply? {
+        let word = "<p>no scripts</p><script>document.querySelector('p').textContent = 'scripts'</script>"
+        return .html(path == "/frame" ? word : word + "<iframe src='/frame'></iframe>")
+    }
+
+    /// What the page that came after `commits` others says, then its frame, once both are here.
+    private func words(in tab: Tab, after commits: Int = 0) async throws -> [String] {
+        let page = tab.ensureWebView()
+        for _ in 0..<200 {
+            if tab.documentCommits > commits {
+                let said = try? await page.callAsyncJavaScript("""
+                    const frame = document.querySelector('iframe')?.contentDocument;
+                    if (document.readyState !== 'complete' || !frame?.querySelector('p')) return [];
+                    return [document, frame].map((d) => d.querySelector('p').textContent);
+                    """, contentWorld: .defaultClient)
+                if let said = said as? [String], !said.isEmpty { return said }
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return []
+    }
+
+    /// Zigzag's error page at a development address: its buttons work and it's drawn as anywhere else (#1057).
+    @Test func theErrorPageIsLeftAsItIs() async throws {
+        try await withDefaultsAsync {
+            let server = try LocalPageServer(Self.respond)
+            defer { server.stop() }
+            let tab = Tab(url: try await server.start(), spaceID: UUID())
+            defer { tab.close() }
+            var state = DeveloperState()
+            state.javaScriptOff = true
+            state.stylesOff = true
+            state.outlines = true
+            tab.developer = state
+            #expect(try await words(in: tab).first == "no scripts")
+            let page = try #require(tab.webView)
+            @MainActor func draws(_ styles: Bool) -> Bool { page.configuration.preferences.value(forKey: PageStyles.key) as? Bool == styles }
+            #expect(draws(false))
+            // The development server stops.
+            server.stop()
+            tab.reload()
+            for _ in 0..<200 where !tab.showsErrorDocument || page.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(tab.showsErrorDocument)
+            #expect(draws(true))
+            let details = try await page.callAsyncJavaScript("""
+                document.getElementById('toggle').click();
+                return [document.getElementById('details').hidden, document.getElementById(id) !== null];
+                """, arguments: ["id": PageOutlines.styleID], contentWorld: .defaultClient) as? [Bool]
+            #expect(details == [false, false], "Details stayed shut, or the page was outlined: \(String(describing: details))")
+            // The choices are kept for the site's own page.
+            #expect(tab.developer == state)
+        }
+    }
+
     @Test func stylesGoWithThePageThatArrivesNotTheAddressOnItsWay() {
         withDefaults {
             let tab = Tab(url: URL(string: "http://localhost:1/"), spaceID: UUID())

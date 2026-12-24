@@ -133,10 +133,11 @@ extension Tab {
     }
 
     /// Applies draw-time choices (styles, outlines) to the current page: on `didCommit`, on change, and on toggling
-    /// development mode. Never on the pending address, or the old page would draw unstyled while waiting.
+    /// development mode. Never on the pending address, or the old page would draw unstyled while waiting. Zigzag's error
+    /// page is drawn as everywhere else.
     func applyDeveloperStateToPage() {
         guard let webView else { return }
-        let state = developerInEffect
+        let state = showsErrorDocument ? DeveloperState() : developerInEffect
         let media: String? = state.printStyles ? "print" : nil
         if webView.mediaType != media { webView.mediaType = media }
         PageStyles.set(!state.stylesOff, in: webView.configuration.preferences)

@@ -2304,6 +2304,7 @@ final class Tab: NSObject {
             }
             guard isError else { show(); return }
             self.errorDocumentCommitted(true, in: webView)
+            if !self.developer.isUnchanged { self.applyDeveloperStateToPage() }
             // In its space's colors as they are now, before it's seen.
             ErrorPage.refreshColors(in: webView, show)
         }
@@ -3219,8 +3220,8 @@ extension Tab: WKNavigationDelegate {
         guard let url = navigationAction.request.url else { return (.cancel, preferences) }
         // JavaScript per Settings and site choice (`SiteJavaScript`), for the main frame's target; frames follow their
         // page, as WebKit decides per frame. Zigzag's error pages keep their own.
-        SiteJavaScript.apply(to: preferences, for: decidesMainFrame ? url : webView.url, here: javaScriptHere,
-                             errorPage: decidesMainFrame && ErrorPage.isLoad(navigationAction))
+        let isErrorPage = decidesMainFrame && ErrorPage.isLoad(navigationAction)
+        SiteJavaScript.apply(to: preferences, for: decidesMainFrame ? url : webView.url, here: javaScriptHere, errorPage: isErrorPage)
         // A page that came back on its own plays no sound until you use it (#493); a click into another page may.
         if decidesMainFrame {
             if TabSleep.autoplaysWithoutSound(startsQuietly: startsQuietly, userInitiated: userInitiated) {
@@ -3231,7 +3232,7 @@ extension Tab: WKNavigationDelegate {
         }
         // JavaScript turned off with the developer tools is off for a development page: decided for the page being
         // gone to, so one anywhere else never loads without its scripts.
-        if decidesMainFrame, developerInEffect(at: url).javaScriptOff { preferences.allowsContentJavaScript = false }
+        if decidesMainFrame, !isErrorPage, developerInEffect(at: url).javaScriptOff { preferences.allowsContentJavaScript = false }
         // The page is asked for as the browser it's to be told it's in (the developer tools' User Agent): a request
         // made as another is made again, so no page off the list is asked for as one you chose for your own site.
         if decidesMainFrame {
@@ -3397,7 +3398,7 @@ extension Tab: WKNavigationDelegate {
             if !showsExtensionPage { ContentBlocker.apply(to: webView, for: url) }
             // The site's zapped elements, hidden from document start (`PageBoosts`).
             PageBoosts.prepare(webView, for: showsExtensionPage ? nil : url, privateStore: privateStore,
-                               errorPage: ErrorPage.isLoad(navigationAction))
+                               errorPage: isErrorPage)
             // Set WebRTC for the destination before its page is created (`WebRTCProtection`).
             WebRTCProtection.apply(to: webView, for: url, in: self)
             // Only back/forward and own loads show the address before commit. Reloads wait too: a redirect that never

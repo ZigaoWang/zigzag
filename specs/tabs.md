@@ -683,6 +683,8 @@
   Test: PageSurfaceTests.detailsOpenWithoutMovingThePage
 - Copy under Details → the system's own words are on the clipboard, and the button says Copied for a moment; nothing beside it moves.
   Test: PageSurfaceTests.copySaysCopiedForAMoment
+- The error page at an address in Developer Mode, with JavaScript or styles off or every element outlined → it looks and works as anywhere else, and the choices are there again for the site's own page.
+  Test: DeveloperMoreTests.theErrorPageIsLeftAsItIs
 - The error page in a narrow or short page (a split, Zigzag Mini), with long words or a long host name → stays inside the page and scrolls down when it's taller; a long host name stays on one line and loses its start, never the domain it's registered under.
   Test: PageSurfaceTests.theErrorPageFitsItsPlace
   Test: PageSurfaceTests.theReasonStaysInsideANarrowPage
