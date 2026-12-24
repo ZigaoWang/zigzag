@@ -323,6 +323,55 @@ struct LiveFoldersTests {
         }
     }
 
+    /// Its source changed on another Mac while its fetches were failing here: due at once, asked for in full, and
+    /// nothing of the old feed's in its menu. A source that only had its feed found is still the same one.
+    @Test func aSourceChangedElsewhereStartsOver() async throws {
+        let old = URL(string: "https://example.com/moved.xml")!, new = URL(string: "https://example.com/here.xml")!
+        try await withFolder(.feed(old), limit: 10) { live, folder, _ in
+            let clock = Date(timeIntervalSince1970: 5_000_000)
+            live.now = { clock }
+            func edit(_ source: LiveSource) { Library.shared.updateLiveFolder(folder.id, name: "Feed", namedByFeed: false, source: source, limit: 10) }
+            Server.answer(old.absoluteString, .init(headers: ["ETag": "\"old\"", "Last-Modified": "Mon, 02 Nov 2026 08:46:40 GMT"], body: Self.rss([("1", "Old")])))
+            await live.refresh(folder.id)
+            #expect(live.state(folder.id).checked == clock)
+            Server.answer(old.absoluteString, .init(status: 500))
+            await live.refresh(folder.id)
+            #expect(live.state(folder.id).problem == .status(500))
+            edit(.feed(new, found: new))
+            #expect(live.state(folder.id) == .init())
+            Server.answer(new.absoluteString, .init(body: Self.rss([("1", "New")])))
+            live.refreshDue()
+            for _ in 0..<500 where titles(folder.id).isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(titles(folder.id) == ["New"])
+            let asked = try #require(Server.requests.last { $0.url == new })
+            #expect(asked.value(forHTTPHeaderField: "If-None-Match") == nil && asked.value(forHTTPHeaderField: "If-Modified-Since") == nil)
+            #expect(live.unreadCount(folder.id) == 1)
+        }
+    }
+
+    /// Edited while it's being fetched, the folder is fetched again for what it's set to now, not at its next time.
+    @Test func anEditDuringAFetchIsFetchedRightAfter() async throws {
+        let old = URL(string: "https://example.com/before.xml")!, new = URL(string: "https://example.com/after.xml")!
+        try await withFolder(.feed(old, found: old), limit: 10) { live, folder, _ in
+            Server.answer(old.absoluteString, .init(body: Self.rss([("1", "Old")])))
+            Server.answer(new.absoluteString, .init(body: Self.rss((1...30).map { ("\($0)", "New \($0)") })))
+            let gate = DispatchSemaphore(value: 0)
+            Server.gate = gate
+            defer { Server.gate = nil }
+            let fetch = Task { await live.refresh(folder.id) }
+            for _ in 0..<1000 where !live.isRefreshing(folder.id) { await Task.yield() }
+            #expect(live.isRefreshing(folder.id))
+            Library.shared.updateLiveFolder(folder.id, name: "Feed", namedByFeed: false, source: .feed(new, found: new), limit: 25)
+            live.reset(folder.id)
+            live.refreshNow(folder.id)
+            gate.signal()
+            gate.signal()
+            await fetch.value
+            #expect(titles(folder.id) == (1...25).map { "New \($0)" })
+            #expect(live.state(folder.id).checked != nil && !live.isRefreshing(folder.id))
+        }
+    }
+
     /// Offline isn't the feed's fault: no failure counted, tried again soon.
     @Test func offlineCountsNoFailure() {
         let before = Library.shared.snapshot
@@ -474,6 +523,10 @@ struct LiveFoldersTests {
         #expect(saved.problem == .notAFeed && saved.failures == 1)
         #expect(abs((saved.next ?? .distantPast).timeIntervalSince(kept.next ?? .distantFuture)) < 0.01)
         #expect(again.unreadCount(made.id) == 1)
+        // As an older Zigzag wrote it, with no source: it's taken for the folder's own.
+        try Data("[\"\(made.id.uuidString)\", {\"unread\": [\"a\"], \"seen\": [\"a\"], \"validators\": {\"etag\": \"e\"}, \"failures\": 0}]".utf8).write(to: file)
+        let older = LiveFolders(file: file, library: .shared, fetcher: Self.fetcher())
+        #expect(older.state(made.id).seen == ["a"] && older.unreadCount(made.id) == 1)
     }
 
     /// A folder deleted for good is forgotten at the next launch, but not when the library couldn't be read: put back,

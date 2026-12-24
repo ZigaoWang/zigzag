@@ -285,6 +285,9 @@
   Test: LiveFeedTests.anEntrysOwnTitleWinsOverAPrefixedOne
 - A live folder's count raised, in its sheet or on another Mac → it fills up to the new count at its next fetch, even when the feed hasn't changed.
   Test: LiveFoldersTests.aRaisedCountFillsTheFolderAtOnce
+- A live folder's source changed on another Mac → it's fetched within a minute or so, whatever the old one's schedule was; changed in its sheet, even during a fetch, at once.
+  Test: LiveFoldersTests.aSourceChangedElsewhereStartsOver
+  Test: LiveFoldersTests.anEditDuringAFetchIsFetchedRightAfter
 - A page that leaves the feed and comes back → it isn't new again.
   Test: LiveFoldersTests.newPagesAreUnreadOnceAndStayReadWhenTheyComeBack
 - Feeds are fetched every half hour in the background, at most hourly in Low Power Mode, and later and later after failures; each fetch asks only for what changed.

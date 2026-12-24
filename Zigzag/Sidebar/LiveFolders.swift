@@ -19,6 +19,11 @@ nonisolated struct LiveSource: Codable, Hashable, Sendable {
         return address != nil
     }
 
+    /// The same source, whether or not its feed has been found yet.
+    func isSame(as other: LiveSource) -> Bool {
+        gitHub == other.gitHub && user == other.user && address == other.address && (feed == other.feed || feed == nil || other.feed == nil)
+    }
+
     /// The site the folder is for, for its menu and name.
     var siteName: String? {
         if gitHub != nil { return "github.com" }
@@ -353,6 +358,8 @@ final class LiveFolders {
         var problem: LiveProblem?
         /// The folder's count when its pages were last fetched whole.
         var count: Int?
+        /// What it was fetched from. Nil until a fetch, and in files an older Zigzag wrote.
+        var source: LiveSource?
     }
 
     /// Fires when unread pages or a folder's state change.
@@ -408,7 +415,12 @@ final class LiveFolders {
         save()
     }
 
-    func state(_ folderID: UUID) -> State { states[folderID] ?? State() }
+    /// The folder's state, blank when its source changed since (on another Mac): that was about the one before.
+    func state(_ folderID: UUID) -> State {
+        guard let state = states[folderID] else { return State() }
+        guard let source = state.source, let now = library.folder(folderID)?.live?.source, !now.isSame(as: source) else { return state }
+        return State()
+    }
 
     // MARK: Unread
 
@@ -448,7 +460,7 @@ final class LiveFolders {
     /// Every folder whose time has come, one after another, unless the Mac is offline.
     func refreshDue() {
         guard isOnline else { return }
-        let due = library.liveFolders.filter { (states[$0.id]?.next ?? .distantPast) <= now() }
+        let due = library.liveFolders.filter { (state($0.id).next ?? .distantPast) <= now() }
         guard !due.isEmpty else { return }
         Task { for folder in due { await refresh(folder.id) } }
     }
@@ -488,6 +500,7 @@ final class LiveFolders {
     func apply(_ outcome: LiveRefresh.Outcome, to folderID: UUID) {
         guard let live = library.folder(folderID)?.live else { return }
         var state = self.state(folderID)
+        state.source = live.source
         // Lowered since, the folder has let go of pages: set back, it needs them all again.
         if state.count != live.limit { state.count = nil }
         let now = now()
