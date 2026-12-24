@@ -147,6 +147,8 @@
   Test: FormSheetTests.editingKeysWorkOnALayoutWithoutLatinLetters
 - ⌘ with an arrow, with ⇧ too, or ⌘Delete in a form's field → moves the cursor, selects or clears to the line's start, as in any field.
   Test: FormSheetTests.commandArrowsMoveTheCursorInAField
+- A form or a question over Settings, and the keyboard in the new tab bar, the sidebar or the page beside it → keys go there; back in Settings, they're the sheet's.
+  Test: MenuShortcutsTests.sheetsOverSettingsLeaveTheNewTabBarItsKeys
 - Quit's shortcut with a form or a question up, whichever keys it has → quits as anywhere else; again while Zigzag asks before quitting → yes.
   Test: QuitDownloadsTests.theQuitKeyAgainQuits
   Test: QuitDownloadsTests.aChangedQuitKeyAgainQuits

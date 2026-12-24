@@ -220,6 +220,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
 
     /// Every key while the form is up goes through here.
     func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
+        guard sheetHasKeyboard else { return event }
         // Quit's shortcut as it is now asks about quitting itself.
         if AppDelegate.isQuitKey(event) { return event }
         // A dropdown's menu, open over the form, has the keys while it's up.
@@ -326,8 +327,10 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         super.viewWillMove(toSuperview: newSuperview)
     }
 
-    // Clicks on the backdrop don't reach the window underneath.
-    override func mouseDown(with event: NSEvent) {}
+    // Clicks on the backdrop don't reach the window underneath; one brings the keyboard back from outside the page.
+    override func mouseDown(with event: NSEvent) {
+        if !sheetHasKeyboard { window?.makeFirstResponder(self) }
+    }
 
     private func updateBackdrop() {
         layer?.backgroundColor = cgColor(Tokens.Color.scrim)

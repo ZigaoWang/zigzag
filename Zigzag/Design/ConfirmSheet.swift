@@ -159,6 +159,7 @@ final class ConfirmSheet: NSView {
 
     /// Every key while it's up goes through here; ⌘W and other shortcuts don't reach the page behind it.
     func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
+        guard sheetHasKeyboard else { return event }
         // Quit's shortcut as it is now: it asks about quitting or, pressed again, means yes.
         if AppDelegate.isQuitKey(event) { return event }
         let focused = (window.firstResponder as? InteractiveView).flatMap { $0.isDescendant(of: panel) && $0.hasKeyboardFocus ? $0 : nil }
@@ -273,8 +274,10 @@ final class ConfirmSheet: NSView {
         super.viewWillMove(toSuperview: newSuperview)
     }
 
-    // Clicks on the backdrop don't reach the window underneath.
-    override func mouseDown(with event: NSEvent) {}
+    // Clicks on the backdrop don't reach the window underneath; one brings the keyboard back from outside the page.
+    override func mouseDown(with event: NSEvent) {
+        if !sheetHasKeyboard { window?.makeFirstResponder(self) }
+    }
 
     private func updateBackdrop() {
         layer?.backgroundColor = cgColor(Tokens.Color.scrim)
@@ -424,5 +427,15 @@ final class ConfirmSheet: NSView {
         body.frame = NSRect(x: pad - Label.inset, y: header.frame.maxY + Tokens.Space.x2, width: inner + Label.inset * 2, height: body.wrappedHeight(inner + Label.inset * 2))
         let buttonsHeight = buttons.height(for: inner)
         buttons.frame = NSRect(x: pad, y: panel.bounds.height - pad - buttonsHeight, width: inner, height: buttonsHeight)
+    }
+}
+
+extension NSView {
+    /// Whether this sheet has the window's keys. Over a page of a browser window (Settings), it leaves them to whatever
+    /// has the keyboard outside that page: the new tab bar, the sidebar, the page beside it.
+    var sheetHasKeyboard: Bool {
+        guard let page = sequence(first: self, next: { $0.superview }).first(where: { $0 is PageCardView }),
+              let responder = window?.firstResponder as? NSView else { return true }
+        return responder.isDescendant(of: page)
     }
 }

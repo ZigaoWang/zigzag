@@ -298,6 +298,36 @@ import Testing
         }
     }
 
+    /// A form or a question over Settings leaves the new tab bar its keys, and has them again once the bar is gone.
+    @Test func sheetsOverSettingsLeaveTheNewTabBarItsKeys() async throws {
+        try await inWindow([nil]) { controller, _ in
+            SettingsPage.open(in: controller)
+            #expect(await until { controller.tabManager.selectedTab?.settingsView?.window != nil })
+            let settings = try #require(controller.tabManager.selectedTab?.settingsView), window = try #require(controller.window)
+            let enter = try NSEvent.key(36, typed: "\r", in: window), esc = try NSEvent.key(53, typed: "\u{1b}", in: window)
+            var answers: [Bool] = []
+
+            let form = FormSheet.show(in: settings, title: "Add a Site", rows: [.init(label: nil, view: FilledField(placeholder: "Name"))], confirmTitle: "Add") { answers.append($0) }
+            controller.newTab(nil)
+            #expect(form.handle(enter, in: window) === enter)
+            #expect(form.handle(esc, in: window) === esc)
+            controller.newTab(nil)
+            #expect(await until { !(window.firstResponder is NSText) })
+            #expect(form.handle(enter, in: window) == nil)
+            #expect(answers == [true])
+
+            ConfirmSheet.show(in: settings, title: "Clear the cache?", message: "Pages load again.", confirmTitle: "Clear") { answers.append($0) }
+            let question = try #require(settings.subviews.last as? ConfirmSheet)
+            controller.newTab(nil)
+            #expect(question.handle(enter, in: window) === enter)
+            // A click on the sheet brings the keyboard back to it.
+            question.mouseDown(with: enter)
+            #expect(window.firstResponder === question)
+            #expect(question.handle(esc, in: window) == nil)
+            #expect(answers == [true, false])
+        }
+    }
+
     /// ⌃⇧= is New Split View, as in Arc (#931): it opens the command bar, and again closes it. Where it isn't offered,
     /// the item is off and the keys do nothing, as with the other items.
     @Test func controlShiftEqualsOpensNewSplitView() async throws {
