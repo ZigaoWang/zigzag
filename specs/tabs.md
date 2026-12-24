@@ -564,6 +564,9 @@
   Test: UnloadedTabTests.inTheTabsListATabNotRunningHasNoRing
 - Click a sleeping tab → it loads again where it was.
   Test: UnloadedTabTests.aSleepingTabClickedLoadsAgainWhereItWas
+- Leave a tab while its page is still loading back, after a sleep or after it stopped → where you were and what you'd typed are kept, and are there once it has loaded; a page you saw and scrolled meanwhile keeps the place you left it at.
+  Test: WokenPageTests.leavingBeforeThePageIsBackKeepsWhereYouWere
+  Test: WokenPageTests.aPageHalfBackKeepsWhatIsntThereYet
 - A sleeping tab woken → its page has its sessionStorage back, and only that first page.
   Test: UnloadedTabTests.aWokenTabKeepsItsSessionStorage
 - A sleeping tab's sessionStorage with an item too big to carry → the rest of it is still kept.

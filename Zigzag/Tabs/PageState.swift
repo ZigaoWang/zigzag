@@ -82,6 +82,15 @@ nonisolated struct PageState: Equatable, Sendable {
                   placesItself: placesItself, session: session)
     }
 
+    /// As read from a page still loading back: text in `kept` that isn't in it yet stays, and so does the scroll unless
+    /// it's `inPlace`.
+    func adding(_ kept: PageState, inPlace: Bool) -> PageState {
+        let here = Set(fields.map { $0.selector })
+        let place = inPlace || kept.scroll == .zero ? self : kept
+        return PageState(url: url, scroll: place.scroll, fields: fields + kept.fields.filter { !here.contains($0.selector) },
+                         hasTypedText: hasTypedText, hasChosenFile: hasChosenFile, placesItself: place.placesItself, session: session)
+    }
+
     /// From what `reader` returns.
     init?(_ result: Any?, url: URL?) {
         guard let url, let result = result as? [String: Any] else { return nil }

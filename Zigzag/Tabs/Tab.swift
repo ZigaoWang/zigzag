@@ -1059,7 +1059,11 @@ final class Tab: NSObject {
             guard let self, let webView, self.webView === webView else { completion?(nil); return }
             // A page that won't say (still loading, or its process gone) keeps what was read before.
             // The sessionStorage goes only to the caller: a tab that then stays awake keeps none of it.
-            if case .success(let value) = result, let state = PageState(value, url: webView.url) {
+            if case .success(let value) = result, var state = PageState(value, url: webView.url) {
+                // Its page is still loading back: what was kept for it may not be in it yet.
+                if self.restoresPageState, let kept = self.pageState, kept.belongs(to: state.url) {
+                    state = state.adding(kept, inPlace: self.isInPlace(at: state.scroll))
+                }
                 self.pageState = state.withoutSession
                 self.place = PagePlace(state)
                 self.chosenFileAt = state.hasChosenFile ? (self.chosenFileAt ?? Date()) : nil
@@ -1172,6 +1176,8 @@ final class Tab: NSObject {
     private var placingCommit: Int?
     /// The last document `putBackPlace` took on: `restorePageState` leaves its scroll alone.
     private var placedCommit: Int?
+    /// The last document `putBackPlace` is done with: it's where you were, or you or the page moved it.
+    private var settledCommit: Int?
     /// The restored page was seen before it was asked for again: you may have moved it since, so it stays where it is.
     private var keepsPlace = true
     /// The page has drawn, and is shown as soon as it's where you were.
@@ -1196,9 +1202,18 @@ final class Tab: NSObject {
         placingCommit = commit
         placedCommit = commit
         webView.callAsyncJavaScript(PageState.placer, arguments: ["x": Double(state.scroll.x), "y": Double(state.scroll.y)], in: nil, in: .defaultClient) { [weak self, weak webView] _ in
-            guard let self, let webView, self.placingCommit == commit else { return }
+            guard let self, let webView else { return }
+            self.settledCommit = commit
+            guard self.placingCommit == commit else { return }
             self.placed(webView)
         }
+    }
+
+    /// Whether a page loading back, read at `scroll`, is where it stays: put back, or seen and moved since.
+    private func isInPlace(at scroll: CGPoint) -> Bool {
+        guard pageShows else { return false }
+        if placedCommit == documentCommits { return settledCommit == documentCommits }
+        return !keepsPlace || scroll != .zero
     }
 
     /// The page is where you were, or has waited for that long enough.
@@ -3992,6 +4007,7 @@ extension Tab: WKNavigationDelegate {
         stoppedFor = stop
         awaitsReload = false
         placingCommit = nil
+        placedCommit = nil
         keepsPlace = true
         restoresPageState = pageState?.belongs(to: webView.url ?? url) == true
         // Out of sight, it waits until it's next shown: memory pressure doesn't reload every background tab at once.

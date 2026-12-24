@@ -132,6 +132,133 @@ struct WokenPageTests {
         try await body(tab, start, looks)
     }
 
+    /// A page scrolled to 3000, with a comment half written if `typing`, then left for another tab. Each time it's asked
+    /// for, the server sends what `page` says for that turn (counted from 1); `/held.png` never comes.
+    private func leaving(typing: Bool, page: @escaping @Sendable (Int) -> LocalPageServer.Reply,
+                         _ body: (TabManager, Tab, Tab) async throws -> Void) async throws {
+        let asked = Counter()
+        let server = try LocalPageServer { _, path in
+            if path == "/held.png" { return nil }
+            guard path == "/page" else { return .html("<!doctype html><body>other") }
+            var reply = page(asked.next())
+            // Never WebKit's own copy of it.
+            reply.headers["Cache-Control"] = "no-store"
+            return reply
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: base.appendingPathComponent("page"), title: "Left", spaceID: space)
+        let other = Tab(url: base.appendingPathComponent("other"), title: "Other", spaceID: space)
+        manager.adopt([tab, other], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 800))
+        controller.window?.orderBack(nil)
+        defer {
+            controller.window?.close()
+            SnapshotStore.remove(tab.id)
+        }
+        #expect(await until { tab.webView?.isLoading == false && tab.pageShows })
+        try await scroll(tab, to: 3000)
+        if typing {
+            _ = try await tab.webView?.evaluateJavaScript("const note = document.getElementById('note'); note.value = 'half written'; window.__zigzagTyped.add(note); true",
+                                                          in: nil, contentWorld: .defaultClient)
+        }
+        manager.select(other)
+        let state = await read(tab)
+        let typed = typing ? Self.typed : []
+        try #require(state?.scroll.y == 3000 && state?.fields == typed, "\(String(describing: state))")
+        try await body(manager, tab, other)
+    }
+
+    private static let typed = [PageState.Field(selector: "#note", value: "half written")]
+    /// A page with a field for a comment and room to scroll.
+    private static let longPage = "<!doctype html><body style='margin:0'><textarea id='note'></textarea>" + rows(300)
+
+    private func scroll(_ tab: Tab, to y: Double) async throws {
+        for _ in 0..<200 {
+            if try await tab.webView?.evaluateJavaScript("scrollTo(0, \(y)); scrollY") as? Double == y { return }
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        Issue.record("the page never scrolled to \(y)")
+    }
+
+    /// What's read of the page now, as it's left.
+    private func read(_ tab: Tab) async -> PageState? {
+        await withCheckedContinuation { (done: CheckedContinuation<PageState?, Never>) in tab.readPageState { done.resume(returning: $0) } }
+    }
+
+    /// The process of a page out of sight ends, as macOS ends one when memory is short.
+    private func stop(_ tab: Tab) async throws {
+        let page = try #require(tab.webView)
+        page.perform(NSSelectorFromString("_killWebContentProcessAndResetState"))
+        try await Task.sleep(for: .milliseconds(300))
+        // WebKit's word that it ended, in case ending it from here doesn't bring it.
+        tab.webViewWebContentProcessDidTerminate(page)
+    }
+
+    /// Left again before its page has come back, a tab keeps where you were and what you'd typed until it has (#1057).
+    @Test(arguments: ["sleep", "stop"])
+    func leavingBeforeThePageIsBackKeepsWhereYouWere(how: String) async throws {
+        let html = Self.longPage, typing = how == "stop", typed = typing ? Self.typed : [], written = typing ? "half written" : ""
+        try await leaving(typing: typing, page: { turn in
+            var reply = LocalPageServer.Reply.html(html)
+            reply.delay = turn > 1 ? 1.5 : 0
+            return reply
+        }) { manager, tab, other in
+            if how == "stop" {
+                try await stop(tab)
+            } else {
+                tab.suspend(because: "test", chosen: true)
+                #expect(await until { tab.isAsleep })
+            }
+            let commits = tab.documentCommits
+            manager.select(tab)
+            try await Task.sleep(for: .milliseconds(200))
+            manager.select(other)
+            let state = await read(tab)
+            #expect(tab.documentCommits == commits && !tab.pageShows, "the page came too soon to say")
+            #expect(state?.scroll.y == 3000 && tab.place?.y == 3000, "\(String(describing: state))")
+            #expect(state?.fields == typed)
+            // Gone back to, it comes back with both.
+            manager.select(tab)
+            var y: Double?, text: String?
+            for _ in 0..<500 {
+                y = try? await tab.webView?.evaluateJavaScript("scrollY") as? Double
+                text = try? await tab.webView?.evaluateJavaScript("document.getElementById('note').value") as? String
+                if tab.pageShows, y == 3000, text == written { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(tab.pageShows && y == 3000 && text == written, "at \(y ?? -1), holding \(text ?? "nothing")")
+        }
+    }
+
+    /// Seen but still loading as you leave it: too short yet, it keeps where you were; where you took it since is kept
+    /// instead. What you'd typed, which goes back once it has loaded, stays either way.
+    @Test(arguments: [false, true])
+    func aPageHalfBackKeepsWhatIsntThereYet(scrolled: Bool) async throws {
+        let html = Self.longPage
+        try await leaving(typing: true, page: { turn in
+            turn == 1 ? .html(html) : .html(scrolled ? html + "<img src='/held.png'>" : "<!doctype html><body><h1>Loading</h1><img src='/held.png'>")
+        }) { manager, tab, other in
+            try await stop(tab)
+            let commits = tab.documentCommits
+            manager.select(tab)
+            #expect(await until { tab.documentCommits > commits && tab.pageShows })
+            if scrolled { try await scroll(tab, to: 500) }
+            #expect(tab.webView?.isLoading == true)
+            manager.select(other)
+            let state = await read(tab)
+            #expect(state?.scroll.y == (scrolled ? 500 : 3000), "\(String(describing: state))")
+            #expect(tab.place?.y == (scrolled ? 500 : 3000))
+            #expect(state?.fields == Self.typed)
+        }
+    }
+
     private nonisolated final class Counter: @unchecked Sendable {
         private let lock = NSLock()
         private var count = 0
