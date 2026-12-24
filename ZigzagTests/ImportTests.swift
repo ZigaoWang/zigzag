@@ -831,7 +831,7 @@ struct ImportStopTests {
         ], recording: true)
         #expect(result.imported == 1)
         #expect(changes.count == 2)
-        let back = store.undoImport(changes)
+        let back = await store.undoImport(changes)
         #expect(back.restored == 2)
         #expect(back.skipped == 0)
         let left = Dictionary(uniqueKeysWithValues: store.recent(limit: 10).map { ($0.url, $0) })
@@ -869,13 +869,29 @@ struct ImportStopTests {
         _ = await undo.undo()
     }
 
+    /// Undo It on a long history doesn't hold up the window either.
+    @Test func theWindowAnswersWhileHistoryIsTakenBack() async {
+        let site = "taken-back-\(UUID().uuidString.lowercased()).test"
+        let visits = (0..<2_000).map { (URL(string: "https://\(site)/\($0)")!, "Page \($0)", 1, Date()) }
+        let undo = ImportUndo()
+        var summary = ImportCoordinator.Summary(source: "Arc")
+        await ImportCoordinator.applyArcHistory([nil: visits], into: Profiles.shared.default, undo: undo, summary: &summary)
+        #expect(summary.history == 2_000)
+        let answered = OSAllocatedUnfairLock(initialState: false)
+        DispatchQueue.main.async { answered.withLock { $0 = true } }
+        let report = await undo.undo()
+        #expect(answered.withLock { $0 })
+        #expect(report.takenBack.count == 1 && report.stayed.isEmpty)
+        #expect(!Profiles.shared.default.history.recent(limit: 100).contains { $0.url.host() == site })
+    }
+
     /// A page visited again since the import is newer than what came over, so it stays.
     @Test func historyUndoLeavesAPageVisitedAgain() async {
         let store = HistoryStore(path: ":memory:")
         let url = URL(string: "https://again.test/")!
         let (_, changes) = await store.importVisits([(url, "Imported", 1, Date(timeIntervalSince1970: 1_000))], recording: true)
         #expect(store.importVisits([(url, "Later", 4, Date(timeIntervalSince1970: 3_000))]).imported == 0)
-        let back = store.undoImport(changes)
+        let back = await store.undoImport(changes)
         #expect(back.restored == 0 && back.skipped == 1)
         #expect(store.recent(limit: 1).first?.title == "Later")
     }

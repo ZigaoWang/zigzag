@@ -150,7 +150,7 @@ final class ImportUndo {
         if !extensions.isEmpty { await takeBackExtensions(&report) }
         if !signIns.isEmpty { await takeBackSignIns(&report) }
         if !passwordsAdded.isEmpty || !passwordsUpdated.isEmpty || passwordsUnread > 0 { await takeBackPasswords(&report) }
-        if !history.isEmpty { takeBackHistory(&report) }
+        if !history.isEmpty { await takeBackHistory(&report) }
         if !bookmarks.isEmpty { takeBackBookmarks(&report) }
         if !libraries.isEmpty { takeBackLibrary(&report) }
         if !addedProfiles.isEmpty { await takeBackProfiles(&report) }
@@ -250,11 +250,11 @@ final class ImportUndo {
         }
     }
 
-    private func takeBackHistory(_ report: inout Report) {
+    private func takeBackHistory(_ report: inout Report) async {
         var restored = 0, skipped = 0
         for write in history.reversed() {
             guard let profile = Profiles.shared.listed(write.profile) else { skipped += write.visits.count; continue }
-            let back = profile.history.undoImport(write.visits)
+            let back = await profile.history.undoImport(write.visits)
             restored += back.restored
             skipped += back.skipped
         }

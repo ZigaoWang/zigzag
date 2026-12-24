@@ -170,19 +170,19 @@ final class HistoryStore {
         }
     }
 
-    /// Puts back what a recorded import changed, where the page is still as the import left it. A page visited
-    /// again since keeps what was added to it, and counts as skipped.
+    /// Puts back what a recorded import changed, off the main thread, where the page is still as the import left it. A
+    /// page visited again since keeps what was added to it, and counts as skipped.
     @discardableResult
-    func undoImport(_ visits: [ImportedVisit]) -> (restored: Int, skipped: Int) {
+    func undoImport(_ visits: [ImportedVisit]) async -> (restored: Int, skipped: Int) {
         guard !visits.isEmpty else { return (0, 0) }
-        var removed: [URL] = []
-        let result = database.sync { db -> (restored: Int, skipped: Int) in
+        let (restored, skipped, removed) = await database.read { db -> (Int, Int, [URL]) in
             var restored = 0, skipped = 0
+            var removed: [URL] = []
             var select: OpaquePointer?, update: OpaquePointer?, delete: OpaquePointer?
             guard sqlite3_prepare_v2(db, "SELECT title, visit_count, last_visit FROM visits WHERE url = ?1", -1, &select, nil) == SQLITE_OK,
                   sqlite3_prepare_v2(db, "UPDATE visits SET title = ?1, visit_count = ?2, last_visit = ?3 WHERE url = ?4", -1, &update, nil) == SQLITE_OK,
                   sqlite3_prepare_v2(db, "DELETE FROM visits WHERE url = ?1", -1, &delete, nil) == SQLITE_OK,
-                  let select, let update, let delete else { return (0, visits.count) }
+                  let select, let update, let delete else { return (0, visits.count, []) }
             defer {
                 sqlite3_finalize(select); sqlite3_finalize(update); sqlite3_finalize(delete)
             }
@@ -212,10 +212,10 @@ final class HistoryStore {
                 }
                 restored += 1
             }
-            return (restored, skipped)
+            return (restored, skipped, removed)
         }
         if !removed.isEmpty { onRemove?(removed) }
-        return result
+        return (restored, skipped)
     }
 
     /// The rows `urls` have now, by address. On the history's queue.

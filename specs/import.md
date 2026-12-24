@@ -34,6 +34,8 @@
 ## History
 - A browser's history, however long → written off the main thread, so the window keeps answering and Stop can be pressed meanwhile.
   Test: ImportStopTests.theWindowAnswersWhileHistoryIsWritten
+- Undo It on a long history → taken back off the main thread too.
+  Test: ImportStopTests.theWindowAnswersWhileHistoryIsTakenBack
 
 ## Passwords from Firefox and Zen
 - A profile with the key Firefox 144 added beside its older one → the passwords saved under either key come over.
