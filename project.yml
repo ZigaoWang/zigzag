@@ -120,6 +120,13 @@ targets:
           if [ -n "${ZIGZAG_BETA_NOTES:-}" ]; then cat "$ZIGZAG_BETA_NOTES"; else echo "{}"; fi > "$SCRIPT_OUTPUT_FILE_0"
         inputFiles: [$(ZIGZAG_BETA_NOTES)]
         outputFiles: [$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/BetaNotes.json]
+      # Older versions' notes aren't shown anywhere: 14 languages of them were 3.5 MB of every download.
+      - name: Release Notes
+        shell: /bin/sh
+        basedOnDependencyAnalysis: false
+        script: |
+          [ "$CONFIGURATION" = Release ] || exit 0
+          "$SRCROOT/scripts/app-notes.sh" "$MARKETING_VERSION" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"/CHANGELOG*.md
     info:
       path: Zigzag/Info.plist
       properties:

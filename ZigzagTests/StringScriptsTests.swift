@@ -293,4 +293,27 @@ struct StringScriptsTests {
         // A version not in CHANGELOG.md yet has nothing to compare.
         #expect(try fixture.run("check-strings.py", ["--notes", "2.0.0"]).status == 0)
     }
+
+    /// A release's app holds only its own version's notes, a beta its release's; a changelog without them stays whole.
+    @Test func aReleasesNotesAreCutToItsVersion() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-app-notes-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let own = "## [1.1.0] - 2026-12-18\n\n### New\n- One [link](https://example.com). It's “new”.\n\n"
+        let whole = "# Changelog\n\n## [Unreleased]\n\n" + own + "## [1.1.01] - 2026-12-17\n- Not this\n\n## [1.0.0] - 2026-12-12\n- Old\n"
+        func cut(_ version: String, _ text: String) throws -> String {
+            let file = folder.appendingPathComponent("CHANGELOG notes.md")
+            try text.write(to: file, atomically: true, encoding: .utf8)
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = [Self.scripts.appendingPathComponent("app-notes.sh").path, version, file.path]
+            try process.run()
+            process.waitUntilExit()
+            #expect(process.terminationStatus == 0)
+            return try String(contentsOf: file, encoding: .utf8)
+        }
+        func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .newlines) }
+        for version in ["1.1.0", "1.1.0-beta.12"] { #expect(trimmed(try cut(version, whole)) == trimmed(own)) }
+        #expect(try cut("2.0.0", whole) == whole)
+    }
 }

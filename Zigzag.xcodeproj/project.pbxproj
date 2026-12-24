@@ -3107,6 +3107,7 @@
 				C8D96F5529BAD85D3AF44BFB /* Embed Dependencies */,
 				9C3B24D418EAC7929EE1E39D /* Embed Dependencies */,
 				F0F704D49D58026643E72D86 /* Beta Notes */,
+				98EAF8E25E780E58DCAC49B3 /* Release Notes */,
 			);
 			buildRules = (
 			);
@@ -3382,6 +3383,25 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		98EAF8E25E780E58DCAC49B3 /* Release Notes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Release Notes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "[ \"$CONFIGURATION\" = Release ] || exit 0\n\"$SRCROOT/scripts/app-notes.sh\" \"$MARKETING_VERSION\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"/CHANGELOG*.md\n";
+		};
 		F0F704D49D58026643E72D86 /* Beta Notes */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
