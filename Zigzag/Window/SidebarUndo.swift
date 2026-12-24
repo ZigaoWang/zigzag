@@ -537,15 +537,17 @@ extension BrowserWindowController {
 
     // MARK: Tabs
 
-    /// Asks the pages about to close, one after another (`Tab.askToLeave`), then runs `close`: at once when none asks,
-    /// never once you stay on one. A page that asks comes to the front, so you're back where you were before `close`.
-    func askToLeave(_ pages: [Tab], then close: @escaping () -> Void) {
+    /// Asks the pages about to close, one after another (`Tab.askToLeave`), then runs `proceed`: at once when none asks,
+    /// never once you stay on one. A page that asks comes to the front, so you're back where you were before `proceed`.
+    func askToLeave(_ pages: [Tab], then proceed: @escaping () -> Void) {
         let space = tabManager.currentSpaceID, page = tabManager.selectedTab
         Tab.askToLeave(pages) { [weak self] leaves in
             guard leaves, let self, !self.windowClosed else { return }
             tabManager.switchToSpace(space)
-            if let page, tabManager.selectedTab !== page { tabManager.select(page, claiming: false) }
-            close()
+            if tabManager.selectedTab !== page {
+                if let page { tabManager.select(page, claiming: false) } else { tabManager.clearSelection() }
+            }
+            proceed()
         }
     }
 
