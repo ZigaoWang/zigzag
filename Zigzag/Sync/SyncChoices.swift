@@ -152,7 +152,7 @@ extension SyncSession {
         }
         updateState { $0.aliases = merge.aliases }
         let onlyHere = Set(items.keys).subtracting(shown.keys)
-        write(SyncMapping.apply(items, onto: host.read(), aliases: state.aliases, kept: state.keptProfiles, unsent: state.unsent.union(onlyHere), gone: gone).library)
+        write(SyncMapping.apply(items, onto: host.read(), aliases: state.aliases, kept: state.keptProfiles, unsent: state.unsent.union(onlyHere), gone: gone))
         localChanged()
     }
 

@@ -568,11 +568,17 @@ final class SyncSession {
         state.wroteLibrary = now()
     }
 
+    /// What was laid out from the records, into the library.
+    func write(_ applied: SyncMapping.Applied) {
+        follow(applied.followed)
+        write(applied.library)
+    }
+
     /// The library laid out from the records, then read back: what that changed (a page whose folder is gone, now
     /// at the top of its space) goes up too.
     func layOut() {
         write(SyncMapping.apply(state.base.filter { !state.heldNames.contains($0.key) }, onto: host.read(), aliases: state.aliases,
-                                kept: state.keptProfiles, unsent: state.unsent, gone: gone).library)
+                                kept: state.keptProfiles, unsent: state.unsent, gone: gone))
         localChanged()
     }
 
@@ -971,7 +977,7 @@ final class SyncSession {
         state.merged = true
         let onlyHere = Set(merge.items.keys).subtracting(server.keys)
         onEvent?("first sync merged, added from here", Array(onlyHere))
-        write(SyncMapping.apply(merge.items, onto: host.read(), aliases: state.aliases, unsent: onlyHere).library)
+        write(SyncMapping.apply(merge.items, onto: host.read(), aliases: state.aliases, unsent: onlyHere))
         let export = SyncMapping.export(host.read(), previous: state.base, aliases: state.aliases, now: editedNow())
         state.emptyFolders = export.emptyFolders
         waiting = export.waiting

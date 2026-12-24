@@ -686,6 +686,26 @@ extension SyncLibrary {
         }
     }
 
+    @Test func aPageOnlyHereStaysInAFolderThatWaitsAtAFirstSync() throws {
+        let deep = Sample.page("i"), folder = BookmarkFolder(name: "F")
+        let inner = BookmarkFolder(name: "Inner", bookmarkIDs: [deep.id], parentID: folder.id)
+        let (cloud, a, b) = twoMacs(oneAndTwo([folder, inner], [deep]))
+        let one = try #require(a.library.space(named: "One")?.id)
+        b.edit { $0.pin(Sample.page("mine"), inFolder: "Inner", of: "One") }
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        a.sync()
+        try leaveBehind(SyncName.folder(inner.id), in: one, cloud)
+        try leaveBehind(SyncName.page(deep.id), in: one, cloud)
+        b.session.startOver()
+        b.sync()
+        #expect(b.library.titles(inFolder: "Inner", of: "Two") == ["mine"])
+        b.syncLater(); a.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.titles(inFolder: "Inner", of: "Two") == ["i", "mine"], "\(n)")
+            #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
+        }
+    }
+
     @Test func aLibraryThatCouldntBeReadIsFilledFromICloudNotEmptiedInto() {
         let cloud = FakeCloud()
         let a = FakeMac(cloud, Sample.library([Sample.space("Personal", [Sample.page("a")]), Sample.space("Work", [Sample.page("b")])], favorites: [Sample.page("fav")]))
@@ -2725,6 +2745,22 @@ extension SyncTests {
         }
     }
 
+    @Test func aFolderInsideAMovedOneFoldedLaterKeepsItsPages() {
+        let deep = Sample.page("i"), folder = BookmarkFolder(name: "F")
+        let inner = BookmarkFolder(name: "Inner", bookmarkIDs: [deep.id], parentID: folder.id)
+        let (_, a, b) = twoMacs(oneAndTwo([folder, inner], [deep]))
+        // A moves the outer folder; B folds the inner one later, before that arrives, so its version says the old space.
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        b.clock = a.clock + 5
+        b.edit { $0.editSpace("One") { space in if let i = space.folders?.firstIndex(where: { $0.name == "Inner" }) { space.folders?[i].isOpen = false } } }
+        b.sync(); a.sync(); b.sync(); a.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.titles(inFolder: "Inner", of: "Two") == ["i"], "\(n)")
+            #expect(mac.library.space(named: "Two")?.folders?.first { $0.name == "Inner" }?.isOpen == false, "\(n)")
+            #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
+        }
+    }
+
     /// The names of the pages side by side in a space, split by split.
     private func splits(_ mac: FakeMac, in name: String) -> [[String]] {
         guard let space = mac.library.space(named: name) else { return [] }
@@ -2787,15 +2823,27 @@ extension SyncTests {
         let one = try #require(a.library.space(named: "One")?.id)
         a.edit { $0.moveFolder("F", from: "One", to: "Two") }
         a.sync(); b.sync()
-        let stored = try #require(cloud.remote(name))
-        if case .page(var left) = SyncBody.decode(type: stored.type, payload: stored.payload) {
-            left.space = one
-            cloud.save(SyncUpload(name: name, type: stored.type, payload: SyncItem(.page(left), modified: stored.modified).payload, modified: stored.modified,
-                                  systemFields: stored.systemFields))
-        } else {
-            Issue.record("not a page")
-        }
+        try leaveBehind(name, in: one, cloud)
         return (a, b)
+    }
+
+    /// Puts a page or folder back in `space` in iCloud, as an earlier Zigzag left it when its folder moved elsewhere.
+    private func leaveBehind(_ name: String, in space: UUID, _ cloud: FakeCloud) throws {
+        let stored = try #require(cloud.remote(name))
+        let left: SyncBody
+        switch SyncBody.decode(type: stored.type, payload: stored.payload) {
+        case .page(var page):
+            page.space = space
+            left = .page(page)
+        case .folder(var folder):
+            folder.space = space
+            left = .folder(folder)
+        default:
+            Issue.record("neither a page nor a folder")
+            return
+        }
+        cloud.save(SyncUpload(name: name, type: stored.type, payload: SyncItem(left, modified: stored.modified).payload, modified: stored.modified,
+                              systemFields: stored.systemFields))
     }
 
     @Test func aMacWithSpacesOffLeavesAPageItsFolderLeftBehind() throws {

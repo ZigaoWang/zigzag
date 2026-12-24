@@ -200,6 +200,7 @@
   Test: SyncTests.theFirstSyncNeverRemovesWhatIsOnlyHere
 - A page only on this Mac, in a folder iCloud has in another space → it stays in the folder, in that space, and is added to iCloud. Also when Spaces and pinned tabs is turned on again.
   Test: SyncTests.aPageOnlyHereStaysInItsFolderAtAFirstSync
+  Test: SyncTests.aPageOnlyHereStaysInAFolderThatWaitsAtAFirstSync
   Test: SyncEverythingTests.aPageOnlyHereStaysInItsFolderWhenSpacesAreTurnedOnAgain
 - iCloud's copy reset, or sync turned on again after it was removed from iCloud → merged again, and nothing is added twice. A Mac that was offline during a reset matches its items as before the reset, even renamed ones, and nothing is copied; but as in any first sync, iCloud's version of what matched wins, so what that Mac changed offline is lost, and what it removed offline comes back from the Mac that sent first.
   Test: SyncTests.aResetWhileAnotherMacWasOfflineAddsNoCopies
@@ -357,6 +358,8 @@
   Test: SyncTests.aPageWaitingForAFolderThatIsMovedBackOrRemovedStays
 - A folder folded or renamed later than another Mac moved it to another space → the later change wins, as for any item, and what's in the folder stays in it.
   Test: SyncTests.aFolderFoldedAfterAnotherMacMovedItKeepsItsPages
+- A folder inside another is folded or renamed on one Mac after another Mac moved the outer one to another space → it stays in the outer one, in the new space, with its pages.
+  Test: SyncTests.aFolderInsideAMovedOneFoldedLaterKeepsItsPages
 - Folders inside folders that say different spaces → all are in the outermost one's.
   Test: SyncTests.aFoldersSpaceIsItsOutermostFoldersAndALoopHasOne
 - A split (or favorites side by side) read before its pages → the split shows once they arrive, and isn't sent back without them meanwhile.

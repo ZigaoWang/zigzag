@@ -281,6 +281,25 @@ enum SyncMapping {
         return moved.filter { !still.contains($0.key) }
     }
 
+    /// The folders among `held` with something of `unsent` in them, as they'd be in their outermost folder's space. Were
+    /// they left waiting, what's unsent would show outside them and be sent from there.
+    static func strayFolders(around unsent: Set<String>, in items: [String: SyncItem], held: Set<String>, kept: Set<String>, gone: Set<String>) -> [String: SyncItem] {
+        guard !held.isEmpty else { return [:] }
+        var around: Set<String> = []
+        for name in unsent {
+            var parent: UUID? = switch items[name]?.body {
+            case .page(let page)?: page.parent
+            case .folder(let folder)?: folder.parent
+            default: nil
+            }
+            while let folder = parent.map(SyncName.folder), around.insert(folder).inserted {
+                parent = if case .folder(let record)? = items[folder]?.body { record.parent } else { nil }
+            }
+        }
+        around.formIntersection(held)
+        return around.isEmpty ? [:] : strays(items, held: around, unsent: unsent, kept: kept, gone: gone)
+    }
+
     // MARK: Library to records
 
     /// `kept`: profiles removed on another Mac and kept here. They and their favorites and settings aren't sent; their
@@ -577,13 +596,18 @@ enum SyncMapping {
 
     struct Applied {
         var library: SyncLibrary
+        /// Folders shown in their outermost folder's space instead of waiting, since something not sent yet is in them.
+        var followed: [String: SyncItem] = [:]
     }
 
     /// `kept`: profiles removed on another Mac and kept here, with their spaces, favorites and settings as they are.
     static func apply(_ items: [String: SyncItem], onto library: SyncLibrary, aliases: SyncAliases, kept: Set<UUID> = [],
                       unsent: Set<String> = [], gone: Set<String> = []) -> Applied {
-        let held = waiting(items, unsent: unsent, kept: Set(kept.map { SyncName.profile(aliases.server($0)) }), gone: gone)
-        let items = items.filter { !held.contains($0.key) }
+        let keptNames = Set(kept.map { SyncName.profile(aliases.server($0)) })
+        var held = waiting(items, unsent: unsent, kept: keptNames, gone: gone)
+        let followed = library.choices.spaces ? strayFolders(around: unsent, in: items, held: held, kept: keptNames, gone: gone) : [:]
+        held.subtract(followed.keys)
+        let items = items.merging(followed) { $1 }.filter { !held.contains($0.key) }
         var spaces: [(UUID, SyncSpace)] = [], profiles: [(UUID, SyncProfile)] = [], pages: [(UUID, SyncPage)] = []
         var folders: [(UUID, SyncFolder)] = [], favorites: [(UUID, SyncFavorite)] = []
         var rules: SyncRules?, settings: SyncSettings?
@@ -601,7 +625,7 @@ enum SyncMapping {
             }
         }
         let old = library.contents
-        var result = Applied(library: library)
+        var result = Applied(library: library, followed: followed)
         var directory = old.directory
 
         // Profiles: the first one's name and color, the others in their order.
