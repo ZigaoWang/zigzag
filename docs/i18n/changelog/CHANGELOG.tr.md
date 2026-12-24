@@ -296,6 +296,12 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Yüklü bir uygulamada ⌘0 artık bir sekmede olduğu gibi iki parmakla yapılan yakınlaştırmayı da geri alıyor. Önceden sayfa yakınlaştırılmış kalıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘P artık yüklü bir uygulamanın penceresindeki sayfayı yazdırıyor ve uygulamanın Dosya menüsünde “Yazdır…” var. Önceden ⌘P orada hiçbir şey yapmıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Yüklü bir uygulamanın üzerinde oturum açma gibi bir açılır pencere varken menü çubuğu artık uygulamanınki olarak kalıyor: ⌘Q orada yalnızca o uygulamadan çıkıp açılır pencerelerini kapatıyor, ⌘H ise hepsini birlikte gizliyor. Önceden ⌘Q orada Zigzag’in tamamını kapatıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Hızla geçtiğiniz sayfalar artık Geçmiş’te kendi başlıklarıyla kalıyor; daha önce açtığınız ama sonradan yüklenemeyen bir sayfa da öyle. Önceden sitelerinin adıyla ya da önceki sayfanın başlığıyla listelenebiliyorlardı. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir makalenin bir bölümüne giden bağlantıyı izlediğinizde veya oradan geri döndüğünüzde Okuyucu düğmesi artık yerinde kalıyor; sayfaları yüklemeden değiştiren sitelerde de görünüyor. Önceden, sayfayı yeniden yükleyene kadar kayboluyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Geçmiş artık en eski sayfanızda bitiyor ve her sayfayı bir kez listeliyor. Önceden, sona kaydırdığınızda son sayfa tekrar tekrar görünebiliyor, listenin ortasında bir sayfa iki kez çıkabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Geçmiş’te veya Arşiv’de bir arama yazar yazmaz Return’e bastığınızda artık ilk sonuç açılıyor. Önceden, bulunduğunuz listeden bir sayfa açılabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Geçmiş’te bir yığına tıkladıktan sonra ok tuşları artık oradan devam ediyor, Delete ve Esc de o yığına uygulanıyor. Önceden ok tuşları listenin başına atlıyor, Delete ise hiçbir şey yapmıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Geçmiş’te arama yaparken bir kaldırmayı ⌘Z ile geri aldığınızda liste artık kaydırdığınız yerde, aynı satır seçili kalıyor. Önceden ilk sonuca geri atlıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

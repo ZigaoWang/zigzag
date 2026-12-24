@@ -301,6 +301,12 @@
 - 在已安裝的 App 裡按 ⌘0，現在也會還原雙指放大的頁面，和分頁裡一樣。以前頁面會一直保持放大。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在已安裝的 App 的視窗裡按 ⌘P 現在可以列印頁面，App 的「檔案」選單裡也有了「列印…」。以前在那裡按 ⌘P 沒有任何反應。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 已安裝的 App 上面開著登入之類的彈出式視窗時，選單列現在仍是這個 App 的：在那裡按 ⌘Q 只會結束這個 App 並關閉它的彈出式視窗，按 ⌘H 會把它們一起隱藏。以前在那裡按 ⌘Q 會結束整個 Zigzag。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 快速點過的頁面，還有造訪過、後來打不開的頁面，現在都會在瀏覽記錄裡保留自己的標題。以前它們可能只顯示網站名稱，或者顯示成上一個頁面的標題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 點連結跳到文章的某一節，或者從那裡返回時，閱讀器按鈕現在會留在原處；在不重新載入就切換頁面的網站上，它也會出現。以前它會消失，直到你重新載入頁面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 瀏覽記錄現在會在最早的頁面處結束，每個頁面只列出一次。以前捲動到底時，最後一個頁面可能會不斷重複，列表中間也可能有頁面出現兩次。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在瀏覽記錄或封存裡輸入搜尋詞後馬上按 Return，現在會打開第一個符合的頁面。以前可能會打開你剛才所在列表裡的頁面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在瀏覽記錄裡點一下疊起來的一組後，方向鍵現在會從這一組繼續，Delete 和 Esc 也對它起作用。以前方向鍵會跳到列表頂部，Delete 沒有反應。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在瀏覽記錄裡搜尋時，用 ⌘Z 還原移除後，列表現在會停在你捲動到的位置，選取的也還是同一列。以前會跳回第一個符合的結果。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -304,6 +304,12 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在已安装的 App 里按 ⌘0，现在也会还原双指放大的页面，和标签页里一样。以前页面会一直保持放大。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在已安装的 App 的窗口里按 ⌘P 现在可以打印页面，App 的“文件”菜单里也有了“打印…”。以前在那里按 ⌘P 没有任何反应。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 已安装的 App 上面开着登录之类的弹出式窗口时，菜单栏现在仍是这个 App 的：在那里按 ⌘Q 只会退出这个 App 并关闭它的弹出式窗口，按 ⌘H 会把它们一起隐藏。以前在那里按 ⌘Q 会退出整个 Zigzag。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 快速点过的页面，还有访问过、后来打不开的页面，现在都会在历史记录里保留自己的标题。以前它们可能只显示网站名，或者显示成上一个页面的标题。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 点按链接跳到文章的某一节，或者从那里返回时，阅读器按钮现在会留在原处；在不重新载入就切换页面的网站上，它也会出现。以前它会消失，直到你重新载入页面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 历史记录现在会在最早的页面处结束，每个页面只列出一次。以前滚动到底时，最后一个页面可能会不断重复，列表中间也可能有页面出现两次。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在历史记录或归档里输入搜索词后马上按 Return，现在会打开第一个匹配的页面。以前可能会打开你刚才所在列表里的页面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在历史记录里点按叠起来的一组后，方向键现在会从这一组继续，Delete 和 Esc 也对它起作用。以前方向键会跳到列表顶部，Delete 没有反应。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在历史记录里搜索时，用 ⌘Z 撤销移除后，列表现在会停在你滚动到的位置，选中的也还是同一行。以前会跳回第一个匹配的结果。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

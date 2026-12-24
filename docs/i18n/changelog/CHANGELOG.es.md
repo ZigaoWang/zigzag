@@ -296,6 +296,12 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - ⌘0 en una app instalada ahora también deshace el zoom hecho al pellizcar, como en una pestaña. Antes, la página seguía ampliada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘P ahora imprime la página en la ventana de una app instalada, y el menú Archivo de la app incluye «Imprimir…». Antes, ⌘P no hacía nada ahí. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Con una ventana emergente abierta sobre una app instalada, como la de inicio de sesión, la barra de menús sigue siendo la de la app: ahí ⌘Q cierra solo esa app y sus ventanas emergentes, y ⌘H lo oculta todo junto. Antes, ⌘Q cerraba Zigzag por completo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Las páginas por las que pasas rápido ahora conservan su título en el historial, y también una página visitada que más tarde no se carga. Antes podían aparecer con el nombre de su sitio o con el título de la página anterior. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- El botón de Lector ahora se queda cuando sigues un enlace a una sección de un artículo o vuelves atrás desde ella, y aparece en los sitios que cambian de página sin cargarla. Antes desaparecía hasta que recargabas la página. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- El historial ahora termina en tu página más antigua y muestra cada página una sola vez. Antes, al llegar al final podía repetirse la última página una y otra vez, y a mitad de la lista una página podía aparecer dos veces. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al pulsar Retorno justo después de escribir una búsqueda en el historial o en el Archivo, ahora se abre el primer resultado. Antes podía abrirse una página de la lista en la que estabas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Después de hacer clic en una pila del historial, las teclas de flecha ahora continúan desde ella, y Delete y Esc actúan sobre ella. Antes, las flechas saltaban al principio de la lista y Delete no hacía nada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al deshacer una eliminación con ⌘Z mientras buscas en el historial, la lista ahora se queda donde la dejaste al desplazarte, con la misma fila seleccionada. Antes saltaba al primer resultado. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

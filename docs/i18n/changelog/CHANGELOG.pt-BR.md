@@ -296,6 +296,12 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - ⌘0 em um app instalado agora também desfaz o zoom feito com o gesto de pinça, como em uma aba. Antes, a página continuava ampliada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘P agora imprime a página na janela de um app instalado, e o menu Arquivo do app tem “Imprimir…”. Antes, ⌘P não fazia nada ali. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Com uma janela pop-up aberta sobre um app instalado, como a de início de sessão, a barra de menus continua sendo a do app: ali ⌘Q encerra só esse app e fecha as janelas pop-up dele, e ⌘H oculta tudo junto. Antes, ⌘Q ali encerrava o Zigzag inteiro. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- As páginas pelas quais você passa rápido agora mantêm o título no histórico, assim como uma página visitada que depois não carrega. Antes, elas podiam aparecer com o nome do site ou com o título da página anterior. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- O botão do Leitor agora continua lá quando você segue um link para uma seção de um artigo ou volta dela, e aparece em sites que trocam de página sem carregá-la. Antes, ele sumia até você recarregar a página. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- O histórico agora termina na sua página mais antiga e mostra cada página uma vez só. Antes, ao rolar até o fim, a última página podia se repetir sem parar, e no meio da lista uma página podia aparecer duas vezes. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao apertar Return logo depois de digitar uma busca no histórico ou no Arquivo, agora o primeiro resultado é aberto. Antes, podia abrir uma página da lista em que você estava. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Depois de clicar em uma pilha no histórico, as setas do teclado agora continuam dela, e Delete e Esc agem nela. Antes, as setas pulavam para o começo da lista e Delete não fazia nada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao desfazer uma remoção com ⌘Z durante uma busca no histórico, a lista agora fica onde você rolou, com a mesma linha selecionada. Antes, ela voltava para o primeiro resultado. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -297,6 +297,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - ⌘0 in an installed app now also undoes a pinch zoom, as in a tab. Before, the page stayed zoomed in. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘P now prints the page in an installed app's window, and the app's File menu has Print…. Before, ⌘P did nothing there. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - With a pop-up open over an installed app, like a sign-in, the menu bar stays the app's: ⌘Q there quits only that app and closes its pop-ups, and ⌘H hides them together. Before, ⌘Q there quit all of Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Pages you click through quickly now keep their titles in History, and so does a page you’ve visited that later fails to load. Before, they could be listed by their site’s name, or by the title of the page before. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- The Reader button now stays when you follow a link to a section of an article or go back from it, and it shows up on sites that change pages without loading them. Before, it went away until you reloaded the page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- History now ends at your oldest page and lists each page once. Before, scrolling to the end could show the last page over and over, and a page could appear twice partway down. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Press Return right after typing a search in History or the Archive and the first match opens. Before, it could open a page from the list you were in. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- After you click a stack in History, the arrow keys carry on from it, and Delete and Esc act on it. Before, the arrows jumped to the top of the list and Delete did nothing. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Undoing a removal with ⌘Z while you search History now keeps the list where you scrolled and the same row chosen. Before, it jumped back to the first match. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

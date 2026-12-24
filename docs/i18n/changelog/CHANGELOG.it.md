@@ -296,6 +296,12 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - ⌘0 in un’app installata ora annulla anche lo zoom fatto pizzicando, come in un pannello. Prima la pagina restava ingrandita. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘P ora stampa la pagina nella finestra di un’app installata, e il menu File dell’app ha “Stampa…”. Prima lì ⌘P non faceva nulla. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Con un pop-up aperto sopra un’app installata, per esempio per accedere, la barra dei menu resta quella dell’app: lì ⌘Q chiude solo quell’app e i suoi pop-up, e ⌘H nasconde tutto insieme. Prima ⌘Q chiudeva tutto Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Le pagine che scorri velocemente ora mantengono il loro titolo nella cronologia, e così una pagina già visitata che poi non si carica. Prima potevano comparire con il nome del loro sito o con il titolo della pagina precedente. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Il pulsante Lettore ora resta quando segui un link a una sezione di un articolo o torni indietro da lì, e compare nei siti che cambiano pagina senza caricarla. Prima spariva finché non ricaricavi la pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- La cronologia ora finisce alla tua pagina più vecchia ed elenca ogni pagina una volta sola. Prima, arrivando in fondo, l’ultima pagina poteva ripetersi all’infinito, e lungo l’elenco una pagina poteva comparire due volte. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se premi Invio subito dopo aver digitato una ricerca nella cronologia o nell’Archivio, ora si apre il primo risultato. Prima poteva aprirsi una pagina dell’elenco in cui ti trovavi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Dopo aver fatto clic su una pila nella cronologia, i tasti freccia ora ripartono da lì, e Delete ed Esc agiscono su di essa. Prima le frecce saltavano in cima all’elenco e Delete non faceva nulla. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se annulli una rimozione con ⌘Z mentre cerchi nella cronologia, l’elenco ora resta dove lo avevi fatto scorrere, con la stessa riga selezionata. Prima tornava al primo risultato. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

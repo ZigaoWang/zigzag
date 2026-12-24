@@ -296,6 +296,12 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - ⌘0 setzt in einer installierten App jetzt auch das Zoomen mit zwei Fingern zurück, wie in einem Tab. Vorher blieb die Seite vergrößert. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘P druckt jetzt die Seite im Fenster einer installierten App, und im Menü „Ablage“ der App gibt es „Drucken …“. Vorher bewirkte ⌘P dort nichts. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ist über einer installierten App ein Pop-up-Fenster offen, etwa zum Anmelden, bleibt die Menüleiste die der App: ⌘Q beendet dort nur diese App und schließt ihre Pop-up-Fenster, und ⌘H blendet alles zusammen aus. Vorher beendete ⌘Q dort ganz Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Seiten, durch die du schnell klickst, behalten jetzt ihre Titel im Verlauf, ebenso eine besuchte Seite, die später einmal nicht lädt. Bisher konnten sie unter dem Namen ihrer Website oder dem Titel der vorherigen Seite stehen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Die Reader-Taste bleibt jetzt da, wenn du einem Link zu einem Abschnitt eines Artikels folgst oder von dort zurückgehst, und sie erscheint auch auf Websites, die Seiten wechseln, ohne sie neu zu laden. Bisher verschwand sie, bis du die Seite neu geladen hast. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Der Verlauf endet jetzt bei deiner ältesten Seite und führt jede Seite nur einmal auf. Bisher konnte am Ende der Liste die letzte Seite immer wieder erscheinen, und weiter oben konnte eine Seite doppelt stehen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Wenn du im Verlauf oder im Archiv gleich nach dem Tippen einer Suche Return drückst, öffnet sich jetzt der erste Treffer. Bisher konnte sich eine Seite aus der Liste öffnen, in der du gerade warst. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Nachdem du im Verlauf auf einen Stapel geklickt hast, machen die Pfeiltasten jetzt dort weiter, und Delete und Esc wirken auf ihn. Bisher sprangen die Pfeiltasten an den Anfang der Liste, und Delete tat nichts. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Wenn du beim Suchen im Verlauf ein Entfernen mit ⌘Z rückgängig machst, bleibt die Liste jetzt dort, wohin du gescrollt hast, und dieselbe Zeile ausgewählt. Bisher sprang sie zum ersten Treffer zurück. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

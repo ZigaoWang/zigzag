@@ -296,6 +296,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - ⌘0 in een geïnstalleerde app maakt nu ook het zoomen met twee vingers ongedaan, net als in een tabblad. Voorheen bleef de pagina ingezoomd. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘P drukt nu de pagina af in het venster van een geïnstalleerde app, en in het Archief-menu van de app staat ‘Druk af…’. Voorheen deed ⌘P daar niets. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Staat er een pop-up open boven een geïnstalleerde app, bijvoorbeeld om in te loggen, dan blijft de menubalk die van de app: ⌘Q stopt daar alleen die app en sluit de pop-ups ervan, en ⌘H verbergt alles samen. Voorheen stopte ⌘Q daar heel Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Pagina’s waar je snel doorheen klikt, houden nu hun titel in de geschiedenis, en ook een bezochte pagina die later niet laadt. Eerder konden ze er staan met de naam van hun site of met de titel van de vorige pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- De Reader-knop blijft nu staan als je een link naar een deel van een artikel volgt of daarvan teruggaat, en verschijnt ook op sites die van pagina wisselen zonder te laden. Eerder verdween hij tot je de pagina opnieuw laadde. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- De geschiedenis eindigt nu bij je oudste pagina en toont elke pagina één keer. Eerder kon onderaan de laatste pagina steeds opnieuw verschijnen, en verderop in de lijst kon een pagina dubbel staan. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Druk je in de geschiedenis of het Archief meteen na het typen van een zoekopdracht op Return, dan opent nu het eerste resultaat. Eerder kon er een pagina opengaan uit de lijst waarin je was. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Na een klik op een stapel in de geschiedenis gaan de pijltoetsen nu daarvandaan verder, en werken Delete en Esc op die stapel. Eerder sprongen de pijltoetsen naar het begin van de lijst en deed Delete niets. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Maak je tijdens het zoeken in de geschiedenis een verwijdering ongedaan met ⌘Z, dan blijft de lijst nu staan waar je naartoe scrolde, met dezelfde rij gekozen. Eerder sprong de lijst terug naar het eerste resultaat. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

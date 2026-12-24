@@ -296,6 +296,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - ⌘0 w zainstalowanej aplikacji cofa teraz także powiększenie zrobione gestem szczypania, tak jak w karcie. Wcześniej strona pozostawała powiększona. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘P drukuje teraz stronę w oknie zainstalowanej aplikacji, a w menu Plik aplikacji jest „Drukuj…”. Wcześniej ⌘P nic tam nie robiło. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gdy nad zainstalowaną aplikacją otwarte jest wyskakujące okno, na przykład logowania, pasek menu pozostaje paskiem aplikacji: ⌘Q kończy tam tylko tę aplikację i zamyka jej wyskakujące okna, a ⌘H ukrywa wszystko razem. Wcześniej ⌘Q zamykało tam całego Zigzaga. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Strony, przez które szybko przechodzisz, zachowują teraz swoje tytuły w historii, podobnie jak odwiedzona strona, która później się nie wczyta. Wcześniej mogły widnieć pod nazwą witryny albo pod tytułem poprzedniej strony. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Przycisk Czytnika zostaje teraz na miejscu, gdy przejdziesz linkiem do sekcji artykułu lub z niej wrócisz, i pojawia się w witrynach, które zmieniają strony bez ich wczytywania. Wcześniej znikał aż do ponownego wczytania strony. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Historia kończy się teraz na najstarszej stronie i pokazuje każdą stronę raz. Wcześniej na końcu listy ostatnia strona mogła powtarzać się bez końca, a po drodze jakaś strona mogła pojawić się dwa razy. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Naciśnięcie Return zaraz po wpisaniu wyszukiwania w historii lub w Archiwum otwiera teraz pierwszy wynik. Wcześniej mogła się otworzyć strona z listy, która była właśnie wyświetlana. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Po kliknięciu stosu w historii klawisze strzałek ruszają teraz od niego, a Delete i Esc działają na ten stos. Wcześniej strzałki przeskakiwały na początek listy, a Delete nic nie robił. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Cofnięcie usunięcia za pomocą ⌘Z podczas wyszukiwania w historii zostawia teraz listę tam, dokąd ją przewinięto, z tym samym zaznaczonym wierszem. Wcześniej lista wracała do pierwszego wyniku. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

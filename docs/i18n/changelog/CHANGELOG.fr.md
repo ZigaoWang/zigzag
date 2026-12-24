@@ -296,6 +296,12 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - ⌘0 dans une app installée annule maintenant aussi le zoom fait en pinçant, comme dans un onglet. Avant, la page restait agrandie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘P imprime maintenant la page dans la fenêtre d’une app installée, et le menu Fichier de l’app propose « Imprimer… ». Avant, ⌘P n’y faisait rien. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quand une fenêtre surgissante est ouverte au-dessus d’une app installée, pour une connexion par exemple, la barre des menus reste celle de l’app : ⌘Q y quitte seulement cette app et ferme ses fenêtres surgissantes, et ⌘H masque le tout. Avant, ⌘Q y quittait Zigzag tout entier. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Les pages que vous parcourez rapidement gardent désormais leur titre dans l’historique, tout comme une page déjà visitée qui ne se charge plus. Avant, elles pouvaient y figurer sous le nom de leur site ou sous le titre de la page précédente. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Le bouton Lecteur reste désormais affiché quand vous suivez un lien vers une section d’un article ou que vous en revenez, et il apparaît sur les sites qui changent de page sans la charger. Avant, il disparaissait jusqu’à ce que vous rechargiez la page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- L’historique s’arrête désormais à votre page la plus ancienne et n’affiche chaque page qu’une fois. Avant, la dernière page pouvait se répéter sans fin en bas de la liste, et une page pouvait apparaître deux fois en cours de route. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Dans l’historique ou l’Archive, appuyer sur Retour juste après avoir saisi une recherche ouvre désormais le premier résultat. Avant, une page de la liste où vous étiez pouvait s’ouvrir à la place. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Après un clic sur un groupe dans l’historique, les touches fléchées repartent désormais de lui, et Delete et Esc agissent sur lui. Avant, les flèches revenaient en haut de la liste et Delete ne faisait rien. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Annuler une suppression avec ⌘Z pendant une recherche dans l’historique laisse désormais la liste là où vous l’avez fait défiler, avec la même ligne sélectionnée. Avant, elle revenait au premier résultat. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
