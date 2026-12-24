@@ -283,6 +283,8 @@
 - Quit while files download → the sheet counts the ones that will be in Downloads after the next launch, pauses them where they are and writes them down before Zigzag ends; a finished download whose list save is still queued is on disk too.
   Test: QuitDownloadsTests.quittingPausesAndKeepsWhatItCanResume
   Test: QuitDownloadsTests.theListIsOnDiskBeforeZigzagEnds
+- A paused download with more than 50 newer ones finished or handed off → still listed after the next launch; only those stop at the newest 50.
+  Test: QuitDownloadsTests.aPausedDownloadIsKeptUnderFiftyNewerOnes
 - A download that can't be kept (a file the page made itself, one still waiting for its place, or a private window's) → the quit sheet says it will be cancelled instead of promising it resumes, and AI apps' downloads are never counted.
   Test: QuitDownloadsTests.theQuitSheetCountsOnlyDownloadsThatComeBack
   Test: QuitDownloadsTests.theQuitSheetSaysWhatWillBeLost

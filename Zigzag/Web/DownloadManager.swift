@@ -118,7 +118,7 @@ final class DownloadManager: NSObject {
     let changed = Signal<DownloadItem?>()
 
     /// Finished downloads are remembered between launches (never private ones), the newest 50, while the file is there.
-    /// Paused ones too, with what WebKit needs to go on from where they stopped; a URL handoff, which has no file,
+    /// Every paused one too, with what WebKit needs to go on from where it stopped; a URL handoff, which has no file,
     /// is kept as the record of where its link went.
     nonisolated private struct Saved: Codable, Sendable {
         var filename: String
@@ -237,7 +237,13 @@ final class DownloadManager: NSObject {
 
     /// `waiting`: quitting, so the last list is on disk before Zigzag ends.
     private func save(waiting: Bool = false) {
-        let kept = items.filter { !$0.isPrivate && !$0.isForAIApps && [.finished, .paused, .handedOff].contains($0.state) }.prefix(50).compactMap { item in
+        // The newest 50 that are done, and every paused one: the list is all that knows what it needs to go on.
+        var done = 0
+        let kept = items.filter { item in
+            guard !item.isPrivate, !item.isForAIApps, [.finished, .paused, .handedOff].contains(item.state) else { return false }
+            if item.state != .paused { done += 1 }
+            return item.state == .paused || done <= 50
+        }.compactMap { item in
             let profile = item.profile == Profile.defaultID ? nil : item.profile
             if item.state == .handedOff {
                 // A link sent somewhere else has no file to save; the row is the record.
@@ -254,7 +260,7 @@ final class DownloadManager: NSObject {
                       handoffLine: item.handoffLine, handedOff: nil)
             }
         }
-        let stored = Stored(downloads: Array(kept)), url = file
+        let stored = Stored(downloads: kept), url = file
         if waiting { Self.writer.sync { Self.write(stored, to: url) } } else { Self.writer.async { Self.write(stored, to: url) } }
     }
 

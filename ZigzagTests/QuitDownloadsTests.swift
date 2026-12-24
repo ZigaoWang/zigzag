@@ -102,6 +102,24 @@ struct QuitDownloadsTests {
         }
     }
 
+    /// A paused download is saved however many newer ones have finished, in its place in the list; of the rest, the
+    /// newest 50 are.
+    @Test func aPausedDownloadIsKeptUnderFiftyNewerOnes() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let list = folder.appendingPathComponent("Downloads.json")
+        let manager = DownloadManager(file: list)
+        let paused = item("large.zip", in: folder)
+        manager.debugSetState(.paused, of: paused)
+        let finished = (1...60).map { item("photo \($0).jpg", in: folder) }
+        for item in finished { manager.debugSetState(.finished, of: item) }
+        manager.debugReplaceItems(with: finished + [paused])
+        manager.debugSaveNow()
+        let reloaded = DownloadManager(file: list)
+        #expect(reloaded.items.map(\.filename) == finished.prefix(50).map(\.filename) + ["large.zip"])
+        #expect(reloaded.items.last?.state == .paused)
+    }
+
     /// Quitting writes the list itself, not only what a change queued: nothing is left for the next launch to miss.
     @Test func theListIsOnDiskBeforeZigzagEnds() throws {
         let folder = try folder()
