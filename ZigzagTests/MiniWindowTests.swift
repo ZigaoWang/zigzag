@@ -447,9 +447,28 @@ struct MiniWindowTests {
         #expect(long.title.frame.minX - long.spaceChip.frame.maxX >= Tokens.Space.x2)
         #expect(long.siteButton.frame.minX - long.title.frame.maxX >= Tokens.Space.x2)
 
-        // No room for the site beside the space's name: nothing else goes for it.
+        // Too little room even so: the space's name is whole again, the site is cut and the shortcut stays away.
         let small = strip(space: "Personal", open: "Open in Personal", page: "https://example.com/", width: 520)
-        #expect(!small.spaceChip.isHidden && small.openButton.showsKeys)
+        #expect(small.spaceChip.frame.width == small.spaceChip.fittingWidth, "\(small.debugFrames)")
+        #expect(small.title.frame.width > 0 && !small.openButton.showsKeys, "\(small.debugFrames)")
+
+        // Once gone, the shortcut never comes back as the strip narrows.
+        for (space, open) in [("Work", "Open in Work"), ("Personal", "Open in Personal"),
+                              ("Persönliche Projekte", "In „Persönliche Projekte“ öffnen")] {
+            for section in [false, true] {
+                let narrowing = strip(space: space, open: open, page: "https://example.com/", width: 900)
+                narrowing.showsWholePage = section
+                var isGone = false
+                for width in stride(from: CGFloat(900), through: Tokens.Metric.miniWindowMinSize.width, by: -1) {
+                    narrowing.frame = NSRect(x: 0, y: 0, width: width, height: Tokens.Metric.miniStripHeight)
+                    narrowing.layout()
+                    let shows = !narrowing.openButton.isHidden && narrowing.openButton.showsKeys
+                    #expect(!isGone || !shows, "\(space), section \(section), at \(width)")
+                    isGone = !shows
+                }
+                #expect(isGone, "\(space), section \(section)")
+            }
+        }
     }
 
     /// A section window that opens at 72 has only its close button, clear of More, and all three once it shows the whole page.

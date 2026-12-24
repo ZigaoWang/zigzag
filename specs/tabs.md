@@ -266,7 +266,7 @@
   Test: MiniWindowTests.aNarrowStripKeepsRoomToDragAndWholeButtons
   Test: MiniWindowTests.aWindowThatOpensNarrowShowsOnlyItsCloseButton
   Test: MiniWindowTests.ordinaryAndDockedStripsKeepTheirButtons
-- A Zigzag Mini whose site doesn't fit whole in the middle of its strip → Open in's shortcut goes first, then a long space name shortens and the site moves off the middle. Without room for the site even then, the strip keeps the space and the shortcut; the space's menu never goes to make room for it.
+- A Zigzag Mini whose site doesn't fit whole in the middle of its strip → Open in's shortcut goes first, then a long space name shortens and the site moves off the middle. Without room for the site even then, the shortcut stays away and the space's name has its room back; the space's menu never goes to make room for it. A very long site may be cut while the shortcut still shows.
   Test: MiniWindowTests.theSiteOutlastsTheShortcutAndALongSpaceName
 
 ## Search on the empty page

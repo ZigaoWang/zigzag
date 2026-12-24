@@ -3809,14 +3809,12 @@ final class MiniStripView: TitlebarStrip {
         guard !title.text.isEmpty, title.frame.width < siteRoom else { return }
         // The site cut or gone: Open in's shortcut goes first, then a long space name shortens and the site leaves
         // the middle.
-        let isGone = title.frame.width == 0
         wantsKeys = false
         favorsSite = true
         place()
         guard title.frame.width < min(siteRoom, Tokens.Pane.addressMinWidth) else { return }
-        // Still too little to read: as it was. A section Mini, with the whole-page button besides, gives up the
-        // shortcut all the same, so the space's name and the site keep their room (#784).
-        wantsKeys = !(showsWholePage && isGone)
+        // Still too little to read: the space's name has its room back. The shortcut stays away, so the buttons
+        // don't move back.
         favorsSite = false
         place()
     }
