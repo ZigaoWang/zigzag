@@ -149,9 +149,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.onGrabberMoved = { [weak self] in self?.layoutTrafficLights() }
         browserWindow.onTrafficLightsOnScreenChange = { [weak self] in self?.trafficLightsOnScreenChanged() }
         root.onFingerWhereBarWent = { [weak self] point in self?.fingerLanded(where: point) ?? false }
-        // An AI app's strip coming or going moves what hangs from the page's top with it.
+        // An AI app's strip or a file's bar coming or going moves what hangs from the page's top with it.
         for card in root.paneCards {
-            card.onAIStripRoom = { [weak self] slide, timing in
+            card.onTopRoom = { [weak self] slide, timing in
                 guard let self else { return }
                 PermissionPrompt.reposition(in: self, slide: slide, timing: timing)
                 NoticeCard.reposition(in: self, slide: slide, timing: timing)

@@ -206,7 +206,8 @@ final class PDFViewerView: NSView {
         spinner.frame = NSRect(x: (bounds.width - s.width) / 2, y: top + (bounds.height - top - s.height) / 2, width: s.width, height: s.height)
     }
 
-    private var headerHeight: CGFloat { header == nil ? 0 : FileHeaderView.height }
+    /// What the bar over a PDF on your Mac takes of the top.
+    var headerHeight: CGFloat { header == nil ? 0 : FileHeaderView.height }
 
     private func pagesFrame(side: CGFloat) -> NSRect {
         let top = headerHeight

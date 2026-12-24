@@ -32,7 +32,8 @@ protocol PromptHost: AnyObject {
     /// Where page toasts go: the flipped overlay and the area in it. Windows with something over the page (the desk, an
     /// AI app's bar) override this; everything else comes from `promptToast`, so all windows show toasts the same way.
     var promptToastPlace: (over: NSView, area: NSRect) { get }
-    /// What sits at the top of `tab`'s page, or the page you're in for nil (an AI app's strip): questions go under it.
+    /// What sits at the top of `tab`'s page, or the page you're in for nil (an AI app's strip, a file's bar): questions
+    /// go under it.
     func promptTopRoom(for tab: Tab?) -> CGFloat
 }
 
@@ -97,12 +98,12 @@ extension BrowserWindowController: PromptHost {
     }
     var promptIsCovered: Bool { commandBar.isVisible }
     var promptAnchor: NSView? { sidebar.address }
-    /// Browser window toasts avoid the open desk and an AI app's bar over the page.
+    /// Browser window toasts avoid the open desk, and an AI app's or a file's bar over the page.
     var promptToastPlace: (over: NSView, area: NSRect) { (root.overlay, Toast.area(in: self)) }
     func promptTopRoom(for tab: Tab?) -> CGFloat {
         let card = tab.flatMap { tab in root.paneCards.first { ($0.webView as? BrowserWebView)?.owner === tab } }
             ?? root.paneCards.first { $0.isFocusedPane } ?? root.card
-        return card.aiStripRoom
+        return card.aiStripRoom + card.fileBarRoom
     }
 }
 

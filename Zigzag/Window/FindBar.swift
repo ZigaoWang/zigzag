@@ -106,7 +106,7 @@ protocol FindBarHost: AnyObject {
     var window: NSWindow? { get }
     /// The searched page's frame; the bar sits at its top right.
     var focusedPaneFrame: NSRect { get }
-    /// Height of a split pane header above the page; the bar sits below it.
+    /// Height of what's at the page's top (a split pane's header, a file's bar); the bar sits below it.
     var findBarHeaderHeight: CGFloat { get }
     /// View the bar is added to.
     var findBarOverlay: NSView { get }
@@ -195,7 +195,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
         let card = window.focusedPaneFrame
         let height = Tokens.Metric.findBarHeight
         let width = Tokens.Metric.findBarWidth
-        // Below a split pane's header, as far into the page as without one, clear of the header's buttons.
+        // Below a split pane's header or a file's bar, as far into the page as without one, clear of their buttons.
         let header = window.findBarHeaderHeight
         return NSRect(x: card.maxX - width - Tokens.Space.x3, y: card.minY + header + Tokens.Space.x3, width: width, height: height)
     }
@@ -1251,10 +1251,11 @@ enum Toast {
         // Under the bar of an AI app using the page, if there is one.
         var page = controller.root.cardFrame
         let reserved = AgentControl.shared.reservedHeight(in: controller)
-        // Under a split's pane strips, clear of their buttons, as the find bar is.
+        // Under a split's pane strips and a file's bar, clear of their buttons, as the find bar is.
         let strip = controller.root.card.showsHeader && !controller.root.card.liftsHeader ? PaneHeaderView.height : 0
-        page.origin.y += reserved + strip
-        page.size.height -= reserved + strip
+        let top = reserved + strip + controller.root.fileBarRoom
+        page.origin.y += top
+        page.size.height -= top
         // Below any page question or top update note, never over them.
         return PageQuestions.area(page, below: PageQuestions.occupied(in: controller.root.overlay))
     }

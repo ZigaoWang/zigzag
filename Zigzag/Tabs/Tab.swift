@@ -199,6 +199,8 @@ final class Tab: NSObject {
     fileprivate var documentZooms: [URL: CGFloat] = [:]
     /// The bar over a Markdown, text, code, JSON or CSV file's page; nil for any other page.
     private(set) var fileHeader: FileHeaderView?
+    /// What a file's bar takes of the page's top: a viewed file's, a document's or a PDF's on your Mac.
+    var fileBarHeight: CGFloat { fileHeader != nil || quickLookViewer != nil ? FileHeaderView.height : pdfViewer?.headerHeight ?? 0 }
     /// The page is a PDF, in either viewer: saved as itself, not as a web archive.
     private(set) var showsPDF = false
     /// The viewer's fetch, cancelled when the viewer goes.

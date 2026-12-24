@@ -104,6 +104,8 @@
   Test: FileViewerTests.bigFilesRenderQuicklyAndOffTheMainThread
 - One bar at the top of every viewer, the same in each → the file's icon and name; Open in its app and Show in Finder for a file on your Mac; Wrap for text and code; Preview and Raw (Source for Markdown). The page or document takes the room under it.
   Test: FileViewerShots.everyFormatHasOneBarAndFillsTheTab
+- A message, a site's question or the find bar over a file → under the file's bar, clear of its buttons.
+  Test: FileViewerShots.aToastAndTheFindBarSitUnderTheFilesBar
 - A file's tab → the file's icon as Finder shows it, a PDF's too; a file from the web, its site's icon.
   Test: FileViewerShots.aFileTabWearsItsFilesIcon
 - Pinch, ⌘+ or ⌘− on a Markdown, text, code, JSON or CSV file → it zooms as a page does, in the same steps, kept for the viewer as a site's zoom is; ⌘0 → back to the default page zoom.

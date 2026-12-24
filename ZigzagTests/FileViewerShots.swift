@@ -458,6 +458,39 @@ struct FileViewerShots {
         #expect(web.debugBar.items.count == viewer.debugBar.items.count + 1)
     }
 
+    /// A toast and the find bar leave a file's bar clear: they sit under it, and back at the top on a page without one.
+    @Test func aToastAndTheFindBarSitUnderTheFilesBar() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let code = folder.appendingPathComponent("Greeting.swift"), pdf = folder.appendingPathComponent("Paper.pdf")
+        try Data("let greeting = \"Hello\"\n".utf8).write(to: code)
+        try SafePDFTests.pdf(pages: 2).write(to: pdf)
+        let (controller, tab, manager) = try await window(dark: false)
+        defer { controller.window?.close(); manager.invalidate() }
+        Toast.show("Copied", duration: 30, in: controller)
+        defer { Toast.hide(in: controller) }
+        func toast() -> ToastView? { controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing } }
+        let top = try #require(toast()).frame.minY
+        #expect(controller.findBarHeaderHeight == 0)
+
+        tab.load(code)
+        _ = try await shown(in: tab, file: code)
+        #expect(tab.fileHeader != nil)
+        #expect(try #require(toast()).frame.minY - top == FileHeaderView.height)
+        #expect(controller.findBarHeaderHeight == FileHeaderView.height)
+
+        tab.load(pdf)
+        for _ in 0..<200 where tab.pdfViewer?.document == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(tab.pdfViewer != nil && tab.fileHeader == nil)
+        #expect(try #require(toast()).frame.minY - top == FileHeaderView.height)
+        #expect(controller.findBarHeaderHeight == FileHeaderView.height)
+
+        manager.newTab(url: URL(string: "about:blank"), select: true)
+        for _ in 0..<40 where controller.findBarHeaderHeight != 0 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(try #require(toast()).frame.minY == top)
+        #expect(controller.findBarHeaderHeight == 0)
+    }
+
     /// The size of the page's dark ink in WebKit's own picture of it, in points.
     private func ink(_ web: WKWebView) async throws -> CGSize {
         let picture = try await web.takeSnapshot(configuration: nil)

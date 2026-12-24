@@ -773,6 +773,12 @@ final class BrowserRootView: SpaceFrameView {
         return painter
     }()
 
+    /// The room a file's bar takes along the top of the page area, in whichever of a split's panes there has one.
+    var fileBarRoom: CGFloat {
+        let top = cardFrame.minY
+        return zip(tileFrames, paneCards).reduce(0) { room, pane in pane.0.minY > top ? room : max(room, pane.1.fileBarRoom) }
+    }
+
     /// The room a file's bar takes over `tab`'s page (`Tab.fileHeader`), there once the page is shown.
     private static func fileBarRoom(of tab: Tab) -> CGFloat {
         tab.fileHeader != nil || (tab.webView == nil && FilePage.isViewer(tab.url)) ? FileHeaderView.height : 0

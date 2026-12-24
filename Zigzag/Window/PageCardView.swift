@@ -750,6 +750,7 @@ final class PageCardView: NSView {
             // Under the header while it's on the card; lent to the bar, the header isn't here.
             if header.superview === clip { clip.addSubview(view, positioned: .below, relativeTo: header) } else { clip.addSubview(view) }
         }
+        tellFileBarRoom()
     }
 
     /// Out of sight under something opaque (the tab overview): the page is hidden, not just see-through, so WebKit
@@ -1481,10 +1482,14 @@ final class PageCardView: NSView {
     private let stripHolder = NSView()
     /// The room the strip takes: the page starts under it.
     private(set) var aiStripRoom: CGFloat = 0 {
-        didSet { if aiStripRoom != oldValue { onAIStripRoom?(stripSlide, Tokens.Motion.Role.drawer.timing) } }
+        didSet { if aiStripRoom != oldValue { onTopRoom?(stripSlide, Tokens.Motion.Role.drawer.timing) } }
     }
-    /// Told when the strip's room changes, with the slide it changes over (nil: at once), for what sits under it.
-    var onAIStripRoom: ((TimeInterval?, CAMediaTimingFunction) -> Void)?
+    /// The room a file's bar takes at the page's top; none under Reader, which covers it.
+    var fileBarRoom: CGFloat { overlay == nil ? (webView as? BrowserWebView)?.owner?.fileBarHeight ?? 0 : 0 }
+    private var toldFileBarRoom: CGFloat = 0
+    /// Told when the strip's or a file bar's room changes, with the slide it changes over (nil: at once), for what
+    /// sits under them.
+    var onTopRoom: ((TimeInterval?, CAMediaTimingFunction) -> Void)?
     private var stripSlide: TimeInterval?
     /// An AI app is at work in the shown page.
     var isUsedByApp = false { didSet { if isUsedByApp != oldValue { refreshColors() } } }
@@ -1636,10 +1641,18 @@ final class PageCardView: NSView {
         needsLayout = true
     }
 
+    private func tellFileBarRoom() {
+        let room = fileBarRoom
+        guard room != toldFileBarRoom else { return }
+        toldFileBarRoom = room
+        onTopRoom?(nil, Tokens.Motion.Role.drawer.timing)
+    }
+
     /// Puts the shown tab's PDF viewer (or Settings) over its page, or takes it away. Typing goes to it, as it did to
     /// the page.
     private func refreshDocument() {
         refreshFileHeader()
+        tellFileBarRoom()
         let owner = (webView as? BrowserWebView)?.owner
         let viewer: NSView? = owner?.pdfViewer ?? owner?.quickLookViewer ?? owner?.settingsView
         guard viewer !== document else { return }
