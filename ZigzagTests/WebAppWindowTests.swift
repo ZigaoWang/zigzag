@@ -153,6 +153,15 @@ struct WebAppWindowTests {
         return false
     }
 
+    /// Whether the window's keys go to this page. A page just loaded can be out of sight for a moment, without them.
+    private func keysGo(to page: NSView, in window: NSWindow?) async -> Bool {
+        for _ in 0..<100 {
+            if window?.firstResponder === page { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
     /// Its page is made again on the first profile, in its own space, whichever profile the first space is on.
     @Test func anAppOpenFromADeletedProfileMovesToTheFirst() async throws {
         let server = try LocalPageServer { _, _ in .html("<!doctype html><title>page</title>") }
@@ -181,12 +190,15 @@ struct WebAppWindowTests {
         #expect(await loads(other.tab))
         let page = try #require(app.tab.webView), otherPage = try #require(other.tab.webView)
         #expect(app.tab.profile.id == work && page.configuration.websiteDataStore !== Profiles.shared.default.store)
+        #expect(await keysGo(to: page, in: app.window))
 
         #expect(await Profiles.shared.remove(work))
         let moved = try #require(app.tab.webView)
         #expect(moved !== page && moved.configuration.websiteDataStore === Profiles.shared.default.store)
         #expect(app.tab.profile.isDefault && app.tab.spaceID == office)
         #expect(moved.window === app.window)
+        // Without a click in it.
+        #expect(await keysGo(to: moved, in: app.window))
         #expect(await loads(app.tab))
         // Opened again later, it's there too.
         #expect(WebAppWindowController.space(for: app.app) == office)

@@ -216,7 +216,11 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         switch change {
         case .url, .loading, .title, .navigation, .webView:
             refreshStrip()
-            if change == .webView, tab.webView != nil, !isClosing { root.card.show(tab.webView) }
+            if change == .webView, let webView = tab.webView, !isClosing {
+                root.card.show(webView)
+                // The keyboard was in the page this one replaces.
+                if let window, window.firstResponder === window { window.makeFirstResponder(webView) }
+            }
             if change == .webView || change == .loading { refreshBar(animated: false) }
         case .themeColor, .darkPage:
             refreshBar(animated: true)
