@@ -1150,6 +1150,46 @@ struct TopBarTests {
         #expect(abs(now - was) <= 1, "⌘L: \(was) then \(now)")
     }
 
+    /// At its end the page has just enough to scroll: the bar's room comes out of the scroll once, both ways (#1059).
+    @Test func theContentStaysPutAtThePagesEnd() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab) = autohideWindow("page-end")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let webView = try await loadRows(in: tab)
+        let travel = root.autohideTravel(at: 0), step = (travel / 2).rounded()
+        let frame = webView.convert(webView.bounds, to: nil)
+        let point = NSPoint(x: frame.midX, y: frame.midY)
+        // Read once the page has the size the bar left it.
+        func content() async throws -> CGFloat {
+            for _ in 0..<250 {
+                if let height = try await webView.evaluateJavaScript("innerHeight") as? Double, abs(height - webView.bounds.height) < 1 { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            return try await pageY(at: point, in: webView)
+        }
+        _ = try await webView.evaluateJavaScript("scrollTo(0, 99999)")
+        let end = try #require(try await webView.evaluateJavaScript("scrollY") as? Double)
+        controller.pageScrolled(to: end - step, trusted: false, editing: false, tab: tab)
+        controller.noteScrollGesture(try fingers(1), inPane: 0)
+        var was = try await content()
+        controller.pageScrolled(to: end, trusted: true, editing: false, tab: tab)
+        #expect(root.autohideOffset(at: 0) == step)
+        var now = try await content()
+        #expect(abs(now - was) <= 1, "going out: \(was) then \(now)")
+
+        root.setAutohideOffset(travel, at: 0)
+        _ = try await content()
+        _ = try await webView.evaluateJavaScript("scrollTo(0, 99999)")
+        controller.pageScrolled(to: try #require(try await webView.evaluateJavaScript("scrollY") as? Double), trusted: false, editing: false, tab: tab)
+        was = try await content()
+        controller.pointerMoved(to: NSPoint(x: 450, y: 2))
+        #expect(root.autohideOffset(at: 0) == 0)
+        now = try await content()
+        #expect(abs(now - was) <= 1, "coming in: \(was) then \(now)")
+    }
+
     /// At the page's top the bar's move takes the content with it; the page is given a move where the pointer is.
     @Test func aPageMovedUnderAStillPointerHearsWhereItIs() async throws {
         let before = Library.shared.snapshot
