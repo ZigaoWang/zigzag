@@ -2336,6 +2336,8 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     func close() {
         if let monitor { TouchPress.removeMonitor(monitor) }
         monitor = nil
+        // The change that closes it may not have been heard yet, and a split's new size never is.
+        libraryChanged()
         if !cancelled { commitName() }
         libraryToken = nil
         if !edits.isEmpty, !cancelled, before != Library.shared.snapshot {

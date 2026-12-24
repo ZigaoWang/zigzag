@@ -72,6 +72,9 @@
 - Change a space in its editor, close it, then ⌘Z → everything done in it is back as it was, in one step; what changed elsewhere while it was open (a page pinned in another window, a space from iCloud) stays.
   Test: SpaceEditorTests.undoTakesBackOnlyWhatWasDoneInTheEditor
   Test: SpaceEditorTests.eachEditIsTakenBackByItself
+  Test: SpaceEditorTests.undoLeavesASplitResizedElsewhere
+- Delete a space on another Mac or in another window while its editor is open here → the editor closes, and ⌘Z doesn't bring the space back.
+  Test: SpaceEditorTests.aSpaceDeletedElsewhereStaysDeleted
 - Choose another picture for a space's empty page, or Remove it, then ⌘Z → the picture is back. One no space uses is deleted the next time Zigzag opens.
   Test: EmptyPageTests.undoingRemoveFindsThePictureAgain
   Test: EmptyPageTests.pruneKeepsOnlyPicturesASpaceNames

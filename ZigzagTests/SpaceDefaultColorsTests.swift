@@ -827,6 +827,40 @@ struct SpaceEditorTests {
         }
     }
 
+    /// A pinned split resized in another window meanwhile, which is only saved, keeps its new size (#1057).
+    @Test func undoLeavesASplitResizedElsewhere() async throws {
+        try await inWindow { controller, space in
+            let library = Library.shared, old = try #require(library.space(space))
+            let left = try #require(library.addBookmark(url: URL(string: "https://example.com/left")!, title: "Left", to: space)).id
+            let right = try #require(library.addBookmark(url: URL(string: "https://example.com/right")!, title: "Right", to: space)).id
+            var split = PinnedSplit(left: left, right: right)
+            library.addPinnedSplits([split], in: space)
+            let editor = try open(space, in: controller)
+            editor.debugDrag(0, to: ColorWheel.Spot(hue: 0.9, amount: 1))
+            split.layout.ratio = 0.7
+            library.setPinnedSplitLayout(split)
+            editor.close()
+            controller.sidebarUndo.undo()
+            #expect(library.space(space)?.hue == old.hue)
+            #expect(library.pinnedSplits(in: space).map(\.layout.ratio) == [0.7])
+        }
+    }
+
+    /// Deleted on another Mac or in another window while its editor is open: ⌘Z doesn't bring it back (#1057).
+    @Test func aSpaceDeletedElsewhereStaysDeleted() async throws {
+        // Whether the window or the editor hears of it first is up to chance.
+        for _ in 0..<6 {
+            try await inWindow { controller, space in
+                let editor = try open(space, in: controller)
+                editor.debugDrag(0, to: ColorWheel.Spot(hue: 0.9, amount: 1))
+                Library.shared.removeSpace(space)
+                try #require(Library.shared.space(space) == nil)
+                #expect(SpaceEditorPanel.current == nil)
+                #expect(!controller.sidebarUndo.canUndo)
+            }
+        }
+    }
+
     /// Each part of a space goes back by itself, its icon, its picture and its profile too.
     @Test func eachEditIsTakenBackByItself() throws {
         let library = Library.shared
