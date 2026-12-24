@@ -189,7 +189,12 @@ enum CommandRanker {
         let url: URL
         /// Retried once over http (`Tab.load`).
         var httpFallback = false
+        /// It could be words too ("nas:5000"): the search is the next row, and selected text doesn't count.
+        var mayBeWords = false
     }
+
+    /// A server's short name, which without a port or a slash right after it is only a word.
+    private static let serverName = #"^(?=[0-9-]*[a-z])[a-z0-9]([a-z0-9-]*[a-z0-9])?(/|:[0-9]{1,5}([/?#].*)?)$"#
 
     /// A URL if the text looks like an address, otherwise nil.
     static func url(from text: String) -> URL? { destination(from: text)?.url }
@@ -213,6 +218,10 @@ enum CommandRanker {
         let host = hostPart.split(separator: ":", omittingEmptySubsequences: false).first.map(String.init) ?? hostPart
         if opensOverHTTP(host) {
             return URL(string: "http://" + trimmed).map { Destination(url: $0) }
+        }
+        if lower.range(of: serverName, options: .regularExpression) != nil, let url = URL(string: "http://" + trimmed),
+           url.port.map({ (1...65_535).contains($0) }) ?? true {
+            return Destination(url: url, mayBeWords: true)
         }
         let labels = host.split(separator: ".", omittingEmptySubsequences: false)
         guard labels.count >= 2, labels.allSatisfy({ !$0.isEmpty }), let tld = labels.last.map(String.init) else { return nil }
@@ -246,7 +255,7 @@ enum CommandRanker {
     static func destination(fromSelection text: String) -> Destination? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.count <= 2048, !trimmed.contains(where: \.isNewline) else { return nil }
-        guard let destination = destination(from: withoutSurroundings(trimmed)), let scheme = destination.url.scheme?.lowercased(),
+        guard let destination = destination(from: withoutSurroundings(trimmed)), !destination.mayBeWords, let scheme = destination.url.scheme?.lowercased(),
               scheme == "http" || scheme == "https", destination.url.host?.isEmpty == false else { return nil }
         return destination
     }
@@ -682,12 +691,14 @@ enum CommandRanker {
             }
         }
         if !historyOnly {
-            if let destination = destination(from: query) {
+            let destination = Self.destination(from: query)
+            if let destination {
                 let url = destination.url
                 add(CommandResult(kind: .open(url, httpFallback: destination.httpFallback), title: displayURL(url), detail: "",
                                   icon: SiteIcons.shownIcon(for: url, privateStore: manager?.privateStore), symbol: "globe"),
                     key: TabManager.normalize(url))
-            } else {
+            }
+            if destination?.mayBeWords ?? true {
                 add(CommandResult(kind: .search(query), title: query, detail: engine.name, symbol: "magnifyingglass"), key: "search:\(query)")
             }
         }

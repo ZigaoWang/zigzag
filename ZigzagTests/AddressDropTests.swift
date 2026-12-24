@@ -29,6 +29,7 @@ struct AddressDropTests {
         #expect(go("wikipedia.org") == "https://wikipedia.org")
         #expect(go("  https://example.com/path \n") == "https://example.com/path")
         #expect(go("localhost:8080") == "http://localhost:8080")
+        #expect(go("nas:5000") == "http://nas:5000")
         #expect(go("github.com/ZigaoWang/zigzag") == "https://github.com/ZigaoWang/zigzag")
     }
 

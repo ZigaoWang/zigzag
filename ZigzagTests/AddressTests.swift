@@ -54,6 +54,27 @@ struct AddressTests {
         #expect(CommandRanker.destination(from: "go to example.com") == nil)
     }
 
+    /// A server's short name opens over http with a port or a slash right after it, the search one row down; a word, a
+    /// ratio or a time is searched.
+    @Test func aServersShortNameTakesAPortOrASlash() {
+        for text in ["nas:5000", "raspberrypi:3000/admin?tab=1", "my-nas2:80", "router/"] {
+            #expect(CommandRanker.destination(from: text) == CommandRanker.Destination(url: URL(string: "http://" + text)!, mayBeWords: true), "\(text)")
+            #expect(CommandRanker.destination(fromSelection: text) == nil, "\(text)")
+        }
+        for text in ["nas", "nas:", "nas:0", "nas:65536", "and/or", "tcp/ip", "router//", "16:9", "10:30", "john:3:16", "python:3.11", "std::vector",
+                     "-v:3", "me@nas:5000"] {
+            #expect(CommandRanker.destination(from: text) == nil, "\(text)")
+        }
+        func rows(_ text: String) -> [CommandResult.Kind] {
+            CommandRanker.results(for: text, manager: nil, profile: Profiles.shared.default, suggestions: [], history: [],
+                                  editingCurrent: false, historyOnly: false).map(\.kind)
+        }
+        #expect(Array(rows("nas:5000").prefix(2)) == [.open(URL(string: "http://nas:5000")!), .search("nas:5000")])
+        #expect(!rows("localhost:3000").contains(.search("localhost:3000")))
+        // It stays on this Mac while it's typed, as any address does.
+        #expect(SuggestionFetcher.url(for: "nas:5000", engine: .duckDuckGo, isOn: true) == nil)
+    }
+
     /// The selection counts only while WebKit's menu is for it; a click that selects a word has no Open (#234).
     @Test func theMenuIsForTheSelectionReadAsTheClickStarted() {
         #expect(BrowserWebView.lookUpTitle("Look Up “example.com”", names: "example.com"))

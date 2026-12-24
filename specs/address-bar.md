@@ -86,6 +86,11 @@
 ## Typing an address
 - A host and the start of its port (localhost:5) → it completes to the server you've used that goes on so (localhost:5173), whether it's pinned, a favorite, open or in History, on the scheme it was used with.
   Test: CommandBarSearchIndexTests.theStartOfAPortCompletes
+- A server's short name with a port, or with a slash right after it and nothing more (nas:5000, router/) → it opens over http, with the web search for it in the next row; pasted with Paste and Go or dropped on an address, it opens too. A word alone, and/or, 16:9 and 10:30 are searched.
+  Test: AddressTests.aServersShortNameTakesAPortOrASlash
+  Test: AddressDropTests.textThatReadsAsAnAddressLoads
+- The same in text selected on a page → no Open for it in the right-click menu.
+  Test: AddressTests.aServersShortNameTakesAPortOrASlash
 
 ## Pasting a list of links
 - Several links, one a line, pasted into ⌘T or ⌘L → the first row is Open 5 Links in Tabs, with the search the words
