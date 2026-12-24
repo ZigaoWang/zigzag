@@ -4797,13 +4797,15 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         items.forEach { $0.isSelected = !isSearching && $0.pane == pane }
         moveSectionSelection(animated: false)
         refreshTitle()
-        // Every pane is searched, so each is made now if it wasn't; boxes inside stay folded and unmade.
-        if isSearching { buildIfNeeded(SettingsPane.allCases) }
-        readShortcuts()
-        if isSearching { readSoon(SettingsPane.allCases) }
-        // "Find a setting" finds sites by name too: the list is read if no pane with it has been shown yet.
-        if isSearching, siteDataList.model == nil || siteDataList.model?.state == .idle { reloadSiteData() }
-        layoutDocument()
+        layingOutOnce {
+            // Every pane is searched, so each is made now if it wasn't; boxes inside stay folded and unmade.
+            if isSearching { buildIfNeeded(SettingsPane.allCases) }
+            readShortcuts()
+            if isSearching { readSoon(SettingsPane.allCases) }
+            // "Find a setting" finds sites by name too: the list is read if no pane with it has been shown yet.
+            if isSearching, siteDataList.model == nil || siteDataList.model?.state == .idle { reloadSiteData() }
+            layoutDocument()
+        }
         documentView.scroll(.zero)
     }
 
