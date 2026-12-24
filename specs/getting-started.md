@@ -8,6 +8,9 @@
 - Return held down, or Continue or Skip double-clicked → one step on, never past a step you haven't seen.
   Test: WelcomeStepTests.aHeldReturnGoesOneStep
   Test: WelcomeStepTests.aDoubleClickOnContinueGoesOneStep
+- Back to a step already answered → it shows that answer, and Continue keeps it: ads still shown after Show Ads, and a site unpicked is a favorite no more.
+  Test: WelcomeStepTests.backKeepsTheAdsAnswer
+  Test: WelcomeStepTests.anUnpickedSiteIsNoFavorite
 
 ## What the ring marks
 - Open a new tab → the ring is around New Tab in the sidebar, scrolled into sight if it's out of view; while that row isn't shown (off in Settings › Sidebar, with tabs in the space), nothing is ringed.

@@ -1287,6 +1287,47 @@ struct WelcomeStepTests {
         #expect(view.step == .ads)
     }
 
+    /// Back on Block ads? the answer already given is the one picked, so Continue keeps it.
+    @Test func backKeepsTheAdsAnswer() {
+        let blocking = ContentBlocker.isEnabled
+        defer { ContentBlocker.isEnabled = blocking }
+        for answer in [false, true] {
+            ContentBlocker.isEnabled = answer
+            let (view, window) = Self.open(.ads)
+            defer { window.close() }
+            view.debugCommit()
+            #expect(ContentBlocker.isEnabled == answer)
+        }
+    }
+
+    /// Back on the sites, one unpicked is no favorite anymore; those without a tile and those still picked stay.
+    @Test func anUnpickedSiteIsNoFavorite() throws {
+        let library = Library.shared, before = library.snapshot
+        defer { library.restore(before) }
+        let gmail = URL(string: "https://mail.google.com")!, other = URL(string: "https://example.com/\(UUID().uuidString)")!
+        library.removeBookmarks(library.favorites.filter { TabManager.normalize($0.url) == TabManager.normalize(gmail) }.map(\.id))
+        let kept = library.addFavorite(url: other, title: "Other", in: Profile.defaultID)
+        func tile(_ view: OnboardingView) throws -> InteractiveView {
+            try #require(view.selfAndDescendants(of: InteractiveView.self).first { $0.accessibilityLabel() == "Gmail" })
+        }
+        func isFavorite() -> Bool { library.favorites(in: Profile.defaultID).contains { $0.url == gmail } }
+
+        let (first, firstWindow) = Self.open(.sites)
+        defer { firstWindow.close() }
+        #expect(try tile(first).accessibilityPerformPress())
+        first.debugCommit()
+        #expect(isFavorite())
+
+        let (again, againWindow) = Self.open(.sites)
+        defer { againWindow.close() }
+        again.debugCommit()
+        #expect(isFavorite())
+        #expect(try tile(again).accessibilityPerformPress())
+        again.debugCommit()
+        #expect(!isFavorite())
+        #expect(library.favorites.contains { $0.id == kept.id })
+    }
+
     /// Trying again and getting nowhere doesn't say nothing came over when the first time brought bookmarks.
     @Test func tryAgainKeepsWhatCameBefore() async throws {
         let (view, window) = Self.open(.bring)

@@ -56,6 +56,8 @@ final class OnboardingView: NSView {
     /// For the debug bridge: Continue (or Import) on the current step, and the import step's choices.
     func debugNext() { _ = shell?.pressNext() }
     func debugKey(_ event: NSEvent) -> Bool { handleKey(event) }
+    /// For tests: what Continue does with the step's answers, staying on it.
+    func debugCommit() { shell?.debugContent.commit {} }
     func debugChoose(_ name: String, on: Bool) { (shell?.debugContent as? BringPicker)?.debugChoose(name, on: on) }
     /// For tests: macOS's panel answered with Allow for the named browser.
     func debugAllowed(_ name: String) { (shell?.debugContent as? BringPicker)?.debugAllowed(name) }
@@ -1855,13 +1857,16 @@ final class SitesPicker: StepContent {
         return Array((have + pinned + rest).prefix(12))
     }
     private var tiles: [(PickTile, URL, String)] = []
+    /// The sites that were favorites already as the step opened.
+    private var had: Set<URL> = []
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        let have = Set(Library.shared.favorites.map { TabManager.normalize($0.url) })
+        let have = Set(Library.shared.favorites(in: Profile.defaultID).map { TabManager.normalize($0.url) })
         for site in Self.sites {
             let tile = PickTile(name: site.name)
             tile.isPicked = have.contains(TabManager.normalize(site.url))
+            if tile.isPicked { had.insert(site.url) }
             tile.onToggle = { [weak self] in self?.showPicked() }
             addSubview(tile)
             tiles.append((tile, site.url, site.name))
@@ -1903,8 +1908,13 @@ final class SitesPicker: StepContent {
     override var primaryTitle: String { String(localized: "Continue", comment: "Main button of a step in the welcome window.") }
 
     override func commit(_ done: @escaping () -> Void) {
-        let have = Set(Library.shared.favorites.map { TabManager.normalize($0.url) })
+        let favorites = Library.shared.favorites(in: Profile.defaultID)
+        let have = Set(favorites.map { TabManager.normalize($0.url) })
         for bookmark in order where !have.contains(TabManager.normalize(bookmark.url)) { _ = Library.shared.addFavorite(url: bookmark.url, title: bookmark.title, in: Profile.defaultID) }
+        // One that was a favorite already and is picked no more goes.
+        let unpicked = Set(tiles.filter { had.contains($0.1) && !$0.0.isPicked }.map { TabManager.normalize($0.1) })
+        let gone = favorites.filter { unpicked.contains(TabManager.normalize($0.url)) }.map(\.id)
+        if !gone.isEmpty { Library.shared.removeBookmarks(gone) }
         done()
     }
 
@@ -1933,7 +1943,8 @@ final class SitesPicker: StepContent {
 private final class AdsPicker: StepContent {
     private let yes = Onboard.outline(String(localized: "Block Ads", comment: "Answer in the welcome window’s ad blocking step."))
     private let no = Onboard.outline(String(localized: "Show Ads", comment: "Answer in the welcome window’s ad blocking step."))
-    private var block = true { didSet { Onboard.mark(chosen: block ? yes : no, other: block ? no : yes) } }
+    /// What's set now: Back to this step shows the answer already given.
+    private var block = ContentBlocker.isEnabled { didSet { Onboard.mark(chosen: block ? yes : no, other: block ? no : yes) } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
