@@ -495,6 +495,12 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Erweiterung, die auf deine Anmeldung bei einer Website wartet, wie Kondo bei LinkedIn, bemerkt sie jetzt, egal wie lange du brauchst. Vorher verpasste sie sie nach etwa 30 Sekunden. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ein langes PDF öffnet sich ohne Pause, und seine Seiten erscheinen weiter, während die Suche es noch liest. Schließt du einen Tab, dessen PDF sich noch öffnet, hält das das nächste nicht mehr auf. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Meldungen unten auf der Seite und „Passwort sichern?“ folgen der Seitenleiste jetzt gleichmäßig, wenn du sie schnell ein- und ausblendest, statt zu springen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ein Tab, der deinen Bildschirm teilt oder auf ein von ihm geöffnetes Anmeldefenster wartet, bleibt jetzt wach. Vorher konnte er in den Ruhezustand gehen: Die Freigabe brach ab, oder du warst danach nicht angemeldet. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- „Seite ruhen lassen“ nennt jetzt den richtigen Grund, wenn eine Seite wach bleibt, und klappt sofort, nachdem du ihre Musik pausiert hast. Vorher hieß es, sie laufe im Mini-Player, auch wenn es keinen gab. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Die Vollbildtaste eines Players in einem Pop-up-Fenster füllt jetzt den ganzen Bildschirm, wie in einem Tab. Vorher füllte das Video nur das kleine Fenster. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Erweiterungen können große Dateien von Websites laden, bei denen du angemeldet bist, und eine große Nachricht trennt nicht mehr die Verbindung einer Erweiterung zu ihrer App oder ihrem Server. Vorher schlug beides fehl. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ein PDF, das du von einer Seite aus öffnest, behält den Namen, den die Website ihm gibt, etwa Rechnung.pdf. In Beta 12 hieß der Tab nach dem Laden wie die Website. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Das Anmeldetoken einer Erweiterung wird nicht mehr an eine andere Website weitergegeben, wenn ihre Anfrage dorthin umgeleitet wird, wie in Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

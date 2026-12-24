@@ -500,6 +500,12 @@
 - 等你登入某個網站的延伸功能（例如等 LinkedIn 的 Kondo），現在不管你花多久登入都能察覺。以前超過大約 30 秒就錯過了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 很長的 PDF 打開時不再卡頓，尋找還在讀取時頁面也會繼續顯示。關閉 PDF 還沒打開完的分頁，也不會再拖慢下一個。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 快速顯示又隱藏側邊欄時，頁面底部的提示和「要儲存密碼嗎？」會平滑地跟著移動，不再跳一下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 正在分享螢幕的分頁，或在等它開啟的登入視窗的分頁，現在不會休眠了。以前它可能會休眠，分享就斷了，或者登入不了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 「讓網頁休眠」現在會說清網頁沒有休眠的真正原因，剛暫停音樂也能馬上用。以前就算沒有小播放器，也會說是因為它。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 彈出式視窗裡播放器的全螢幕按鈕，現在會像在分頁裡一樣佔滿整個螢幕。以前影片只會填滿那個小視窗。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 延伸功能現在可以從你已登入的網站載入大檔案，收到很大的訊息時，和自己的 App 或伺服器的連線也不會斷了。以前這兩樣都會失敗。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 從網頁開啟的 PDF 會一直用網站給它的名稱，例如「發票.pdf」。在 beta 12 裡，PDF 載入完成後分頁會變成網站的名稱。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 延伸功能的請求被重新導向到別的網站時，登入權杖不會再跟著送過去，和 Chrome 一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

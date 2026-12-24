@@ -495,6 +495,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een extensie die wacht tot je bij een site inlogt, zoals Kondo bij LinkedIn, merkt dat nu hoe lang je er ook over doet. Voorheen miste die het als je langer dan ongeveer 30 seconden bezig was. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Een lange pdf opent zonder haperen en de pagina’s blijven verschijnen terwijl zoeken nog bezig is met lezen. Een tab sluiten waarvan de pdf nog opent, houdt de volgende niet meer op. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Berichten onder aan de pagina en ‘Wachtwoord bewaren?’ volgen de navigatiekolom nu soepel als je die snel toont en verbergt, in plaats van te verspringen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Een tabblad dat je scherm deelt, of dat wacht op een inlogvenster dat het heeft geopend, blijft nu actief. Voorheen kon het in de slaapstand gaan: het delen stopte, of je was niet ingelogd. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ‘Zet pagina in slaapstand’ noemt nu de echte reden als een pagina actief blijft, en werkt meteen nadat je de muziek ervan pauzeert. Voorheen kreeg de minispeler de schuld, ook als die er niet was. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- De knop voor schermvullend van een speler in een pop-upvenster vult nu je hele scherm, net als in een tabblad. Voorheen vulde de video alleen het kleine venster. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Extensies kunnen grote bestanden laden van sites waarop je bent ingelogd, en een groot bericht verbreekt niet langer de verbinding van een extensie met de bijbehorende app of server. Voorheen mislukte dat allebei. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Een pdf die je vanaf een pagina opent, houdt de naam die de site eraan geeft, zoals Factuur.pdf. In bèta 12 kreeg het tabblad na het laden de naam van de site. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Het inlogtoken van een extensie wordt niet langer doorgestuurd naar een andere site als het verzoek daarheen wordt omgeleid, net als in Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

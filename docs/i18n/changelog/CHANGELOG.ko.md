@@ -495,6 +495,12 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - LinkedIn 로그인을 기다리는 Kondo처럼 사이트 로그인을 기다리는 확장 프로그램이 이제 시간이 얼마나 걸려도 로그인을 알아차립니다. 이전에는 약 30초가 넘으면 놓쳤습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 긴 PDF가 멈춤 없이 열리고, 찾기가 아직 읽는 동안에도 페이지가 계속 표시됩니다. PDF가 열리는 중인 탭을 닫아도 다음 PDF가 늦어지지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 사이드바를 빠르게 보이거나 가릴 때 페이지 아래의 메시지와 ‘암호를 저장하겠습니까?’가 튀지 않고 부드럽게 따라 움직입니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 화면을 공유 중인 탭이나 직접 연 로그인 윈도우를 기다리는 탭은 이제 잠자기 상태로 전환되지 않습니다. 이전에는 잠들면서 공유가 끊기거나 로그인되지 않은 채로 남을 수 있었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 이제 ‘페이지 잠재우기’가 페이지가 잠들지 않을 때 실제 이유를 알려 주고, 음악을 일시 정지한 직후에도 작동합니다. 이전에는 미니 플레이어가 없는데도 미니 플레이어 때문이라고 표시되었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 이제 팝업 윈도우에 있는 플레이어의 전체 화면 버튼을 누르면 탭에서처럼 화면 전체를 채웁니다. 이전에는 비디오가 작은 윈도우만 채웠습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 확장 프로그램이 로그인한 사이트에서 큰 파일을 로드할 수 있고, 큰 메시지를 받아도 앱이나 서버와의 연결이 끊기지 않습니다. 이전에는 둘 다 실패했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 페이지에서 연 PDF가 ‘청구서.pdf’처럼 사이트에서 지정한 이름을 유지합니다. 베타 12에서는 PDF가 로드되면 탭 이름이 사이트 이름으로 바뀌었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 확장 프로그램의 요청이 다른 사이트로 리디렉션될 때, Chrome에서처럼 로그인 토큰이 더 이상 그 사이트로 전송되지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

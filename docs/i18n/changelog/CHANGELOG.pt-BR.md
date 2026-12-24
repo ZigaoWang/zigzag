@@ -495,6 +495,12 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma extensão que espera você fazer login em um site, como o Kondo com o LinkedIn, agora percebe por mais que você demore. Antes, ela não percebia se você levasse mais de uns 30 segundos. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Um PDF longo abre sem pausa, e as páginas continuam aparecendo enquanto a busca ainda está lendo. Fechar uma aba cujo PDF ainda está abrindo não atrasa mais o próximo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - As mensagens na parte de baixo da página e “Salvar senha?” acompanham a barra lateral com suavidade quando você a mostra e oculta rapidamente, em vez de pular. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Uma aba que está compartilhando sua tela, ou esperando uma janela de login que ela abriu, agora continua ativa. Antes, ela podia ser suspensa e encerrar o compartilhamento ou deixar você sem login. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Suspender página” agora diz o motivo certo quando uma página continua ativa e funciona assim que você pausa a música dela. Antes, culpava o mini player mesmo quando não havia um. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- O botão de tela cheia de um player em uma janela pop-up agora ocupa a tela toda, como em uma aba. Antes, o vídeo só preenchia a janela pequena. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- As extensões podem carregar arquivos grandes de sites em que você fez login, e uma mensagem grande não derruba mais a conexão de uma extensão com o app ou servidor dela. Antes, as duas coisas falhavam. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Um PDF aberto a partir de uma página mantém o nome que o site deu a ele, como Fatura.pdf. No beta 12, a aba passava a ter o nome do site quando o PDF carregava. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- O token de login de uma extensão não é mais enviado a outro site quando a solicitação dela é redirecionada para lá, como no Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

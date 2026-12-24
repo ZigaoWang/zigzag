@@ -503,6 +503,12 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 等你登录某个网站的扩展（比如等 LinkedIn 的 Kondo），现在不管你花多久登录都能察觉。以前超过大约 30 秒就错过了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 很长的 PDF 打开时不再卡顿，查找还在读取时页面也会继续显示。关闭 PDF 还没打开完的标签页，也不会再拖慢下一个。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 快速显示又隐藏边栏时，页面底部的提示和“要存储密码吗？”会平滑地跟着移动，不再跳一下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 正在共享屏幕的标签页，或在等它打开的登录窗口的标签页，现在不会休眠了。以前它可能会休眠，共享就断了，或者登录不上。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “让页面休眠”现在会说清页面没有休眠的真正原因，刚暂停音乐也能马上用。以前就算没有小播放器，也会说是因为它。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 弹出式窗口里播放器的全屏按钮，现在会像在标签页里一样占满整个屏幕。以前视频只会填满那个小窗口。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 扩展现在可以从你已登录的网站载入大文件，收到很大的消息时，和自己的 App 或服务器的连接也不会断了。以前这两样都会失败。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 从网页打开的 PDF 会一直用网站给它的名字，比如“发票.pdf”。在 beta 12 里，PDF 载入完成后标签页会变成网站的名字。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 扩展的请求被重定向到别的网站时，登录令牌不会再跟着发过去，和 Chrome 一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

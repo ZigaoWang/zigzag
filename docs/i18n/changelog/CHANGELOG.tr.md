@@ -495,6 +495,12 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - LinkedIn’i bekleyen Kondo gibi, bir siteye giriş yapmanızı bekleyen genişletmeler artık ne kadar sürerse sürsün bunu fark ediyor. Önceden yaklaşık 30 saniyeden uzun sürerse kaçırıyorlardı. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Uzun bir PDF duraklamadan açılıyor ve arama hâlâ okurken sayfaları görünmeye devam ediyor. PDF’i henüz açılan bir sekmeyi kapatmak artık sonrakini bekletmiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Kenar çubuğunu hızla gösterip gizlediğinizde sayfanın altındaki iletiler ve “Parola kaydedilsin mi?” artık sıçramadan, akıcı biçimde onu izliyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ekranınızı paylaşan veya açtığı giriş penceresini bekleyen bir sekme artık uykuya geçmiyor. Önceden uyuyup paylaşımı kesebiliyor ya da girişin tamamlanmamasına yol açabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Sayfayı Uykuya Al” artık bir sayfa uyanık kaldığında gerçek nedeni söylüyor ve müziğini duraklattıktan hemen sonra çalışıyor. Önceden mini oynatıcı olmasa bile neden olarak onu gösteriyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Açılır penceredeki bir oynatıcının tam ekran düğmesi artık sekmede olduğu gibi tüm ekranı kaplıyor. Önceden video yalnızca küçük pencereyi dolduruyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Genişletmeler giriş yaptığınız sitelerden büyük dosyaları yükleyebiliyor ve büyük bir ileti artık genişletmenin uygulamasıyla veya sunucusuyla bağlantısını kesmiyor. Önceden ikisi de başarısız oluyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir sayfadan açılan PDF, sitesinin verdiği adı koruyor, örneğin Fatura.pdf. Beta 12’de PDF yüklenince sekme sitenin adını alıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir genişletmenin isteği başka bir siteye yönlendirildiğinde giriş belirteci artık o siteye gönderilmiyor, Chrome’da olduğu gibi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

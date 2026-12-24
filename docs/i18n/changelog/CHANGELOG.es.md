@@ -495,6 +495,12 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Una extensión que espera a que inicies sesión en un sitio, como Kondo con LinkedIn, ahora se entera tardes lo que tardes. Antes no se enteraba si tardabas más de unos 30 segundos. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un PDF largo se abre sin pausas y sus páginas siguen apareciendo mientras la búsqueda aún lo lee. Cerrar una pestaña cuyo PDF todavía se está abriendo ya no retrasa el siguiente. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Los mensajes de la parte inferior de la página y «¿Guardar contraseña?» siguen la barra lateral con suavidad cuando la muestras y la ocultas rápido, en vez de saltar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Una pestaña que comparte tu pantalla, o que espera a una ventana de inicio de sesión que abrió, ahora sigue activa. Antes podía suspenderse y cortar lo que compartías, o dejarte sin iniciar sesión. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- «Suspender página» ahora da el motivo correcto cuando una página sigue activa, y funciona en cuanto pausas su música. Antes decía que era por el minirreproductor aunque no hubiera ninguno. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- El botón de pantalla completa de un reproductor en una ventana emergente ahora ocupa toda la pantalla, como en una pestaña. Antes el vídeo solo llenaba la ventana pequeña. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Las extensiones pueden cargar archivos grandes de sitios en los que has iniciado sesión, y un mensaje grande ya no corta la conexión de una extensión con su app o su servidor. Antes ambas cosas fallaban. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un PDF abierto desde una página conserva el nombre que le da su sitio, como Factura.pdf. En la beta 12, la pestaña pasaba a llamarse como el sitio al terminar de cargar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- El token de inicio de sesión de una extensión ya no se envía a otro sitio cuando su solicitud se redirige allí, como en Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

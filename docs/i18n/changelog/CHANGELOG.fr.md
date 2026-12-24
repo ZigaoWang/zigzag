@@ -495,6 +495,12 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Une extension qui attend que vous vous connectiez à un site, comme Kondo avec LinkedIn, le remarque désormais quel que soit le temps que vous prenez. Avant, elle passait à côté au-delà d’environ 30 secondes. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un long PDF s’ouvre sans pause, et ses pages continuent de s’afficher pendant que la recherche le lit encore. Fermer un onglet dont le PDF est en cours d’ouverture ne retarde plus le suivant. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Les messages en bas de la page et « Enregistrer le mot de passe ? » suivent la barre latérale en douceur quand vous l’affichez et la masquez rapidement, au lieu de sauter. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un onglet qui partage votre écran, ou qui attend une fenêtre de connexion qu’il a ouverte, reste désormais actif. Avant, il pouvait se mettre en veille : le partage s’arrêtait, ou vous n’étiez pas connecté. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- « Mettre la page en veille » donne désormais la vraie raison quand une page reste active, et marche dès que vous mettez sa musique en pause. Avant, le mini-lecteur était mis en cause même quand il n’y en avait pas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Le bouton plein écran d’un lecteur dans une fenêtre pop-up remplit désormais tout l’écran, comme dans un onglet. Avant, la vidéo ne remplissait que la petite fenêtre. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Les extensions peuvent charger de gros fichiers depuis les sites où vous êtes connecté, et un gros message ne coupe plus la connexion d’une extension à son app ou à son serveur. Avant, les deux échouaient. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un PDF ouvert depuis une page garde le nom donné par son site, comme Facture.pdf. Dans la bêta 12, l’onglet prenait le nom du site une fois le PDF chargé. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Le jeton de connexion d’une extension n’est plus transmis à un autre site quand sa requête y est redirigée, comme dans Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

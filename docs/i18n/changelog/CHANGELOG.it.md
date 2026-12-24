@@ -495,6 +495,12 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un’estensione che aspetta il tuo accesso a un sito, come Kondo con LinkedIn, ora se ne accorge per quanto tempo tu ci metta. In precedenza non lo notava se impiegavi più di circa 30 secondi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un PDF lungo si apre senza pause e le sue pagine continuano ad apparire mentre la ricerca lo sta ancora leggendo. Chiudere un pannello il cui PDF si sta ancora aprendo non rallenta più quello successivo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - I messaggi in fondo alla pagina e “Salvare la password?” seguono la barra laterale con fluidità quando la mostri e la nascondi in fretta, invece di saltare. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un pannello che condivide il tuo schermo, o che aspetta una finestra di accesso che ha aperto, ora resta attivo. In precedenza poteva essere sospeso: la condivisione si interrompeva o l’accesso non riusciva. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Sospendi pagina” ora dice il vero motivo quando una pagina resta attiva, e funziona appena metti in pausa la sua musica. In precedenza dava la colpa al mini player anche quando non c’era. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Il pulsante schermo intero di un player in una finestra pop-up ora riempie tutto lo schermo, come in un pannello. In precedenza il video riempiva solo la piccola finestra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Le estensioni possono caricare file grandi dai siti a cui hai effettuato l’accesso, e un messaggio grande non interrompe più la connessione di un’estensione alla sua app o al suo server. In precedenza entrambe le cose non riuscivano. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un PDF aperto da una pagina mantiene il nome che gli dà il sito, come Fattura.pdf. Nella beta 12, una volta caricato, il pannello prendeva il nome del sito. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Il token di accesso di un’estensione non viene più inviato a un altro sito quando la sua richiesta viene reindirizzata lì, come in Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

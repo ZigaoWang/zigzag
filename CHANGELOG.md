@@ -496,6 +496,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - An extension waiting for you to sign in to a site, like Kondo with LinkedIn, now notices however long you take. Before, it missed it if you took more than about 30 seconds. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A long PDF opens without a pause, and its pages keep drawing while Find is still reading it. Closing a tab whose PDF is still opening no longer holds up the next one. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Messages at the bottom of the page and Save password? follow the sidebar smoothly when you show and hide it quickly, instead of jumping. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A tab that's sharing your screen, or waiting on a sign-in window it opened, now stays awake. Before, it could go to sleep and end the share, or leave you signed out. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Suspend Page now gives the real reason when a page stays awake, and works right after you pause its music. Before, it blamed the mini player even when there wasn't one. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- The full screen button of a player in a pop-up window now fills your whole screen, as in a tab. Before, the video only filled the small window. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Extensions can load large files from sites you're signed in to, and a large message no longer cuts off an extension's connection to its app or server. Before, both failed. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A PDF opened from a page keeps the name its site gave it, like Invoice.pdf. In beta 12, the tab went by the site's name once the PDF had loaded. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- An extension's sign-in token is no longer sent on to another site when its request is redirected there, as in Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

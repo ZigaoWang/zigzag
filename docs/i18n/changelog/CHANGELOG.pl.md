@@ -495,6 +495,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Rozszerzenie, które czeka, aż zalogujesz się w witrynie, jak Kondo w LinkedIn, zauważa to teraz bez względu na to, ile czasu to zajmie. Wcześniej nie zauważało logowania trwającego dłużej niż około 30 sekund. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Długi plik PDF otwiera się bez przestoju, a jego strony nadal się pojawiają, gdy wyszukiwanie jeszcze go czyta. Zamknięcie karty, której PDF dopiero się otwiera, nie wstrzymuje już następnego. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Komunikaty na dole strony i „Zachować hasło?” płynnie podążają za paskiem bocznym, gdy szybko go pokazujesz i ukrywasz, zamiast przeskakiwać. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Karta, która udostępnia ekran albo czeka na otwarte przez nią okno logowania, nie jest już usypiana. Wcześniej mogła zasnąć i przerwać udostępnianie albo logowanie się nie udawało. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- „Uśpij stronę” podaje teraz prawdziwy powód, gdy strona nie zasypia, i działa od razu po wstrzymaniu jej muzyki. Wcześniej wskazywało na miniodtwarzacz, nawet gdy go nie było. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Przycisk pełnego ekranu odtwarzacza w wyskakującym oknie wypełnia teraz cały ekran, tak jak na karcie. Wcześniej wideo wypełniało tylko małe okno. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Rozszerzenia mogą wczytywać duże pliki z witryn, na których masz otwartą sesję, a duża wiadomość nie zrywa już połączenia rozszerzenia z jego aplikacją lub serwerem. Wcześniej jedno i drugie się nie udawało. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- PDF otwarty ze strony zachowuje nazwę nadaną przez witrynę, na przykład Faktura.pdf. W wersji beta 12 po wczytaniu karta przyjmowała nazwę witryny. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Token logowania rozszerzenia nie trafia już do innej witryny, gdy jego żądanie zostaje tam przekierowane, tak jak w Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
