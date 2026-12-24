@@ -1070,6 +1070,8 @@ private final class BringPicker: StepContent {
     private var isImporting = false
     /// What the import now running opens with the Mac's password.
     private var unlocking: ImportCoordinator.Choice = []
+    /// The rows still to bring over, with what to bring from each. One at a time: two at once could save the same login twice.
+    private var queue: [(row: BrowserRow, choice: ImportCoordinator.Choice)] = []
     /// Many browsers or profiles: the list scrolls inside its box instead of running into the buttons.
     private let scroll = NSScrollView()
 
@@ -1198,9 +1200,9 @@ private final class BringPicker: StepContent {
     /// Import was pressed while a checked browser still needed macOS's OK: it goes ahead once that's given.
     private var importAfterAccess = false
 
-    /// Chosen and not yet imported. A row that came over with a problem is retried from its own fix, never by
+    /// Chosen and not yet started. A row that came over with a problem is retried from its own fix, never by
     /// importing everything from it again.
-    private var waiting: [BrowserRow] { rows.filter { row in if case .done = row.state { false } else { row.isChosen } } }
+    private var waiting: [BrowserRow] { rows.filter { row in if case .idle = row.state { row.isChosen } else { false } } }
     private var choice: ImportCoordinator.Choice {
         var choice: ImportCoordinator.Choice = pills.reduce(into: []) { r, p in if p.1.isOn { r.insert(p.0) } }
         if signIns.isOn { choice.insert(.signIns) }
@@ -1226,6 +1228,7 @@ private final class BringPicker: StepContent {
         let row = rows.first { $0.source.name == file.lastPathComponent } ?? addFile(file)
         isImporting = summary == nil
         row.state = summary.map { BrowserRow.State.done($0) } ?? .working
+        if !isImporting, !queue.isEmpty { bringQueued() }
         refresh()
     }
     #endif
@@ -1251,14 +1254,22 @@ private final class BringPicker: StepContent {
         onChange?()
     }
 
+    /// Brings these over, after any still coming.
     private func run(_ rows: [BrowserRow], only: ImportCoordinator.Choice? = nil) {
         let choice = only ?? self.choice
-        isImporting = true
-        unlocking = ImportCoordinator.behindKeychain(rows.map(\.source), choice)
+        if !isImporting { unlocking = [] }
+        unlocking.formUnion(ImportCoordinator.behindKeychain(rows.map(\.source), choice))
         rows.forEach { $0.state = .waiting }
+        queue += rows.map { ($0, choice) }
+        if !isImporting { bringQueued() }
         refresh()
+    }
+
+    private func bringQueued() {
+        isImporting = true
         Task { @MainActor in
-            for row in rows {
+            while !self.queue.isEmpty {
+                let (row, choice) = self.queue.removeFirst()
                 row.state = .working
                 var wanted = choice.intersection(row.source.offers)
                 let isSafari: Bool = { if case .safari = row.source.kind { true } else { false } }()

@@ -1238,6 +1238,12 @@ struct WelcomeStepTests {
         view.selfAndDescendants(of: NSTextField.self).contains { $0.stringValue.contains(words) && !$0.isHidden }
     }
 
+    /// Whether the step comes to say `words`.
+    private static func said(_ words: String, in view: OnboardingView) async -> Bool {
+        for _ in 0..<1000 where !says(words, in: view) { try? await Task.sleep(for: .milliseconds(10)) }
+        return says(words, in: view)
+    }
+
     /// Continue is back once an import ended.
     private static func ended(_ view: OnboardingView) async -> Bool {
         for _ in 0..<1000 where button("Continue", in: view)?.isEnabled != true { try? await Task.sleep(for: .milliseconds(10)) }
@@ -1397,7 +1403,41 @@ struct WelcomeStepTests {
         let ended = await Self.ended(view)
         #expect(ended)
         // It ran: the file that isn't there is what's in the way now.
-        #expect(Self.says("isn’t a password export", in: view))
+        let ran = await Self.said("isn’t a password export", in: view)
+        #expect(ran)
+    }
+
+    /// Allowed or tried again while another browser is still coming over, one waits its turn, and the other isn't
+    /// started again.
+    @Test func aFixDuringAnImportWaitsItsTurn() async throws {
+        for fix in [ImportProblem.Fix.fullDiskAccess, .retry] {
+            let (view, window) = Self.open(.bring)
+            defer { window.close() }
+            let failed = Self.missing(), other = Self.missing()
+            var came = ImportCoordinator.Summary(source: failed.lastPathComponent)
+            came.problems = [ImportProblem(message: "It stayed private.", fix: fix, retries: ImportCoordinator.Choice.history.rawValue)]
+            view.debugBring(failed, summary: came)
+            view.debugBring(other)
+            view.debugChoose("Passwords", on: false)
+            #expect(try #require(Self.button(fix == .retry ? "Try Again" : "Allow Access", in: view)).accessibilityPerformPress())
+            if fix == .fullDiskAccess { view.debugAllowed(failed.lastPathComponent) }
+            let waits = await Self.said("Waiting", in: view)
+            #expect(waits)
+            // Long enough for either file to be read, had one been started.
+            try? await Task.sleep(for: .milliseconds(300))
+            #expect(Self.says("Waiting", in: view) && !Self.says("isn’t a password export", in: view))
+            #expect(Self.button("Importing…", in: view) != nil)
+            // The other one is done: now it's this one's turn.
+            came = ImportCoordinator.Summary(source: other.lastPathComponent)
+            came.bookmarks = 86
+            view.debugBring(other, summary: came)
+            #expect(Self.button("Importing…", in: view) != nil)
+            let ended = await Self.ended(view)
+            #expect(ended)
+            let ran = await Self.said("isn’t a password export", in: view)
+            #expect(ran)
+            #expect(Self.says("86 bookmarks", in: view))
+        }
     }
 }
 

@@ -82,6 +82,8 @@
   Test: ImportRetryTests.whatAPrivateBrowserBringsAgain
 - The same found by the welcome's import step → Allow Access asks for macOS's OK, and the import goes ahead once it's given.
   Test: WelcomeStepTests.allowingAccessBringsTheBrowserOver
+- Allowed, or tried again, in the welcome while another browser is still coming over → it says Waiting and comes over after that one, never both at once.
+  Test: WelcomeStepTests.aFixDuringAnImportWaitsItsTurn
 
 ## Passwords from Firefox and Zen
 - A profile with the key Firefox 144 added beside its older one → the passwords saved under either key come over.
