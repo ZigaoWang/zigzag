@@ -466,9 +466,10 @@ extension WebAppWindowController: TabHost {
         }
         // A plain click on a link to the app's own host (or its sign-in) that asks for a new tab: it opens here, as
         // the app is that site. A link through the site's redirector (google.com/url from Gmail) goes to the browser.
-        // An app's link from it (no site to leave) asks, as the page's own doing, and the site's Block holds.
+        // An app's link from it (no site to leave) asks, as the page's own doing, and the site's Block holds. A blank
+        // window goes to the browser: the page writes in it, or gives it an address later.
         let modified = action.modifierFlags.contains(.command) || action.modifierFlags.contains(.shift)
-        if pending == nil, !modified, let url = action.request.url, let here = tab.url,
+        if pending == nil, !modified, !PopupNotice.popupTarget(action.request.url).isBlank, let url = action.request.url, let here = tab.url,
            Tab.route(forPageLink: url, from: here) != .load || Self.newTabStaysInApp(url, from: here) {
             tab.openFromPage(url, isClick: PopupNotice.isUserInitiated(action), asker: action.sourceFrame.securityOrigin)
             return nil

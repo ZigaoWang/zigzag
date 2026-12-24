@@ -301,6 +301,8 @@
   Test: AppAndMiniLinkTests.aLinkOpensOnTheProfileOfItsPage
   Test: AppAndMiniLinkTests.openInZigzagKeepsTheAppsProfile
   Test: AppAndMiniLinkTests.aLinkStaysInTheSpaceOnScreenWhenItsOnThePagesProfile
+- A click in an installed app that opens a blank window, for the page to write in or send to an address later → a tab in the browser window, as from a tab, and the page can reach it.
+  Test: AppAndMiniLinkTests.aBlankWindowFromAnAppIsATabItCanWriteIn
 - Settings › Zigzag Mini › Open ⇧-clicked links in the page off, as it starts → ⇧-click opens the standalone Zigzag Mini as above.
   Test: InPageMiniPolicyTests.theSettingIsOffUntilTurnedOn
   Test: InPageMiniHostTests.withTheSettingOffAShiftClickIsTheStandaloneMini

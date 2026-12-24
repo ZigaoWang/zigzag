@@ -370,4 +370,31 @@ struct AppAndMiniLinkTests {
             }
         }
     }
+
+    // MARK: Blank windows
+
+    /// `window.open()` before the address is known: the app's page gets its window, a tab in the browser window.
+    @Test(arguments: ["window.open()", "window.open('', '_blank')", "window.open('about:blank')"])
+    func aBlankWindowFromAnAppIsATabItCanWriteIn(_ opening: String) async throws {
+        try await besideAWindow { browser, work in
+            try await withPage { site in
+                let app = try openApp(site, in: work)
+                defer { app.window?.close() }
+                let page = try await loaded(app.tab)
+                let answer = try await page.evaluateJavaScript("""
+                    (() => {
+                      const made = \(opening);
+                      if (!made) return 'nothing';
+                      made.document.write('<title>invoice</title>');
+                      made.document.close();
+                      return 'a window';
+                    })()
+                    """) as? String
+                #expect(answer == "a window")
+                #expect(await until { browser.tabManager.selectedTab?.webView?.title == "invoice" })
+                #expect(browser.tabManager.selectedTab?.profile === app.tab.profile)
+                #expect(app.tab.webView === page && page.title == "page")
+            }
+        }
+    }
 }
