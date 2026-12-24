@@ -26,6 +26,7 @@
   const frameAllow = own(window.HTMLIFrameElement && HTMLIFrameElement.prototype, 'allow');
   const H = window.HTMLElement && HTMLElement.prototype;
   const showPopover = H && H.showPopover, hidePopover = H && H.hidePopover;
+  const Watcher = window.MutationObserver;
   const scrollPage = window.scrollTo, scrollBox = Element.prototype.scrollTo;
 
   // A recent user gesture, which WebKit full screen requires.
@@ -225,6 +226,17 @@
     for (const f of document.querySelectorAll('iframe, frame')) { if (f.contentWindow === source) return f; }
     return null;
   };
+  // The element taken out of the page ends its full screen, as in WebKit, and so does one put somewhere else, which
+  // falls out of the top layer. Each parent up to the document is watched, through the shadow trees around it.
+  let watcher = null;
+  const unwatch = () => { if (watcher) watcher.disconnect(); watcher = null; };
+  const watch = () => {
+    unwatch();
+    watcher = new Watcher(() => {
+      if (current.isConnected && (!lifted || current.matches(':popover-open'))) watch(); else leave();
+    });
+    for (let a = current.parentNode; a; a = a.parentNode || a.host) watcher.observe(a, { childList: true });
+  };
   const post = (target, type, extra) => { try { target.postMessage(Object.assign({ [MESSAGE]: type }, extra || {}), '*'); } catch (e) {} };
 
   function enter(el, video) {
@@ -243,6 +255,7 @@
     }
     addSheet();
     lift(el);
+    watch();
     if (!isTop) post(window.parent, 'enter');
     changed(el, viaVideo, true);
     report();
@@ -254,11 +267,12 @@
     const video = viaVideo;
     current = null;
     viaVideo = false;
+    unwatch();
     drop(el);
+    for (const a of document.querySelectorAll(`[${ANCESTOR}]`)) a.removeAttribute(ANCESTOR);
+    for (const [a] of saved) a.removeAttribute(ANCESTOR);
     restoreStyles();
     el.removeAttribute(MARK);
-    for (const a of document.querySelectorAll(`[${ANCESTOR}]`)) a.removeAttribute(ANCESTOR);
-    for (let a = parentOf(el); a; a = parentOf(a)) a.removeAttribute(ANCESTOR);
     document.documentElement.removeAttribute(PAGE);
     if (sheet) { sheet.remove(); sheet = null; }
     // A frame filling the page leaves with it; the page around a frame that left leaves too.

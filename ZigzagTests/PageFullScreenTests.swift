@@ -378,6 +378,57 @@ struct PageFullScreenTests {
         #expect(result == [1100, top])
     }
 
+    /// The next lesson's player put in, a single-page site gone back: full screen ends with the element, without the page
+    /// asking what is in full screen. What else it adds meanwhile changes nothing.
+    @Test(arguments: ["player.remove()", "document.getElementById('column').remove()", "document.body.innerHTML = 'Next lesson'",
+                      "document.body.append(player)"])
+    func anElementThePageTakesOutLeavesFullScreen(taken: String) async throws {
+        let heard = Heard()
+        let webView = await load(Self.page, heard: heard)
+        let result = try await page("""
+        const player = document.getElementById('player');
+        let told = 0;
+        document.addEventListener('fullscreenchange', () => { told++; });
+        await player.requestFullscreen();
+        document.body.append(document.createElement('aside'));
+        await new Promise(r => setTimeout(r, 10));
+        const stayed = player.hasAttribute('data-zigzag-fullscreen');
+        \(taken);
+        await new Promise(r => setTimeout(r, 10));
+        return [stayed, told, getComputedStyle(document.body).overflow, (document.documentElement.outerHTML + player.outerHTML).includes('data-zigzag')]
+        """, in: webView) as? [Any]
+        let values = try #require(result)
+        #expect(values[0] as? Bool == true)
+        #expect(values[1] as? Int == 2)
+        #expect(values[2] as? String == "visible")
+        #expect(values[3] as? Bool == false)
+        #expect(heard.said.last == false)
+    }
+
+    @Test(arguments: ["f.remove()", "f.contentDocument.getElementById('p').remove()"])
+    func aFrameOrWhatFillsItTakenOutLeavesFullScreen(taken: String) async throws {
+        let html = """
+        <html><body><iframe id="f" allowfullscreen srcdoc="<div id='p'>video</div>"></iframe></body></html>
+        """
+        let heard = Heard()
+        let webView = await load(html, heard: heard)
+        let result = try await page("""
+        const f = document.getElementById('f');
+        const filled = () => document.documentElement.hasAttribute('data-zigzag-fullscreen-page');
+        const until = async (done) => {
+          const end = performance.now() + 5000;
+          while (!done() && performance.now() < end) await new Promise(r => setTimeout(r, 10));
+          return done();
+        };
+        await f.contentDocument.getElementById('p').requestFullscreen();
+        const was = await until(filled);
+        \(taken);
+        return [was, await until(() => !filled())]
+        """, in: webView) as? [Bool]
+        #expect(result == [true, true])
+        #expect(heard.said.last == false)
+    }
+
     /// A page WebKit keeps for Back or Forward never starts again, so it gives everything back as it goes.
     @Test func goingToAnotherPageLeavesFullScreen() async throws {
         let heard = Heard()
