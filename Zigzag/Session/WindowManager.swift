@@ -305,7 +305,8 @@ final class WindowManager {
         // Only your windows: AI apps' window in the background (Headless) isn't one.
         if let controller = NSApp.keyWindow?.windowController as? BrowserWindowController, controllers.contains(where: { $0 === controller }) { return controller }
         if let controller = NSApp.mainWindow?.windowController as? BrowserWindowController, controllers.contains(where: { $0 === controller }) { return controller }
-        return lastKey ?? controllers.last
+        // The one in front closed and no browser window came after it (a Mini did): the one used before it.
+        return lastKey ?? mostRecentlyFocused(controllers)
     }
 
     /// Of these windows, the one made key most recently; one never made key counts as oldest, the last listed first.

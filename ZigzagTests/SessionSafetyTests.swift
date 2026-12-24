@@ -382,6 +382,24 @@ import Testing
         #expect(MiniWindowController.browserWindow() === used)
     }
 
+    /// tabs.md: "The browser window in front closed with a Zigzag Mini behind it → a link that opens in a tab goes to the
+    /// browser window you used before that one".
+    @Test func onceTheWindowInFrontClosesLinksGoToTheOneUsedBeforeIt() async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try await closeLeftoverWindows(windows)
+        let used = makeWindow("used"), newest = makeWindow("newest"), front = makeWindow("front")
+        defer { [used, newest].forEach { $0.window?.close() } }
+        for window in [newest, used, front] { windows.windowBecameKey(window) }
+        try #require(windows.keyController === front)
+        front.window?.close()
+        await settle()
+        #expect(windows.keyController === used)
+        let link = URL(string: "http://127.0.0.1:9/session/link")!
+        windows.openHandedOff(link)
+        #expect([used, newest].map { $0.tabManager.allTabs.contains { $0.url == link } } == [true, false])
+    }
+
     // MARK: The welcome
 
     /// A first launch: the welcome up and its browser window waiting behind it, unseen. The welcome is an empty window
