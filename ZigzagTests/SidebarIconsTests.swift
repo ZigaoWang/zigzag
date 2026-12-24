@@ -165,6 +165,22 @@ struct SidebarIconsTests {
     }
 
     /// Folded, the toggle's tip and the menu item say Show Sidebar: the toggle opens it (#1028).
+    @Test func aPrivateWindowsSidebarOpensAgainWithoutThePlus() throws {
+        try with(["addressBarPlace": "off"]) {
+            let manager = TabManager(spaceID: Library.shared.spaces[0].id, isPrivate: true)
+            defer { manager.invalidate() }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 640))
+            defer { controller.window?.close() }
+            controller.root.layoutSubtreeIfNeeded()
+            let sidebar = controller.sidebar
+            #expect(sidebar.newSpaceButton.isHidden)
+            fold(controller)
+            #expect(sidebar.isFolded && sidebar.newSpaceButton.isHidden)
+            drag(controller, to: [Tokens.Sidebar.foldedWidth, Tokens.Metric.sidebarMinWidth])
+            #expect(!sidebar.isFolded && sidebar.newSpaceButton.isHidden)
+        }
+    }
+
     @Test func foldedTheToggleAndTheMenuSayShowSidebar() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, _ in

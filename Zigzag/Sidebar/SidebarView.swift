@@ -1267,7 +1267,7 @@ final class SidebarView: NSView {
     /// A private window keeps to one space and makes none: no dots to switch, no button to add one.
     var isPrivate = false {
         didSet {
-            newSpaceButton.isHidden = isPrivate
+            newSpaceButton.isHidden = isFolded || isPrivate
             dots.forEach { $0.isHidden = isPrivate }
         }
     }
@@ -1327,7 +1327,7 @@ final class SidebarView: NSView {
             pinnedTiles.foldedSide = isFolded ? Tokens.Sidebar.foldedTile : nil
             addressClip.isHidden = isFolded
             dotStrip.isHidden = isFolded
-            newSpaceButton.isHidden = isFolded
+            newSpaceButton.isHidden = isFolded || isPrivate
             foldedSpaceButton.isHidden = !isFolded || isPrivate
             if isFolded {
                 topSeparator.alphaValue = 0

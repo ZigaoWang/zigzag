@@ -357,6 +357,8 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.aSpaceWithoutAnIconShowsItsFirstLetter
   Test: SidebarIconsTests.theSpaceMenuMarksTheOneYoureInInTheAccent
   Test: SidebarIconsShots.spaceMenuShots
+- A private window's sidebar folded and opened again → still no + at its foot.
+  Test: SidebarIconsTests.aPrivateWindowsSidebarOpensAgainWithoutThePlus
 - ⌃1–⌃9 and ⌥⌘← / ⌥⌘→ → as always; the column shows the new space's tiles.
   No test yet.
 - ⌃ held, widened too → no space numbers: the column has only the key of the space you're in.
