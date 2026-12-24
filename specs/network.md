@@ -5,6 +5,8 @@
   Test: ProxyFailureTests.theMacsKindOfSettingsRouteAsInSafari
 - A page that fails through a proxy on this Mac (Clash and the like) → its error page names the proxy's address and says to check the address and that the proxy app is running; a connection the proxy cut is never called offline or a typo.
   Test: ProxyCheckTests.theErrorPageNamesTheProxy
+- A server, or something on the way, that hangs up without an answer, no proxy in between → the error page says the connection dropped, never that you're offline; for a server on this Mac, to check that it's running. If the Mac did go offline, the page loads again once it's back.
+  Test: ErrorPageTests.aDroppedConnectionIsNotCalledOffline
 - An address on the Mac's bypass list, a simple host name, or one a PAC file decides → never blamed on a proxy.
   Test: ProxyCheckTests.theBypassListIsntBlamed
 - A page that fails through an extension's proxy → its error page names the extension and the proxy's address; an address the extension sends around its proxy isn't blamed on it.

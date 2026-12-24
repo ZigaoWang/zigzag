@@ -13,7 +13,7 @@ struct ErrorPageTests {
 
     @Test func eachErrorIsItsKindOfProblem() throws {
         let cases: [(NSError, ErrorPage.Kind)] = [
-            (error(NSURLErrorNotConnectedToInternet), .offline), (error(NSURLErrorNetworkConnectionLost), .offline),
+            (error(NSURLErrorNotConnectedToInternet), .offline), (error(NSURLErrorNetworkConnectionLost), .dropped),
             (error(NSURLErrorCannotFindHost), .notFound), (error(NSURLErrorDNSLookupFailed), .notFound),
             (error(NSURLErrorCannotConnectToHost), .refused), (error(NSURLErrorTimedOut), .timedOut),
             (error(NSURLErrorSecureConnectionFailed), .secureFailed),
@@ -85,7 +85,8 @@ struct ErrorPageTests {
          .port: error(103, "WebKitErrorDomain"), .blocked: error(104, "WebKitErrorDomain"), .filtered: error(105, "WebKitErrorDomain"),
          .missingFile: error(NSURLErrorFileDoesNotExist), .unreadableFile: error(NSURLErrorNoPermissionsToReadFile),
          .unavailable: error(NSURLErrorResourceUnavailable), .stopped: error(1, ErrorPage.crashDomain),
-         .proxySignIn: error(NSURLErrorUserAuthenticationRequired), .formNotSent: error(1, ErrorPage.formDomain)]
+         .proxySignIn: error(NSURLErrorUserAuthenticationRequired), .formNotSent: error(1, ErrorPage.formDomain),
+         .dropped: error(NSURLErrorNetworkConnectionLost)]
     }
 
     @Test func aServerOnThisMacIsntCalledDown() throws {
@@ -97,6 +98,19 @@ struct ErrorPageTests {
         #expect(!ErrorPage.isOnThisMac(site))
         #expect(ErrorPage.describe(refused, url: local).1.contains("running"))
         #expect(ErrorPage.describe(refused, url: site).1.contains("down"))
+    }
+
+    /// A server that hangs up doesn't mean the Mac is offline, least of all one on the Mac itself.
+    @Test func aDroppedConnectionIsNotCalledOffline() throws {
+        let lost = error(NSURLErrorNetworkConnectionLost)
+        for address in ["https://www.star-history.com/", "http://localhost:5173/"] {
+            let url = try #require(URL(string: address))
+            let (title, message) = ErrorPage.describe(lost, url: url)
+            #expect(title == "The connection dropped" && !message.contains("Wi-Fi"), "\(address)")
+            #expect(message.contains("running") == ErrorPage.isOnThisMac(url), "\(address)")
+        }
+        #expect(ErrorPage.actions(for: .dropped, canGoBack: true) == [.tryAgain, .goBack])
+        #expect(ErrorPage.describe(error(NSURLErrorNotConnectedToInternet), url: site).0 == "You’re offline")
     }
 
     @Test func theSiteIsNamedWhole() throws {

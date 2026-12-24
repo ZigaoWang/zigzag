@@ -62,8 +62,8 @@ struct ProxyCheckTests {
             let named = ErrorPage.describe(error, url: site, proxy: .fromExtension(name: "SwitchyOmega", server: "127.0.0.1:1080")).1
             #expect(named.contains("set by SwitchyOmega (127.0.0.1:1080)") && named.hasSuffix("off in SwitchyOmega."))
         }
-        // Through a proxy, a cut connection isn't offline: nothing waits for the network to come back.
-        #expect(ErrorPage.kind(of: NSError(domain: NSURLErrorDomain, code: NSURLErrorNetworkConnectionLost), url: site) == .offline)
+        // Without one, a cut connection is only that.
+        #expect(ErrorPage.kind(of: NSError(domain: NSURLErrorDomain, code: NSURLErrorNetworkConnectionLost), url: site) == .dropped)
         #expect(ErrorPage.actions(for: .proxy, canGoBack: false) == [.tryAgain])
         #expect(ErrorPage.describe(NSError(domain: NSURLErrorDomain, code: NSURLErrorSecureConnectionFailed), url: site).0 == "Can’t connect securely")
         // Other problems, and a server on this Mac, keep their own words.

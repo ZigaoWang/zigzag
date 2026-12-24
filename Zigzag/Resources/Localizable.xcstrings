@@ -191857,7 +191857,7 @@
       }
     },
     "The connection dropped" : {
-      "comment" : "Why a download failed, under its name in the downloads panel.",
+      "comment" : "Why a download failed, under its name in the downloads panel. Also the title of the page Zigzag shows when a page can't load.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -194010,6 +194010,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "該網站的憑證是它自己簽發的，沒有你的 Mac 信任的機構為它擔保。你自己網路上的網站（例如路由器）常常是這樣。"
+          }
+        }
+      }
+    },
+    "The site, or the network you’re on, cut it off before the page loaded. Try again in a moment." : {
+      "comment" : "Message on the page Zigzag shows when a page can't load, under “The connection dropped”. “It” is the connection.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Website oder das Netzwerk, in dem du bist, hat sie getrennt, bevor die Seite geladen war. Versuche es gleich noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sitio, o la red en la que estás, la cortó antes de que se cargara la página. Inténtalo de nuevo en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le site, ou le réseau que vous utilisez, l’a coupée avant le chargement de la page. Réessayez dans un instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il sito, o la rete in uso, l’ha interrotta prima che la pagina si caricasse. Riprova tra poco."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページが読み込まれる前に、サイトまたは使用中のネットワークが接続を切断しました。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지를 로드하기 전에 사이트나 사용 중인 네트워크가 연결을 끊었습니다. 잠시 후에 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De website of het netwerk waarop je zit, heeft de verbinding verbroken voordat de pagina was geladen. Probeer het zo opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Witryna lub używana sieć przerwała je przed wczytaniem strony. Spróbuj ponownie za chwilę."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O site, ou a rede em que você está, interrompeu a conexão antes de a página carregar. Tente novamente em instantes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сайт или сеть, в которой вы находитесь, прервали его до загрузки страницы. Повторите попытку через минуту."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site veya bulunduğunuz ağ, sayfa yüklenmeden önce bağlantıyı kesti. Biraz sonra yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网站或你所在的网络在页面载入前断开了连接。请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網站或你所在的網路在頁面載入前中斷了連線。請稍後再試。"
           }
         }
       }

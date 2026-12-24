@@ -704,6 +704,9 @@
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
 - The main button on Zigzag's own pages (Try Again) → a step lighter under the pointer and deeper pressed, as the app's own are.
   Test: ErrorPageTests.thePagesMainButtonLightensUnderThePointer
+- A pop-up whose page can't load, gets a server error with nothing in it, or stops twice within ten seconds → the same error page in it, never a white window.
+  Test: PopupFailureTests.aServerErrorWithNothingInItIsExplained
+  Test: PopupFailureTests.aPageThatStopsAgainSaysSo
 - A link that goes through a tracker's address, as newsletters' and emails' often do → the page it leads to opens; what pages load from that address is still blocked. An address the lists block as a page or a pop-up, like doubleclick.net, still shows the blocked page.
   Test: ContentBlockerTests.aLinkThroughAClickTrackerOpensThePage
   Test: ContentBlockerTests.onlyRulesMeantForPagesStopAPage

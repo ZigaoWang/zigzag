@@ -21,6 +21,8 @@ enum ErrorPage {
         case proxySignIn
         /// A page a form led to, and the form wasn't sent again.
         case formNotSent
+        /// The server, or something on the way, ended the connection without an answer. The Mac may well be online.
+        case dropped
     }
 
     /// What the page's buttons do; the first is the primary, and Return presses it.
@@ -114,7 +116,8 @@ enum ErrorPage {
         let nonce = UUID().uuidString
         let page = html(error: error, url: url, canGoBack: canGoBack, proceedLink: proceed, noWayPast: proceed == nil ? noWayPast : nil, proxy: proxy,
                         adBlocking: adBlocking(on: url, in: webView), style: style(for: webView), nonce: nonce)
-        if kind == .offline { OfflineRetry.wait(webView, for: url) } else { OfflineRetry.forget(webView) }
+        // A connection also drops as the Mac goes offline, so that page waits for the network too.
+        if kind == .offline || (kind == .dropped && !isOnThisMac(url)) { OfflineRetry.wait(webView, for: url) } else { OfflineRetry.forget(webView) }
         if kind == .clientCertificate { ClientCertificates.noteRefused(url, store: webView.configuration.websiteDataStore) }
         // WebKit won't show anything at an address of an extension it doesn't have, so that page has none.
         if ExtensionOrigin.isExtensionURL(url) {
@@ -175,11 +178,11 @@ enum ErrorPage {
     /// The failures a proxy would cause, for a site out on the web: the proxy answers for every address, so one it
     /// can't reach fails as a cut-off, an unanswered or a broken connection. A proxy that closes the connection
     /// instead of opening the way to the site gets "connection lost" or "bad URL" from WebKit, which would otherwise
-    /// read as offline or a typo.
+    /// read as the site's doing or a typo.
     static func blamesProxy(_ error: NSError, url: URL) -> Bool {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), !isOnThisMac(url) else { return false }
-        if error.domain == NSURLErrorDomain, [NSURLErrorNetworkConnectionLost, NSURLErrorBadURL].contains(error.code) { return true }
-        return [.secureFailed, .refused, .timedOut, .broken].contains(kind(of: error, url: url))
+        if error.domain == NSURLErrorDomain, error.code == NSURLErrorBadURL { return true }
+        return [.secureFailed, .refused, .timedOut, .broken, .dropped].contains(kind(of: error, url: url))
     }
 
     /// The kind as the page shows it: a proxy's failure when `proxy` is in the way (`blamesProxy`).
@@ -212,8 +215,8 @@ enum ErrorPage {
         }
         guard error.domain == NSURLErrorDomain else { return .other }
         switch error.code {
-        case NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff:
-            return .offline
+        case NSURLErrorNotConnectedToInternet, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff: return .offline
+        case NSURLErrorNetworkConnectionLost: return .dropped
         case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed: return .notFound
         case NSURLErrorTimedOut: return .timedOut
         case NSURLErrorSecureConnectionFailed: return .secureFailed
@@ -284,6 +287,10 @@ enum ErrorPage {
         case .offline:
             return (String(localized: "You’re offline", comment: "Title of the page Zigzag shows when a page can't load."),
                     String(localized: "Check your Wi-Fi or network connection. Zigzag tries again by itself once you’re back online.", comment: "Message on the page Zigzag shows when a page can't load because the Mac is offline."))
+        case .dropped:
+            return (String(localized: "The connection dropped", comment: "Why a download failed, under its name in the downloads panel. Also the title of the page Zigzag shows when a page can't load."),
+                    isOnThisMac(url) ? String(localized: "If it’s a server on your Mac, check that it’s running, then try again.", comment: "Message on the page Zigzag shows when a server on this Mac (localhost) refuses the connection.")
+                        : String(localized: "The site, or the network you’re on, cut it off before the page loaded. Try again in a moment.", comment: "Message on the page Zigzag shows when a page can't load, under “The connection dropped”. “It” is the connection."))
         // Most often the internet is down, or the address has a typo; the site itself rarely vanishes.
         case .notFound:
             return (String(localized: "Can’t find this site", comment: "Title of the page Zigzag shows when a page can't load."),
