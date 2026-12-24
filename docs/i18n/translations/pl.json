@@ -1309,10 +1309,10 @@
         "value": "%@ używa tej karty"
       }
     },
-    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data, then choose the zip it makes.": {
+    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data to File, then choose the zip it makes.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Plik %@ nie jest eksportem z Safari, który Zigzag potrafi otworzyć. W Safari wybierz „Plik” › „Eksportuj dane przeglądania”, a następnie wybierz utworzony plik zip."
+        "value": "Plik %@ nie jest eksportem z Safari, który Zigzag potrafi otworzyć. W Safari wybierz „Plik” › „Eksportuj dane przeglądania do pliku”, a następnie wybierz utworzony plik zip."
       }
     },
     "%@ isn’t a password export Zigzag recognizes. Export a CSV from your password manager or browser and choose it.": {

@@ -39995,31 +39995,31 @@
         }
       }
     },
-    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data, then choose the zip it makes." : {
-      "comment" : "Problem in the Import window. The placeholder is the file's name; File › Export Browsing Data is Safari's own menu wording.",
+    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data to File, then choose the zip it makes." : {
+      "comment" : "Problem in the Import window. The placeholder is the file's name; File › Export Browsing Data to File is Safari's own menu wording.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ist kein Safari-Export, den Zigzag öffnen kann. Wähle in Safari „Ablage“ › „Browserdaten exportieren“ und dann die erstellte ZIP-Datei."
+            "value" : "%@ ist kein Safari-Export, den Zigzag öffnen kann. Wähle in Safari „Ablage“ › „Browsingdaten als Datei exportieren“ und dann die erstellte ZIP-Datei."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ no es una exportación de Safari que Zigzag pueda abrir. En Safari, elige Archivo › Exportar datos de navegación y luego elige el zip que crea."
+            "value" : "%@ no es una exportación de Safari que Zigzag pueda abrir. En Safari, elige Archivo › Exportar los datos de navegación a un archivo y luego elige el zip que crea."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ n’est pas une exportation Safari que Zigzag peut ouvrir. Dans Safari, choisissez Fichier › Exporter les données de navigation dans un fichier, puis choisissez le fichier zip obtenu."
+            "value" : "%@ n’est pas une exportation Safari que Zigzag peut ouvrir. Dans Safari, choisissez Fichier › Exporter des données de navigation vers un fichier, puis choisissez le fichier zip obtenu."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ non è un’esportazione di Safari che Zigzag possa aprire. In Safari scegli File › Esporta dati di navigazione, poi scegli lo zip che viene creato."
+            "value" : "%@ non è un’esportazione di Safari che Zigzag possa aprire. In Safari scegli File › Esporta dati di navigazione in un file, poi scegli lo zip che viene creato."
           }
         },
         "ja" : {
@@ -40031,49 +40031,49 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@은(는) Zigzag가 열 수 있는 Safari 내보내기 파일이 아닙니다. Safari에서 파일 › 브라우징 데이터 내보내기를 선택한 다음 생성된 zip 파일을 선택하세요."
+            "value" : "%@은(는) Zigzag가 열 수 있는 Safari 내보내기 파일이 아닙니다. Safari에서 파일 › 브라우징 데이터를 파일로 내보내기를 선택한 다음 생성된 zip 파일을 선택하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is geen Safari-export die Zigzag kan openen. Kies in Safari Archief › Exporteer browsegegevens en kies daarna de zip die dat oplevert."
+            "value" : "%@ is geen Safari-export die Zigzag kan openen. Kies in Safari Archief › Exporteer browsergegevens naar bestand en kies daarna de zip die dat oplevert."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plik %@ nie jest eksportem z Safari, który Zigzag potrafi otworzyć. W Safari wybierz „Plik” › „Eksportuj dane przeglądania”, a następnie wybierz utworzony plik zip."
+            "value" : "Plik %@ nie jest eksportem z Safari, który Zigzag potrafi otworzyć. W Safari wybierz „Plik” › „Eksportuj dane przeglądania do pliku”, a następnie wybierz utworzony plik zip."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ não é uma exportação do Safari que o Zigzag consiga abrir. No Safari, escolha Arquivo › Exportar dados de navegação e escolha o zip gerado."
+            "value" : "%@ não é uma exportação do Safari que o Zigzag consiga abrir. No Safari, escolha Arquivo › Exportar Dados de Navegação para Arquivo e escolha o zip gerado."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ не является экспортом Safari, который Zigzag может открыть. В Safari выберите «Файл» › «Экспортировать данные просмотра», затем выберите созданный zip-файл."
+            "value" : "%@ не является экспортом Safari, который Zigzag может открыть. В Safari выберите «Файл» › «Экспортировать данные браузера в файл», затем выберите созданный zip-файл."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seçilen dosya (%@), Zigzag’in açabileceği bir Safari dışa aktarımı değil. Safari’de Dosya › Gezinme Verilerini Dosyaya Aktar’ı seçin, sonra oluşturduğu zip dosyasını seçin."
+            "value" : "Seçilen dosya (%@), Zigzag’in açabileceği bir Safari dışa aktarımı değil. Safari’de Dosya › Dolaşma Verilerini Dosyaya Aktar’ı seçin, sonra oluşturduğu zip dosyasını seçin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”不是 Zigzag 能打开的 Safari 导出文件。在 Safari 中，选取“文件 › 导出浏览数据”，然后选择它生成的 zip 文件。"
+            "value" : "“%@”不是 Zigzag 能打开的 Safari 导出文件。在 Safari 中，选取“文件 › 将浏览数据导出到文件”，然后选择它生成的 zip 文件。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」不是 Zigzag 能開啟的 Safari 匯出檔案。在 Safari 中，選取「檔案 › 匯出瀏覽資料」，然後選取它產生的 zip 檔案。"
+            "value" : "「%@」不是 Zigzag 能開啟的 Safari 匯出檔案。在 Safari 中，選取「檔案 › 輸出瀏覽資料至檔案」，然後選取它產生的 zip 檔案。"
           }
         }
       }
@@ -199000,19 +199000,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um Lesezeichen und Verlauf von Safari zu übernehmen, exportiere sie aus Safari („Ablage“ › „Browserdaten in Datei exportieren“) und wähle die Datei hier aus. Für alles andere ist keine Erlaubnis nötig."
+            "value" : "Um Lesezeichen und Verlauf von Safari zu übernehmen, exportiere sie aus Safari („Ablage“ › „Browsingdaten als Datei exportieren“) und wähle die Datei hier aus. Für alles andere ist keine Erlaubnis nötig."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para traer los marcadores y el historial de Safari, expórtalos desde Safari (Archivo › Exportar datos de navegación a archivo) y elige ese archivo aquí. Nada más necesita tu permiso."
+            "value" : "Para traer los marcadores y el historial de Safari, expórtalos desde Safari (Archivo › Exportar los datos de navegación a un archivo) y elige ese archivo aquí. Nada más necesita tu permiso."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour importer les signets et l’historique de Safari, exportez-les depuis Safari (Fichier › Exporter les données de navigation dans un fichier) et choisissez ce fichier ici. Rien d’autre ne nécessite votre autorisation."
+            "value" : "Pour importer les signets et l’historique de Safari, exportez-les depuis Safari (Fichier › Exporter des données de navigation vers un fichier) et choisissez ce fichier ici. Rien d’autre ne nécessite votre autorisation."
           }
         },
         "it" : {
@@ -199036,7 +199036,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exporteer de bladwijzers en geschiedenis van Safari vanuit Safari (Archief › Exporteer browsegegevens naar bestand) om ze over te nemen en kies dat bestand hier. Verder is geen toestemming nodig."
+            "value" : "Exporteer de bladwijzers en geschiedenis van Safari vanuit Safari (Archief › Exporteer browsergegevens naar bestand) om ze over te nemen en kies dat bestand hier. Verder is geen toestemming nodig."
           }
         },
         "pl" : {
@@ -199048,19 +199048,19 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para trazer os marcadores e o histórico do Safari, exporte-os do Safari (Arquivo › Exportar dados de navegação para arquivo) e escolha esse arquivo aqui. Nada mais precisa da sua permissão."
+            "value" : "Para trazer os marcadores e o histórico do Safari, exporte-os do Safari (Arquivo › Exportar Dados de Navegação para Arquivo) e escolha esse arquivo aqui. Nada mais precisa da sua permissão."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Чтобы перенести закладки и историю Safari, экспортируйте их из Safari («Файл» › «Экспортировать данные просмотра в файл») и выберите этот файл здесь. Больше ничего не требует вашего разрешения."
+            "value" : "Чтобы перенести закладки и историю Safari, экспортируйте их из Safari («Файл» › «Экспортировать данные браузера в файл») и выберите этот файл здесь. Больше ничего не требует вашего разрешения."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Safari’nin yer işaretlerini ve geçmişini aktarmak için bunları Safari’den dışa aktarın (Dosya › Gezinme Verilerini Dosyaya Aktar) ve o dosyayı burada seçin. Başka hiçbir şey için izniniz gerekmez."
+            "value" : "Safari’nin yer işaretlerini ve geçmişini aktarmak için bunları Safari’den dışa aktarın (Dosya › Dolaşma Verilerini Dosyaya Aktar) ve o dosyayı burada seçin. Başka hiçbir şey için izniniz gerekmez."
           }
         },
         "zh-Hans" : {
@@ -199072,7 +199072,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要匯入 Safari 的書籤和瀏覽記錄，請從 Safari 匯出（檔案 › 將瀏覽資料匯出到檔案），然後在這裡選取該檔案。其他內容無需你的許可。"
+            "value" : "要匯入 Safari 的書籤和瀏覽記錄，請從 Safari 匯出（檔案 › 輸出瀏覽資料至檔案），然後在這裡選取該檔案。其他內容無需你的許可。"
           }
         }
       }

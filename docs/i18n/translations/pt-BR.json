@@ -260,10 +260,10 @@
         "value": "%@ está usando esta aba"
       }
     },
-    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data, then choose the zip it makes.": {
+    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data to File, then choose the zip it makes.": {
       "stringUnit": {
         "state": "translated",
-        "value": "%@ não é uma exportação do Safari que o Zigzag consiga abrir. No Safari, escolha Arquivo › Exportar dados de navegação e escolha o zip gerado."
+        "value": "%@ não é uma exportação do Safari que o Zigzag consiga abrir. No Safari, escolha Arquivo › Exportar Dados de Navegação para Arquivo e escolha o zip gerado."
       }
     },
     "%@ isn’t a Zigzag backup Zigzag can read.": {
@@ -12475,7 +12475,7 @@
     "To bring over Safari’s bookmarks and history, export them from Safari (File › Export Browsing Data to File) and choose that file here. Nothing else needs your permission.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Para trazer os marcadores e o histórico do Safari, exporte-os do Safari (Arquivo › Exportar dados de navegação para arquivo) e escolha esse arquivo aqui. Nada mais precisa da sua permissão."
+        "value": "Para trazer os marcadores e o histórico do Safari, exporte-os do Safari (Arquivo › Exportar Dados de Navegação para Arquivo) e escolha esse arquivo aqui. Nada mais precisa da sua permissão."
       }
     },
     "To search YouTube from here": {

@@ -1273,10 +1273,10 @@
         "value": "%@이(가) 이 탭을 사용 중"
       }
     },
-    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data, then choose the zip it makes.": {
+    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data to File, then choose the zip it makes.": {
       "stringUnit": {
         "state": "translated",
-        "value": "%@은(는) Zigzag가 열 수 있는 Safari 내보내기 파일이 아닙니다. Safari에서 파일 › 브라우징 데이터 내보내기를 선택한 다음 생성된 zip 파일을 선택하세요."
+        "value": "%@은(는) Zigzag가 열 수 있는 Safari 내보내기 파일이 아닙니다. Safari에서 파일 › 브라우징 데이터를 파일로 내보내기를 선택한 다음 생성된 zip 파일을 선택하세요."
       }
     },
     "%@ isn’t a password export Zigzag recognizes. Export a CSV from your password manager or browser and choose it.": {

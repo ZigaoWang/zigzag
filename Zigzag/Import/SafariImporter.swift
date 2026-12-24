@@ -90,8 +90,8 @@ nonisolated enum SafariImporter {
     /// Safari's "Export Browsing Data" zip: its passwords CSV, bookmarks HTML and history JSON, whichever are in it.
     static func readExport(_ zip: URL) -> ImportBatch {
         var batch = ImportBatch()
-        let unreadable = ImportProblem(message: String(localized: "\(zip.lastPathComponent) isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data, then choose the zip it makes.",
-                                                              comment: "Problem in the Import window. The placeholder is the file's name; File › Export Browsing Data is Safari's own menu wording."),
+        let unreadable = ImportProblem(message: String(localized: "\(zip.lastPathComponent) isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data to File, then choose the zip it makes.",
+                                                              comment: "Problem in the Import window. The placeholder is the file's name; File › Export Browsing Data to File is Safari's own menu wording."),
                                        fix: .none)
         guard let data = try? Data(contentsOf: zip, options: .mappedIfSafe), data.count <= exportArchiveLimit else {
             batch.problems.append(unreadable); return batch

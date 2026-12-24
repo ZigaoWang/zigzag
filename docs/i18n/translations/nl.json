@@ -1285,10 +1285,10 @@
         "value": "%@ gebruikt dit tabblad"
       }
     },
-    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data, then choose the zip it makes.": {
+    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data to File, then choose the zip it makes.": {
       "stringUnit": {
         "state": "translated",
-        "value": "%@ is geen Safari-export die Zigzag kan openen. Kies in Safari Archief › Exporteer browsegegevens en kies daarna de zip die dat oplevert."
+        "value": "%@ is geen Safari-export die Zigzag kan openen. Kies in Safari Archief › Exporteer browsergegevens naar bestand en kies daarna de zip die dat oplevert."
       }
     },
     "%@ isn’t a password export Zigzag recognizes. Export a CSV from your password manager or browser and choose it.": {
@@ -12324,7 +12324,7 @@
     "To bring over Safari’s bookmarks and history, export them from Safari (File › Export Browsing Data to File) and choose that file here. Nothing else needs your permission.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Exporteer de bladwijzers en geschiedenis van Safari vanuit Safari (Archief › Exporteer browsegegevens naar bestand) om ze over te nemen en kies dat bestand hier. Verder is geen toestemming nodig."
+        "value": "Exporteer de bladwijzers en geschiedenis van Safari vanuit Safari (Archief › Exporteer browsergegevens naar bestand) om ze over te nemen en kies dat bestand hier. Verder is geen toestemming nodig."
       }
     },
     "To search YouTube from here": {

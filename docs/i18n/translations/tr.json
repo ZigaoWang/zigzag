@@ -1285,10 +1285,10 @@
         "value": "%@ bu sekmeyi kullanıyor"
       }
     },
-    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data, then choose the zip it makes.": {
+    "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data to File, then choose the zip it makes.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Seçilen dosya (%@), Zigzag’in açabileceği bir Safari dışa aktarımı değil. Safari’de Dosya › Gezinme Verilerini Dosyaya Aktar’ı seçin, sonra oluşturduğu zip dosyasını seçin."
+        "value": "Seçilen dosya (%@), Zigzag’in açabileceği bir Safari dışa aktarımı değil. Safari’de Dosya › Dolaşma Verilerini Dosyaya Aktar’ı seçin, sonra oluşturduğu zip dosyasını seçin."
       }
     },
     "%@ isn’t a password export Zigzag recognizes. Export a CSV from your password manager or browser and choose it.": {
@@ -12324,7 +12324,7 @@
     "To bring over Safari’s bookmarks and history, export them from Safari (File › Export Browsing Data to File) and choose that file here. Nothing else needs your permission.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Safari’nin yer işaretlerini ve geçmişini aktarmak için bunları Safari’den dışa aktarın (Dosya › Gezinme Verilerini Dosyaya Aktar) ve o dosyayı burada seçin. Başka hiçbir şey için izniniz gerekmez."
+        "value": "Safari’nin yer işaretlerini ve geçmişini aktarmak için bunları Safari’den dışa aktarın (Dosya › Dolaşma Verilerini Dosyaya Aktar) ve o dosyayı burada seçin. Başka hiçbir şey için izniniz gerekmez."
       }
     },
     "To search YouTube from here": {

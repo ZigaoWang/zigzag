@@ -373,6 +373,20 @@ struct LocalizationTests {
         #expect(wrong.isEmpty, "\(wrong.sorted().joined(separator: "\n"))")
     }
 
+    /// Safari's export is named as its File menu names it.
+    @Test func safarisExportIsNamedAsInItsFileMenu() throws {
+        let wrong = try Self.misnamed("Export Browsing Data", [
+            "en": "File › Export Browsing Data to File", "de": "Browsingdaten als Datei exportieren",
+            "es": "Archivo › Exportar los datos de navegación a un archivo", "fr": "Fichier › Exporter des données de navigation vers un fichier",
+            "it": "File › Esporta dati di navigazione in un file", "ja": "ファイル › ブラウズデータをファイルに書き出す",
+            "ko": "파일 › 브라우징 데이터를 파일로 내보내기", "nl": "Archief › Exporteer browsergegevens naar bestand",
+            "pl": "Eksportuj dane przeglądania do pliku", "pt-BR": "Arquivo › Exportar Dados de Navegação para Arquivo",
+            "ru": "Экспортировать данные браузера в файл", "tr": "Dosya › Dolaşma Verilerini Dosyaya Aktar",
+            "zh-Hans": "文件 › 将浏览数据导出到文件", "zh-Hant": "檔案 › 輸出瀏覽資料至檔案",
+        ])
+        #expect(wrong.isEmpty, "\(wrong.sorted().joined(separator: "\n"))")
+    }
+
     // MARK: Japanese
 
     @MainActor @Test func japaneseReachesTheApp() throws {
