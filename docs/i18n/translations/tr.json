@@ -2831,10 +2831,10 @@
         "value": "Dosyayı başka bir uygulama kullanıyor"
       }
     },
-    "Any address": {
+    "Any Address": {
       "stringUnit": {
         "state": "translated",
-        "value": "Herhangi bir adres"
+        "value": "Herhangi Bir Adres"
       }
     },
     "Any Space": {
@@ -3521,10 +3521,10 @@
         "value": "Gizlenen öğeler"
       }
     },
-    "Domain and subdomains": {
+    "Domain and Subdomains": {
       "stringUnit": {
         "state": "translated",
-        "value": "Alan adı ve alt alan adları"
+        "value": "Alan Adı ve Alt Alan Adları"
       }
     },
     "Edit Space Rule": {
@@ -3545,10 +3545,10 @@
         "value": "Bir ana makine ve yol girin, örneğin github.com/org1."
       }
     },
-    "Domain only": {
+    "Domain Only": {
       "stringUnit": {
         "state": "translated",
-        "value": "Yalnızca alan adı"
+        "value": "Yalnızca Alan Adı"
       }
     },
     "Matches pages on the exact hostname you enter (for example, github.com).": {
@@ -3581,10 +3581,10 @@
         "value": "Yalnızca %@ üzerindeki sayfalar."
       }
     },
-    "Path and subpaths": {
+    "Path and Subpaths": {
       "stringUnit": {
         "state": "translated",
-        "value": "Yol ve alt yollar"
+        "value": "Yol ve Alt Yollar"
       }
     },
     "Never used: %@ above covers all of it.": {
@@ -5799,10 +5799,10 @@
         "value": "İndirilenler"
       }
     },
-    "Downloads only": {
+    "Downloads Only": {
       "stringUnit": {
         "state": "translated",
-        "value": "Yalnızca indirmeler"
+        "value": "Yalnızca İndirmeler"
       }
     },
     "Drag a space to change its order.": {
@@ -5973,10 +5973,10 @@
         "value": "Uç nokta"
       }
     },
-    "Ends with": {
+    "Ends With": {
       "stringUnit": {
         "state": "translated",
-        "value": "Şununla biter"
+        "value": "Şununla Biter"
       }
     },
     "Enter Full Screen": {
@@ -7321,10 +7321,10 @@
         "value": "Bağlantı kopyalandı"
       }
     },
-    "Links and downloads": {
+    "Links and Downloads": {
       "stringUnit": {
         "state": "translated",
-        "value": "Bağlantılar ve indirmeler"
+        "value": "Bağlantılar ve İndirmeler"
       }
     },
     "Links from Mail, Messages and other apps will open here.": {
@@ -11399,10 +11399,10 @@
         "value": "Burada sıfırdan başlar: başka bir profilde sakladığı hiçbir şey gelmez."
       }
     },
-    "Starts with": {
+    "Starts With": {
       "stringUnit": {
         "state": "translated",
-        "value": "Şununla başlar"
+        "value": "Şununla Başlar"
       }
     },
     "Stay signed in to your sites": {

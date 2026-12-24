@@ -7,9 +7,9 @@ enum SiteRoutes {
 
         var title: String {
             switch self {
-            case .host: String(localized: "Domain only", comment: "Space rule matching only the named host.")
-            case .path: String(localized: "Path and subpaths", comment: "Space rule matching a path and its descendants on one host.")
-            case .domain: String(localized: "Domain and subdomains", comment: "Space rule matching a domain and its subdomains.")
+            case .host: String(localized: "Domain Only", comment: "Space rule matching only the named host.")
+            case .path: String(localized: "Path and Subpaths", comment: "Space rule matching a path and its descendants on one host.")
+            case .domain: String(localized: "Domain and Subdomains", comment: "Space rule matching a domain and its subdomains.")
             }
         }
     }

@@ -45,10 +45,10 @@ A handoff rule is one match and one action.
 
 A rule applies to downloads only, or to links and downloads. It matches the address by:
 
-- **Starts with**, **Contains** or **Ends with**, with **Match case** off by default.
+- **Starts With**, **Contains** or **Ends With**, with **Match case** off by default.
 - **Regular Expression**, for the cases the three plain kinds can't say. A regex that doesn't compile is kept as typed
   but never matches, so a half-written rule can't catch anything.
-- **Any address**, the catch-all at the bottom of a list when it is used at all.
+- **Any Address**, the catch-all at the bottom of a list when it is used at all.
 
 With several rules, the first match wins. Whatever no rule matches is saved by Zigzag exactly as before.
 

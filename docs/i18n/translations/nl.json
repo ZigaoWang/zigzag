@@ -2831,7 +2831,7 @@
         "value": "Een andere app gebruikt het bestand"
       }
     },
-    "Any address": {
+    "Any Address": {
       "stringUnit": {
         "state": "translated",
         "value": "Elk adres"
@@ -3521,7 +3521,7 @@
         "value": "Verborgen elementen"
       }
     },
-    "Domain and subdomains": {
+    "Domain and Subdomains": {
       "stringUnit": {
         "state": "translated",
         "value": "Domein en subdomeinen"
@@ -3545,7 +3545,7 @@
         "value": "Voer een host en pad in, zoals github.com/org1."
       }
     },
-    "Domain only": {
+    "Domain Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Alleen domein"
@@ -3581,7 +3581,7 @@
         "value": "Alleen pagina’s op %@."
       }
     },
-    "Path and subpaths": {
+    "Path and Subpaths": {
       "stringUnit": {
         "state": "translated",
         "value": "Pad en subpaden"
@@ -5799,7 +5799,7 @@
         "value": "Downloads"
       }
     },
-    "Downloads only": {
+    "Downloads Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Alleen downloads"
@@ -5973,7 +5973,7 @@
         "value": "Endpoint"
       }
     },
-    "Ends with": {
+    "Ends With": {
       "stringUnit": {
         "state": "translated",
         "value": "Eindigt op"
@@ -7321,7 +7321,7 @@
         "value": "Link gekopieerd"
       }
     },
-    "Links and downloads": {
+    "Links and Downloads": {
       "stringUnit": {
         "state": "translated",
         "value": "Links en downloads"
@@ -11399,7 +11399,7 @@
         "value": "Begint hier opnieuw: niets wat de extensie in een ander profiel bewaarde, gaat mee."
       }
     },
-    "Starts with": {
+    "Starts With": {
       "stringUnit": {
         "state": "translated",
         "value": "Begint met"

@@ -117,7 +117,7 @@ final class AddressView: InteractiveView {
         reflow(animated: true)
     }
 
-    /// Whether the star is in sight: always, or with Star in the address on On hover, for a pinned page and while the
+    /// Whether the star is in sight: always, or with Star in the address on On Hover, for a pinned page and while the
     /// pointer is on the address or the keyboard's focus on the star.
     var showsStar: Bool { !AddressOptions.starOnHover || isSaved || isHovered || saveButton.hasKeyboardFocus }
 

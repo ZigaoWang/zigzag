@@ -2831,7 +2831,7 @@
         "value": "Un’altra app sta usando il file"
       }
     },
-    "Any address": {
+    "Any Address": {
       "stringUnit": {
         "state": "translated",
         "value": "Qualsiasi indirizzo"
@@ -3527,7 +3527,7 @@
         "value": "Elementi nascosti"
       }
     },
-    "Domain and subdomains": {
+    "Domain and Subdomains": {
       "stringUnit": {
         "state": "translated",
         "value": "Dominio e sottodomini"
@@ -3551,7 +3551,7 @@
         "value": "Inserisci un host e un percorso, come github.com/org1."
       }
     },
-    "Domain only": {
+    "Domain Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Solo dominio"
@@ -3587,7 +3587,7 @@
         "value": "Solo le pagine su %@."
       }
     },
-    "Path and subpaths": {
+    "Path and Subpaths": {
       "stringUnit": {
         "state": "translated",
         "value": "Percorso e sottopercorsi"
@@ -5805,7 +5805,7 @@
         "value": "Download"
       }
     },
-    "Downloads only": {
+    "Downloads Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Solo download"
@@ -5979,7 +5979,7 @@
         "value": "Endpoint"
       }
     },
-    "Ends with": {
+    "Ends With": {
       "stringUnit": {
         "state": "translated",
         "value": "Termina con"
@@ -7327,7 +7327,7 @@
         "value": "Link copiato"
       }
     },
-    "Links and downloads": {
+    "Links and Downloads": {
       "stringUnit": {
         "state": "translated",
         "value": "Link e download"
@@ -11405,7 +11405,7 @@
         "value": "Qui si parte da zero: nulla di ciò che ha memorizzato in un altro profilo viene trasferito."
       }
     },
-    "Starts with": {
+    "Starts With": {
       "stringUnit": {
         "state": "translated",
         "value": "Inizia con"

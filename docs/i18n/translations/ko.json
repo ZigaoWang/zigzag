@@ -2699,7 +2699,7 @@
         "value": "다른 앱이 파일을 사용 중입니다"
       }
     },
-    "Any address": {
+    "Any Address": {
       "stringUnit": {
         "state": "translated",
         "value": "모든 주소"
@@ -3389,7 +3389,7 @@
         "value": "숨긴 요소"
       }
     },
-    "Domain and subdomains": {
+    "Domain and Subdomains": {
       "stringUnit": {
         "state": "translated",
         "value": "도메인 및 하위 도메인"
@@ -3413,7 +3413,7 @@
         "value": "github.com/org1과 같이 호스트와 경로를 입력하세요."
       }
     },
-    "Domain only": {
+    "Domain Only": {
       "stringUnit": {
         "state": "translated",
         "value": "도메인만"
@@ -3449,7 +3449,7 @@
         "value": "%@의 페이지만 해당."
       }
     },
-    "Path and subpaths": {
+    "Path and Subpaths": {
       "stringUnit": {
         "state": "translated",
         "value": "경로 및 하위 경로"
@@ -5601,7 +5601,7 @@
         "value": "다운로드"
       }
     },
-    "Downloads only": {
+    "Downloads Only": {
       "stringUnit": {
         "state": "translated",
         "value": "다운로드만"
@@ -5775,7 +5775,7 @@
         "value": "엔드포인트"
       }
     },
-    "Ends with": {
+    "Ends With": {
       "stringUnit": {
         "state": "translated",
         "value": "다음으로 끝남"
@@ -7093,7 +7093,7 @@
         "value": "링크가 복사됨"
       }
     },
-    "Links and downloads": {
+    "Links and Downloads": {
       "stringUnit": {
         "state": "translated",
         "value": "링크 및 다운로드"
@@ -11153,7 +11153,7 @@
         "value": "여기에서 새로 시작합니다. 다른 프로필에 저장된 데이터는 가져오지 않습니다."
       }
     },
-    "Starts with": {
+    "Starts With": {
       "stringUnit": {
         "state": "translated",
         "value": "다음으로 시작"

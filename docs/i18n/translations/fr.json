@@ -1956,7 +1956,7 @@
         "value": "N’importe quel espace"
       }
     },
-    "Any address": {
+    "Any Address": {
       "stringUnit": {
         "state": "translated",
         "value": "N’importe quelle adresse"
@@ -4228,13 +4228,13 @@
         "value": "Ne fonctionne pas encore dans Zigzag."
       }
     },
-    "Domain and subdomains": {
+    "Domain and Subdomains": {
       "stringUnit": {
         "state": "translated",
         "value": "Domaine et sous-domaines"
       }
     },
-    "Domain only": {
+    "Domain Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Domaine uniquement"
@@ -4348,7 +4348,7 @@
         "value": "Les téléchargements correspondant à %@"
       }
     },
-    "Downloads only": {
+    "Downloads Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Téléchargements uniquement"
@@ -4594,7 +4594,7 @@
         "value": "Point de terminaison"
       }
     },
-    "Ends with": {
+    "Ends With": {
       "stringUnit": {
         "state": "translated",
         "value": "Se termine par"
@@ -6308,7 +6308,7 @@
         "value": "Lien copié"
       }
     },
-    "Links and downloads": {
+    "Links and Downloads": {
       "stringUnit": {
         "state": "translated",
         "value": "Liens et téléchargements"
@@ -8534,7 +8534,7 @@
         "value": "Collez-la là où l’app ajoute des serveurs MCP. La plupart des apps acceptent ce format."
       }
     },
-    "Path and subpaths": {
+    "Path and Subpaths": {
       "stringUnit": {
         "state": "translated",
         "value": "Chemin et sous-chemins"
@@ -11112,7 +11112,7 @@
         "value": "Repart de zéro ici : rien de ce qu’elle a enregistré dans un autre profil n’est repris."
       }
     },
-    "Starts with": {
+    "Starts With": {
       "stringUnit": {
         "state": "translated",
         "value": "Commence par"

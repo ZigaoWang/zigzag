@@ -2653,7 +2653,7 @@
       }
     },
     "Address shows" : {
-      "comment" : "A setting in Settings › Appearance: what the address says while you aren't editing it, Site only or Full address.",
+      "comment" : "A setting in Settings › Appearance: what the address says while you aren't editing it, Site Only or Full Address.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4976,7 +4976,7 @@
         }
       }
     },
-    "Full address" : {
+    "Full Address" : {
       "comment" : "A choice for “Address shows” in Settings › Appearance: the website and the rest of the page's address.",
       "localizations" : {
         "de" : {
@@ -5042,7 +5042,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tam adres"
+            "value" : "Tam Adres"
           }
         },
         "zh-Hans" : {
@@ -6221,7 +6221,7 @@
         }
       }
     },
-    "On hover" : {
+    "On Hover" : {
       "comment" : "A choice for “Star in the address” in Settings › Appearance: the star shows while the pointer is on the address.",
       "localizations" : {
         "de" : {
@@ -6287,7 +6287,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Üzerine gelince"
+            "value" : "Üzerine Gelince"
           }
         },
         "zh-Hans" : {
@@ -8675,7 +8675,7 @@
         }
       }
     },
-    "Site only" : {
+    "Site Only" : {
       "comment" : "A choice for “Address shows” in Settings › Appearance: only the website's name, like github.com.",
       "localizations" : {
         "de" : {
@@ -8741,7 +8741,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yalnızca site"
+            "value" : "Yalnızca Site"
           }
         },
         "zh-Hans" : {
@@ -9091,7 +9091,7 @@
       }
     },
     "Star in the address" : {
-      "comment" : "A setting in Settings › Appearance: when the star that pins the page shows in the address, Always or On hover.",
+      "comment" : "A setting in Settings › Appearance: when the star that pins the page shows in the address, Always or On Hover.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -64212,7 +64212,7 @@
         }
       }
     },
-    "Any address" : {
+    "Any Address" : {
       "comment" : "How a download rule matches an address: the catch-all, for every address.",
       "localizations" : {
         "de" : {
@@ -64278,7 +64278,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Herhangi bir adres"
+            "value" : "Herhangi Bir Adres"
           }
         },
         "zh-Hans" : {
@@ -74234,7 +74234,7 @@
         }
       }
     },
-    "Domain and subdomains" : {
+    "Domain and Subdomains" : {
       "comment" : "Space rule matching a domain and its subdomains.",
       "localizations" : {
         "de" : {
@@ -74300,7 +74300,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alan adı ve alt alan adları"
+            "value" : "Alan Adı ve Alt Alan Adları"
           }
         },
         "zh-Hans" : {
@@ -74566,7 +74566,7 @@
         }
       }
     },
-    "Domain only" : {
+    "Domain Only" : {
       "comment" : "Space rule matching only the named host.",
       "localizations" : {
         "de" : {
@@ -74632,7 +74632,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yalnızca alan adı"
+            "value" : "Yalnızca Alan Adı"
           }
         },
         "zh-Hans" : {
@@ -75064,7 +75064,7 @@
         }
       }
     },
-    "Path and subpaths" : {
+    "Path and Subpaths" : {
       "comment" : "Space rule matching a path and its descendants on one host.",
       "localizations" : {
         "de" : {
@@ -75130,7 +75130,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yol ve alt yollar"
+            "value" : "Yol ve Alt Yollar"
           }
         },
         "zh-Hans" : {
@@ -106724,7 +106724,7 @@
         }
       }
     },
-    "Downloads only" : {
+    "Downloads Only" : {
       "comment" : "Choice of what a download rule catches, in its editor.",
       "localizations" : {
         "de" : {
@@ -106790,7 +106790,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yalnızca indirmeler"
+            "value" : "Yalnızca İndirmeler"
           }
         },
         "zh-Hans" : {
@@ -109220,7 +109220,7 @@
         }
       }
     },
-    "Ends with" : {
+    "Ends With" : {
       "comment" : "How a download rule matches an address, in its editor.",
       "localizations" : {
         "de" : {
@@ -109286,7 +109286,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Şununla biter"
+            "value" : "Şununla Biter"
           }
         },
         "zh-Hans" : {
@@ -127821,7 +127821,7 @@
         }
       }
     },
-    "Links and downloads" : {
+    "Links and Downloads" : {
       "comment" : "Choice of what a download rule catches, in its editor: links you click, and files pages send.",
       "localizations" : {
         "de" : {
@@ -127887,7 +127887,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bağlantılar ve indirmeler"
+            "value" : "Bağlantılar ve İndirmeler"
           }
         },
         "zh-Hans" : {
@@ -186040,7 +186040,7 @@
         }
       }
     },
-    "Starts with" : {
+    "Starts With" : {
       "comment" : "How a download rule matches an address, in its editor.",
       "localizations" : {
         "de" : {
@@ -186106,7 +186106,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Şununla başlar"
+            "value" : "Şununla Başlar"
           }
         },
         "zh-Hans" : {

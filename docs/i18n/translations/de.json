@@ -1956,7 +1956,7 @@
         "value": "Beliebiger Space"
       }
     },
-    "Any address": {
+    "Any Address": {
       "stringUnit": {
         "state": "translated",
         "value": "Beliebige Adresse"
@@ -4228,13 +4228,13 @@
         "value": "Funktioniert noch nicht in Zigzag."
       }
     },
-    "Domain and subdomains": {
+    "Domain and Subdomains": {
       "stringUnit": {
         "state": "translated",
         "value": "Domain und Subdomains"
       }
     },
-    "Domain only": {
+    "Domain Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Nur Domain"
@@ -4348,7 +4348,7 @@
         "value": "Downloads, auf die %@ passt"
       }
     },
-    "Downloads only": {
+    "Downloads Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Nur Downloads"
@@ -4594,7 +4594,7 @@
         "value": "Endpunkt"
       }
     },
-    "Ends with": {
+    "Ends With": {
       "stringUnit": {
         "state": "translated",
         "value": "Endet mit"
@@ -6308,7 +6308,7 @@
         "value": "Link kopiert"
       }
     },
-    "Links and downloads": {
+    "Links and Downloads": {
       "stringUnit": {
         "state": "translated",
         "value": "Links und Downloads"
@@ -8534,7 +8534,7 @@
         "value": "Füge dies dort ein, wo die App MCP-Server hinzufügt. Die meisten Apps verwenden dieses Format."
       }
     },
-    "Path and subpaths": {
+    "Path and Subpaths": {
       "stringUnit": {
         "state": "translated",
         "value": "Pfad und Unterpfade"
@@ -11112,7 +11112,7 @@
         "value": "Beginnt hier neu: Was sie in einem anderen Profil gesichert hat, wird nicht übernommen."
       }
     },
-    "Starts with": {
+    "Starts With": {
       "stringUnit": {
         "state": "translated",
         "value": "Beginnt mit"

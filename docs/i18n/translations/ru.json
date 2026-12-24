@@ -2370,7 +2370,7 @@
         "value": "Любое пространство"
       }
     },
-    "Any address": {
+    "Any Address": {
       "stringUnit": {
         "state": "translated",
         "value": "Любой адрес"
@@ -4774,13 +4774,13 @@
         "value": "Пока не работает в Zigzag."
       }
     },
-    "Domain and subdomains": {
+    "Domain and Subdomains": {
       "stringUnit": {
         "state": "translated",
         "value": "Домен и поддомены"
       }
     },
-    "Domain only": {
+    "Domain Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Только домен"
@@ -4894,7 +4894,7 @@
         "value": "Загрузки, соответствующие %@"
       }
     },
-    "Downloads only": {
+    "Downloads Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Только загрузки"
@@ -5140,7 +5140,7 @@
         "value": "Конечная точка"
       }
     },
-    "Ends with": {
+    "Ends With": {
       "stringUnit": {
         "state": "translated",
         "value": "Оканчивается на"
@@ -6914,7 +6914,7 @@
         "value": "Ссылка скопирована"
       }
     },
-    "Links and downloads": {
+    "Links and Downloads": {
       "stringUnit": {
         "state": "translated",
         "value": "Ссылки и загрузки"
@@ -9164,7 +9164,7 @@
         "value": "Вставьте это туда, где приложение добавляет серверы MCP. Так это принимает большинство приложений."
       }
     },
-    "Path and subpaths": {
+    "Path and Subpaths": {
       "stringUnit": {
         "state": "translated",
         "value": "Путь и вложенные пути"
@@ -11766,7 +11766,7 @@
         "value": "Начинает с нуля: ничего из сохранённого в другом профиле не переносится."
       }
     },
-    "Starts with": {
+    "Starts With": {
       "stringUnit": {
         "state": "translated",
         "value": "Начинается с"

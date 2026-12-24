@@ -18,15 +18,15 @@
   Test: PaneStripsTests.openLocationWithNoOtherAddressEditsThePanesStrip
 
 ## What the address shows
-- Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the
+- Settings › Appearance › Address shows › Site Only, as it starts → the site alone wherever the address rests: in the
   sidebar, in the bar above the page and in the folded sidebar when widened.
   Test: AddressOptionsTests.theAddressShowsTheSiteUntilChanged
-- Full address → the path after the site too, as `FullAddress` writes it: no "https://" or "www.", never a user name,
+- Full Address → the path after the site too, as `FullAddress` writes it: no "https://" or "www.", never a user name,
   the site in the text's own ink and the rest quieter.
   Test: AddressOptionsTests.theFullAddressKeepsTheSiteStrongAndTheRestQuiet
   Test: AddressOptionsTests.theBarAbovePageShowsTheFullAddress
-- Full address, too long for its room → it loses its end. With no room for the site and a few letters more, the site
-  shows alone, shortened as Site only shortens it.
+- Full Address, too long for its room → it loses its end. With no room for the site and a few letters more, the site
+  shows alone, shortened as Site Only shortens it.
   Test: AddressOptionsTests.aLongAddressLosesItsEndNeverItsSite
 - A page changing its address in place → the full address follows.
   Test: AddressOptionsTests.theFullAddressFollowsAPageChangingItInPlace
@@ -43,7 +43,7 @@
 - Clicking the address, ⌘L and copying it → the whole address, as before, whatever it shows.
   No test yet.
 - Pages in a split → their strips show the full address either way, as the only thing telling two pages of one site
-  apart. Site only leaves them as they are; Full address gives them its inks, and a long one loses its end there too.
+  apart. Site Only leaves them as they are; Full Address gives them its inks, and a long one loses its end there too.
   Test: AddressOptionsTests.aSplitsStripTakesTheFullAddresssInks
 - Zigzag Mini and pop-up windows → always the full address, whatever the choice.
   No test yet.
@@ -60,10 +60,10 @@
 
 ## The star
 - Settings › Appearance › Star in the address › Always, as it starts → the star shows on every page that can be pinned.
-- On hover → it shows while the pointer is on the address, or the keyboard's focus on the star. A pinned page's star
+- On Hover → it shows while the pointer is on the address, or the keyboard's focus on the star. A pinned page's star
   always shows.
   Test: AddressOptionsTests.theStarComesWithThePointerAndStaysForAPinnedPage
-- On hover, out of sight → the site has the star's room, nothing else moves as it comes and goes, Tab and VoiceOver
+- On Hover, out of sight → the site has the star's room, nothing else moves as it comes and goes, Tab and VoiceOver
   still reach it, and a click where it would be is the address's.
   Test: AddressOptionsTests.theHiddenStarKeepsItsPlaceForTheKeyboardAndTakesNoClicks
   Test: AddressOptionsTests.theOtherButtonsStayPutAsTheStarComes

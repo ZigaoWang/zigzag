@@ -3095,7 +3095,7 @@
         "value": "Inna aplikacja używa pliku"
       }
     },
-    "Any address": {
+    "Any Address": {
       "stringUnit": {
         "state": "translated",
         "value": "Dowolny adres"
@@ -3797,7 +3797,7 @@
         "value": "Ukryte elementy"
       }
     },
-    "Domain and subdomains": {
+    "Domain and Subdomains": {
       "stringUnit": {
         "state": "translated",
         "value": "Domena i subdomeny"
@@ -3821,7 +3821,7 @@
         "value": "Wpisz host i ścieżkę, na przykład github.com/org1."
       }
     },
-    "Domain only": {
+    "Domain Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Tylko domena"
@@ -3857,7 +3857,7 @@
         "value": "Tylko strony w witrynie %@."
       }
     },
-    "Path and subpaths": {
+    "Path and Subpaths": {
       "stringUnit": {
         "state": "translated",
         "value": "Ścieżka i podścieżki"
@@ -6207,7 +6207,7 @@
         "value": "Pobrane"
       }
     },
-    "Downloads only": {
+    "Downloads Only": {
       "stringUnit": {
         "state": "translated",
         "value": "Tylko pobrania"
@@ -6381,7 +6381,7 @@
         "value": "Punkt końcowy"
       }
     },
-    "Ends with": {
+    "Ends With": {
       "stringUnit": {
         "state": "translated",
         "value": "Kończy się na"
@@ -7789,7 +7789,7 @@
         "value": "Skopiowano link"
       }
     },
-    "Links and downloads": {
+    "Links and Downloads": {
       "stringUnit": {
         "state": "translated",
         "value": "Linki i pobrania"
@@ -11903,7 +11903,7 @@
         "value": "Zaczyna od nowa: nic, co zachowano w innym profilu, nie jest przenoszone."
       }
     },
-    "Starts with": {
+    "Starts With": {
       "stringUnit": {
         "state": "translated",
         "value": "Zaczyna się od"

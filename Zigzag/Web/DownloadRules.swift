@@ -89,8 +89,8 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
 
         var title: String {
             switch self {
-            case .downloads: String(localized: "Downloads only", comment: "Choice of what a download rule catches, in its editor.")
-            case .linksAndDownloads: String(localized: "Links and downloads", comment: "Choice of what a download rule catches, in its editor: links you click, and files pages send.")
+            case .downloads: String(localized: "Downloads Only", comment: "Choice of what a download rule catches, in its editor.")
+            case .linksAndDownloads: String(localized: "Links and Downloads", comment: "Choice of what a download rule catches, in its editor: links you click, and files pages send.")
             }
         }
     }
@@ -125,12 +125,12 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
 
         var title: String {
             switch self {
-            case .startsWith: String(localized: "Starts with", comment: "How a download rule matches an address, in its editor.")
+            case .startsWith: String(localized: "Starts With", comment: "How a download rule matches an address, in its editor.")
             case .contains: String(localized: "Contains", comment: "How a download rule matches an address, in its editor.")
-            case .endsWith: String(localized: "Ends with", comment: "How a download rule matches an address, in its editor.")
+            case .endsWith: String(localized: "Ends With", comment: "How a download rule matches an address, in its editor.")
             case .regex: String(localized: "Regular Expression", comment: "How a download rule matches an address, in its editor.")
             case .fileType: String(localized: "File Extension", comment: "How a download rule matches a file, in its editor: by the extensions of its own name, such as pdf or epub.")
-            case .any: String(localized: "Any address", comment: "How a download rule matches an address: the catch-all, for every address.")
+            case .any: String(localized: "Any Address", comment: "How a download rule matches an address: the catch-all, for every address.")
             }
         }
 
