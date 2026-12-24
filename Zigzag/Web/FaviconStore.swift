@@ -1,6 +1,7 @@
 import AppKit
 import ImageIO
 import Network
+import os
 
 /// Site icons, cached in memory and on disk by site: its host, and the port when it isn't the scheme's own.
 final class FaviconStore {
@@ -804,8 +805,12 @@ enum SnapshotStore {
     /// The most full-size copies kept on disk, the latest: one or two megabytes each on a Retina screen.
     nonisolated static let sharpLimit = 60
 
+    /// Full-size copies on their way to disk, which a busy Mac can take a while over.
+    nonisolated private static let writing = OSAllocatedUnfairLock<[UUID: (stamp: String, data: Data)]>(initialState: [:])
+
     /// The full-size copy that goes with the picture stamped `stamp`. Off the main thread.
     nonisolated static func sharp(_ id: UUID, stamp: String) -> Data? {
+        if let kept = writing.withLock({ $0[id] }), kept.stamp == stamp { return kept.data }
         let url = sharpFile(id)
         return readAbout(url)?.stamp == stamp ? try? Data(contentsOf: url) : nil
     }
@@ -941,10 +946,14 @@ enum SnapshotStore {
         let url = file(id)
         let under = ground?.cgColor
         let full = sharpFile(id)
+        writing.withLock {
+            if let sharp, let stamp { $0[id] = (stamp, sharp) } else if stamp == nil { $0[id] = nil }
+        }
         disk.async {
             writeJPEG(under.flatMap { laid(bitmap, on: $0) } ?? bitmap, to: url, about: kept)
             if let sharp {
                 if (try? sharp.write(to: full, options: .atomic)) != nil { Paths.makePrivate(full) }
+                writing.withLock { if $0[id]?.stamp == stamp { $0[id] = nil } }
                 trimSharp()
             } else if stamp == nil {
                 try? FileManager.default.removeItem(at: full)
@@ -1033,6 +1042,7 @@ enum SnapshotStore {
         onDisk?.remove(id)
         let url = file(id)
         let full = sharpFile(id)
+        writing.withLock { $0[id] = nil }
         disk.async {
             try? FileManager.default.removeItem(at: url)
             try? FileManager.default.removeItem(at: full)
