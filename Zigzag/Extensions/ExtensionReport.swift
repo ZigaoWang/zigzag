@@ -156,30 +156,51 @@ struct ExtensionReport {
     /// Only what a new version asks for beyond the old one, for approving an update.
     init(newIn ext: WKWebExtension, manifest: [String: Any], comparedTo old: [String: Any], id: String) {
         let full = ExtensionReport(extension: ext, manifest: manifest, id: id)
-        let oldPatterns = Self.strings(old, ["host_permissions", "optional_host_permissions"])
-            .union(Self.strings(old, ["permissions"]).filter { $0.contains("://") || $0 == "<all_urls>" })
+        func isSame(_ key: String) -> Bool {
+            guard let now = manifest[key] else { return true }
+            return old[key].map { (now as AnyObject).isEqual($0) } ?? false
+        }
         let oldPermissions = Self.strings(old, ["permissions", "optional_permissions"])
-        let oldLines = Set(Self.abilities(permissions: oldPermissions, patterns: Array(oldPatterns), id: id,
-                                          replacesNewTab: (old["chrome_url_overrides"] as? [String: Any])?["newtab"] != nil,
-                                          searchEngine: ExtensionSearchProvider(manifest: old, extensionID: id)?.name))
-        abilities = full.abilities.filter { !oldLines.contains($0) }
+        // A new tab page or search engine it had is new when it's another one now.
+        let oldLines = Set(Self.abilities(permissions: oldPermissions, patterns: [], id: id,
+                                          replacesNewTab: isSame("chrome_url_overrides") && (old["chrome_url_overrides"] as? [String: Any])?["newtab"] != nil,
+                                          searchEngine: isSame("chrome_settings_overrides") ? ExtensionSearchProvider(manifest: old, extensionID: id)?.name : nil))
+        // Of its sites, only the new ones are named.
+        let wanted = ExtensionStore.sites(in: manifest).required
+        let sites = wanted.subtracting(ExtensionStore.covered(wanted, by: ExtensionStore.sites(in: old).required)).sorted()
+        var lines = Self.sitesLine(sites).map { [$0] } ?? []
+        lines += full.abilities.filter { !oldLines.contains($0) && $0.symbol != "globe" }
+        if !isSame("externally_connectable") {
+            lines.append(Line(symbol: "bubble.left.and.bubble.right", text: String(localized: "Exchange messages with websites and other extensions", comment: "One thing an extension's update can also do, in the sheet that asks before it's updated: sites and other extensions may send it messages.")))
+        }
         // Diff by catalog key: lines the old version had aren't new. Unclaimed permissions use their name as key, so only
         // newly requested ones show.
         let oldLimits = Set(Self.lines(for: old, requested: oldPermissions, recognized: [], id: id, log: false)
             .map(\.identity))
         limits = full.limits.filter { !oldLimits.contains($0.identity) }
+        if lines.isEmpty, limits.isEmpty { lines = [Self.moreFeatures] }
+        abilities = lines
+    }
+
+    /// The line naming sites, one the install sheet leaves unnamed (localhost) too.
+    private static func sitesLine(_ patterns: [String]) -> Line? {
+        guard let pattern = patterns.first else { return nil }
+        if let line = abilities(permissions: [], patterns: patterns, id: "").first { return line }
+        let site = String(pattern.components(separatedBy: "://").last?.prefix { $0 != "/" } ?? Substring(pattern))
+        return Line(symbol: "globe", text: String(localized: "Read and change what you see on \(site)",
+                                                  comment: "One thing an extension can do, in its install sheet and in Settings. The placeholder is a site, like youtube.com."))
+    }
+
+    /// Stands in for permissions with no line of their own.
+    private static var moreFeatures: Line {
+        Line(symbol: "puzzlepiece.extension", text: String(localized: "Use more of Zigzag’s features", comment: "One thing an extension can do, in the sheet that asks before it gets more access: stands in for permissions with no line of their own."))
     }
 
     /// What an extension asking for more (`permissions.request`) would gain, for asking you first. Every permission
     /// asked for shows in a line, if only in the last one.
     init(requesting permissions: Set<String>, patterns: [String] = [], id: String) {
         var lines = Self.abilities(permissions: permissions, patterns: patterns, id: id)
-        // A site the install sheet leaves unnamed (localhost) is still named here.
-        if let pattern = patterns.first, !lines.contains(where: { $0.symbol == "globe" }) {
-            let site = String(pattern.components(separatedBy: "://").last?.prefix { $0 != "/" } ?? Substring(pattern))
-            lines.insert(Line(symbol: "globe", text: String(localized: "Read and change what you see on \(site)",
-                                                             comment: "One thing an extension can do, in its install sheet and in Settings. The placeholder is a site, like youtube.com.")), at: 0)
-        }
+        if !lines.contains(where: { $0.symbol == "globe" }), let sites = Self.sitesLine(patterns) { lines.insert(sites, at: 0) }
         var worded: Set<String> = ["nativeMessaging", "history", "tabs", "webNavigation", "bookmarks", "downloads", "notifications",
                                    "declarativeNetRequest", "declarativeNetRequestWithHostAccess", "userScripts", "cookies", "proxy", "management"]
         if permissions.contains("downloads") { worded.insert("downloads.open") }
@@ -189,7 +210,7 @@ struct ExtensionReport {
         worded.formUnion(["tabCapture", "pageCapture", "topSites", "webRequest", "webRequestBlocking", "webRequestAuthProvider", "clipboardRead",
                           "identity", "scripting", "offscreen"])
         if !permissions.subtracting(worded).isEmpty {
-            lines.append(Line(symbol: "puzzlepiece.extension", text: String(localized: "Use more of Zigzag’s features", comment: "One thing an extension can do, in the sheet that asks before it gets more access: stands in for permissions with no line of their own.")))
+            lines.append(Self.moreFeatures)
         }
         abilities = lines
         limits = Self.claimedLines(for: permissions, manifestKeys: [], id: id, log: true)

@@ -90,13 +90,17 @@
   Test: AppBundledExtensionsTests.refusesANativeSafariExtensionEvenWithAManifest
 
 ## Updates
-- Extensions from the Chrome Web Store → checked once a day; ones from a .xpi, a .crx or a folder aren't, and a .crx one says From a file in Settings › Extensions.
+- Extensions from the Chrome Web Store → checked once a day, however long Zigzag stays open; with no connection, or with an extension's popup or side panel open, again an hour later; ones from a .xpi, a .crx or a folder aren't, and a .crx one says From a file in Settings › Extensions.
   Test: FirefoxInstallTests.onlyTheStoresOwnPackagesAreAskedForUpdates
   Test: CRXFileInstallTests.aCRXFileInstallsUnderItsKeysIDAndIsntUpdatedFromTheStore
+  Test: CRXPackageTests.aCheckThatReachedNothingIsTriedAgainInAnHour
 - Check for Updates in Settings › Extensions → checks now and says what happened.
   Test: CRXPackageTests.checkForUpdatesSaysWhatHappened
-- An update that asks for nothing new → replaces the running version; one that asks for more, or changes the search engine, Zigzag's pages or outside messaging → waits for your approval.
+- An update that asks for nothing new → replaces the running version; one that asks for more, or changes the search engine, Zigzag's pages or outside messaging → waits for your approval. Sites count when none it had covers them, its content scripts' pages among them.
   Test: ExtensionSecurityTests.updatesThatTakeOverMoreWait
+  Test: ExtensionSecurityTests.anUpdateWaitsForSitesItDidntHave
+- The sheet for an update that waits → names what's new: its new sites, not all of them. If the new version won't start, the one you had runs on and a toast says so.
+  Test: ExtensionSecurityTests.anUpdatesSheetSaysWhatIsNew
 - An update or a reinstall over an install → keeps what you allowed it later, like native messaging or an optional site, while the new version still asks for it, through a relaunch too; what the new version no longer asks for is dropped, and removing the extension forgets it all.
   Test: ExtensionUpdateGrantsTests.aHeldBackUpdateKeepsGrantedOptionalPermissions
 - A folder extension whose manifest now asks for more → gets only what you allowed before.

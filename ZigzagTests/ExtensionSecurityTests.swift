@@ -682,6 +682,44 @@ extension ExtensionSecurityTests {
         #expect(ExtensionStore.asksForMore(["permissions": ["storage", "tabs"]], than: old))
     }
 
+    /// Sites wait only when they're new: a narrower list isn't, a content script's pages are, and so is a site it only might have asked for.
+    @Test func anUpdateWaitsForSitesItDidntHave() {
+        let everywhere: [String: Any] = ["host_permissions": ["<all_urls>"]]
+        let one: [String: Any] = ["host_permissions": ["https://*.example.com/*"]]
+        #expect(!ExtensionStore.asksForMore(one, than: everywhere))
+        #expect(!ExtensionStore.asksForMore(["host_permissions": ["https://mail.example.com/*"]], than: one))
+        #expect(ExtensionStore.asksForMore(everywhere, than: one))
+        #expect(ExtensionStore.asksForMore(["host_permissions": ["https://other.example/*"]], than: one))
+        // Manifest V2 lists its sites among its permissions.
+        #expect(!ExtensionStore.asksForMore(one, than: ["permissions": ["*://*/*"]]))
+        let script: [String: Any] = ["content_scripts": [["matches": ["https://bank.example/*"], "js": ["a.js"]]]]
+        #expect(ExtensionStore.asksForMore(script, than: one))
+        #expect(!ExtensionStore.asksForMore(script, than: everywhere))
+        #expect(!ExtensionStore.asksForMore(script, than: script))
+        let maybe: [String: Any] = ["optional_host_permissions": ["https://*.example.com/*"]]
+        #expect(ExtensionStore.asksForMore(one, than: maybe))
+        #expect(!ExtensionStore.asksForMore(maybe, than: one))
+        // A pattern WebKit can't read is compared as it's written.
+        #expect(!ExtensionStore.asksForMore(["host_permissions": ["odd://x"]], than: ["host_permissions": ["odd://x"]]))
+        #expect(ExtensionStore.asksForMore(["host_permissions": ["odd://x"]], than: everywhere))
+    }
+
+    /// The sheet before an update names what's new, never nothing.
+    @Test func anUpdatesSheetSaysWhatIsNew() async throws {
+        let id = "abcdefghijklmnopabcdefghijklmnop"
+        let old: [String: Any] = ["manifest_version": 3, "name": "Test", "version": "1.0", "permissions": ["storage"],
+                                  "host_permissions": ["https://*.example.com/*"]]
+        func lines(_ changes: [String: Any]) async throws -> [String] {
+            let new = old.merging(changes) { $1 }
+            let context = try await Self.context(new)
+            return ExtensionReport(newIn: context.webExtension, manifest: new, comparedTo: old, id: id).abilities.map(\.text)
+        }
+        #expect(try await lines(["host_permissions": ["https://*.example.com/*", "https://bank.example/*"]]) == ["Read and change what you see on bank.example"])
+        #expect(try await lines(["host_permissions": ["https://*.example.com/*", "http://localhost/*"]]) == ["Read and change what you see on localhost"])
+        #expect(try await lines(["externally_connectable": ["matches": ["https://*.example.com/*"]]]) == ["Exchange messages with websites and other extensions"])
+        #expect(try await lines(["permissions": ["storage", "alarms"]]) == ["Use more of Zigzag’s features"])
+    }
+
     /// MV2 webRequestBlocking is recorded so sign-in handling keeps working; folder records migrate without taking more from disk.
     @Test func blockingIsRecordedAndFoldersMigrateFromTheRecord() {
         #expect(ExtensionHost.askedPermissions(requested: ["webRequest"], declared: ["webRequest", "webRequestBlocking"]).contains("webRequestBlocking"))

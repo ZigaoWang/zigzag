@@ -562,6 +562,7 @@ enum ExtensionStore {
             // An extension that went while Zigzag was closed takes its pin with it.
             profile.installs.pins = profile.installs.pins.keeping(profile.installs.hasRecord)
             await profile.extensions.loadInstalled()
+            keepChecking()
             await checkForUpdatesIfDue()
         }
     }
@@ -1247,16 +1248,48 @@ enum ExtensionStore {
     /// The check under way, so a second one waits for it instead of downloading the same updates again.
     private static var checking: Task<UpdateCheck, Never>?
 
+    private static var updateClock: Timer?
+
+    /// Once a day however long Zigzag stays open: looked at each hour, and after the Mac wakes, once the network is back.
+    private static func keepChecking() {
+        guard updateClock == nil else { return }
+        let clock = Timer(timeInterval: 3600, repeats: true) { _ in MainActor.assumeIsolated { _ = Task { await checkForUpdatesIfDue() } } }
+        clock.tolerance = 600
+        RunLoop.main.add(clock, forMode: .common)
+        updateClock = clock
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) { MainActor.assumeIsolated { _ = Task { await checkForUpdatesIfDue() } } }
+        }
+    }
+
+    /// Whether a day has gone by since the last check. A date ahead of now is from before the clock was set back.
+    static func isCheckDue(last: Date, now: Date) -> Bool { last > now || now.timeIntervalSince(last) > 24 * 3600 }
+
+    /// The time a check counts from: now, or when no extension got an answer (no connection) or one was left out, long
+    /// enough ago that the next try is in an hour.
+    static func checkedAt(_ check: UpdateCheck, leftOut: Int, now: Date) -> Date {
+        (check.checked > 0 && check.failed == check.checked) || leftOut > 0 ? now.addingTimeInterval(-23 * 3600) : now
+    }
+
+    /// Its popup or side panel is showing, and an update would close it.
+    private static func isInUse(_ id: String) -> Bool {
+        profiles(with: id).contains { $0.startedExtensions?.isPopupShown(for: id) == true }
+            || WindowManager.shared.controllers.contains { $0.root.showsSidePanel && $0.root.sidePanel.extensionID == id }
+    }
+
     /// Checks every installed extension for a new version, at most once a day unless `force`d.
     @discardableResult
     static func checkForUpdatesIfDue(force: Bool = false) async -> UpdateCheck {
         if let checking { return await checking.value }
         let last = UserDefaults.standard.object(forKey: lastUpdateKey) as? Date ?? .distantPast
-        guard force || Date().timeIntervalSince(last) > 24 * 3600 else { return UpdateCheck() }
+        guard force || isCheckDue(last: last, now: Date()) else { return UpdateCheck() }
         UserDefaults.standard.set(Date(), forKey: lastUpdateKey)
         let task = Task { @MainActor in
-            var check = UpdateCheck()
-            for id in updateCandidates(packageIDs) { check.add(await updateIfNewer(id), for: id) }
+            var check = UpdateCheck(), leftOut = 0
+            for id in updateCandidates(packageIDs) {
+                if !force, isInUse(id) { leftOut += 1 } else { check.add(await updateIfNewer(id), for: id) }
+            }
+            UserDefaults.standard.set(checkedAt(check, leftOut: leftOut, now: Date()), forKey: lastUpdateKey)
             return check
         }
         checking = task
@@ -1304,9 +1337,11 @@ enum ExtensionStore {
     }
 
     /// Approves a held-back update: its new permissions are granted and it replaces the running version. What was
-    /// granted before stays while the new version declares it, as in Chrome (#484).
-    static func approvePendingUpdate(_ id: String, in profiles: [Profile]? = nil) async {
-        guard #available(macOS 15.4, *), let pending = package(id)?.pendingVersion else { return }
+    /// granted before stays while the new version declares it, as in Chrome (#484). False when it won't load, and the
+    /// old version runs on.
+    @discardableResult
+    static func approvePendingUpdate(_ id: String, in profiles: [Profile]? = nil) async -> Bool {
+        guard #available(macOS 15.4, *), let pending = package(id)?.pendingVersion else { return true }
         let profiles = profiles ?? self.profiles(with: id)
         update(id) { $0.pendingVersion = nil }
         // A version WebKit can't read won't load either, and the old one comes back with its record as it was.
@@ -1315,7 +1350,7 @@ enum ExtensionStore {
             let asked = askedGrants(of: ext, manifest: manifest)
             for profile in profiles { profile.installs.update(id) { $0.approve(asked) } }
         }
-        await switchVersion(of: id, to: pending, in: profiles)
+        return await switchVersion(of: id, to: pending, in: profiles)
     }
 
     /// What a version asks for as it installs: the permissions its sheet shows, and its sites.
@@ -1388,20 +1423,45 @@ enum ExtensionStore {
         return false
     }
 
+    /// A site's pattern, not a permission's name: Manifest V2 lists both under `permissions`.
+    private static func isSite(_ name: String) -> Bool { name.contains("://") || name == "<all_urls>" }
+
+    /// The sites a manifest names: those it's given as it's added, the pages its content scripts run on among them, and
+    /// those it may ask for later.
+    static func sites(in manifest: [String: Any]) -> (required: Set<String>, optional: Set<String>) {
+        func strings(_ key: String) -> [String] { manifest[key] as? [String] ?? [] }
+        let scripts = (manifest["content_scripts"] as? [[String: Any]] ?? []).flatMap { $0["matches"] as? [String] ?? [] }
+        return (Set(strings("host_permissions") + strings("permissions").filter(isSite) + scripts),
+                Set(strings("optional_host_permissions") + strings("optional_permissions").filter(isSite)))
+    }
+
+    /// The patterns that name no site outside `others`: `https://a.com/*` under `<all_urls>`.
+    static func covered(_ patterns: Set<String>, by others: Set<String>) -> Set<String> {
+        let wider = others.compactMap { try? WKWebExtension.MatchPattern(string: $0) }
+        return patterns.filter { name in
+            if others.contains(name) { return true }
+            guard let pattern = try? WKWebExtension.MatchPattern(string: name) else { return false }
+            return wider.contains { $0.matches(pattern) }
+        }
+    }
+
     /// True when a new version requests permissions or sites the old one didn't.
     private static func asksForMore(_ new: URL, than old: URL) -> Bool {
         guard let newManifest = manifest(in: new) else { return true }
         return asksForMore(newManifest, than: manifest(in: old) ?? [:])
     }
 
-    /// True when the new manifest adds permissions or sites, or changes an override: search engine, home page, Zigzag
+    /// True when the new manifest adds permissions or sites (one it only might have asked for among them), or changes an override: search engine, home page, Zigzag
     /// pages, or externally_connectable. A changed search URL could redirect your searches.
     static func asksForMore(_ new: [String: Any], than old: [String: Any]) -> Bool {
-        func requested(_ manifest: [String: Any]) -> Set<String> {
-            let keys = ["permissions", "host_permissions", "optional_permissions", "optional_host_permissions"]
-            return Set(keys.flatMap { manifest[$0] as? [String] ?? [] })
+        func permissions(_ manifest: [String: Any]) -> Set<String> {
+            Set(["permissions", "optional_permissions"].flatMap { manifest[$0] as? [String] ?? [] }.filter { !isSite($0) })
         }
-        if !requested(new).isSubset(of: requested(old)) { return true }
+        if !permissions(new).isSubset(of: permissions(old)) { return true }
+        let before = sites(in: old), after = sites(in: new)
+        if !after.required.subtracting(covered(after.required, by: before.required)).isEmpty { return true }
+        let all = before.required.union(before.optional)
+        if !after.optional.subtracting(covered(after.optional, by: all)).isEmpty { return true }
         for key in ["chrome_settings_overrides", "chrome_url_overrides", "externally_connectable"] {
             guard let added = new[key] else { continue }
             guard let before = old[key], (added as AnyObject).isEqual(before) else { return true }

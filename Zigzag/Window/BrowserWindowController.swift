@@ -1559,8 +1559,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 report: report,
                 confirm: String(localized: "Allow and Update", comment: "Button that allows an extension's update its new access."),
                 cancel: String(localized: "Not Now", comment: "Button that leaves an extension's update waiting."))
-            ExtensionSheet.present(content, in: self, onConfirm: {
-                Task { await ExtensionStore.approvePendingUpdate(id) }
+            ExtensionSheet.present(content, in: self, onConfirm: { [weak self] in
+                Task {
+                    guard await !ExtensionStore.approvePendingUpdate(id), let self else { return }
+                    let name = info.displayName ?? String(localized: "This extension", comment: "Stands in for the name of an extension that has none.")
+                    Toast.show(String(localized: "Couldn’t update \(name). The current version keeps running.", comment: "Toast after Allow and Update when an extension's new version doesn't start. The placeholder is the extension's name."),
+                               symbol: "exclamationmark.triangle", duration: 4, in: self)
+                }
             })
         }
     }

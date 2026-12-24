@@ -94826,6 +94826,89 @@
         }
       }
     },
+    "Couldn’t update %@. The current version keeps running." : {
+      "comment" : "Toast after Allow and Update when an extension's new version doesn't start. The placeholder is the extension's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht aktualisiert werden. Die aktuelle Version läuft weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo actualizar %@. Sigue funcionando la versión actual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de mettre à jour %@. La version actuelle reste active."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile aggiornare %@. Continua a funzionare la versione attuale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@をアップデートできませんでした。現在のバージョンが動作し続けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@을(를) 업데이트할 수 없습니다. 현재 버전이 계속 실행됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan %@ niet bijwerken. De huidige versie blijft draaien."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zaktualizować: %@. Nadal działa bieżąca wersja."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível atualizar %@. A versão atual continua em execução."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось обновить %@. Продолжает работать текущая версия."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ güncellenemedi. Mevcut sürüm çalışmaya devam ediyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更新“%@”，当前版本会继续运行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法更新「%@」，目前版本會繼續執行。"
+          }
+        }
+      }
+    },
     "Couldn’t update Zigzag. Try again later." : {
       "comment" : "Toast when an update was found but its download or install failed.",
       "localizations" : {
@@ -223378,6 +223461,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "example.com/files/"
+          }
+        }
+      }
+    },
+    "Exchange messages with websites and other extensions" : {
+      "comment" : "One thing an extension's update can also do, in the sheet that asks before it's updated: sites and other extensions may send it messages.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachrichten mit Websites und anderen Erweiterungen austauschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intercambiar mensajes con sitios web y otras extensiones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échanger des messages avec des sites web et d’autres extensions"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scambiare messaggi con siti web e altre estensioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webサイトやほかの機能拡張とのメッセージのやり取り"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹사이트 및 다른 확장 프로그램과 메시지 주고받기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berichten uitwisselen met websites en andere extensies"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wymiana wiadomości z witrynami i innymi rozszerzeniami"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trocar mensagens com sites e outras extensões"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обмениваться сообщениями с сайтами и другими расширениями"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web siteleri ve diğer genişletmelerle mesaj alışverişi yapma"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与网站和其他扩展互相发送消息"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與網站和其他延伸功能互相傳送訊息"
           }
         }
       }

@@ -168,6 +168,24 @@ struct CRXPackageTests {
         #expect(check([.updated, .waitingForApproval, .waitingForApproval, .failed, .failed]).summary
             == "Updated 1 extension. 2 updates need your approval. Couldn’t check 2 extensions.")
     }
+
+    /// A check that reached nothing, or left out an extension in use, is tried again in an hour, not tomorrow.
+    @Test func aCheckThatReachedNothingIsTriedAgainInAnHour() {
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000), hour = 3600.0
+        func isDue(_ outcomes: [ExtensionStore.UpdateOutcome], leftOut: Int = 0, after hours: Double) -> Bool {
+            var check = ExtensionStore.UpdateCheck()
+            for (i, outcome) in outcomes.enumerated() { check.add(outcome, for: "id\(i)") }
+            return ExtensionStore.isCheckDue(last: ExtensionStore.checkedAt(check, leftOut: leftOut, now: now), now: now.addingTimeInterval(hours * hour))
+        }
+        #expect(!isDue([.upToDate, .failed], after: 23))
+        #expect(isDue([.upToDate, .failed], after: 24.1))
+        #expect(!isDue([], after: 2))
+        #expect(!isDue([.failed, .failed], after: 0.9))
+        #expect(isDue([.failed, .failed], after: 1.1))
+        #expect(isDue([.updated], leftOut: 1, after: 1.1))
+        // The clock was set back since.
+        #expect(ExtensionStore.isCheckDue(last: now.addingTimeInterval(48 * hour), now: now))
+    }
 }
 
 private final class Marker {}
