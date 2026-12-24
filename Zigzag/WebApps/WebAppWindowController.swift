@@ -675,7 +675,7 @@ final class WebAppDragStrip: NSView {
 
     private func showMenu(for event: NSEvent) {
         guard let entries = menuEntries?(), !entries.isEmpty else { return }
-        MenuPanel.show(entries, from: self, placement: .at(convert(event.locationInWindow, from: nil)))
+        MenuPanel.show(entries, from: self, placement: .at(event.locationInWindow))
     }
 }
 
@@ -732,7 +732,7 @@ final class WebAppStripView: TitlebarStrip {
 
     private func showMenu(for event: NSEvent) {
         guard let entries = menuEntries?(), !entries.isEmpty else { return }
-        MenuPanel.show(entries, from: self, placement: .at(convert(event.locationInWindow, from: nil)))
+        MenuPanel.show(entries, from: self, placement: .at(event.locationInWindow))
     }
 
     /// A window's title dims while the window isn't the one you're in, as every Mac window's does.

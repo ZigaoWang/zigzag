@@ -1274,6 +1274,8 @@
   Test: MenuPressTests.aControlPressSlidOntoAnItemChoosesItWithoutAClick
   Test: MenuPressTests.aTabRowsMenuFollowsAPressThroughTheWindow
   Test: MenuPressTests.aRightPressOnTheSidebarsEmptySpaceSlidesThroughItsMenu
+- Right-click an installed app's toolbar, or the top of its window with the toolbar hidden → its menu opens under the pointer.
+  Test: WebAppWindowTests.theToolbarsMenuOpensUnderThePointer
 - A right-click let go where it opened, or let go within a moment of the press → the menu stays open to click.
   Test: MenuPressTests.aRightClickInPlaceLeavesTheMenuOpenToClick
   Test: MenuPressTests.aQuickWobblyClickLeavesTheMenuOpen

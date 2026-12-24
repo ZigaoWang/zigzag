@@ -120,6 +120,28 @@ struct WebAppWindowTests {
         }
     }
 
+    /// The toolbar's menu, and with the toolbar off that of the strip at the window's top.
+    @Test func theToolbarsMenuOpensUnderThePointer() throws {
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let root = WebAppRootView()
+        window.contentView = root
+        root.strip.menuEntries = { [.item(MenuPanel.Item(title: "Toolbar") {})] }
+        root.dragStrip.menuEntries = root.strip.menuEntries
+        for showsToolbar in [true, false] {
+            root.showsToolbar = showsToolbar
+            root.layoutSubtreeIfNeeded()
+            let strip: NSView = showsToolbar ? root.strip : root.dragStrip
+            let point = strip.convert(NSPoint(x: 300, y: strip.bounds.midY), to: nil)
+            strip.rightMouseDown(with: try #require(TouchGestures.rightMouseDown(at: point, in: window)))
+            let menu = try #require(MenuPanel.current)
+            defer { menu.close(animated: false) }
+            #expect(menu.anchor === strip)
+            let frame = menu.convert(menu.bounds, to: nil)
+            #expect(abs(frame.minX - point.x) < 0.5 && abs(frame.maxY - point.y) < 0.5, "toolbar \(showsToolbar): \(frame), clicked at \(point)")
+        }
+    }
+
     // MARK: The menu bar
 
     private func items(_ menu: NSMenu) -> [NSMenuItem] {
