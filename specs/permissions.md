@@ -316,8 +316,9 @@
   Test: PageDownloadsTests.aFileSentOnIsStillTheClicks
 - Sent on by Back, Forward or Reload, or in a window that still has the page that opened it (a sign-in window, which talks to it) → the page it lands on goes without ad blocking until it's next loaded, and the two pages stay connected.
   Test: ContentBlockerTests.aWindowSentOnKeepsThePageThatOpenedIt
-- A pop-up window → without ad blocking where its own site has it off, as in a tab, and where the page that opened it does.
+- A pop-up window → without ad blocking where its own site has it off, as in a tab, and where the page that opened it, in a tab or another pop-up, goes without.
   Test: ContentBlockerTests.aPopUpWindowFollowsItsSiteAndItsOpener
+  Test: ContentBlockerTests.aPopUpsOwnPopUpGoesWithoutAsItDoes
 - Turned off again → the site's own choices for each come back exactly as they were; none of them changed while it was on.
   Test: SiteCompatibilityTests.offRestoresTheChoicesExactly
 - Turned off on a subdomain of a site it's on for → off for that site too, as allowing ads is.

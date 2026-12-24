@@ -96,9 +96,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     }
     /// Same for the opener's page being without ad blocking (`ContentBlocker`).
     private var openerIsUnblocked = false
+    /// Opened by another pop-up, whose page went without it.
+    private var isFromUnblockedPopUp = false
     private var goesUnblockedWithOpener: Bool {
-        if let opener { openerIsUnblocked = !ContentBlocker.blocks(on: opener.url) }
-        return openerIsUnblocked
+        if let opener { openerIsUnblocked = ContentBlocker.isOff(for: opener.url) }
+        return openerIsUnblocked || isFromUnblockedPopUp
     }
     /// The strip at the top with the traffic lights and whose page it is.
     static let headerHeight = Tokens.Space.x8 + Tokens.Space.x1
@@ -248,7 +250,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         self.opener = opener
         openerWebRTCChoices = opener?.webRTCHere ?? [:]
         openerJavaScriptChoices = opener?.javaScriptHere ?? [:]
-        openerIsUnblocked = opener.map { !ContentBlocker.blocks(on: $0.url) } ?? false
+        openerIsUnblocked = opener.map { ContentBlocker.isOff(for: $0.url) } ?? false
         let placed = Self.frame(for: NSSize(width: max(320, pageSize.width), height: max(240, pageSize.height) + Self.headerHeight), origin: origin, parent: parent)
         let size = placed.size
         let origin = placed.origin
@@ -713,7 +715,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                 case .deny:
                     return nil
                 case .viewer:
-                    return PopupWindowController.open(configuration: configuration, features: windowFeatures, parent: window, opener: opener)
+                    return opened(PopupWindowController.open(configuration: configuration, features: windowFeatures, parent: window, opener: opener))
                 case .thisTab, .newTab:
                     if let parent {
                         PopupNotice.open(target, action: stored, from: opener, in: parent, configuration: configuration)
@@ -733,8 +735,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                 }
                 // Ask in the opener tab's window, brought forward so the card isn't behind the pop-up.
                 parent?.window?.makeKeyAndOrderFront(nil)
-                return PopupNotice.ask(navigationAction, from: webView.url, isPrivate: isPrivate, profile: answerProfile,
-                                       tab: opener, in: parent, configuration: configuration, features: windowFeatures)
+                return opened(PopupNotice.ask(navigationAction, from: webView.url, isPrivate: isPrivate, profile: answerProfile,
+                                              tab: opener, in: parent, configuration: configuration, features: windowFeatures))
             }
         }
         // An app's link asks in the window behind, as the pop-up's other links do; a rule's goes to its app.
@@ -755,7 +757,15 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             controller.window?.makeKeyAndOrderFront(nil)
             return tab.ensureWebView()
         }
-        return PopupWindowController.open(configuration: configuration, features: windowFeatures, parent: window, opener: opener)
+        return opened(PopupWindowController.open(configuration: configuration, features: windowFeatures, parent: window, opener: opener))
+    }
+
+    /// The window this one's page opened goes without ad blocking where this one does.
+    private func opened(_ page: WKWebView?) -> WKWebView? {
+        if goesUnblockedWithOpener || ContentBlocker.isOff(for: webView.url) {
+            Self.open.first { $0.webView === page }?.isFromUnblockedPopUp = true
+        }
+        return page
     }
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
@@ -804,7 +814,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                                  errorPage: mainFrame && ErrorPage.isLoad(navigationAction))
             // No ad blocking where the site has it off, nor where the page that opened this does. For this window's
             // page alone: the lists are the opener's.
-            if mainFrame, goesUnblockedWithOpener || !ContentBlocker.blocks(on: navigationAction.request.url) {
+            if mainFrame, goesUnblockedWithOpener || ContentBlocker.isOff(for: navigationAction.request.url) {
                 ContentBlocker.leaveOut(of: preferences)
             }
         }

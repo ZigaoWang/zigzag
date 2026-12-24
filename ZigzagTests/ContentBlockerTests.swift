@@ -354,6 +354,32 @@ struct ContentBlockerTests {
         }
     }
 
+    /// A window that pop-up opens, a payment's bank, goes without it too, though its own site and the shop have it on.
+    @Test func aPopUpsOwnPopUpGoesWithoutAsItDoes() async throws {
+        let server = try Self.pages()
+        let site = try await server.start(), pay = try Self.localhost(site).appending(path: "pay"), bank = site.appending(path: "bank")
+        defer { server.stop() }
+        try await TestLists.using(allowed: ["localhost"]) {
+            let shop = try await Self.tab(at: site.appending(path: "shop"))
+            defer { shop.close() }
+            let configuration = shop.ensureWebView().configuration
+            let page = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: nil, opener: shop)
+            // They share the shop's page scripts.
+            var popups: [PopupWindowController] {
+                PopupWindowController.all.filter { $0.webView.configuration.userContentController === configuration.userContentController }
+            }
+            defer { popups.forEach { $0.window?.close() } }
+            page.load(URLRequest(url: pay))
+            try await Self.arrived(pay, in: page)
+            _ = try await page.callAsyncJavaScript("window.open(address, '_blank', 'width=400,height=300')",
+                                                   arguments: ["address": bank.absoluteString], contentWorld: .page)
+            let opened = try #require(popups.first { $0.webView !== page }).webView
+            try await Self.arrived(bank, in: opened)
+            #expect(try await TestLists.loadsAds(in: opened))
+            #expect(try await TestLists.loadsAds(in: shop.ensureWebView()) == false)
+        }
+    }
+
     /// The lists reach people only with a release, so scripts/release.sh warns when they're over two weeks old.
     @Test func aReleaseHearsOfOldLists() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
