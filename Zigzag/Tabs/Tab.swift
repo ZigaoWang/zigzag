@@ -222,8 +222,8 @@ final class Tab: NSObject {
     private var pageIsGet = true
     /// The main frame's last response was a PDF, at this address: known before the page can be asked.
     private var pdfResponseURL: URL?
-    /// The PDF name from `Content-Disposition`, if any.
-    private var pdfResponseName: String?
+    /// What servers named this tab's PDFs (`Content-Disposition`), by address: Back brings one back with no response.
+    private var pdfNames: [URL: String] = [:]
     /// The PDF is over Zigzag's viewer limit: WebKit's viewer shows it and its bytes are never copied or refetched.
     private var pdfResponseTooLarge = false
     /// Settings, over the page while the tab is at zigzag://settings; nil for any other page.
@@ -3510,7 +3510,7 @@ extension Tab: WKNavigationDelegate {
         // A PDF on its way: Zigzag's viewer covers the page as soon as it commits, before WebKit's own shows.
         if navigationResponse.isForMainFrame {
             pdfResponseURL = mime == "application/pdf" ? response.url : nil
-            pdfResponseName = mime == "application/pdf" ? HistoryStore.suggestedName(of: response) : nil
+            if mime == "application/pdf", let address = response.url?.withoutFragment { pdfNames[address] = HistoryStore.suggestedName(of: response) }
             pdfResponseTooLarge = mime == "application/pdf" && PDFViewerView.isTooLarge(said: response.expectedContentLength)
         }
         let disposition = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition") ?? ""
@@ -4546,7 +4546,7 @@ extension Tab {
 
     /// The PDF's name until it has a title: the response's, else the file's, else the site.
     fileprivate func pdfName(of url: URL) -> String {
-        HistoryStore.pdfName(of: url, suggested: pdfResponseURL == url ? pdfResponseName : nil)
+        HistoryStore.pdfName(of: url, suggested: pdfNames[url.withoutFragment])
     }
 
     /// Asks the page whether it's a PDF.
@@ -4572,6 +4572,7 @@ extension Tab {
         guard fresh || !showing else { return }
         // A quiet blank over WebKit's own viewer at once, so it never shows before ours.
         let viewer = PDFViewerView(url: url, isPrivate: self.isPrivate, profile: self.profile.id)
+        viewer.serverName = pdfNames[url.withoutFragment]
         viewer.onOpenLink = { [weak self] link in self?.load(link, by: .page) }
         viewer.onExternalLink = { [weak webView] link in
             if let webView { ExternalLinks.open(link, isMainFrame: true, isClick: true, from: webView, fromPDF: true) }

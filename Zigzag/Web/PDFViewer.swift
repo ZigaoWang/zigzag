@@ -33,6 +33,8 @@ final class PDFViewerView: NSView {
     private(set) var document: SafePDF?
     /// The title the PDF gives itself, once it's loaded and if it has one.
     var documentTitle: String?
+    /// What the server named the file, if it did.
+    var serverName: String?
     private let isPrivate: Bool
     /// The profile of the tab it's in: a copy downloaded from it is that profile's.
     private let profile: UUID
@@ -476,7 +478,7 @@ final class PDFViewerView: NSView {
     /// Page As (⌘S) asks where a copy goes. Either way, the bytes as they came, untouched.
     func save() {
         guard let data, let window else { return }
-        let name = url.lastPathComponent.lowercased().hasSuffix(".pdf") ? url.lastPathComponent : "Document.pdf"
+        let name = Self.fileName(of: url, serverName: serverName)
         let controller = WindowManager.shared.controller(for: window)
         if url.isFileURL {
             let panel = NSSavePanel()
@@ -504,6 +506,14 @@ final class PDFViewerView: NSView {
                 if let controller { Toast.show(SaveFailure.message(String(localized: "Couldn’t download the PDF", comment: "Toast when downloading a PDF fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4, in: controller) }
             }
         }
+    }
+
+    /// What a copy is saved as: the server's name, else the address's own .pdf name.
+    static func fileName(of url: URL, serverName: String?) -> String {
+        if let given = serverName?.trimmingCharacters(in: .whitespacesAndNewlines), !given.isEmpty {
+            return given.lowercased().hasSuffix(".pdf") ? given : given + ".pdf"
+        }
+        return url.lastPathComponent.lowercased().hasSuffix(".pdf") ? url.lastPathComponent : "Document.pdf"
     }
 
     private static func setPlace(_ index: Int, for url: URL) {

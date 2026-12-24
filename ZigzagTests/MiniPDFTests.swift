@@ -101,6 +101,50 @@ struct MiniPDFTests {
         }
     }
 
+    /// Downloads go to a folder of the test's own, never Downloads.
+    private func withDownloadsFolder(_ body: (URL) async throws -> Void) async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MiniPDFTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let before = (folder: DownloadManager.folder, asks: DownloadManager.asksWhereToSave)
+        DownloadManager.folder = folder
+        DownloadManager.asksWhereToSave = false
+        defer {
+            DownloadManager.folder = before.folder
+            DownloadManager.asksWhereToSave = before.asks
+            try? FileManager.default.removeItem(at: folder)
+        }
+        try await body(folder)
+    }
+
+    /// Download calls a PDF what its server does, also after Back brings it back.
+    @Test func aDownloadedPDFKeepsItsServersName() async throws {
+        let bare = try #require(URL(string: "https://example.com/download?id=5"))
+        #expect(PDFViewerView.fileName(of: bare, serverName: "Invoice 1042.pdf") == "Invoice 1042.pdf")
+        #expect(PDFViewerView.fileName(of: bare, serverName: "Invoice 1042") == "Invoice 1042.pdf")
+        #expect(PDFViewerView.fileName(of: bare, serverName: nil) == "Document.pdf")
+        let named = try #require(URL(string: "https://example.com/files/Guide.PDF?v=2"))
+        #expect(PDFViewerView.fileName(of: named, serverName: " ") == "Guide.PDF")
+        #expect(PDFViewerView.fileName(of: named, serverName: "Shanghai Guide.pdf") == "Shanghai Guide.pdf")
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let mini = MiniWindowController.open(url: site.url("report"))
+            defer { mini.window?.close() }
+            let first = try await viewer(in: mini.tab)
+            mini.tab.load(site.url("page"))
+            for _ in 0..<200 where mini.tab.pdfViewer != nil || mini.tab.webView?.isLoading != false { try await Task.sleep(for: .milliseconds(50)) }
+            mini.tab.goBack()
+            let back = try await viewer(in: mini.tab)
+            #expect(back !== first)
+            try await withDownloadsFolder { folder in
+                back.save()
+                let file = folder.appendingPathComponent("Report.pdf")
+                for _ in 0..<100 where !FileManager.default.fileExists(atPath: file.path) { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { !$0.hasPrefix(".") } == ["Report.pdf"])
+            }
+        }
+    }
+
     @Test func aPDFOnYourMacInZigzagMini() async throws {
         try await withLibrary {
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MiniPDFTests-\(UUID().uuidString)", isDirectory: true)

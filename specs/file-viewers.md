@@ -120,6 +120,8 @@
   Test: PDFPagesAtRestTests.aPDFAtRestAsksForNothingMore
 - A PDF on your Mac → the same bar at the top, with Open in its app and Show in Finder, and no Download in the PDF's own bar; a PDF from the web keeps Download there.
   Test: FileViewerShots.aPDFOnYourMacHasOpenAndShowInFinderNotDownload
+- Download or ⌘S on a PDF from the web → saved under the name its server gives it, else its address's, ending in .pdf; one with neither is Document.pdf.
+  Test: MiniPDFTests.aDownloadedPDFKeepsItsServersName
 
 ## Office and Apple documents
 - Open a Word, Excel, PowerPoint, Pages, Numbers, Keynote or RTF file on your Mac → it shows read-only in the tab in macOS's own Quick Look view, and the address bar names the file.
