@@ -188,6 +188,30 @@ struct HistoryStoreTests {
         #expect(await otherTab.value == 1)
     }
 
+    /// SQLite ignores case in ASCII alone, so a title's Cyrillic and accented capitals are looked for as well.
+    @Test func capitalsOutsideASCIIAreFoundInTitles() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = HistoryStore(path: folder.appendingPathComponent("History.sqlite").path)
+        for (path, title) in [("a", "Новости дня"), ("b", "ПОГОДА в Москве"), ("c", "École de Paris"), ("d", "News 50% off")] {
+            store.recordVisit(url: URL(string: "https://example.com/\(path)")!, title: title, at: Date(), count: 1)
+        }
+        func found(_ query: String) -> [String] { store.search(query).map(\.url.lastPathComponent) }
+        for query in ["новости", "Новости", "НОВОСТИ", "дня новости"] { #expect(found(query) == ["a"], "\(query)") }
+        for query in ["погода", "москве погода"] { #expect(found(query) == ["b"], "\(query)") }
+        for query in ["école", "École", "paris école"] { #expect(found(query) == ["c"], "\(query)") }
+        #expect(found("50%") == ["d"])
+        #expect(found("новости погода").isEmpty)
+        #expect(store.items(matching: "новости", from: nil, to: nil, limit: 10).map(\.entry.title) == ["Новости дня"])
+        #expect(store.items(matching: "example погода", from: nil, to: nil, limit: 10).map(\.entry.title) == ["ПОГОДА в Москве"])
+
+        // Other words are asked for as they were, once each.
+        let plain = HistoryStore.likes(["news", "上海"], from: 3)
+        #expect(plain.patterns == ["%news%", "%上海%"])
+        #expect(plain.clauses == ["(url LIKE ?3 ESCAPE '\\' OR title LIKE ?3 ESCAPE '\\')", "(url LIKE ?4 ESCAPE '\\' OR title LIKE ?4 ESCAPE '\\')"])
+    }
+
     /// A page that can't be saved partway through an import rolls the whole import back, so nothing is claimed.
     @Test func anImportThatFailsPartwayChangesNothing() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)

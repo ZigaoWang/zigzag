@@ -460,11 +460,28 @@ final class HistoryStore {
 
     nonisolated fileprivate static func runSearch(_ words: [String], limit: Int, in db: OpaquePointer?) -> [HistoryEntry] {
         guard !words.isEmpty else { return [] }
-        let clause = words.indices.map { "(url LIKE ?\($0 + 1) ESCAPE '\\' OR title LIKE ?\($0 + 1) ESCAPE '\\')" }.joined(separator: " AND ")
+        let (clauses, patterns) = likes(words, from: 1), clause = clauses.joined(separator: " AND ")
         let sql = "SELECT url, title, visit_count, last_visit FROM visits WHERE \(clause) ORDER BY visit_count * 1.0 / (1 + (strftime('%s','now') - last_visit) / 604800.0) DESC LIMIT \(limit * 3)"
         return HistoryDatabase.query(db, sql) { statement in
-            for (i, word) in words.enumerated() { HistoryDatabase.bind(statement, Int32(i + 1), "%\(HistoryDatabase.escapeLike(word))%") }
+            for (i, pattern) in patterns.enumerated() { HistoryDatabase.bind(statement, Int32(i + 1), pattern) }
         }
+    }
+
+    /// A condition for each word, in the address or the title, and what its parameters hold, numbered from `first`.
+    /// SQLite's LIKE ignores case only in ASCII, so a word with other letters looks for its capitals in titles as well.
+    nonisolated static func likes(_ words: [String], from first: Int) -> (clauses: [String], patterns: [String]) {
+        var clauses: [String] = [], patterns: [String] = []
+        for word in words {
+            var forms = [word]
+            if !word.utf8.allSatisfy({ $0 < 0x80 }) {
+                for form in [word.prefix(1).uppercased() + word.dropFirst(), word.uppercased()] where !forms.contains(form) { forms.append(form) }
+            }
+            let number = first + patterns.count
+            let titles = forms.indices.map { "title LIKE ?\(number + $0) ESCAPE '\\'" }.joined(separator: " OR ")
+            clauses.append("(url LIKE ?\(number) ESCAPE '\\' OR \(titles))")
+            patterns += forms.map { "%\(HistoryDatabase.escapeLike($0))%" }
+        }
+        return (clauses, patterns)
     }
 
     /// Sites whose host starts with the typed text, for inline completion: the most used first, each with the page
@@ -532,7 +549,8 @@ final class HistoryStore {
     func items(matching text: String, from start: Date?, to end: Date?, limit: Int) -> [(id: Int64, entry: HistoryEntry)] {
         let words = Self.words(text)
         var clauses = ["last_visit >= ?1", "last_visit <= ?2"]
-        clauses += words.indices.map { "(url LIKE ?\($0 + 3) ESCAPE '\\' OR title LIKE ?\($0 + 3) ESCAPE '\\')" }
+        let (matching, patterns) = Self.likes(words, from: 3)
+        clauses += matching
         let sql = "SELECT rowid, url, title, visit_count, last_visit FROM visits WHERE \(clauses.joined(separator: " AND ")) ORDER BY last_visit DESC LIMIT \(max(1, min(limit, 10_000)))"
         let from = (start ?? .distantPast).timeIntervalSince1970, to = (end ?? .distantFuture).timeIntervalSince1970
         return database.sync { db in
@@ -541,7 +559,7 @@ final class HistoryStore {
             defer { sqlite3_finalize(statement) }
             sqlite3_bind_double(statement, 1, from)
             sqlite3_bind_double(statement, 2, to)
-            for (i, word) in words.enumerated() { HistoryDatabase.bind(statement, Int32(i + 3), "%\(HistoryDatabase.escapeLike(word))%") }
+            for (i, pattern) in patterns.enumerated() { HistoryDatabase.bind(statement, Int32(i + 3), pattern) }
             var results: [(Int64, HistoryEntry)] = []
             while sqlite3_step(statement) == SQLITE_ROW {
                 guard let cURL = sqlite3_column_text(statement, 1), let url = URL(string: String(cString: cURL)) else { continue }

@@ -53,6 +53,8 @@
 ## Search
 - Words typed → pages with every word in the title or address, in any order, ignoring case, accents and full-width letters.
   Test: HistoryPageTests.searchMatchesEveryWordInAnyOrderInTitleOrAddress
+- Words typed in ⌘T → its pages from history ignore case too, in Cyrillic and accented letters as in English.
+  Test: HistoryStoreTests.capitalsOutsideASCIIAreFoundInTitles
 - Chinese typed → found in titles, and in addresses, which are read decoded.
   Test: HistoryPageTests.searchFindsChineseInTitlesAndAddresses
 - Matches → newest first, at most 1,000, each a row of its own: never folded in a stack.
