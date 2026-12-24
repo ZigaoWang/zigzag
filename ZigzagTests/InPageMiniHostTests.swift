@@ -1038,6 +1038,44 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// Closed while it's still coming out, the preview goes back from where it is, never jumping to its full width
+    /// first (#1057).
+    @Test(.animationsOn) func anEdgePreviewClosedAsItOpensFoldsFromWhereItIs() async throws {
+        try await inWindowAsync(pageAt: "https://example.test/slide-back") { browser, tab in
+            let host = SlidingDockHost(browser: browser)
+            func open() throws -> MiniWindowController {
+                try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: host))
+            }
+            func fold(_ mini: MiniWindowController) throws -> CGFloat {
+                mini.closeInPage(focusBack: false, animated: true)
+                let slide = try #require(mini.root.layer?.mask?.animation(forKey: "pageSlideOut") as? CABasicAnimation)
+                return try #require(slide.fromValue as? CGFloat)
+            }
+            // Before any of it shows.
+            let unseen = try open()
+            #expect(try fold(unseen) == 0)
+            #expect(await until { !unseen.isDockedInPage })
+
+            // Partway. A busy Mac can miss the moment, so it's tried a few times.
+            var caught = false
+            for _ in 0..<10 where !caught {
+                let mini = try open()
+                let full = mini.root.bounds.width
+                var shown: CGFloat = 0
+                while let mask = mini.root.layer?.mask, shown < 1 {
+                    shown = mask.presentation()?.bounds.width ?? 0
+                    if shown < 1 { try await Task.sleep(for: .milliseconds(2)) }
+                }
+                caught = shown >= 1 && shown < full * 0.9
+                let from = try fold(mini)
+                if caught { #expect(from >= shown && from < full) }
+                #expect(await until { !mini.isDockedInPage })
+            }
+            #expect(caught)
+            #expect(tab.host === browser)
+        }
+    }
+
     @Test func automaticNewWindowLinksStayInThePeek() {
         #expect(MiniWindowController.keepsDockedLink(navigationType: .linkActivated, opensInBackground: false,
                                                      hasWindowFeatures: false, hasPendingCommand: false, loads: true))

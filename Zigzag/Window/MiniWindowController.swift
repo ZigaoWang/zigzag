@@ -1034,12 +1034,14 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         pageSlideGeneration += 1
         let generation = pageSlideGeneration
         let size = root.bounds.size
-        let mask = pageSlideMask(fromRight: fromRight, size: size, width: size.width)
+        // Still coming out, it goes back from as far as it is; whole, it has no mask (#1057).
+        let shown = rootLayer.mask.map { $0.presentation()?.bounds.width ?? $0.bounds.width } ?? size.width
+        let mask = pageSlideMask(fromRight: fromRight, size: size, width: shown)
         rootLayer.mask = mask
         window.hasShadow = false
         let duration = Tokens.Motion.Role.drawer.duration(entering: false)
         let slide = CABasicAnimation(keyPath: "bounds.size.width")
-        slide.fromValue = size.width
+        slide.fromValue = shown
         slide.toValue = 0
         slide.duration = duration
         slide.timingFunction = Tokens.Motion.Role.drawer.timing

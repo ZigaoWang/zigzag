@@ -151,6 +151,8 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.closingASleepingPreviewedTabPutsItsCardAway
   Test: EdgeSidebarTests.aRestBegunOnATabThatClosesShowsNothing
   Test: EdgeSidebarTests.aClosedTabIsNeverPreviewed
+- Put a page away while it is still coming out → it folds back from as far out as it is, without jumping to its full width first (#1057).
+  Test: InPageMiniHostTests.anEdgePreviewClosedAsItOpensFoldsFromWhereItIs
 - Rest on the same row again while its page is folding away → the new preview has the page, and the tab is never left without one.
   Test: InPageMiniHostTests.reopeningDuringTheFoldOutEndsTheOldBorrowFirst
 - Click into the page → Zigzag comes forward, and the sidebar and the page stay out until the pointer leaves them.
