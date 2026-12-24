@@ -1899,8 +1899,8 @@ final class Tab: NSObject {
         pageHolder?.endStandIn()
     }
 
-    func markActivated() {
-        lastActivated = Date()
+    func markActivated(at date: Date = Date()) {
+        lastActivated = date
         changed.send(.activity)
     }
 

@@ -678,6 +678,9 @@
 ## Sleeping
 - Leave a tab out of sight for an hour → it sleeps.
   Test: TabSleepTests.aTabUnseenForAnHourSleeps
+- Leave a split or tile group, or take it apart → every page that was in sight counts from then, not only the one you were on.
+  Test: TabSleepTests.everyPageOfASplitYouLeaveWasJustSeen
+  Test: TabSleepTests.thePageYouWereOnInASplitStaysTheLastUsed
 - Settings › Tabs › Put tabs to sleep after → 15 Minutes, 30 Minutes, 1 Hour, 2 Hours, 4 Hours or Never; 1 Hour until you choose. A tab out of sight sleeps after the time chosen, from the next look (within a minute), open tabs included.
   Test: TabSleepTests.eachChoiceSleepsATabUnseenForItsTime
   Test: TabSleepTests.anHourIsTodaysRule

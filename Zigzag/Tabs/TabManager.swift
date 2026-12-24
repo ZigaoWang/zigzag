@@ -219,6 +219,12 @@ final class TabManager {
     private func selectionChanged() {
         let before = shownLastTime
         shownLastTime = shownSignature
+        // Every page gone from sight was seen until now, a split's others too, however it left: a second earlier, so the
+        // one you were on stays the last used.
+        let now = Date()
+        for tab in Set(before).subtracting(shownLastTime).compactMap({ self.tab(with: $0) }) where now.timeIntervalSince(tab.lastActivated) > 1 {
+            tab.markActivated(at: now.addingTimeInterval(-1))
+        }
         if #available(macOS 15.4, *), selectedTab !== toldActive {
             let previous = toldActive.flatMap { self.tab(with: $0.id) }
             toldActive = selectedTab

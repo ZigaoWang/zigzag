@@ -186,6 +186,61 @@ struct TabSleepTests {
         #expect(EnergyWatch.staysAwake(extensionPage: false, playing: false, inUse: false, notifies: false, favorite: true, keptAwake: false, typed: false))
     }
 
+    // MARK: From when a tab counts as unseen (#1057)
+
+    /// A window of blank tabs with their pages loaded, the first in front.
+    private func inWindow(_ count: Int, _ body: (TabManager, [Tab]) throws -> Void) rethrows {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let tabs = (0..<count).map { _ in manager.newTab(url: nil, select: false) }
+        tabs.forEach { $0.ensureWebView() }
+        manager.select(tabs[0])
+        try body(manager, tabs)
+    }
+
+    /// Whether the window's next look for tabs to sleep picks this one. It stays awake either way.
+    private func isPicked(_ tab: Tab, in manager: TabManager) -> Bool {
+        manager.sleepIdleTabs()
+        defer { TabSleep.queue.remove(tab.id) }
+        return TabSleep.queue.pending.contains(tab.id)
+    }
+
+    enum Leaving: CaseIterable { case toATab, toASpace, dragToASpace, separating }
+
+    /// Two pages side by side for two hours, only one of them clicked: both were in sight until you left.
+    @Test(arguments: Leaving.allCases)
+    func everyPageOfASplitYouLeaveWasJustSeen(_ leaving: Leaving) {
+        inWindow(4) { manager, tabs in
+            let read = tabs[1], written = tabs[2], away = tabs[3]
+            manager.makeSplit(read, with: written)
+            for tab in [read, written, away] { tab.lastActivated = Date().addingTimeInterval(-120 * minute) }
+            #expect(isPicked(away, in: manager) && !isPicked(read, in: manager))
+            switch leaving {
+            case .toATab: manager.select(tabs[0])
+            case .toASpace: manager.switchToSpace(Library.shared.addSpace(name: "Sleep test").id)
+            case .dragToASpace:
+                manager.showSpaceKeepingPage(Library.shared.addSpace(name: "Sleep test").id)
+                manager.settleInShownSpace()
+            case .separating: manager.unsplit(written)
+            }
+            #expect(!manager.shows(read) && manager.shows(written) == (leaving == .separating))
+            #expect(!isPicked(read, in: manager) && !isPicked(written, in: manager))
+            // The Archive and Clear go by this one.
+            #expect(Date().timeIntervalSince(read.lastActivated) < minute)
+        }
+    }
+
+    @Test func thePageYouWereOnInASplitStaysTheLastUsed() {
+        inWindow(3) { manager, tabs in
+            manager.makeSplit(tabs[1], with: tabs[2])
+            tabs[1].lastActivated = Date().addingTimeInterval(-120 * minute)
+            manager.select(tabs[0])
+            #expect(tabs[1].lastActivated < tabs[2].lastActivated && tabs[2].lastActivated <= tabs[0].lastActivated)
+        }
+    }
+
     @Test func webKitReasonsAreToldApart() {
         #expect(PageStop(webKitReason: 0, lowOnMemoryAgo: nil) == .pageMemory)
         #expect(PageStop(webKitReason: 1, lowOnMemoryAgo: nil) == .processor)
