@@ -43,6 +43,8 @@
   Test: ProfileProxyTests.anExtensionsProxyWinsOverTheProfiles
 - Zigzag's own fetches for a page (site icons, dark pages, certificate details, installed sites' icons, extensions' requests and sockets) → go the way the profile's pages go.
   Test: ProfileProxyTests.zigzagsOwnFetchesFollowTheSetting
+- With Direct, Secure DNS or a proxy script on, the Mac changes network → a connection left with no network for 2 seconds ends, and the page connects again on the new one.
+  Test: ProxyTunnelTests.aConnectionWithoutANetworkEnds
 - A PDF Zigzag fetches again for a page → goes the way the page's store goes: an extension's proxy, Manual, or Direct and Secure DNS; with no proxy set it's unchanged.
   Test: ProfileProxyTests.aPDFRefetchGoesThroughTheProfilesProxy
   Test: ProfileProxyTests.anExtensionsProxyCarriesAPDFRefetch

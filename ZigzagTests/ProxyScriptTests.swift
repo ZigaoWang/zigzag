@@ -155,7 +155,7 @@ struct ProxyTunnelTests {
         }
     }
 
-    /// Serves a PAC script over HTTP, answering 503 to the first `failing` requests.
+    /// Serves a PAC script over HTTP, answering 503 to the first `failing` requests, and sends /old on to /proxy.pac.
     nonisolated final class PacServer: @unchecked Sendable {
         private let listener: NWListener
         private let queue = DispatchQueue(label: "zigzag-test-pac")
@@ -188,13 +188,20 @@ struct ProxyTunnelTests {
         }
 
         var requests: Int { lock.withLock { served } }
+        private var asked: [String] = []
+        /// Each request's first line.
+        var lines: [String] { lock.withLock { asked } }
 
         func stop() { listener.cancel() }
 
         private func serve(_ link: ProxyLink) async {
             defer { link.cancel() }
-            guard (try? await link.readHead()) != nil else { return }
-            let count = lock.withLock { served += 1; return served }
+            guard let (head, _) = try? await link.readHead() else { return }
+            if head.hasPrefix("GET /old ") {
+                try? await link.send(Data("HTTP/1.1 302 Found\r\nLocation: /proxy.pac?v=2\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
+                return
+            }
+            let count = lock.withLock { served += 1; asked.append(head.components(separatedBy: "\r\n")[0]); return served }
             let reply = count <= failing ? "HTTP/1.1 503 Busy\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                 : "HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nContent-Length: \(script.utf8.count)\r\nConnection: close\r\n\r\n\(script)"
             try? await link.send(Data(reply.utf8))
@@ -451,6 +458,64 @@ struct ProxyTunnelTests {
         defer { tunnel.stop() }
         #expect(try await fetch("u.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
         #expect(a.requests.contains("CONNECT u.zigzag-test.invalid:80 HTTP/1.1"))
+    }
+
+    /// A script at a plain http address, which the app's own rules keep URLSession from, is read whole and as it is, a
+    /// redirect followed; an answer that isn't one, or is cut short, is a failure.
+    @Test func aScriptAtAPlainHTTPAddressIsRead() async throws {
+        let script = "function FindProxyForURL() { return 'DIRECT'; } // é"
+        let pac = try await PacServer(script: script, failing: 0), busy = try await PacServer(script: script, failing: 1)
+        defer { pac.stop(); busy.stop() }
+        let old = try #require(URL(string: "http://127.0.0.1:\(pac.port)/old"))
+        guard case .moved(let next) = try await ProxyTunnel.plainAnswer(from: old) else { Issue.record("not sent on"); return }
+        #expect(next.absoluteString == "http://127.0.0.1:\(pac.port)/proxy.pac?v=2")
+        #expect(try await ProxyTunnel.plainAnswer(from: next) == .body(Data(script.utf8)))
+        #expect(pac.lines == ["GET /proxy.pac?v=2 HTTP/1.0"])
+        await #expect(throws: ProxyFailure.script("Couldn't fetch the PAC script: HTTP 503")) {
+            try await ProxyTunnel.plainAnswer(from: URL(string: "http://127.0.0.1:\(busy.port)/")!)
+        }
+        // From the start, through the tunnel.
+        let a = try await ProfileProxyTests.LocalProxy()
+        defer { a.stop() }
+        let routed = try await PacServer(script: "function FindProxyForURL() { return 'PROXY 127.0.0.1:\(a.port)'; }", failing: 0)
+        defer { routed.stop() }
+        let tunnel = try ProxyTunnel(source: PacSource(data: nil, url: URL(string: "http://127.0.0.1:\(routed.port)/old"), mandatory: false))
+        defer { tunnel.stop() }
+        #expect(try await fetch("u.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
+        #expect(a.requests.contains("CONNECT u.zigzag-test.invalid:80 HTTP/1.1"))
+    }
+
+    /// A proxy that couldn't be reached is tried first again once the network changed, as after waking the Mac.
+    @Test func aNetworkChangeGivesAProxyAnotherChance() async throws {
+        let b = try await ProfileProxyTests.LocalProxy()
+        defer { b.stop() }
+        let script = "function FindProxyForURL() { return 'PROXY 127.0.0.1:9; PROXY 127.0.0.1:\(b.port)'; }"
+        let tunnel = try ProxyTunnel(source: PacSource(data: script, url: nil, mandatory: false))
+        defer { tunnel.stop() }
+        #expect(try await fetch("n.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
+        #expect(tunnel.debugBadHops == [.http(host: "127.0.0.1", port: 9)])
+        tunnel.debugNetworkChanged()
+        #expect(tunnel.debugBadHops.isEmpty)
+    }
+
+    /// A site's connection left without a network for a moment ends, so the page connects again; one whose network
+    /// comes back in that time carries on.
+    @Test func aConnectionWithoutANetworkEnds() async throws {
+        let site = try await PacServer(script: "", failing: 0)
+        defer { site.stop() }
+        let queue = DispatchQueue(label: "zigzag-test-viability")
+        func connect() async throws -> ProxyLink {
+            let link = ProxyLink(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(site.port))!, using: .tcp), queue: queue)
+            try await link.open(timeout: 5)
+            return link
+        }
+        let lost = try await connect(), back = try await connect()
+        defer { back.cancel() }
+        queue.sync { lost.viabilityChanged(false, grace: 0.2); back.viabilityChanged(false, grace: 0.2); back.viabilityChanged(true, grace: 0.2) }
+        try await Task.sleep(for: .milliseconds(500))
+        await #expect(throws: (any Error).self) { try await lost.send(Data("GET / HTTP/1.0\r\n\r\n".utf8)) }
+        try await back.send(Data("GET / HTTP/1.0\r\n\r\n".utf8))
+        #expect(try await back.readHead().0.hasPrefix("HTTP/1.1 200 OK"))
     }
 
     /// An extension's PAC script carries its profile's pages: each host through the proxy the script names, and

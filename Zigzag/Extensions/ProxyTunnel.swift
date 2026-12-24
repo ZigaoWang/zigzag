@@ -38,6 +38,9 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private var source: PacSource
     private var script: Task<Result<ProxyScript, ProxyFailure>, Never>
     private var bad: [ProxyHop: Date] = [:]
+    /// How many times the network has changed: a proxy that failed across a change isn't marked for it.
+    private var networkChanges = 0
+    private var pathKnown = false
     /// A script at a URL that failed to load is fetched again from then on, waiting twice as long each time.
     private var retryAt: Date?
     private let firstRetry: TimeInterval
@@ -63,7 +66,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private var lookupsFailed: [String: Date] = [:]
     /// Secure DNS: whether each name a page last connected to was on this Mac or its network.
     private var onNetwork: [String: Bool] = [:]
-    /// A network change fetches a failed script again at once.
+    /// A network change fetches a failed script again at once, and gives every proxy another chance.
     private let path = NWPathMonitor()
 
     init(source: PacSource, onFailure: @escaping @Sendable (ProxyFailure) -> Void = { _ in }, onStopped: @escaping @Sendable () -> Void = {},
@@ -118,10 +121,20 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             self.accept(connection)
         }
         path.pathUpdateHandler = { [weak self] path in
-            guard let self, path.status == .satisfied else { return }
-            self.lock.withLock { if self.retryAt != nil { self.retryAt = .distantPast } }
+            guard let self else { return }
+            // The first says how the network is, not that it changed.
+            let first = self.lock.withLock { defer { self.pathKnown = true }; return !self.pathKnown }
+            if !first, path.status == .satisfied { self.networkChanged() }
         }
         path.start(queue: queue)
+    }
+
+    private func networkChanged() {
+        lock.withLock {
+            networkChanges += 1
+            bad.removeAll()
+            if retryAt != nil { retryAt = .distantPast }
+        }
     }
 
     private func failed(_ error: Error) {
@@ -155,6 +168,8 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     #if DEBUG
     /// Tests: the listener fails as if the system stopped it.
     func debugFail() { queue.async { self.failed(POSIXError(.ENETDOWN)) } }
+    /// Tests: the Mac is on another network.
+    func debugNetworkChanged() { networkChanged() }
     #endif
 
     /// A new setting from the extension: the script is loaded again.
@@ -218,24 +233,9 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
                 text = data
             } else if let url = source.url {
                 do {
-                    let configuration = URLSessionConfiguration.ephemeral
-                    configuration.timeoutIntervalForRequest = 10
-                    configuration.timeoutIntervalForResource = 15
-                    let session = URLSession(configuration: configuration)
-                    defer { session.finishTasksAndInvalidate() }
-                    let (bytes, response) = try await session.bytes(from: url)
-                    if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                        return .failure(.script("Couldn't fetch the PAC script: HTTP \(http.statusCode)"))
-                    }
-                    // Stopped as soon as it's over the limit, not after it has all arrived.
-                    let tooLarge = ProxyFailure.script("The PAC script is over 8 MB")
-                    guard response.expectedContentLength <= maxScriptSize else { bytes.task.cancel(); return .failure(tooLarge) }
-                    var body = Data()
-                    for try await byte in bytes {
-                        body.append(byte)
-                        if body.count > maxScriptSize { bytes.task.cancel(); return .failure(tooLarge) }
-                    }
-                    text = String(decoding: body, as: UTF8.self)
+                    text = String(decoding: try await fetch(url), as: UTF8.self)
+                } catch let failure as ProxyFailure {
+                    return .failure(failure)
                 } catch {
                     return .failure(.script("Couldn't fetch the PAC script: \(error.localizedDescription)"))
                 }
@@ -245,6 +245,81 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             let script = ProxyScript(source: text)
             if let failure = await script.check() { return .failure(failure) }
             return .success(script)
+        }
+    }
+
+    private static let tooLarge = ProxyFailure.script("The PAC script is over 8 MB")
+    private static func answered(_ status: Int) -> ProxyFailure { .script("Couldn't fetch the PAC script: HTTP \(status)") }
+
+    /// The script at `url`. The app itself may load plain http only in pages and from this network (Info.plist), so a
+    /// script there, a company's usual kind of address for one, is read over a connection of its own.
+    private static func fetch(_ url: URL) async throws -> Data {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 10
+        configuration.timeoutIntervalForResource = 15
+        var url = url
+        for _ in 0..<10 {
+            guard url.scheme?.lowercased() == "http" else {
+                let session = URLSession(configuration: configuration)
+                defer { session.finishTasksAndInvalidate() }
+                let (bytes, response) = try await session.bytes(from: url)
+                if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { throw answered(http.statusCode) }
+                // Stopped as soon as it's over the limit, not after it has all arrived.
+                guard response.expectedContentLength <= maxScriptSize else { bytes.task.cancel(); throw tooLarge }
+                var body = Data()
+                for try await byte in bytes {
+                    body.append(byte)
+                    if body.count > maxScriptSize { bytes.task.cancel(); throw tooLarge }
+                }
+                return body
+            }
+            switch try await plainAnswer(from: url) {
+            case .body(let body): return body
+            case .moved(let next): url = next
+            }
+        }
+        throw URLError(.httpTooManyRedirects)
+    }
+
+    enum PlainAnswer: Equatable { case body(Data), moved(URL) }
+
+    /// What a plain http address answers, asked as HTTP/1.0 so the body comes as it is, ending with the connection.
+    static func plainAnswer(from url: URL, timeout: TimeInterval = 15) async throws -> PlainAnswer {
+        guard let host = url.host(percentEncoded: false), !host.isEmpty,
+              let port = NWEndpoint.Port(rawValue: UInt16(exactly: url.port ?? 80) ?? 0), port != 0 else { throw URLError(.badURL) }
+        let queue = DispatchQueue(label: "zigzag-proxy-script-fetch", qos: .userInitiated)
+        let link = ProxyLink(NWConnection(host: NWEndpoint.Host(host), port: port, using: .tcp), queue: queue)
+        let late = ProxyOnce()
+        queue.asyncAfter(deadline: .now() + timeout) { if late.claim() { link.cancel() } }
+        defer { _ = late.claim(); link.cancel() }
+        do {
+            try await link.open(timeout: min(timeout, 10))
+            let path = url.path(percentEncoded: true), query = url.query(percentEncoded: true).map { "?\($0)" } ?? ""
+            let name = (host.contains(":") ? "[\(host)]" : host) + (url.port.map { ":\($0)" } ?? "")
+            try await link.send(Data("GET \(path.isEmpty ? "/" : path)\(query) HTTP/1.0\r\nHost: \(name)\r\nAccept: */*\r\nConnection: close\r\n\r\n".utf8))
+            var (head, body) = try await link.readHead()
+            let lines = head.components(separatedBy: "\r\n")
+            func field(_ name: String) -> String? {
+                lines.dropFirst().first { $0.lowercased().hasPrefix(name + ":") }.map { $0.dropFirst(name.count + 1).trimmingCharacters(in: .whitespaces) }
+            }
+            let status = lines[0].split(separator: " ").dropFirst().first.flatMap { Int($0) } ?? 0
+            if [301, 302, 303, 307, 308].contains(status), let next = field("location").flatMap({ URL(string: $0, relativeTo: url)?.absoluteURL }),
+               ["http", "https"].contains(next.scheme?.lowercased()) { return .moved(next) }
+            guard (200..<300).contains(status) else { throw answered(status) }
+            let length = field("content-length").flatMap { Int($0) }
+            guard length ?? 0 <= maxScriptSize else { throw tooLarge }
+            while length.map({ body.count < $0 }) ?? true {
+                let (data, done) = try await link.receive()
+                if let data { body += data }
+                guard body.count <= maxScriptSize else { throw tooLarge }
+                if done || data == nil { break }
+            }
+            if let length, body.count < length { throw URLError(.networkConnectionLost) }
+            return .body(length.map { Data(body.prefix($0)) } ?? body)
+        } catch let failure as ProxyFailure {
+            throw failure
+        } catch {
+            throw late.isClaimed ? URLError(.timedOut) : error
         }
     }
 
@@ -292,6 +367,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         var opened: (link: ProxyLink, early: Data)?
         let chosen = bypassingLoopback && Self.isLoopback(host) ? [.direct] : await hops(host: host, port: port)
         for hop in ordered(chosen) {
+            let changes = lock.withLock { networkChanges }
             do {
                 opened = try await open(hop, host: host, port: port)
                 lock.withLock { _ = bad.removeValue(forKey: hop) }
@@ -303,7 +379,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
                 break
             } catch {
                 guard let server = hop.server else { continue }
-                lock.withLock { bad[hop] = Date().addingTimeInterval(300) }
+                lock.withLock { if networkChanges == changes { bad[hop] = Date().addingTimeInterval(300) } }
                 lastFailure = ProxyFailure(error: "net::ERR_PROXY_CONNECTION_FAILED", details: "\(server.host):\(server.port): \(error)", fatal: true)
             }
         }
@@ -313,6 +389,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             return
         }
         defer { upstream.cancel() }
+        upstream.endWhenNotViable()
         guard allows(host, at: upstream.remoteAddress, to: user) else {
             try? await client.send(Data("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
             return
@@ -650,6 +727,26 @@ nonisolated final class ProxyLink: @unchecked Sendable {
     var remoteAddress: String? {
         guard !isLookingUp, case .hostPort(let host, _)? = connection.currentPath?.remoteEndpoint else { return nil }
         return "\(host)"
+    }
+
+    /// How many times an open connection's network came or went.
+    private var viabilityTurn = 0
+
+    /// Once open: ends the connection when it has had no network for `grace` seconds. After a move to another network
+    /// one can stay open with nothing arriving, and the page behind it would wait on it.
+    func endWhenNotViable(for grace: TimeInterval = 2) {
+        connection.viabilityUpdateHandler = { [weak self] viable in self?.viabilityChanged(viable, grace: grace) }
+    }
+
+    /// Called on `queue`.
+    func viabilityChanged(_ viable: Bool, grace: TimeInterval) {
+        viabilityTurn += 1
+        guard !viable else { return }
+        let turn = viabilityTurn
+        queue.asyncAfter(deadline: .now() + grace) { [weak self] in
+            guard let self, self.viabilityTurn == turn else { return }
+            self.connection.cancel()
+        }
     }
 
     /// Fails `open` with `error` if it hasn't finished yet.
