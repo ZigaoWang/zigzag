@@ -478,6 +478,25 @@ import Testing
         #expect(a.library.contents.favorites.map(\.title) == ["fav-a", "fav-new"])
     }
 
+    @Test func aPageOnlyHereStaysInItsFolderWhenSpacesAreTurnedOnAgain() {
+        let page = Sample.page("f")
+        let folder = BookmarkFolder(name: "F", bookmarkIDs: [page.id])
+        let (_, a, b) = twoMacs(Sample.library([Sample.space("One", [Sample.page("o"), page], folders: [folder]), Sample.space("Two", [Sample.page("t")])]))
+        // With spaces off, B pins a page in the folder, and A moves the folder to another space.
+        b.library.choices.spaces = false
+        b.edit { $0.pin(Sample.page("mine"), inFolder: "F", of: "One") }
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        a.sync(); b.sync()
+        #expect(b.library.titles(inFolder: "F", of: "One") == ["f", "mine"])
+        b.library.choices.spaces = true
+        b.session.kindTurnedOn()
+        b.sync(); a.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f", "mine"], "\(n)")
+            #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
+        }
+    }
+
     @Test func settingsTurnedOffStayOnEachMac() {
         let (_, a, b) = twoMacs(library())
         b.library.choices.settings = false

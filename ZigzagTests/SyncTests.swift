@@ -662,6 +662,21 @@ extension SyncLibrary {
         #expect(cloud.records.keys.filter { $0.hasPrefix("space.") || $0.hasPrefix("page.") }.count == 3)
     }
 
+    @Test func aPageOnlyHereStaysInItsFolderAtAFirstSync() {
+        let page = Sample.page("f")
+        let (_, a, b) = twoMacs(oneAndTwo([BookmarkFolder(name: "F", bookmarkIDs: [page.id])], [page]))
+        // B pins a page in the folder, offline; A moves the folder to another space, and B syncs from the start.
+        b.edit { $0.pin(Sample.page("mine"), inFolder: "F", of: "One") }
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        a.sync()
+        b.session.startOver()
+        b.sync(); a.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f", "mine"], "\(n)")
+            #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
+        }
+    }
+
     @Test func aLibraryThatCouldntBeReadIsFilledFromICloudNotEmptiedInto() {
         let cloud = FakeCloud()
         let a = FakeMac(cloud, Sample.library([Sample.space("Personal", [Sample.page("a")]), Sample.space("Work", [Sample.page("b")])], favorites: [Sample.page("fav")]))

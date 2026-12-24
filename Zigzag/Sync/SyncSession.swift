@@ -952,8 +952,9 @@ final class SyncSession {
         }
         state.claimSeen = nil
         state.merged = true
-        onEvent?("first sync merged, added from here", Array(Set(merge.items.keys).subtracting(server.keys)))
-        write(SyncMapping.apply(merge.items, onto: host.read(), aliases: state.aliases).library)
+        let onlyHere = Set(merge.items.keys).subtracting(server.keys)
+        onEvent?("first sync merged, added from here", Array(onlyHere))
+        write(SyncMapping.apply(merge.items, onto: host.read(), aliases: state.aliases, unsent: onlyHere).library)
         let export = SyncMapping.export(host.read(), previous: state.base, aliases: state.aliases, now: editedNow())
         state.emptyFolders = export.emptyFolders
         waiting = export.waiting

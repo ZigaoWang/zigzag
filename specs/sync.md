@@ -198,6 +198,9 @@
   Test: SyncTests.aPinMovedSinceTheFirstSyncIsntMatchedWhereItWas
 - Something iCloud doesn't have → added to iCloud, never removed from this Mac.
   Test: SyncTests.theFirstSyncNeverRemovesWhatIsOnlyHere
+- A page only on this Mac, in a folder iCloud has in another space → it stays in the folder, in that space, and is added to iCloud. Also when Spaces and pinned tabs is turned on again.
+  Test: SyncTests.aPageOnlyHereStaysInItsFolderAtAFirstSync
+  Test: SyncEverythingTests.aPageOnlyHereStaysInItsFolderWhenSpacesAreTurnedOnAgain
 - iCloud's copy reset, or sync turned on again after it was removed from iCloud → merged again, and nothing is added twice. A Mac that was offline during a reset matches its items as before the reset, even renamed ones, and nothing is copied; but as in any first sync, iCloud's version of what matched wins, so what that Mac changed offline is lost, and what it removed offline comes back from the Mac that sent first.
   Test: SyncTests.aResetWhileAnotherMacWasOfflineAddsNoCopies
   Test: SyncTests.turningSyncOnAgainAddsNothingTwice

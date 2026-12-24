@@ -151,7 +151,8 @@ extension SyncSession {
             if state.removed[serverName] != nil || state.removed[name] != nil { items[name] = nil }
         }
         updateState { $0.aliases = merge.aliases }
-        write(SyncMapping.apply(items, onto: host.read(), aliases: state.aliases, kept: state.keptProfiles, unsent: state.unsent, gone: gone).library)
+        let onlyHere = Set(items.keys).subtracting(shown.keys)
+        write(SyncMapping.apply(items, onto: host.read(), aliases: state.aliases, kept: state.keptProfiles, unsent: state.unsent.union(onlyHere), gone: gone).library)
         localChanged()
     }
 
