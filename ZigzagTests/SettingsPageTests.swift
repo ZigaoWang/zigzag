@@ -287,16 +287,16 @@ struct SettingsPageTests {
         settings.layoutSubtreeIfNeeded()
         func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
         let field = try #require(all(settings).lazy.compactMap { $0 as? FormRow }.first { $0.debugTitle == "Search address" }?.control as? FilledField)
-        func type(_ text: String) throws {
+        func enter(_ text: String) throws {
             #expect(window.makeFirstResponder(field.field))
             let editor = try #require(field.field.currentEditor() as? NSTextView)
             editor.insertText(text, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
         }
         let first = "http://127.0.0.1/first?q=%s", second = "http://127.0.0.1/second?q=%s"
-        try type(first)
+        try enter(first)
         #expect(window.makeFirstResponder(nil))
         #expect(SearchEngine.customTemplate == first && !field.isInvalid)
-        try type("no words here")
+        try enter("no words here")
         #expect(window.makeFirstResponder(nil))
         #expect(SearchEngine.customTemplate == first && field.isInvalid && field.stringValue == "no words here")
 
