@@ -319,6 +319,13 @@ struct FirefoxDecryptionTests {
         #expect(batch.logins.last?.password.matches(SecretString("zigzag-aes-test")) == true)
     }
 
+    /// The check value of a primary password set before Firefox 72, written as the fixtures are.
+    @Test func aPrimaryPasswordSetBeforeFirefox72IsAccepted() throws {
+        let check = try #require(Data(base64Encoded: "MDwwKAYLKoZIhvcNAQwFAQMwGQQUAAECAwQFBgcICQoLDA0ODxAREhMCAQEEECAewHFiJYUI7B+mtO/taas="))
+        #expect(FirefoxImporter.decryptPBE(check, globalSalt: Data(0..<20), password: "zigzag-primary") == Data("password-check".utf8))
+        #expect(FirefoxImporter.decryptPBE(check, globalSalt: Data(0..<20), password: "not it") != Data("password-check".utf8))
+    }
+
     /// Firefox saves a password with a tab in it, so one isn't taken for damaged.
     @Test func aPasswordWithATabStillOpens() {
         let field = "MDoEEPgAAAAAAAAAAAAAAAAAAAEwFAYIKoZIhvcNAwcECAABAgMEBQYHBBA6w/ZB8pAKmN9B7UvJ1QNq"
