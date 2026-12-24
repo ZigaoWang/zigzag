@@ -727,6 +727,7 @@ final class ReaderView: NSView {
     /// `store`: the one the page it reads is in (its profile's, or its private window's).
     init(store: WKWebsiteDataStore) {
         webView = WKWebView(frame: .zero, configuration: Self.configuration(store: store))
+        PageHandlers.use(webView, owned: true)
 
         super.init(frame: .zero)
         WebKitPrivateAPI.setDrawsBackground(false, of: webView)
@@ -746,6 +747,9 @@ final class ReaderView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    isolated deinit { PageHandlers.letGo(webView) }
+
     override var isFlipped: Bool { true }
 
     /// ⌘+ and ⌘−: the text a step bigger or smaller (0 back to the usual), kept for every article. Returns the new

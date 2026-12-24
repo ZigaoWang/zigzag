@@ -1015,8 +1015,8 @@ enum PictureInPicture {
     }
 }
 
-/// The scripts controllers Zigzag made for tabs' pages, and the web views using each: a page's pop-ups share its
-/// opener's. WebKit's message handlers hold their controller, so one with handlers is never freed, nor its scripts
+/// The scripts controllers Zigzag made for tabs' pages and Reader, and the web views using each: a page's pop-ups share
+/// its opener's. WebKit's message handlers hold their controller, so one with handlers is never freed, nor its scripts
 /// and content rules, over a megabyte a page closed (#651). Once no page uses one, its handlers go.
 @MainActor
 enum PageHandlers {

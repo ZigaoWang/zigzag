@@ -108,6 +108,25 @@ import WebKit
         #expect(await until { kept.last?.scripts == nil }, "the last closed tab's page scripts are still held")
     }
 
+    /// Closed, Reader leaves nothing behind: its web view, and the controller holding its script and handler, are freed.
+    @Test func aClosedReaderLetsGoOfItsPageAndScripts() async throws {
+        let article = Reader.Article(title: "T", byline: "", site: "S", content: "<p>x</p>", length: 1, lang: "en")
+        let url = try #require(URL(string: "https://example.com/story"))
+        final class Kept { weak var page: WKWebView?; weak var scripts: WKUserContentController? }
+        var kept: [Kept] = []
+        for _ in 0..<3 {
+            let view = ReaderView(store: .nonPersistent())
+            view.show(article, from: url)
+            for _ in 0..<500 where view.webView.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+            let page = Kept()
+            page.page = view.webView
+            page.scripts = view.webView.configuration.userContentController
+            kept.append(page)
+        }
+        // WebKit keeps the last page closed a while.
+        #expect(await until { kept.dropLast().allSatisfy { $0.page == nil && $0.scripts == nil } }, "closed Readers' scripts are still held")
+    }
+
     /// Opens a page's window.open into a tab, as the browser window does with the configuration WebKit hands over.
     private final class Opener: NSObject, WKUIDelegate {
         let spaceID: UUID
