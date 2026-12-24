@@ -406,6 +406,67 @@ import Testing
         }
     }
 
+    /// The window's list with every row laid out, to type names in.
+    private func laidOutList(_ controller: BrowserWindowController, _ space: UUID) -> SidebarListView {
+        controller.window?.orderFront(nil)
+        controller.sidebar.reloadSpaces(current: space)
+        controller.sidebar.list.reload(animated: false)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        controller.sidebar.list.layoutSubtreeIfNeeded()
+        return controller.sidebar.list
+    }
+
+    private func descendants<T: NSView>(of view: NSView, _ kind: T.Type) -> [T] {
+        view.subviews.flatMap { ($0 as? T).map { [$0] } ?? descendants(of: $0, kind) }
+    }
+
+    /// The field a row's name is being typed in, and its editor.
+    private func typing(in row: NSView?) throws -> (field: PlainTextField, editor: NSTextView) {
+        let field = try #require(row?.subviews.compactMap { $0 as? PlainTextField }.first)
+        return (field, try #require(field.currentEditor() as? NSTextView))
+    }
+
+    /// Types `name` over the one there, or leaves it, and ends with `key`; nil: the keyboard goes elsewhere.
+    private func finish(_ row: NSView?, typing name: String? = nil, key: Selector? = #selector(NSResponder.insertNewline(_:))) throws {
+        let (field, editor) = try typing(in: row)
+        if let name { editor.insertText(name, replacementRange: NSRange(location: 0, length: (editor.string as NSString).length)) }
+        if let key { editor.doCommand(by: key) } else { field.window?.makeFirstResponder(nil) }
+        #expect(field.superview == nil)
+    }
+
+    /// A rename left as it was, with Return or for another view, renames nothing and gives ⌘Z nothing to do: a tab
+    /// goes on following its page's title. Emptied, a renamed tab has its page's title again.
+    @Test(arguments: [true, false]) func aNameLeftAsItWasRenamesNothing(byReturn: Bool) throws {
+        try inWindow { controller, space in
+            let undo = controller.sidebarUndo
+            let tab = Tab(url: address("tab", 0), title: "Inbox (3)", spaceID: space)
+            controller.tabManager.adopt([tab], in: space)
+            let pin = try make(1, at: .pinned, named: "pin", in: controller, space)[0].id
+            Library.shared.showAsTile(false, [pin])
+            let folder = try #require(Library.shared.addFolder(named: "Folder", with: [], in: space)).id
+            let favorite = try make(1, at: .favorites, named: "favorite", in: controller, space)[0].id
+            let list = laidOutList(controller, space)
+            undo.removeAllActions()
+            let key: Selector? = byReturn ? #selector(NSResponder.insertNewline(_:)) : nil
+            list.beginRenaming(tab: tab.id)
+            try finish(list.row(for: tab), key: key)
+            #expect(tab.customTitle == nil)
+            #expect(list.beginRenaming(bookmark: pin))
+            try finish(list.row(forBookmark: pin), key: key)
+            list.renameFolder(folder)
+            try finish(list.row(forFolder: folder), key: key)
+            BookmarkEditor.edit(favorite, in: controller)
+            let panel = try #require(controller.root.overlay.subviews.lazy.compactMap { $0 as? RenamePanel }.first)
+            #expect(try #require(descendants(of: panel, PillButton.self).first).accessibilityPerformPress())
+            #expect(!undo.canUndo)
+
+            tab.customTitle = "Mine"
+            list.beginRenaming(tab: tab.id)
+            try finish(list.row(for: tab), typing: "", key: key)
+            #expect(tab.customTitle == nil && tab.displayTitle == "Inbox (3)")
+        }
+    }
+
     /// Remove from Split View takes out the page whose menu it is, in Pinned and in Favorites, and ⌘Z puts it back.
     @Test(arguments: [Place.pinned, .folder, .favorites], [0, 1, 2]) func removeFromSplitViewTakesOutThePageClicked(place: Place, part: Int) throws {
         try inWindow { controller, space in

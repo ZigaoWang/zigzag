@@ -807,6 +807,8 @@ final class RenamePanel: FloatingPanelView, NSTextFieldDelegate {
     private let field = FilledField(placeholder: String(localized: "Name", comment: "Placeholder of the field that renames a favorite."))
     private let save = PillButton(title: String(localized: "Rename", comment: "Button that saves a favorite's new name."), style: .prominent)
     private var done: ((String) -> Void)?
+    /// The name it opened with: left as it was, nothing is renamed.
+    private var nameBefore = ""
     private var monitor: Any?
 
     static func show(title: String, in controller: BrowserWindowController, done: @escaping (String) -> Void) {
@@ -817,6 +819,7 @@ final class RenamePanel: FloatingPanelView, NSTextFieldDelegate {
         let panel = RenamePanel(frame: NSRect(x: 0, y: 0, width: width, height: Tokens.Metric.controlHeight + Tokens.Space.x3 * 2))
         panel.done = done
         panel.field.stringValue = title
+        panel.nameBefore = panel.name
         panel.field.field.delegate = panel
         panel.refreshSave()
         // Where the command bar opens, the other place you type a name.
@@ -865,7 +868,7 @@ final class RenamePanel: FloatingPanelView, NSTextFieldDelegate {
         if commit, name.isEmpty { return }
         if let monitor { TouchPress.removeMonitor(monitor) }
         monitor = nil
-        if commit { done?(name) }
+        if commit, name != nameBefore { done?(name) }
         done = nil
         dismiss()
     }

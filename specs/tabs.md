@@ -1023,6 +1023,10 @@
 - Docked → its now-playing row shows, even one hidden earlier or past the three newest; that row's Hide (its × while it's a full row) takes the video away with the row, and it plays on in its tab.
   Test: MiniPlayerDockTests.theDockedVideosRowAlwaysShows
 
+## Renaming
+- A tab's, pinned page's, folder's, group's or favorite's name left as it was, by Return or a click elsewhere → nothing is renamed and ⌘Z has nothing new to undo: a tab goes on following its page's title. A tab's name emptied → its page's title again.
+  Test: PageItemTests.aNameLeftAsItWasRenamesNothing
+
 ## Picked rows
 - ⌘-click a row → it alone is picked. The row of the page you're on does not join the pick. A plain click selects and opens a row without picking it. ⌘-click toggles a picked row, and Shift-click extends from the anchor or clicked row.
   Test: FolderRowClickTests.commandClickingFolderRowsPicksThem

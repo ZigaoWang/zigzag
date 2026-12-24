@@ -450,6 +450,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     private(set) var renamingPage: Tab?
     /// Which part's name is being edited (`half(at:)`'s numbering).
     private(set) var renamingPart = 0
+    /// The name the field opened with: left as it was, nothing is renamed.
+    private var nameBefore = ""
 
     /// Double-click: the title becomes a field, the whole name selected. Return keeps it, Escape doesn't. In a row of
     /// several pages, the part at `point` (or `part`, or `page`'s part): the field takes that part's title, its icon
@@ -469,6 +471,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         label.isHidden = true
         addSubview(field)
         renameField = field
+        nameBefore = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         // The whole row is the name while you edit it: no close or audio button in the way.
         refreshAccessories()
         needsLayout = true
@@ -488,7 +491,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         ([divider] + (extraViews ?? []).map(\.divider)).forEach { $0.alphaValue = 1 }
         applyFreshness()
         refreshAccessories()
-        if commit { onRename?(name) }
+        if commit, name != nameBefore { onRename?(name) }
         renamingPage = nil
         renamingPart = 0
         window?.makeFirstResponder(window?.contentView)
@@ -1926,6 +1929,8 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
     var onRename: ((String) -> Void)?
     private var renameField: PlainTextField?
     var isRenaming: Bool { renameField != nil }
+    /// The name the field opened with: left as it was, nothing is renamed.
+    private var nameBefore = ""
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -2134,6 +2139,7 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
         title.isHidden = true
         addSubview(field)
         renameField = field
+        nameBefore = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         needsLayout = true
         layoutSubtreeIfNeeded()
         window.makeFirstResponder(field)
@@ -2146,7 +2152,7 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
         let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         field.removeFromSuperview()
         title.isHidden = false
-        if commit, !name.isEmpty { onRename?(name) }
+        if commit, !name.isEmpty, name != nameBefore { onRename?(name) }
         window?.makeFirstResponder(window?.contentView)
     }
 
