@@ -68,6 +68,9 @@
   Test: PasswordsWindowTests.aSiteYouChooseNeverForIsListedAtOnce
 - ⌘F → the cursor goes to Search sites and usernames. Esc there clears it, also when nothing matched.
   Test: PasswordsWindowTests.findGoesToTheSearchAndEscClearsIt
+- Reused → passwords used on more than one site; one account saved on several addresses of its site (www. or not, http or https) isn't.
+  Test: PasswordHealthTests.reusedAcrossSitesOnly
+  Test: PasswordHealthTests.oneSitesAddressesArentReuse
 - A shown password changes, updated from a page → it goes back to dots until you show it again; used to sign in, it stays shown.
   Test: PasswordsWindowTests.aShownPasswordGoesBackToDotsOnceItChanges
 - A site's icon arrives → its row and the pane beside it show it in place of the letter; icons are fetched only for the rows in view.

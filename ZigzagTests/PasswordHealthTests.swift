@@ -25,4 +25,15 @@ struct PasswordHealthTests {
         #expect(groups.count == 1)
         #expect(Set(groups[0]) == [a, b])
     }
+
+    /// One account saved on several addresses of its site isn't reuse; another site or service with its password is (#1057).
+    @Test func oneSitesAddressesArentReuse() throws {
+        func reuses(_ addresses: String...) throws -> Bool {
+            try !PasswordHealth.reused(addresses.map { (UUID(), try #require(Origin(URL(string: $0))), SecretString("same-one")) }).isEmpty
+        }
+        #expect(try !reuses("https://www.netflix.com", "https://netflix.com", "http://netflix.com", "https://accounts.netflix.com"))
+        #expect(try reuses("https://www.netflix.com", "https://netflix.com", "https://apple.com"))
+        #expect(try reuses("https://alice.github.io", "https://bob.github.io"))
+        #expect(try reuses("http://192.168.1.2:5000", "http://192.168.1.2"))
+    }
 }

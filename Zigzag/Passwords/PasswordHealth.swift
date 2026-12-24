@@ -37,6 +37,13 @@ nonisolated enum PasswordHealth {
             let digest = entry.password.withUnsafeString { Data(HMAC<SHA256>.authenticationCode(for: Data($0.utf8), using: salt)) }
             groups[digest, default: []].append((entry.id, entry.origin))
         }
-        return groups.values.filter { Set($0.map(\.1)).count > 1 }.map { $0.map(\.0) }
+        return groups.values.filter { Set($0.map { site(of: $0.1) }).count > 1 }.map { $0.map(\.0) }
+    }
+
+    /// One site whatever part of it a login was saved on: www. or not, http or https. A service on a port of its own is
+    /// another one.
+    private static func site(of origin: Origin) -> String {
+        let site = SiteIdentity(host: origin.host)?.site ?? origin.host
+        return origin.port.map { "\(site):\($0)" } ?? site
     }
 }
