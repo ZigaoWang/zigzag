@@ -1273,9 +1273,13 @@ extension InPageMiniHostTests {
     }
 
     @Test func interactivePopupFocusesWebContentBeforeTheFirstClick() throws {
-        let key = "LinkPreviewActivation.popover"
-        let saved = UserDefaults.standard.object(forKey: key)
-        defer { UserDefaults.standard.set(saved, forKey: key) }
+        let name = "LinkPreview.\(UUID())"
+        let saved = InPageMiniSettings.defaults
+        InPageMiniSettings.defaults = UserDefaults(suiteName: name)!
+        defer {
+            InPageMiniSettings.defaults.removeScratchSuite(name)
+            InPageMiniSettings.defaults = saved
+        }
         LinkPreviewPresentation.popover.setActivation(.interactive)
         try inWindow { browser, tab in
             let page = try #require(tab.webView)
@@ -1608,5 +1612,89 @@ extension InPageMiniHostTests {
             })
             #expect(window.frame == frame)
         }
+    }
+}
+
+extension InPageMiniHostTests {
+    /// A link preview beside a link in `tab`'s page.
+    private func preview(from tab: Tab, in browser: BrowserWindowController) throws -> (MiniWindowController, LinkPreviewHost) {
+        let host = LinkPreviewHost(page: try #require(tab.webView), anchor: .zero)
+        return (MiniWindowController.openLinkPopup(URL(string: "about:blank")!, from: tab, in: browser, host: host), host)
+    }
+
+    @Test func theCommandBarPutsTheLinkPreviewAway() throws {
+        try inWindow { browser, tab in
+            let (mini, _) = try preview(from: tab, in: browser)
+            defer { if !mini.tab.isClosed { mini.window?.close() } }
+            #expect(browser.linkPreview != nil)
+            browser.commandBarWillShow()
+            #expect(mini.tab.isClosed)
+            #expect(browser.linkPreview == nil && tab.webView?.linkPopup == nil)
+        }
+    }
+
+    @Test func theLinkPreviewStepsAsideForTheSidebar() async throws {
+        try await inWindowAsync { browser, tab in
+            browser.window?.orderFront(nil)
+            let (mini, _) = try preview(from: tab, in: browser)
+            defer { mini.window?.close() }
+            #expect(!mini.isCoveredInDock)
+            browser.root.onInPageMiniSlide?(true, 0)
+            #expect(mini.isCoveredInDock && mini.window?.isVisible == false)
+            browser.root.onInPageMiniSlide?(false, 0)
+            #expect(await until(2) { !mini.isCoveredInDock })
+            #expect(mini.window?.isVisible == true && !mini.tab.isClosed)
+            #expect(mini.window?.parent === browser.window)
+        }
+    }
+
+    @Test func theLinkPreviewsStripKeepsTheAddressClear() throws {
+        try inWindow { browser, tab in
+            let (mini, _) = try preview(from: tab, in: browser)
+            defer { mini.window?.close() }
+            let strip = mini.root.strip
+            strip.layoutSubtreeIfNeeded()
+            #expect(strip.siteButton.isHidden && strip.copyButton.isHidden && strip.pinButton.isHidden)
+            #expect(!strip.popupClose.isHidden && !strip.openButton.isHidden)
+        }
+    }
+
+    @Test func aPreviewWhosePageLeftClosesWithoutAsking() async throws {
+        let server = try LocalPageServer { _, _ in .html("<title>edits</title><body onbeforeunload=\"return 'x'\">") }
+        defer { server.stop() }
+        let url = try await server.start()
+        try await inWindowAsync { browser, tab in
+            let page = try #require(tab.webView)
+            let host = LinkPreviewHost(page: page, anchor: .zero)
+            let mini = MiniWindowController.openLinkPopup(url, from: tab, in: browser, host: host)
+            defer { if !mini.tab.isClosed { mini.window?.close() } }
+            mini.previewActivation = .interactive
+            #expect(await until { mini.tab.webView?.title == "edits" })
+            host.dismiss(pageGone: true)
+            #expect(mini.tab.isClosed)
+        }
+    }
+
+    @Test func aLinkPreviewIsNotTheGuidesMini() throws {
+        try inWindow { browser, tab in
+            let (mini, _) = try preview(from: tab, in: browser)
+            defer { mini.window?.close() }
+            #expect(mini.fromPage && mini.openedAsPreview)
+            #expect(!browser.hasMiniFromPage)
+        }
+    }
+
+    @Test func aPrivatePagesPreviewIsPrivate() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id, isPrivate: true)
+        defer { manager.invalidate() }
+        let tab = manager.newTab(url: URL(string: "about:blank"), spaceID: Library.shared.spaces[0].id)
+        manager.select(tab)
+        let browser = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 1000, height: 700))
+        defer { browser.window?.close() }
+        browser.window?.layoutIfNeeded()
+        let (mini, _) = try preview(from: tab, in: browser)
+        defer { if !mini.tab.isClosed { mini.window?.close() } }
+        #expect(mini.isPrivate)
+        #expect(mini.tab.webView?.configuration.websiteDataStore === manager.privateStore)
     }
 }

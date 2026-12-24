@@ -272,6 +272,18 @@
   Test: InPageMiniHostTests.nestedLookUpUsesTheSameWebHistory
   Test: InPageMiniHostTests.backSwipeAtRoot
   Test: InPageMiniHostTests.backDismissalRespectsReduceMotion
+- The command bar opens → the popover goes. The sidebar or the bar comes out over the page → the popover steps aside, and comes back after.
+  Test: InPageMiniHostTests.theCommandBarPutsTheLinkPreviewAway
+  Test: InPageMiniHostTests.theLinkPreviewStepsAsideForTheSidebar
+- The popover's strip holds Close, In-Page Mini, Expand, the address and Open in. Site Controls and Copy Link never cover the address.
+  Test: InPageMiniHostTests.theLinkPreviewsStripKeepsTheAddressClear
+- The source page leaves its window → its popover closes without asking. A link preview never counts as the getting-started guide's ⇧-click step.
+  Test: InPageMiniHostTests.aPreviewWhosePageLeftClosesWithoutAsking
+  Test: InPageMiniHostTests.aLinkPreviewIsNotTheGuidesMini
+- A private page's preview is private too, with the same store.
+  Test: InPageMiniHostTests.aPrivatePagesPreviewIsPrivate
+- Back at the start of a ⇧-clicked in-page Mini's history closes it as well, by button, shortcut or swipe.
+  Test: InPageMiniHostTests.backSwipeAtRoot
 - Esc dismisses a popover. ⌘W closes the source tab or Mini along with its popover, even when the popover has focus.
   Test: InPageMiniHostTests.closeTabWithPopupClosesItsSourcePane
   Test: InPageMiniHostTests.closeTabWithPopupOverMiniClosesOnlyThatMini
