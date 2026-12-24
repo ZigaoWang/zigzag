@@ -4134,7 +4134,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
               httpFallback: Bool = false, keepsToAIApps: Bool = false, profile: Profile? = nil) {
         // A page that comes to the front, say a link from Mail, isn't left under the command bar the empty window opened with.
         if disposition == .foregroundTab || disposition == .currentTab, commandBar.isVisible { commandBar.dismiss(restoringFocus: false) }
-        if allowSwitch, disposition == .foregroundTab, let existing = tabManager.existingTab(for: url) {
+        if allowSwitch, disposition == .foregroundTab, let existing = tabManager.existingTab(for: url, atPart: true) {
             tabManager.select(existing)
             return
         }

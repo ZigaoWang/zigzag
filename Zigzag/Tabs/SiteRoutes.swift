@@ -358,7 +358,7 @@ extension BrowserWindowController {
         guard let space = routedSpace(for: url, arrival: arrival, from: tab) else { return false }
         if commandBar.isVisible, !keepsCommandBar { commandBar.dismiss(restoringFocus: false) }
         let key = TabManager.normalize(url)
-        if !inBackground, let open = tabManager.tabs(in: space).first(where: { $0.url.map(TabManager.normalize) == key }) {
+        if !inBackground, let open = tabManager.tabs(in: space).first(where: { $0.url.map(TabManager.normalize) == key && TabManager.isAtPart(of: url, $0.url) }) {
             tabManager.select(open)
         } else {
             if !inBackground { tabManager.switchToSpace(space) }

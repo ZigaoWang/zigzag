@@ -303,6 +303,9 @@
 - Settings › Sidebar › Tabs label off (on as it starts) → a hairline in the place of the word Tabs over the open tabs; Clear shows at its end as you point at the list, and nothing below moves. The folded sidebar has its hairline either way.
   Test: TabListOptionsTests.aHairlineTakesTheLabelsPlace
   Test: TabListOptionsTests.clearShowsAtTheHairlinesEnd
+- Open a link from another app to a page that's already open → goes to its tab. A link to one part of the page (#section, or a message in a web app) goes to a tab at that part, or opens one there; the tab you had stays where it was.
+  Test: ExistingTabTests.aLinkGoesToThePartOfThePageItNames
+  Test: SiteRoutesTests.aRoutedLinkGoesToThePartOfThePageItNames
 - Open links from a tab → by default each lands below it, after the ones it already opened, in reading order.
   Test: TabCloseSelectionTests.linksOpenedBehindKeepTheirOrderAndCloseToTheNextOne
 - Open links from a pinned page or a favorite → by default they land at the top of the tabs, in reading order.

@@ -2164,11 +2164,21 @@ final class TabManager {
 
     /// An open tab (or live bookmark) already showing this address in the profile you're in, preferring the
     /// current space. The same address open in another profile is another page: other sign-ins, other extensions.
-    func existingTab(for url: URL) -> Tab? {
+    /// `atPart`: for a link, only a tab at the part of the page it goes to (`isAtPart`).
+    func existingTab(for url: URL, atPart: Bool = false) -> Tab? {
         let key = Self.normalize(url)
         let candidates = navigableTabs + allTabs
         if addressKeys.count > 2 * candidates.count + 50 { addressKeys.removeAll() }
-        return candidates.first { tab in addressKey(of: tab) == key && (isPrivate || tab.homeProfile === profile) }
+        return candidates.first { tab in
+            addressKey(of: tab) == key && (isPrivate || tab.homeProfile === profile) && (!atPart || Self.isAtPart(of: url, tab.url))
+        }
+    }
+
+    /// Whether `page`, open at the address of `url`, is at the #part `url` names (a section, a web app's view). With
+    /// none named, any part is.
+    static func isAtPart(of url: URL, _ page: URL?) -> Bool {
+        guard url.fragment()?.isEmpty == false else { return true }
+        return page.map(pinnedKey) == pinnedKey(url)
     }
 
     /// Each tab's `normalize`d address with the address it was made from: the command bar asks about every open tab

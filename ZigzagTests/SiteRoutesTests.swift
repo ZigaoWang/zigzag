@@ -402,6 +402,37 @@ struct SiteRoutesTests {
         #expect(!clickedLink(linkActivated: true, userInitiated: false))
     }
 
+    // MARK: Opening there
+
+    /// A window in your first space, and another space a rule sends 127.0.0.1 to. Port 9 refuses at once, so nothing is
+    /// fetched.
+    private func inWindow(_ body: (BrowserWindowController, TabManager, UUID) throws -> Void) rethrows {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let ruled = Library.shared.addSpace().id
+        Library.shared.saveRoute(SiteRoutes.Route(match: .host, site: "127.0.0.1", spaceID: ruled))
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        try body(controller, manager, ruled)
+    }
+
+    /// The page open in the rule's space comes forward; a link to another part of it opens there.
+    @Test func aRoutedLinkGoesToThePartOfThePageItNames() throws {
+        try inWindow { controller, manager, ruled in
+            let home = manager.currentSpaceID
+            let inbox = url("http://127.0.0.1:9/mail#inbox"), message = url("http://127.0.0.1:9/mail#inbox/7")
+            let tab = manager.newTab(url: inbox, spaceID: ruled, select: false)
+            #expect(controller.openRouted(inbox, arrival: .otherApp, by: .zigzag))
+            #expect(manager.currentSpaceID == ruled && manager.selectedTab === tab)
+            manager.switchToSpace(home)
+            #expect(controller.openRouted(message, arrival: .otherApp, by: .zigzag))
+            #expect(manager.currentSpaceID == ruled && manager.selectedTab !== tab && manager.selectedTab?.url == message)
+            #expect(tab.url == inbox && manager.tabs(in: ruled).count == 2)
+        }
+    }
+
     // MARK: Keeping them
 
     @Test func legacyDomainsMigrateInStoredOrderWithSubdomainsFirst() throws {
