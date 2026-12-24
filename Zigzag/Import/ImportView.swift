@@ -1094,9 +1094,9 @@ private final class SourceRow: InteractiveView, ImportListItem {
         switch state {
         case .idle:
             detail.stringValue = preview
-            check.isHidden = !isChosen
-            check.image = Tokens.Symbol.image("checkmark.circle.fill", size: Tokens.TypeSize.title)
-            check.contentTintColor = Brand.Theme.brand.accent
+            check.isHidden = false
+            check.image = Tokens.Symbol.image(isChosen ? "checkmark.circle.fill" : "circle", size: Tokens.TypeSize.title)
+            check.contentTintColor = isChosen ? Brand.Theme.brand.accent : Tokens.Color.textTertiary
         case .waiting:
             detail.stringValue = String(localized: "Waiting…", comment: "Under a browser's name in the Import window, while another browser is imported first.")
         case .working:

@@ -823,6 +823,21 @@ struct ImportLayoutTests {
         }
     }
 
+    /// Every browser has a circle at its end, empty until it's picked.
+    @Test func everyBrowserShowsWhetherItsPicked() throws {
+        let view = ImportView(presentation: .window, detect: { Self.files(2) })
+        view.debugChoose("zigzag-layout-0.csv", on: true)
+        _ = Self.laidOut(view)
+        let rows = PanelPolishShots.all(view).filter { String(describing: type(of: $0)) == "SourceRow" }
+        #expect(rows.count == 2)
+        let circles = try rows.map { row in try #require(row.subviews.compactMap { $0 as? NSImageView }.max { $0.frame.minX < $1.frame.minX }) }
+        for (row, circle) in zip(rows, circles) {
+            #expect(!circle.isHidden)
+            #expect(circle.frame.maxX == row.bounds.width - Tokens.Space.x3)
+        }
+        #expect(circles.map { $0.contentTintColor == Tokens.Color.textTertiary } == [false, true])
+    }
+
     @Test func goingFromNoneToSomeAndBackLaysOutAgain() {
         var found: [ImportCoordinator.Source] = []
         let view = ImportView(presentation: .window, detect: { found })
