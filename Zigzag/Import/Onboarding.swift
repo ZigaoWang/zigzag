@@ -94,7 +94,7 @@ final class OnboardingView: NSView {
             body = String(localized: "Passwords, bookmarks and history. Your old browser stays as it is.", comment: "Line under the title of the welcome window’s import step.")
         case .sites:
             content = SitesPicker()
-            title = String(localized: "Pin the sites you use", comment: "Title of the welcome window’s step that picks favorite sites.")
+            title = String(localized: "Choose your favorite sites", comment: "Title of the welcome window’s step that picks favorite sites.")
             body = String(localized: "Each one stays at the top of your sidebar.", comment: "Line under the title of the welcome window’s step that picks favorite sites.")
         case .ads:
             content = AdsPicker()
