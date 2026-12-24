@@ -94,7 +94,7 @@ final class Updater {
     private enum Restart { case none, waiting, running }
     private var restart = Restart.none
     /// A manual check answers in toasts.
-    private var manualCheck = false
+    private(set) var manualCheck = false
     /// The window showing "Checking…", cleared if the check ends silently.
     private weak var workingToast: BrowserWindowController?
     /// Another background check once Sparkle's done: the staged update was dropped, or the feed changed meanwhile.
@@ -362,11 +362,14 @@ final class Updater {
         return String(localized: "Couldn’t check for updates. Try again later.", comment: "Toast when Check for Updates… or Restart to Update can't reach the update feed.")
     }
 
-    fileprivate func cycleFinished() {
+    /// `manual`: a check you asked for. One still waiting behind a background check goes on to answer.
+    func cycleFinished(manual: Bool) {
         // A running restart that got here failed; a waiting one continues.
         if restart == .running { restart = .none }
-        hideWorkingToast()
-        manualCheck = false
+        if manual {
+            hideWorkingToast()
+            manualCheck = false
+        }
         // Download ended without an update.
         activity = nil
         found = nil
@@ -496,6 +499,7 @@ final class Updater {
     #if DEBUG
     /// `updateready <version>`: a pretend staged update; `off` removes it.
     func debugStage(_ version: String?) {
+        simulation += 1
         stagedForDebug = version != nil
         var shown = UpdateReadiness()
         if let version { shown.stage(version: version, build: version) }
@@ -518,15 +522,14 @@ final class Updater {
         }
     }
 
-    /// Bumped per `updatesim` run so a new one cancels the last.
+    /// Bumped by `updateready` and each `updatesim` run, to cancel the last run.
     private var simulation = 0
 
     /// `updatesim <version> [share|preparing]`: a pretend manual update through Sparkle's steps, held at that download
     /// share (0.3) or at preparing.
     func debugSimulate(_ version: String, holdAt hold: String?) {
-        simulation += 1
-        let run = simulation
         debugStage(nil)
+        let run = simulation
         manualCheck = true
         sayWorking(String(localized: "Checking for updates…", comment: "Toast while Zigzag › Check for Updates… looks for a new version."))
         let size: UInt64 = 40_000_000, chunk: UInt64 = 400_000
@@ -544,7 +547,7 @@ final class Updater {
                 after(2) {
                     self.stagedForDebug = true
                     self.stage(.init(version: version, build: version))
-                    self.cycleFinished()
+                    self.cycleFinished(manual: true)
                 }
                 return
             }
@@ -590,7 +593,7 @@ private final class UpdaterDelegate: NSObject, SPUUpdaterDelegate {
     }
 
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
-        Updater.shared.cycleFinished()
+        Updater.shared.cycleFinished(manual: updateCheck == .updates)
     }
 
     /// Restarting to finish an update isn't a quit to ask about, and everything open comes back after it: the

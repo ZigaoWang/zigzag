@@ -133,6 +133,20 @@ struct UpdateReadyTests {
         #endif
     }
 
+    /// A check you asked for waits for one already running, whose end doesn't answer it.
+    @MainActor @Test func aBackgroundCheckEndingLeavesYoursWaiting() {
+        #if DEBUG
+        let updater = Updater.shared
+        updater.debugSimulate("0.9.5", holdAt: "preparing")
+        #expect(updater.manualCheck)
+        updater.cycleFinished(manual: false)
+        #expect(updater.manualCheck)
+        updater.cycleFinished(manual: true)
+        #expect(!updater.manualCheck)
+        updater.debugStage(nil)
+        #endif
+    }
+
     // MARK: Automatic installs off (#492)
 
     private let found = UpdateReadiness.Staged(version: "0.9.5", build: "120")

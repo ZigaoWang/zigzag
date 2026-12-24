@@ -203,6 +203,8 @@
   Test: PreviousAppTests.whatYouSkippedSinceTheDropStays
 - Check for Updates… with no window open → a window opens with your tabs, and the answer shows in it.
   Test: SessionSafetyTests.checkForUpdatesWithNoWindowOpenAnswersInOne
+- Check for Updates… while Zigzag is already checking on its own → your check runs once that one ends, and "Checking for updates…" stays until it answers.
+  Test: UpdateReadyTests.aBackgroundCheckEndingLeavesYoursWaiting
 - An update you asked for is found, but its download or install fails → "Couldn’t update Zigzag. Try again later."; "Couldn’t check for updates" is only for a check that fails.
   Test: UpdateReadyTests.aFailedDownloadIsntCalledAFailedCheck
 
