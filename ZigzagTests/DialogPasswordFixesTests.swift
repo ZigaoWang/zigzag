@@ -300,7 +300,7 @@ struct DialogPasswordFixesTests {
             let row = try #require(sheet.selfAndDescendants(of: DialogButtons.self).first)
             let stops: [NSView] = sheet.selfAndDescendants(of: FilledField.self).map(\.field) + row.onScreenOrder
             let tab = try NSEvent.key(48, typed: "\t", in: window), back = try NSEvent.key(48, .shift, typed: "\u{19}", in: window)
-            func reached(_ event: NSEvent) -> NSView? {
+            @MainActor func reached(_ event: NSEvent) -> NSView? {
                 #expect(sheet.handle(event, in: window) == nil)
                 let view = window.firstResponder as? NSView
                 return (view as? NSTextView).flatMap { $0.isFieldEditor ? $0.delegate as? NSView : nil } ?? view
