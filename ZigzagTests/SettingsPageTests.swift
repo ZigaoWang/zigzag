@@ -311,6 +311,56 @@ struct SettingsPageTests {
         #expect(SearchEngine.customTemplate == first && field.stringValue == first)
     }
 
+    /// Proxy and Secure DNS changed in another window's Settings show here at once, so a change made here never puts the
+    /// old ones back. What's being typed stays, and so does an address that was refused (#1057).
+    @Test func aProxyChangedInAnotherWindowShowsHereAtOnce() throws {
+        let suite = "SettingsPageTests-\(UUID().uuidString)"
+        let saved = ProxySettings.defaults
+        ProxySettings.defaults = try #require(UserDefaults(suiteName: suite))
+        let library = Library.shared
+        let work = library.addProfile(name: "Network test work")
+        defer {
+            if library.removeProfile(work.id) { library.finishedRemovingProfile(work.id) }
+            ProxySettings.defaults.removeScratchSuite(suite)
+            ProxySettings.defaults = saved
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+        let settings = SettingsView(pane: .network)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+        window.contentView?.addSubview(settings)
+        settings.choose(profile: work.id)
+        let rows = settings.debugProxyRows, other = ProxySettingsRows()
+        other.show(profile: work.id)
+        other.debugMode.selectedIndex = 2
+        other.debugHost.stringValue = "proxy.example"
+        other.debugPort.stringValue = "1080"
+        other.debugBypass.stringValue = "localhost"
+        other.debugCommitServer()
+        other.debugChooseDNS(.quad9)
+        #expect(rows.debugMode.selectedIndex == 2 && rows.debugDNS.selectedIndex == 3)
+        #expect([rows.debugHost, rows.debugPort, rows.debugBypass].map { $0.stringValue } == ["proxy.example", "1080", "localhost"])
+
+        settings.layoutSubtreeIfNeeded()
+        #expect(window.makeFirstResponder(rows.debugHost.field))
+        let editor = try #require(rows.debugHost.field.currentEditor() as? NSTextView)
+        // Nothing typed in it yet, the field being edited follows too.
+        other.debugHost.stringValue = "second.example"
+        other.debugCommitServer()
+        #expect(rows.debugHost.stringValue == "second.example")
+        editor.insertText("typed.example", replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+        other.debugHost.stringValue = "third.example"
+        other.debugPort.stringValue = "8080"
+        other.debugCommitServer()
+        #expect(rows.debugHost.stringValue == "typed.example" && rows.debugPort.stringValue == "8080")
+        #expect(window.makeFirstResponder(nil))
+        #expect(ProxySettings.setting(for: work.id) == ProxySetting(mode: .manual, host: "typed.example", port: 8080, bypass: ["localhost"]))
+
+        rows.debugHost.stringValue = "not a host"
+        rows.debugCommitServer()
+        other.debugChooseDNS(.google)
+        #expect(rows.debugDNS.selectedIndex == 2 && rows.debugHost.isInvalid && rows.debugHost.stringValue == "not a host")
+    }
+
     /// The profile chosen in the column is deleted: Proxy goes to the profile then shown, and a change there is
     /// never kept for the one that's gone (#1057).
     @Test func aDeletedProfilesProxyRowsGoToTheProfileShown() throws {
