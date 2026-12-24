@@ -57,6 +57,19 @@ struct FormSheetTests {
 
     }
 
+    /// Tab goes on from a field that isn't alone in its row while it's typed in: from a page size's width to its height.
+    @Test func tabLeavesANestedFieldBeingTypedIn() throws {
+        let width = FilledField(placeholder: "Width"), height = FilledField(placeholder: "Height"), name = FilledField(placeholder: "Name")
+        let (window, sheet) = try shown([FormSheet.Row(label: "Size", view: NSStackView(views: [width, height])), FormSheet.Row(label: "Name", view: name)], height: 400)
+        defer { sheet.close(); window.close() }
+        let tab = try NSEvent.key(48, typed: "\t", in: window)
+        #expect(window.makeFirstResponder(width.field))
+        for next in [height, name] {
+            #expect(sheet.handle(tab, in: window) == nil)
+            #expect((window.firstResponder as? NSTextView)?.delegate === next.field)
+        }
+    }
+
     /// Tab follows the buttons as they're seen: left to right in a row, the main one first once they stack.
     @Test func tabFollowsTheButtonsOnScreen() {
         let cancel = PillButton(title: "Cancel", style: .plain)

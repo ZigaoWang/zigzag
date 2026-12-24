@@ -147,6 +147,8 @@
   Test: FormSheetTests.editingKeysWorkOnALayoutWithoutLatinLetters
 - ⌘ with an arrow, with ⇧ too, or ⌘Delete in a form's field → moves the cursor, selects or clears to the line's start, as in any field.
   Test: FormSheetTests.commandArrowsMoveTheCursorInAField
+- Tab in a form's field, one that shares its row too (a page size's width and height) → the next field.
+  Test: FormSheetTests.tabLeavesANestedFieldBeingTypedIn
 - With Full Keyboard Access, Return on a button Tab reached in a form → presses it, but never one that deletes: that takes Space or a click. In a field or on a switch, Return confirms the form.
   Test: FormSheetTests.returnPressesTheFocusedButton
   Test: FormSheetTests.returnNeverPressesAFocusedDelete

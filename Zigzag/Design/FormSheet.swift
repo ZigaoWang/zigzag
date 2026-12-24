@@ -264,11 +264,11 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     }
 
     /// Tab order: each row's field (then a Choose… button nested beside it), then Cancel and confirm as they're seen.
-    /// A focusable row is one stop.
+    /// A focusable row is one stop, and so is a field with its editor in it.
     static func focusCandidates(rows: [Row]) -> [NSView] {
         rows.filter { !$0.isHidden }.flatMap { row -> [NSView] in
             if let filled = row.view as? FilledField { return [filled.field] }
-            let nested = row.view.selfAndDescendants(of: NSView.self).filter(\.acceptsFirstResponder)
+            let nested = row.view.selfAndDescendants(of: NSView.self).filter { $0.acceptsFirstResponder && ($0 as? NSTextView)?.isFieldEditor != true }
             return nested.isEmpty ? (row.view.acceptsFirstResponder ? [row.view] : []) : nested
         }
     }
