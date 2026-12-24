@@ -121,6 +121,15 @@ struct WebNotificationsTests {
         #expect(system.asked == 0)
     }
 
+    /// The first one asks macOS, and shows once that's allowed.
+    @Test func allowedWhenMacOSAsksTheyShow() async {
+        let notifications = WebNotifications(), system = SystemAnswer(.notDetermined)
+        system.allowsWhenAsked = true
+        let allowed = await system.lets(notifications)
+        #expect(allowed)
+        #expect(system.asked == 1)
+    }
+
     /// macOS's question put away without an answer isn't asked again for every message, and its answer counts once
     /// it's given (#1057).
     @Test func macOSAsksOnceUntilAnswered() async {
