@@ -49,6 +49,13 @@
 - Open tabs whose addresses differ only after the # (a web app's views) → each opens. Importing again → a page already open in that space isn't opened twice, also one that has moved on to another view since.
   Test: ArcOpenTabsTests.tabsThatDifferOnlyAfterTheHashAllOpen
 
+## Password files
+- A login whose website has no https:// (twitter.com, 192.168.1.1) → comes over for its https address. One with no website, or something that isn't one, is left out and counted in the note.
+  Test: CSVImportTests.aWebsiteWithoutItsSchemeComesOver
+  Test: CSVImportTests.leavesOutRowsWithoutAWebsiteOrPassword
+- A Bitwarden login with several websites → a login for each of them; addresses of one site, where one login fills on all, share it.
+  Test: CSVImportTests.eachOfABitwardenLoginsWebsitesComesOver
+
 ## Passwords from Firefox and Zen
 - A profile with the key Firefox 144 added beside its older one → the passwords saved under either key come over.
   Test: FirefoxDecryptionTests.bothKeysOfAnUpdatedProfileOpenTheirLogins

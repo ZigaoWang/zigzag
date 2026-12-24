@@ -151,6 +151,38 @@ struct CSVImportTests {
         #expect(try logins("url,username,password,totp,extra,name,grouping,fav\nhttps://a.test,u,p,,,A,,0").0 == .lastPass)
     }
 
+    /// A website typed as "twitter.com" is one; what isn't a website is still left out and counted.
+    @Test(arguments: [
+        ("twitter.com", "https://twitter.com"), ("nas.local:8443/login", "https://nas.local:8443"), ("localhost:3000", "https://localhost:3000"),
+        ("192.168.1.1", "https://192.168.1.1"), ("http://old.test/a", "http://old.test"), ("HTTPS://Caps.test", "https://caps.test"),
+        ("me@mail.test", nil), ("*.wild.test", nil), ("n/a", nil), ("version 3.5", nil), ("androidapp://com.app", nil),
+    ] as [(String, String?)])
+    func aWebsiteWithoutItsSchemeComesOver(cell: String, origin: String?) throws {
+        // KeePassXC's columns.
+        let file = "\"Group\",\"Title\",\"Username\",\"Password\",\"URL\",\"Notes\"\n\"Root\",\"A\",\"u\",\"p\",\"\(cell)\",\"\"\n"
+        guard case .success(let (_, batch)) = CSVImporter.parse(file) else { Issue.record("didn't parse"); return }
+        #expect(batch.logins.map { Origin($0.url)?.description } == (origin.map { [$0] } ?? []))
+        #expect(batch.problems.count == (origin == nil ? 1 : 0))
+    }
+
+    /// Bitwarden's one cell for all of a login's addresses gives a login for each; a comma in a path parts nothing.
+    @Test(arguments: [
+        ("https://a.test,https://b.test", ["https://a.test", "https://b.test"]),
+        ("https://a.test/login,b.test", ["https://a.test", "https://b.test"]),
+        ("a.test, b.test", ["https://a.test", "https://b.test"]),
+        ("https://a.test/login,https://www.a.test,http://a.test", ["https://a.test", "http://a.test"]),
+        ("androidapp://com.app,https://a.test/", ["https://a.test"]),
+        ("https://maps.test/@31.2,121.5,17z?hl=en", ["https://maps.test"]),
+        ("https://a.test/go?to=1,2&next=http://c.test/", ["https://a.test"]),
+        ("https://a.test,", ["https://a.test"]),
+    ])
+    func eachOfABitwardenLoginsWebsitesComesOver(cell: String, origins: [String]) throws {
+        let (format, logins) = try logins("folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\n,,login,A,,,0,\"\(cell)\",u,p,otpauth://totp/x")
+        #expect(format == .bitwarden)
+        #expect(logins.map { Origin($0.url)?.description } == origins)
+        #expect(logins.allSatisfy { $0.username == "u" && $0.password.matches(SecretString("p")) && $0.otpAuth == "otpauth://totp/x" })
+    }
+
     @Test func leavesOutRowsWithoutAWebsiteOrPassword() {
         guard case .success(let (_, batch)) = CSVImporter.parse("name,url,username,password\nA,https://a.test,u,p\nB,,u,p\nC,https://c.test,u,\n") else {
             Issue.record("didn't parse"); return
