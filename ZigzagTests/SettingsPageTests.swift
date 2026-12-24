@@ -507,6 +507,7 @@ struct SettingsReadingTests {
 /// Settings › Privacy › Site Permissions lists what Site Controls keeps, and a change in either shows in the other
 /// (#420).
 @MainActor
+@Suite(.serialized)
 struct SettingsSitePermissionsTests {
     private func withStore(_ body: (UserDefaults) throws -> Void) rethrows {
         let name = "SettingsSitePermissionsTests-\(UUID().uuidString)"
@@ -518,6 +519,20 @@ struct SettingsSitePermissionsTests {
             defaults.removeScratchSuite(name)
         }
         try body(defaults)
+    }
+
+    private func withIsolatedStore(_ body: () async throws -> Void) async throws {
+        try await withIsolatedSitePermissions {
+            let name = "SettingsSitePermissionsTests-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: name))
+            let before = SitePermissions.defaults
+            SitePermissions.defaults = defaults
+            defer {
+                SitePermissions.defaults = before
+                defaults.removeScratchSuite(name)
+            }
+            try await body()
+        }
     }
 
     private func privacy() -> SettingsView {
@@ -609,6 +624,178 @@ struct SettingsSitePermissionsTests {
             settings.debugChooseSitePermission("Camera", "Allow")
             #expect(SitePermissions.choice(.camera, origin: origin, profile: Profile.defaultID) == .allow)
             #expect(settings.debugSiteRows.contains("Camera: Allow"))
+        }
+    }
+
+    @Test func listsOneDayGrantWithExpiry() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://example.com"
+            SitePermissions.now = { start }
+            SitePermissions.setRowChoice(.oneDay, for: .camera, origin: origin, profile: Profile.defaultID)
+            let settings = privacy()
+            #expect(settings.debugSiteRows.contains("Camera: For One Day"))
+            let row = try #require(settings.debugSiteFormRows.first { $0.debugTitle == SitePermission.camera.title })
+            #expect(row.debugDetail.stringValue.contains("Allowed until"))
+            #expect(!row.debugDetail.stringValue.contains("For One Day (Allowed until"))
+        }
+    }
+
+    @Test func aOneDayGrantChangesInEitherAndClears() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://example.com"
+            SitePermissions.now = { start }
+            // Seed the row with an ordinary choice, then switch it to For One Day in Settings.
+            SitePermissions.setChoice(.allow, for: .camera, origin: origin, profile: Profile.defaultID)
+            let settings = privacy()
+            settings.debugChooseSitePermission("Camera", "For One Day")
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID)?.expiresAt
+                    == start.addingTimeInterval(SitePermissions.temporaryLifetime))
+            #expect(SitePermissions.rowChoice(.camera, origin: origin, profile: Profile.defaultID) == .oneDay)
+            #expect(settings.debugSiteRows.contains("Camera: For One Day"))
+            settings.debugChooseSitePermission("Camera", "Ask")
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.choice(.camera, origin: origin, profile: Profile.defaultID) == .ask)
+        }
+    }
+
+    @Test func aOneDayChoiceReplacesAKeptBlock() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://example.com"
+            SitePermissions.now = { start }
+            SitePermissions.setChoice(.block, for: .camera, origin: origin, profile: Profile.defaultID)
+            let tab = Tab(url: URL(string: origin), spaceID: UUID())
+            _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: false, scope: .oneDay),
+                                               subject: PermissionSubject.media(.camera), origin: origin, tab: tab,
+                                               isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.rowChoice(.camera, origin: origin, profile: Profile.defaultID) == .block)
+            let settings = privacy()
+            settings.debugChooseSitePermission("Camera", "For One Day")
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) != nil)
+            #expect(SitePermissions.rowChoice(.camera, origin: origin, profile: Profile.defaultID) == .oneDay)
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: origin, profile: Profile.defaultID) == nil)
+        }
+    }
+
+    @Test func aOneDayGrantIsClearedByForgetAndResetAll() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://example.com"
+            SitePermissions.now = { start }
+            SitePermissions.setRowChoice(.oneDay, for: .camera, origin: origin, profile: Profile.defaultID)
+            SitePermissions.forgetEverything(origin: origin, profile: Profile.defaultID)
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) == nil)
+            SitePermissions.setRowChoice(.oneDay, for: .camera, origin: origin, profile: Profile.defaultID)
+            SitePermissions.forgetAll(profile: Profile.defaultID)
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) == nil)
+        }
+    }
+
+    @Test func aOneDayGrantIsPerProfile() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://work-only.example"
+            SitePermissions.now = { start }
+            let work = UUID()
+            SitePermissions.setRowChoice(.oneDay, for: .camera, origin: origin, profile: work)
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: work) != nil)
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) == nil)
+            #expect(!privacy().debugSiteRows.contains { $0.contains("work-only") })
+        }
+    }
+
+    @Test func aOneDayGrantRevokeActionEndsIt() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://example.com"
+            SitePermissions.now = { start }
+            SitePermissions.setRowChoice(.oneDay, for: .camera, origin: origin, profile: Profile.defaultID)
+            var ended: [(SitePermission, String, UUID)] = []
+            let token = SitePermissions.temporaryEnded.observe { signal in ended.append((signal.0, signal.1, signal.2)) }
+            defer { token.cancel() }
+            let settings = privacy()
+            settings.debugRevokeSitePermission("Camera")
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) == nil)
+            #expect(!settings.debugSiteRows.contains("Camera: For One Day"))
+            #expect(ended.map(\.1) == [origin])
+            #expect(!settings.debugSiteBoxes.contains { $0.headerRow.debugTitle == "example.com" })
+        }
+    }
+
+    @Test func aEmbeddedTempGrantShowsInHostRowAndRevokes() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            let host = "https://meet.example", embed = "\(host)|embed:https://call.example"
+            SitePermissions.now = { start }
+            SitePermissions.noteAsked(.camera, origin: host, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: embed, profile: Profile.defaultID))
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: host, profile: Profile.defaultID,
+                                                       now: start.addingTimeInterval(1200)))
+            let earliest = try #require(SitePermissions.temporaryGrant(for: .camera, origin: host, profile: Profile.defaultID))
+            let settings = privacy()
+            #expect(settings.debugSiteRows.contains("Camera: For One Day"))
+            let row = try #require(settings.debugSiteFormRows.first { $0.debugTitle == SitePermission.camera.title })
+            #expect(row.debugDetail.stringValue == SitePermissions.expiryText(earliest.expiresAt))
+            #expect(SitePermissions.choice(.camera, origin: host, profile: Profile.defaultID) == .allow)
+            // Re-selecting For One Day keeps each key's own expiry; revoking removes them all and signals each.
+            settings.debugChooseSitePermission("Camera", "For One Day")
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: host, profile: Profile.defaultID)?.expiresAt == earliest.expiresAt)
+            #expect(SitePermissions.temporaryKeys(for: .camera, on: host, profile: Profile.defaultID, includeExpired: true).count == 2)
+            var ended: [(SitePermission, String, UUID)] = []
+            let token = SitePermissions.temporaryEnded.observe { signal in ended.append((signal.0, signal.1, signal.2)) }
+            defer { token.cancel() }
+            settings.debugRevokeSitePermission("Camera")
+            #expect(SitePermissions.temporaryKeys(for: .camera, on: host, profile: Profile.defaultID, includeExpired: true).isEmpty)
+            #expect(Set(ended.map(\.1)) == Set([host, embed]))
+            #expect(settings.debugSiteRows.contains("Camera: Ask"))
+            let after = try #require(settings.debugSiteFormRows.first { $0.debugTitle == SitePermission.camera.title })
+            #expect(!after.debugDetail.stringValue.contains("Allowed until"))
+        }
+    }
+
+    @Test func aOneDayGrantIsNotOfferedInPrivate() {
+        #expect(SitePermission.camera.rowChoices(isPrivate: true) == [.ask, .allow, .block])
+        #expect(SitePermission.screen.rowChoices(isPrivate: true) == [.ask, .allow, .block])
+    }
+
+    @Test func aOneDayGrantExpiryRemovesSiteFromOpenSettings() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://example.com"
+            SitePermissions.now = { start }
+            SitePermissions.setRowChoice(.oneDay, for: .camera, origin: origin, profile: Profile.defaultID)
+            let settings = privacy()
+            #expect(settings.debugSiteBoxes.contains { $0.headerRow.debugTitle == "example.com" })
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            #expect(!settings.debugSiteBoxes.contains { $0.headerRow.debugTitle == "example.com" })
+            #expect(!settings.debugSiteRows.contains { $0.contains("Camera") || $0.contains("Allowed until") })
+        }
+    }
+
+    @Test func aOneDayGrantExpiryRefreshesOpenSettingsRowWhenAnotherChoiceExists() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://example.com"
+            SitePermissions.now = { start }
+            SitePermissions.setChoice(.allow, for: .notifications, origin: origin, profile: Profile.defaultID)
+            SitePermissions.setRowChoice(.oneDay, for: .camera, origin: origin, profile: Profile.defaultID)
+            let settings = privacy()
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            #expect(settings.debugSiteBoxes.contains { $0.headerRow.debugTitle == "example.com" })
+            #expect(settings.debugSiteRows.contains("Notifications: Allow"))
+            #expect(!settings.debugSiteRows.contains { $0.contains("Camera") || $0.contains("Allowed until") })
+        }
+    }
+
+    @Test func aOneDayGrantExpiryRefreshesChangedRowToAsk() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://example.com"
+            SitePermissions.now = { start }
+            SitePermissions.setRowChoice(.oneDay, for: .camera, origin: origin, profile: Profile.defaultID)
+            let settings = privacy()
+            settings.debugChooseSitePermission("Camera", "For One Day")
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            #expect(settings.debugSiteRows.contains("Camera: Ask"))
+            let row = try #require(settings.debugSiteFormRows.first { $0.debugTitle == SitePermission.camera.title })
+            #expect(!row.debugDetail.stringValue.contains("Allowed until"))
         }
     }
 }
@@ -791,6 +978,7 @@ struct FoldBoxTests {
 
 /// Settings' long lists as boxes that fold (#368): Site Permissions' sites and Installed's extensions.
 @MainActor
+@Suite(.serialized)
 struct SettingsFoldingTests {
     private func withSites(_ count: Int, _ body: ([String]) throws -> Void) rethrows {
         let name = "SettingsFoldingTests-\(UUID().uuidString)"
@@ -928,6 +1116,24 @@ struct SettingsFoldingTests {
             #expect(found(settings, "camera block").isEmpty)
             // A site's name still finds its whole box, folded as it was.
             #expect(found(settings, sites[3]) == [sites[3]: []])
+        }
+    }
+
+    @Test func aOneDayChoiceFindsItsSite() async throws {
+        try await withIsolatedSitePermissions {
+            let name = "SettingsFoldingTests-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: name))
+            let before = SitePermissions.defaults
+            SitePermissions.defaults = defaults
+            defer {
+                SitePermissions.defaults = before
+                defaults.removeScratchSuite(name)
+            }
+            let origin = "https://one-day.example"
+            SitePermissions.setRowChoice(.oneDay, for: .camera, origin: origin, profile: Profile.defaultID)
+            let settings = privacy()
+            #expect(found(settings, "one day") == ["one-day.example": ["Camera"]])
+            #expect(found(settings, "camera one day") == ["one-day.example": ["Camera"]])
         }
     }
 

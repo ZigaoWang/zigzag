@@ -4923,6 +4923,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         dropdown.onSelect?(index)
     }
 
+    /// Runs a site permission row's revoke action, as its menu does.
+    func debugRevokeSitePermission(_ title: String) {
+        guard let row = debugRows(sitesGroup).first(where: { $0.debugTitle == title }),
+              let dropdown = (row.control as? NSStackView)?.arrangedSubviews.first as? DropdownButton,
+              let action = dropdown.actions.first(where: { $0.title == String(localized: "Revoke One-Day Grant",
+                                                                                comment: "Action in a permission row's menu in Site Controls and Settings: ends a one-day grant for the site.") }) else { return }
+        MenuPanel.current?.close(animated: false)
+        action.run()
+    }
+
     var debugScroll: NSScrollView? { scroll }
     var debugSiteDataReady: Bool { siteDataList.model?.state == .loaded && siteDataList.debugListed > 0 }
     var debugSiteDataCount: Int { siteDataList.model?.entries.count ?? 0 }
@@ -6551,20 +6561,33 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                     }
                     // Found by the permission's name and by its choice, as the menu and the site panel say it (#532).
                     let choice = SitePermissions.choice(permission, origin: origin, profile: profile.id)
-                    let choiceWords = "\(choice.title) \(PermissionChoice.summary([choice]))"
-                    add(permission.title, detail ?? "", choiceWords) { [weak self] in
-                        let options = permission.choices
+                    let options = permission == .webRTC ? permission.choices.map(PermissionRowChoice.init(choice:)) : permission.rowChoices()
+                    let rowChoice = SitePermissions.rowChoice(permission, origin: origin, profile: profile.id)
+                    let temporary = rowChoice == .oneDay ? SitePermissions.temporaryGrant(for: permission, origin: origin, profile: profile.id) : nil
+                    let rowDetail = temporary.map { SitePermissions.expiryText($0.expiresAt) } ?? detail
+                    let choiceWords = "\(rowChoice.title) \(PermissionChoice.summary([choice])) \(rowDetail ?? "")"
+                    add(permission.title, rowDetail ?? "", choiceWords) { [weak self] in
                         let dropdown = DropdownButton()
                         dropdown.options = options.map { DropdownButton.Option(title: $0.title) }
-                        dropdown.selectedIndex = options.firstIndex(of: choice) ?? 0
+                        dropdown.selectedIndex = options.firstIndex(of: rowChoice) ?? 0
+                        if temporary != nil {
+                            dropdown.actions = [DropdownButton.Action(
+                                title: String(localized: "Revoke One-Day Grant",
+                                              comment: "Action in a permission row's menu in Site Controls and Settings: ends a one-day grant for the site."),
+                                symbol: "xmark") { [weak self] in
+                                SitePermissions.revokeTemporaryGrant(for: permission, origin: origin, profile: profile.id)
+                                self?.reloadPrivacy()
+                                self?.layoutDocument()
+                            }]
+                        }
                         dropdown.onSelect = { [weak self] index in
-                            SitePermissions.setChoice(options[index], for: permission, origin: origin, profile: profile.id)
+                            SitePermissions.setRowChoice(options[index], for: permission, origin: origin, profile: profile.id)
                             self?.permissionsChangedHere.insert("\(origin)|\(permission.rawValue)")
                             self?.reloadPrivacy()
                             self?.layoutDocument()
                         }
-                        return [makeRow(permission.title, detail: detail, keywords: choiceWords, control: dropdown) { [weak self] in
-                            SitePermissions.setChoice(.ask, for: permission, origin: origin, profile: profile.id)
+                        return [makeRow(permission.title, detail: rowDetail, keywords: choiceWords, control: dropdown) { [weak self] in
+                            SitePermissions.setRowChoice(.ask, for: permission, origin: origin, profile: profile.id)
                             self?.permissionsChangedHere.remove("\(origin)|\(permission.rawValue)")
                         }]
                     }
