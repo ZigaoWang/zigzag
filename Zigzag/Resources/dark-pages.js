@@ -561,15 +561,23 @@
       checkTimer = 0;
       const s = checkSettled;
       checkSettled = false;
+      if (s) { themeLooks.push(performance.now()); themeLooks.splice(0, themeLooks.length - 3); }
       check(s);
     }, delay);
   };
   // The site switched its theme (a class, data-theme, color-scheme or style on the root or body): looked at almost at
   // once, as the theme ends up, so Dark Reader takes over a page that went light, or steps aside for one that went
   // dark, before much of the other is drawn; and again a little later, for a site whose script finishes it in steps.
+  // A page animating its background changes on every frame: after three looks in a second they're 400 ms apart, and the
+  // bar is told the color in between.
+  const themeLooks = [];
+  let settleTimer = 0, colorTimer = 0;
   const themeChanged = () => {
-    checkSoon(40, true);
-    setTimeout(() => checkSoon(0, true), 700);
+    const often = themeLooks.length === 3 && performance.now() - themeLooks[0] < 1000;
+    checkSoon(often ? 400 : 40, true);
+    if (often && !colorTimer) colorTimer = setTimeout(() => { colorTimer = 0; send(); }, 40);
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => checkSoon(0, true), 700);
   };
   // Only a change that's about the look: a theme mark set, a class like "dark" or "theme-light" put on or taken off,
   // or the root's or body's own background, colors or color-scheme set inline. A site that sets a class or style on

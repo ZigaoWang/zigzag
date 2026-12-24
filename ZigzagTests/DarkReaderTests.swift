@@ -443,6 +443,59 @@ struct DarkReaderTests {
         }
     }
 
+    // MARK: How often a page is looked at
+
+    /// Hears the page script in place of `DarkPages`, for a test counting what it says.
+    private final class Told: NSObject, WKScriptMessageHandler {
+        var colors: [String] = []
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if let color = (message.body as? [String: Any])?["color"] as? String { colors.append(color) }
+        }
+    }
+
+    /// Counts the page script's looks from here on: each reads the page's color-scheme once.
+    private func countLooks(_ webView: WKWebView) async throws {
+        _ = try await webView.callAsyncJavaScript("""
+        const find = document.querySelector.bind(document);
+        window.looks = 0;
+        document.querySelector = (selector) => { if (selector === 'meta[name="color-scheme"]') window.looks++; return find(selector); };
+        return true;
+        """, arguments: [:], in: nil, contentWorld: DarkPages.world)
+    }
+
+    private func looks(_ webView: WKWebView) async throws -> Int {
+        try await webView.callAsyncJavaScript("return window.looks", arguments: [:], in: nil, contentWorld: DarkPages.world) as? Int ?? -1
+    }
+
+    /// A page setting its background on every frame isn't looked at whole each time (#1057); the bar still hears its
+    /// color as it changes, and the color it ends on.
+    @Test(arguments: [DarkPages.Mode.off, .always]) func aPageAnimatingItsBackgroundIsLookedAtNowAndThen(_ mode: DarkPages.Mode) async throws {
+        try await withDefaults { () async throws in
+            DarkPages.mode = mode
+            let window = offScreenWindow()
+            defer { window.orderOut(nil) }
+            let webView = await page("<html><body style='background:#111;color:#eee;margin:0;min-height:600px'><p>Dark.</p></body></html>", in: window)
+            let dark = await until { (try? await state(webView))?["native"] as? Bool == true }
+            #expect(dark)
+            let told = Told()
+            let controller = webView.configuration.userContentController
+            controller.removeScriptMessageHandler(forName: DarkPages.messageName, contentWorld: DarkPages.world)
+            controller.add(told, contentWorld: DarkPages.world, name: DarkPages.messageName)
+            try await countLooks(webView)
+            _ = try await js(webView, """
+            for (let i = 0; i < 120; i++) {
+              document.body.style.backgroundColor = `rgb(${20 + i % 40}, 20, 20)`;
+              await new Promise(requestAnimationFrame);
+            }
+            document.body.style.backgroundColor = '#123456';
+            """)
+            let looked = try await looks(webView)
+            #expect(looked > 0 && told.colors.count > 2 * looked, "\(told.colors.count) colors, \(looked) looks")
+            let ended = await until(3) { told.colors.last == "#123456" }
+            #expect(ended)
+        }
+    }
+
     /// Past a dark page's edges, its own dark; past any other where dark pages are wanted, the ground.
     @Test func aDarkPageShowsItsOwnDarkPastItsEdges() {
         let ground = DarkPages.background(black: false)
