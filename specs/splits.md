@@ -188,5 +188,7 @@
 - Close one page of a split of two (⌘W, or × on its strip or row part) → the one left takes the split row's place as a plain tab.
   Test: SplitCloseTests.closingTheLeftPageLeavesTheOtherInItsPlace
   Test: EverydayFlowsTests.splitViewOpensClosesOnePageAndSeparates
+- ⌘W on a page a link opened in front from a page of a split, after going to the split's other page and back → the page the link came from is in its place again and you're on it, the split still on screen.
+  Test: TabCloseSelectionTests.aLinksPageInASplitClosesBackToTheSplit
 - Suspend Page on one page of a split → that page leaves the split and sleeps; the other stays shown.
   Test: SidebarRowMenuTests.onePageOfASplitSleepsAndTheOtherStaysShown

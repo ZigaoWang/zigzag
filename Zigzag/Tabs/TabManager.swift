@@ -1669,15 +1669,16 @@ final class TabManager {
     // MARK: Closing
 
     func close(_ tab: Tab) {
-        // Opened from half of a split, it took that pane: the page it came from goes back in, as Back does.
-        if selectedTab === tab, let opener = tab.opener, !opener.isClosed, self.tab(with: opener.id) === opener {
-            returnPane(of: tab, to: opener)
-        }
+        // Opened from half of a split, it took that pane: the page it came from goes back in, as Back does. Once you've
+        // switched tabs since, that's the page you're in, and the split stays on screen.
+        var returned: Tab?
+        if selectedTab === tab, let opener = tab.opener, !opener.isClosed, self.tab(with: opener.id) === opener,
+           returnPane(of: tab, to: opener), !openedSinceSwitch.contains(tab.id) { returned = opener }
         let pair = split(for: tab)
         let heir = pair.flatMap { rowHeir(closing: tab, in: $0) }
         // Closing one half of a split shows the other half; one page of a tile group of more, the rest, closed up
         // around its place, and you're in the page that took its room.
-        let partnerTab = leaveGroup(tab, notify: false)
+        let partnerTab = leaveGroup(tab, notify: false) ?? returned
         if selectedTab === tab, let partnerTab {
             if #available(macOS 15.4, *) { ExtensionCenter.tabClosed(tab) }
             closeKeepingSelection(tab, split: pair, heir: heir)
@@ -2850,12 +2851,15 @@ final class TabManager {
         select(other)
     }
 
-    /// A tab a link opened in a split took its opener's pane; going back from it puts the opener back there.
-    func returnPane(of tab: Tab, to opener: Tab) {
+    /// A tab a link opened in a split took its opener's pane; going back from it puts the opener back there. False if
+    /// it wasn't in a split, or the opener can't be.
+    @discardableResult
+    func returnPane(of tab: Tab, to opener: Tab) -> Bool {
         guard let index = splits.firstIndex(where: { $0.contains(tab.id) }), split(for: opener) == nil,
-              canSplit(tab, with: opener), opener.spaceID == tab.spaceID else { return }
+              canSplit(tab, with: opener), opener.spaceID == tab.spaceID else { return false }
         splits[index].replace(tab.id, with: opener.id)
         opener.ensureWebView()
+        return true
     }
 
     /// Ends the split or tile group the tab is in: its pages each a tab of its own again.

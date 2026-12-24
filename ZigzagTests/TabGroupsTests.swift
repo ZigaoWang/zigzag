@@ -323,6 +323,22 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// A link opened in front from a page of a split takes that page's pane. Closed after clicking into the other page
+    /// and back, it gives the pane back and you're on the page it came from, the split still on screen.
+    @Test func aLinksPageInASplitClosesBackToTheSplit() {
+        window { manager, t in
+            manager.makeSplit(t[0], with: t[1])
+            let link = manager.newTab(url: nil, spaceID: space, select: true, opener: t[1])
+            #expect(manager.panes(of: link).map(\.id) == [t[0].id, link.id])
+            manager.select(t[0])
+            manager.select(link)
+            manager.close(link)
+            #expect(link.isClosed)
+            #expect(manager.selectedTab === t[1])
+            #expect(manager.panes(of: t[1]).map(\.id) == [t[0].id, t[1].id])
+        }
+    }
+
     /// From a pinned page or a favorite they go in at the top of the tabs, in the order they were opened; so do the
     /// tabs an extension opens behind while it's the page you're on.
     @Test func linksOpenedBehindFromAPinnedPageOrFavoriteKeepTheirOrder() throws {
