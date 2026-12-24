@@ -51,6 +51,7 @@
   Test: ArcSidebarShapesTests.aNewZigzagsFirstSpaceKeepsItsNamesakesOpenTabs
 - Open tabs whose addresses differ only after the # (a web app's views) → each opens. Importing again → a page already open in that space isn't opened twice, also one that has moved on to another view since.
   Test: ArcOpenTabsTests.tabsThatDifferOnlyAfterTheHashAllOpen
+  Test: ArcOpenTabsTests.tabsOfTwoSpacesInOneThatDifferOnlyAfterTheHashAllOpen
 
 ## Password files
 - A login whose website has no https:// (twitter.com, 192.168.1.1) → comes over for its https address. One with no website, or something that isn't one, is left out and counted in the note.

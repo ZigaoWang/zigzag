@@ -686,20 +686,24 @@ enum ArcImporter {
     /// `openInWindow`'s work, in one window's tabs.
     static func open(_ bySpace: [(space: UUID, tabs: [OpenTab])], in manager: TabManager) -> Int {
         var count = 0
+        // Read before any is opened, as several of the browser's spaces can go into one. A tab here can have moved on to
+        // another part of its page since; two brought over that differ only after the # are two.
+        var here: [UUID: Set<String>] = [:], added: [UUID: Set<String>] = [:]
+        for (spaceID, _) in bySpace where here[spaceID] == nil {
+            here[spaceID] = Set(manager.tabs(in: spaceID).compactMap { $0.url.map(TabManager.normalize) })
+        }
         for (spaceID, rows) in bySpace where Library.shared.space(spaceID) != nil && !rows.isEmpty {
-            // A tab here can have moved on to another part of its page since; two brought over that differ only after
-            // the # are two.
-            let here = Set(manager.tabs(in: spaceID).compactMap { $0.url.map(TabManager.normalize) })
-            var added = Set<String>()
             var tabs: [Tab] = [], groups: [[Tab]] = []
             for row in rows {
-                let pages = row.pages.filter { !here.contains(TabManager.normalize($0.url)) && !added.contains(TabManager.pinnedKey($0.url)) }
+                let pages = row.pages.filter {
+                    here[spaceID]?.contains(TabManager.normalize($0.url)) != true && added[spaceID]?.contains(TabManager.pinnedKey($0.url)) != true
+                }
                 let made = pages.map { page in
                     let tab = Tab(url: page.url, title: page.title, spaceID: spaceID)
                     tab.customTitle = page.customTitle
                     return tab
                 }
-                added.formUnion(pages.map { TabManager.pinnedKey($0.url) })
+                added[spaceID, default: []].formUnion(pages.map { TabManager.pinnedKey($0.url) })
                 tabs += made
                 if made.count > 1 { groups.append(made) }
             }
