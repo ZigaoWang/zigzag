@@ -678,6 +678,92 @@ struct SidebarRowMenuTests {
         }
     }
 
+    enum FolderStep: CaseIterable, Sendable { case moveTab, fileInFolder, rename }
+
+    /// Opening or shutting a folder isn't an edit: ⌘Z still takes back the step before it, and ⇧⌘Z does it again.
+    @Test(arguments: FolderStep.allCases) func aStepStillUndoesAfterAFolderOpensOrShuts(step: FolderStep) throws {
+        try inWindow(["A", "B", "C", "D"], local: true) { controller, tabs, space in
+            let manager = controller.tabManager, undo = controller.sidebarUndo
+            let pages = pins(["x", "y"], in: space)
+            let folder = try #require(Library.shared.addFolder(named: "F", with: [pages[0].id], in: space))
+            /// The tabs, the folder's name and its pages.
+            @MainActor func state() -> [String] {
+                manager.currentTabs.map(\.displayTitle) + [Library.shared.folder(folder.id)?.name ?? ""]
+                    + Library.shared.allBookmarkIDs(inFolder: folder.id).map { Library.shared.bookmark($0)?.title ?? "" }
+            }
+            for opens in [false, true] {
+                Library.shared.setFolderOpen(folder.id, !opens)
+                let before = state()
+                oneStep(undo) {
+                    switch step {
+                    case .moveTab: controller.moveWithUndo(tabs[1], to: 3, in: space)
+                    case .fileInFolder: controller.move(.pinned(pages[1].id), to: .folder, folder: folder.id)
+                    case .rename: controller.listRenameFolder(folder.id, to: "Renamed")
+                    }
+                }
+                let after = state()
+                try #require(after != before)
+                controller.listSetFolderOpen(folder.id, opens)
+                undo.undo()
+                #expect(state() == before)
+                #expect(Library.shared.folder(folder.id)?.isOpen == opens, "the folder stays as it is")
+                undo.redo()
+                #expect(state() == after)
+                #expect(Library.shared.folder(folder.id)?.isOpen == opens)
+                undo.undo()
+                #expect(state() == before)
+            }
+        }
+    }
+
+    /// Nor is opening a page a shut folder hid.
+    @Test func aStepStillUndoesAfterAPageInAShutFolderOpens() throws {
+        try inWindow(["A", "B", "C", "D"], local: true) { controller, tabs, space in
+            let page = try #require(pins(["x"], in: space).first)
+            let folder = try #require(Library.shared.addFolder(named: "F", with: [page.id], in: space))
+            Library.shared.setFolderOpen(folder.id, false, tucking: [page.id])
+            let before = controller.tabManager.currentTabs.map(\.id)
+            oneStep(controller.sidebarUndo) { controller.moveWithUndo(tabs[1], to: 3, in: space) }
+            try #require(controller.tabManager.currentTabs.map(\.id) != before)
+            Library.shared.untuck(page.id)
+            controller.sidebarUndo.undo()
+            #expect(controller.tabManager.currentTabs.map(\.id) == before)
+            #expect(Library.shared.folder(folder.id)?.tucked == nil)
+        }
+    }
+
+    /// A folder a step opened shuts again with ⌘Z, and one you shut since stays shut.
+    @Test func aFolderAMoveOpenedShutsAgainWithUndo() throws {
+        try inWindow(["A"]) { controller, _, space in
+            let undo = controller.sidebarUndo
+            let outer = try #require(Library.shared.addFolder(named: "Outer", with: pins(["x"], in: space).map(\.id), in: space))
+            let inner = try #require(Library.shared.addFolder(named: "Inner", with: pins(["y"], in: space).map(\.id), in: space))
+            Library.shared.setFolderOpen(outer.id, false)
+            oneStep(undo) { controller.listMoveFolder(inner.id, to: .max, in: space, parent: outer.id) }
+            for shutsSince in [false, true] {
+                #expect(Library.shared.folder(inner.id)?.parentID == outer.id)
+                #expect(Library.shared.folder(outer.id)?.isOpen == true)
+                if shutsSince { controller.listSetFolderOpen(outer.id, false) }
+                undo.undo()
+                #expect(Library.shared.folder(inner.id)?.parentID == nil)
+                #expect(Library.shared.folder(outer.id)?.isOpen == false)
+                undo.redo()
+            }
+        }
+    }
+
+    /// A real change to the pins since still leaves ⌘Z alone.
+    @Test func aStepStaysAfterTheFolderIsRenamedElsewhere() throws {
+        try inWindow(["A", "B", "C", "D"], local: true) { controller, tabs, space in
+            let folder = try #require(Library.shared.addFolder(named: "F", with: pins(["x"], in: space).map(\.id), in: space))
+            oneStep(controller.sidebarUndo) { controller.moveWithUndo(tabs[1], to: 3, in: space) }
+            let moved = controller.tabManager.currentTabs.map(\.id)
+            Library.shared.renameFolder(folder.id, to: "Renamed")
+            controller.sidebarUndo.undo()
+            #expect(controller.tabManager.currentTabs.map(\.id) == moved)
+        }
+    }
+
     /// ⌘Z after Pin Tab makes the page a tab again, and it stays one if that pin comes back another way (a backup).
     @Test func aTabUnpinnedWithUndoStaysATabWhenItsPinComesBack() throws {
         try inWindow(["A", "B"], local: true) { controller, tabs, _ in

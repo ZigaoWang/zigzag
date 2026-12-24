@@ -2693,13 +2693,28 @@ final class Library {
     /// Spaces, bookmarks and favorites as they are now, for undo.
     struct Snapshot: Equatable {
         fileprivate let siteRoutes: [SiteRoutes.Route]
-        fileprivate let spaces: [SpaceInfo]
+        fileprivate var spaces: [SpaceInfo]
         fileprivate let favorites: [Bookmark]
         fileprivate let favoriteSplits: [PinnedSplit]
         /// Which space was on which profile: moving a space to another profile can be undone. The profiles
         /// themselves aren't kept: making or removing one isn't undone.
         fileprivate let spaceProfiles: ProfileDirectory.Assignments
         var spaceIDs: Set<UUID> { Set(spaces.map(\.id)) }
+
+        /// Opening or shutting a folder isn't an edit: snapshots that differ only in that are equal.
+        static func == (a: Snapshot, b: Snapshot) -> Bool {
+            a.siteRoutes == b.siteRoutes && a.favorites == b.favorites && a.favoriteSplits == b.favoriteSplits
+                && a.spaceProfiles == b.spaceProfiles && (a.spaces == b.spaces || a.unfolded == b.unfolded)
+        }
+
+        /// The spaces with every folder open.
+        private var unfolded: [SpaceInfo] {
+            spaces.map { space in
+                var space = space
+                space.folders = space.folders.map { $0.folding(Set($0.map(\.id)), open: true) }
+                return space
+            }
+        }
     }
 
     var snapshot: Snapshot {
@@ -2713,6 +2728,26 @@ final class Library {
         favoriteSplits = snapshot.favoriteSplits
         directory.restore(assignments: snapshot.spaceProfiles)
         commit()
+    }
+
+    /// Puts `snapshot` back after a change that left `done`; a folder opened or shut since stays as it is now.
+    func restore(_ snapshot: Snapshot, undoing done: Snapshot) {
+        func byID(_ spaces: [SpaceInfo]) -> [UUID: BookmarkFolder] {
+            Dictionary(spaces.flatMap { $0.folders ?? [] }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        }
+        let now = byID(spaces), left = byID(done.spaces)
+        var target = snapshot
+        for s in target.spaces.indices {
+            target.spaces[s].folders = target.spaces[s].folders?.map { folder in
+                guard let now = now[folder.id], let left = left[folder.id],
+                      now.isOpen != left.isOpen || now.tucked != left.tucked else { return folder }
+                var folder = folder
+                folder.isOpen = now.isOpen
+                folder.tucked = now.tucked
+                return folder
+            }
+        }
+        restore(target)
     }
 
     /// Puts back the pinned pages, folders and pinned splits a change took out of a space (`before` to `after`), each

@@ -47,7 +47,7 @@ extension BrowserWindowController {
             // Changed since (an import, another window): putting back the old copy would undo those too.
             guard let self, libraryUnchanged(since: after) else { return }
             Self.closeTabs(inSpacesGoneFrom: before)
-            Library.shared.restore(before)
+            Library.shared.restore(before, undoing: after)
             registerLibraryUndo(name, restoring: after, redo: before, of: space)
         }
         sidebarUndo.setActionName(name)
@@ -89,7 +89,7 @@ extension BrowserWindowController {
                                   after: (library: Library.Snapshot, tabs: TabManager.Arrangement), _ change: @escaping () -> Void) {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             guard controller.libraryUnchanged(since: after.library), controller.tabsUnchanged(since: after.tabs) else { return }
-            Library.shared.restore(before.library)
+            Library.shared.restore(before.library, undoing: after.library)
             controller.tabManager.restore(before.tabs, undoing: after.tabs)
             // As ⌘Z left things: a page it opened again is a new tab.
             let restored = (library: Library.shared.snapshot, tabs: controller.tabManager.arrangement)
@@ -101,9 +101,9 @@ extension BrowserWindowController {
                     controller.pageChange(name, change)
                     return
                 }
-                Library.shared.restore(after.library)
+                Library.shared.restore(after.library, undoing: before.library)
                 controller.tabManager.redo(after.tabs, undoing: restored.tabs)
-                controller.registerPageUndo(name, before: before, after: (Library.shared.snapshot, after.tabs), change)
+                controller.registerPageUndo(name, before: before, after: after, change)
             }
             controller.sidebarUndo.setActionName(name)
         }

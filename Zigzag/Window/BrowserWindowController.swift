@@ -5041,7 +5041,7 @@ extension BrowserWindowController: SidebarDelegate {
             controller.sidebarUndo.registerUndo(withTarget: controller) { target in
                 guard !shared.used, target.libraryUnchanged(since: shared.after) else { return }
                 shared.used = true
-                Library.shared.restore(shared.before)
+                Library.shared.restore(shared.before, undoing: shared.after)
                 target.sidebarUndo.setActionName(name)
             }
             controller.sidebarUndo.setActionName(name)

@@ -115,6 +115,10 @@
   Test: ShutFolderRowsTests.thePageYouAreOnStillShows
   Test: ShutFolderRowsTests.aPageOpenedSinceItWasShutShows
   Test: ShutFolderRowsTests.shuttingHidesThePagesOpenThen
+- ⌘Z after a folder was opened or shut → it takes back the step before that, and the folder stays open or shut as it is now; opening and shutting are no steps of their own. A folder the step itself opened shuts again.
+  Test: SidebarRowMenuTests.aStepStillUndoesAfterAFolderOpensOrShuts
+  Test: SidebarRowMenuTests.aStepStillUndoesAfterAPageInAShutFolderOpens
+  Test: SidebarRowMenuTests.aFolderAMoveOpenedShutsAgainWithUndo
 - ⌘W or the × on a page shown under a shut folder, the pointer on the sidebar → its row stays there, unloaded, until the pointer leaves the sidebar; it goes sooner if you switch to another space or open or shut that folder again (Expand All and Collapse All too). With the pointer away, it goes at once.
   Test: ShutFolderClosedPinTests.aClosedPageStaysUnderItsShutFolderUntilYouLeaveTheSpace
   Test: ShutFolderClosedPinTests.aClosedPageGoesOnceThePointerLeaves
