@@ -209,6 +209,15 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         }
     }
 
+    /// ⌘ with an arrow moves the cursor, with ⇧ too it selects, and ⌘Delete clears to the line's start.
+    private static func isCursorKey(_ event: NSEvent) -> Bool {
+        switch event.modifierFlags.intersection([.command, .shift, .option, .control]) {
+        case .command: [51, 123, 124, 125, 126].contains(event.keyCode)
+        case [.command, .shift]: [123, 124, 125, 126].contains(event.keyCode)
+        default: false
+        }
+    }
+
     /// Every key while the form is up goes through here.
     func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
         // Quit's shortcut as it is now asks about quitting itself.
@@ -223,6 +232,11 @@ final class FormSheet: NSView, NSTextFieldDelegate {
            MultilineField.owning(text)?.returnSubmits != true,
            event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
             return event
+        }
+        // Straight to the text: the menu bar's Back and Forward are on ⌘← and ⌘→ too.
+        if !composing, Self.isCursorKey(event), let text = window.firstResponder as? NSTextView, text.isEditable, text.isDescendant(of: self) {
+            text.keyDown(with: event)
+            return nil
         }
         switch Self.keyAction(keyCode: event.keyCode, modifiers: event.modifierFlags, characters: Shortcuts.latinKey(of: event),
                               destructive: isDestructive, canConfirm: canConfirm(), composing: composing) {

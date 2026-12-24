@@ -145,6 +145,8 @@
 - ⌘C, ⌘V, ⌘X, ⌘A or ⌘Z in a form's field → they edit the text, on a keyboard without Latin letters too (Russian, Greek, Hebrew).
   Test: FormSheetTests.typingAndEditingReachTheField
   Test: FormSheetTests.editingKeysWorkOnALayoutWithoutLatinLetters
+- ⌘ with an arrow, with ⇧ too, or ⌘Delete in a form's field → moves the cursor, selects or clears to the line's start, as in any field.
+  Test: FormSheetTests.commandArrowsMoveTheCursorInAField
 - Quit's shortcut with a form or a question up, whichever keys it has → quits as anywhere else; again while Zigzag asks before quitting → yes.
   Test: QuitDownloadsTests.theQuitKeyAgainQuits
   Test: QuitDownloadsTests.aChangedQuitKeyAgainQuits

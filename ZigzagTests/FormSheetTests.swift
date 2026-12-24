@@ -143,6 +143,32 @@ struct FormSheetTests {
         #expect(Shortcuts.latinKey(of: selectAll) == "a")
     }
 
+    /// ⌘ with the arrows or Delete works in a form's field as in any other, and goes no further.
+    @Test func commandArrowsMoveTheCursorInAField() throws {
+        let field = FilledField(placeholder: "Address")
+        field.stringValue = "example.com/a page"
+        let (window, sheet) = try shown([FormSheet.Row(label: nil, view: field)], height: 400)
+        defer { sheet.close(); window.close() }
+        let text = try #require(window.firstResponder as? NSTextView)
+        let end = field.stringValue.count
+        func press(_ code: UInt16, _ modifiers: NSEvent.ModifierFlags, _ typed: Int) throws -> NSRange {
+            let event = try NSEvent.key(code, modifiers.union([.function, .numericPad]), typed: String(UnicodeScalar(UInt16(typed))!), in: window)
+            #expect(sheet.handle(event, in: window) == nil)
+            return text.selectedRange()
+        }
+        text.setSelectedRange(NSRange(location: 4, length: 0))
+        #expect(try press(124, .command, NSRightArrowFunctionKey) == NSRange(location: end, length: 0))
+        #expect(try press(123, .command, NSLeftArrowFunctionKey) == NSRange(location: 0, length: 0))
+        #expect(try press(125, .command, NSDownArrowFunctionKey) == NSRange(location: end, length: 0))
+        #expect(try press(126, .command, NSUpArrowFunctionKey) == NSRange(location: 0, length: 0))
+        text.setSelectedRange(NSRange(location: 4, length: 0))
+        #expect(try press(123, [.command, .shift], NSLeftArrowFunctionKey) == NSRange(location: 0, length: 4))
+        text.setSelectedRange(NSRange(location: 4, length: 0))
+        let delete = try NSEvent.key(51, .command, typed: "\u{7F}", in: window)
+        #expect(sheet.handle(delete, in: window) == nil)
+        #expect(text.string == "ple.com/a page")
+    }
+
     /// Rows taller than the window scroll under a line over the buttons, and one under the heading once scrolled; a
     /// form that fits has neither.
     @Test func aTallFormShowsThereIsMoreToScroll() throws {
