@@ -211,7 +211,7 @@ enum SidebarMenus {
         }
         // What goes, last, as in a single row's menu.
         var close: [NSMenuItem] = []
-        let pages = controller.markedPinPages(pins).compactMap(manager.bookmarkTab(for:))
+        let pages = controller.markedPinPages(controller.markedPinRowsAndFolders(items)).compactMap(manager.bookmarkTab(for:))
         if !pages.isEmpty {
             close.append(Item(pages.count == 1 ? String(localized: "Unload Page", comment: "Menu item")
                               : String(localized: "Unload \(pages.count) Pages", comment: "Menu item for several picked pinned pages"), symbol: Symbol.close) {
@@ -909,6 +909,14 @@ extension BrowserWindowController {
         pins.flatMap { id in Library.shared.pinnedSplit(containing: id).map(\.ids) ?? [id] }
     }
 
+    /// The picked pinned rows and the ones on show in a picked folder, which carries them, in list order.
+    func markedPinRowsAndFolders(_ items: [SidebarItem]) -> [UUID] {
+        let pins = markedPinRows(items)
+        let inside = Set(markedFolderRows(items).flatMap { Library.shared.allBookmarkIDs(inFolder: $0) }).subtracting(pins)
+        let shown = markedPinRows(sidebar.list.itemOrder()).filter(inside.contains)
+        return shown.isEmpty ? pins : markedPinRows(sidebarOrdered(items + shown.map { .bookmark($0) }))
+    }
+
     func unpinMarked(_ pins: [UUID]) {
         guard !tabManager.isPrivate else { return }
         var pages: [Tab] = []
@@ -1038,11 +1046,11 @@ extension BrowserWindowController {
     }
 
     /// ⌘W on picked rows: what it does to one row, to all of them. Tabs close, with the count and Undo; pinned
-    /// pages unload and stay pinned.
+    /// pages, a picked folder's too, unload and stay pinned.
     func closeMarked(_ items: [SidebarItem]) {
         let tabs = markedTabs(items)
-        let pages = markedPinPages(markedPinRows(items)).compactMap(tabManager.bookmarkTab(for:))
-        // Folders, or pinned pages that aren't open.
+        let pages = markedPinPages(markedPinRowsAndFolders(items)).compactMap(tabManager.bookmarkTab(for:))
+        // Folders and pinned pages with nothing open.
         if tabs.isEmpty, pages.isEmpty { AlertSound.beep(); return }
         if tabs.isEmpty { closeManyWithUndo(pages); return }
         closeManyWithUndo(pages + tabs) { [weak self] in self?.showClosedToast(tabs.count) }
@@ -1050,7 +1058,7 @@ extension BrowserWindowController {
 
     /// What ⌘W closes with these rows picked, for the File menu to say: their tabs and open pinned pages.
     func closingCount(_ items: [SidebarItem]) -> Int {
-        markedTabRows(items).count + markedPinRows(items).filter { id in markedPinPages([id]).contains { tabManager.bookmarkTab(for: $0) != nil } }.count
+        markedTabRows(items).count + markedPinRowsAndFolders(items).filter { id in markedPinPages([id]).contains { tabManager.bookmarkTab(for: $0) != nil } }.count
     }
 
     // MARK: Groups of tabs (#209)

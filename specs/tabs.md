@@ -1130,7 +1130,9 @@
 - One ⌘Z after that → every tab and pinned page it took comes back, and a pinned page that was open is open again.
   Test: SidebarRowMenuTests.aPickedTabAndAnOpenPinComeBackWithOneUndo
   Test: LeavePageTests.deletingAPinThatAsksWithATabIsOneUndo
-- ⌘W with only folders, or pinned pages that aren't open, picked → a beep: there's nothing to close, and they stay picked.
+- ⌘W with a folder picked, by ⌘A or by itself → its open pages with a row on show unload with the rest and stay in it; one open out of sight in a shut folder stays open. The picked rows' Unload does the same.
+  Test: SidebarRowMenuTests.commandWOnAPickedFolderUnloadsItsOpenPages
+- ⌘W with only pinned pages that aren't open, or folders with no such page, picked → a beep: there's nothing to close, and they stay picked.
   Test: SidebarRowMenuTests.commandWWithNothingToCloseAmongThePickedRowsBeeps
 - A press on empty sidebar space, below the rows or anywhere blank under the address, also one that goes on to drag the window → the picked rows let go; nothing opens or scrolls. ⌘- and ⇧-presses there keep them, and a double-click there still does what Settings says.
   Test: EverydayFlowsTests.aPressOnEmptySidebarSpaceLetsGoOfPickedRows

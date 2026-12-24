@@ -862,7 +862,7 @@ struct SidebarRowMenuTests {
         }
     }
 
-    /// ⌘W with only a folder and an unloaded pinned page picked: a beep, and nothing changes.
+    /// ⌘W with only a folder of unloaded pages and an unloaded pinned page picked: a beep, and nothing changes.
     @Test func commandWWithNothingToCloseAmongThePickedRowsBeeps() throws {
         try inWindow(["A", "B"]) { controller, tabs, space in
             let pages = pins(["x", "y"], in: space).map(\.id)
@@ -877,6 +877,39 @@ struct SidebarRowMenuTests {
             #expect(heard.wait(timeout: .now() + 2) == .success)
             #expect(Set(list.marked) == [.folder(folder), .bookmark(pages[1])])
             #expect(controller.tabManager.currentTabs.map(\.id) == tabs.map(\.id))
+        }
+    }
+
+    /// ⌘W on a folder, picked with ⌘A or alone: its open pages on show unload and stay in it, as the menu's Unload does.
+    /// A page open out of sight in a shut folder stays open.
+    @Test func commandWOnAPickedFolderUnloadsItsOpenPages() throws {
+        try inWindow(["A"], local: true) { controller, tabs, space in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            let marks = ["in", "idle", "shut", "loose"].compactMap { Library.shared.addBookmark(url: URL(string: "about:blank#\($0)")!, title: $0, to: space) }
+            let open = try #require(Library.shared.addFolder(named: "Open", with: [marks[0].id, marks[1].id], in: space)).id
+            let shut = try #require(Library.shared.addFolder(named: "Shut", with: [marks[2].id], in: space)).id
+            Library.shared.setFolderOpen(open, true)
+            for mark in [marks[0], marks[2], marks[3]] { _ = manager.pageTab(for: mark) }
+            Library.shared.setFolderOpen(shut, false, tucking: [marks[2].id])
+            #expect(!list.itemOrder().contains(.bookmark(marks[2].id)))
+
+            list.mark(pins: [marks[3].id])
+            list.selectAll(nil)
+            #expect(list.marksHaveFocus)
+            let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.closeTab(_:)), keyEquivalent: "")
+            #expect(controller.validateMenuItem(item))
+            #expect(item.title == "Close 2 Tabs")
+            #expect(titles(SidebarMenus.markedMenu(for: list.marked, controller: controller)).contains("Unload 2 Pages"))
+            controller.closeTab(nil)
+            #expect(marks.filter { manager.bookmarkTab(for: $0.id) != nil }.map(\.title) == ["shut"])
+            #expect(Library.shared.folders(in: space).pages(in: open) == [marks[0].id, marks[1].id])
+            #expect(manager.currentTabs.map(\.id) == tabs.map(\.id))
+
+            _ = manager.pageTab(for: marks[0])
+            list.clearMarks()
+            list.mark(folders: [open])
+            controller.closeTab(nil)
+            #expect(manager.bookmarkTab(for: marks[0].id) == nil)
         }
     }
 
