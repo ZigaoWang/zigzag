@@ -144,6 +144,7 @@
   Test: ExtensionScriptTests.theBridgeSendsPasswordSavingToZigzag
 - 1Password waiting on its app → "1Password is waiting for you" only after you used it or a field just before; a background connect never shows it.
   Test: CompanionAppNoticeTests.aBackgroundConnectWithNoUseNeverShowsIt
+  Test: LooksAfterUseTests.itsLookedAtOnceAfterUsesAndNeverOnItsOwn
 
 ## Passkeys
 - A site asks for a passkey while its page is waiting on one → the waiting request ends first, so the new one goes through.

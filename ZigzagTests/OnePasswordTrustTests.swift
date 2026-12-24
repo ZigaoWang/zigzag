@@ -133,6 +133,60 @@ struct CompanionAppNoticeTests {
     }
 }
 
+/// A connection that waits for its app costs nothing until you use the extension or a page.
+@MainActor
+struct LooksAfterUseTests {
+    private final class Connection { var looks = 0; var isWaiting = true }
+
+    private func looks() -> LooksAfterUse<Connection> {
+        LooksAfterUse(delay: 0.05) { connection in
+            connection.looks += 1
+            return connection.isWaiting
+        }
+    }
+
+    private func pass() async throws { try await Task.sleep(for: .milliseconds(300)) }
+
+    @Test func itsLookedAtOnceAfterUsesAndNeverOnItsOwn() async throws {
+        let looks = looks(), connection = Connection()
+        looks.used()
+        looks.add(connection)
+        try await pass()
+        #expect(connection.looks == 0)
+        for _ in 0..<5 { looks.used() }
+        try await pass()
+        #expect(connection.looks == 1)
+        try await pass()
+        #expect(connection.looks == 1)
+        looks.used()
+        try await pass()
+        #expect(connection.looks == 2)
+    }
+
+    @Test func oneThatNoLongerWaitsIsLeftAlone() async throws {
+        let looks = looks(), connection = Connection(), other = Connection()
+        looks.add(connection)
+        looks.add(other)
+        connection.isWaiting = false
+        for _ in 0..<2 {
+            looks.used()
+            try await pass()
+        }
+        #expect(connection.looks == 1 && other.looks == 2)
+    }
+
+    @Test func aConnectionThatsGoneIsntKept() {
+        let looks = looks()
+        weak var gone: Connection?
+        autoreleasepool {
+            let connection = Connection()
+            looks.add(connection)
+            gone = connection
+        }
+        #expect(gone == nil)
+    }
+}
+
 /// Only a sign-in field or 1Password's own menu counts as using 1Password; a search box never does.
 @MainActor
 struct CompanionAppNoticeFieldTests {

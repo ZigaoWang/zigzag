@@ -226,6 +226,8 @@ final class ExtensionHost: NSObject {
     private var pageUse: (tab: WeakTab, at: Date)?
     /// The use each extension's app note last answered, so one use brings it up once.
     private var appNoticeUse: [String: Date] = [:]
+    /// Helpers whose app hasn't answered, each looked at again after a use that comes while it waits.
+    fileprivate let waitingOnApp = LooksAfterUse<NativeMessagingHost> { $0.pointAtAppAfterUse() }
     private struct WeakWindow { weak var value: BrowserWindowController? }
     private struct WeakTab { weak var value: Tab? }
     private var socketBridges: [ObjectIdentifier: WebSocketBridge] = [:]
@@ -481,6 +483,7 @@ final class ExtensionHost: NSObject {
 
     private func noteOwnUse(_ id: String, in window: BrowserWindowController?) {
         ownUses[id] = (WeakWindow(value: window ?? WindowManager.shared.keyController), Date())
+        waitingOnApp.used()
     }
 
     /// The window to point at `id`'s app in while a connection that began at `since` waits: only when you used the
@@ -528,6 +531,7 @@ final class ExtensionHost: NSObject {
                 } else if let tab = self.webPage(under: event) {
                     self.use.pageGesture(on: tab.webView?.url?.host() ?? tab.url?.host())
                     self.pageUse = (WeakTab(value: tab), Date())
+                    self.waitingOnApp.used()
                 }
             }
             return event
@@ -1750,6 +1754,33 @@ struct PopupWait {
     }
 }
 
+/// What waits for you to use an extension or a page: looked at about a second after a use, once however many come in
+/// that second, and never in between, so a wait of hours costs nothing.
+final class LooksAfterUse<Waiting: AnyObject> {
+    private let waiting = NSHashTable<Waiting>.weakObjects()
+    private var isDue = false
+    private let delay: TimeInterval
+    /// False when it no longer waits.
+    private let look: (Waiting) -> Bool
+
+    init(delay: TimeInterval = 1, look: @escaping (Waiting) -> Bool) {
+        self.delay = delay
+        self.look = look
+    }
+
+    func add(_ object: Waiting) { waiting.add(object) }
+
+    func used() {
+        guard !isDue, !waiting.allObjects.isEmpty else { return }
+        isDue = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self else { return }
+            self.isDue = false
+            for object in self.waiting.allObjects where !self.look(object) { self.waiting.remove(object) }
+        }
+    }
+}
+
 /// When a note that an extension's app is waiting on you may show: the connection has waited `patience`, and you
 /// used the extension in the `useWindow` before it began or while it waits. Background connects never show it.
 enum CompanionAppNotice {
@@ -2413,6 +2444,8 @@ final class NativeMessagingHost {
     let extensionID: String
     /// This connection already pointed at its app.
     private var pointedAtApp = false
+    /// When this connection's helper started, until it says something.
+    private var unansweredSince: Date?
     /// Every helper running, kept alive here until it ends, so quitting Zigzag or turning the extension off
     /// ends them too instead of leaving them running.
     private static var running: [ObjectIdentifier: NativeMessagingHost] = [:]
@@ -2696,9 +2729,10 @@ final class NativeMessagingHost {
         var sent = 0
         // What the extension says before the helper is up waits for it.
         var waiting: [Any] = []
-        onMessage = { [weak owner] message in
+        onMessage = { [weak self, weak owner] message in
             received += 1
             if received == 1 { owner?.helperStarts[id] = nil }
+            self?.unansweredSince = nil
             owner?.nativeHostReplied(message, for: id)
             port.sendMessage(message, completionHandler: nil)
         }
@@ -2723,7 +2757,8 @@ final class NativeMessagingHost {
             guard started else { self.finish(); return }
             waiting.forEach { self.write($0) }
             waiting = []
-            self.pointAtAppIfWaiting(received: { received }, sent: { sent })
+            self.unansweredSince = Date()
+            self.pointAtAppIfWaiting(sent: { sent })
             self.keepBackgroundAwake()
         }
         let delay = delayBeforeStarting()
@@ -2749,20 +2784,27 @@ final class NativeMessagingHost {
     /// No answer yet usually means the app is waiting on you in its own window (unlock, or allow Zigzag the
     /// first time). Keep the connection open, never cut it, and point at that window once, only when you just used
     /// the extension: a connect from its background on its own (start, wake, reconnect) never shows it.
-    private func pointAtAppIfWaiting(received: @escaping () -> Int, sent: @escaping () -> Int, since: Date = Date(), again: Bool = false) {
+    private func pointAtAppIfWaiting(sent: @escaping () -> Int) {
         let id = extensionID
-        DispatchQueue.main.asyncAfter(deadline: .now() + (again ? 1 : CompanionAppNotice.patience)) { [weak self] in
-            guard let self, !self.finished, !self.pointedAtApp, received() == 0, self.process?.isRunning == true else { return }
-            if !again { ExtensionLog.write("native host for \(id) waiting on the app after \(sent()) sent") }
-            guard id == ExtensionStore.onePasswordID else { return }
-            self.owner?.windowForAppNotice(id, waitingSince: since) { [weak self] controller in
-                guard let self, !self.finished, !self.pointedAtApp, received() == 0 else { return }
-                self.pointedAtApp = true
-                self.pointAtApp(in: controller)
-            }
-            // Checked again each second while it waits, for a use that comes later.
-            self.pointAtAppIfWaiting(received: received, sent: sent, since: since, again: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + CompanionAppNotice.patience) { [weak self] in
+            guard let self, self.isWaitingOnApp else { return }
+            ExtensionLog.write("native host for \(id) waiting on the app after \(sent()) sent")
+            guard id == ExtensionStore.onePasswordID, self.pointAtAppAfterUse() else { return }
+            self.owner?.waitingOnApp.add(self)
         }
+    }
+
+    private var isWaitingOnApp: Bool { !finished && !pointedAtApp && unansweredSince != nil && process?.isRunning == true }
+
+    /// Points at the app if you just used the extension. False once there's nothing more to wait for.
+    fileprivate func pointAtAppAfterUse() -> Bool {
+        guard isWaitingOnApp, let owner, let since = unansweredSince else { return false }
+        owner.windowForAppNotice(extensionID, waitingSince: since) { [weak self] controller in
+            guard let self, self.isWaitingOnApp else { return }
+            self.pointedAtApp = true
+            self.pointAtApp(in: controller)
+        }
+        return !pointedAtApp
     }
 
     private func pointAtApp(in controller: BrowserWindowController) {
