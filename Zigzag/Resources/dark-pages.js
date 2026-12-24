@@ -636,15 +636,13 @@
   // sheets, their media and addresses, and its color-scheme and theme-color.
   const content = new MutationObserver((records) => { if (theirs(records).length) checkSoon(400); });
   const headLook = 'style, link[rel~="stylesheet" i], meta[name="color-scheme"], meta[name="theme-color"]';
-  // A script, preload or icon put in the head changes no look by itself: once the page has loaded, one look when they
-  // stop coming, for what they drew.
-  let quietTimer = 0;
+  // A script, preload or icon put in the head changes no look by itself, only by what it draws. On a loaded, darkened
+  // page, where a look costs most and no new view shows white, the look for it comes 2 s later.
   const headContent = new MutationObserver((records) => {
     const nodes = theirs(records);
     if (!nodes.length) return;
-    clearTimeout(quietTimer);
-    if (document.readyState !== 'complete' || nodes.some((n) => n.matches(headLook) || n.querySelector(headLook))) checkSoon(400);
-    else quietTimer = setTimeout(() => checkSoon(0), 2000);
+    const canWait = darkened && document.readyState === 'complete' && !nodes.some((n) => n.matches(headLook) || n.querySelector(headLook));
+    checkSoon(canWait ? 2000 : 400);
   });
   let watchedBody = null;
   const watchBody = () => {

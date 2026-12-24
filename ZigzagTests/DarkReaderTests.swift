@@ -561,14 +561,16 @@ struct DarkReaderTests {
         }
     }
 
-    /// Scripts and preloads put in a loaded page's head don't each have it looked at again (#1057); a preload turned into
-    /// a style sheet does.
+    /// Scripts and preloads put in a darkened page's head don't each have it looked at again (#1057); a preload turned
+    /// into a style sheet does.
     @Test func onlyWhatChangesTheLookInTheHeadIsLookedAt() async throws {
         try await withDefaults { () async throws in
-            DarkPages.mode = .off
+            DarkPages.mode = .always
             let window = offScreenWindow()
             defer { window.orderOut(nil) }
             let webView = await page("<html><head></head><body style='background:#fff;margin:0;min-height:600px'><p>Light.</p></body></html>", in: window)
+            let darkened = await until { (try? await state(webView))?["darkened"] as? Bool == true }
+            #expect(darkened)
             try await countLooks(webView)
             // Between the looks two and five seconds after a page has loaded.
             let looks = try await webView.callAsyncJavaScript("""
@@ -593,6 +595,64 @@ struct DarkReaderTests {
             return [scripts, window.looks - before].join();
             """, arguments: [:], in: nil, contentWorld: DarkPages.world) as? String
             #expect(looks == "0,1")
+        }
+    }
+
+    /// A page that keeps putting scripts in its head is still looked at for what they draw (#1057).
+    @Test func scriptsThatKeepComingDontHoldALookBack() async throws {
+        try await withDefaults { () async throws in
+            DarkPages.mode = .always
+            let window = offScreenWindow()
+            defer { window.orderOut(nil) }
+            let webView = await page("<html><head></head><body style='background:#fff;margin:0;min-height:600px'><p>Light.</p></body></html>", in: window)
+            let darkened = await until { (try? await state(webView))?["darkened"] as? Bool == true }
+            #expect(darkened)
+            try await countLooks(webView)
+            // Between the looks two and five seconds after a page has loaded.
+            let looked = try await webView.callAsyncJavaScript("""
+            const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+            await wait(2300);
+            const before = window.looks;
+            for (let i = 0; i < 11 && window.looks === before; i++) {
+              const script = document.createElement('script');
+              script.type = 'text/plain';
+              document.head.appendChild(script);
+              await wait(200);
+            }
+            return window.looks > before;
+            """, arguments: [:], in: nil, contentWorld: DarkPages.world) as? Bool
+            #expect(looked == true)
+        }
+    }
+
+    /// A light view a script draws in a dark page is darkened within half a second, not left white for longer because all
+    /// that was seen of it was a script put in the head (#1057).
+    @Test func aLightViewAScriptDrawsIsDarkenedSoon() async throws {
+        try await withDefaults { () async throws in
+            DarkPages.mode = .always
+            let html = """
+            <html><head><style>
+            body { margin: 0; }
+            #app { min-height: 600px; background: #111; color: #eee; }
+            #app.day { background: #fff; color: #111; }
+            </style></head><body><div id="app"><p>Words.</p></div></body></html>
+            """
+            let window = offScreenWindow()
+            defer { window.orderOut(nil) }
+            let webView = await page(html, in: window)
+            let dark = await until { (try? await state(webView))?["native"] as? Bool == true }
+            #expect(dark)
+            // Between the looks two and five seconds after a page has loaded.
+            let darkened = try await webView.callAsyncJavaScript("""
+            const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+            await wait(2300);
+            const script = document.createElement('script');
+            script.textContent = "setTimeout(() => { document.getElementById('app').className = 'day'; }, 100)";
+            document.head.appendChild(script);
+            await wait(1000);
+            return window.__zigzagDark.state().darkened;
+            """, arguments: [:], in: nil, contentWorld: DarkPages.world) as? Bool
+            #expect(darkened == true)
         }
     }
 
