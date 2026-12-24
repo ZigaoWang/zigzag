@@ -3578,7 +3578,7 @@ struct SidebarIconsTests {
             let manager = controller.tabManager, space = tabs[0].spaceID
             func names() -> [String] {
                 let card = controller.root.overlay.subviews.compactMap { $0 as? TabPreviewView }.last
-                return card?.subviews.compactMap { $0 as? Label }.filter { !$0.isHidden }.map(\.stringValue) ?? []
+                return card?.subviews.flatMap(\.subviews).compactMap { $0 as? Label }.filter { !$0.isHidden }.map(\.stringValue) ?? []
             }
             /// A page pinned as "Pin <name>", its tab on `page`.
             func pinned(_ name: String, on page: String) throws -> (tab: Tab, pin: Bookmark) {

@@ -655,7 +655,7 @@ struct FolderPeekTests {
             peek.rested(on: folder.id, row: try row(controller, folder.id))
             let panel = try #require(peek.panel)
             panel.layoutSubtreeIfNeeded()
-            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            let scroll = try #require(panel.subviews.flatMap(\.subviews).compactMap { $0 as? NSScrollView }.first)
             func rows() -> [InteractiveView] { scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? [] }
             let first = try #require(rows().first)
             var pointer = first.convert(NSPoint(x: first.bounds.midX, y: first.bounds.height * 3.5), to: nil)
