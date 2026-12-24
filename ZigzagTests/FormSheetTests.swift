@@ -405,6 +405,28 @@ extension NSView {
     }
 }
 
+/// A button that says what it just did.
+@MainActor struct PillButtonTests {
+    /// Cookies cleared twice in a row: the button says so for as long after the second, then has its own words and
+    /// action back.
+    @Test func aWordSaidTwiceStillGoesBack() async throws {
+        let button = PillButton(title: "Clear Cookies")
+        var clicks = 0
+        button.onClick = { _ in clicks += 1 }
+        button.flash("Cleared", for: 0.05)
+        button.flash("Cleared", for: 60)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(button.title == "Cleared")
+        _ = button.accessibilityPerformPress()
+        #expect(clicks == 0)
+        button.flash("Cleared", for: 0.05)
+        for _ in 0..<200 where button.title == "Cleared" { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(button.title == "Clear Cookies")
+        _ = button.accessibilityPerformPress()
+        #expect(clicks == 1)
+    }
+}
+
 /// In English every form sheet keeps its labels beside their controls; only a longer language puts them over.
 @MainActor @Suite(.serialized) struct FormSheetLabelTests {
     @Test(.enabled(if: PseudoLocale.language == nil && !PseudoLocale.forTheRun)) func englishLabelsStayBeside() throws {

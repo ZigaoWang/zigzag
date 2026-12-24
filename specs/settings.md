@@ -13,6 +13,8 @@
   Test: SettingsPageTests.aCustomSearchAddressIsKeptWhenItsFieldIsLeft
 - The menus in a pane's rows → one width across all its groups, the widest choice's, so their left edges line up.
   Test: SettingsLayoutTests.menusInAPaneShareAWidth
+- A button that says what it did for a moment (Clear Cookies: Cleared), and does it again before it goes back → it says so a moment longer, then has its own words and works.
+  Test: PillButtonTests.aWordSaidTwiceStillGoesBack
 
 ## Boxes that fold
 - A folded box → its rows are made the first time it opens, or when a search has words they could match; a box with nothing inside has no chevron.

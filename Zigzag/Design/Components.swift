@@ -334,14 +334,20 @@ final class PillButton: InteractiveView {
     /// Says what just happened in place of the title for a moment ("Cleared"), then goes back.
     /// Keeps its look while it says it: clicks in the meantime do nothing, rather than the button graying out.
     func flash(_ text: String, for seconds: TimeInterval = 1.6) {
-        let original = title, action = onClick
+        // Said again before it went back: only the words and the time are new.
+        if beforeFlash == nil { beforeFlash = (title, onClick) }
         title = text
         onClick = { _ in }
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
-            self?.title = original
-            self?.onClick = action
+        flashEnd.cancel()
+        flashEnd.schedule(after: seconds) { [weak self] in
+            guard let self, let before = beforeFlash else { return }
+            beforeFlash = nil
+            title = before.title
+            onClick = before.onClick
         }
     }
+    private var beforeFlash: (title: String, onClick: ((NSEvent) -> Void)?)?
+    private let flashEnd = Coalescer()
 
     /// The title's font.
     var font: NSFont? {
