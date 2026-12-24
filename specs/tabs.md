@@ -500,6 +500,7 @@
   Test: MiniSectionTests.thePickerStartsOnTheRightClickedBlock
   Test: MiniSectionTests.thePickerOutlinesConfirmsAndCancelsOnThePage
   Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
+  Test: MiniSectionTests.thePickerOutlinesAFrameThePointerComesOnto
   Test: MiniSectionTests.thePickerFindsAnEntryDeepInsideASidebar
   Test: MiniWindowTests.pickerIgnoresAppUIOverThePage
 - The picked section opens in a Zigzag Mini window on top, in a window of its own rather than docked in the page, locked to its element's aspect ratio: an element that fits opens at natural 1:1 scale (grown only to the minimum readable width when that still fits), while an element larger than the screen's usable room scales down uniformly to fit, even far below the zoom-button range, rather than distorting or becoming a scroller. Its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, and Show the Whole Page returns to the whole page.

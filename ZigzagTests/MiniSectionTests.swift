@@ -1171,6 +1171,29 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(none == true)
     }
 
+    /// A frame keeps the pointer's moves to itself, so it's outlined as the pointer comes onto it, not whatever was
+    /// crossed before (#1057). Its clicks are taken before they reach the page, so it isn't covered.
+    @Test func thePickerOutlinesAFrameThePointerComesOnto() async throws {
+        let page = try await loadedPage("""
+        <!doctype html><html><body style="margin:0"><p id="text" style="margin:0;height:60px">Text</p>
+        <iframe id="video" style="display:block;border:0;width:300px;height:140px" srcdoc="Video"></iframe></body></html>
+        """, size: CGSize(width: 800, height: 600))
+        _ = try await page.evaluateJavaScript(PageBoosts.pickerSource(accent: "#000000", hint: "Pick",
+                                                                     message: MiniSectionPicker.messageName, section: true))
+        defer { _ = page.evaluateJavaScript("window.__zigzagZap && window.__zigzagZap.stop()") }
+        let outlined = try await page.evaluateJavaScript("""
+        (() => {
+          const point = (event, x, y) => document.elementFromPoint(x, y)
+            .dispatchEvent(new MouseEvent(event, { clientX: x, clientY: y, bubbles: true, composed: true }));
+          point('mousemove', 20, 20);
+          const before = window.__zigzagZap.target().id;
+          point('mouseover', 100, 120);
+          return [before, window.__zigzagZap.target().id, document.elementFromPoint(100, 120).id];
+        })()
+        """) as? [String]
+        #expect(outlined == ["text", "video", "video"])
+    }
+
     // MARK: - A page to pick from
 
     /// A small page for the picker's own messages: inline text inside a block.

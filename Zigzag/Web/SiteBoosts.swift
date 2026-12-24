@@ -650,6 +650,7 @@ enum PageBoosts {
           const box = root.querySelector('.box'), tag = root.querySelector('.tag');
           let target = null;
           let moved = false;
+          const frames = ['iframe', 'object', 'embed'];
           const block = (element) => {
             if (!element) return null;
             if (section) {
@@ -690,6 +691,8 @@ enum PageBoosts {
           };
           const post = (body) => { try { webkit.messageHandlers[MESSAGE].postMessage(body); } catch (e) {} };
           const move = (event) => { moved = true; show(document.elementFromPoint(event.clientX, event.clientY)); };
+          // Over a frame the page gets no mousemove, only this as the pointer enters it.
+          const enter = (event) => { if (frames.includes(event.composedPath()[0].localName)) move(event); };
           const swallow = (event) => { event.preventDefault(); event.stopImmediatePropagation(); };
           const choose = (picked) => {
             if (!picked) { post({ failed: true }); show(null); return; }
@@ -725,6 +728,7 @@ enum PageBoosts {
           const scrolled = () => show(target);
           const blocked = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'auxclick', 'dblclick', 'touchstart', 'touchend'];
           addEventListener('mousemove', move, true);
+          addEventListener('mouseover', enter, true);
           addEventListener('click', click, true);
           addEventListener('keydown', key, true);
           addEventListener('scroll', scrolled, true);
@@ -735,6 +739,10 @@ enum PageBoosts {
           if (start) {
             const v = window.visualViewport;
             show(document.elementFromPoint(start[0] + (v ? v.offsetLeft : 0), start[1] + (v ? v.offsetTop : 0)));
+          } else {
+            // One the pointer is over already isn't entered again.
+            const entered = document.querySelector(frames.map((name) => name + ':hover').join());
+            if (entered) show(entered);
           }
           window.__zigzagZap = {
             show: (element) => show(element),
@@ -748,6 +756,7 @@ enum PageBoosts {
             },
             stop: () => {
               removeEventListener('mousemove', move, true);
+              removeEventListener('mouseover', enter, true);
               removeEventListener('click', click, true);
               removeEventListener('keydown', key, true);
               removeEventListener('scroll', scrolled, true);
