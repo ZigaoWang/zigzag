@@ -100,7 +100,7 @@ final class Updater {
     private var fetchesAfterCycle = false
     /// Puts back the version Sparkle skipped before it dropped a beta.
     private var restoreSkip: (() -> Void)?
-    /// Sparkle's last found update, staged once ready.
+    /// The update this check found, staged once ready.
     private var found: UpdateReadiness.Staged?
     private var clock: Timer?
     private var wakeObserver: NSObjectProtocol?
@@ -343,11 +343,19 @@ final class Updater {
     fileprivate func failed(insecureFeed: Bool = false) {
         activity = nil
         guard manualCheck || restart != .none else { return }
-        let said = insecureFeed
-            ? String(localized: "Couldn’t check for updates. Zigzag’s update feed must use https.",
-                     comment: "Toast when Check for Updates… finds that the update feed’s address isn’t https.")
-            : String(localized: "Couldn’t check for updates. Try again later.", comment: "Toast when Check for Updates… or Restart to Update can't reach the update feed.")
-        say(said, symbol: "exclamationmark.triangle")
+        say(Self.failure(of: found, insecureFeed: insecureFeed), symbol: "exclamationmark.triangle")
+    }
+
+    /// What the toast says: the check failed, or the download or install of the update it found.
+    static func failure(of update: UpdateReadiness.Staged?, insecureFeed: Bool) -> String {
+        if insecureFeed {
+            return String(localized: "Couldn’t check for updates. Zigzag’s update feed must use https.",
+                          comment: "Toast when Check for Updates… finds that the update feed’s address isn’t https.")
+        }
+        if update != nil {
+            return String(localized: "Couldn’t update Zigzag. Try again later.", comment: "Toast when an update was found but its download or install failed.")
+        }
+        return String(localized: "Couldn’t check for updates. Try again later.", comment: "Toast when Check for Updates… or Restart to Update can't reach the update feed.")
     }
 
     fileprivate func cycleFinished() {
@@ -357,6 +365,7 @@ final class Updater {
         manualCheck = false
         // Download ended without an update.
         activity = nil
+        found = nil
         restoreSkip?()
         restoreSkip = nil
         if fetchesAfterCycle {

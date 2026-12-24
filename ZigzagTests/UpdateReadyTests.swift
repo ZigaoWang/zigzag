@@ -380,6 +380,18 @@ struct UpdateReadyTests {
         #expect(UpdateFeed.newest(in: feed(item("116", "0.9.1") + both), host: mac) == .init(build: "120", version: "0.9.6"))
     }
 
+    /// A download that breaks off isn't a check that failed: the version was found.
+    @Test func aFailedDownloadIsntCalledAFailedCheck() {
+        let check = Updater.failure(of: nil, insecureFeed: false)
+        let update = Updater.failure(of: found, insecureFeed: false)
+        #expect(check == String(localized: "Couldn’t check for updates. Try again later.",
+                                comment: "Toast when Check for Updates… or Restart to Update can't reach the update feed."))
+        #expect(update == String(localized: "Couldn’t update Zigzag. Try again later.",
+                                 comment: "Toast when an update was found but its download or install failed."))
+        // The feed's address is what's wrong, whatever was found before.
+        #expect(Updater.failure(of: found, insecureFeed: true) == Updater.failure(of: nil, insecureFeed: true))
+    }
+
     @Test func aPhasedRolloutCountsOnceItReachesThisMacsGroup() {
         // Group 3 of a daily phased rollout: eligible three days after its date.
         func newest(daysAgo: Double, group: Int?) -> String? {

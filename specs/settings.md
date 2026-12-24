@@ -201,6 +201,8 @@
   Test: PreviousAppTests.aDroppedBetaIsntLeftSkipped
 - Check for Updates… with no window open → a window opens with your tabs, and the answer shows in it.
   Test: SessionSafetyTests.checkForUpdatesWithNoWindowOpenAnswersInOne
+- An update you asked for is found, but its download or install fails → "Couldn’t update Zigzag. Try again later."; "Couldn’t check for updates" is only for a check that fails.
+  Test: UpdateReadyTests.aFailedDownloadIsntCalledAFailedCheck
 
 ## Going back after an update
 - An update about to install → the app it replaces is copied once to Previous in Zigzag's data folder, signature and all, replacing the copy from the update before: one copy (about 65 MB), left out of Time Machine, named without .app so macOS never opens it as a second Zigzag.
