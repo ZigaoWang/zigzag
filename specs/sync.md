@@ -113,9 +113,15 @@
   Test: SyncTabsHostTests.aClosedWindowsTabsArentClosesForTheOtherMacs
 - Every window closed with Zigzag still running, then a new one → iCloud's open tabs are laid out on it, the closed window's and what came in meanwhile.
   Test: SyncTabsHostTests.aWindowAfterNoneHasICloudsTabsLaidOutAgain
-- A tab on screen, or playing sound, closed or moved on another Mac → stays as it is here, and isn't sent back; what you do with it next wins.
+- A tab group renamed or folded on another Mac → it's so here too, in whichever window its tabs are.
+  Test: SyncTabsHostTests.aGroupInAnotherWindowIsRenamedAndFoldedThere
+- Tabs from another Mac in several spaces at once → they come in together, each in its group, and the sidebar redraws once.
+  Test: SyncTabsHostTests.tabsArrivingInSeveralSpacesRedrawTheWindowOnce
+  Test: SyncTabsHostTests.aTabMovedToAnotherSpaceArrivesInItsGroup
+- A tab on screen, playing sound, in a call, sharing your screen or in the mini player, closed or moved on another Mac → stays as it is here, and isn't sent back; what you do with it next wins.
   Test: SyncEverythingTests.aTabOnScreenIsntClosedFromAnotherMac
   Test: SyncTabsHostTests.aTabOnScreenOrPlayingIsNeverClosedOrMovedFromAnotherMac
+  Test: SyncTabsHostTests.aTabInUseIsNeverClosedFromAnotherMac
   Test: SyncTabsHostTests.whatsOnScreenIsReadAsProtected
   Test: SyncEverythingTests.aTabOnScreenMovedToAnotherSpaceElsewhereIsntSentBack
   Test: SyncEverythingTests.aTabOnScreenMovedToAnotherSpaceElsewhereKeepsItsPlace

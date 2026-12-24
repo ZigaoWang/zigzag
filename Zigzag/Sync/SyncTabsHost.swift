@@ -180,7 +180,7 @@ final class SyncTabsHost {
         for (space, list) in liveTabs(spaces, in: stores, now: now) {
             for (tab, read) in list {
                 var entry = read
-                if tab.isPlayingAudio || tab.pageState?.hasTypedText == true { here.protected.insert(tab.id) }
+                if tab.isPlayingAudio || tab.isInUse || tab.pageState?.hasTypedText == true { here.protected.insert(tab.id) }
                 if here.protected.contains(tab.id) { movedBySync[tab.id] = nil }
                 let print = Self.print(entry, space: space, titled: !tab.title.isEmpty)
                 if let seen = known[tab.id], seen.print == print {
@@ -243,8 +243,8 @@ final class SyncTabsHost {
 
     /// The live tabs changed to match `target`: tabs from other Macs come in asleep in the first window that can show
     /// their space, tabs closed elsewhere close (to Recently Closed), tabs that went elsewhere follow, and the order is
-    /// the target's. What's on screen or playing isn't touched. What the windows show after counts as of the target's
-    /// dates, so what couldn't be laid out as it is there (a page's own title, a tab in another window) isn't sent back
+    /// the target's. What's on screen, playing or in a call isn't touched. What the windows show after counts as of the
+    /// target's dates, so what couldn't be laid out as it is there (a page's own title, a tab in another window) isn't sent back
     /// as a change here.
     func write(_ target: SyncTabsHere, over before: SyncTabsHere) {
         let stores = stores
@@ -270,10 +270,11 @@ final class SyncTabsHost {
                 closedHere[id] = max(closedHere[id] ?? at, at)
             }
         }
-        for (space, tabs) in target.spaces {
-            guard Library.shared.space(space) != nil else { continue }
-            // New ones go to the first window that can show the space: one kept to another profile can't.
-            let home = stores.first { $0.mayShowSpace(space) } ?? first
+        // New ones go to the first window that can show the space: one kept to another profile can't.
+        func window(for space: UUID) -> TabManager { stores.first { $0.mayShowSpace(space) } ?? first }
+        func lay(_ tabs: [SyncTab], in space: UUID) {
+            guard Library.shared.space(space) != nil else { return }
+            let home = window(for: space)
             var placed: [Tab] = []
             var made: [(tab: Tab, parent: UUID?)] = []
             for entry in tabs {
@@ -307,7 +308,14 @@ final class SyncTabsHost {
                 home.adopt(made.map(\.tab), in: space)
                 if #available(macOS 15.4, *) { made.forEach { ExtensionCenter.tabOpened($0.tab) } }
             }
-            home.restoreGroups(target.groups.values.filter { group in tabs.contains { $0.group == group.id } })
+            // Each window has the groups of its own tabs: one renamed or folded elsewhere is in the window it's in here.
+            for manager in stores {
+                let used = Set(tabs.filter { live[$0.id]?.manager === manager }.compactMap(\.group))
+                let changed = target.groups.values.filter { used.contains($0.id) && manager.group($0.id) != $0 }
+                guard !changed.isEmpty else { continue }
+                manager.restoreGroups(changed)
+                if manager !== home { manager.structureChanged() }
+            }
             let mine = placed.filter { live[$0.id]?.manager === home }
             home.arrangeSynced(mine, in: space)
             // Nested once in their places, so a tab under one already here isn't taken out of the tree on the way.
@@ -316,6 +324,9 @@ final class SyncTabsHost {
                 home.arrangeSynced(mine, in: space)
             }
         }
+        // Every space is laid out before its window redraws, once.
+        let homes = stores.filter { store in target.spaces.keys.contains { window(for: $0) === store } }
+        Self.together(homes[...]) { for (space, tabs) in target.spaces { lay(tabs, in: space) } }
         // Splits: the target's that aren't up yet; this Mac's of synced tabs the target doesn't have, undone.
         let wantedSplits = Set(target.splits.map(SyncOpenTabs.splitKey))
         for manager in stores {
@@ -338,5 +349,11 @@ final class SyncTabsHost {
             if let at = target.ordered[space] { orders[space] = (ids, Self.splits(Set(stores.flatMap(\.splits).map(\.ids)), of: Set(ids)), at) }
         }
         for space in target.spaces.keys where shown[space] == nil { if let at = target.ordered[space] { orders[space] = ([], [], at) } }
+    }
+
+    /// Changes several windows' lists, each redrawn once at the end.
+    private static func together(_ managers: ArraySlice<TabManager>, _ body: () -> Void) {
+        guard let manager = managers.first else { body(); return }
+        manager.together { together(managers.dropFirst(), body) }
     }
 }
