@@ -5032,11 +5032,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// How many times the page has been laid out, for a check that it isn't laid out more than it needs.
     private(set) var debugLayouts = 0
     /// Each heading's controls and label as last laid out, by heading.
-    private(set) var debugHeadingControls: [String: (controls: NSRect, label: NSRect, inset: CGFloat)] = [:]
-    /// The space from a heading's controls to the top of its group, and from its label, less any inset the group asked for.
+    private(set) var debugHeadingControls: [String: (controls: NSRect, label: NSRect)] = [:]
+    /// The space from a heading's controls to the top of its group, and from its label.
     func debugHeadingGaps(_ heading: String) -> (controls: CGFloat, label: CGFloat)? {
         guard let parts = debugHeadingControls[heading], let group = groups(of: pane).first(where: { $0.title == heading })?.group else { return nil }
-        return (group.frame.minY - parts.inset - parts.controls.maxY, group.frame.minY - parts.inset - parts.label.maxY)
+        return (group.frame.minY - parts.controls.maxY, group.frame.minY - parts.label.maxY)
     }
 
     var debugState: [String: Any] {
@@ -5211,7 +5211,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
         // A section: a quiet label low in its slot, standing in for a divider, then the group. A button that acts on the
         // whole group (New Space, Reset All) sits at the label's right, lined up with the rows' own controls.
-        func section(_ title: String?, _ group: FormGroup, accessory: NSView? = nil, groupTopInset: CGFloat = 0) {
+        func section(_ title: String?, _ group: FormGroup, accessory: NSView? = nil) {
             var accessory = accessory
             // The sites' list has its search and Remove All by its heading, narrower on a narrow page.
             if group === siteDataGroup {
@@ -5241,10 +5241,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 // Controls taller than the label keep the heading gap below their own bottom too.
                 y = max(y + slot, (accessory?.frame.maxY ?? 0) + Tokens.Space.x2)
                 #if DEBUG
-                debugHeadingControls[title ?? ""] = accessory.map { ($0.frame, label.frame, groupTopInset) }
+                debugHeadingControls[title ?? ""] = accessory.map { ($0.frame, label.frame) }
                 #endif
             }
-            y += groupTopInset
             group.frame = NSRect(x: pad, y: y, width: contentWidth, height: group.fittingHeight(for: contentWidth))
             group.needsLayout = true
             place(group)
@@ -5356,12 +5355,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             section(Self.neverTranslateHeading, neverGroup, accessory: neverReset)
         case .developer:
             section(nil, developerToolsGroup)
-            // Sites rows are one line, while Page Sizes rows carry a second: lower this group so the first Remove
-            // button lines up with Page Sizes.
-            section(Self.developmentSitesHeading, developmentSitesGroup, accessory: addSiteButton, groupTopInset: 7)
+            section(Self.developmentSitesHeading, developmentSitesGroup, accessory: addSiteButton)
             note(String(localized: "A site covers every port and its subdomains: localhost is localhost:3000 and app.localhost too.", comment: "Under the list in Settings › Developer."))
             section(Self.localServersHeading, localServersGroup)
-            section(Self.trustedCertificatesHeading, trustedCertificatesGroup, accessory: trustedCertificatesAddSite, groupTopInset: 7)
+            section(Self.trustedCertificatesHeading, trustedCertificatesGroup, accessory: trustedCertificatesAddSite)
             // Said under the list once it has servers; until then its empty line says how it fills.
             if !CertificateExceptions.rememberedSites(in: profile.id).isEmpty { note(String(localized: "Local servers whose certificate you chose to trust in this profile. Zigzag doesn’t warn again while a server shows that certificate. Removing a server brings the warning back.",
                         comment: "Under Trusted Certificates in Settings › Developer.")) }

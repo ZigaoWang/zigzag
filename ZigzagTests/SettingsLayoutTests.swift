@@ -342,6 +342,8 @@ struct SettingsLayoutTests {
             window.contentView?.addSubview(settings)
             settings.debugReadNow()
             settings.layoutSubtreeIfNeeded()
+            // Developer's three lists are among them, each the same distance under its heading (#1057).
+            if pane == .developer { #expect(settings.debugHeadingControls.count == 3) }
             for heading in settings.debugHeadingControls.keys.sorted() {
                 guard let gaps = settings.debugHeadingGaps(heading) else { continue }
                 checked += 1
