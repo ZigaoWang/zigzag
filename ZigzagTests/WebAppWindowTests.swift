@@ -420,6 +420,12 @@ struct AppAndMiniLinkTests {
         return item
     }
 
+    /// Selects all of `element` in the page, or in a frame of it.
+    private func select(_ element: String, in page: BrowserWebView, frame: WKFrameInfo? = nil) async throws {
+        _ = try await page.evaluateJavaScript("getSelection().selectAllChildren(document.querySelector('\(element)')); 1", in: frame,
+                                              contentWorld: .defaultClient)
+    }
+
     @Test(arguments: Page.allCases)
     func searchingForSelectedTextOpensATabInTheBrowserWindow(_ page: Page) async throws {
         try await besideAWindow { browser, work in
@@ -428,11 +434,32 @@ struct AppAndMiniLinkTests {
                     let (host, tab) = try open(page, site, in: work)
                     defer { host.hostWindow?.close() }
                     let webView = try await loaded(tab)
-                    _ = try await webView.evaluateJavaScript("getSelection().selectAllChildren(document.getElementById('words')); 1")
+                    try await select("#words", in: webView)
                     try choose("searchSelection:", from: [searchItem()], in: webView)
                     #expect(await until { browser.tabManager.selectedTab?.url?.query() == "q=two%20words" })
                     #expect(browser.tabManager.currentSpaceID == work)
                     #expect(tab.webView === webView && webView.title == "page")
+                }
+            }
+        }
+    }
+
+    /// Text selected in a frame, with and without some left selected in the page: the menu names the one it's for.
+    @Test(arguments: [("from a frame", false), ("from a frame", true), ("left over", true)])
+    func searchingTakesTheTextTheMenuIsFor(words: String, withLeftOver: Bool) async throws {
+        try await besideAWindow { browser, _ in
+            try await withSearchEngine {
+                try await withPage("<p id='words'>left over</p><iframe sandbox='allow-scripts' srcdoc='<p>from a frame</p>'></iframe>") { site in
+                    let tab = browser.tabManager.newTab(url: site)
+                    let page = try await loaded(tab)
+                    #expect(await until { PageFrames.shared.frames(in: page).count == 1 })
+                    try await select("p", in: page, frame: try #require(PageFrames.shared.frames(in: page).last))
+                    if withLeftOver { try await select("#words", in: page) }
+                    let lookUp = NSMenuItem(title: "Look Up “\(words)”", action: nil, keyEquivalent: "")
+                    lookUp.identifier = NSUserInterfaceItemIdentifier("WKMenuItemIdentifierLookUp")
+                    try choose("searchSelection:", from: [lookUp, searchItem()], in: page)
+                    #expect(await until { browser.tabManager.selectedTab !== tab })
+                    #expect(browser.tabManager.selectedTab?.url?.query() == "q=" + SearchEngine.encodedWords(words))
                 }
             }
         }

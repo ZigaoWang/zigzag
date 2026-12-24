@@ -569,6 +569,7 @@ final class BrowserWebView: WKWebView {
                 item.title = String(localized: "Search with \(Library.shared.searchEngine.name)", comment: "Item in a page's right-click menu. The placeholder is the search engine's name, like “Google”.")
                 item.action = #selector(searchSelection(_:))
                 item.target = self
+                item.representedObject = menu.items.first { $0.identifier?.rawValue == "WKMenuItemIdentifierLookUp" }?.title
             default:
                 break
             }
@@ -891,19 +892,30 @@ final class BrowserWebView: WKWebView {
     }
 
     @objc private func searchSelection(_ sender: NSMenuItem) {
-        runOwnScript("window.getSelection().toString()") { [weak self] answer in
-            let result = try? answer.get()
-            MainActor.assumeIsolated {
-                guard let self, let text = (result as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
-                let url = Library.shared.searchEngine.searchURL(text)
-                if let controller = WindowManager.shared.controller(for: self.window) {
-                    controller.open(url, disposition: .foregroundTab, opener: self.owner, allowSwitch: false)
-                } else if let owner = self.owner {
-                    // Zigzag Mini or an installed app: where its page's links in front open.
-                    owner.host?.tab(owner, openURL: url, disposition: .foregroundTab, by: .zigzag)
-                }
+        let lookUp = sender.representedObject as? String
+        Task { [weak self] in
+            guard let self, let text = await selection(namedBy: lookUp) else { return }
+            let url = Library.shared.searchEngine.searchURL(text)
+            if let controller = WindowManager.shared.controller(for: window) {
+                controller.open(url, disposition: .foregroundTab, opener: owner, allowSwitch: false)
+            } else if let owner {
+                // Zigzag Mini or an installed app: where its page's links in front open.
+                owner.host?.tab(owner, openURL: url, disposition: .foregroundTab, by: .zigzag)
             }
         }
+    }
+
+    /// The text selected in the page or a frame of it: the one the menu's Look Up item names, as each keeps a selection
+    /// of its own, else the first.
+    private func selection(namedBy lookUp: String?) async -> String? {
+        var first: String?
+        for frame in [nil] + PageFrames.shared.frames(in: self) {
+            guard let text = (try? await runOwnScript(Self.selectionScript, in: frame) as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !text.isEmpty else { continue }
+            if lookUp.map({ Self.lookUpTitle($0, names: text) }) ?? true { return text }
+            first = first ?? text
+        }
+        return first
     }
 
     private func trigger(_ original: NSMenuItem?, disposition: OpenDisposition) {
