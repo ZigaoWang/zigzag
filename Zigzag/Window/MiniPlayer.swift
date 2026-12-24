@@ -2841,10 +2841,7 @@ final class MiniPlayerSiteButton: InteractiveView {
         label.lineBreakMode = .byTruncatingTail
         for view in [arrow, label] as [NSView] {
             addSubview(view)
-            view.wantsLayer = true
-            view.layer?.shadowColor = .black
-            view.layer?.shadowRadius = 4
-            view.layer?.shadowOffset = .zero
+            view.castMediaShadow()
         }
         applySizes()
         setAccessibilityRole(.button)
@@ -2885,12 +2882,9 @@ final class MiniPlayerSiteButton: InteractiveView {
     }
 
     override func stateDidChange(animated: Bool) {
-        // The card's other buttons' washes (`IconButton.isOverMedia`), the shadow going while one is under it.
+        // The card's other buttons' washes (`IconButton.isOverMedia`).
         let fill: NSColor? = isPressed ? Tokens.Color.mediaPressed : isHovered ? Tokens.Color.mediaHover : nil
         layer?.set(backgroundColor: fill?.cgColor, animated: animated && !isHovered)
-        Tokens.Motion.withoutAnimation {
-            for view in [arrow, label] as [NSView] { view.layer?.shadowOpacity = fill == nil ? 0.6 : 0 }
-        }
     }
 
     #if DEBUG

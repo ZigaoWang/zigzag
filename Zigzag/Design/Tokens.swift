@@ -2109,6 +2109,9 @@ enum Tokens {
         /// A secondary button's faint shadow: just enough to sit on the white it's on.
         static let controlRadius: CGFloat = 1.5
         static let controlDrop: CGFloat = 0.5
+        /// White glyphs and words over a video (the mini player): a soft dark edge all around the ink.
+        static let mediaRadius: CGFloat = 4
+        static let mediaOpacity: Float = 0.6
 
         /// The drop as a layer offset: flipped views measure y downward, so the sign follows the view.
         static func panelOffset(flipped: Bool) -> CGSize { CGSize(width: 0, height: flipped ? panelDrop : -panelDrop) }

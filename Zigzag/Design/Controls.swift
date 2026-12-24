@@ -61,6 +61,17 @@ extension NSView {
 }
 
 extension NSView {
+    /// A white glyph's or word's shadow over a video, on its own layer: around the ink, never around a wash behind it.
+    func castMediaShadow() {
+        wantsLayer = true
+        layer?.shadowColor = .black
+        layer?.shadowRadius = Tokens.Shadow.mediaRadius
+        layer?.shadowOffset = .zero
+        layer?.shadowOpacity = Tokens.Shadow.mediaOpacity
+    }
+}
+
+extension NSView {
     /// The card's top edge catching the light: a one-pixel line just inside its upper rim, short of the corners.
     func setCardRim(_ on: Bool) {
         guard let layer else { return }
@@ -1087,18 +1098,15 @@ final class IconButton: InteractiveView {
     /// The page's color under it while `isOnPage`, which its hover and press washes are measured against.
     var ground: NSColor? { didSet { if ground != oldValue { stateDidChange(animated: false) } } }
 
-    /// Over a playing video (the mini player): a white glyph on a soft shadow, a round target, and white washes for
-    /// hover and press (`Color.mediaHover`, `mediaPressed`) that show over any picture. The glyph's shadow goes
-    /// while the wash is under it, so the wash isn't ringed by it.
+    /// Over a playing video (the mini player): a white glyph on a soft shadow (`castMediaShadow`), a round target, and
+    /// white washes for hover and press (`Color.mediaHover`, `mediaPressed`) that show over any picture.
     var isOverMedia = false {
         didSet {
             guard isOverMedia != oldValue else { return }
             if isOverMedia {
                 tint = .white
                 radius = bounds.width / 2
-                layer?.shadowColor = .black
-                layer?.shadowRadius = 4
-                layer?.shadowOffset = .zero
+                imageView.castMediaShadow()
             }
             stateDidChange(animated: false)
         }
@@ -1108,7 +1116,6 @@ final class IconButton: InteractiveView {
         if isOverMedia {
             let fill: NSColor? = !isEnabled ? nil : isPressed ? Tokens.Color.mediaPressed : isHovered ? Tokens.Color.mediaHover : nil
             layer?.set(backgroundColor: fill?.cgColor, animated: animated && !isHovered)
-            Tokens.Motion.withoutAnimation { layer?.shadowOpacity = fill == nil ? 0.6 : 0 }
             imageView.contentTintColor = image == nil ? tint : nil
             imageView.alphaValue = isEnabled ? 1 : Tokens.Opacity.disabled
             return

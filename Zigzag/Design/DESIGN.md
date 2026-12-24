@@ -575,7 +575,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   12pt into the page area's bottom right. It fades in at its place, growing a little from its middle (`Motion.present`; a fade with Reduce Motion), and fades as it closes. Pointing at it brings its
   controls in a short fade over a light 14% dim and gentle shades at the top and bottom, as Picture in Picture's,
   so white reads over any picture, words in it too. One design at two sizes (`MiniPlayerView.Sizes`): plain white
-  glyphs, all medium, on a soft shadow, with a wash only under the pointer (`Color.mediaHover`, `mediaPressed`),
+  glyphs, all medium, on a soft shadow (`castMediaShadow`) that stays over a wash, which comes only under the
+  pointer (`Color.mediaHover`, `mediaPressed`),
   concentric with the card's corners along the top and round in the middle. Along the top the arrow and the site's
   name in small medium type (one button back to the tab; the arrow alone where the name doesn't fit whole), then
   Dock in Sidebar (`sidebar.left` or `sidebar.right`; docked, Undock from Sidebar, `pip`; none where the sidebar
