@@ -58,6 +58,10 @@ import Testing
         #expect(try button(title, in: view).accessibilityPerformPress())
     }
 
+    private func toast(in view: PasswordsView) -> ToastView? {
+        view.subviews.lazy.compactMap { $0 as? ToastView }.first { !$0.dismissing }
+    }
+
     // MARK: Keeping up with the vault
 
     /// An unlock lasts 15 minutes; a window left open longer goes on following the vault (#1057).
@@ -82,5 +86,30 @@ import Testing
         await expect([], in: view)
         let isNever = await vault.neverSaves(on: origin)
         #expect(!isNever)
+    }
+
+    // MARK: Deleting
+
+    @Test func undoPutsADeletedLoginBackAsItWas() async throws {
+        let origin = try site("a.test")
+        try await save("a.test", "", password: "Plain-Password-1")
+        let pending = try await vault.saveGenerated(origin: origin, for: "sam", password: SecretString("Strong-Password-1"))
+        let (window, view) = open()
+        defer { window.close() }
+        let generated = "a.test, " + pending.shownUsername
+        _ = await until { rows(view).count == 2 }
+        let index = try #require(rows(view).firstIndex { $0.accessibilityLabel() == generated })
+        view.debugShow("row \(index)")
+        try press("Delete", in: view)
+        _ = await until { rows(view).count == 1 && toast(in: view) != nil }
+        // Undo takes no click in its first half second.
+        try await Task.sleep(for: .milliseconds(600))
+        let undo = try #require(toast(in: view)).actionButton
+        #expect(undo.accessibilityPerformPress())
+        _ = await until { rows(view).count == 2 }
+        let back = try #require(try await vault.all().first { $0.id == pending.id })
+        #expect(back.isPendingGenerated && back.generatedFor == "sam" && back.modified == pending.modified)
+        let kept = try await vault.credentials(for: origin).count
+        #expect(kept == 2)
     }
 }

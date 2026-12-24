@@ -868,8 +868,7 @@ private final class DetailView: NSView, NSTextFieldDelegate {
             Toast.show(String(localized: "Deleted \(credential.origin.displayName)", comment: "Toast after a login is deleted in the Passwords window. The placeholder is a site, like github.com."), symbol: "trash", action: (String(localized: "Undo", comment: "Button in the toast after a login is deleted."), { [weak host, vault] in
                 Task { @MainActor in
                     do {
-                        _ = try await vault.save(origin: credential.origin, username: credential.username, password: kept, title: credential.title.isEmpty ? nil : credential.title,
-                                                 notes: credential.notes, otpAuth: credential.otpAuth, created: credential.created)
+                        try await vault.add(credential, password: kept)
                     } catch {
                         if let host { Toast.show(String(localized: "Couldn’t put it back", comment: "Toast when undoing a deleted login failed."), symbol: "exclamationmark.triangle", duration: 4, over: host, area: area) }
                     }

@@ -219,15 +219,20 @@ actor PasswordStore {
         let credential = Credential(id: UUID(), origin: origin, username: username, title: title ?? origin.displayName,
                                     notes: notes, otpAuth: otpAuth, created: created, modified: Date(), lastUsed: nil,
                                     isPendingGenerated: generatedFor != nil, generatedFor: generatedFor ?? "")
+        try add(credential, password: password)
+        return credential
+    }
+
+    /// Adds a login just as it is, dates and all, never over another one: a new one, or a deleted one put back.
+    func add(_ credential: Credential, password: SecretString) throws {
         #if DEBUG
-        if memory != nil { try checkMemoryKey(of: credential); memory?[credential.id] = (credential, password); notify(); return credential }
+        if memory != nil { try checkMemoryKey(of: credential); memory?[credential.id] = (credential, password); notify(); return }
         #endif
         var item = attributes(for: credential)
         item[kSecValueData] = password.data
         let status = SecItemAdd(item as CFDictionary, nil)
         guard status == errSecSuccess else { throw Failure.keychain(status) }
         notify()
-        return credential
     }
 
     /// Changes a login's details, and its password when one is given.

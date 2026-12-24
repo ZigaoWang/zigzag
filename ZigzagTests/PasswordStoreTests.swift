@@ -47,6 +47,28 @@ import Testing
         await store.deleteAll()
     }
 
+    /// What Undo does with a deleted login: back as it was, never over another one (#1057).
+    @Test func aDeletedLoginGoesBackAsItWas() async throws {
+        defer { Task { await store.deleteAll() } }
+        let nameless = try await store.save(origin: github, username: "", password: SecretString("plain"))
+        let pending = try await store.saveGenerated(origin: github, for: "octocat", password: SecretString("strong"))
+        try await store.markUsed(pending.id)
+        let before = try #require(try await store.all().first { $0.id == pending.id })
+        try await store.delete(pending.id)
+        try await store.add(before, password: SecretString("strong"))
+        let after = try #require(try await store.all().first { $0.id == pending.id })
+        #expect(after.isPendingGenerated && after.generatedFor == "octocat")
+        #expect(after.lastUsed == before.lastUsed && after.modified == before.modified && after.created == before.created)
+        #expect(try await store.password(for: pending.id).matches(SecretString("strong")))
+        #expect(try await store.password(for: nameless.id).matches(SecretString("plain")))
+        // Another login took its place meanwhile: that one stays.
+        try await store.delete(nameless.id)
+        let newer = try await store.save(origin: github, username: "", password: SecretString("newer"))
+        await #expect(throws: PasswordStore.Failure.self) { try await store.add(nameless, password: SecretString("plain")) }
+        #expect(try await store.password(for: newer.id).matches(SecretString("newer")))
+        await store.deleteAll()
+    }
+
     @Test func remembersNeverSaveForASite() async throws {
         #expect(await !store.neverSaves(on: github))
         await store.setNeverSave(true, on: github)

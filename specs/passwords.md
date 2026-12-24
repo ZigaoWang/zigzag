@@ -66,6 +66,9 @@
 - A login saved, changed or deleted, or a site you chose Never for, while the window is open and unlocked → the list has it at once, however long ago you unlocked.
   Test: PasswordsWindowTests.theListKeepsUpAfterTheUnlockRanOut
   Test: PasswordsWindowTests.aSiteYouChooseNeverForIsListedAtOnce
+- Undo after Delete → the login is back just as it was, a generated password still marked as one; another login of the site is never changed.
+  Test: PasswordsWindowTests.undoPutsADeletedLoginBackAsItWas
+  Test: PasswordStoreTests.aDeletedLoginGoesBackAsItWas
 
 ## Password managers
 - A password manager extension on in a profile → Zigzag stops filling and offering to save there until you choose; passwords brought over from another browser still fill.
