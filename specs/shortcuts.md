@@ -15,6 +15,8 @@
   No test yet.
 - ⌘W → closes the command bar, the overview card, floating content or the picked rows if one is up, else the tab (undoable); ⇧⌘W closes the window, ⌥⌘W the other tabs.
   Test: MenuShortcutsTests.commandWClosesWhatIsUpFirstThenTheTab
+- ⌘W with the command bar open in Zigzag Mini, or in a window with a Mini over its page → the bar goes; ⌘W again closes the Mini.
+  Test: InPageMiniHostTests.commandWPutsTheCommandBarAwayBeforeTheMini
 - ⇧⌘T → the most recently closed tab or window comes back, across all windows.
   Test: ReopenLastClosedTests.theLatestClosedComesBackFirst
   Test: EverydayFlowsTests.shiftCommandTBringsBackAClosedWindow

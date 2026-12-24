@@ -2539,6 +2539,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
 
     /// ⌘W closes the page, and with it the window: it holds nothing else.
     @objc func closeTab(_ sender: Any?) {
+        if commandBar.isVisible { commandBar.dismiss(); return }
         // The menu targets the key window, which can be either the popup or its parent.
         if let preview = popupHost ?? tab.webView?.linkPopup {
             preview.closeSourceTab(sender)

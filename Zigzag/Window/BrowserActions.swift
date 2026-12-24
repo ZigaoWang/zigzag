@@ -51,8 +51,8 @@ extension BrowserWindowController: NSMenuItemValidation {
             preview.closeSourceTab(sender)
             return
         }
-        if inPageMini.closeShown(asking: true) { return }
         if commandBar.isVisible { commandBar.dismiss(); return }
+        if inPageMini.closeShown(asking: true) { return }
         // On the desk, the card you're on.
         if desk.isVisible { desk.closeFocused(); return }
         // Rows picked in the sidebar, with the keys still there: all of them, as one step.

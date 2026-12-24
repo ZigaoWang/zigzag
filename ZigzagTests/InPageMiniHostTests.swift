@@ -1432,6 +1432,28 @@ struct InPageMiniHostTests {
         #expect(await until { mini.tab.isClosed })
     }
 
+    /// ⌘W with the command bar open puts the bar away first, in the Mini's window and in one with a Mini over its page.
+    @Test func commandWPutsTheCommandBarAwayBeforeTheMini() throws {
+        let alone = MiniWindowController.open(url: try #require(URL(string: "about:blank")))
+        defer { alone.window?.close() }
+        alone.openLocation(nil)
+        try #require(alone.debugCommandBar.isVisible)
+        alone.closeTab(nil)
+        #expect(!alone.debugCommandBar.isVisible && !alone.tab.isClosed)
+
+        try inWindow { browser, tab in
+            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser, by: .page, dockedIn: browser)
+            browser.inPageMini.debugAdopt(mini, from: tab)
+            try #require(mini.window).alphaValue = 0
+            browser.commandBar.show(mode: .editCurrent)
+            try #require(browser.commandBar.isVisible)
+            browser.closeTab(nil)
+            #expect(!browser.commandBar.isVisible && !mini.tab.isClosed)
+            browser.closeTab(nil)
+            #expect(mini.tab.isClosed && !tab.isClosed)
+        }
+    }
+
     @Test func escClosesTheDockedMini() async throws {
         try await inWindowAsync { browser, tab in
             let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
