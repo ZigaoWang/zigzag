@@ -13348,10 +13348,10 @@
         "value": "Ist die Seitenleiste ausgeblendet, erscheint sie über der Seite mit zwei Dritteln der Fensterhöhe."
       }
     },
-    "With this on, the first file a site sends asks whether it may. A site you allow keeps its answer; with this off, downloads save as they always did.": {
+    "Zigzag asks before saving the first file a site sends. When off, files save without asking.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Ist die Option ein, fragt die erste Datei, die eine Website sendet, um Erlaubnis. Eine erlaubte Website behält ihre Antwort. Ist sie aus, werden Downloads wie gewohnt gesichert."
+        "value": "Zigzag fragt, bevor die erste Datei einer Website gesichert wird. Wenn aus, werden Dateien ohne Nachfrage gesichert."
       }
     },
     "Won’t work in Zigzag: %@.": {

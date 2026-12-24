@@ -6345,7 +6345,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         downloadsAskToggle.onChange = { SitePermissions.asksBeforeDownloads = $0 }
         let downloadsAskRow = FormRow(
             title: String(localized: "Ask before a site downloads files", comment: "A setting in Settings › Privacy, under Site Permissions: whether a site's first download gets a question."),
-            detail: String(localized: "With this on, the first file a site sends asks whether it may. A site you allow keeps its answer; with this off, downloads save as they always did.", comment: "Explanation under “Ask before a site downloads files” in Settings › Privacy."),
+            detail: String(localized: "Zigzag asks before saving the first file a site sends. When off, files save without asking.", comment: "Explanation under “Ask before a site downloads files” in Settings › Privacy."),
             control: downloadsAskToggle)
         downloadsAskRow.keywords = String(localized: "downloads files save block allow site permission ask", comment: "Words that find the Ask before a site downloads files setting. Not shown.")
         sitesGroup.add(downloadsAskRow)

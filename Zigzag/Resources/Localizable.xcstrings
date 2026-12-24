@@ -190202,85 +190202,85 @@
         }
       }
     },
-    "With this on, the first file a site sends asks whether it may. A site you allow keeps its answer; with this off, downloads save as they always did." : {
+    "Zigzag asks before saving the first file a site sends. When off, files save without asking." : {
       "comment" : "Explanation under “Ask before a site downloads files” in Settings › Privacy.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ist die Option ein, fragt die erste Datei, die eine Website sendet, um Erlaubnis. Eine erlaubte Website behält ihre Antwort. Ist sie aus, werden Downloads wie gewohnt gesichert."
+            "value" : "Zigzag fragt, bevor die erste Datei einer Website gesichert wird. Wenn aus, werden Dateien ohne Nachfrage gesichert."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con esto activado, se pregunta antes de guardar el primer archivo que envía un sitio. Un sitio al que lo permitas conserva su respuesta; con esto desactivado, las descargas se guardan como siempre."
+            "value" : "Zigzag pregunta antes de guardar el primer archivo que envía un sitio. Si está desactivado, los archivos se guardan sin preguntar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lorsque cette option est activée, le premier fichier envoyé par un site demande votre autorisation. Un site que vous autorisez conserve votre réponse ; lorsque l’option est désactivée, les téléchargements s’enregistrent comme d’habitude."
+            "value" : "Zigzag demande votre accord avant d’enregistrer le premier fichier envoyé par un site. Si cette option est désactivée, les fichiers s’enregistrent sans demander."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se l’opzione è attiva, al primo file inviato da un sito ti viene chiesto se consentirlo. Un sito che consenti mantiene la risposta; se è disattivata, i download vengono salvati come sempre."
+            "value" : "Zigzag chiede prima di salvare il primo file inviato da un sito. Se disattivato, i file vengono salvati senza chiedere."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オンにすると、サイトが最初のファイルを送るときに許可を確認します。許可したサイトはその答えを覚えています。オフにすると、これまでどおりダウンロードはそのまま保存されます。"
+            "value" : "サイトから送られた最初のファイルを保存する前に、Zigzagが確認します。オフにすると、ファイルは確認なしで保存されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기능을 켜면 사이트가 처음 파일을 보낼 때 허용할지 묻습니다. 허용한 사이트는 그 응답이 유지되며, 이 기능을 끄면 이전처럼 다운로드가 저장됩니다."
+            "value" : "사이트에서 보낸 첫 번째 파일을 저장하기 전에 Zigzag가 묻습니다. 끄면 묻지 않고 파일을 저장합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Als dit aan staat, vraagt het eerste bestand dat een website stuurt of het mag. Een website die je toestaat, behoudt zijn antwoord; als dit uit staat, worden downloads bewaard zoals altijd."
+            "value" : "Zigzag vraagt het voordat het eerste bestand van een website wordt bewaard. Als dit uit staat, worden bestanden zonder te vragen bewaard."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gdy ta opcja jest włączona, pierwszy plik wysłany przez witrynę wywołuje pytanie o zgodę. Witryna, na którą zezwolisz, zachowuje odpowiedź; gdy opcja jest wyłączona, pobrane pliki są zachowywane jak dotychczas."
+            "value" : "Zigzag pyta przed zachowaniem pierwszego pliku wysłanego przez witrynę. Gdy opcja jest wyłączona, pliki są zachowywane bez pytania."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com isto ativado, o Zigzag pergunta antes de salvar o primeiro arquivo que um site envia. Um site que você permite mantém a resposta; com isto desativado, os downloads são salvos como sempre."
+            "value" : "O Zigzag pergunta antes de salvar o primeiro arquivo que um site envia. Quando desativado, os arquivos são salvos sem perguntar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Если включить, перед первым файлом от сайта Zigzag спросит разрешение. Сайт, которому вы разрешили, запоминает ответ; если выключить, загрузки сохраняются, как раньше."
+            "value" : "Zigzag спрашивает, прежде чем сохранить первый файл с сайта. Если выключено, файлы сохраняются без вопросов."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu açıkken, bir sitenin gönderdiği ilk dosya izin ister. İzin verdiğiniz bir site yanıtını korur; kapalıyken indirmeler eskisi gibi kaydedilir."
+            "value" : "Zigzag, bir sitenin gönderdiği ilk dosyayı kaydetmeden önce sorar. Kapalıyken dosyalar sorulmadan kaydedilir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开启后，网站发来第一个文件时会先询问是否允许。允许过的网站会记住答案；关闭后，下载会和以前一样直接保存。"
+            "value" : "存储网站发来的第一个文件前，Zigzag 会先询问你。关闭后，文件会直接存储，不再询问。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟後，網站發來第一個檔案時會先詢問是否允許。允許過的網站會記住答案；關閉後，下載會和以前一樣直接儲存。"
+            "value" : "儲存網站傳來的第一個檔案前，Zigzag 會先詢問你。關閉後，檔案會直接儲存，不再詢問。"
           }
         }
       }

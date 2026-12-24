@@ -11705,10 +11705,10 @@
         "value": "Bir stil için fazla uzun. 100 KB altında tutun."
       }
     },
-    "With this on, the first file a site sends asks whether it may. A site you allow keeps its answer; with this off, downloads save as they always did.": {
+    "Zigzag asks before saving the first file a site sends. When off, files save without asking.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Bu açıkken, bir sitenin gönderdiği ilk dosya izin ister. İzin verdiğiniz bir site yanıtını korur; kapalıyken indirmeler eskisi gibi kaydedilir."
+        "value": "Zigzag, bir sitenin gönderdiği ilk dosyayı kaydetmeden önce sorar. Kapalıyken dosyalar sorulmadan kaydedilir."
       }
     },
     "Back, forward, reload and the address in a bar above the page instead of in the sidebar. Autohide puts the bar away as you scroll down, and brings it back when you scroll up or point at the window’s top.": {

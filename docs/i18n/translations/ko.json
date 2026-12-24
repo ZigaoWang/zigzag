@@ -11459,10 +11459,10 @@
         "value": "스타일이 너무 깁니다. 100KB 미만으로 줄이세요."
       }
     },
-    "With this on, the first file a site sends asks whether it may. A site you allow keeps its answer; with this off, downloads save as they always did.": {
+    "Zigzag asks before saving the first file a site sends. When off, files save without asking.": {
       "stringUnit": {
         "state": "translated",
-        "value": "이 기능을 켜면 사이트가 처음 파일을 보낼 때 허용할지 묻습니다. 허용한 사이트는 그 응답이 유지되며, 이 기능을 끄면 이전처럼 다운로드가 저장됩니다."
+        "value": "사이트에서 보낸 첫 번째 파일을 저장하기 전에 Zigzag가 묻습니다. 끄면 묻지 않고 파일을 저장합니다."
       }
     },
     "Back, forward, reload and the address in a bar above the page instead of in the sidebar. Autohide puts the bar away as you scroll down, and brings it back when you scroll up or point at the window’s top.": {

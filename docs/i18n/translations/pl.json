@@ -12209,10 +12209,10 @@
         "value": "Styl jest za długi. Musi mieć mniej niż 100 KB."
       }
     },
-    "With this on, the first file a site sends asks whether it may. A site you allow keeps its answer; with this off, downloads save as they always did.": {
+    "Zigzag asks before saving the first file a site sends. When off, files save without asking.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Gdy ta opcja jest włączona, pierwszy plik wysłany przez witrynę wywołuje pytanie o zgodę. Witryna, na którą zezwolisz, zachowuje odpowiedź; gdy opcja jest wyłączona, pobrane pliki są zachowywane jak dotychczas."
+        "value": "Zigzag pyta przed zachowaniem pierwszego pliku wysłanego przez witrynę. Gdy opcja jest wyłączona, pliki są zachowywane bez pytania."
       }
     },
     "Back, forward, reload and the address in a bar above the page instead of in the sidebar. Autohide puts the bar away as you scroll down, and brings it back when you scroll up or point at the window’s top.": {

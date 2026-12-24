@@ -14080,10 +14080,10 @@
         "value": "Когда боковое меню скрыто, оно появляется поверх страницы на две трети высоты окна."
       }
     },
-    "With this on, the first file a site sends asks whether it may. A site you allow keeps its answer; with this off, downloads save as they always did.": {
+    "Zigzag asks before saving the first file a site sends. When off, files save without asking.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Если включить, перед первым файлом от сайта Zigzag спросит разрешение. Сайт, которому вы разрешили, запоминает ответ; если выключить, загрузки сохраняются, как раньше."
+        "value": "Zigzag спрашивает, прежде чем сохранить первый файл с сайта. Если выключено, файлы сохраняются без вопросов."
       }
     },
     "Won’t work in Zigzag: %@.": {

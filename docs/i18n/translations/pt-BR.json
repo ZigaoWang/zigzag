@@ -13624,10 +13624,10 @@
         "value": "Com a barra lateral oculta, ela aparece sobre a página com dois terços da altura da janela."
       }
     },
-    "With this on, the first file a site sends asks whether it may. A site you allow keeps its answer; with this off, downloads save as they always did.": {
+    "Zigzag asks before saving the first file a site sends. When off, files save without asking.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Com isto ativado, o Zigzag pergunta antes de salvar o primeiro arquivo que um site envia. Um site que você permite mantém a resposta; com isto desativado, os downloads são salvos como sempre."
+        "value": "O Zigzag pergunta antes de salvar o primeiro arquivo que um site envia. Quando desativado, os arquivos são salvos sem perguntar."
       }
     },
     "Won’t work in Zigzag: %@.": {

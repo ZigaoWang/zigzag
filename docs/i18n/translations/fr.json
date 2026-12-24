@@ -13348,10 +13348,10 @@
         "value": "Lorsque la barre latérale est masquée, elle apparaît par-dessus la page sur les deux tiers de la hauteur de la fenêtre."
       }
     },
-    "With this on, the first file a site sends asks whether it may. A site you allow keeps its answer; with this off, downloads save as they always did.": {
+    "Zigzag asks before saving the first file a site sends. When off, files save without asking.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Lorsque cette option est activée, le premier fichier envoyé par un site demande votre autorisation. Un site que vous autorisez conserve votre réponse ; lorsque l’option est désactivée, les téléchargements s’enregistrent comme d’habitude."
+        "value": "Zigzag demande votre accord avant d’enregistrer le premier fichier envoyé par un site. Si cette option est désactivée, les fichiers s’enregistrent sans demander."
       }
     },
     "Won’t work in Zigzag: %@.": {
