@@ -69,6 +69,8 @@
   Test: CommandBarFillTests.onlySearchSuggestionsFill
 - Typing on a filled suggestion → goes on from it, and the suggestions follow the new words.
   Test: CommandBarFillTests.typingOnAFillGoesOnFromItAndAsksAgain
+- The search engine can't be reached as you type → the list has no suggestions, rather than those for the text before.
+  Test: ProfileProxyTests.suggestionsThatCantBeFetchedAreNone
 - Results coming up in the command bar under a pointer that isn't moving → what you typed stays chosen for Return; moving the pointer onto a row picks it.
   Test: CommandBarFillTests.aRowUnderARestingPointerIsPickedOnlyOnceItMoves
   Test: CommandBarFillTests.thePointerWhereTheBarOpenedPicksNothing

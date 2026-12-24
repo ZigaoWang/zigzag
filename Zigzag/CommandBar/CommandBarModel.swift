@@ -819,6 +819,7 @@ final class SuggestionFetcher {
         return engine.suggestionsURL(trimmed)
     }
 
+    /// `completion` gets an empty list when the engine can't be reached, and isn't called after another fetch or `cancel`.
     func fetch(_ query: String, completion: @escaping ([String]) -> Void) {
         task?.cancel()
         #if DEBUG
@@ -829,8 +830,9 @@ final class SuggestionFetcher {
         task = Task {
             try? await Task.sleep(for: .milliseconds(90))
             guard !Task.isCancelled else { return }
-            guard let (data, _) = try? await session.data(from: url), !Task.isCancelled else { return }
-            completion(Self.parse(data))
+            let answer = try? await session.data(from: url)
+            guard !Task.isCancelled else { return }
+            completion(answer.map { Self.parse($0.0) } ?? [])
         }
     }
 

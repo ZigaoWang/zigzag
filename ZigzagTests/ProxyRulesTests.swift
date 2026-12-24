@@ -834,6 +834,26 @@ struct ProfileProxyTests {
         #expect(SecureDNSRoutes.fetchRoute(for: profile) == nil)
     }
 
+    /// Suggestions that can't be fetched, here through a proxy that's down, are none, so the last text's go. A fetch
+    /// another one took over says nothing (#1057).
+    @Test func suggestionsThatCantBeFetchedAreNone() async throws {
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        ProxySettings.set(manual(.http, port: 9), for: profile)
+        let fetcher = SuggestionFetcher()
+        fetcher.profile = profile
+        try #require(!fetcher.debugSessionProxies.isEmpty)
+        try #require(SuggestionFetcher.url(for: "zqcat", engine: Library.shared.searchEngine, isOn: SuggestionFetcher.isOn) != nil)
+        var answers: [[String]] = []
+        fetcher.fetch("zqcat") { _ in answers.append(["replaced"]) }
+        fetcher.fetch("zqcats") { answers.append($0) }
+        for _ in 0..<200 where answers.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(answers == [[]])
+    }
+
     @Test func privateWindowsUseTheirProfilesSetting() async throws {
         let scratch = Scratch()
         defer { scratch.done(Profile.defaultID) }
