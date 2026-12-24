@@ -3638,6 +3638,7 @@ final class SlidingSwitch: NSView {
     init(_ items: [Item]) {
         self.items = items
         super.init(frame: .zero)
+        wantsLayer = true
         for view in [track, pill] {
             view.wantsLayer = true
             view.layer?.cornerCurve = .continuous
@@ -3749,6 +3750,12 @@ final class SlidingSwitch: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             pill.layer?.shadowColor = NSColor.black.withAlphaComponent(0.14).cgColor
         }
+        if window?.firstResponder === self { focus.show(true, around: focusShape) }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsLayout = true
     }
 
     private func layoutPill(animated: Bool) {
@@ -3779,6 +3786,40 @@ final class SlidingSwitch: NSView {
     override func mouseDown(with event: NSEvent) {
         let x = convert(event.locationInWindow, from: nil).x
         choose((0..<items.count).first { x < segment($0).maxX } ?? items.count - 1)
+    }
+
+    // MARK: Keyboard
+
+    private lazy var focus = KeyboardFocus(self)
+    override var acceptsFirstResponder: Bool { isEnabled && focus.accepts }
+    override var canBecomeKeyView: Bool { isEnabled && focus.accepts && !isHiddenOrHasHiddenAncestor }
+
+    override func becomeFirstResponder() -> Bool {
+        guard super.becomeFirstResponder() else { return false }
+        focus.show(true, around: focusShape)
+        scrollToVisible(bounds)
+        return true
+    }
+
+    override func resignFirstResponder() -> Bool {
+        guard super.resignFirstResponder() else { return false }
+        focus.show(false, around: focusShape)
+        return true
+    }
+
+    private var focusShape: CGPath {
+        let out = Tokens.Metric.focusGap + Tokens.Metric.focusRing / 2
+        let rect = bounds.insetBy(dx: -out, dy: -out)
+        let radius = min((track.layer?.cornerRadius ?? 0) + out, rect.width / 2, rect.height / 2)
+        return CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+    }
+
+    /// Left and right choose the segment beside it, stopping at the ends; Space turns one that `toggles` on or off.
+    override func keyDown(with event: NSEvent) {
+        let plain = event.modifierFlags.intersection([.command, .option, .control]).isEmpty
+        if plain, toggles, event.keyCode == 49 { choose(0); return }
+        guard plain, !toggles, let arrow = KeyboardFocus.arrow(event), !arrow.vertical else { super.keyDown(with: event); return }
+        choose(min(max(selectedIndex + Int(arrow.step), 0), items.count - 1))
     }
 }
 
@@ -3816,9 +3857,9 @@ enum Announcement {
     }
 }
 
-/// Keyboard focus for drawn controls that aren't buttons (the space editor's color wheel, sliders and direction
-/// knob): Tab reaches them with Full Keyboard Access on, as it does buttons, and while one has focus it's ringed in
-/// the accent, as a button is. A click never gives them focus, so the mouse works as it always has.
+/// Keyboard focus for drawn controls that aren't buttons (sliding switches, the space editor's color wheel, sliders
+/// and direction knob): Tab reaches them with Full Keyboard Access on, as it does buttons, and while one has focus
+/// it's ringed in the accent, as a button is. A click never gives them focus, so the mouse works as it always has.
 final class KeyboardFocus {
     private weak var view: NSView?
     private var ring: CAShapeLayer?

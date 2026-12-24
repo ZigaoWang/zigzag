@@ -264,6 +264,27 @@ struct FormSheetTests {
         }
     }
 
+    /// With Full Keyboard Access, Tab stops at a sliding switch in a form, ringed while it's there, and passes one
+    /// that's off or hidden.
+    @Test func tabReachesASlidingSwitch() throws {
+        let access = InteractiveView.debugKeyboardAccess
+        InteractiveView.debugKeyboardAccess = true
+        defer { InteractiveView.debugKeyboardAccess = access }
+        let kinds = (0..<3).map { _ in SlidingSwitch([.text("Feed"), .text("GitHub")]) }
+        kinds[1].isEnabled = false
+        let (window, sheet) = try shown([FormSheet.Row(label: nil, view: FilledField(placeholder: "Address")), FormSheet.Row(label: nil, view: kinds[0]),
+                                         FormSheet.Row(label: nil, view: kinds[1]), FormSheet.Row(label: nil, view: kinds[2], isHidden: true)], height: 400)
+        defer { sheet.close(); window.close() }
+        func isRinged() -> Bool { kinds[0].layer?.sublayers?.contains { $0 is CAShapeLayer } == true }
+        let tab = try NSEvent.key(48, typed: "\t", in: window)
+        #expect(sheet.handle(tab, in: window) == nil)
+        #expect(window.firstResponder === kinds[0])
+        #expect(isRinged())
+        #expect(sheet.handle(tab, in: window) == nil)
+        #expect(window.firstResponder is PillButton)
+        #expect(!isRinged())
+    }
+
     /// Rows taller than the window scroll under a line over the buttons, and one under the heading once scrolled; a
     /// form that fits has neither.
     @Test func aTallFormShowsThereIsMoreToScroll() throws {
@@ -332,6 +353,55 @@ extension NSView {
         #expect(Tokens.EmptyState.noMatchY(in: tall, lineHeight: 20) == 40 + Tokens.EmptyState.noMatchTop)
         let short = NSRect(x: 0, y: 0, width: 300, height: 120)
         #expect(Tokens.EmptyState.noMatchY(in: short, lineHeight: 20) == 50)
+    }
+}
+
+/// The keys in a sliding switch that Tab reached.
+@MainActor struct SlidingSwitchTests {
+    /// What a switch passes on.
+    private final class Page: NSView {
+        var keys: [UInt16] = []
+        override func keyDown(with event: NSEvent) { keys.append(event.keyCode) }
+    }
+
+    /// `body` with a switch on a page, and what choosing in it said.
+    private func onPage(_ items: [SlidingSwitch.Item], _ body: (SlidingSwitch, Page, _ press: (UInt16, NSEvent.ModifierFlags) throws -> Void, _ heard: () -> [Int]) throws -> Void) throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 100), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let page = Page(frame: NSRect(x: 0, y: 0, width: 400, height: 100)), view = SlidingSwitch(items)
+        window.contentView = page
+        view.frame = NSRect(x: 20, y: 20, width: 300, height: Tokens.Metric.controlHeight)
+        page.addSubview(view)
+        var heard: [Int] = []
+        view.onChange = { heard.append($0) }
+        try body(view, page, { view.keyDown(with: try .key($0, $1, in: window)) }, { heard })
+    }
+
+    @Test func theArrowsChooseTheSegmentBesideIt() throws {
+        try onPage([.text("System"), .text("Direct"), .text("Manual")]) { view, page, press, heard in
+            for _ in 0..<3 { try press(124, []) }
+            #expect(heard() == [1, 2])
+            for _ in 0..<3 { try press(123, []) }
+            #expect(heard() == [1, 2, 1, 0])
+            // Up, Down, Space and a shortcut are the page's.
+            for key in [126, 125, 49] as [UInt16] { try press(key, []) }
+            try press(124, .command)
+            #expect(page.keys == [126, 125, 49, 124])
+            #expect(view.selectedIndex == 0)
+            view.isEnabled = false
+            try press(124, [])
+            #expect(view.selectedIndex == 0)
+        }
+    }
+
+    @Test func spaceTurnsAToggleOnAndOff() throws {
+        try onPage([.text("Wrap")]) { view, page, press, heard in
+            view.toggles = true
+            for key in [49, 49, 124] as [UInt16] { try press(key, []) }
+            #expect(heard() == [-1, 0])
+            #expect(page.keys == [124])
+        }
     }
 }
 
