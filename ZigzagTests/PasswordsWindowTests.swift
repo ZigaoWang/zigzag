@@ -346,6 +346,29 @@ import Testing
         #expect(view.hitTest(middle)?.isDescendant(of: notes) == true)
         view.search(for: "")
         #expect(chosen(in: view) == "a.test, sam" && fields(view).last?.stringValue == "a note")
+        view.search(for: "nowhere")
+        try press("Cancel", in: view)
+        let edit = try #require(view.selfAndDescendants(of: PillButton.self).first { $0.title == "Edit" })
+        #expect(edit.isHiddenOrHasHiddenAncestor)
+    }
+
+    /// The login a search left out gives way to what it found, and a press meant for it deletes nothing (#1057).
+    @Test(arguments: ["Save", "Cancel"]) func theSearchTakesOverOnceTheEditIsOver(ending: String) async throws {
+        let edited = try await save("a.test")
+        try await save("b.test")
+        let (window, view) = try await openEditing(edited)
+        defer { window.close() }
+        fields(view)[2].stringValue = "a note"
+        view.search(for: "b.t")
+        let start = Date()
+        try press(ending, in: view)
+        _ = await until { chosen(in: view) == "b.test, sam" }
+        #expect(chosen(in: view) == "b.test, sam" && fields(view).isEmpty)
+        // Left out when the Mac was too busy to get here within the half second.
+        if Date().timeIntervalSince(start) < 0.5 { try press("Delete", in: view) }
+        try await Task.sleep(for: .milliseconds(600))
+        let kept = try await vault.all().count
+        #expect(kept == 2)
     }
 
     @Test func closingWithUnsavedChangesAsksFirst() async throws {

@@ -187,6 +187,8 @@ final class PasswordsView: NSView {
                 reload()
             }
         }
+        // A search may have left it out of the list meanwhile.
+        detail.onCanceled = { [weak self] in self?.rebuildList() }
         changeObserver = NotificationCenter.default.addObserver(forName: PasswordStore.didChange, object: nil, queue: .main) { [weak self] _ in
             // By whether the list is on screen: the unlock itself runs out long before the window closes.
             MainActor.assumeIsolated { if let self, !self.isLocked { self.reload() } }
@@ -431,7 +433,7 @@ final class PasswordsView: NSView {
     private func chosen<ID: Equatable>(_ id: ID?, in shown: [ID], place: Int?) -> ID? {
         if let id, shown.contains(id) { return id }
         guard let last = shown.indices.last else { return nil }
-        if place != nil { detail.movedOn = Date() }
+        if id != nil { detail.movedOn = Date() }
         return shown[min(place ?? 0, last)]
     }
 
@@ -865,6 +867,7 @@ private final class DetailView: NSView, NSTextFieldDelegate {
     private var takesPress: Bool { Toast.acceptsAction(shownAt: movedOn) }
     var onDeleted: ((UUID) -> Void)?
     var onAllowSaving: ((Origin) -> Void)?
+    var onCanceled: (() -> Void)?
 
     init(vault: PasswordStore) {
         self.vault = vault
@@ -887,7 +890,7 @@ private final class DetailView: NSView, NSTextFieldDelegate {
                                ("doc.on.doc", String(localized: "Copy Password", comment: "Tooltip of a button by a login's password in the Passwords window."), { [weak self] in self?.copyPassword() })]
         websiteRow.actions = [("arrow.up.forward.app", String(localized: "Open Website", comment: "Tooltip of a button by a login's website in the Passwords window."), { [weak self] in self?.openWebsite() })]
         editButton.onClick = { [weak self] _ in self?.beginEditing() }
-        cancelButton.onClick = { [weak self] _ in self?.endEditing() }
+        cancelButton.onClick = { [weak self] _ in self?.cancelEditing() }
         saveButton.onClick = { [weak self] _ in self?.saveEdits() }
         deleteButton.onClick = { [weak self] _ in self?.delete() }
         [usernameField, passwordField, notesField].forEach { $0.field.delegate = self }
@@ -1066,6 +1069,11 @@ private final class DetailView: NSView, NSTextFieldDelegate {
         applyEditing()
     }
 
+    private func cancelEditing() {
+        endEditing()
+        onCanceled?()
+    }
+
     /// `then` goes on once they're saved; if they can't be, the fields stay open.
     func saveEdits(then: (() -> Void)? = nil) {
         guard var edited = credential, let loaded else { return }
@@ -1102,7 +1110,7 @@ private final class DetailView: NSView, NSTextFieldDelegate {
         guard isEditing else { return false }
         switch selector {
         case #selector(NSResponder.insertNewline(_:)): saveEdits(); return true
-        case #selector(NSResponder.cancelOperation(_:)): endEditing(); return true
+        case #selector(NSResponder.cancelOperation(_:)): cancelEditing(); return true
         default: return false
         }
     }

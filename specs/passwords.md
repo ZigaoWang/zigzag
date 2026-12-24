@@ -75,9 +75,10 @@
   Test: PasswordsWindowTests.aShownPasswordGoesBackToDotsOnceItChanges
 - A site's icon arrives → its row and the pane beside it show it in place of the letter; icons are fetched only for the rows in view.
   Test: PasswordsWindowTests.iconsShowAsTheyArriveAndOnlyForRowsInView
-- Go to another login or kind, or close the window, with changes to a login not saved → asks Save your changes? first, with Save, Don't Save and Cancel; with nothing changed it goes without asking, and locking drops them. A search leaves the login you're editing beside the list, also when it finds nothing.
+- Go to another login or kind, or close the window, with changes to a login not saved → asks Save your changes? first, with Save, Don't Save and Cancel; with nothing changed it goes without asking, and locking drops them. A search leaves the login you're editing beside the list, also when it finds nothing; saved or canceled, it gives way to what the search found.
   Test: PasswordsWindowTests.leavingUnsavedChangesAsksFirst
   Test: PasswordsWindowTests.aSearchThatFindsNothingLeavesTheFieldsInView
+  Test: PasswordsWindowTests.theSearchTakesOverOnceTheEditIsOver
   Test: PasswordsWindowTests.closingWithUnsavedChangesAsksFirst
   Test: PasswordsWindowTests.lockingDropsTheEditAndItsQuestion
 - Give a login a username another login of its site has → a note says so, and the fields stay open.
