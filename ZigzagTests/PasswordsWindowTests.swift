@@ -90,6 +90,42 @@ import Testing
         #expect(!isNever)
     }
 
+    // MARK: Site icons
+
+    /// An icon that arrives shows in its row and beside it, and one far down the list isn't asked for until it's
+    /// scrolled to (#1057).
+    @Test func iconsShowAsTheyArriveAndOnlyForRowsInView() async throws {
+        let server = try await ProxyTunnelTests.PacServer(script: "", failing: 0)
+        defer { server.stop() }
+        let address = try #require(URL(string: "http://127.0.0.1:\(server.port)")), origin = try #require(Origin(address))
+        defer {
+            FaviconStore.finishWriting()
+            for key in FaviconStore.shared.keys(for: address) { try? FileManager.default.removeItem(at: FaviconStore.files(forKey: key).own) }
+        }
+        // These sort before 127.0.0.1, whose row is then the last.
+        for number in 10..<40 { try await save("1.site\(number).test") }
+        try await vault.save(origin: origin, username: "sam", password: SecretString("Long-Password-1"))
+        let (window, view) = open()
+        defer { window.close() }
+        _ = await until { rows(view).count == 31 }
+        view.layoutSubtreeIfNeeded()
+        let last = try #require(rows(view).last)
+        #expect(last.accessibilityLabel() == "127.0.0.1, sam")
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(server.requests == 0)
+        last.scrollToVisible(last.bounds)
+        let asked = await until { server.requests > 0 }
+        #expect(asked)
+        view.debugShow("row 30")
+        let icon = try #require(last.selfAndDescendants(of: FaviconView.self).first)
+        let beside = try #require(view.selfAndDescendants(of: FaviconView.self).last)
+        #expect(beside !== icon)
+        let green = NSImage(size: NSSize(width: 32, height: 32), flipped: false) { NSColor.green.setFill(); $0.fill(); return true }
+        FaviconStore.shared.remember(green, for: address)
+        let arrived = try #require(FaviconStore.shared.cachedIcon(for: address))
+        #expect(icon.image === arrived && beside.image === arrived)
+    }
+
     // MARK: Searching
 
     /// A search takes rows out and puts them back; only a login that changed gets a new one (#1057).

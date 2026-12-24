@@ -192,10 +192,16 @@ final class PasswordsView: NSView {
         column.layer?.backgroundColor = cgColor(Brand.Theme.for(self).wash)
     }
     private lazy var themeToken: SignalToken = Brand.themeChanged.observe { [weak self] in self?.needsDisplay = true }
+    private lazy var iconToken: SignalToken = FaviconStore.shared.updated.observe { [weak self] site in
+        guard let self else { return }
+        for row in made.values where row.iconKey == site { row.showIcon() }
+        detail.showIcon(for: site)
+    }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         _ = themeToken
+        _ = iconToken
         needsDisplay = true
     }
 
@@ -205,7 +211,19 @@ final class PasswordsView: NSView {
         NotificationCenter.default.removeObserver(self)
     }
 
-    @objc private func listScrolled() { header.showsEdge = listScroll.contentView.bounds.minY > 0 }
+    @objc private func listScrolled() {
+        header.showsEdge = listScroll.contentView.bounds.minY > 0
+        fetchIconsInView()
+    }
+
+    /// Asks only for the icons missing from the rows in view, not for a whole vault's at once.
+    private func fetchIconsInView() {
+        guard !listScroll.isHidden else { return }
+        let area = NSRect(origin: listScroll.contentView.bounds.origin, size: listScroll.frame.size)
+        for row in rows where !row.hasIcon && row.frame.intersects(area) {
+            if let url = row.origin.url { FaviconStore.shared.prefetch(for: url) }
+        }
+    }
 
     // MARK: Locking
 
@@ -528,6 +546,7 @@ final class PasswordsView: NSView {
         }
         let listHeight = Tokens.Space.x4 + CGFloat(rows.count) * (rowHeight + Tokens.Metric.rowGap)
         list.frame = NSRect(x: 0, y: 0, width: listWidth, height: max(listScroll.contentSize.height, listHeight))
+        fetchIconsInView()
         empty.frame = NSRect(x: area.minX, y: bodyY, width: area.width, height: bodyHeight)
         locked.frame = bounds
     }
@@ -675,6 +694,9 @@ private final class SiteRow: InteractiveView {
 
     let origin: Origin
     let credentialID: UUID?
+    /// What `FaviconStore.updated` names its site by.
+    let iconKey: String?
+    private(set) var hasIcon = false
     private let icon = FaviconView()
     private let title: Label
     private let subtitle: Label
@@ -683,17 +705,17 @@ private final class SiteRow: InteractiveView {
     init(_ content: Content) {
         origin = content.origin
         credentialID = content.credentialID
+        iconKey = FaviconStore.shared.iconKey(for: content.origin.url)
         // A list of places on a page: the row's title over its explanation, as Settings and History set them.
         title = Label(content.title, font: Tokens.Font.row(), color: Tokens.Color.textPrimary)
         subtitle = Label(content.subtitle, font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
         super.init(frame: .zero)
         layer?.cornerRadius = Tokens.Radius.row
         layer?.cornerCurve = .continuous
-        icon.image = SiteIcon.image(for: origin)
+        showIcon()
         title.lineBreakMode = .byTruncatingTail
         subtitle.lineBreakMode = .byTruncatingMiddle
         [icon, title, subtitle].forEach { addSubview($0) }
-        if let url = origin.url, FaviconStore.shared.cachedIcon(for: url) == nil { FaviconStore.shared.prefetch(for: url) }
         setAccessibilityRole(.row)
         setAccessibilityLabel(String(localized: "\(content.title), \(content.subtitle)", comment: "What VoiceOver says for a row in the Passwords window: the site, then the username."))
         stateDidChange(animated: false)
@@ -701,6 +723,12 @@ private final class SiteRow: InteractiveView {
 
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
+
+    func showIcon() {
+        let own = SiteIcon.own(of: origin)
+        hasIcon = own != nil
+        icon.image = own ?? SiteIcon.letter(for: origin)
+    }
 
     /// Chosen by a click, the card moves to it; on a rebuilt list it's simply there.
     func setSelected(_ selected: Bool, animated: Bool) {
@@ -724,8 +752,11 @@ private final class SiteRow: InteractiveView {
 
 /// A site's favicon, or its first letter on a soft tile when there's none yet.
 private enum SiteIcon {
-    static func image(for origin: Origin) -> NSImage {
-        if let url = origin.url, let icon = FaviconStore.shared.cachedIcon(for: url) { return icon }
+    static func image(for origin: Origin) -> NSImage { own(of: origin) ?? letter(for: origin) }
+
+    static func own(of origin: Origin) -> NSImage? { origin.url.flatMap { FaviconStore.shared.cachedIcon(for: $0) } }
+
+    static func letter(for origin: Origin) -> NSImage {
         let letter = String(origin.displayName.first.map { String($0).uppercased() } ?? "?")
         let side = Tokens.Metric.favicon
         return NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
@@ -849,6 +880,12 @@ private final class DetailView: NSView, NSTextFieldDelegate {
         subtitle.stringValue = origin.description
         neverBody.stringValue = String(localized: "Zigzag won’t offer to save passwords on this site. Allow it, and the next time you sign in there you’ll be asked again.", comment: "Shown for a Never Saved site in the Passwords window.")
         needsLayout = true
+    }
+
+    /// `site`'s icon has just arrived.
+    func showIcon(for site: String) {
+        guard let origin = credential?.origin ?? neverOrigin, FaviconStore.shared.iconKey(for: origin.url) == site else { return }
+        icon.image = SiteIcon.image(for: origin)
     }
 
     private func updatePasswordRow() {
