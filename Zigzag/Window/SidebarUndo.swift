@@ -321,7 +321,8 @@ extension BrowserWindowController {
     /// A tab's own name (nil: its page's title again). ⌘Z finds the tab by its id, closed and reopened since or not.
     func renameWithUndo(_ tab: Tab, to name: String?) {
         let before = tab.customTitle
-        guard before != name else { return }
+        // Closed while its name was typed: a step here would sit on top of the one that brings it back.
+        guard before != name, !tab.isClosed else { return }
         tab.customTitle = name
         let id = tab.id
         sidebarUndo.registerUndo(withTarget: self) { controller in

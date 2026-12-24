@@ -1028,6 +1028,8 @@
   Test: PageItemTests.aNameLeftAsItWasRenamesNothing
 - ⌘Z after renaming a tab → the name it had before, or its page's title, is back, also once the tab was closed and brought back; ⇧⌘Z gives it the new one again.
   Test: PageItemTests.renamingATabUndoes
+- A tab closed while its name is being typed → the first ⌘Z brings the tab back.
+  Test: PageItemTests.aTabClosedWhileItsNameIsTypedIsBackWithOneUndo
 - Return or Esc in a name typed in the sidebar, a favorite's name saved or left, or the icon choices closed after typing in them → the page has the keyboard again, or Reader's article over it.
   Test: PageItemTests.thePageHasTheKeyboardAgainAfterARename
   Test: ReaderInSplitTests.theKeyboardComesBackToTheArticle

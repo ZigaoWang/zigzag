@@ -584,6 +584,33 @@ import Testing
         }
     }
 
+    /// A tab closed while its name is typed: the name ends as its row goes, and the first ⌘Z still brings the tab back.
+    @Test func aTabClosedWhileItsNameIsTypedIsBackWithOneUndo() throws {
+        try inWindow { controller, space in
+            let manager = controller.tabManager, undo = controller.sidebarUndo
+            let tab = Tab(url: URL(string: "about:blank#closed")!, title: "Page", spaceID: space)
+            manager.adopt([tab], in: space)
+            let list = laidOutList(controller, space)
+            list.beginRenaming(tab: tab.id)
+            let row = try #require(list.row(for: tab) as? TabRowView)
+            let editor = try typing(in: row).editor
+            editor.insertText("Mine", replacementRange: NSRange(location: 0, length: (editor.string as NSString).length))
+            undo.removeAllActions()
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+            controller.closeWithUndo(tab)
+            undo.endUndoGrouping()
+            // A step made as the name ends opens a group of its own.
+            undo.groupsByEvent = true
+            #expect(tab.isClosed && row.isRenaming)
+            controller.window?.makeFirstResponder(nil)
+            #expect(!row.isRenaming)
+            #expect(undo.undoActionName == "Close Tab")
+            undo.undo()
+            #expect(manager.tabNow(tab.id) != nil)
+        }
+    }
+
     /// The page has the keyboard again once a tab's or folder's name is typed, by Return or Esc, a favorite's is saved, or
     /// the icon choices close after typing in them; what takes the keyboard from a name being typed keeps it.
     @Test func thePageHasTheKeyboardAgainAfterARename() throws {
