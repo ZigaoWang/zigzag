@@ -489,6 +489,12 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Una extensión de proxy puede usar un script en una dirección http normal, como los que suelen tener las empresas. Al reactivar el Mac o cambiar de red, su proxy se vuelve a probar enseguida y, con DNS seguro o conexión directa, las páginas se reconectan en vez de quedarse colgadas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Después de usar la vista general de pestañas, Zigzag devuelve la memoria de sus imágenes cuando al Mac le falta. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - El número grande al final de una importación lleva el plural correcto en ruso y polaco, y algunas etiquetas en chino usan ahora las mismas palabras que el resto de Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Si una extensión o un script cierra una página con cambios que podrían perderse, ahora la página pasa al frente y pregunta antes. Antes se cerraba al momento y lo que habías escrito desaparecía. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Las extensiones ya pueden pedir acceso a las descargas, los marcadores, el historial o las notificaciones cuando activas una función que los necesita, como las descargas en Violentmonkey. Antes no pasaba nada y la función seguía desactivada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Los gestores de pestañas y otras extensiones que muestran tus ventanas ya ven la dirección y el título de cada pestaña, y saben cuándo mueves o fijas una. La página de una app instalada cuenta como una pestaña en su propia ventana. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Una extensión que espera a que inicies sesión en un sitio, como Kondo con LinkedIn, ahora se entera tardes lo que tardes. Antes no se enteraba si tardabas más de unos 30 segundos. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un PDF largo se abre sin pausas y sus páginas siguen apareciendo mientras la búsqueda aún lo lee. Cerrar una pestaña cuyo PDF todavía se está abriendo ya no retrasa el siguiente. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Los mensajes de la parte inferior de la página y «¿Guardar contraseña?» siguen la barra lateral con suavidad cuando la muestras y la ocultas rápido, en vez de saltar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

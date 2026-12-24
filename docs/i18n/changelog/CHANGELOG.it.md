@@ -489,6 +489,12 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un’estensione proxy può usare uno script a un semplice indirizzo http, come spesso hanno le aziende. Dopo aver riattivato il Mac o cambiato rete, il suo proxy viene riprovato subito e, con DNS sicuro o connessione diretta, le pagine si ricollegano invece di bloccarsi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Dopo che hai usato la panoramica dei pannelli, Zigzag libera la memoria delle sue immagini quando il Mac ne ha poca. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Il numero grande alla fine di un’importazione ha il plurale giusto in russo e polacco, e alcune etichette in cinese ora usano le stesse parole del resto di Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando un’estensione o uno script chiude una pagina con modifiche che potrebbero andare perse, ora la pagina viene in primo piano e prima chiede. In precedenza si chiudeva subito e ciò che avevi scritto spariva. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Le estensioni ora possono chiedere l’accesso a download, segnalibri, cronologia o notifiche quando attivi una funzione che ne ha bisogno, come i download in Violentmonkey. In precedenza non succedeva nulla e la funzione restava disattivata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- I gestori di pannelli e le altre estensioni che elencano le tue finestre ora vedono l’indirizzo e il titolo di ogni pannello, e sanno quando ne sposti o ne fissi uno. La pagina di un’app installata conta come un pannello in una finestra propria. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un’estensione che aspetta il tuo accesso a un sito, come Kondo con LinkedIn, ora se ne accorge per quanto tempo tu ci metta. In precedenza non lo notava se impiegavi più di circa 30 secondi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un PDF lungo si apre senza pause e le sue pagine continuano ad apparire mentre la ricerca lo sta ancora leggendo. Chiudere un pannello il cui PDF si sta ancora aprendo non rallenta più quello successivo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- I messaggi in fondo alla pagina e “Salvare la password?” seguono la barra laterale con fluidità quando la mostri e la nascondi in fretta, invece di saltare. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

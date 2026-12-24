@@ -489,6 +489,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Rozszerzenie proxy może używać skryptu pod zwykłym adresem http, jaki często mają firmy. Po wybudzeniu Maca lub zmianie sieci jego serwer proxy jest od razu próbowany ponownie, a przy bezpiecznym DNS lub połączeniu bezpośrednim strony łączą się na nowo, zamiast się zawieszać. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Po użyciu przeglądu kart Zigzag zwalnia pamięć zajmowaną przez jego obrazy, gdy na Macu zaczyna jej brakować. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Duża liczba na końcu importu ma teraz właściwą odmianę po polsku i rosyjsku, a kilka chińskich etykiet używa tych samych słów co reszta Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy rozszerzenie lub skrypt zamyka stronę ze zmianami, które mogą przepaść, strona wychodzi teraz na wierzch i najpierw pyta. Wcześniej zamykała się od razu, a wpisany tekst znikał. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Rozszerzenia mogą teraz prosić o dostęp do pobierania, zakładek, historii lub powiadomień, gdy włączasz funkcję, która ich potrzebuje, na przykład pobieranie w Violentmonkey. Wcześniej nic się nie działo, a funkcja pozostawała wyłączona. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Menedżery kart i inne rozszerzenia, które pokazują listę okien, widzą teraz adres i tytuł każdej karty i wiedzą, kiedy ją przenosisz lub przypinasz. Strona zainstalowanej aplikacji liczy się jako karta we własnym oknie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Rozszerzenie, które czeka, aż zalogujesz się w witrynie, jak Kondo w LinkedIn, zauważa to teraz bez względu na to, ile czasu to zajmie. Wcześniej nie zauważało logowania trwającego dłużej niż około 30 sekund. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Długi plik PDF otwiera się bez przestoju, a jego strony nadal się pojawiają, gdy wyszukiwanie jeszcze go czyta. Zamknięcie karty, której PDF dopiero się otwiera, nie wstrzymuje już następnego. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Komunikaty na dole strony i „Zachować hasło?” płynnie podążają za paskiem bocznym, gdy szybko go pokazujesz i ukrywasz, zamiast przeskakiwać. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

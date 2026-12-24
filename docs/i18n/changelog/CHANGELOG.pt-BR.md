@@ -489,6 +489,12 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma extensão de proxy pode usar um script em um endereço http simples, como as empresas costumam ter. Depois de reativar o Mac ou trocar de rede, o proxy dela é tentado de novo na hora e, com DNS seguro ou conexão direta, as páginas se reconectam em vez de travar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Depois que você usa a visão geral das abas, o Zigzag devolve a memória das imagens dela quando o Mac fica com pouca. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - O número grande no fim de uma importação tem o plural certo em russo e polonês, e alguns textos em chinês agora usam as mesmas palavras do resto do Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando uma extensão ou um script fecha uma página com alterações que podem se perder, agora a página vem para a frente e pergunta antes. Antes, ela fechava na hora e o que você tinha digitado sumia. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- As extensões agora podem pedir acesso a downloads, marcadores, histórico ou notificações quando você ativa um recurso que precisa deles, como os downloads no Violentmonkey. Antes, nada acontecia e o recurso continuava desativado. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gerenciadores de abas e outras extensões que listam suas janelas agora veem o endereço e o título de cada aba, e ficam sabendo quando você move ou fixa uma. A página de um app instalado conta como uma aba em uma janela própria. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Uma extensão que espera você fazer login em um site, como o Kondo com o LinkedIn, agora percebe por mais que você demore. Antes, ela não percebia se você levasse mais de uns 30 segundos. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Um PDF longo abre sem pausa, e as páginas continuam aparecendo enquanto a busca ainda está lendo. Fechar uma aba cujo PDF ainda está abrindo não atrasa mais o próximo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- As mensagens na parte de baixo da página e “Salvar senha?” acompanham a barra lateral com suavidade quando você a mostra e oculta rapidamente, em vez de pular. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

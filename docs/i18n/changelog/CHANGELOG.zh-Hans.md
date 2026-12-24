@@ -497,6 +497,12 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 代理扩展现在可以使用普通 http 地址上的脚本，很多公司的脚本就放在这种地址。唤醒 Mac 或切换网络后，会马上重新尝试它的代理；使用安全 DNS 或直连时，网页会重新连接，不会一直卡着。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 用过标签页概览后，Mac 内存不足时，Zigzag 会释放概览图片占用的内存。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “存储”等几处中文用词现在和 Zigzag 其他地方一致；导入结束时的大数字在俄语和波兰语里也用对了复数形式。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 扩展或脚本要关闭有未保存更改的网页时，网页现在会先来到前面问你一声。以前会直接关掉，你输入的内容就没了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 打开扩展里需要下载、书签、历史记录或通知的功能时（比如 Violentmonkey 的下载），扩展现在可以向你请求权限。以前点了没反应，功能一直开不了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 标签页管理等会列出窗口的扩展，现在能看到每个标签页的地址和标题，也会知道你移动或固定了标签页。已安装 App 的网页算作它自己窗口里的一个标签页。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 等你登录某个网站的扩展（比如等 LinkedIn 的 Kondo），现在不管你花多久登录都能察觉。以前超过大约 30 秒就错过了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 很长的 PDF 打开时不再卡顿，查找还在读取时页面也会继续显示。关闭 PDF 还没打开完的标签页，也不会再拖慢下一个。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 快速显示又隐藏边栏时，页面底部的提示和“要存储密码吗？”会平滑地跟着移动，不再跳一下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

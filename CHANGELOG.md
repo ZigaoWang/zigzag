@@ -490,6 +490,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A proxy extension can use a script at a plain http address, as companies often have. After you wake the Mac or switch networks, its proxy is tried again right away, and with Secure DNS or Direct on, pages connect again instead of hanging. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - After you've used the tab overview, Zigzag gives the memory for its pictures back when the Mac runs short. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - The big number at the end of an import has the right plural in Russian and Polish, and a few Chinese labels now use the same words as the rest of Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- When an extension or a script closes a page with changes it may lose, the page now comes forward and asks first. Before, it closed at once and what you had typed was gone. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Extensions can now ask for downloads, bookmarks, history or notifications when you turn on a feature that needs them, like downloads in Violentmonkey. Before, nothing happened and the feature stayed off. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Tab managers and other extensions that list your windows now see each tab's address and title, and hear when you move or pin a tab. The page of an installed app counts as a tab in a window of its own. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- An extension waiting for you to sign in to a site, like Kondo with LinkedIn, now notices however long you take. Before, it missed it if you took more than about 30 seconds. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A long PDF opens without a pause, and its pages keep drawing while Find is still reading it. Closing a tab whose PDF is still opening no longer holds up the next one. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Messages at the bottom of the page and Save password? follow the sidebar smoothly when you show and hide it quickly, instead of jumping. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

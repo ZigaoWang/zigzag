@@ -489,6 +489,12 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir proxy genişletmesi, şirketlerde sık görülen düz http adresindeki bir betiği kullanabiliyor. Mac’i uyandırdıktan veya ağ değiştirdikten sonra proxy’si hemen yeniden deneniyor; güvenli DNS veya doğrudan bağlantı açıkken sayfalar takılmak yerine yeniden bağlanıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Sekme genel görünümünü kullandıktan sonra Mac’in belleği azaldığında Zigzag, görünümün resimleri için ayırdığı belleği geri veriyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - İçe aktarmanın sonundaki büyük sayı Rusça ve Lehçede doğru çoğul biçimi kullanıyor; birkaç Çince etiket de artık Zigzag’in geri kalanıyla aynı sözcükleri kullanıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir genişletme veya betik, kaybolabilecek değişiklikleri olan bir sayfayı kapattığında sayfa artık öne geliyor ve önce soruyor. Önceden hemen kapanıyor, yazdıklarınız gidiyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Genişletmeler artık, Violentmonkey’deki indirmeler gibi bir özelliği açtığınızda gereken indirme, yer imi, geçmiş veya bildirim iznini isteyebiliyor. Önceden hiçbir şey olmuyor, özellik kapalı kalıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Pencerelerinizi listeleyen sekme yöneticileri ve diğer genişletmeler artık her sekmenin adresini ve başlığını görüyor, bir sekmeyi taşıdığınızda veya sabitlediğinizde bunu öğreniyor. Yüklü bir uygulamanın sayfası, kendi penceresindeki bir sekme sayılıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- LinkedIn’i bekleyen Kondo gibi, bir siteye giriş yapmanızı bekleyen genişletmeler artık ne kadar sürerse sürsün bunu fark ediyor. Önceden yaklaşık 30 saniyeden uzun sürerse kaçırıyorlardı. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Uzun bir PDF duraklamadan açılıyor ve arama hâlâ okurken sayfaları görünmeye devam ediyor. PDF’i henüz açılan bir sekmeyi kapatmak artık sonrakini bekletmiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Kenar çubuğunu hızla gösterip gizlediğinizde sayfanın altındaki iletiler ve “Parola kaydedilsin mi?” artık sıçramadan, akıcı biçimde onu izliyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -489,6 +489,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een proxy-extensie kan een script op een gewoon http-adres gebruiken, zoals bedrijven vaak hebben. Na het uit de sluimerstand halen van de Mac of het wisselen van netwerk wordt de proxy meteen weer geprobeerd, en met beveiligde DNS of een directe verbinding maken pagina’s opnieuw verbinding in plaats van te blijven hangen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Nadat je het tabbladoverzicht hebt gebruikt, geeft Zigzag het geheugen van de afbeeldingen terug als de Mac te weinig heeft. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Het grote getal aan het einde van een import heeft in het Russisch en Pools het juiste meervoud, en een paar Chinese labels gebruiken nu dezelfde woorden als de rest van Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als een extensie of script een pagina sluit met wijzigingen die verloren kunnen gaan, komt de pagina nu naar voren en vraagt eerst of dat mag. Voorheen sloot die meteen en was wat je had getypt weg. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Extensies kunnen nu om downloads, bladwijzers, geschiedenis of meldingen vragen als je een functie aanzet die ze nodig heeft, zoals downloads in Violentmonkey. Voorheen gebeurde er niets en bleef de functie uit. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Tabbeheerders en andere extensies die je vensters tonen, zien nu het adres en de titel van elke tab en merken het als je een tab verplaatst of vastzet. De pagina van een geïnstalleerde app telt als een tab in een eigen venster. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Een extensie die wacht tot je bij een site inlogt, zoals Kondo bij LinkedIn, merkt dat nu hoe lang je er ook over doet. Voorheen miste die het als je langer dan ongeveer 30 seconden bezig was. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Een lange pdf opent zonder haperen en de pagina’s blijven verschijnen terwijl zoeken nog bezig is met lezen. Een tab sluiten waarvan de pdf nog opent, houdt de volgende niet meer op. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Berichten onder aan de pagina en ‘Wachtwoord bewaren?’ volgen de navigatiekolom nu soepel als je die snel toont en verbergt, in plaats van te verspringen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

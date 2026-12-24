@@ -489,6 +489,12 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 프록시 확장 프로그램이 회사에서 흔히 쓰는 일반 http 주소의 스크립트를 사용할 수 있습니다. Mac을 깨우거나 네트워크를 바꾸면 그 프록시를 바로 다시 시도하고, 보안 DNS나 직접 연결을 켠 상태에서도 페이지가 멈추지 않고 다시 연결됩니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 탭 개요를 사용한 뒤 Mac의 메모리가 부족해지면 개요 그림에 쓰던 메모리를 돌려줍니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 가져오기가 끝날 때 나오는 큰 숫자가 러시아어와 폴란드어에서 올바른 복수형으로 표시되고, 일부 중국어 문구가 Zigzag의 나머지 부분과 같은 단어를 씁니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 확장 프로그램이나 스크립트가 잃을 수 있는 변경 사항이 있는 페이지를 닫으려 하면, 이제 그 페이지가 앞으로 나와 먼저 물어봅니다. 이전에는 바로 닫혀 입력한 내용이 사라졌습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 이제 Violentmonkey의 다운로드처럼 다운로드, 책갈피, 방문 기록 또는 알림이 필요한 기능을 켜면 확장 프로그램이 권한을 요청할 수 있습니다. 이전에는 아무 일도 일어나지 않고 기능이 꺼진 채였습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 탭 관리자처럼 윈도우를 나열하는 확장 프로그램이 이제 각 탭의 주소와 제목을 볼 수 있고, 탭을 옮기거나 고정하면 알게 됩니다. 설치된 앱의 페이지는 자체 윈도우에 있는 탭으로 다뤄집니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- LinkedIn 로그인을 기다리는 Kondo처럼 사이트 로그인을 기다리는 확장 프로그램이 이제 시간이 얼마나 걸려도 로그인을 알아차립니다. 이전에는 약 30초가 넘으면 놓쳤습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 긴 PDF가 멈춤 없이 열리고, 찾기가 아직 읽는 동안에도 페이지가 계속 표시됩니다. PDF가 열리는 중인 탭을 닫아도 다음 PDF가 늦어지지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 사이드바를 빠르게 보이거나 가릴 때 페이지 아래의 메시지와 ‘암호를 저장하겠습니까?’가 튀지 않고 부드럽게 따라 움직입니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

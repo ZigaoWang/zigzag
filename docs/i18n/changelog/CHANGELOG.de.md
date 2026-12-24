@@ -489,6 +489,12 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Proxy-Erweiterung kann jetzt ein Skript unter einer einfachen http-Adresse nutzen, wie es Firmen oft haben. Nach dem Aufwecken des Mac oder einem Netzwechsel wird ihr Proxy sofort wieder versucht, und mit sicherem DNS oder „Direkt“ verbinden sich Seiten neu, statt zu hängen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Nachdem du die Tab-Übersicht benutzt hast, gibt Zigzag den Speicher für ihre Bilder wieder frei, wenn er auf dem Mac knapp wird. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Die große Zahl am Ende eines Imports steht auf Russisch und Polnisch im richtigen Plural, und einige chinesische Beschriftungen verwenden jetzt dieselben Wörter wie der Rest von Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Schließt eine Erweiterung oder ein Skript eine Seite, auf der Änderungen verloren gehen könnten, kommt die Seite jetzt nach vorne und fragt zuerst. Vorher schloss sie sich sofort, und was du getippt hattest, war weg. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Erweiterungen können jetzt nach Downloads, Lesezeichen, Verlauf oder Mitteilungen fragen, wenn du eine Funktion einschaltest, die sie braucht, etwa Downloads in Violentmonkey. Vorher passierte nichts, und die Funktion blieb aus. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Tabmanager und andere Erweiterungen, die deine Fenster auflisten, sehen jetzt Adresse und Titel jedes Tabs und erfahren, wenn du einen Tab bewegst oder anheftest. Die Seite einer installierten App zählt als Tab in einem eigenen Fenster. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Eine Erweiterung, die auf deine Anmeldung bei einer Website wartet, wie Kondo bei LinkedIn, bemerkt sie jetzt, egal wie lange du brauchst. Vorher verpasste sie sie nach etwa 30 Sekunden. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ein langes PDF öffnet sich ohne Pause, und seine Seiten erscheinen weiter, während die Suche es noch liest. Schließt du einen Tab, dessen PDF sich noch öffnet, hält das das nächste nicht mehr auf. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Meldungen unten auf der Seite und „Passwort sichern?“ folgen der Seitenleiste jetzt gleichmäßig, wenn du sie schnell ein- und ausblendest, statt zu springen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

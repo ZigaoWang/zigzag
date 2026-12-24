@@ -494,6 +494,12 @@
 - 代理延伸功能現在可以使用一般 http 位址上的腳本，很多公司的腳本就放在這種位址。喚醒 Mac 或切換網路後，會馬上重新嘗試它的代理；使用安全 DNS 或直接連線時，網頁會重新連線，不會一直卡著。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 用過分頁概覽後，Mac 記憶體不足時，Zigzag 會釋放概覽圖片佔用的記憶體。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 「資料夾」「還原」等幾處中文用詞現在和 Zigzag 其他地方一致；匯入結束時的大數字在俄語和波蘭語裡也用對了複數形式。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 延伸功能或腳本要關閉有未儲存更動的網頁時，網頁現在會先來到前面問你一聲。以前會直接關掉，你輸入的內容就沒了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 打開延伸功能裡需要下載、書籤、瀏覽記錄或通知的功能時（例如 Violentmonkey 的下載），延伸功能現在可以向你請求權限。以前點了沒反應，功能一直開不了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 分頁管理等會列出視窗的延伸功能，現在能看到每個分頁的網址和標題，也會知道你移動或固定了分頁。已安裝 App 的網頁算作它自己視窗裡的一個分頁。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 等你登入某個網站的延伸功能（例如等 LinkedIn 的 Kondo），現在不管你花多久登入都能察覺。以前超過大約 30 秒就錯過了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 很長的 PDF 打開時不再卡頓，尋找還在讀取時頁面也會繼續顯示。關閉 PDF 還沒打開完的分頁，也不會再拖慢下一個。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 快速顯示又隱藏側邊欄時，頁面底部的提示和「要儲存密碼嗎？」會平滑地跟著移動，不再跳一下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
