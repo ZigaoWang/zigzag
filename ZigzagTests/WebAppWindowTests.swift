@@ -397,6 +397,9 @@ struct WebAppWindowTests {
         WebAppWindowController.show(app.app)
         #expect(window.isVisible && small.isVisible)
         #expect(StayBehind.madeKey === small)
+        // One click in the Dock asks twice.
+        WebAppWindowController.show(app.app)
+        #expect(StayBehind.madeKey === small)
         // The app's window closed while they're hidden: the pop-up isn't left out of sight.
         popup.hideWebApp(nil)
         #expect(!small.isVisible)

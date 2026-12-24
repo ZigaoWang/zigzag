@@ -43,6 +43,9 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     private var launcherAsksAsItStarts = false
     /// The pop-ups Hide took off screen with this window, to come back with it, the front one last.
     private var hiddenPopups: [ObjectIdentifier] = []
+    /// The pop-ups that came back with the window, and until when another ask for it leaves them in front: the small app
+    /// asks twice for one click in the Dock.
+    private var returnedPopups: (ids: [ObjectIdentifier], until: Date)?
 
     /// The pop-ups over this window, each after the one that opened it. One still held for its question isn't open yet.
     private var popups: [PopupWindowController] {
@@ -210,19 +213,36 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         if window.isMiniaturized { window.deminiaturize(nil) }
         showWindow(nil)
         window.makeKeyAndOrderFront(nil)
-        showHiddenPopups()
+        returningPopups().forEach { $0.window?.makeKeyAndOrderFront(nil) }
         if !NSApp.isActive { MiniLinkWake.activatingForOneWindow() }
         NSApp.activate()
     }
 
-    private func showHiddenPopups() {
-        let popups = popups
-        let back = hiddenPopups.compactMap { id in popups.first { ObjectIdentifier($0) == id } }
+    /// The pop-ups to put over the window as it comes forward: the hidden ones, or those that only just came back.
+    private func returningPopups() -> [PopupWindowController] {
+        if !hiddenPopups.isEmpty { returnedPopups = (hiddenPopups, Date().addingTimeInterval(1.5)) }
         hiddenPopups = []
+        guard let returnedPopups, Date() < returnedPopups.until else { return [] }
+        return stillOpen(returnedPopups.ids)
+    }
+
+    /// Puts the hidden pop-ups back on screen without this window.
+    private func showHiddenPopups() {
+        let back = stillOpen(hiddenPopups)
+        hiddenPopups = []
+        returnedPopups = nil
         back.forEach { $0.window?.makeKeyAndOrderFront(nil) }
     }
 
+    /// The pop-ups of `ids` that haven't closed or gone to the Dock since.
+    private func stillOpen(_ ids: [ObjectIdentifier]) -> [PopupWindowController] {
+        let popups = popups.filter { $0.window?.isMiniaturized == false }
+        return ids.compactMap { id in popups.first { ObjectIdentifier($0) == id } }
+    }
+
     func windowDidBecomeKey(_ notification: Notification) {
+        // You went to the window itself: the pop-ups no longer go over it.
+        returnedPopups = nil
         // Became key: show a held question.
         promptFrontChanged.send()
     }
@@ -330,6 +350,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         guard let window else { return }
         let ids = popups.map { ObjectIdentifier($0) }
         hiddenPopups = hiddenPopups.filter { !ids.contains($0) } + ids
+        returnedPopups = nil
         // One in the Dock stays there.
         let windows = ([window] + popups.compactMap(\.window)).filter { !$0.isMiniaturized }
         windows.forEach { $0.orderOut(nil) }
