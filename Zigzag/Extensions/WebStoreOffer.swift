@@ -1,13 +1,14 @@
 import AppKit
 
-/// On an extension's Chrome Web Store page: the extension itself (its icon and name), that it works in Zigzag,
-/// and one button to add it. The store's own button only works in Chrome, so this stands in for it.
+/// On an extension's Chrome Web Store page: the extension itself (its icon and name) and one button to add it. The
+/// store's own button only works in Chrome, so this stands in for it.
 final class WebStoreOffer: FloatingPanelView {
     private static weak var current: WebStoreOffer?
     private weak var controller: BrowserWindowController?
     private let icon = NSImageView()
     private let name = Label("", font: Tokens.Font.body(.semibold), color: Tokens.Color.textPrimary)
-    private let line = Label(String(localized: "Works in Zigzag", comment: "On the bar over a Chrome Web Store page for an extension that works in Zigzag."), font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
+    /// How adding it is going; hidden until you press the button.
+    private let line = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     private let add = PillButton(title: String(localized: "Add to Zigzag", comment: "The Chrome Web Store's own button, and the bar over its page: installs the extension."), style: .prominent)
     private let close = IconButton(symbol: "xmark", toolTip: String(localized: "Not Now", comment: "Tooltip of the close button on the bar over a Chrome Web Store page."))
     private let id: String
@@ -44,7 +45,7 @@ final class WebStoreOffer: FloatingPanelView {
         guard let current else { return }
         current.add.isHidden = button == nil
         if let button { current.add.title = button }
-        current.line.stringValue = text
+        current.say(text)
         current.place()
     }
 
@@ -52,6 +53,7 @@ final class WebStoreOffer: FloatingPanelView {
     static func debugStage(_ stage: BrowserWindowController.InstallStage) { current?.follow(stage, name: "") }
 
     static var debugCurrent: WebStoreOffer? { current }
+    var debugName: Label { name }
     var debugLine: Label { line }
     var debugButton: PillButton { add }
     #endif
@@ -77,6 +79,7 @@ final class WebStoreOffer: FloatingPanelView {
         name.lineBreakMode = .byTruncatingTail
         // A long line (a failure, the theme note, a longer language) wraps; the bar grows to show all of it.
         line.wrapWhenLong()
+        line.isHidden = true
         done.contentTintColor = Tokens.Color.success
         done.isHidden = true
         [icon, name, line, add, close, spinner, done].forEach { addSubview($0) }
@@ -85,6 +88,7 @@ final class WebStoreOffer: FloatingPanelView {
         tabToken = controller.tabManager.selectedTab?.changed.observe { [weak self] change in
             guard let self, change == .title || change == .loading else { return }
             self.refreshName()
+            self.place()
             // A new title is a new listing too (the store changes listings without loading a page).
             if self.controller?.tabManager.selectedTab?.isLoading == false { self.loadIcon() }
         }
@@ -124,26 +128,22 @@ final class WebStoreOffer: FloatingPanelView {
             add.isHidden = true
             done.isHidden = false
             name.stringValue = added.isEmpty ? shown : added
-            line.stringValue = String(localized: "Added. Find it in Site Controls, by the address.", comment: "On the bar over a Chrome Web Store page once the extension is installed. Site controls is the panel by the address.")
-            line.textColor = Tokens.Color.textSecondary
+            say(String(localized: "Added. Find it in Site Controls, by the address.", comment: "On the bar over a Chrome Web Store page once the extension is installed. Site controls is the panel by the address."))
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { Self.hide() }
         case .failed(let message, let canRetry):
             spinner.stopAnimation(nil)
             add.isHidden = !canRetry
             add.title = String(localized: "Try Again", comment: "Button on the bar over a Chrome Web Store page after installing failed.")
-            line.stringValue = message
-            line.textColor = Tokens.Color.caution
+            say(message, color: Tokens.Color.caution)
         case .cancelled:
             spinner.stopAnimation(nil)
             add.isHidden = false
-            line.stringValue = String(localized: "Works in Zigzag", comment: "On the bar over a Chrome Web Store page for an extension that works in Zigzag.")
-            line.textColor = Tokens.Color.textSecondary
+            say(nil)
         case .theme:
             // The store's page is a theme, not an extension: the bar stops offering Add and says so (#454).
             spinner.stopAnimation(nil)
             add.isHidden = true
-            line.stringValue = ExtensionStore.InstallError.theme.reason
-            line.textColor = Tokens.Color.caution
+            say(ExtensionStore.InstallError.theme.reason, color: Tokens.Color.caution)
         }
         place()
     }
@@ -157,9 +157,15 @@ final class WebStoreOffer: FloatingPanelView {
     private func busy(_ text: String) {
         add.isHidden = true
         spinner.startAnimation(nil)
-        line.stringValue = text
-        line.textColor = Tokens.Color.textSecondary
+        say(text)
         place()
+    }
+
+    /// The line under the name; nil leaves the name alone.
+    private func say(_ text: String?, color: NSColor = Tokens.Color.textSecondary) {
+        line.stringValue = text ?? ""
+        line.textColor = color
+        line.isHidden = text == nil
     }
 
     /// The extension's own icon, from the store page.
@@ -217,18 +223,19 @@ final class WebStoreOffer: FloatingPanelView {
         return Tokens.Space.x3 + thing + Self.gap + close.frame.width + Self.pad - Tokens.Space.x1
     }
 
-    /// Height of the name over the line at a text width.
+    /// Height of the name, over the line when there is one, at a text width.
     private func block(for width: CGFloat) -> CGFloat {
+        guard !line.isHidden else { return name.lineHeight }
         line.fitLines(width)
         return name.lineHeight + 1 + line.height(forWidth: width)
     }
 
-    /// At the top of the page, in the middle: as wide as the line needs to stay on one line, up to the page's width,
-    /// and as tall as its lines once it wraps.
+    /// At the top of the page, in the middle: as wide as the name and the line need to stay on one line, up to the
+    /// page's width, and as tall as the line once it wraps.
     private func place() {
         guard let card = controller?.root.cardFrame else { return }
         let fixed = textX + rightRoom
-        let wanted = max(Self.size.width, ceil(fixed + line.inkWidth + Label.inset * 2))
+        let wanted = max(Self.size.width, ceil(fixed + max(name.inkWidth, line.inkWidth) + Label.inset * 2))
         let width = max(0, min(wanted, Self.maxWidth, card.width - Tokens.Space.x6))
         let height = max(Self.size.height, ceil(block(for: width - fixed) + Tokens.Space.x3 * 2))
         frame = NSRect(x: round(card.midX - width / 2), y: card.minY + Tokens.Space.x3, width: width, height: height)
@@ -249,7 +256,7 @@ final class WebStoreOffer: FloatingPanelView {
         spinner.frame = NSRect(x: close.frame.minX - gap - spin, y: (h - spin) / 2, width: spin, height: spin)
         done.frame = NSRect(x: close.frame.minX - gap - check, y: (h - check) / 2, width: check, height: check)
         let x = textX, w = max(0, bounds.width - x - rightRoom)
-        let top = round((h - block(for: w)) / 2)
+        let top = line.isHidden ? name.centeredY(in: h) : round((h - block(for: w)) / 2)
         name.frame = NSRect(x: x, y: top, width: w, height: name.lineHeight)
         line.frame = NSRect(x: x, y: name.frame.maxY + 1, width: w, height: line.height(forWidth: w))
     }
