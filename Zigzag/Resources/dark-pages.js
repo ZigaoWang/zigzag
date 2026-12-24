@@ -21,7 +21,9 @@
   // A page left alone still says so: what Zigzag heard about the page before this one doesn't hold here.
   const leftAlone = () => {
     if (!isTop) return;
-    try { window.webkit.messageHandlers.zigzagDark.postMessage({ darkened: false, native: false, site: '' }); } catch (e) {}
+    const say = () => { try { window.webkit.messageHandlers.zigzagDark.postMessage({ darkened: false, native: false, site: '' }); } catch (e) {} };
+    say();
+    addEventListener('pageshow', (e) => { if (e.persisted) say(); });
   };
   // A picture, video or PDF opened on its own has nothing to darken.
   if (!/html|xml|text\/plain/.test(type)) { leftAlone(); return; }
@@ -697,7 +699,8 @@
     // An app that draws a light loading screen, then its own dark, by a style its watched parts don't show.
     for (const t of [600, 2000, 5000, 10000]) setTimeout(() => checkSoon(0), t);
   });
-  addEventListener('pageshow', (e) => { if (e.persisted) check(); });
+  // Come back to, the page says its state again though it's unchanged: Zigzag has heard another page's since.
+  addEventListener('pageshow', (e) => { if (e.persisted) { lastSent = ''; check(); send(); } });
   // The look the page is asked for changed (the Mac's, or a site's choice): a site that follows it switches its theme.
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
 
