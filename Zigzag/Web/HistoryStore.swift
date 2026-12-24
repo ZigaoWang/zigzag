@@ -829,7 +829,8 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
 
     private func applyPending(to db: OpaquePointer) -> Bool {
         guard !pending.isEmpty else { return true }
-        guard sqlite3_exec(db, "BEGIN", nil, nil, nil) == SQLITE_OK else { return false }
+        // The lock is taken up front: SQLite waits for it here, but not once a removal has started by reading.
+        guard sqlite3_exec(db, "BEGIN IMMEDIATE", nil, nil, nil) == SQLITE_OK else { return false }
         for write in pending {
             let done: Bool
             switch write {
