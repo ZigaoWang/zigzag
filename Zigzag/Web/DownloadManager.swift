@@ -42,7 +42,9 @@ final class DownloadItem {
     fileprivate(set) var partial: URL?
     /// What a download that isn't done has on disk: its file under the temporary name, or the hidden one beside the file
     /// it replaces. Nil once the file is whole.
-    fileprivate var part: URL? { partial ?? (replaces == nil ? nil : destination) }
+    fileprivate var part: URL?
+    /// Which file `part` is. Once that's gone its name is free, and what another download or app puts there isn't ours.
+    fileprivate var partIdentity: FileIdentity?
     /// Set by a rule's Open or a click on the row: open the finished file in its default app. Not saved.
     fileprivate(set) var opensWhenFinished = false
     /// A File handoff waiting for this download; nil for a URL handoff. Not saved with the item.
@@ -120,6 +122,9 @@ nonisolated struct FileIdentity: Equatable, Sendable {
         self.inode = inode
         created = values[.creationDate] as? Date
     }
+
+    /// The same file, also after its disk was taken out and put back, which can give the disk another number.
+    func isSameFile(as other: FileIdentity?) -> Bool { inode == other?.inode && created == other?.created }
 }
 
 /// Files downloaded from pages, saved to the Downloads folder setting unless a rule or a question says otherwise.
@@ -226,6 +231,8 @@ final class DownloadManager: NSObject {
                 item.resumeData = entry.resumeData
                 item.replaces = entry.replaces
                 item.partial = entry.partial
+                item.part = entry.partial ?? destination
+                notePart(item)
                 // One paused before there were profiles, or in the first, goes on in the first: never in whichever
                 // profile's page happens to be in front.
                 item.dataStore = Profiles.shared.profile(profile).store
@@ -294,7 +301,7 @@ final class DownloadManager: NSObject {
 
     /// Writes the list now and waits for it: when Zigzag quits. The parts of downloads quitting gives up go.
     func finishWriting() {
-        for item in items where item.part != nil && isLostAtQuit(item) { discardPartial(item) }
+        for item in items where isLostAtQuit(item) { discardPartial(item) }
         save(waiting: true)
     }
 
@@ -342,8 +349,7 @@ final class DownloadManager: NSObject {
 
     /// Takes a private download off the list, with its part if it isn't done.
     private func drop(_ item: DownloadItem) {
-        if item.part != nil { discardPartial(item) }
-        helpers[item.id] = nil
+        discardPartial(item)
         items.removeAll { $0 === item }
     }
 
@@ -494,7 +500,11 @@ final class DownloadManager: NSObject {
         item.speed = speed
     }
     func debugSetDestination(_ url: URL?, of item: DownloadItem) { item.destination = url }
-    func debugSetPartial(_ url: URL?, of item: DownloadItem) { item.partial = url }
+    func debugSetPartial(_ url: URL?, of item: DownloadItem) {
+        item.partial = url
+        item.part = url
+        notePart(item)
+    }
     /// For tests: lists these downloads instead, and gives back the ones it listed.
     @discardableResult
     func debugReplaceItems(with list: [DownloadItem]) -> [DownloadItem] {
@@ -630,6 +640,7 @@ final class DownloadManager: NSObject {
     /// Follows a download's progress on its row: the first attempt, or the same row after a resume.
     private func attach(_ download: WKDownload, to item: DownloadItem) {
         item.download = download
+        item.partIdentity = nil
         // A fast download reports hundreds of times a second; the row, the Dock and every window hear of it four
         // times a second, which is as often as anyone can read it. The throttle sends the last sample of a burst
         // when its interval ends, so a download WebKit stops reporting on still shows the progress it reached
@@ -652,6 +663,8 @@ final class DownloadManager: NSObject {
                 item.fractionCompleted = sample.fraction
                 item.completedBytes = sample.completed
                 item.totalBytes = sample.total
+                // Now, as its disk may be gone by the time it stops.
+                if item.partIdentity == nil { self?.notePart(item) }
                 self?.changed.send(item)
             }
         }
@@ -677,19 +690,26 @@ final class DownloadManager: NSObject {
                                rule: handoff.rule, request: handoff.request)
     }
 
-    /// A paused download given up on: the part already downloaded goes too.
+    /// A download given up on: the part already downloaded goes too, never another file that has its name since.
     private func discardPartial(_ item: DownloadItem) {
         item.resumeData = nil
         item.resumesOnceStopped = false
         helpers[item.id] = nil
-        if let file = item.partial ?? item.destination, !isTaken(file, from: item) { try? FileManager.default.removeItem(at: file) }
+        guard let part = item.part else { return }
+        // Still coming in: the file there is the one being written.
+        if item.state == .downloading { notePart(item) }
+        if item.partIdentity?.isSameFile(as: FileIdentity(part)) == true { try? FileManager.default.removeItem(at: part) }
     }
 
-    /// Whether a later download has this file: `item`'s own part was already gone, which left its name free.
-    private func isTaken(_ file: URL, from item: DownloadItem) -> Bool {
-        items.prefix { $0 !== item }.contains { later in
-            [later.partial, later.destination].contains { $0?.path.caseInsensitiveCompare(file.path) == .orderedSame }
-        }
+    /// Notes which file a download's part is, while it's there.
+    private func notePart(_ item: DownloadItem) {
+        if let part = item.part, let identity = FileIdentity(part) { item.partIdentity = identity }
+    }
+
+    /// The transfer stopped: keeps what's needed to go on, if anything, and notes the part it left.
+    private func stopped(_ item: DownloadItem, resumeData: Data?) {
+        item.resumeData = resumeData
+        notePart(item)
     }
 
     func cancel(_ item: DownloadItem) {
@@ -704,7 +724,7 @@ final class DownloadManager: NSObject {
         }
         item.download?.cancel { [weak self] data in
             MainActor.assumeIsolated {
-                item.resumeData = data
+                self?.stopped(item, resumeData: data)
                 item.state = .cancelled
                 self?.changed.send(item)
                 self?.dropIfForgotten(item)
@@ -747,11 +767,11 @@ final class DownloadManager: NSObject {
     private func stop(_ download: WKDownload, of item: DownloadItem, then: @escaping () -> Void) {
         item.isStopping = true
         item.resumesOnceStopped = false
-        download.cancel { data in
+        download.cancel { [weak self] data in
             MainActor.assumeIsolated {
                 item.isStopping = false
                 // Canceled meanwhile, its part is gone and there's nothing to go on from.
-                if item.state == .paused { item.resumeData = data }
+                if item.state == .paused { self?.stopped(item, resumeData: data) }
                 then()
             }
         }
@@ -1298,6 +1318,7 @@ extension DownloadManager: WKDownloadDelegate {
             item.replacesOwned = owned
             item.destination = destination
             item.partial = replacing == nil ? partial : nil
+            item.part = partial
             // Keeps a click on the row made before the place was chosen.
             item.opensWhenFinished = item.opensWhenFinished || opensWhenFinished
             item.fileHandoff = fileHandoff
@@ -1461,6 +1482,7 @@ extension DownloadManager: WKDownloadDelegate {
             }
             item.partial = nil
         }
+        item.part = nil
         item.state = .finished
         item.fractionCompleted = 1
         item.progressObservation = nil
@@ -1650,14 +1672,10 @@ extension DownloadManager: WKDownloadDelegate {
         // A File handoff never runs for a failed or cancelled download.
         failFileHandoff(item)
         helpers[item.id] = nil
-        item.resumeData = resumeData
         item.progressObservation = nil
-        // Gave up (not paused): the hidden file goes, and the file it would have replaced stays as it was.
-        if item.replaces != nil, resumeData == nil, let temporary = item.destination {
-            try? FileManager.default.removeItem(at: temporary)
-        }
-        // Nothing to go on from: the part under the temporary name goes too.
-        if resumeData == nil, let partial = item.partial { try? FileManager.default.removeItem(at: partial) }
+        stopped(item, resumeData: resumeData)
+        // Nothing to go on from: its part goes, and a file it would have replaced stays as it was.
+        if resumeData == nil { discardPartial(item) }
         if item.state != .cancelled {
             item.state = .failed
             item.failure = Self.failure(error, savingInto: item.destination?.deletingLastPathComponent())

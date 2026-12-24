@@ -205,6 +205,39 @@ struct QuitDownloadsTests {
         #expect(try names(in: folder) == ["late.zip", "whole.zip", "yours.zip.download"])
     }
 
+    /// A part that's gone leaves its temporary name free: a file another app has there since stays, at quit and when the
+    /// last private window closes.
+    @Test func anotherAppsFileUnderAPartsNameStays() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        let canceled = try stopped("movie.mkv", .paused, in: folder)
+        manager.debugReplaceItems(with: [
+            canceled,
+            try stopped("private-failed.zip", .failed, in: folder, isPrivate: true),
+            try stopped("private-paused.zip", .paused, in: folder, isPrivate: true),
+        ])
+        manager.cancel(canceled)
+        #expect(canceled.state == .cancelled)
+        #expect(try names(in: folder) == ["private-failed.zip.download", "private-paused.zip.download"])
+
+        // Theirs: a package for one, plain files for the others.
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("movie.mkv.download"), withIntermediateDirectories: false)
+        for name in ["private-failed.zip.download", "private-paused.zip.download"] {
+            try FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+            try Data("theirs".utf8).write(to: folder.appendingPathComponent(name))
+        }
+        let theirs = try names(in: folder)
+        #expect(theirs.count == 3)
+        manager.finishWriting()
+        #expect(try names(in: folder) == theirs)
+        manager.forgetPrivate()
+        #expect(manager.items.map(\.id) == [canceled.id])
+        #expect(try names(in: folder) == theirs)
+    }
+
     /// A write that fails is tried once more, so a disk that was busy for a moment doesn't lose the list.
     @Test func aFailedWriteIsTriedOnceMore() {
         // Another test's write still on its way would count too.

@@ -468,6 +468,7 @@ struct DownloadStartTests {
                 reply.body = partBody.dropFirst(heldBytes)
             }
             if path.hasPrefix("/late/") { reply.delay = 0.5 }
+            if path.hasPrefix("/paced/") { reply.pace = (bytes: 20_000, every: 0.3) }
             // Could go on from where it stopped, so WebKit leaves its part.
             if path.hasPrefix("/resumable/") {
                 reply.headers["ETag"] = "\"one\""
@@ -478,8 +479,8 @@ struct DownloadStartTests {
         }
     }
 
-    /// A folder of its own as Save downloads to, and a server that sends files whole, whole after half a second, or stops
-    /// partway.
+    /// A folder of its own as Save downloads to, and a server that sends files whole, whole after half a second, a piece
+    /// at a time, or stops partway.
     private final class Parts {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("DownloadParts-\(UUID().uuidString)", isDirectory: true)
         let gate = Gate()
@@ -739,7 +740,10 @@ struct DownloadStartTests {
             manager.debugSetState(state, of: item)
             return item
         }
-        let later = item(.paused), cleared = item(.cancelled), removed = item(.failed)
+        let cleared = item(.cancelled), removed = item(.failed)
+        try FileManager.default.removeItem(at: part)
+        try Data("later".utf8).write(to: part)
+        let later = item(.paused)
         manager.debugReplaceItems(with: [later, cleared, removed])
         manager.remove(removed)
         #expect(FileManager.default.fileExists(atPath: part.path))
@@ -748,6 +752,65 @@ struct DownloadStartTests {
         #expect(FileManager.default.fileExists(atPath: part.path))
         manager.remove(later)
         #expect(!FileManager.default.fileExists(atPath: part.path))
+    }
+
+    /// Canceled, its part taken away, and another app's file under the temporary name since: Remove leaves that one.
+    @Test func removingACanceledDownloadLeavesAnotherAppsFile() async throws {
+        let parts = try await Parts()
+        defer { parts.end() }
+        let item = await parts.download("held")
+        try await parts.wait { item.completedBytes > 0 && parts.names == [parts.name + ".download"] }
+        DownloadManager.shared.cancel(item)
+        try await parts.wait { item.state == .cancelled }
+        #expect(item.state == .cancelled)
+        let part = parts.folder.appendingPathComponent(parts.name + ".download")
+        try? FileManager.default.removeItem(at: part)
+        try Data("theirs".utf8).write(to: part)
+        DownloadManager.shared.remove(item)
+        #expect((try? Data(contentsOf: part)) == Data("theirs".utf8))
+    }
+
+    /// A download that failed as its disk went away: once the disk is back, removing the row still takes its part.
+    @Test func aPartOnADiskThatWentAwayGoesWithItsRow() async throws {
+        let parts = try await Parts()
+        let away = parts.folder.deletingLastPathComponent().appendingPathComponent(parts.folder.lastPathComponent + "-away", isDirectory: true)
+        defer {
+            parts.end()
+            try? FileManager.default.removeItem(at: away)
+        }
+        let item = await parts.download("paced")
+        try await parts.wait { item.completedBytes > 40_000 && parts.names == [parts.name + ".download"] }
+        try FileManager.default.moveItem(at: parts.folder, to: away)
+        parts.server.stop()
+        try await parts.wait { item.state == .failed }
+        #expect(item.state == .failed)
+        try FileManager.default.moveItem(at: away, to: parts.folder)
+        DownloadManager.shared.remove(item)
+        #expect(parts.names.isEmpty)
+    }
+
+    /// Canceled as its last bytes came in, a download's file is whole: clearing or removing its row leaves the file.
+    @Test func aFileThatCameInWholeOutlivesItsCanceledRow() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("DownloadParts-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        func item(_ name: String) throws -> DownloadItem {
+            let file = folder.appendingPathComponent(name)
+            try Data("whole".utf8).write(to: file)
+            let item = DownloadItem(filename: name, sourceURL: URL(string: "https://example.com/" + name), isPrivate: false)
+            manager.debugSetDestination(file, of: item)
+            manager.debugSetState(.cancelled, of: item)
+            return item
+        }
+        let cleared = try item("cleared.zip"), removed = try item("removed.zip")
+        manager.debugReplaceItems(with: [cleared, removed])
+        manager.remove(removed)
+        manager.clearFinished(isPrivate: false)
+        #expect(manager.items.isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["cleared.zip", "removed.zip"])
     }
 
     /// The hidden page a download is fetched again on goes with it: given up on, removed or cleared.

@@ -35,8 +35,11 @@
 - Resume right after Pause → the download goes on where it stopped; Cancel right after Pause gives it up, and Try Again starts over.
   Test: DownloadStartTests.resumeRightAfterPauseGoesOnWhereItStopped
   Test: DownloadStartTests.cancelRightAfterPauseGivesItUp
-- A canceled or failed download removed, cleared or tried again → only its own part goes, never the file of a later download that has its name since.
+- A canceled or failed download removed, cleared or tried again → only its own part goes, never a file that has the temporary name since (a later download's, or another app's), nor one that came in whole just as it was canceled.
   Test: DownloadStartTests.aLaterDownloadKeepsThePartUnderANameAnEarlierOneHad
+  Test: DownloadStartTests.removingACanceledDownloadLeavesAnotherAppsFile
+  Test: DownloadStartTests.aPartOnADiskThatWentAwayGoesWithItsRow
+  Test: DownloadStartTests.aFileThatCameInWholeOutlivesItsCanceledRow
 - An extension's "overwrite" → replaces only the file that same extension saved itself, and only while that file is still the one there; a file that took the name since (its download failed, or you made one) keeps its place, and the download is saved under a new name beside it.
   Test: ExtensionDownloadOwnershipTests.onlyAFinishedDownloadsFileIsItsOwn
   Test: DownloadBesideTests.aFileThatTookTheNameMeanwhileKeepsItsPlace
@@ -295,6 +298,7 @@
 - A private download paused, canceled or failed when the last private window closes, or cut off after that → the part it left goes too.
   Test: QuitDownloadsTests.closingTheLastPrivateWindowTakesItsParts
   Test: DownloadStartTests.aPrivateDownloadThatFailsAfterItsWindowLeavesNoPart
+  Test: QuitDownloadsTests.anotherAppsFileUnderAPartsNameStays
 - A private download still coming in when the last private window closes → it goes on and its file is saved, but no later private window lists it or shows it as done.
   Test: DownloadStartTests.aPrivateDownloadThatOutlivesItsWindowIsListedNowhere
 - A download rule → runs in private windows only when allowed there.
@@ -313,8 +317,9 @@
 - A download that can't be kept (a file the page made itself, one still waiting for its place, or a private window's) → the quit sheet says it will be cancelled instead of promising it resumes, and AI apps' downloads are never counted.
   Test: QuitDownloadsTests.theQuitSheetCountsOnlyDownloadsThatComeBack
   Test: QuitDownloadsTests.theQuitSheetSaysWhatWillBeLost
-- Quit → the part of a canceled download, of one the quit sheet says it cancels, and of a private one that isn't done goes; the part of any other paused or failed download and every whole file stay.
+- Quit → the part of a canceled download, of one the quit sheet says it cancels, and of a private one that isn't done goes; the part of any other paused or failed download, every whole file, and a file another app has under a part's name since stay.
   Test: QuitDownloadsTests.quittingTakesThePartsOfDownloadsItGivesUp
+  Test: QuitDownloadsTests.anotherAppsFileUnderAPartsNameStays
 - Quit from another app, with Zigzag hidden or with its windows in the Dock, while files download → Zigzag comes to the front and a window back out of the Dock, to ask there. With no browser window in sight, a Zigzag Mini, an installed app's window or a pop-up in sight asks, but never a Mini over a page or beside the edge sidebar. With no window at all it quits.
   Test: QuitDownloadsTests.theQuitSheetFindsAWindowYouCanSee
   Test: QuitDownloadsTests.theWindowThatAsksComesOutOfTheDock
