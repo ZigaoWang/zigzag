@@ -284,6 +284,9 @@ final class SpaceSwitcher {
 
     private func cancel() { finish() }
 
+    /// Something else opens over the window: the list goes, staying where you are.
+    func close() { if isActive { cancel() } }
+
     /// The window lost focus while the list was up: put it away, staying where you are.
     func windowResignedKey() { if isActive { cancel() } }
 

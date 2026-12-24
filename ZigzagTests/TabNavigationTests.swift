@@ -402,6 +402,53 @@ import Testing
         }
     }
 
+    /// In a space showing empty, one ⌃Tab goes to the tab you were on last; the space list and an open command bar
+    /// make way; and each card the switcher shows is said as it's chosen.
+    @Test func controlTabFromAnEmptySpaceGoesToTheLastTab() async throws {
+        let defaults = UserDefaults.standard, saved = defaults.object(forKey: TabSwitcher.orderKey)
+        defer { defaults.set(saved, forKey: TabSwitcher.orderKey) }
+        TabSwitcher.order = .recent
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.yourSpaces[0].id, empty = Library.shared.addSpace(name: "Empty").id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = ["A", "B"].map { Tab(url: URL(string: "https://example.com/last/\($0)")!, title: $0, spaceID: space) }
+        manager.adopt(tabs, in: space)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        func key(_ type: NSEvent.EventType, _ code: UInt16, _ flags: NSEvent.ModifierFlags) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                           characters: "\t", charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: code))
+        }
+        manager.select(tabs[1])
+        manager.select(tabs[0])
+        manager.switchToSpace(empty)
+        try #require(manager.selectedTab == nil)
+        _ = controller.switcher.handle(try key(.keyDown, 48, .control))
+        _ = controller.switcher.handle(try key(.flagsChanged, 59, []))
+        #expect(manager.selectedTab === tabs[0])
+
+        controller.showSpaceSwitcher(nil)
+        try #require(controller.spaceSwitcher.isActive)
+        var said: [String] = []
+        let token = Announcement.debugPosted.observe { said.append($0) }
+        _ = controller.switcher.handle(try key(.keyDown, 48, .control))
+        #expect(controller.switcher.isActive && !controller.spaceSwitcher.isActive)
+        for _ in 0..<100 where said.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        _ = controller.switcher.handle(try key(.keyDown, 48, .control))
+        #expect(said == ["B", "A"])
+        _ = controller.switcher.handle(try key(.keyDown, 53, .control))
+        withExtendedLifetime(token) {}
+
+        controller.openLocation(nil)
+        try #require(controller.commandBar.isVisible)
+        _ = controller.switcher.handle(try key(.keyDown, 48, .control))
+        #expect(!controller.commandBar.isVisible)
+        _ = controller.switcher.handle(try key(.keyDown, 53, .control))
+    }
+
     /// ⌃Tab, with other modifiers too, can't be given to a command, which would never get it: the row says what ⌃Tab
     /// does, and the command keeps its keys. ⌥⌘Tab isn't the switcher's.
     @Test func controlTabCantBeGivenToACommand() throws {

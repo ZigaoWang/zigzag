@@ -786,10 +786,14 @@ final class TabSwitcher {
             }
         }.prefix(9))
         guard tabs.count > 1 else { return }
+        // One at a time: the space list goes, and an open command bar, the keyboard back with the page.
+        controller.spaceSwitcher.close()
+        if controller.commandBar.isVisible { controller.commandBar.dismiss() }
         controller.tabManager.selectedTab?.captureSnapshot()
         isActive = true
         SystemKeys.holdBack(true)
-        index = backwards ? tabs.count - 1 : 1
+        // In an empty space the first card is the tab you were on last.
+        index = backwards ? tabs.count - 1 : controller.tabManager.selectedTab == nil ? 0 : 1
         // A quick Control+Tab switches without flashing any UI, like Command+Tab.
         let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.show() } }
         showWork = work
@@ -799,6 +803,8 @@ final class TabSwitcher {
     private func show() {
         guard isActive, let controller else { return }
         shown = true
+        // A window of its own, it would cover the cards.
+        controller.linkPreview?.dismiss()
         thumbs.forEach { $0.removeFromSuperview() }
         let card = controller.root.cardFrame
         let aspect = min(max(card.height / max(card.width, 1), 0.5), 0.8)
@@ -852,6 +858,8 @@ final class TabSwitcher {
 
     private func updateSelection() {
         for (i, thumb) in thumbs.enumerated() { thumb.isSelected = i == index }
+        // The keyboard stays with the page, so VoiceOver has to be told.
+        if shown, thumbs.indices.contains(index) { Announcement.post(thumbs[index].accessibilityLabel() ?? "", priority: .high) }
     }
 
     private func commit() {

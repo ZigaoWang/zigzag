@@ -225,6 +225,8 @@ extension BrowserWindowController: NSMenuItemValidation {
         if let webView = selectedWebView, BookmarksPage.isBookmarks(webView.url) { BookmarksPage.focusSearch(in: webView); return }
         if let webView = selectedWebView, ArchivePage.isArchive(webView.url) { ArchivePage.focusSearch(in: webView); return }
         if let settings = selectedTab?.settingsView { settings.showFindBar(sender); return }
+        // A window of its own, it would cover the bar.
+        linkPreview?.dismiss()
         findBar.toggle()
     }
     @objc func findNextMatch(_ sender: Any?) { findBar.next(backwards: false) }

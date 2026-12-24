@@ -460,7 +460,8 @@ final class DeskController {
         Tutorial.overviewOpened()
         selection = []
         controller.previews.hide()
-        // The page's link preview would float over the cards.
+        // A link's preview, a window of its own, and its address would float over the cards.
+        controller.linkPreview?.dismiss()
         controller.linkStatus.show(nil, in: controller.root.cardFrame)
         controller.commandBar.dismiss(restoringFocus: false)
         let root = controller.root
@@ -1439,6 +1440,8 @@ final class DeskController {
     /// Left and right step through the cards in reading order, on from one space into the next. Up and down go to
     /// the row above or below, to the card most nearly in line.
     private func moveFocus(_ direction: Direction) {
+        // The keyboard stays in the search field, so VoiceOver has to be told.
+        defer { if let focused, let card = cards[focused] { Announcement.post(card.accessibilityLabel() ?? "", priority: .high) } }
         let order = orderedCardIDs
         guard let focused, let from = cards[focused]?.frame, let index = order.firstIndex(of: focused) else {
             setFocus(order.first)

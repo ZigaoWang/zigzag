@@ -596,6 +596,12 @@
   Test: TabNavigationTests.aSplitIsOneStop
 - ⌃Tab → recent tabs by default; sidebar order when Settings › Tabs › ⌃Tab switches to says so.
   Test: TabNavigationTests.controlTabFollowsTheSetting
+- ⌃Tab in a space showing empty → the tab you were on last, not the one before it.
+  Test: TabNavigationTests.controlTabFromAnEmptySpaceGoesToTheLastTab
+- ⌃Tab with the space list or the command bar open → it goes first; Esc then leaves the page with the keyboard. A link's preview goes as the cards, the tab overview or Find come up.
+  Test: TabNavigationTests.controlTabFromAnEmptySpaceGoesToTheLastTab
+- ⌃Tab's cards, and the arrow keys in the tab overview, with VoiceOver on → the card chosen is said each time.
+  Test: TabNavigationTests.controlTabFromAnEmptySpaceGoesToTheLastTab
 - ⌃Tab in a space where you're using a favorite that's beside a tab in another → the favorite has its own card, and the tab's card goes back to the two side by side.
   Test: TabNavigationTests.controlTabGoesBackToTheTabBesideAFavorite
 - ⌃Tab with Recent Tabs in This Space → the switcher lists only the space in front's favorites, pinned tabs and tabs, most recent first; with one there, ⌃Tab does nothing, as with Recent Tabs.
