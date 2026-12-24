@@ -405,6 +405,36 @@ struct PageFullScreenTests {
         #expect(heard.said.last == false)
     }
 
+    /// A web component that keeps its player's frame in a shadow tree, or in one inside another.
+    @Test(arguments: [false, true])
+    func aFrameInAWebComponentFillsThePage(deep: Bool) async throws {
+        let html = """
+        <!doctype html><html><head><style>html,body{height:100%;margin:0}</style></head><body><x-embed></x-embed><script>
+        let root = document.querySelector('x-embed').attachShadow({ mode: 'open' });
+        if (\(deep)) root = root.appendChild(document.createElement('x-inner')).attachShadow({ mode: 'open' });
+        root.innerHTML = `<iframe allowfullscreen style="width: 300px; height: 150px"
+          srcdoc="<body style='margin:0'><div id='p' style='width:200px;height:100px'>video</div></body>"></iframe>`;
+        </script></body></html>
+        """
+        let webView = await load(html)
+        let result = try await page("""
+        const until = async (done) => {
+          const end = performance.now() + 5000;
+          while (!done() && performance.now() < end) await new Promise(r => setTimeout(r, 10));
+          return done();
+        };
+        const size = (element) => { const r = element.getBoundingClientRect(); return [r.width, r.height].join(); };
+        const f = root.querySelector('iframe');
+        const player = f.contentDocument.getElementById('p');
+        await player.requestFullscreen();
+        const filled = await until(() => root.fullscreenElement === f && size(player) === '1000,700');
+        const inside = [filled, document.fullscreenElement === document.querySelector('x-embed'), size(f) === '1000,700'];
+        await f.contentDocument.exitFullscreen();
+        return inside.concat([await until(() => !root.fullscreenElement), size(f) === '304,154'])
+        """, in: webView) as? [Bool]
+        #expect(result == [true, true, true, true, true])
+    }
+
     @Test(arguments: ["f.remove()", "f.contentDocument.getElementById('p').remove()"])
     func aFrameOrWhatFillsItTakenOutLeavesFullScreen(taken: String) async throws {
         let html = """

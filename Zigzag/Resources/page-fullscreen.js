@@ -247,8 +247,13 @@
     if (!isTop) return;
     try { window.webkit.messageHandlers.__HANDLER__.postMessage(!!current); } catch (e) {}
   };
-  const frameFor = (source) => {
-    for (const f of document.querySelectorAll('iframe, frame')) { if (f.contentWindow === source) return f; }
+  // The frame a message came from, in the page or in a shadow tree of it.
+  const frameFor = (source, root = document) => {
+    for (const f of root.querySelectorAll('iframe, frame')) { if (f.contentWindow === source) return f; }
+    for (const el of root.querySelectorAll('*')) {
+      const frame = el.shadowRoot && frameFor(source, el.shadowRoot);
+      if (frame) return frame;
+    }
     return null;
   };
   // The element taken out of the page ends its full screen, as in WebKit, and so does one put somewhere else, which
@@ -435,12 +440,12 @@
       if (type === 'exit' && current) leave({ fromParent: true });
       return;
     }
-    const frame = frameFor(event.source);
-    if (!frame) return;
+    if (type === 'exit' && current && current.contentWindow === event.source) leave({ fromChild: true });
+    if (type !== 'enter' || !mayFill()) return;
     // A frame fills the page only if allowed full screen and on a user gesture (which reaches the parent pages too); the
     // message alone could come from anyone.
-    if (type === 'enter' && mayFill() && frameMayFill(frame)) enter(frame, false);
-    if (type === 'exit' && current === frame) leave({ fromChild: true });
+    const frame = frameFor(event.source);
+    if (frame && frameMayFill(frame)) enter(frame, false);
   });
 
   // A page that starts is never in full screen, whatever the one before it was.

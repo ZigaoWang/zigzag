@@ -96,8 +96,9 @@ page is the one hand-off to WebKit's own full screen.
 - While a page fills → nothing else on the page draws over the element (a fixed bar, a side column), as in WebKit's
   own full screen.
   Test: PageFullScreenTests.nothingOnThePageDrawsOverTheElement
-- A frame with allowfullscreen asks → the page around it fills with the frame.
+- A frame with allowfullscreen asks → the page around it fills with the frame, one inside a web component too.
   Test: PageFullScreenTests.aFrameFillsThePageWithItself
+  Test: PageFullScreenTests.aFrameInAWebComponentFillsThePage
 - A request without a click, or from a frame without allowfullscreen → nothing fills.
   Test: PageFullScreenTests.fillingThePageNeedsAClick
   Test: PageFullScreenTests.aFrameWithoutAllowFullscreenCantFillThePage
