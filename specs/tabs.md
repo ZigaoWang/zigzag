@@ -140,12 +140,13 @@
   Test: TabCloseSelectionTests.closingASplitsHalfKeepsToTheClosedTabLimit
 - Tabs ⌘Z closes (after Open All in Tabs, Open in Split View) → closed tabs like any other: ⇧⌘T brings each back in its place, at the page it was on.
   Test: LinkListTests.theTabsUndoClosesReopen
-- ⌘Z again once it has brought a closed tab back → the step before that is taken back too, as if the tab had never closed: a move, a pin, a favorite added or removed, a group, a split and its layout, an icon, a tab moved from another window. ⇧⌘Z does each again.
+- ⌘Z again once it has brought a closed tab back → the step before that is taken back too, as if the tab had never closed: a move, a pin, a favorite added or removed, a group, a split and its layout, an icon. ⇧⌘Z does each again.
   Test: SidebarRowMenuTests.theStepBeforeAClosedTabStillUndoes
   Test: SidebarRowMenuTests.aStepBeforeASplitCameBackStillUndoes
   Test: SidebarRowMenuTests.aSplitsLayoutAndATabsIconUndoAfterThePageCameBack
-  Test: SidebarRowMenuTests.aTabMovedToAWindowGoesBackAfterItClosedAndCameBack
   Test: LinkListTests.redoAfterOneCameBackPutsThemAllBack
+- A tab moved to another window, closed there and brought back with ⌘Z → ⌘Z again sends it back to the window and place it came from, in its split.
+  Test: SidebarRowMenuTests.aTabMovedToAWindowGoesBackAfterItClosedAndCameBack
 - ⇧⌘T in an everyday window → never a private tab; private windows reopen only their own.
   Test: ReopenLastClosedTests.aPrivateTabNeverComesBackInAnEverydayWindow
 - A space removed by sync, by restoring a backup or by ⌘Z → its open tabs close as closed tabs, so ⇧⌘T brings them back, as it does after deleting the space here.
