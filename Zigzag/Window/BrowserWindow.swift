@@ -212,7 +212,8 @@ final class BrowserWindow: NSWindow {
 
     /// The menu bar item these keys belong to, if any.
     static func menuItem(for event: NSEvent, in menu: NSMenu?) -> NSMenuItem? {
-        guard let menu, let pressed = Shortcuts.combo(from: event) else { return nil }
+        let pressed = Shortcuts.spellings(of: event)
+        guard let menu, !pressed.isEmpty else { return nil }
         func combo(of item: NSMenuItem) -> Shortcuts.Combo? {
             guard !item.keyEquivalent.isEmpty else { return nil }
             var key = item.keyEquivalent
@@ -224,7 +225,7 @@ final class BrowserWindow: NSWindow {
         func walk(_ menu: NSMenu) -> NSMenuItem? {
             for item in menu.items {
                 if let sub = item.submenu, let found = walk(sub) { return found }
-                if combo(of: item) == pressed { return item }
+                if let combo = combo(of: item), pressed.contains(combo) { return item }
             }
             return nil
         }

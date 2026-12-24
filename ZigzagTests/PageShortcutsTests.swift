@@ -67,6 +67,13 @@ import WebKit
         #expect(BrowserWindow.browserKeeps(key("q"), in: MainMenu.build()))
     }
 
+    /// ⇧⌘\ is Show All Tabs on a page that uses it too: with ⇧ a U.S. keyboard types "|" there.
+    @Test func showAllTabsStaysTheBrowsers() throws {
+        let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0,
+                                                  context: nil, characters: "|", charactersIgnoringModifiers: "|", isARepeat: false, keyCode: 42))
+        #expect(BrowserWindow.browserKeeps(event, in: MainMenu.build()))
+    }
+
     @Test func everythingElseIsThePagesFirst() {
         let menu = menu()
         // A Zigzag item a page may also use (⌘S saves in an editor, ⌘[ indents in Docs), and keys no item has.

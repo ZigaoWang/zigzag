@@ -99,13 +99,15 @@ enum ExtensionShortcuts {
         return all.first { $0.context.commands.contains { Self.combo(of: $0) == combo } }?.name
     }
 
-    /// Gives a command these keys, in every profile it's loaded in, and keeps them. Keys another command answers to
-    /// are refused: one of the two would silently stop working.
-    static func set(_ combo: Shortcuts.Combo, for commandID: String, of extensionID: String,
+    /// Gives a command these keys, in every profile it's loaded in, and keeps them. Keys another command answers to,
+    /// in any of their `Shortcuts.spellings`, are refused: one of the two would silently stop working.
+    static func set(_ combo: Shortcuts.Combo, alsoWritten others: [Shortcuts.Combo] = [], for commandID: String, of extensionID: String,
                     in contexts: [(name: String, context: WKWebExtensionContext)], menu: NSMenu? = NSApp.mainMenu) throws(Refusal) {
         let mine = contexts.filter { $0.context.uniqueIdentifier == extensionID }
         guard let command = mine.lazy.compactMap({ $0.context.commands.first { $0.id == commandID } }).first else { return }
-        if let refusal = owner(of: combo, besides: command, of: extensionID, in: contexts, menu: menu) { throw refusal }
+        for keys in [combo] + others {
+            if let refusal = owner(of: keys, besides: command, of: extensionID, in: contexts, menu: menu) { throw refusal }
+        }
         for (_, context) in mine { for each in context.commands where each.id == commandID { write(combo, to: each) } }
         var kept = saved
         let name = key(extensionID, commandID)

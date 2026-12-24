@@ -4685,9 +4685,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 entries.map { entry -> FoldRow in
                     let editor = ShortcutRow.Editor(isCustom: {
                         ExtensionShortcuts.isCustom(commandID: entry.id, of: extensionID)
-                    }, set: { combo in
+                    }, set: { keys in
                         do {
-                            try ExtensionShortcuts.set(combo, for: entry.id, of: extensionID, in: ExtensionShortcuts.contexts(in: ExtensionCenter.loadedHosts))
+                            try ExtensionShortcuts.set(keys[0], alsoWritten: Array(keys.dropFirst()), for: entry.id, of: extensionID, in: ExtensionShortcuts.contexts(in: ExtensionCenter.loadedHosts))
                             return .done(takenFrom: nil)
                         } catch {
                             return .refused((error as? ExtensionShortcuts.Refusal).map(ExtensionShortcuts.message(for:)) ?? error.localizedDescription)
@@ -7323,8 +7323,9 @@ final class ShortcutRow: InteractiveView, FoldRow {
     private let editor: Editor?
     struct Editor {
         let isCustom: () -> Bool
-        /// Gives the keys; the name of the command they were taken from, or why they can't be had.
-        let set: (Shortcuts.Combo) -> Outcome
+        /// Gives the keys, in each of their `Shortcuts.spellings`; the name of the command they were taken from, or why
+        /// they can't be had.
+        let set: ([Shortcuts.Combo]) -> Outcome
         let reset: () -> Void
     }
     enum Outcome { case done(takenFrom: String?), refused(String) }
@@ -7346,14 +7347,14 @@ final class ShortcutRow: InteractiveView, FoldRow {
 
     /// A row for a menu item, which you can change.
     convenience init(title text: String, item: NSMenuItem) {
-        let editor = Editor(isCustom: { Shortcuts.isCustom(item) }, set: { combo in
-            if let fixed = Shortcuts.reserved(combo) {
+        let editor = Editor(isCustom: { Shortcuts.isCustom(item) }, set: { keys in
+            if let fixed = keys.lazy.compactMap({ Shortcuts.reserved($0) }).first {
                 return .refused(String(localized: "Used for “\(fixed)”", comment: "In Settings › Shortcuts while recording, when the keys belong to a fixed command; its name."))
             }
-            if #available(macOS 15.4, *), let other = ExtensionShortcuts.extensionUsing(combo) {
+            if #available(macOS 15.4, *), let other = keys.lazy.compactMap({ ExtensionShortcuts.extensionUsing($0) }).first {
                 return .refused(ExtensionShortcuts.message(for: .otherExtension(other)))
             }
-            let taken = Shortcuts.set(combo, for: item)
+            let taken = Shortcuts.set(keys, for: item)
             return .done(takenFrom: taken.map { $0.title.hasSuffix("…") ? String($0.title.dropLast()) : $0.title })
         }, reset: { Shortcuts.reset(item) })
         self.init(title: text, keys: Shortcuts.caps(item), item: item, editor: editor)
@@ -7376,7 +7377,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
         removeButton.onClick = { [weak self] _ in
             guard let self, let editor = self.editor else { return }
             self.stopRecording()
-            _ = editor.set(Shortcuts.Combo.none)
+            _ = editor.set([.none])
             self.onChange?()
         }
     }
@@ -7548,36 +7549,42 @@ final class ShortcutRow: InteractiveView, FoldRow {
         window?.makeFirstResponder(nil)
         monitor = TouchPress.addMonitor(matching: [.keyDown, .flagsChanged, .leftMouseDown]) { [weak self] event in
             guard let self else { return event }
-            switch event.type {
-            case .leftMouseDown:
-                // A click anywhere else ends it, unchanged.
-                if event.window !== self.window || !self.bounds.contains(self.convert(event.locationInWindow, from: nil)) { self.stopRecording() }
-                return event
-            case .flagsChanged:
-                self.showHeld(event.modifierFlags)
-                return nil
-            default:
-                let plain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
-                if plain && event.keyCode == 53 { self.stopRecording(); return nil }
-                if plain && (event.keyCode == 51 || event.keyCode == 117) {
-                    _ = editor.set(Shortcuts.Combo.none)
-                    self.finish(taken: nil)
-                    return nil
-                }
-                guard let combo = Shortcuts.combo(from: event) else {
-                    self.fieldLabel.stringValue = String(localized: "Add ⌘, ⌥ or ⌃", comment: "In Settings › Shortcuts while recording, when the keys need a modifier.")
-                    self.fieldLabel.textColor = Tokens.Color.caution
-                    return nil
-                }
-                switch editor.set(combo) {
-                case .refused(let why):
-                    self.fieldLabel.stringValue = why
-                    self.fieldLabel.textColor = Tokens.Color.caution
-                case .done(let taken):
-                    self.finish(taken: taken)
-                }
+            return self.record(event, for: editor)
+        }
+    }
+
+    /// A key or a click while recording; nil when the row takes it.
+    private func record(_ event: NSEvent, for editor: Editor) -> NSEvent? {
+        switch event.type {
+        case .leftMouseDown:
+            // A click anywhere else ends it, unchanged.
+            if event.window !== window || !bounds.contains(convert(event.locationInWindow, from: nil)) { stopRecording() }
+            return event
+        case .flagsChanged:
+            showHeld(event.modifierFlags)
+            return nil
+        default:
+            let plain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+            if plain && event.keyCode == 53 { stopRecording(); return nil }
+            if plain && (event.keyCode == 51 || event.keyCode == 117) {
+                _ = editor.set([.none])
+                finish(taken: nil)
                 return nil
             }
+            let keys = Shortcuts.spellings(of: event)
+            guard !keys.isEmpty else {
+                fieldLabel.stringValue = String(localized: "Add ⌘, ⌥ or ⌃", comment: "In Settings › Shortcuts while recording, when the keys need a modifier.")
+                fieldLabel.textColor = Tokens.Color.caution
+                return nil
+            }
+            switch editor.set(keys) {
+            case .refused(let why):
+                fieldLabel.stringValue = why
+                fieldLabel.textColor = Tokens.Color.caution
+            case .done(let taken):
+                finish(taken: taken)
+            }
+            return nil
         }
     }
 
@@ -7620,6 +7627,9 @@ final class ShortcutRow: InteractiveView, FoldRow {
 
     #if DEBUG
     func debugRecord() { startRecording() }
+    /// A key as the row gets it while recording.
+    func debugPress(_ event: NSEvent) { _ = editor.map { record(event, for: $0) } }
+    var debugField: String { fieldLabel.stringValue }
     var debugTitle: String { title.stringValue }
     #endif
 

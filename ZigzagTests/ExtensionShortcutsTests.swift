@@ -144,6 +144,36 @@ struct ExtensionShortcutsTests {
         }
     }
 
+    /// ⇧⌘2 as a U.S. keyboard types it, "@": refused to an extension while Zigzag's menu writes it as 2, and to a menu
+    /// item while an extension does.
+    @Test func keysWithShiftAndANumberAreRefusedHoweverTheyreWritten() async throws {
+        try await clean {
+            let profile = Profiles.shared.default
+            let id = "keys-shift-\(UUID().uuidString.prefix(6))"
+            let (context, folder) = try await makeExtension(id, name: "Shifted", toggleKey: "Ctrl+Shift+2")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let press = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0,
+                                                      context: nil, characters: "@", charactersIgnoringModifiers: "@", isARepeat: false, keyCode: 19))
+            let keys = Shortcuts.spellings(of: press)
+            #expect(throws: ExtensionShortcuts.Refusal.zigzag("Capture")) {
+                try ExtensionShortcuts.set(keys[0], alsoWritten: Array(keys.dropFirst()), for: "_execute_action", of: id,
+                                           in: [("Shifted", context)], menu: MainMenu.build())
+            }
+            #expect(ExtensionShortcuts.combo(of: try command("_execute_action", in: context)).key == "y")
+
+            try profile.extensions.debugAdopt(context)
+            defer { profile.extensions.unload(context.uniqueIdentifier) }
+            let reader = try #require(Shortcuts.item(for: #selector(BrowserWindowController.toggleReader(_:)))), before = Shortcuts.combo(of: reader)
+            let row = ShortcutRow(title: "Show Reader", item: reader)
+            row.debugRecord()
+            row.debugPress(press)
+            #expect(row.debugField == "Used by “Shifted”")
+            #expect(Shortcuts.combo(of: reader) == before)
+            row.debugPress(try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                                                         characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)))
+        }
+    }
+
     @Test func settingsListsAnExtensionsCommandsUnderShortcuts() async throws {
         try await clean {
             let profile = Profiles.shared.default

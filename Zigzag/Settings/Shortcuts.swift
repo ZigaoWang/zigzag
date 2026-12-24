@@ -197,21 +197,24 @@ enum Shortcuts {
         return allItems.first { $0 !== item && Self.combo(of: $0) == combo }
     }
 
-    /// Gives `item` these keys. If another item had them, it loses them, and is returned so the change can be said.
+    /// Gives `item` the keys pressed, in any of their `spellings`. If another item had them, it loses them, and is
+    /// returned so the change can be said.
     @discardableResult
-    static func set(_ combo: Combo, for item: NSMenuItem) -> NSMenuItem? {
+    static func set(_ spellings: [Combo], for item: NSMenuItem) -> NSMenuItem? {
         guard let id = id(item) else { return nil }
         var saved = overrides
-        let previous = owner(of: combo, besides: item)
-        if let previous, let otherID = self.id(previous) {
-            write(Combo.none, to: previous)
+        let combo = menuSpelling(of: spellings)
+        let previous = allItems.filter { $0 !== item && !$0.keyEquivalent.isEmpty && spellings.contains(Self.combo(of: $0)) }
+        for other in previous {
+            guard let otherID = self.id(other) else { continue }
+            write(Combo.none, to: other)
             saved[otherID] = Combo.none
         }
         write(combo, to: item)
         saved[id] = combo == defaults[id] ? nil : combo
         overrides = saved
         changed.send(())
-        return previous
+        return previous.first
     }
 
     static func reset(_ item: NSMenuItem) {
@@ -321,6 +324,23 @@ enum Shortcuts {
         let isFunction = (0xF700...0xF8FF).contains(Int(scalar.value))
         guard isFunction || !flags.subtracting(.shift).isEmpty else { return nil }
         return Combo(key: chars, modifiers: flags.rawValue)
+    }
+
+    /// The ways a menu item may write a pressed key, as typed first: ⇧2 on a US keyboard types "@", and the menu bar's
+    /// own items say 2 with ⇧. The menu takes either with ⌘ held, and only the key without ⇧ otherwise.
+    static func spellings(of event: NSEvent) -> [Combo] {
+        combo(from: event).map { spellings(typed: $0, withoutShift: event.characters(byApplyingModifiers: [])) } ?? []
+    }
+
+    static func spellings(typed: Combo, withoutShift: String?) -> [Combo] {
+        guard typed.flags.contains(.shift), let key = typed.key.first, key.isNumber || key.isPunctuation || key.isSymbol,
+              let plain = withoutShift?.lowercased(), !plain.isEmpty, plain != typed.key else { return [typed] }
+        return [typed, Combo(key: plain, modifiers: typed.modifiers)]
+    }
+
+    /// The spelling an item is given: the digit, which a French keyboard types with ⇧, or else the key without ⇧.
+    static func menuSpelling(of spellings: [Combo]) -> Combo {
+        spellings.first { Int($0.key) != nil } ?? spellings.last { $0.key.allSatisfy(\.isASCII) } ?? spellings.first ?? Combo.none
     }
 
     /// The key a ⌘ shortcut goes by, as the menu takes it.

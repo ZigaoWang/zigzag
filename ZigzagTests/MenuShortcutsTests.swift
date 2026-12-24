@@ -295,6 +295,93 @@ import Testing
         #expect(Shortcuts.latinKey(typed: typed, withCommand: withCommand, keyCode: code) == key, "\(layout)")
     }
 
+    /// Runs on the menu bar's own items, then puts back their keys and the shortcuts saved.
+    private func changingShortcuts(_ body: () throws -> Void) rethrows {
+        let store = "ShortcutOverrides", saved = UserDefaults.standard.object(forKey: store)
+        let before = Shortcuts.allItems.map { ($0, $0.keyEquivalent, $0.keyEquivalentModifierMask) }
+        defer {
+            for (item, key, mask) in before { (item.keyEquivalent, item.keyEquivalentModifierMask) = (key, mask) }
+            UserDefaults.standard.set(saved, forKey: store)
+            ShortcutRow.lastTaken = nil
+        }
+        try body()
+    }
+
+    private func item(_ action: Selector) throws -> NSMenuItem { try #require(Shortcuts.item(for: action)) }
+
+    /// A key as a keyboard sends it: `code` is its place, `typed` what it types there, ⇧ counted.
+    private func press(_ code: UInt16, _ modifiers: NSEvent.ModifierFlags, typed: String, type: NSEvent.EventType = .keyDown) throws -> NSEvent {
+        try #require(NSEvent.keyEvent(with: type, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil,
+                                      characters: typed, charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
+    }
+
+    /// A U.S. keyboard's ⇧2 types "@". Given to Show Reader, ⇧⌘2 is Reader's as the menu bar writes it, and Capture…,
+    /// which had it, is left with none and named on the row; so are ⇧⌘\'s and ⌃⇧='s items.
+    @Test func keysWithShiftAndASignAreTakenFromTheItemThatHasThem() throws {
+        try changingShortcuts {
+            let reader = try item(#selector(BrowserWindowController.toggleReader(_:)))
+            for (code, modifiers, typed, key, owner) in [
+                (19, [.command, .shift], "@", "2", #selector(BrowserWindowController.takePageScreenshot(_:))),
+                (42, [.command, .shift], "|", "\\", #selector(BrowserWindowController.toggleDeskView(_:))),
+                (24, [.control, .shift], "+", "=", #selector(BrowserWindowController.newSplitView(_:))),
+            ] as [(UInt16, NSEvent.ModifierFlags, String, String, Selector)] {
+                let other = try item(owner), event = try press(code, modifiers, typed: typed)
+                try #require(other.keyEquivalent == key && other.keyEquivalentModifierMask == modifiers)
+                let row = ShortcutRow(title: "Show Reader", item: reader)
+                row.debugRecord()
+                row.debugPress(event)
+                #expect(reader.keyEquivalent == key && reader.keyEquivalentModifierMask == modifiers)
+                #expect(other.keyEquivalent.isEmpty)
+                #expect(ShortcutRow.lastTaken?.from == (other.title.hasSuffix("…") ? String(other.title.dropLast()) : other.title))
+                #expect(BrowserWindow.menuItem(for: event, in: NSApp.mainMenu) === reader)
+            }
+        }
+    }
+
+    /// A key that types a sign with ⇧, what it types without it, and the key an item given it has.
+    @Test(arguments: [
+        ("U.S.", "@", "2", "2"), ("U.S.", "|", "\\", "\\"), ("U.S.", "+", "=", "="), ("U.S.", "t", "t", "t"),
+        ("French", "2", "é", "2"), ("French", "%", "ù", "%"), ("German", "/", "7", "7"), ("German", "?", "ß", "?"),
+        ("Hebrew", "q", "/", "q"), ("F5", "\u{F708}", "\u{10}", "\u{F708}"), ("Delete", "\u{7F}", "\u{8}", "\u{7F}"),
+    ])
+    func aSignWithShiftIsGivenAsTheMenuBarWritesIt(layout: String, typed: String, withoutShift: String, key: String) {
+        let shift = NSEvent.ModifierFlags([.command, .shift]).rawValue
+        let spellings = Shortcuts.spellings(typed: Shortcuts.Combo(key: typed, modifiers: shift), withoutShift: withoutShift)
+        #expect(Shortcuts.menuSpelling(of: spellings) == Shortcuts.Combo(key: key, modifiers: shift), "\(layout)")
+    }
+
+    /// A shortcut saved as it was typed (⇧⌘@) keeps working, and so does Quit's, whichever way it's written.
+    @Test func aShortcutSavedAsASignStillWorks() throws {
+        let menu = MainMenu.build(), saved = NSMenuItem(title: "Yours", action: #selector(NSText.selectAll(_:)), keyEquivalent: "#")
+        saved.keyEquivalentModifierMask = [.command, .shift]
+        menu.items[1].submenu?.addItem(saved)
+        #expect(BrowserWindow.menuItem(for: try press(20, [.command, .shift], typed: "#"), in: menu) === saved)
+        let shift = NSEvent.ModifierFlags([.command, .shift]).rawValue
+        for (code, typed, key) in [(42, "|", "\\"), (42, "|", "|"), (19, "@", "2"), (19, "@", "@")] as [(UInt16, String, String)] {
+            let quit = Shortcuts.Combo(key: key, modifiers: shift)
+            #expect(AppDelegate.isQuitKey(try press(code, [.command, .shift], typed: typed), combo: quit), "\(key)")
+            #expect(!AppDelegate.isQuitKey(try press(code, .command, typed: typed), combo: quit), "\(key)")
+        }
+    }
+
+    /// Switch Space… on ⇧⌘2: pressed again with its list up, it steps to the next space.
+    @Test func theSpaceListStepsOnItsOwnKeysWithShiftAndANumber() async throws {
+        try await inWindow([nil]) { controller, _ in
+            while Library.shared.yourSpaces.count < 2 { _ = Library.shared.addSpace(name: "Keys") }
+            try changingShortcuts {
+                let item = try item(#selector(BrowserWindowController.showSpaceSwitcher(_:)))
+                (item.keyEquivalent, item.keyEquivalentModifierMask) = ("2", [.command, .shift])
+                let switcher = controller.spaceSwitcher
+                switcher.toggle()
+                #expect(switcher.isActive)
+                #expect(switcher.handle(try press(19, [.command, .shift], typed: "@")))
+                #expect(switcher.isActive)
+                #expect(switcher.handle(try press(53, [], typed: "\u{1b}")))
+                #expect(!switcher.isActive)
+            }
+        }
+    }
+
     @Test func onlyTheQuitKeyAsksButDownloadsAlwaysDo() {
         // The menu and the Dock quit at once; the key asks while the setting is on.
         #expect(AppDelegate.asks(fromKey: true, setting: true, downloading: 0))

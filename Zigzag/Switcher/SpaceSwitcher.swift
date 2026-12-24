@@ -179,7 +179,7 @@ final class SpaceSwitcher {
             let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
             // The switcher's own shortcut again, or with ⇧ added, back the other way.
             if let combo = Self.shortcut, !combo.key.isEmpty, flags.subtracting(.shift) == combo.flags.subtracting(.shift),
-               event.charactersIgnoringModifiers?.lowercased() == combo.key.lowercased() {
+               Shortcuts.spellings(of: event).contains(where: { $0.key == combo.key.lowercased() }) {
                 step(flags.contains(.shift) && !combo.flags.contains(.shift) ? -1 : 1)
                 return true
             }

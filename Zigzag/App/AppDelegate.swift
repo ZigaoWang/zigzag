@@ -389,7 +389,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard pressed.flags == flags else { return false }
         // A layout without Latin letters (Russian, Greek, Hebrew) types its own character there, and the menu still
         // takes the key: so does this.
-        return [pressed.key, Shortcuts.latinKey(of: event)].contains(combo.key.lowercased())
+        let key = combo.key.lowercased()
+        return Shortcuts.latinKey(of: event) == key || Shortcuts.spellings(of: event).contains { $0.key == key }
     }
 
     /// Letters and digits by where they sit on a US keyboard (the kVK_ANSI_ codes).

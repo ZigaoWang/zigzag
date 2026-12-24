@@ -138,13 +138,19 @@
 
 ## Custom shortcuts
 - Give an item keys in Settings › Shortcuts that another item had → yours win, and the other item has no shortcut.
-  No test yet.
+  Test: MenuShortcutsTests.keysWithShiftAndASignAreTakenFromTheItemThatHasThem
+- Give an item ⇧ with a number or a sign → it has the key as the menu bar writes it (⇧⌘2, though ⇧2 types @). An item with the same keys loses them however it writes them, an extension's command with them keeps them and is named, and a shortcut saved as typed (⇧⌘@) keeps working.
+  Test: MenuShortcutsTests.aSignWithShiftIsGivenAsTheMenuBarWritesIt
+  Test: MenuShortcutsTests.aShortcutSavedAsASignStillWorks
+  Test: MenuShortcutsTests.theSpaceListStepsOnItsOwnKeysWithShiftAndANumber
+  Test: ExtensionShortcutsTests.keysWithShiftAndANumberAreRefusedHoweverTheyreWritten
 - Update to a version that ships an item on keys you gave to something else → that item comes in without them.
   Test: DeveloperToolTests.shippedKeysYouGaveAwayStayYours
 - Press a ⌘ key a page also uses (⌘S, ⌘[) → the page gets it first, and the menu only if the page doesn't take it.
   Test: PageShortcutsTests.everythingElseIsThePagesFirst
 - Press a tab, window or address key on a page (⌘T, ⌘W, ⇧⌘T) → it always goes to the browser.
   Test: PageShortcutsTests.theBrowsersOwnKeysStayItsOwn
+  Test: PageShortcutsTests.showAllTabsStaysTheBrowsers
 - Press ⌥⌘← or ⌥⌘→ on a page that uses those keys → the space still switches.
   Test: PageShortcutsTests.theSpaceKeysStayTheBrowsers
 - Close Tabs Below in Settings › Shortcuts → listed, though it has no menu bar line or keys, and takes keys of yours.
