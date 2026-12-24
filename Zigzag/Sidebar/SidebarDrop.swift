@@ -24,6 +24,8 @@ nonisolated struct SidebarDrop: Equatable {
     var folder: UUID?
     /// How the line or highlight is drawn.
     var place: SidebarDropPlace
+    /// Tabs: the open group the line is set in to, which what's let go there joins.
+    var group: UUID?
 }
 
 /// A row as the resolver sees it. It has what the row shows, where it sits in the list's own coordinates, and how far
@@ -682,7 +684,7 @@ nonisolated struct TabDropSnapshot {
         // The parent is stored with the drop, so the line and the landing read one answer. For tabs `folder` is the
         // tab the row goes under; nil is the top level.
         return SidebarDrop(section: .tabs, index: listIndex(atOrAfter: gap), folder: parent,
-                           place: .gap(above: above?.item, below: below?.item, depth: depth))
+                           place: .gap(above: above?.item, below: below?.item, depth: depth), group: group)
     }
 
     /// The tab a gap goes under: right under a tab whose nested tabs show, it goes inside that tab. Elsewhere the

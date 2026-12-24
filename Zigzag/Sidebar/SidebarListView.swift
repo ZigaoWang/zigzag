@@ -67,7 +67,7 @@ protocol SidebarListDelegate: AnyObject {
     /// outside every window opens in a new one (`BrowserWindowController.openInNewWindow`). Returns true if handled.
     func listDropOutside(_ page: TabManager.RowPage, tabs: [Tab], at screenPoint: NSPoint) -> Bool
     /// Tabs dropped into another window's sidebar at an index, in order. Returns true if handled.
-    func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int) -> Bool
+    func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int, joining group: UUID?) -> Bool
     /// A pinned page dropped into another window's sidebar at a point on screen. Returns the row it landed as.
     func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?, at screenPoint: NSPoint) -> NSView?
     /// A tab or bookmark dragged over the favorites grid (nil: it's not over this window). Returns true while it's
@@ -3958,7 +3958,7 @@ final class SidebarListView: NSView {
                     return controller.listPinTabToWindow(tab, from: source, at: target)
                 }
                 if target.section == .tabs,
-                   delegate?.listMoveToWindow(tabs, controller: controller, index: target.index) == true {
+                   delegate?.listMoveToWindow(tabs, controller: controller, index: target.index, joining: target.group) == true {
                     return externalList.row(for: tab)
                 }
             }
@@ -3966,7 +3966,7 @@ final class SidebarListView: NSView {
         // Same, for a tab whose target has no tab rows to resolve: the old reading, as the line was drawn.
         if let tab, let externalList = external, let (controller, list) = Self.list(at: mouse), list === externalList,
            controller.tabManager !== manager,
-           delegate?.listMoveToWindow(tabs, controller: controller, index: list.dropIndex(at: mouse)) == true {
+           delegate?.listMoveToWindow(tabs, controller: controller, index: list.dropIndex(at: mouse), joining: nil) == true {
             return list.row(for: tab)
         }
         // A picked set of pinned rows over another window whose space has nothing for the line to resolve: the whole

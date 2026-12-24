@@ -270,10 +270,11 @@ extension BrowserWindowController {
     /// to that window as a tab moved there does (#167), whose ⌘Z sends it back; ⌘Z here then puts it back in the group.
     /// A pinned page or favorite leaves its kept split and lands as its own row would: pinned there, or a tab among
     /// the tabs.
-    func movePaneToList(_ tab: Tab, of target: BrowserWindowController, at place: (section: SidebarListView.Section, index: Int, folder: UUID?)) {
+    func movePaneToList(_ tab: Tab, of target: BrowserWindowController, at place: (section: SidebarListView.Section, index: Int, folder: UUID?),
+                        joining group: UUID? = nil) {
         guard canMovePane(tab, toListOf: target) else { return }
         guard target !== self else {
-            pullOut(.tab(tab.id), toListAt: place)
+            pullOut(.tab(tab.id), toListAt: place, joining: group)
             return
         }
         guard !tabManager.isPrivate, !target.tabManager.isPrivate else { return }
@@ -281,7 +282,7 @@ extension BrowserWindowController {
         target.confirmProfileCrossing([tab], to: target.tabManager.currentSpaceID) { [weak self, weak target] in
             guard let self, let target else { return }
             self.leaveSplit(.tab(tab.id))
-            self.move([tab], to: target, at: place.index)
+            self.move([tab], to: target, at: place.index, joining: group)
         }
     }
 
@@ -311,8 +312,9 @@ extension BrowserWindowController {
     }
 
     /// A page pulled out and let go on this window's list, at a place counted with the page still where it was: a
-    /// row of its own there, pinned among the pinned pages or a tab among the tabs.
-    func pullOut(_ page: TabManager.RowPage, toListAt place: (section: SidebarListView.Section, index: Int, folder: UUID?)) {
+    /// row of its own there, pinned among the pinned pages or a tab among the tabs, in the `group` the line was set in to.
+    func pullOut(_ page: TabManager.RowPage, toListAt place: (section: SidebarListView.Section, index: Int, folder: UUID?),
+                 joining group: UUID? = nil) {
         let space = tabManager.currentSpaceID
         // The list counted a pinned page where it sat in its split; once out, the place after it is one less.
         let was: Int? = if case .pinned(let id) = tabManager.resolved(page) { Library.shared.bookmarks(in: space).firstIndex { $0.id == id } } else { nil }
@@ -326,7 +328,7 @@ extension BrowserWindowController {
                 // A tab's place was counted with it still in the list; a move counts without.
                 if case .tab(let id) = page, let tab = tabManager.tab(with: id), tab.spaceID == space,
                    let at = tabManager.tabs(in: space).firstIndex(where: { $0 === tab }), at < index { index -= 1 }
-                move(page, to: .tabs, at: TabManager.ItemLanding(space: space, index: index))
+                move(page, to: .tabs, at: TabManager.ItemLanding(space: space, index: index, grouping: group.map { .into($0) } ?? .fit))
             }
         }
     }

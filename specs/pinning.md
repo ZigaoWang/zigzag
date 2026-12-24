@@ -31,6 +31,8 @@
 - A pinned page or favorite dragged to another window's list, by its row or its tile → it lands where it's let go and its open page goes along, still loaded. With that window on another profile, the sheet comes up there first, and Cancel leaves the page open in the window it came from.
   Test: FolderRowClickTests.aPinnedPageDraggedDownFromElsewhereLandsOnTheLine
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile
+- The same with the page open in both windows → the one you dragged closes and the one there stays. With changes it may lose it asks “Leave this page?” first, and Stay leaves everything where it was.
+  Test: LeavePageTests.aPinDraggedToAWindowThatHasItOpenAsks
 - A pinned row let go on another window's favorites or pinned tiles → it becomes a tile there, or joins the tile whose middle it's on. With that window on another profile and its page loaded, the sheet comes up there first, and Cancel leaves the page as it was.
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile
 - Duplicate Tab on a pinned page → the copy is a tab where a new tab opens.
@@ -377,6 +379,8 @@
   Test: PageItemTests.aTileLetGoOnAShutFolderGoesIn
 - A pinned tile let go on the page, or on the bookmarks bar → it opens beside the page, or is bookmarked there, as its row would.
   Test: PageItemTests.aPinnedTileLetGoOnThePageOpensBesideIt
+- Hold a carried row over the dot of a space on another profile until it opens → the favorites above it are that profile's too, so it's dropped among the ones you see.
+  Test: DragScrollTests.aSpaceOpenedWhileCarryingShowsItsOwnFavorites
 - Carry a tile to another space (hold it on the space's dot until it opens) and drop it between that space's tiles → it's a tile there, where the bar shows, in one ⌘Z.
   Test: PageItemTests.aPinnedTileCarriedIntoAnotherSpacesTilesLandsThere
 - A row dropped between tiles → pinned there, out of any folder; on a tile's middle, the two open side by side.

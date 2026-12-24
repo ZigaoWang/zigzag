@@ -777,12 +777,13 @@ final class TabManager {
     /// split of two tabs brings the other half, and a page of a tile group the rest of it: they arrive as one, still
     /// side by side, so a group is never in two windows. A split with a pinned page stays there, and the tab leaves
     /// it. `alone`: it leaves its split or group and comes by itself. `rejoining`: the split it left this window
-    /// for, which it's back in if the rest is still as it was. Returns the pages that came, each with its place among
-    /// the other window's tabs as extensions count them.
+    /// for, which it's back in if the rest is still as it was. `group`: the tab group here it's let go in. Returns the
+    /// pages that came, each with its place among the other window's tabs as extensions count them.
     @discardableResult
-    func take(_ tab: Tab, from other: TabManager, at index: Int, alone: Bool = false, rejoining left: SplitPair? = nil) -> [(tab: Tab, from: Int)] {
+    func take(_ tab: Tab, from other: TabManager, at index: Int, alone: Bool = false, rejoining left: SplitPair? = nil,
+              joining group: UUID? = nil) -> [(tab: Tab, from: Int)] {
         guard let lifted = lift(tab, from: other, alone: alone) else { return [] }
-        land(lifted, at: index)
+        land(lifted, at: index, joining: group)
         if let left {
             rejoin(tab, was: tab.id, in: left, space: tab.spaceID)
             structureChanged()
@@ -796,7 +797,7 @@ final class TabManager {
     /// window's mini player (`playing`) and the page on screen there, if they're among them: left as when you switch
     /// tabs, their videos follow you here. None of the others loads. `landed` hears each page as it's in, with the place
     /// it had there.
-    func take(_ tabs: [(tab: Tab, at: Int)], from other: TabManager, playing: Tab? = nil, landed: (Tab, Int) -> Void) {
+    func take(_ tabs: [(tab: Tab, at: Int)], from other: TabManager, playing: Tab? = nil, joining group: UUID? = nil, landed: (Tab, Int) -> Void) {
         let onScreen = other.selectedTab
         var lifted: [(item: Lifted, at: Int)] = []
         other.leaveTogether {
@@ -804,7 +805,7 @@ final class TabManager {
         }
         together {
             for (item, at) in lifted {
-                land(item, at: at, showing: false)
+                land(item, at: at, joining: group, showing: false)
                 for (page, place) in item.pages { landed(page, place) }
             }
         }
@@ -833,7 +834,8 @@ final class TabManager {
         return Lifted(pages: Array(zip(pages, places)), split: together ? pair : nil)
     }
 
-    private func land(_ lifted: Lifted, at index: Int, showing: Bool = true) {
+    private func land(_ lifted: Lifted, at index: Int, joining group: UUID? = nil, showing: Bool = true) {
+        if let group { lifted.pages.forEach { $0.tab.groupID = group } }
         // Each in at the same place, last first, so they keep their order.
         for page in lifted.pages.reversed() { insert(page.tab, at: index, showing: showing) }
         if let split = lifted.split { restoreSplit(split) }

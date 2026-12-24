@@ -552,6 +552,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Rechercher sur un lien vers un fichier ne l’enregistre plus : un bouton Télécharger est proposé à la place. Les pages courtes déjà sombres ne sont plus assombries une seconde fois. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Avec les barres de Split View masquées, celle d’une page vient aussi au-dessus de Lecteur et de Réglages, et Modifier l’icône… fonctionne pour chaque page d’une Split View épinglée. La barre de commandes s’ouvre dégagée d’un Zigzag Mini ou des icônes, et la ligne de chargement garde la couleur de sa fenêtre. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Supprimer un espace demande confirmation avant de fermer une page aux modifications non enregistrées, et ⌘Z rouvre aussi ses pages épinglées qui étaient ouvertes, en revenant à la page où vous étiez. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un favori, une vignette épinglée ou l’onglet d’une autre fenêtre rejoint un groupe d’onglets ouvert quand vous le déposez juste sous son nom. Maintenez une ligne sur l’espace d’un autre profil et les favoris de ce profil s’affichent, et une page épinglée glissée vers une fenêtre où elle est aussi ouverte demande confirmation avant que des modifications non enregistrées soient perdues. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

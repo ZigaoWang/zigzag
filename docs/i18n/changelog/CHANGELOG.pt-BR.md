@@ -552,6 +552,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Buscar em um link para um arquivo não o salva mais: oferece um botão Baixar. Páginas curtas que já são escuras não são escurecidas de novo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Com as barras da Split View ocultas, a de uma página aparece também sobre o Leitor e os Ajustes, e Alterar ícone… funciona em cada página de uma Split View fixada. A barra de comandos abre livre de um Zigzag Mini ou dos ícones, e a linha de carregamento mantém a cor da sua janela. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ao apagar um espaço, você é consultado antes de uma página com alterações não salvas sumir, e ⌘Z também reabre as páginas fixadas que estavam abertas, voltando à página em que você estava. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Um favorito, um bloco fixado ou uma aba de outra janela entra no grupo de abas aberto quando você o solta logo abaixo do nome dele. Segure uma linha sobre o espaço de outro perfil e os favoritos desse perfil aparecem, e uma página fixada arrastada para uma janela em que ela também está aberta pergunta antes que alterações não salvas se percam. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

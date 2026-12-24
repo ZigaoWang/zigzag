@@ -2640,7 +2640,7 @@ enum DebugBridge {
             let list = controller.tabManager.currentTabs, all = WindowManager.shared.controllers
             guard f.count == 3, all.indices.contains(f[1] - 1),
                   let tab = list.indices.contains(f[0] - 1) ? list[f[0] - 1] : controller.tabManager.selectedTab else { break }
-            debugLog("droplist \(tab.displayTitle) handled=\(controller.listMoveToWindow([tab], controller: all[f[1] - 1], index: f[2]))")
+            debugLog("droplist \(tab.displayTitle) handled=\(controller.listMoveToWindow([tab], controller: all[f[1] - 1], index: f[2], joining: nil))")
             WindowManager.shared.debugTarget = all[f[1] - 1]
         // droppage <window>: the tab you're on let go over the middle of another window's page.
         case "droppage":

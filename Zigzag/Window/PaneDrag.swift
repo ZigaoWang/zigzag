@@ -109,7 +109,7 @@ final class PaneDrag {
     /// Let go at a point on screen: the pane goes where the hint said. `option`: out of every window, into Zigzag Mini.
     func drop(at screenPoint: NSPoint, option: Bool) {
         moved(to: screenPoint)
-        let target = self.target
+        let target = self.target, group = list?.externalDropTarget?.group
         finish()
         guard let controller else { return }
         switch target {
@@ -119,7 +119,7 @@ final class PaneDrag {
             controller.rearrangeWithUndo(tab, kind)
         case .list:
             guard let (owner, list) = SidebarListView.list(at: screenPoint) else { return }
-            controller.movePaneToList(tab, of: owner, at: list.dropTarget(at: screenPoint, allowsPinned: tab.bookmarkID != nil))
+            controller.movePaneToList(tab, of: owner, at: list.dropTarget(at: screenPoint, allowsPinned: tab.bookmarkID != nil), joining: group)
         case .outside:
             if option, controller.tabManager.canOpenInMini(tab) { controller.openInMini(tab, at: screenPoint) } else { controller.movePaneToNewWindow(tab, at: screenPoint) }
         }

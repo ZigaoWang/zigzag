@@ -552,6 +552,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir dosya bağlantısında Araştır artık dosyayı kaydetmez, onun yerine bir İndir düğmesi sunar. Zaten koyu olan kısa sayfalar yeniden koyulaştırılmaz. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bölünmüş Görünüm çubukları gizliyken bir sayfanın çubuğu Okuyucu ve Ayarlar’ın üzerinde de görünür; Simgeyi Değiştir…, sabitlenmiş bir Bölünmüş Görünüm’ün her sayfasında çalışır. Komut çubuğu Zigzag Mini’nin ya da simgelerin altında kalmadan açılır, yükleme çizgisi kendi penceresinin rengini korur. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir Space’i silerken, kaydedilmemiş değişiklikleri olan bir sayfa kapanmadan önce sorulur; ⌘Z açık olan sabitlenmiş sayfaları da yeniden açar ve bulunduğunuz sayfaya döner. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir favori, sabitlenmiş bir kutucuk ya da başka bir pencerenin sekmesi, açık bir sekme grubunun adının hemen altına bırakıldığında gruba katılır. Bir satırı başka bir profilin Space’i üzerinde tuttuğunuzda o profilin favorileri görünür; sabitlenmiş bir sayfa, zaten açık olduğu bir pencereye sürüklendiğinde kaydedilmemiş değişiklikler kaybolmadan önce sorulur. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

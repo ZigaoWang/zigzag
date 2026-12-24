@@ -552,6 +552,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Nachschlagen“ auf einem Link zu einer Datei sichert sie nicht mehr, sondern bietet die Taste „Laden“ an. Kurze Seiten, die schon dunkel sind, werden nicht noch einmal abgedunkelt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bei ausgeblendeten Split-View-Leisten erscheint die Leiste einer Seite auch über Reader und Einstellungen, und „Symbol ändern …“ funktioniert bei jeder Seite einer fixierten Split View. Die Befehlsleiste öffnet sich frei von Zigzag Mini und Symbolauswahl, und die Ladelinie behält die Farbe ihres Fensters. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Beim Löschen eines Space wirst du gefragt, bevor eine Seite mit ungesicherten Änderungen verschwindet, und ⌘Z öffnet auch die fixierten Seiten wieder, die offen waren, mit der Seite vorn, auf der du warst. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ein Favorit, eine fixierte Kachel oder ein Tab aus einem anderen Fenster gehört zur Tabgruppe, wenn du ihn direkt unter ihrem Namen ablegst, während sie offen ist. Hältst du eine Zeile über den Space eines anderen Profils, erscheinen dessen Favoriten, und eine fixierte Seite, die auch im Zielfenster offen ist, fragt nach, bevor ungesicherte Änderungen verloren gehen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

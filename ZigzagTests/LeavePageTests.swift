@@ -837,6 +837,36 @@ import WebKit
         }
     }
 
+    /// A pinned page dragged to a window that has it open closes here: with changes it asks first, and Stay calls the
+    /// drag off.
+    @Test func aPinDraggedToAWindowThatHasItOpenAsks() async throws {
+        try await inWindow(["/plain", "/draft"]) { controller, tabs in
+            let manager = controller.tabManager
+            try await use([tabs[1]], in: manager)
+            manager.bookmarkTab(tabs[1], in: space)
+            let pin = try #require(tabs[1].bookmarkID), other = TabManager(spaceID: space)
+            defer { other.invalidate() }
+            let target = BrowserWindowController(tabManager: other, frame: NSRect(x: 1020, y: 100, width: 900, height: 600))
+            defer { target.window?.close() }
+            other.insertBookmarkTab(Tab(url: nil, title: "there", spaceID: space), bookmarkID: pin, space: space)
+            let there = try #require(other.bookmarkTab(for: pin))
+            let first = SidebarDrop(section: .tabs, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+            _ = target.take(pin, from: controller, to: first, at: .zero)
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(Library.shared.bookmark(pin) != nil && !tabs[1].isClosed)
+
+            manager.select(tabs[0])
+            _ = target.take(pin, from: controller, to: first, at: .zero)
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { tabs[1].isClosed })
+            #expect(Library.shared.bookmark(pin) == nil)
+            #expect(other.tabs(in: space).contains { $0 === there })
+        }
+    }
+
     /// ⌫ on a pinned page that asks and a tab: after Leave both go in one step, and one ⌘Z brings both back.
     @Test func deletingAPinThatAsksWithATabIsOneUndo() async throws {
         try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in

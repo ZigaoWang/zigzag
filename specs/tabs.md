@@ -1278,6 +1278,8 @@
 ## Between windows
 - Drag a tab into another window's sidebar → it moves there at the drop line and is shown; it isn't a closed tab, so ⇧⌘T has nothing to reopen.
   Test: OwnWindowTabsTests.aMovedTabLeavesOneWindowForTheOtherAsItIs
+- Drag a tab from another window, a favorite, a pinned tile or a page out of a split to just under an open tab group's name → the line is set in, and it lands as the group's first tab, as a row of the same list does.
+  Test: DragScrollTests.whatIsLetGoUnderAGroupsNameJoinsIt
 - Drag a split to another window → it moves whole and stays a split.
   Test: OwnWindowTabsTests.aSplitMovesWholeAndStaysASplit
 - Drag several picked tabs to another window, or out of every window → they move in order and the first is shown; the window they left goes straight on to the tab below them. The rest come as they were: asleep or not loaded, they stay so until you go to them, and ⌘Z brings them back the same way.
