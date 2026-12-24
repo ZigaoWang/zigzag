@@ -215,15 +215,16 @@ final class TabManager {
     /// The tab extensions were last told you're on in this window; nil on the empty page.
     private weak var toldActive: Tab?
 
-    /// Selection changed. Pages this window stopped showing appear in any shared window waiting for them.
-    private func selectionChanged() {
+    /// Selection changed. Pages this window stopped showing appear in any shared window waiting for them. `leftAt`: when
+    /// you left them, for a caller that has marked the page you're on now.
+    private func selectionChanged(leftAt: Date = Date()) {
         let before = shownLastTime
         shownLastTime = shownSignature
-        // Every page gone from sight was seen until now, a split's others too, however it left: a second earlier, so the
-        // one you were on stays the last used.
-        let now = Date()
-        for tab in Set(before).subtracting(shownLastTime).compactMap({ self.tab(with: $0) }) where now.timeIntervalSince(tab.lastActivated) > 1 {
-            tab.markActivated(at: now.addingTimeInterval(-1))
+        // Every page gone from sight was seen until then, however it left. The one you were on comes first in `before`,
+        // and the pages beside it count as a second earlier, so it stays the last used.
+        for (place, id) in before.enumerated() where !shownLastTime.contains(id) {
+            let seen = place == 0 ? leftAt : leftAt.addingTimeInterval(-1)
+            if let tab = tab(with: id), tab.lastActivated < seen { tab.markActivated(at: seen) }
         }
         if #available(macOS 15.4, *), selectedTab !== toldActive {
             let previous = toldActive.flatMap { self.tab(with: $0.id) }
@@ -863,7 +864,8 @@ final class TabManager {
         if previous !== tab { SwitchSteps.time("page state asked") { previous?.readPageState() } }
         // Idle counts from when you last saw a tab, not when you first opened it: a page you read for an hour
         // and just left isn't unloaded the moment you look away.
-        if previous !== tab { previous?.markActivated() }
+        let leftAt = Date()
+        if previous !== tab { previous?.markActivated(at: leftAt) }
         selectedBySpace[tab.spaceID] = tab.id
         let losers = claiming ? claim(panes(of: tab)) : []
         tab.markActivated()
@@ -871,7 +873,7 @@ final class TabManager {
         SwitchSteps.time("web view") { _ = tab.ensureWebView() }
         tab.reloadIfItStopped()
         tab.shown()
-        selectionChanged()
+        selectionChanged(leftAt: leftAt)
         // After the pages arrive, so the losing window sees them gone.
         for loser in losers { loser.pageTaken() }
     }
@@ -1062,7 +1064,8 @@ final class TabManager {
         if !isPrivate, Tutorial.done.contains("space") { Tutorial.complete("switch") }
         let left = selectedTab
         left?.captureSnapshot()
-        left?.markActivated()
+        let leftAt = Date()
+        left?.markActivated(at: leftAt)
         currentSpaceID = id
         bringChosenFavorite()
         changed.send(.space)
@@ -1076,7 +1079,7 @@ final class TabManager {
             tab.ensureWebView()
             if tab !== left { tab.shown() }
         }
-        selectionChanged()
+        selectionChanged(leftAt: leftAt)
     }
 
     /// What Clear closes in a space. `unused`: tabs not used lately, keeping the current working set; then `others`:
@@ -1189,6 +1192,7 @@ final class TabManager {
     /// Ends a drag that opened another space and was dropped there: it becomes the space you're in, its colors and
     /// its own page with it, the rest of what a switch does.
     func settleInShownSpace() {
+        let leftAt = Date()
         bringChosenFavorite()
         Brand.themeChanged.send(())
         if let tab = selectedTab {
@@ -1196,7 +1200,7 @@ final class TabManager {
             promote(tab)
             tab.ensureWebView()
         }
-        selectionChanged()
+        selectionChanged(leftAt: leftAt)
     }
 
     /// Shows another space's list without leaving the page you're on (used while dragging a tab).

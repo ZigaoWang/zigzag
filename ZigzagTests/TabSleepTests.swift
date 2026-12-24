@@ -209,6 +209,18 @@ struct TabSleepTests {
 
     enum Leaving: CaseIterable { case toATab, toASpace, dragToASpace, separating }
 
+    /// Leaves the split `tab` is in; `other` is a tab outside it.
+    private func leave(_ tab: Tab, for other: Tab, by leaving: Leaving, in manager: TabManager) {
+        switch leaving {
+        case .toATab: manager.select(other)
+        case .toASpace: manager.switchToSpace(Library.shared.addSpace(name: "Sleep test").id)
+        case .dragToASpace:
+            manager.showSpaceKeepingPage(Library.shared.addSpace(name: "Sleep test").id)
+            manager.settleInShownSpace()
+        case .separating: manager.unsplit(tab)
+        }
+    }
+
     /// Two pages side by side for two hours, only one of them clicked: both were in sight until you left.
     @Test(arguments: Leaving.allCases)
     func everyPageOfASplitYouLeaveWasJustSeen(_ leaving: Leaving) {
@@ -217,14 +229,7 @@ struct TabSleepTests {
             manager.makeSplit(read, with: written)
             for tab in [read, written, away] { tab.lastActivated = Date().addingTimeInterval(-120 * minute) }
             #expect(isPicked(away, in: manager) && !isPicked(read, in: manager))
-            switch leaving {
-            case .toATab: manager.select(tabs[0])
-            case .toASpace: manager.switchToSpace(Library.shared.addSpace(name: "Sleep test").id)
-            case .dragToASpace:
-                manager.showSpaceKeepingPage(Library.shared.addSpace(name: "Sleep test").id)
-                manager.settleInShownSpace()
-            case .separating: manager.unsplit(written)
-            }
+            leave(written, for: tabs[0], by: leaving, in: manager)
             #expect(!manager.shows(read) && manager.shows(written) == (leaving == .separating))
             #expect(!isPicked(read, in: manager) && !isPicked(written, in: manager))
             // The Archive and Clear go by this one.
@@ -232,12 +237,14 @@ struct TabSleepTests {
         }
     }
 
-    @Test func thePageYouWereOnInASplitStaysTheLastUsed() {
+    @Test(arguments: [Leaving.toATab, .toASpace, .dragToASpace])
+    func thePageYouWereOnInASplitStaysTheLastUsed(_ leaving: Leaving) {
         inWindow(3) { manager, tabs in
             manager.makeSplit(tabs[1], with: tabs[2])
-            tabs[1].lastActivated = Date().addingTimeInterval(-120 * minute)
-            manager.select(tabs[0])
-            #expect(tabs[1].lastActivated < tabs[2].lastActivated && tabs[2].lastActivated <= tabs[0].lastActivated)
+            for tab in tabs { tab.lastActivated = Date().addingTimeInterval(-120 * minute) }
+            leave(tabs[2], for: tabs[0], by: leaving, in: manager)
+            #expect(tabs[1].lastActivated < tabs[2].lastActivated)
+            #expect(leaving != .toATab || tabs[2].lastActivated <= tabs[0].lastActivated)
         }
     }
 
