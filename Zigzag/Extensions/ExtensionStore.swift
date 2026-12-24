@@ -690,7 +690,7 @@ enum ExtensionStore {
     /// installing it. The kind and gecko ID come with it, for the record an install keeps.
     @available(macOS 15.4, *)
     static func prepareInstallXPI(at url: URL) async -> Result<PreparedInstall, InstallError> {
-        guard let data = readPackage(at: url) else { return .failure(.unpack) }
+        guard let data = await package(at: url) else { return .failure(.unpack) }
         return await prepareInstallXPI(data: data).map { prepared in
             var picked = prepared
             picked.fromFile = true
@@ -703,6 +703,25 @@ enum ExtensionStore {
     /// each version of it is the same record.
     @available(macOS 15.4, *)
     static func prepareInstallXPI(data: Data, storeID: String? = nil) async -> Result<PreparedInstall, InstallError> {
+        // A large one takes a moment: off the main thread.
+        let opened = await Task.detached(priority: .userInitiated) { openXPI(data, storeID: storeID) }.value
+        guard case .success(let (staging, id, geckoID, version)) = opened else {
+            if case .failure(let error) = opened { return .failure(error) }
+            return .failure(.unpack)
+        }
+        // The rewritten copy is what WebKit will load: if it can't read it, the package won't run here.
+        guard let normalized = manifest(in: staging), let ext = try? await WKWebExtension(resourceBaseURL: staging) else {
+            try? FileManager.default.removeItem(at: staging)
+            return .failure(.unsupported)
+        }
+        let report = ExtensionReport(extension: ext, manifest: normalized, id: id, firefox: true)
+        return .success(PreparedInstall(id: id, version: version, kind: .firefox, firefoxID: geckoID,
+                                        folder: staging, extensionInfo: ext, report: report))
+    }
+
+    /// Checks a Firefox package and unpacks it into a folder of its own, with the manifest WebKit loads; a failure
+    /// leaves no folder behind.
+    nonisolated private static func openXPI(_ data: Data, storeID: String?) -> Result<(folder: URL, id: String, geckoID: String?, version: String), InstallError> {
         guard data.count <= maxPackageBytes, let package = try? XPIPackage(data) else { return .failure(.unpack) }
         guard !isThemeOnly(package.manifest) else { return .failure(.theme) }
         let geckoID = package.firefoxID ?? storeID.flatMap { isAddonsGUID($0) ? $0 : nil }
@@ -733,24 +752,17 @@ enum ExtensionStore {
             try? FileManager.default.removeItem(at: staging)
             return .failure(.unpack)
         }
-        // The rewritten copy is what WebKit will load: if it can't read it, the package won't run here.
-        guard let ext = try? await WKWebExtension(resourceBaseURL: staging) else {
-            try? FileManager.default.removeItem(at: staging)
-            return .failure(.unsupported)
-        }
-        let report = ExtensionReport(extension: ext, manifest: normalized, id: id, firefox: true)
-        return .success(PreparedInstall(id: id, version: version, kind: .firefox, firefoxID: geckoID,
-                                        folder: staging, extensionInfo: ext, report: report))
+        return .success((staging, id, geckoID, version))
     }
 
     /// The folder a Firefox package is unpacked into while it's prepared and verified, before it's installed.
-    private static let xpiStagingPrefix = "zigzag-xpi-"
+    nonisolated private static let xpiStagingPrefix = "zigzag-xpi-"
 
     /// Prepares a Chrome package (.crx) the person chose, as Chrome installs one from a file: the developer's own
     /// signature must cover it and its key names it; the store's signature isn't required. Not installed yet.
     @available(macOS 15.4, *)
     static func prepareInstallCRX(at url: URL) async -> Result<PreparedInstall, InstallError> {
-        guard let data = readPackage(at: url) else { return .failure(.unpack) }
+        guard let data = await package(at: url) else { return .failure(.unpack) }
         return await prepareInstallCRX(data: data)
     }
 
@@ -802,17 +814,17 @@ enum ExtensionStore {
     /// same extension from any folder is the same record. One with no gecko ID is named by its bytes, so the same
     /// file at two paths is still one record. Chrome's own alphabet (a–p), which `isExtensionID` and the rest of the
     /// store assume.
-    static func xpiID(forGeckoID geckoID: String?, data: Data) -> String {
+    nonisolated static func xpiID(forGeckoID geckoID: String?, data: Data) -> String {
         CRXPackage.extensionID(Array(SHA256.hash(data: Data((geckoID ?? Self.bytesKey(for: data)).utf8)).prefix(16)))
     }
 
     /// A package's bytes as a stable string: SHA-256, hex, for an XPI whose manifest names no gecko ID.
-    private static func bytesKey(for data: Data) -> String {
+    nonisolated private static func bytesKey(for data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Writes the normalized manifest over the extracted one in staging. False if it won't write.
-    private static func writeManifest(_ manifest: [String: Any], in folder: URL) -> Bool {
+    nonisolated private static func writeManifest(_ manifest: [String: Any], in folder: URL) -> Bool {
         guard let data = try? JSONSerialization.data(withJSONObject: manifest, options: [.sortedKeys]) else { return false }
         return (try? data.write(to: folder.appendingPathComponent("manifest.json"), options: .atomic)) != nil
     }
@@ -1028,6 +1040,11 @@ enum ExtensionStore {
         return data
     }
 
+    /// `readPackage` off the main thread.
+    static func package(at url: URL) async -> Data? {
+        await Task.detached(priority: .userInitiated) { readPackage(at: url) }.value
+    }
+
     /// Package bytes, or nil past `limit`, so a server can't exhaust memory. `@concurrent`: reading a few hundred MB byte
     /// by byte must stay off the main actor. Stops reading and cancels the URL session task when the caller is cancelled.
     @concurrent nonisolated static func fetch(_ url: URL, limit: Int = maxPackageBytes, session: URLSession = .cookieless) async throws -> (Data?, URLResponse) {
@@ -1223,7 +1240,7 @@ enum ExtensionStore {
             if updated > 0 { parts.append(String(localized: "Updated \(updated) extensions.", comment: "Toast after Check for Updates in Settings › Extensions: how many extensions were updated.")) }
             if !waiting.isEmpty { parts.append(String(localized: "\(waiting.count) updates need your approval.", comment: "Toast after Check for Updates in Settings › Extensions: how many updates ask for more access and wait for you.")) }
             if failed > 0 { parts.append(String(localized: "Couldn’t check \(failed) extensions.", comment: "Toast after Check for Updates in Settings › Extensions: how many extensions the Chrome Web Store didn't answer for.")) }
-            return parts.isEmpty ? String(localized: "All extensions are up to date.", comment: "Toast after Check for Updates in Settings › Extensions when nothing changed.") : parts.joined(separator: " ")
+            return parts.isEmpty ? String(localized: "All extensions are up to date.", comment: "Toast after Check for Updates in Settings › Extensions when nothing changed.") : parts.reduce("") { Words.sentences($0, $1) }
         }
     }
 

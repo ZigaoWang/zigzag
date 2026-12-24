@@ -343,18 +343,22 @@ extension ExtensionSheet {
             confirm: String(localized: "Add Extension", comment: "Button that adds the extension, in the sheet that asks first."),
             cancel: String(localized: "Cancel", comment: "Button that closes a sheet without doing anything."))
         guard prepared.fromFile else { return content }
-        content.subtitle = String(localized: "Chrome extension from a file, version \(prepared.version)",
-                                  comment: "Under the title of the sheet that asks before adding a Chrome extension from a .crx file.")
-        var lines = [prepared.isStoreSigned
-            ? String(localized: "Added from a file, so Zigzag won’t update it from the Chrome Web Store.",
-                     comment: "In the sheet before adding a .crx file that the Chrome Web Store signed. Chrome Web Store is Google's name.")
-            : String(localized: "This file isn’t from the Chrome Web Store. Add it only if you trust where it came from. Zigzag won’t update it.",
-                     comment: "In the sheet before adding a .crx file the Chrome Web Store didn't sign. Chrome Web Store is Google's name.")]
+        var lines: [String] = []
+        // The Chrome Web Store has nothing to do with a Firefox package.
+        if prepared.kind != .firefox {
+            content.subtitle = String(localized: "Chrome extension from a file, version \(prepared.version)",
+                                      comment: "Under the title of the sheet that asks before adding a Chrome extension from a .crx file.")
+            lines.append(prepared.isStoreSigned
+                ? String(localized: "Added from a file, so Zigzag won’t update it from the Chrome Web Store.",
+                         comment: "In the sheet before adding a .crx file that the Chrome Web Store signed. Chrome Web Store is Google's name.")
+                : String(localized: "This file isn’t from the Chrome Web Store. Add it only if you trust where it came from. Zigzag won’t update it.",
+                         comment: "In the sheet before adding a .crx file the Chrome Web Store didn't sign. Chrome Web Store is Google's name."))
+        }
         if let installedVersion {
             lines.append(String(localized: "It replaces the version installed now: \(installedVersion) → \(prepared.version).",
                                 comment: "In the sheet before adding a .crx file of an extension already installed. The placeholders are the installed version and the file's, like “2.1 → 1.9”."))
         }
-        content.note = lines.joined(separator: " ")
+        if !lines.isEmpty { content.note = lines.reduce("") { Words.sentences($0, $1) } }
         content.returnConfirms = false
         return content
     }
