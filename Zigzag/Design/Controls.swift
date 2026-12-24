@@ -3410,7 +3410,7 @@ final class SlidingSwitch: NSView {
     }
     private let items: [Item]
     private let track = ColorView(color: Tokens.Color.fieldFill)
-    private let pill = ColorView(color: Tokens.Color.panelBackground)
+    private let pill = ColorView(color: Tokens.Color.switchPill)
     private var labels: [Label] = []
     private var icons: [NSImageView] = []
     private let inset: CGFloat = 3

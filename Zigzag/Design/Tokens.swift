@@ -1617,6 +1617,9 @@ enum Tokens {
         static let controlFill = dynamic(light: hex(0xFFFFFF), dark: hex(0xFFFFFF, alpha: 0.09))
         static let controlHover = dynamic(light: hex(0xF6F6F7), dark: hex(0xFFFFFF, alpha: 0.13))
         static let controlPressed = dynamic(light: hex(0xECECEE), dark: hex(0xFFFFFF, alpha: 0.06))
+        /// The chosen part of a `SlidingSwitch`: white by day; at night a wash, so it's lighter than its track on any surface.
+        static let switchPill = dynamic(light: hex(0xFCFCFC), dark: hex(0xFFFFFF, alpha: 0.11),
+            highLight: hex(0xFCFCFC), highDark: hex(0xFFFFFF, alpha: 0.17))
         static let controlEdge = dynamic(light: hex(0x000000, alpha: 0.12), dark: hex(0xFFFFFF, alpha: 0.1),
             highLight: hex(0x000000, alpha: 0.45), highDark: hex(0xFFFFFF, alpha: 0.42))
         static let controlShadow = dynamic(light: hex(0x000000, alpha: 0.06), dark: hex(0x000000, alpha: 0.3))

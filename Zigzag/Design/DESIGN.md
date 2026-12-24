@@ -812,6 +812,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   right, turns white, and the track fills with the space's accent (`Switch.knobOn`, `edgeOn`), a step deeper under
   the pointer, so on reads at a glance in every space and with Increase Contrast. The knob settles in `Motion.state` (160ms), eased out, and stretches
   4pt while held; the track's color fades over the same time. Reduce Motion: the knob jumps, the color fades.
+- **Sliding switch** (`SlidingSwitch`): two or three choices on one `fieldFill` track, the chosen one on a raised pill
+  that slides to it, always lighter than its track (`switchPill`: white by day, white at 11% over the track at night).
 - **Field** (`FilledField`): soft fill, accent ring while typing; `.isPill` for a field on its own in a panel;
   `.isOutlined` for the page look, white with a hairline and a faint shadow like the buttons beside it, which a
   page's header gives its search; `FilledField.search` with the magnifying glass; `.isOnFrame` for one on the
