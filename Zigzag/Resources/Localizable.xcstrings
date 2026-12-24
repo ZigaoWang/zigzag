@@ -66270,13 +66270,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载文件前先询问网站"
+            "value" : "网站下载文件前先询问"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下載檔案前先詢問網站"
+            "value" : "網站下載檔案前先詢問"
           }
         }
       }
