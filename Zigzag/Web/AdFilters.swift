@@ -800,7 +800,14 @@ enum PageFilters {
         return """
         const style = \(made);
         style.textContent = \(jsString(css));
-        const add = () => { if (!style.isConnected) (document.head || document.documentElement).appendChild(style); };
+        const add = () => {
+          if (!style.isConnected) (document.head || document.documentElement).appendChild(style);
+          // A page's Content-Security-Policy can block the element, not a sheet made here.
+          if (style.sheet) return;
+          const own = style.own || (style.own = new CSSStyleSheet());
+          own.replaceSync(style.textContent);
+          if (!document.adoptedStyleSheets.includes(own)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, own];
+        };
         if (document.documentElement) add(); else document.addEventListener('readystatechange', add, { once: true });
         """
     }

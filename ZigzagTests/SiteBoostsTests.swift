@@ -344,6 +344,33 @@ struct SiteBoostsTests {
         }
     }
 
+    /// A page whose policy blocks inline styles keeps its zaps hidden too, and shows one again as it comes off (#1057).
+    @Test func aPageThatBlocksInlineStylesKeepsItsZaps() async throws {
+        try await withDefaults {
+            let server = try LocalPageServer { _, _ in
+                var reply = LocalPageServer.Reply.html("<!doctype html><title>strict</title><body><div id='promo'>Promo</div></body>")
+                reply.headers["Content-Security-Policy"] = "style-src 'self'"
+                return reply
+            }
+            defer { server.stop() }
+            let address = try await server.start()
+            let site = try #require(SiteBoosts.site(of: address))
+            SiteBoosts.zap("#promo", forSite: site)
+            let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
+            PageBoosts.prepare(webView, for: address, privateStore: nil, errorPage: false)
+            webView.load(URLRequest(url: address))
+            let loaded = await waitFor { !webView.isLoading && webView.title == "strict" }
+            #expect(loaded)
+            let display = "getComputedStyle(document.getElementById('promo')).display"
+            #expect(try await webView.evaluateJavaScript(display) as? String == "none")
+            for (css, wanted) in [("", "block"), ("#promo { display: none }", "none")] {
+                _ = try await webView.evaluateJavaScript(PageBoosts.source(css: css, site: site) + "\n;true", in: nil, contentWorld: PageBoosts.world)
+                #expect(try await webView.evaluateJavaScript(display) as? String == wanted)
+            }
+            #expect(try await webView.evaluateJavaScript("document.adoptedStyleSheets.length") as? Int == 1)
+        }
+    }
+
     @Test func thePickerLeavesThePageAsItWas() async throws {
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
         await load("<html><body><button id='b' onclick='window.clicks = (window.clicks || 0) + 1'>Go</button></body></html>", in: webView)
