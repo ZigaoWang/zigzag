@@ -1723,10 +1723,15 @@ final class SidebarView: NSView {
         list.clearMarks()
     }
 
-    override func rightMouseDown(with event: NSEvent) {
+    /// The empty space's menu for a press on it, which goes on through the menu.
+    private func pressOpensBlankMenu(_ event: NSEvent) -> Bool {
         var shown = false
         MenuPanel.opening(from: event) { shown = showBlankMenu(for: event) }
-        if !shown { super.rightMouseDown(with: event) }
+        return shown
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        if !pressOpensBlankMenu(event) { super.rightMouseDown(with: event) }
     }
 
     override func rightMouseDragged(with event: NSEvent) {
@@ -1740,7 +1745,7 @@ final class SidebarView: NSView {
     /// The sidebar acts as the title bar: drag to move, double-click to zoom (or the system setting). Control-click is a
     /// right-click. Double-click in empty tab space opens a new tab, as in Arc (#262), unless turned off.
     override func mouseDown(with event: NSEvent) {
-        if event.modifierFlags.contains(.control), showBlankMenu(for: event) { return }
+        if event.modifierFlags.contains(.control), pressOpensBlankMenu(event) { return }
         letGoOfPickedRows(for: event)
         // The first click was on a × that has gone with its tab.
         if InteractiveView.continuesButtonPress(event) { return }
@@ -1750,6 +1755,14 @@ final class SidebarView: NSView {
             return
         }
         window?.titleBarMouseDown(event, clicks: clicks)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        if !MenuPanel.pressDragged(event) { super.mouseDragged(with: event) }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        if !MenuPanel.pressReleased(event) { super.mouseUp(with: event) }
     }
 
     /// Settings › Sidebar › Pinned tabs as tiles (#539). Off by default.

@@ -2710,6 +2710,25 @@ struct MenuPressTests {
         }
     }
 
+    /// A Control-press there does the same with the left button.
+    @Test func aControlPressOnTheSidebarsEmptySpaceSlidesThroughItsMenu() async throws {
+        try await inWindow { controller, window in
+            let sidebar = controller.sidebar
+            let point = sidebar.convert(NSPoint(x: sidebar.bounds.midX, y: sidebar.bounds.maxY - 80), to: nil)
+            sidebar.mouseDown(with: mouse(.leftMouseDown, at: point, in: window, flags: .control))
+            let menu = try #require(MenuPanel.current)
+            defer { menu.close(animated: false) }
+            #expect(menu.anchor === sidebar)
+            let index = try #require(enabledItem(after: 0, in: menu))
+            sidebar.mouseDragged(with: mouse(.leftMouseDragged, at: menu.debugItemPoint(index), in: window, flags: .control))
+            #expect(menu.highlightedIndex == index)
+            let frame = menu.convert(menu.bounds, to: nil)
+            try await hold()
+            sidebar.mouseUp(with: mouse(.leftMouseUp, at: NSPoint(x: frame.maxX + 200, y: frame.midY), in: window, flags: .control))
+            #expect(MenuPanel.current == nil)
+        }
+    }
+
     /// A tab row in a real window, through the window's own event path: the drags and the release reach the menu.
     @Test func aTabRowsMenuFollowsAPressThroughTheWindow() async throws {
         try await inWindow { controller, window in
