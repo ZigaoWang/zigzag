@@ -390,6 +390,40 @@ struct BookmarkImportTests {
         #expect(!BookmarkStore.shared.tree(profile).allPages.contains { $0.title == "Imported page 1" })
     }
 
+    /// Whether nothing is being written into the profile any more.
+    private static func isDone(with profile: UUID) async -> Bool {
+        for _ in 0..<250 {
+            if !Profiles.shared.inUse.contains(profile) { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    /// Deleted while a browser or a file is still being read, the profile would have its bookmarks written back (#1057).
+    @Test func theProfileItGoesIntoCantBeDeletedMeanwhile() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let library = Library.shared, work = library.addProfile(name: "Bookmarks into Work").id
+        defer {
+            library.removeProfile(work)
+            library.finishedRemovingProfile(work)
+        }
+        controller.tabManager.switchToSpace(library.addSpace(name: "Bookmarks into Work", profile: work).id)
+        #expect(controller.bookmarkProfile == work)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("bookmarks-\(UUID().uuidString).html")
+        defer { try? FileManager.default.removeItem(at: file) }
+        var tree = BookmarkTree()
+        tree.add(.page(URL(string: "https://mail.example.com/")!, title: "Mail"), to: tree.bar)
+        try Data(BookmarkExchange.html(tree, barName: BookmarkStore.barName).utf8).write(to: file)
+
+        BookmarkExchange.run(BookmarkExchange.Source(name: "bookmarks.html", kind: .file(file)), in: controller)
+        #expect(Profiles.shared.removalBlock(work) == .inUse)
+        #expect(await Self.isDone(with: work))
+        #expect(Profiles.shared.removalBlock(work) == nil)
+        #expect(BookmarkStore.shared.tree(work).allPages.map(\.title) == ["Mail"])
+    }
+
     @Test func anExportReadsBackAsItWas() throws {
         var tree = BookmarkTree()
         tree.add(.page(URL(string: "https://a.example.com/?q=1&b=2")!, title: "Tom & Jerry <3"), to: tree.bar)

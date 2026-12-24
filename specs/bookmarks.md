@@ -147,6 +147,8 @@ bookmarks and folders in your order.
   Test: BookmarkImportTests.anHTMLFilesToolbarComesToTheBar
 - Ten thousand bookmarks → read and put in off the main thread, and the window keeps answering throughout.
   Test: BookmarkImportTests.tenThousandBookmarksNeverStallTheWindow
+- While Import Bookmarks… is still reading → the profile the bookmarks go into can't be deleted yet, as with any import, and Delete Profile says so.
+  Test: BookmarkImportTests.theProfileItGoesIntoCantBeDeletedMeanwhile
 - Export Bookmarks… → an HTML bookmarks file with the Bookmarks Bar as its toolbar folder, which browsers import and Zigzag reads back as it was; a bookmark without a name is written without one.
   Test: BookmarkImportTests.anExportReadsBackAsItWas
   Test: BookmarkImportTests.anExportKeepsBookmarksWithoutAName

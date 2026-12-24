@@ -232,7 +232,10 @@ enum BookmarkExchange {
     /// Reads `source` and merges it into the window's bookmarks, one ⌘Z, with a toast saying what came.
     static func run(_ source: Source, in controller: BrowserWindowController) {
         let profile = controller.bookmarkProfile
+        // Held until they're in, so the profile isn't deleted meanwhile and its bookmarks written back.
+        guard Profiles.shared.hold(profile) else { return }
         Task { [weak controller] in
+            defer { Profiles.shared.done(profile) }
             let read: (pages: [Incoming], problems: [ImportProblem])
             if source.isArc {
                 read = await arcRead()
