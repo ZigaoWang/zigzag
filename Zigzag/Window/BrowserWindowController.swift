@@ -325,7 +325,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             return self.hasFloatingPanel || self.folderPeek.isOpen
         }
         // Folding, unfolding or hiding: nothing is named from the column on the way (#737).
-        root.onFormChange = { [weak self] _ in self?.sidebar.hideFoldedLabel() }
+        root.onFormChange = { [weak self] _ in
+            self?.sidebar.hideFoldedLabel()
+            self?.closeSidebarPanels()
+        }
         sidebar.foldedEdgeStrip = { [weak self] in
             guard let handle = self?.root.resizeHandle, !handle.isHidden else { return nil }
             return handle.convert(handle.bounds, to: nil)
@@ -359,7 +362,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         tokens.append(tabManager.changed.observe { [weak self] change in self?.tabManagerChanged(change) })
         tokens.append(Library.shared.changed.observe { [weak self] in self?.libraryChanged() })
         // A live folder's pages read, or its refresh failing: their rows and menu follow.
-        tokens.append(LiveFolders.shared.changed.observe { [weak self] in self?.sidebar.list.refreshRows() })
+        tokens.append(LiveFolders.shared.changed.observe { [weak self] in self?.bothSidebars { $0.list.refreshRows() } })
         // Tools above the page turned on or off (Settings › Developer): the page you're on gains or loses them.
         tokens.append(DeveloperTools.changed.observe { [weak self] in self?.showDeveloperBarTools() })
         // Always or Never Translate chosen in another window or Settings: the translate button follows.
@@ -535,6 +538,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             // A playing tab closed in the background: Now Playing lets it go, and so does the mini player.
             updateNowPlaying()
             miniPlayer.tabsChanged()
+            if let iconPicker, !iconPicker.itemExists() { iconPicker.close() }
         case .selection:
             commandBar.pageArrived()
             showSelectedTab()
@@ -568,6 +572,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
            editor.spaceID != tabManager.currentSpaceID {
             editor.close()
         }
+        // The icons beside a row go with the rows; a site's, from Site Controls, are no row's.
+        if old != tabManager.currentSpaceID, let iconPicker, iconPicker.row != nil { iconPicker.close() }
         sidebar.currentSpaceID = tabManager.currentSpaceID
         sidebar.reloadSpaces(current: tabManager.currentSpaceID)
         sidebar.transitionList(direction: CGFloat((newIndex - oldIndex).signum()), from: old, snapshot: snapshot)
@@ -4565,6 +4571,18 @@ extension BrowserWindowController: TabHost {
         }
     }
 
+    /// The sidebar in the window is about to fold, open whole or hide: what hangs from it is put away first, as when it
+    /// changes sides. What was opened from anywhere else stays.
+    private func closeSidebarPanels() {
+        let container = root.sidebarContainer
+        guard root.chromeSidebarShown else { return }
+        DownloadsPanel.closeCurrent(hangingFrom: container)
+        MiniListPanel.closeCurrent(hangingFrom: container)
+        if SitePanel.isOpen(in: window), SitePanel.shown?.hangs(from: container) == true { SitePanel.closeCurrent() }
+        if SpaceEditorPanel.isOpen(in: window) { SpaceEditorPanel.current?.close() }
+        if let iconPicker, iconPicker.row != nil { iconPicker.close() }
+    }
+
     /// A folder's icon picker, when it's open in this window.
     private var iconPicker: IconPickerPanel? {
         IconPickerPanel.current.flatMap { $0.window === window ? $0 : nil }
@@ -5687,6 +5705,7 @@ extension BrowserWindowController: SidebarDelegate {
         let panel = IconPickerPanel.forFolder(selected: folder.icon) { [weak self] icon in
             self?.libraryChange(String(localized: "Change Icon", comment: "Undo action name, shown in the Edit menu as Undo Change Icon.")) { Library.shared.setIcon(icon, forFolder: id) }
         }
+        panel.itemExists = { Library.shared.folder(id) != nil }
         panel.show(beside: row, in: root.overlay, x: root.besideSidebar(width: panel.preferredWidth))
     }
 
@@ -5703,6 +5722,7 @@ extension BrowserWindowController: SidebarDelegate {
             guard let self, let tab = self.tabManager.tab(with: id) else { return }
             self.setIconWithUndo(icon, for: tab)
         }
+        panel.itemExists = { [weak self] in self?.tabManager.tab(with: id) != nil }
         panel.show(beside: row, in: root.overlay, x: root.besideSidebar(width: panel.preferredWidth))
     }
 
@@ -5718,6 +5738,7 @@ extension BrowserWindowController: SidebarDelegate {
                                     onChooseImage: { [weak self] in self?.chooseImageIcon(forBookmark: id) }) { [weak self] icon in
             self?.setIconWithUndo(icon, forBookmark: id)
         }
+        panel.itemExists = { Library.shared.bookmark(id) != nil }
         panel.show(beside: anchor, in: root.overlay, x: root.besideSidebar(width: panel.preferredWidth))
     }
 

@@ -440,6 +440,8 @@ enum DownloadsPanel {
     static var isOpen: Bool { current?.superview != nil }
     static func isOpen(in window: NSWindow?) -> Bool { isOpen && current?.window === window }
     static func closeCurrent() { current?.close() }
+    /// Closes it if the button it hangs from is one of `view`'s.
+    static func closeCurrent(hangingFrom view: NSView) { if let current, current.hangs(from: view) { current.close() } }
 
     /// Opened by a download landing in the button, or by one finishing: it goes away by itself a while after that
     /// download is done, unless you're using it; a click elsewhere closes it sooner, as always.
@@ -554,6 +556,7 @@ final class DownloadsPanelView: FloatingPanelView {
     /// temporary folder as it likes, so the rows ask again rather than waiting for the panel to be reopened.
     private var activationObserver: NSObjectProtocol?
     private weak var anchor: NSView?
+    fileprivate func hangs(from view: NSView) -> Bool { anchor?.isDescendant(of: view) == true }
     /// In the edge panel: the view it sits in and the lane it takes there.
     private weak var host: NSView?
     private var hostLane: NSRect?

@@ -58,6 +58,8 @@ final class SitePanel: FloatingPanelView {
     func describes(_ other: Tab?) -> Bool { other === tab || other == nil && isBlank }
     /// Opened from a split pane's strip, under its address: it belongs to where that strip is.
     private(set) var isFromPane = false
+    /// Whether the button it hangs from is one of `view`'s.
+    func hangs(from view: NSView) -> Bool { opener?.isDescendant(of: view) == true }
     /// Opened from the sidebar address: aligned with the field's edge.
     private var isAlongAddress = false
     /// Sidebar on the right: aligned with the address's trailing edge.

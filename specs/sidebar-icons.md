@@ -55,6 +55,13 @@ the update card, the tab numbers) treats the column as without it.
   and so does a form a drag only passes on its way.
   Test: SidebarIconsTests.pickingOrDraggingToAFormSetsTheClosedOne
   Test: SidebarIconsTests.aDragThatOnlyPassesAFormChangesNothing
+- The sidebar folds, hides or opens whole with Downloads, the Minis, Site Controls, the space editor or the icons open
+  from it → they go first, as when it changes sides, the space editor keeping what you did. Downloads opened from its
+  button with the sidebar hidden stays.
+  Test: SidebarSlideTests.whatHangsFromTheSidebarGoesWithIt
+- The icons open beside a tab, page or folder, and you go to another space, or it's closed or removed → they go; the
+  icons you picked stay.
+  Test: SidebarSlideTests.theIconPanelGoesWithItsRow
 - Sidebar size changed in Settings › Sidebar with the sidebar folded → the column and the page beside it take the new
   width at once.
   Test: SidebarIconsTests.theColumnTakesTheSizeChosenInSettings

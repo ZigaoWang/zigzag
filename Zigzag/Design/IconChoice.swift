@@ -450,6 +450,8 @@ final class IconPickerPanel: FloatingPanelView {
     static weak var current: IconPickerPanel?
     /// The row it was opened beside, if any.
     private(set) weak var row: NSView?
+    /// Whether the tab, page or folder it's for is still there; gone, the panel goes too.
+    var itemExists: () -> Bool = { true }
     /// How wide it is: the grid and its padding.
     var preferredWidth: CGFloat { IconGrid.width + pad * 2 }
 

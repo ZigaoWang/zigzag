@@ -59,6 +59,8 @@ enum MiniListPanel {
     static var isOpen: Bool { current?.superview != nil }
     static func isOpen(in window: NSWindow?) -> Bool { isOpen && current?.window === window }
     static func closeCurrent() { current?.close() }
+    /// Closes it if the button it hangs from is one of `view`'s.
+    static func closeCurrent(hangingFrom view: NSView) { if let current, current.hangs(from: view) { current.close() } }
     #if DEBUG
     /// For tests: the one open.
     static var debugCurrent: MiniListPanelView? { isOpen ? current : nil }
@@ -107,6 +109,7 @@ final class MiniListPanelView: FloatingPanelView {
     private var token: SignalToken?
     private var monitor: Any?
     private weak var anchor: NSView?
+    fileprivate func hangs(from view: NSView) -> Bool { anchor?.isDescendant(of: view) == true }
     /// In the edge panel: the view it sits in and the lane it takes there.
     private weak var host: NSView?
     private var hostLane: NSRect?

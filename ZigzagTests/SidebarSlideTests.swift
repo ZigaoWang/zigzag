@@ -300,6 +300,56 @@ struct SidebarSlideTests {
         }
     }
 
+    /// What hangs from the sidebar goes as it folds or hides, and as it comes back whole; opened from the stand-in
+    /// button with the sidebar hidden, Downloads stays.
+    @Test func whatHangsFromTheSidebarGoesWithIt() throws {
+        try inWindow { controller in
+            let root = controller.root, sidebar = controller.sidebar
+            defer { DownloadsPanel.closeCurrent(); MiniListPanel.closeCurrent(); SpaceEditorPanel.current?.close(); IconPickerPanel.current?.close() }
+            for form in [SidebarForm.folded, .hidden] {
+                root.setSidebarForm(.full, animated: false)
+                DownloadsPanel.show(from: sidebar.downloadsAnchor, in: controller)
+                try #require(DownloadsPanel.isOpen(in: controller.window))
+                root.setSidebarForm(form, animated: false)
+                #expect(!DownloadsPanel.isOpen, "\(form)")
+                root.setSidebarForm(.full, animated: false)
+                SpaceEditorPanel.toggle(spaceID: controller.tabManager.currentSpaceID, in: controller)
+                try #require(SpaceEditorPanel.current != nil)
+                root.setSidebarForm(form, animated: false)
+                #expect(SpaceEditorPanel.current == nil, "\(form)")
+            }
+            root.setSidebarForm(.hidden, animated: false)
+            let standIn = NSView(frame: NSRect(x: 8, y: 8, width: 24, height: 24))
+            root.overlay.addSubview(standIn)
+            DownloadsPanel.show(from: standIn, in: controller)
+            root.setSidebarForm(.full, animated: false)
+            #expect(DownloadsPanel.isOpen(in: controller.window))
+        }
+    }
+
+    /// The icons beside a row go when the space changes or what they're for is closed or removed.
+    @Test func theIconPanelGoesWithItsRow() throws {
+        try inWindow { controller in
+            let manager = controller.tabManager, library = Library.shared
+            defer { IconPickerPanel.current?.close() }
+            let space = manager.currentSpaceID, other = library.addSpace(name: "Icons").id
+            let tab = try #require(manager.selectedTab)
+            let extra = Tab(url: URL(string: "https://example.com/icons")!, title: "B", spaceID: space)
+            manager.adopt([extra], in: space)
+            controller.sidebar.list.reload(animated: false)
+            controller.chooseIcon(for: extra)
+            try #require(IconPickerPanel.current != nil)
+            manager.switchToSpace(other)
+            #expect(IconPickerPanel.current == nil)
+            manager.select(tab)
+            controller.sidebar.list.reload(animated: false)
+            controller.chooseIcon(for: extra)
+            try #require(IconPickerPanel.current != nil)
+            manager.close([extra])
+            #expect(IconPickerPanel.current == nil)
+        }
+    }
+
     /// The update card's bar slides only while it shows, waiting for a size; hidden, as it is in every window until
     /// an update downloads, it holds still.
     @Test func theUpdateBarSlidesOnlyWhileItShows() {
