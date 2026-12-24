@@ -41,8 +41,8 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     private var isClosing = false
     /// Zigzag is starting its small app again after a restart (`reopen`): the first ask for the window is that, not you.
     private var launcherAsksAsItStarts = false
-    /// The pop-ups Hide took off screen with this window, to come back with it.
-    private var hiddenPopups: Set<ObjectIdentifier> = []
+    /// The pop-ups Hide took off screen with this window, to come back with it, the front one last.
+    private var hiddenPopups: [ObjectIdentifier] = []
 
     /// The pop-ups over this window, each after the one that opened it. One still held for its question isn't open yet.
     private var popups: [PopupWindowController] {
@@ -216,7 +216,8 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func showHiddenPopups() {
-        let back = popups.filter { hiddenPopups.contains(ObjectIdentifier($0)) }
+        let popups = popups
+        let back = hiddenPopups.compactMap { id in popups.first { ObjectIdentifier($0) == id } }
         hiddenPopups = []
         back.forEach { $0.window?.makeKeyAndOrderFront(nil) }
     }
@@ -316,12 +317,19 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     /// you were in before comes forward, as hiding an app does.
     @objc func hideWebApp(_ sender: Any?) { hide(with: []) }
 
-    /// Hide from a pop-up over this window: the pop-ups go and come back with the app.
-    func hideWithPopups() { hide(with: popups.filter { $0.window?.isVisible == true }) }
+    /// Hide from `front`, a pop-up over this window: the pop-ups go and come back with the app, in the order they were in.
+    func hide(from front: PopupWindowController) {
+        let order = NSApp.orderedWindows
+        func place(_ popup: PopupWindowController) -> Int {
+            popup === front ? -1 : popup.window.flatMap { order.firstIndex(of: $0) } ?? 0
+        }
+        hide(with: popups.filter { $0.window?.isVisible == true }.sorted { place($0) > place($1) })
+    }
 
     private func hide(with popups: [PopupWindowController]) {
         guard let window else { return }
-        hiddenPopups.formUnion(popups.map { ObjectIdentifier($0) })
+        let ids = popups.map { ObjectIdentifier($0) }
+        hiddenPopups = hiddenPopups.filter { !ids.contains($0) } + ids
         // One in the Dock stays there.
         let windows = ([window] + popups.compactMap(\.window)).filter { !$0.isMiniaturized }
         windows.forEach { $0.orderOut(nil) }

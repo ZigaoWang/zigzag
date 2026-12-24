@@ -404,6 +404,22 @@ struct WebAppWindowTests {
         #expect(small.isVisible && !popup.isClosed)
     }
 
+    /// Of two pop-ups the app's window opened, the one you hid from comes back in front.
+    @Test func hiddenPopUpsComeBackInTheirOrder() throws {
+        let app = try openApp(), popups = try (0..<2).map { _ in try popUp(over: app.window, opener: app.tab) }
+        // Another window in sight, so Zigzag itself doesn't hide.
+        let other = try openApp(name: "GitHub")
+        defer { close(popups, [app, other]) }
+        for front in popups + popups {
+            front.window?.makeKeyAndOrderFront(nil)
+            front.hideWebApp(nil)
+            #expect(popups.allSatisfy { $0.window?.isVisible == false })
+            WebAppWindowController.show(app.app)
+            #expect(popups.allSatisfy { $0.window?.isVisible == true })
+            #expect(StayBehind.madeKey === front.window)
+        }
+    }
+
     @Test func aSheetOverAnAppsWindowKeepsTheAppsMenus() {
         let app = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
         let child = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)

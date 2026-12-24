@@ -470,7 +470,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     /// The app's Quit and Hide with the pop-up in front: Zigzag stays.
     @objc func quitWebApp(_ sender: Any?) { webApp?.quitWithPopups() }
-    @objc func hideWebApp(_ sender: Any?) { webApp?.hideWithPopups() }
+    @objc func hideWebApp(_ sender: Any?) { webApp?.hide(from: self) }
 
     /// Over an installed app's window the menu bar is the app's: its other items, like Show in Finder, act on the app.
     override func supplementalTarget(forAction action: Selector, sender: Any?) -> Any? {
