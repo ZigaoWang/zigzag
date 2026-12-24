@@ -54,6 +54,7 @@
 - A page that takes a while to say whether it may close (busy, or paused in the background) → it still gets to ask, up to two seconds; after Stay it never closes, however busy the Mac.
   Test: LeavePageTests.aPageThatTakesLongerStillAsks
   Test: LeavePageTests.aSlowPageWithNothingToLoseCloses
+  Test: LeavePageTests.aCloseAsWebKitsWaitRunsOutIsntTheAnswer
   Test: LeavePageTests.aCloseRightAfterStayIsWebKitsOwn
 - Back in a tab a link opened, with nothing earlier in it (the button, its shortcut or a swipe), closes that tab → its page asks the same first; Stay keeps the tab where it was, in its split too.
   Test: LeavePageTests.backToTheOpenerAsksAndStayKeepsTheTab

@@ -4849,8 +4849,8 @@ extension Tab: AsksToLeave {}
 /// A page asked whether it may close (`WKWebView.tryClose`), until it has answered. WebKit gives it 50 ms and then closes
 /// it unasked: one that's only busy or suspended too, and one you've just chosen to stay on, if it's slow to hear so.
 final class LeaveAsk {
-    /// WebKit's own wait (`tryCloseTimeoutDelay`).
-    static let webKitWait: TimeInterval = 0.05
+    /// WebKit's own wait (`tryCloseTimeoutDelay`, 50 ms), less what its clock and ours may differ by.
+    static let webKitWait: TimeInterval = 0.04
     /// How long a page that has said nothing by then has, before it closes all the same. Tests set their own.
     static var patience: TimeInterval = 2
     /// How long after Stay a close is still WebKit's own.
@@ -4867,7 +4867,10 @@ final class LeaveAsk {
     private var timedOut = false
 
     var isAsking: Bool { !answers.isEmpty }
-    private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+    private let clock: () -> TimeInterval
+    private var now: TimeInterval { clock() }
+
+    init(clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) { self.clock = clock }
 
     /// Asks `page` whether it may go, at once when it has no beforeunload handler. With its question up already, `show`
     /// brings that one to the front and nothing closes. Asked again while it decides, all get the one answer.
@@ -4877,16 +4880,18 @@ final class LeaveAsk {
             done(false)
             return
         }
+        // WebKit's wait starts in `tryClose`.
+        let start = now
         guard isAsking || !page.tryClose() else { done(true); return }
         PageDialogs.endScriptDialogs(page)
-        ask(done)
+        ask(from: start, done)
     }
 
-    func ask(_ done: @escaping (Bool) -> Void) {
+    func ask(from start: TimeInterval? = nil, _ done: @escaping (Bool) -> Void) {
         answers.append(done)
         guard answers.count == 1 else { return }
         turn += 1
-        askedAt = now
+        askedAt = start ?? now
         timedOut = false
     }
 

@@ -168,6 +168,32 @@ import WebKit
         }
     }
 
+    /// WebKit's wait counts from before it asks the page: a close as that runs out is WebKit's, not the page's yes.
+    @Test func aCloseAsWebKitsWaitRunsOutIsntTheAnswer() async {
+        final class Page: WKWebView {
+            var asks: () -> Void = {}
+            @objc(_tryClose) func startsWaiting() -> Bool {
+                asks()
+                return false
+            }
+        }
+        var time: TimeInterval = 100, said: [Bool] = []
+        let leaving = LeaveAsk { time }, page = Page()
+        page.asks = { time += 0.03 }
+        leaving.ask(page, show: {}) { said.append($0) }
+        time = 100.05
+        #expect(leaving.pageCloses(page))
+        #expect(said.isEmpty, "it may still ask")
+        #expect(await until { said == [true] }, "nothing to ask")
+
+        // Its own yes, sooner than WebKit gives up, is the answer at once.
+        page.asks = {}
+        leaving.ask(page, show: {}) { said.append($0) }
+        time += 0.01
+        #expect(leaving.pageCloses(page))
+        #expect(said == [true, true])
+    }
+
     /// After Stay, WebKit closes a page that's slow to hear it: that close isn't the page's own.
     @Test func aCloseRightAfterStayIsWebKitsOwn() {
         let page = WKWebView()
