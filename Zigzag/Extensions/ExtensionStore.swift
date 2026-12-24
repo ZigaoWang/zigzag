@@ -2248,12 +2248,13 @@ extension ExtensionStore {
         guard prelude != nil || !patches.isEmpty else { return package }
         let overlay = overlayFolder(in: folder, version: state.version)
         let fill = fills
-        let signature = overlaySignature(prelude: prelude, patches: patches, together: together, fill: fill, package: package)
-            + (webKitDropsWasmKeyword ? "wasm-policy" : "")
+        let filesChange = staysOnThisMac(id)
         // Asked for twice at once (a profile's extensions starting as one is added): made once.
         if let making = overlaysMaking[overlay.path] { return await making.value }
         let making = Task.detached(priority: .userInitiated) {
-            makeOverlay(overlay, from: package, prelude: prelude, patches: patches, together: together, signature: signature, fill: fill, id: id)
+            let signature = overlaySignature(prelude: prelude, patches: patches, together: together, fill: fill, package: package, filesChange: filesChange)
+                + (webKitDropsWasmKeyword ? "wasm-policy" : "")
+            return makeOverlay(overlay, from: package, prelude: prelude, patches: patches, together: together, signature: signature, fill: fill, id: id)
         }
         overlaysMaking[overlay.path] = making
         let made = await making.value
@@ -2265,13 +2266,15 @@ extension ExtensionStore {
 
     /// Overlay marker contents. A new format version, prelude, patch, language fill, or background manifest/page change
     /// rebuilds the copy once. Install report data is excluded: it can change without the loaded files changing.
+    /// `filesChange`: any file can change under the same version (a folder's, a rebuilt .crx's), so all of them count.
     nonisolated static func overlaySignature(prelude: String?, patches: [OverlayPatch], together: Bool = false,
-                                            fill: Fills, package: URL) -> String {
+                                            fill: Fills, package: URL, filesChange: Bool = false) -> String {
         var parts = ["overlay format \(overlayFormatVersion)", prelude ?? ""]
         if together { parts.append("together") }
         parts += patches.map { [$0.file, $0.find, $0.replace, $0.pattern ? "pattern" : "text"].joined(separator: "\u{0}") }
         parts += [fill.language, fill.webLocks, fill.webLocksMark, contentScriptsFirst]
         parts.append(backgroundDigest(in: package))
+        if filesChange { parts.append(filesDigest(in: package)) }
         return parts.joined(separator: "\u{1}")
     }
 
@@ -2291,6 +2294,19 @@ extension ExtensionStore {
             digest.append(contents)
         }
         return SHA256.hash(data: digest).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Every file's path, size, time changed and inode. A build tool can keep a replaced file's size and time, not its inode.
+    nonisolated private static func filesDigest(in package: URL) -> String {
+        let root = package.resolvingSymlinksInPath().path
+        guard let walk = FileManager.default.enumerator(atPath: root) else { return "no files" }
+        var files: [String] = []
+        for case let path as String in walk {
+            var info = stat()
+            guard stat(root + "/" + path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { continue }
+            files.append("\(path)\u{0}\(info.st_size) \(info.st_mtimespec.tv_sec).\(info.st_mtimespec.tv_nsec) \(info.st_ino)")
+        }
+        return SHA256.hash(data: Data(files.sorted().joined(separator: "\u{1}").utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Runs before content scripts in their world (ConnectGuard.file): keeps WebKit's `browser` (ExtensionBridgeScript.keepsBrowser),

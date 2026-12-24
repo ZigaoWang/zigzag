@@ -602,6 +602,17 @@ struct ExtensionUpdateGrantsTests {
         #expect(work.profile.installs.state(id)?.grantedPermissions?.contains("history") == true)
     }
 
+    @Test func aRebuiltFileOfTheSameVersionRunsItsNewFiles() async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let manifest = Self.manifest("files@example.com", "1.0")
+        let id = try await Self.install(manifest, files: ["content.js": Data("old();".utf8)], fromFile: true, in: work.profile)
+        let script = try #require(work.profile.installs.overlayDirectory(for: id)).appendingPathComponent("content.js")
+        #expect(try String(contentsOf: script, encoding: .utf8) == "old();")
+        try await Self.install(manifest, files: ["content.js": Data("new();".utf8)], fromFile: true, in: work.profile)
+        #expect(try String(contentsOf: script, encoding: .utf8) == "new();")
+    }
+
     @Test func whatTheNewVersionNoLongerDeclaresIsDropped() async throws {
         let work = try await Workspace()
         defer { work.cleanUp() }

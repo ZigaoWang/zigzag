@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// Overlay manifest and background for extensions with shims or patches. Each test builds its own temp package.
@@ -254,6 +255,46 @@ struct ExtensionOverlayTests {
         #expect(page.components(separatedBy: "data-zigzag-prelude").count == 2)
     }
 
+    /// A folder's files, or a rebuilt .crx's, change under the same version: any of them makes a new copy, and nothing else does.
+    @Test func anyFileThatChangedMakesANewCopy() throws {
+        let fixture = try Self.fixture(
+            ["manifest_version": 3, "name": "Files", "version": "1.0", "background": ["service_worker": "background.js"]],
+            files: ["background.js": "work();", "js/content.js": "one();"])
+        defer { try? FileManager.default.removeItem(at: fixture.work) }
+        let fill = ExtensionStore.Fills(language: "language", webLocks: "locks", webLocksMark: "mark")
+        func signature(filesChange: Bool = true) -> String {
+            ExtensionStore.overlaySignature(prelude: Self.prelude, patches: [], fill: fill, package: fixture.package, filesChange: filesChange)
+        }
+        var last = signature()
+        let stores = signature(filesChange: false)
+        func changed() -> Bool {
+            defer { last = signature() }
+            return signature() != last
+        }
+        #expect(!changed())
+        let script = fixture.package.appendingPathComponent("js/content.js")
+        let day = [FileAttributeKey.modificationDate: Date(timeIntervalSince1970: 1_000_000_000)]
+        try "edited();".write(to: script, atomically: false, encoding: .utf8)
+        try FileManager.default.setAttributes(day, ofItemAtPath: script.path)
+        #expect(changed())
+        // Replaced by one of the same size and time, as a build tool can leave it.
+        try "EDITED();".write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes(day, ofItemAtPath: script.path)
+        #expect(changed())
+        try "two();".write(to: fixture.package.appendingPathComponent("js/added.js"), atomically: true, encoding: .utf8)
+        #expect(changed())
+        try FileManager.default.removeItem(at: script)
+        #expect(changed())
+        // More than its background section: a permission added.
+        try JSONSerialization.data(withJSONObject: ["manifest_version": 3, "name": "Files", "version": "1.0", "permissions": ["tabs"],
+                                                    "background": ["service_worker": "background.js"]] as [String: Any])
+            .write(to: fixture.package.appendingPathComponent("manifest.json"))
+        #expect(changed())
+        #expect(!changed())
+        // A store package's files stay as they came, so its copy isn't checked file by file.
+        #expect(signature(filesChange: false) == stores)
+    }
+
     /// Workers and persistent MV2 pages stay awake; MV2 event pages get the prelude without the keepalive port so they can suspend.
     @Test func anMV2EventPageMaySuspendWhileAWorkerStaysAwake() {
         let awake = ExtensionShims.backgroundPrelude(keepsAlive: true)
@@ -270,5 +311,78 @@ struct ExtensionOverlayTests {
         #expect(!ExtensionShims.keepsAlive(manifest: ["background": ["page": "background.html", "persistent": false]]))
         #expect(!ExtensionShims.keepsAlive(manifest: ["background": ["scripts": ["background.js"], "persistent": false]]))
         #expect(!ExtensionShims.keepsAlive(manifest: ["name": "No background"]))
+    }
+}
+
+/// An extension read from a folder, changed there and loaded again: Reload from Its Folder, or Install from File… on
+/// the same folder.
+@MainActor
+@Suite(.serialized)
+struct ExtensionFolderTests {
+    /// The extension's folder, packages in a folder of the test's own, and profiles on the list, which a reload reaches.
+    final class Workspace {
+        let package: URL
+        private let scratch: URL
+        private let before = Library.shared.snapshot
+        private var profiles: [Profile] = []
+        var id: String { ExtensionStore.unpackedID(for: package) }
+
+        init(_ manifest: [String: Any] = [:], files: [String: String] = [:]) throws {
+            scratch = try FileManager.default.scratchFolder("zigzag-folder-extension")
+            package = scratch.appendingPathComponent("Extension", isDirectory: true)
+            try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+            ExtensionStore.rootOverride = scratch.appendingPathComponent("Extensions", isDirectory: true)
+            ExtensionStore.forgetWhatWasRead()
+            try write(manifest, files: files)
+        }
+
+        /// Writes each file anew in the old one's place, as a build tool or git does.
+        func write(_ manifest: [String: Any], files: [String: String] = [:]) throws {
+            let fields = (["manifest_version": 3, "name": "Folder", "version": "1.0"] as [String: Any]).merging(manifest) { $1 }
+            try JSONSerialization.data(withJSONObject: fields).write(to: package.appendingPathComponent("manifest.json"), options: .atomic)
+            for (name, text) in files { try text.write(to: package.appendingPathComponent(name), atomically: true, encoding: .utf8) }
+        }
+
+        func addProfile() async -> Profile {
+            let profile = Profiles.shared.profile(Library.shared.addProfile(name: "Folder extension").id)
+            profiles.append(profile)
+            while !profile.extensions.finishedLoading { await Task.yield() }
+            return profile
+        }
+
+        func cleanUp() {
+            for profile in profiles { for id in profile.installs.installedIDs { profile.extensions.unload(id) } }
+            ExtensionStore.rootOverride = nil
+            ExtensionStore.forgetWhatWasRead()
+            for profile in profiles {
+                Library.shared.removeProfile(profile.id)
+                Library.shared.finishedRemovingProfile(profile.id)
+                try? FileManager.default.removeItem(at: profile.folder)
+            }
+            Library.shared.restore(before)
+            try? FileManager.default.removeItem(at: scratch)
+        }
+    }
+
+    @Test func reloadRunsTheFolderAsItIsNow() async throws {
+        let work = try Workspace(files: ["content.js": "old();"])
+        defer { work.cleanUp() }
+        let profile = await work.addProfile()
+        #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) == "Folder")
+        let copy = try #require(profile.installs.overlayDirectory(for: work.id))
+        func text(_ name: String) -> String? { try? String(contentsOf: copy.appendingPathComponent(name), encoding: .utf8) }
+        #expect(text("content.js") == "old();")
+
+        try work.write(["name": "Rebuilt"], files: ["content.js": "new();", "added.js": "added();"])
+        await ExtensionStore.reloadUnpacked(work.id)
+        #expect(profile.extensions.context(for: work.id)?.webExtension.displayName == "Rebuilt")
+        #expect(text("content.js") == "new();")
+        #expect(text("added.js") == "added();")
+
+        // Nothing changed since: the same copy.
+        try "mark".write(to: copy.appendingPathComponent("mark.txt"), atomically: true, encoding: .utf8)
+        await ExtensionStore.reloadUnpacked(work.id)
+        #expect(profile.extensions.context(for: work.id) != nil)
+        #expect(text("mark.txt") == "mark")
     }
 }
