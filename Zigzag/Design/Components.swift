@@ -958,6 +958,8 @@ final class DialogButtons: NSView {
 
     /// The answers as they're seen, for Tab: left to right in a row, top to bottom when stacked.
     var onScreenOrder: [PillButton] { isStacked(in: bounds.width) ? stack : lead + shown }
+    /// The one Tab reached: Return is its own.
+    var focused: PillButton? { (leading + trailing).first(where: \.hasKeyboardFocus) }
 
     func height(for width: CGFloat) -> CGFloat {
         let h = rowHeight ?? Self.height

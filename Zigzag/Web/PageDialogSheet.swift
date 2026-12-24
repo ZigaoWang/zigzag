@@ -263,8 +263,9 @@ final class PageDialogSheet: NSView {
         }
     }
 
-    /// Every key while it's on screen. Return answers (the page asked, and is waiting); Escape cancels. Only when the
-    /// keyboard is on its page: typing in the sidebar's address, or another pane, stays there.
+    /// Every key while it's on screen. Return answers (the page asked, and is waiting), or presses the button Tab
+    /// reached; Escape cancels. Only when the keyboard is on its page: typing in the sidebar's address, or another pane,
+    /// stays there.
     func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
         guard ownsKeyboard else { return event }
         // Return that commits a word being composed (Chinese, Japanese) belongs to the field.
@@ -279,8 +280,11 @@ final class PageDialogSheet: NSView {
             default: break
             }
         }
+        let plain = event.modifierFlags.intersection([.command, .option, .control]).isEmpty
         switch event.keyCode {
         case 36, 76:
+            // A button Tab reached takes Return itself.
+            if plain, buttons.focused != nil { return event }
             // Held down since the page had it, Return never makes a choice.
             if choiceRows.isEmpty || !event.isARepeat { accept() }
             return nil

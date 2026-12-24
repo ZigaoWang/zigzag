@@ -1394,19 +1394,9 @@ final class PermissionPrompt: FloatingPanelView {
                 }
                 return event
             }
-            prompt.monitor = EventMonitors.add(matching: .keyDown) { [weak prompt, weak controller] event in
-                guard let prompt, !prompt.isHidden, event.window === prompt.window else { return event }
-                // Under notes or the command bar opened after it, Esc is theirs.
-                if WhatsNewSheet.isShowing(in: prompt.window) || controller?.promptIsCovered == true { return event }
-                let modified = !event.modifierFlags.intersection([.command, .option, .control]).isEmpty
-                switch Self.keyAction(keyCode: event.keyCode, modified: modified, focused: prompt.hasFocus, shift: event.modifierFlags.contains(.shift)) {
-                case .cancel: prompt.finish(nil); return nil
-                case .primary:
-                    guard prompt.hasDefault else { return event }
-                    prompt.pressPrimary(); return nil
-                case .next(let back): prompt.moveFocus(back: back); return nil
-                case .pass: return event
-                }
+            prompt.monitor = EventMonitors.add(matching: .keyDown) { [weak prompt] event in
+                guard let prompt else { return event }
+                return prompt.handle(event)
             }
             if cancellation?.isCancelled == true { prompt.finish(nil); return }
             // Last, once it listens: a tab already gone puts it off here, and that takes down what was just set up.
@@ -1531,8 +1521,8 @@ final class PermissionPrompt: FloatingPanelView {
         case next(back: Bool)
     }
 
-    /// Esc always cancels. Return or Enter press the filled answer, and Tab moves, only while the card has the
-    /// keyboard: a question that comes up while you type never takes your Return.
+    /// Esc always cancels. Return or Enter press the filled answer (or the one Tab reached), and Tab moves, only while
+    /// the card has the keyboard: a question that comes up while you type never takes your Return.
     static func keyAction(keyCode: UInt16, modified: Bool, focused: Bool, shift: Bool = false) -> KeyAction {
         if keyCode == 53 { return .cancel }
         guard focused, !modified else { return .pass }
@@ -1540,6 +1530,23 @@ final class PermissionPrompt: FloatingPanelView {
         case 36, 76: return .primary
         case 48: return .next(back: shift)
         default: return .pass
+        }
+    }
+
+    /// A key while the card is up.
+    func handle(_ event: NSEvent) -> NSEvent? {
+        guard !isHidden, event.window === window else { return event }
+        // Under notes or the command bar opened after it, Esc is theirs.
+        if WhatsNewSheet.isShowing(in: window) || controller?.promptIsCovered == true { return event }
+        let modified = !event.modifierFlags.intersection([.command, .option, .control]).isEmpty
+        switch Self.keyAction(keyCode: event.keyCode, modified: modified, focused: hasFocus, shift: event.modifierFlags.contains(.shift)) {
+        case .cancel: finish(nil); return nil
+        case .primary:
+            // An answer Tab reached takes Return itself.
+            guard hasDefault, !answers.contains(where: \.hasKeyboardFocus) else { return event }
+            pressPrimary(); return nil
+        case .next(let back): moveFocus(back: back); return nil
+        case .pass: return event
         }
     }
 
@@ -1564,10 +1571,12 @@ final class PermissionPrompt: FloatingPanelView {
         }
     }
 
-    /// Tab order: Remember, the duration, the answers, the menu (the split's two parts).
+    /// The answers, the split's two parts last.
+    private var answers: [InteractiveView] { buttons.map(\.button) + (answersMenu ? [answerSplit.main, answerSplit.more] : []) }
+
+    /// Tab order: Remember, the duration, the answers, the menu that only picks.
     private var focusable: [InteractiveView] {
-        ([remember, duration] + buttons.map(\.button) + (menuChoices.isEmpty ? [] : answersMenu ? [answerSplit.main, answerSplit.more] : [answerMenu]))
-            .filter { !$0.isHidden && $0.isDescendant(of: self) }
+        ([remember, duration] + answers + (hasChooser ? [answerMenu] : [])).filter { !$0.isHidden && $0.isDescendant(of: self) }
     }
 
     private func moveFocus(back: Bool) {

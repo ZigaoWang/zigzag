@@ -188,6 +188,10 @@
   Test: FormSheetTests.returnPressesTheFocusedButton
   Test: FormSheetTests.returnNeverPressesAFocusedDelete
   Test: FormSheetTests.returnOnASwitchConfirms
+- With Full Keyboard Access, Return on an answer Tab reached in a site's question, Save password? or a page's own dialog → gives that one, so Return on Don't Allow, Never or Cancel says no. With no answer reached, Return gives the main one.
+  Test: PermissionPromptTests.returnPressesTheFocusedAnswer
+  Test: DialogPasswordFixesTests.returnPressesTheSavePromptsFocusedButton
+  Test: DialogPasswordFixesTests.returnPressesThePageDialogsFocusedButton
 - A form or a question over Settings, and the keyboard in the new tab bar, the sidebar or the page beside it → keys go there; back in Settings, or after a click on the sheet or around it, they're the sheet's.
   Test: MenuShortcutsTests.sheetsOverSettingsLeaveTheNewTabBarItsKeys
   Test: MenuShortcutsTests.aClickOnASheetOverSettingsBringsTheKeyboardBack

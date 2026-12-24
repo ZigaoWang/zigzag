@@ -147,18 +147,27 @@ final class SavePasswordPrompt: FloatingPanelView {
                 MainActor.assumeIsolated { prompt?.reposition() }
             })
         }
-        // The keyboard stays where you were typing: a prompt that appears mid-sign-in must never catch the rest of
-        // a password, or a second Return. Once you click into it, Return saves and Esc says Not Now.
         prompt.keyMonitor = EventMonitors.add(matching: .keyDown) { [weak prompt] event in
-            guard let prompt, prompt.superview != nil, !prompt.isHidden, let window = prompt.window, event.window === window else { return event }
-            let focused = (window.firstResponder as? NSView).map { $0 === prompt || $0.isDescendant(of: prompt) } ?? false
-            // Return that commits a word being composed (Chinese, Japanese) belongs to the field.
-            guard focused, !((window.firstResponder as? NSTextView)?.hasMarkedText() ?? false) else { return event }
-            switch event.keyCode {
-            case 36, 76: prompt.close(saved: true); return nil
-            case 53: prompt.close(saved: false); return nil
-            default: return event
-            }
+            guard let prompt else { return event }
+            return prompt.handle(event)
+        }
+    }
+
+    /// The keyboard stays where you were typing: a prompt that appears mid-sign-in must never catch the rest of a
+    /// password, or a second Return. Once you click into it, Return saves, or presses the button Tab reached, and Esc
+    /// says Not Now.
+    func handle(_ event: NSEvent) -> NSEvent? {
+        guard superview != nil, !isHidden, let window, event.window === window else { return event }
+        let focused = (window.firstResponder as? NSView).map { $0 === self || $0.isDescendant(of: self) } ?? false
+        // Return that commits a word being composed (Chinese, Japanese) belongs to the field.
+        guard focused, !((window.firstResponder as? NSTextView)?.hasMarkedText() ?? false) else { return event }
+        switch event.keyCode {
+        case 36, 76:
+            if buttons.focused != nil, event.modifierFlags.intersection([.command, .option, .control]).isEmpty { return event }
+            close(saved: true)
+            return nil
+        case 53: close(saved: false); return nil
+        default: return event
         }
     }
 

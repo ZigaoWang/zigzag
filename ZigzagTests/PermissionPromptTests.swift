@@ -208,6 +208,60 @@ struct PermissionPromptTests {
         #expect(PageDialogSheet.look(of: page) == nil)
     }
 
+    // MARK: Keys, with a question up
+
+    private func until(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<250 where !condition() { try? await Task.sleep(for: .milliseconds(20)) }
+        return condition()
+    }
+
+    /// A question up over a blank page, in a window of its own, with Full Keyboard Access on in `body`; what it answered.
+    private func withCard(menu: [PermissionAction] = [], durations: [String]? = nil,
+                          _ body: (NSWindow, PermissionPrompt) throws -> Void) async throws -> PermissionAnswer? {
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let space = Library.shared.spaces[0].id, tab = Tab(url: nil, spaceID: space)
+        controller.tabManager.adopt([tab], in: space)
+        controller.tabManager.select(tab)
+        let asked = Task { await PermissionPrompt.ask(host: "example.com", what: "your camera", symbol: "video.fill", in: controller, tab: tab,
+                                                      actions: menu.isEmpty ? [.deny, .allow] : [.deny], menu: menu, durations: durations) }
+        #expect(await until { PermissionPrompt.isShowing(in: controller) })
+        let card = try #require(controller.promptOverlay.subviews.compactMap { $0 as? PermissionPrompt }.first)
+        do {
+            let access = InteractiveView.debugKeyboardAccess
+            InteractiveView.debugKeyboardAccess = true
+            defer { InteractiveView.debugKeyboardAccess = access }
+            try body(try #require(controller.window), card)
+        }
+        PermissionPrompt.debugAnswer(nil, in: controller)
+        return await asked.value
+    }
+
+    /// Return on the answer with the focus ring gives that one, both parts of a split answer too; on the card itself,
+    /// the filled one.
+    @Test func returnPressesTheFocusedAnswer() async throws {
+        let answer = try await withCard { window, card in
+            let enter = key(36, "\r", in: window)
+            #expect(window.makeFirstResponder(card))
+            // Remember, then Don't Allow.
+            for _ in 0..<2 { #expect(card.handle(key(48, "\t", in: window)) == nil) }
+            let deny = try #require(window.firstResponder as? PillButton)
+            #expect(card.handle(enter) === enter)
+            deny.keyDown(with: enter)
+        }
+        #expect(answer?.action == "deny")
+        _ = try await withCard(menu: [.alternate("thisTab", "This Tab"), .alternate("newTab", "New Tab")]) { window, card in
+            let enter = key(36, "\r", in: window)
+            let split = try #require(card.selfAndDescendants(of: SplitPillButton.self).first)
+            for part in [split.main, split.more] {
+                #expect(window.makeFirstResponder(part))
+                #expect(card.handle(enter) === enter)
+            }
+            #expect(window.makeFirstResponder(card))
+            #expect(card.handle(enter) == nil)
+        }
+    }
+
     // MARK: The pop-up question's split answer
 
     /// A split answer in a window, with its choices; `chosen` collects what it answers.

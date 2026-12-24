@@ -218,6 +218,64 @@ struct DialogPasswordFixesTests {
         }
     }
 
+    /// `body` with Full Keyboard Access on: Tab reaches buttons.
+    private func withKeyboardAccess(_ body: () throws -> Void) rethrows {
+        let access = InteractiveView.debugKeyboardAccess
+        InteractiveView.debugKeyboardAccess = true
+        defer { InteractiveView.debugKeyboardAccess = access }
+        try body()
+    }
+
+    /// Return on the button with the focus ring is that button's, in a page's dialog; on the page it answers OK.
+    @Test func returnPressesThePageDialogsFocusedButton() async throws {
+        for cancels in [true, false] {
+            try await withDialog(offersBlock: true) { window, sheet, said in
+                let enter = try NSEvent.key(36, typed: "\r", in: window)
+                let row = try #require(sheet.selfAndDescendants(of: DialogButtons.self).first)
+                try withKeyboardAccess {
+                    let block = try #require(row.leading.first), cancel = try #require(row.trailing.first)
+                    guard cancels else { #expect(sheet.handle(enter, in: window) == nil); return }
+                    for button in [block, cancel] {
+                        #expect(window.makeFirstResponder(button))
+                        #expect(sheet.handle(enter, in: window) === enter, "\(button.title)")
+                    }
+                    // Handed on, it presses Cancel.
+                    window.firstResponder?.keyDown(with: enter)
+                }
+                try await until { said.answer != nil }
+                switch said.answer {
+                case .cancelled: #expect(cancels)
+                case .confirmed: #expect(!cancels)
+                default: Issue.record("\(String(describing: said.answer))")
+                }
+            }
+        }
+    }
+
+    /// The same in Save password?: Never and Not Now take their own Return, the username field's saves.
+    @Test func returnPressesTheSavePromptsFocusedButton() throws {
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { SavePasswordPrompt.debugClose(); done() }
+        let space = Library.shared.spaces[0].id, tab = Tab(url: nil, spaceID: space)
+        controller.tabManager.adopt([tab], in: space)
+        controller.tabManager.select(tab)
+        // Saves nothing, whatever answers it.
+        SavePasswordPrompt.debugPreview(in: controller)
+        let window = try #require(controller.window)
+        let prompt = try #require(controller.promptOverlay.subviews.compactMap { $0 as? SavePasswordPrompt }.first)
+        prompt.isHidden = false
+        let enter = try NSEvent.key(36, typed: "\r", in: window)
+        let row = try #require(prompt.selfAndDescendants(of: DialogButtons.self).first)
+        try withKeyboardAccess {
+            for button in [try #require(row.leading.first), try #require(row.trailing.first)] {
+                #expect(window.makeFirstResponder(button))
+                #expect(prompt.handle(enter) === enter, "\(button.title)")
+            }
+        }
+        #expect(window.makeFirstResponder(try #require(prompt.selfAndDescendants(of: FilledField.self).first).field))
+        #expect(prompt.handle(enter) == nil)
+    }
+
     /// A site's sign-in has its fields as tall as every other form's.
     @Test func pageSignInFieldsAreAsTallAsEveryForms() async throws {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: true)
