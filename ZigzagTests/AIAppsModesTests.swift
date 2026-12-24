@@ -1091,6 +1091,40 @@ struct SignInGrantTests {
         #expect(SignInGrants.signedIn(to: "github.com", aiProfile: UUID(), among: [onIt, elsewhere]).isEmpty)
     }
 
+    /// `check` with AI apps' own window open, then the window and its profile gone again.
+    private func withTheirWindow(_ check: (_ window: BrowserWindowController, _ profile: Profile, _ defaults: UserDefaults) async throws -> Void) async throws {
+        let name = "SignInGrantTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        let opened = Headless.openWindow()
+        let id = try #require(Library.shared.directory.headless?.id)
+        defer {
+            Headless.closeWindow()
+            if Library.shared.removeProfile(id) { Library.shared.finishedRemovingProfile(id) }
+            defaults.removeScratchSuite(name)
+        }
+        try await check(opened, Profiles.shared.profile(id), defaults)
+    }
+
+    /// Take Back loads the site's page in the AI Apps window again too, so no app goes on reading it signed in.
+    @Test func takeBackReloadsTheirWindowsTabs() async throws {
+        let server = try LocalPageServer { _, _ in .html("<title>Signed out</title>") }
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withTheirWindow { opened, profile, defaults in
+            let tab = opened.tabManager.newTab(url: base, select: true)
+            let page = tab.ensureWebView()
+            func shows(_ title: String) async -> Bool {
+                for _ in 0..<200 where page.isLoading || page.title != title { try? await Task.sleep(for: .milliseconds(50)) }
+                return page.title == title
+            }
+            try #require(await shows("Signed out"))
+            _ = try await page.evaluateJavaScript("document.title = 'Signed in'; 0")
+            try #require(await shows("Signed in"))
+            await SignInGrants.takeBack(site: "127.0.0.1", in: profile.store, defaults: defaults, aiProfile: profile.id)
+            #expect(await shows("Signed out"))
+        }
+    }
+
     /// Google's country sites carry the same account sign-in as google.com.
     @Test func googlesCountrySitesWarnToo() {
         for site in ["google.de", "google.co.uk", "google.com.au", "google.co.jp", "google.fr"] {

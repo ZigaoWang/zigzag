@@ -177,7 +177,7 @@ enum SignInGrants {
     /// Take Back: the site's cookies and everything else it stored go from the AI Apps profile, and its tabs there
     /// load again, signed out: in the AI Apps window and in yours (tabs apps opened with only tabs you give them).
     static func takeBack(site: String, in store: WKWebsiteDataStore, defaults: UserDefaults = .standard, aiProfile: UUID?,
-                         tabs: @autoclosure () -> [Tab] = WindowManager.shared.controllers.flatMap(\.tabManager.allTabs)) async {
+                         tabs: @autoclosure () -> [Tab] = WindowManager.shared.everyOpenTab) async {
         let cookies = await store.httpCookieStore.allCookies().filter { SignInRequest.covers(domain: $0.domain, site: site) }
         for cookie in cookies { await store.httpCookieStore.deleteCookie(cookie) }
         let types = WKWebsiteDataStore.allWebsiteDataTypes()
