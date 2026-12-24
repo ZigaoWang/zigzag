@@ -339,6 +339,10 @@ final class WindowManager {
 
     /// Tabs saved, or pins and favorites made: read once, from what's on disk. Tests set their own.
     static var hasBeenUsed: Bool = {
+        #if DEBUG
+        // The test host starts empty; its windows aren't a first launch's.
+        if DevDefaults.testsData != nil { return true }
+        #endif
         let tabs = SavedSession.load()?.state.windows
             .contains { window in window.spaces.contains { !$0.tabs.isEmpty } || !window.bookmarkTabs.isEmpty } ?? false
         return tabs || !Library.shared.allBookmarkIDs.isEmpty
