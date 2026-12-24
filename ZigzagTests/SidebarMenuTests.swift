@@ -247,6 +247,25 @@ struct SidebarMenuTests {
         }
     }
 
+    /// Right-clicked in a window behind another app, a click back in that app closes the menu: nothing else tells an
+    /// app that isn't in front.
+    @Test func aMenuBehindAnotherAppClosesOnAClickInThatApp() throws {
+        let watch = MenuPanel.watchOtherApps, active = SidebarView.appIsActive
+        defer { MenuPanel.watchOtherApps = watch; SidebarView.appIsActive = active; MenuPanel.current?.close(animated: false) }
+        var click: (() -> Void)?
+        MenuPanel.watchOtherApps = { click = $0; return nil }
+        let (_, anchor) = host()
+        SidebarView.appIsActive = { false }
+        let menu = try #require(MenuPanel.show(entries { _ in }, from: anchor))
+        click?()
+        #expect(MenuPanel.current == nil && menu.superview == nil)
+        // In front, losing the front closes it.
+        click = nil
+        SidebarView.appIsActive = { true }
+        try #require(MenuPanel.show(entries { _ in }, from: anchor) != nil)
+        #expect(click == nil)
+    }
+
     // MARK: Submenus
 
     /// "Copy Link", then "Move To" with "Work" and "Home" inside.

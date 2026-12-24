@@ -1287,6 +1287,8 @@
   Test: MenuPressTests.menuButtonsOpenOnThePress
 - A press whose drags and release the window never hears (the title bar's band) → the menu follows the pointer and the button itself, the same way.
   Test: MenuPressTests.aPressWhoseDragsNeverArriveStillChooses
+- Right-click in a window behind another app, then click in that app → the menu closes. Its keys, Esc included, are that app's.
+  Test: SidebarMenuTests.aMenuBehindAnotherAppClosesOnAClickInThatApp
 - A menu or panel closes → what it covered under the pointer is hovered at once, a row with its ×; after a click, once the button is up.
   Test: SidebarMenuTests.theRowUnderAClosedMenuIsHovered
   Test: SidebarMenuTests.theRowUnderAMenuClosedByAClickIsHoveredOnceItLifts

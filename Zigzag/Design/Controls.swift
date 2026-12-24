@@ -2451,6 +2451,8 @@ final class MenuPanel: FloatingPanelView {
     /// The neutral picture to give an item whose site has no favicon yet.
     static var placeholder: NSImage { Tokens.Symbol.image("globe", size: Tokens.TypeSize.body) }
     private var monitor: Any?
+    /// Clicks in other apps (`watchOtherApps`).
+    private var otherAppsMonitor: Any?
     private var observers: [NSObjectProtocol] = []
     private var onClose: (() -> Void)?
     private var typed = ""
@@ -2847,6 +2849,16 @@ final class MenuPanel: FloatingPanelView {
         observers.append(center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.close(animated: false) }
         })
+        // Behind another app already, neither the window nor the app resigns when that app is clicked.
+        if !SidebarView.appIsActive() { otherAppsMonitor = Self.watchOtherApps { [weak self] in self?.close(animated: false) } }
+    }
+
+    /// Runs its block at a click in another app; mouse events need no permission. The test host hears none, so the real
+    /// mouse never closes a test's menu.
+    static var watchOtherApps: (@escaping () -> Void) -> Any? = AppDelegate.isHostingTests ? { _ in nil } : { clicked in
+        NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { _ in
+            MainActor.assumeIsolated { clicked() }
+        }
     }
 
     func close(animated: Bool = true) {
@@ -2857,6 +2869,8 @@ final class MenuPanel: FloatingPanelView {
         guard Self.current === self || monitor != nil else { return }
         if let monitor { TouchPress.removeMonitor(monitor) }
         monitor = nil
+        if let otherAppsMonitor { NSEvent.removeMonitor(otherAppsMonitor) }
+        otherAppsMonitor = nil
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
         if Self.current === self { Self.current = nil }
