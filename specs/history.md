@@ -57,6 +57,9 @@
   Test: HistoryClustersTests.searchResultsAreNeverStacked
 - A search → the words typed are marked in each match, the first match is chosen, and Return opens it.
   Test: HistoryPageTests.searchNeverHidesAMatchInAStack
+- Return before the search has shown → it waits for the matches and opens the first; typed on meanwhile, it opens nothing.
+  Test: HistoryPageTests.returnRightAfterTypingOpensTheMatch
+  Test: HistoryPageTests.typingOnAfterReturnOpensNothing
 - A search over 50,000 pages → each one after the first answers in under a quarter of a second.
   Test: HistoryPageTests.searchOverFiftyThousandPagesStaysQuick
 

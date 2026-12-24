@@ -859,7 +859,7 @@ async function reload(inPlace) {
   generation++;
   holding = !!inPlace;
   list.style.minHeight = inPlace ? list.offsetHeight + 'px' : '';
-  sessions = []; done = false; list.textContent = '';
+  sessions = []; done = false; shown = ''; list.textContent = '';
   await loadMore();
 }
 // The browser asks after History changed (a clear, a site removed, or ⌘Z bringing pages back): shown again as it is
@@ -868,9 +868,11 @@ window.zigzagRefresh = () => { selectAll(false); return query.value.trim() ? sea
 // ⌘F: the search field, its text chosen to type over.
 window.zigzagFocusSearch = () => { query.focus(); query.select(); };
 
-let timer;
+// `shown` is the search the rows drawn answer: '' is all of History. `running` is the last one asked for.
+let timer, shown = '', running = null;
 // Shows what matches the search field now. Typing waits a moment before calling it; Return calls it at once.
-async function search() {
+function search() { return running = drawMatches(); }
+async function drawMatches() {
   clearTimeout(timer); timer = null;
   searching = query.value.trim();
   if (searching) {
@@ -878,7 +880,7 @@ async function search() {
     const answer = await ask({ action: 'search', query: searching });
     if (mine !== generation || answer == null) return;
     marks = foldWords(searching);
-    sessions = JSON.parse(answer); done = true;
+    sessions = JSON.parse(answer); done = true; shown = searching;
     selected.clear(); anchor = null;
     render();
     // The first match is chosen, so Return opens what's lit.
@@ -895,8 +897,10 @@ query.addEventListener('keydown', async (e) => {
   if (e.isComposing || e.keyCode === 229) return;
   if (e.key === 'Enter') {
     e.preventDefault();
-    // Typed and returned at once: the search hasn't run yet, so run it first, or the top of everything opens.
-    if (timer || query.value.trim() !== searching) await search();
+    // Until the search typed is the one drawn, the top row is another list's: run it, or wait for the one on its way.
+    if (timer || query.value.trim() !== searching) search();
+    await running;
+    if (query.value.trim() !== shown) return;
     const chosen = chosenRows().filter((r) => r.matches('a.row'));
     if (e.metaKey) { const urls = urlsOf(chosenRows()); if (urls.length) ask({ action: 'open', urls }); return; }
     const target = chosen[0] || list.querySelector('a.row');

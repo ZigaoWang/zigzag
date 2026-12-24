@@ -170,10 +170,14 @@ struct HistoryPageTests {
     // MARK: The page
 
     /// Stands in for the browser: serves `entries`, or a history of its own, and keeps what the page asked for.
-    private final class Browser: NSObject, WKScriptMessageHandlerWithReply {
+    private final class Browser: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
         var entries: [HistoryEntry] = []
         var history: HistoryStore?
+        /// How long a search takes to answer.
+        var searchTime = Duration.zero
         var asked: [[String: Any]] = []
+        /// The pages opened in place of History, none of them loaded.
+        var opened: [String] = []
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                    replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
@@ -191,7 +195,12 @@ struct HistoryPageTests {
                 let rows = entries.sorted { $0.lastVisit > $1.lastVisit }.map(HistorySearch.row)
                 let found = HistorySearch.find(HistorySearch.words(body["query"] as? String ?? ""), in: rows)
                 let json = try? JSONSerialization.data(withJSONObject: HistoryPage.sessions(found, stacks: false))
-                replyHandler(json.flatMap { String(data: $0, encoding: .utf8) } ?? "[]", nil)
+                let answer = json.flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+                guard searchTime > .zero else { replyHandler(answer, nil); return }
+                Task { [searchTime] in
+                    try? await Task.sleep(for: searchTime)
+                    replyHandler(answer, nil)
+                }
             case "delete":
                 let gone = Set((body["urls"] as? [String]) ?? [])
                 entries.removeAll { gone.contains($0.url.absoluteString) }
@@ -202,6 +211,12 @@ struct HistoryPageTests {
         }
 
         func asked(_ action: String) -> [[String: Any]] { asked.filter { $0["action"] as? String == action } }
+
+        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+            guard let url = action.request.url, url.scheme == "https" else { return .allow }
+            opened.append(url.absoluteString)
+            return .cancel
+        }
     }
 
     /// Two github.com pages, a stack of three on example.com, and one on news.com, a minute apart.
@@ -216,7 +231,9 @@ struct HistoryPageTests {
             entry("https://news.com/", "Café news", minutesAgo: 6),
         ]
         let (webView, window) = open(browser, injecting: extra)
-        for _ in 0..<100 where try await rows(webView).count < 5 { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<100 where try await rows(webView).count < 4 { try await Task.sleep(for: .milliseconds(50)) }
+        // The search field takes the keyboard as the page first draws; on a busy Mac that's after the rows, and a row would lose it.
+        for _ in 0..<40 where try await run(webView, "return document.activeElement?.id") as? String != "query" { try await Task.sleep(for: .milliseconds(50)) }
         return (webView, window, browser)
     }
 
@@ -228,11 +245,20 @@ struct HistoryPageTests {
         window.isReleasedWhenClosed = false
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 900, height: 800), configuration: configuration)
         window.contentView = webView
+        webView.navigationDelegate = browser
         // A fixed nonce, so a test can name the policy the page carries.
         var page = HistoryPage.html(for: webView, nonce: "n0nce")
         if !extra.isEmpty, let body = page.range(of: "<body>") { page.replaceSubrange(body.upperBound..<body.upperBound, with: extra) }
         webView.loadHTMLString(page, baseURL: nil)
         return (webView, window)
+    }
+
+    private func until(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<250 {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
     }
 
     /// Waits until `condition`, in the page's own terms, holds.
@@ -366,6 +392,42 @@ struct HistoryPageTests {
         _ = try await run(webView, "document.getElementById('query').value = 'nothing here'; await search();")
         #expect(try await rows(webView) == [])
         #expect(try await run(webView, "return document.getElementById('empty').hidden") as? Bool == false)
+        withExtendedLifetime(window) {}
+    }
+
+    /// Return before the search typed is drawn waits for it and opens its first match, never a row of the list shown before
+    /// (#1057): at once, then with the search on its way, and after another search.
+    @Test func returnRightAfterTypingOpensTheMatch() async throws {
+        let (webView, window, browser) = try await load()
+        browser.searchTime = .milliseconds(600)
+        for (typed, wait, match) in [("news", 0, "https://news.com/"), ("example", 250, "https://example.com/1")] {
+            let searches = browser.asked("search").count, opened = browser.opened.count
+            _ = try await run(webView, """
+                query.focus(); query.value = '\(typed)'; query.dispatchEvent(new Event('input'));
+                if (\(wait)) await new Promise((r) => setTimeout(r, \(wait)));
+                """)
+            if wait > 0 { #expect(browser.asked("search").count == searches + 1, "on its way") }
+            try await press(webView, "Enter")
+            #expect(await until { browser.opened.count > opened })
+            #expect(browser.opened.last == match)
+            #expect(browser.asked("search").count == searches + 1, "searched once")
+        }
+        #expect(browser.opened.count == 2)
+        withExtendedLifetime(window) {}
+    }
+
+    /// Typed on since Return: nothing opens, as the matches that come aren't for the words in the field (#1057).
+    @Test func typingOnAfterReturnOpensNothing() async throws {
+        let (webView, window, browser) = try await load()
+        browser.searchTime = .milliseconds(100)
+        _ = try await run(webView, """
+            query.focus(); query.value = 'example'; query.dispatchEvent(new Event('input'));
+            query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+            query.value = 'news'; query.dispatchEvent(new Event('input'));
+            """)
+        try await wait(webView, for: "shown === 'news'")
+        #expect(try await rows(webView) == ["Café news*"])
+        #expect(browser.opened.isEmpty)
         withExtendedLifetime(window) {}
     }
 
