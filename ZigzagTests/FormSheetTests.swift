@@ -394,44 +394,30 @@ extension NSView {
         override func keyDown(with event: NSEvent) { keys.append(event.keyCode) }
     }
 
-    /// `body` with a switch on a page, and what choosing in it said.
-    private func onPage(_ items: [SlidingSwitch.Item], _ body: (SlidingSwitch, Page, _ press: (UInt16, NSEvent.ModifierFlags) throws -> Void, _ heard: () -> [Int]) throws -> Void) throws {
+    @Test func theArrowsChooseTheSegmentBesideIt() throws {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 100), styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         defer { window.close() }
-        let page = Page(frame: NSRect(x: 0, y: 0, width: 400, height: 100)), view = SlidingSwitch(items)
+        let page = Page(frame: NSRect(x: 0, y: 0, width: 400, height: 100)), view = SlidingSwitch([.text("System"), .text("Direct"), .text("Manual")])
         window.contentView = page
         view.frame = NSRect(x: 20, y: 20, width: 300, height: Tokens.Metric.controlHeight)
         page.addSubview(view)
         var heard: [Int] = []
         view.onChange = { heard.append($0) }
-        try body(view, page, { view.keyDown(with: try .key($0, $1, in: window)) }, { heard })
-    }
+        func press(_ key: UInt16, _ modifiers: NSEvent.ModifierFlags = []) throws { view.keyDown(with: try .key(key, modifiers, in: window)) }
 
-    @Test func theArrowsChooseTheSegmentBesideIt() throws {
-        try onPage([.text("System"), .text("Direct"), .text("Manual")]) { view, page, press, heard in
-            for _ in 0..<3 { try press(124, []) }
-            #expect(heard() == [1, 2])
-            for _ in 0..<3 { try press(123, []) }
-            #expect(heard() == [1, 2, 1, 0])
-            // Up, Down, Space and a shortcut are the page's.
-            for key in [126, 125, 49] as [UInt16] { try press(key, []) }
-            try press(124, .command)
-            #expect(page.keys == [126, 125, 49, 124])
-            #expect(view.selectedIndex == 0)
-            view.isEnabled = false
-            try press(124, [])
-            #expect(view.selectedIndex == 0)
-        }
-    }
-
-    @Test func spaceTurnsAToggleOnAndOff() throws {
-        try onPage([.text("Wrap")]) { view, page, press, heard in
-            view.toggles = true
-            for key in [49, 49, 124] as [UInt16] { try press(key, []) }
-            #expect(heard() == [-1, 0])
-            #expect(page.keys == [124])
-        }
+        for _ in 0..<3 { try press(124) }
+        #expect(heard == [1, 2])
+        for _ in 0..<3 { try press(123) }
+        #expect(heard == [1, 2, 1, 0])
+        // Up, Down, Space and a shortcut are the page's.
+        for key in [126, 125, 49] as [UInt16] { try press(key) }
+        try press(124, .command)
+        #expect(page.keys == [126, 125, 49, 124])
+        #expect(view.selectedIndex == 0)
+        view.isEnabled = false
+        try press(124)
+        #expect(view.selectedIndex == 0)
     }
 }
 

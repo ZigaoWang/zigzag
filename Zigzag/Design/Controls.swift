@@ -3618,14 +3618,6 @@ final class SlidingSwitch: NSView {
     enum Item { case text(String), styled(String, NSFont), symbol(String, toolTip: String) }
     var selectedIndex = 0 { didSet { if oldValue != selectedIndex { layoutPill(animated: window != nil) } } }
     var onChange: ((Int) -> Void)?
-    /// One choice that's on or off (a file's Wrap): a click turns it off, -1, and on again; the pill shows while on.
-    var toggles = false {
-        didSet {
-            setAccessibilityRole(toggles ? .checkBox : .radioGroup)
-            setAccessibilityChildren(toggles ? [] : segments)
-            if toggles, case .text(let title) = items.first { setAccessibilityLabel(title) }
-        }
-    }
     /// Off: faded, and clicks and VoiceOver presses do nothing; it keeps showing what's chosen.
     var isEnabled = true {
         didSet {
@@ -3688,13 +3680,7 @@ final class SlidingSwitch: NSView {
     private var segments: [SegmentElement] = []
 
     private func choose(_ index: Int) {
-        guard isEnabled else { return }
-        if toggles {
-            selectedIndex = selectedIndex == index ? -1 : index
-            onChange?(selectedIndex)
-            return
-        }
-        guard index != selectedIndex else { return }
+        guard isEnabled, index != selectedIndex else { return }
         selectedIndex = index
         onChange?(index)
     }
@@ -3727,13 +3713,6 @@ final class SlidingSwitch: NSView {
         return ceil(inset * 2 + CGFloat(items.count) * max(widest + Tokens.Space.x3 * 2, Tokens.Space.x12))
     }
 
-    override func accessibilityValue() -> Any? { toggles ? (selectedIndex == 0 ? 1 : 0) : super.accessibilityValue() }
-    override func accessibilityPerformPress() -> Bool {
-        guard toggles else { return super.accessibilityPerformPress() }
-        choose(0)
-        return true
-    }
-
     private func segment(_ i: Int) -> NSRect {
         let widths = segmentWidths
         return NSRect(x: inset + widths.prefix(i).reduce(0, +), y: inset, width: widths[i], height: bounds.height - inset * 2)
@@ -3764,8 +3743,7 @@ final class SlidingSwitch: NSView {
     }
 
     private func layoutPill(animated: Bool) {
-        let target = segment(max(selectedIndex, 0))
-        pill.isHidden = selectedIndex < 0
+        let target = segment(selectedIndex)
         // Concentric with the track: the pill's corners follow the track's at the same inset.
         pill.layer?.cornerRadius = max((track.layer?.cornerRadius ?? 0) - inset, 0)
         // The same glide as every moving selection: from where it's drawn, eased out; from the keyboard or with
@@ -3819,11 +3797,10 @@ final class SlidingSwitch: NSView {
         return CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
     }
 
-    /// Left and right choose the segment beside it, stopping at the ends; Space turns one that `toggles` on or off.
+    /// Left and right choose the segment beside it, stopping at the ends.
     override func keyDown(with event: NSEvent) {
         let plain = event.modifierFlags.intersection([.command, .option, .control]).isEmpty
-        if plain, toggles, event.keyCode == 49 { choose(0); return }
-        guard plain, !toggles, let arrow = KeyboardFocus.arrow(event), !arrow.vertical else { super.keyDown(with: event); return }
+        guard plain, let arrow = KeyboardFocus.arrow(event), !arrow.vertical else { super.keyDown(with: event); return }
         choose(min(max(selectedIndex + Int(arrow.step), 0), items.count - 1))
     }
 }
