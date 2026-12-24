@@ -15,8 +15,10 @@
   Test: MenuShortcutsTests.siteControlsOpensFromTheMenuAndTheCommandBar
 
 ## More for This Site
-- Keep tabs awake, User agent, Keep full screen in the window, Apps on this Mac, Open in and Compatibility mode while it's off → on More for This Site, a page of the panel with a way back, its line on the first page whenever one of them applies.
+- Keep tabs awake, User agent, Third-party cookies, Keep full screen in the window, Apps on this Mac, Open in and Compatibility mode while it's off → on More for This Site, a page of the panel with a way back, its line on the first page whenever one of them applies. Third-party cookies' menu ends with Ask About Cookies…, which opens a question for the site without changing its choice.
   Test: SitePanelLayoutTests.theRareChoicesAreOnTheirOwnPage
+  Test: SitePanelRowsTests.everydaySwitchesFirstAndTheRestOnMore
+  Test: SitePanelLayoutTests.promptActionOpensQuestionWithoutChangingChoice
 - A switch or choice there → kept for the site at once, as on the first page.
   Test: SitePanelLayoutTests.eachControlOnMoreStillWorks
 

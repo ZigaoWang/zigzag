@@ -271,6 +271,40 @@
   Test: BrowserRefusalTests.aSiteSayingTheBrowserIsOldIsAnswered
   Test: BrowserRefusalTests.aRefusalAboutSomethingElseIsLeftAlone
 
+## Third-party cookies
+- Third-party cookies in Site Controls and Settings › Privacy › Sites → Default, Allow embedded sign-in or Block all. Default keeps tracking prevention on, blocking third-party cookies until you've used the site; after that WebKit's own list decides.
+  Test: CrossSiteCookiesTests.perSiteChoicesBlockAndAllowRealFrameCookies
+  Test: SiteControlTests.everyControlReadsWritesAndClearsFromBothSurfaces
+- Allow embedded sign-in → logs the site's user interaction, so third-party frame HTTP and script cookies work on it, including in nested frames; other sites are unaffected.
+  Test: CrossSiteCookiesTests.allowSignInLetsNestedFramesAndLeavesOtherSitesAlone
+  Test: CrossSiteCookiesTests.exceptionsLogInteractionAndRemovalRelogsWhatRemains
+- Block all → blocks third-party HTTP and script cookies under the site even after you've used it and for sites WebKit never classified as trackers; first-party and same-site cookies still work, and a more-specific Allow under it still works.
+  Test: CrossSiteCookiesTests.perSiteChoicesBlockAndAllowRealFrameCookies
+  Test: CrossSiteCookiesTests.moreSpecificAllowBeneathStrictParentWorks
+- Choices → kept per profile and carried by backups, never by iCloud sync; changing or removing one, Forget or Reset All… reloads the affected open tabs after what was queued for the site is applied, never private tabs or other profiles; private windows keep no choices and leave their own store untouched.
+  Test: CrossSiteCookiesTests.choicesAreKeptPerProfileAndCoverSubdomains
+  Test: CrossSiteCookiesTests.backupCarriesThirdPartyCookieChoicesAndSyncDoesNot
+  Test: SiteControlTests.settingsWritesReachTheOpenTabsOfTheSite
+  Test: SiteControlTests.resettingAllThirdPartyCookieChoicesReloadsOpenTabs
+  Test: SiteControlTests.reloadWaitsForQueuedEffectsAndSkipsOtherProfiles
+  Test: CrossSiteCookiesTests.privatePagesDetachRulesAndScript
+- Settings › Privacy › Sites → lists each choice with the same names, values and writes as Site Controls.
+  Test: SiteControlTests.settingsRowsShareNamesValuesAndWrites
+- Site Controls' More for This Site → the Third-party cookies row changes the choice at once and reloads the page.
+  Test: SitePanelRowsTests.everydaySwitchesFirstAndTheRestOnMore
+  Test: SitePanelLayoutTests.choosingThirdPartyCookiesInSiteControlsReloadsThePage
+- A private window → no Third-party cookies row, and nothing kept or cleared for the site.
+  Test: SiteControlTests.privateWindowsKeepAndClearNothing
+  Test: CrossSiteCookiesTests.privatePagesDetachRulesAndScript
+- Ask About Cookies… at the foot of the Site Controls row's menu → opens a card with Not now first and Allow embedded sign-in last; Allow embedded sign-in or Block all keeps the same per-site choice and shows a toast naming Site Controls; Not now changes nothing, no Remember box is offered, and private windows ask nothing. The rows remain the way to change or clear it, and no prompt opens on its own when cookies are blocked.
+  Test: SiteCookiePromptTests.promptOffersChoicesWithoutRemember
+  Test: SiteCookiePromptTests.promptAnswerMapsToPersistentChoice
+  Test: SiteCookiePromptTests.promptAllowWritesChoiceReloadsAndToasts
+  Test: SiteCookiePromptTests.promptCancelLeavesChoiceUnchangedAndNoToast
+  Test: SiteCookiePromptTests.promptPrivateWindowDoesNotAskOrWrite
+  Test: SiteCookiePromptTests.promptBlockAllRevokesAllowAndRowsStillClear
+  Test: SitePanelLayoutTests.promptActionOpensQuestionWithoutChangingChoice
+
 ## Compatibility mode
 - Compatibility mode on for a site in Site Controls → extensions, ad blocking, cookie banners, zapped elements and custom style are all off there and on its subdomains; other sites keep theirs.
   Test: SiteCompatibilityTests.onSetsEverythingAsideForThatSiteOnly
