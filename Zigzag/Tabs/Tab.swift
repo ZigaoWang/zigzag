@@ -1584,8 +1584,8 @@ final class Tab: NSObject {
     private var pendingLoadWaits = false
     /// The address stays the page's, whatever WebKit names.
     private var addressWaits: Bool { awaitedLoad != nil || pendingLoadWaits }
-    /// The host the navigation under way asked to sign you in: it may redirect to pages of its own (`redirectsToSignIn`).
-    private var signInHost: String?
+    /// What the navigation under way was redirected through to sign you in.
+    private var signInRedirects = SignInRedirects()
     /// A click on AMO's file link, from the click until its response.
     private var addonsClick: ExtensionStore.AddonsClick?
     /// That file, checked against AMO's API, until it becomes a download.
@@ -3261,7 +3261,8 @@ extension Tab: WKNavigationDelegate {
         }
 
         // A clicked link's redirect is still that click to WebKit. One that signs you in stays here.
-        let signsIn = decidesMainFrame && redirectsToSignIn(navigationAction, to: url)
+        let signsIn = decidesMainFrame
+            && signInRedirects.signsIn(at: url, isRedirect: WebKitPrivateAPI.isRedirect(navigationAction) == true)
         // A link rule may take the click before anything loads (YouTube to mpv, magnet to rTorrent). Sign-in redirects,
         // reloads, history and scripted navigation are skipped.
         if userInitiated, !signsIn, navigationAction.navigationType == .linkActivated, navigationAction.targetFrame?.isMainFrame ?? true,
@@ -3564,15 +3565,6 @@ extension Tab: WKNavigationDelegate {
     /// in stays.
     nonisolated static func leavesSite(from here: URL, to url: URL) -> Bool {
         site(of: here) != site(of: url) && NavigationKind.of(url) != .signIn
-    }
-
-    /// Whether a redirect takes the page to sign you in: to a sign-in page, to any site with a request for one, or on
-    /// from there under the same host.
-    private func redirectsToSignIn(_ action: WKNavigationAction, to url: URL) -> Bool {
-        let isRedirect = WebKitPrivateAPI.isRedirect(action) == true
-        let host = url.host()?.lowercased()
-        if NavigationKind.isSignInRequest(url) { signInHost = host } else if !isRedirect { signInHost = nil }
-        return isRedirect && (NavigationKind.of(url) == .signIn || (host != nil && host == signInHost))
     }
 
     /// Pages that sign you in to the site you're on, which have to stay in its tab to work. Kept as a predicate for

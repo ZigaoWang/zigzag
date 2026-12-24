@@ -64,8 +64,30 @@ nonisolated enum NavigationKind: String, Sendable, Equatable, CaseIterable {
     /// Whether a site that redirects to `url` asks another to sign you in for it, whatever that one's address.
     static func isSignInRequest(_ url: URL) -> Bool { hasQuery(url, named: signInRequestQueryNames) }
 
+    /// The host a sign-in request asks to be sent back to.
+    static func returnHost(of request: URL) -> String? {
+        let items = URLComponents(url: request, resolvingAgainstBaseURL: false)?.queryItems
+        let address = items?.first { $0.name.lowercased() == "redirect_uri" }?.value
+        return SiteIdentity(url: address.flatMap { URL(string: $0) })?.host
+    }
+
     private static func hasQuery(_ url: URL, named wanted: Set<String>) -> Bool {
         let names = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map { $0.name.lowercased() } ?? []
         return names.contains { wanted.contains($0) }
+    }
+}
+
+/// The sign-in requests a navigation's redirects went through, first to last.
+nonisolated struct SignInRedirects {
+    private var requests: [URL] = []
+
+    /// Whether a redirect to `url` signs you in: a sign-in page, any site with a request for one, or another page of a
+    /// site that got one. It ends at the host the first request asks to be sent back to.
+    mutating func signsIn(at url: URL, isRedirect: Bool) -> Bool {
+        let here = SiteIdentity(url: url)
+        if !isRedirect || here?.host == requests.first.flatMap(NavigationKind.returnHost) { requests = [] }
+        if NavigationKind.isSignInRequest(url) { requests.append(url) }
+        guard isRedirect, let site = here?.site else { return false }
+        return NavigationKind.of(url) == .signIn || requests.contains { SiteIdentity(url: $0)?.site == site }
     }
 }

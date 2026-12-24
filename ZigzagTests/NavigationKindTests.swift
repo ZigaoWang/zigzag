@@ -151,6 +151,33 @@ struct NavigationKindTests {
         }
     }
 
+    /// A sign-in service may go through its site's other hosts and another service before it sends you back (#1057).
+    @Test func aSignInsRedirectsAreItsOwnUntilItSendsYouBack() {
+        /// What each address is found to be, the clicked link's first and then its redirects.
+        func signsIn(_ addresses: String...) -> [Bool] {
+            var redirects = SignInRedirects()
+            return addresses.enumerated().map { redirects.signsIn(at: url($1), isRedirect: $0 > 0) }
+        }
+        // The form is on another host of the service.
+        let form = "https://apps.pingone.com/1/signon/?flowId=2"
+        #expect(NavigationKind.of(url(form)) == .ordinary)
+        #expect(signsIn("https://app.example/start", "https://auth.pingone.com/1/as/authorize?redirect_uri=https%3A%2F%2Fapp.example%2Fcallback", form,
+                        "https://app.example/callback?code=3") == [false, true, true, false])
+        // It asks another service in turn.
+        #expect(signsIn("https://app.example/start", "https://keycloak.company.com/realms/a/openid-connect/auth?redirect_uri=https%3A%2F%2Fapp.example%2Fcallback",
+                        "https://accounts.google.com/o/oauth2/v2/auth?redirect_uri=https%3A%2F%2Fkeycloak.company.com%2Frealms%2Fa%2Fbroker%2Fgoogle%2Fendpoint",
+                        "https://keycloak.company.com/realms/a/broker/google/endpoint?code=4", "https://app.example/callback?code=5") == [false, true, true, true, false])
+        // Back at a page on the service's own site, the sign-in is over.
+        #expect(signsIn("https://portal.example/start", "https://auth.tool.com/authorize?redirect_uri=https%3A%2F%2Fapp.tool.com%2Fcallback",
+                        "https://app.tool.com/callback?code=6", "https://www.tool.com/home") == [false, true, false, false])
+        // Another click starts over.
+        var redirects = SignInRedirects()
+        let asked = redirects.signsIn(at: url("https://adfs.company.com/adfs/ls/?SAMLRequest=fZJNT"), isRedirect: true)
+        let clicked = redirects.signsIn(at: url("https://www.company.com/help"), isRedirect: false)
+        let sentOn = redirects.signsIn(at: url("https://adfs.company.com/help"), isRedirect: true)
+        #expect(asked && !clicked && !sentOn)
+    }
+
     /// A site opened directly at `/login` has not landed somewhere else, so it keeps its own icons.
     @Test func faviconKeepsTheLandedElsewhereCheck() {
         let site = url("https://example.com/")
