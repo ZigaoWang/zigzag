@@ -110,6 +110,33 @@ import WebKit
         PageDialogSheet.isShowing(in: controller.window)
     }
 
+    /// A page that says nothing closes after `seconds` in `body`, not after two.
+    private func withPatience(_ seconds: TimeInterval, _ body: () async throws -> Void) async throws {
+        let before = LeaveAsk.patience
+        LeaveAsk.patience = seconds
+        defer { LeaveAsk.patience = before }
+        try await body()
+    }
+
+    /// A pop-up on the test server's `path`, used.
+    private func inPopUp(_ path: String, _ body: (PopupWindowController, NSWindow) async throws -> Void) async throws {
+        let server = try LocalPageServer(Self.respond)
+        let site = try await server.start()
+        defer { server.stop() }
+        let page = PopupWindowController.open(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(), parent: nil, opener: nil)
+        let popup = try #require(PopupWindowController.all.first { $0.webView === page })
+        let window = try #require(popup.window)
+        defer {
+            PageDialogSheet.debugConfirm()
+            if !popup.isClosed { window.close() }
+        }
+        page.load(URLRequest(url: try #require(URL(string: site.absoluteString + path))))
+        #expect(await until { !page.isLoading && page.title == "draft" })
+        try click(page, y: 150)
+        try await Task.sleep(for: .milliseconds(300))
+        try await body(popup, window)
+    }
+
     /// WebKit gives a page 50 ms and then closes it: one that takes longer over its answer still asks, and Leave still
     /// closes it.
     @Test func aPageThatTakesLongerStillAsks() async throws {
@@ -387,6 +414,63 @@ import WebKit
             #expect(await until { tabs[1].isClosed && tabs[2].isClosed })
             #expect(!controller.windowClosed)
             #expect(manager.selectedTab === tabs[0])
+        }
+    }
+
+    /// Asking already, for a link or a reload of its own behind another tab: closing the tab or the window, or quitting,
+    /// shows that question.
+    @Test func aQuestionAlreadyUpShowsWhenItsTabCloses() async throws {
+        try await withPatience(0.2) {
+            try await inWindow(["/plain", "/draft"]) { controller, tabs in
+                let manager = controller.tabManager, draft = tabs[1]
+                let window = try #require(controller.window), page = try #require(draft.webView)
+                try await use([draft], in: manager)
+                let closes: [(way: String, close: () -> Void)] = [
+                    ("closing it", { controller.closeWithUndo(draft) }),
+                    ("closing the window", { _ = controller.windowShouldClose(window) }),
+                    ("quitting", { _ = AppDelegate.pagesLeave(tabs, fromKey: false) { _ in Issue.record("quits") } }),
+                ]
+                for asks in ["a link", "a reload"] {
+                    if asks == "a link" {
+                        manager.select(draft)
+                        #expect(await until { page.window != nil })
+                        try click(draft, y: 50)
+                    } else {
+                        page.evaluateJavaScript("location.reload()", completionHandler: nil)
+                    }
+                    #expect(await until { PageDialogSheet.isUp(on: page) }, "\(asks) asks")
+                    for (way, close) in closes {
+                        manager.select(tabs[0])
+                        close()
+                        #expect(await until { asking(controller) && manager.selectedTab === draft }, "\(asks), \(way): its question shows")
+                        try await Task.sleep(for: .milliseconds(500))
+                        #expect(!draft.isClosed && !controller.windowClosed && asking(controller), "\(asks), \(way): nothing closes")
+                    }
+                    PageDialogSheet.debugCancel()
+                    try await Task.sleep(for: .milliseconds(300))
+                    #expect(!asking(controller) && page.title == "draft", "\(asks): Stay")
+                    manager.select(tabs[0])
+                }
+                controller.closeWithUndo(draft)
+                #expect(await until { asking(controller) })
+                PageDialogSheet.debugConfirm()
+                #expect(await until { draft.isClosed })
+            }
+        }
+    }
+
+    @Test func aQuestionAlreadyUpKeepsItsPopUpOpen() async throws {
+        try await withPatience(0.2) {
+            try await inPopUp("/draft") { popup, window in
+                try click(popup.webView, y: 50)
+                #expect(await until { PageDialogSheet.isUp(on: popup.webView) })
+                #expect(!popup.windowShouldClose(window))
+                try await Task.sleep(for: .milliseconds(500))
+                #expect(!popup.isClosed && PageDialogSheet.isUp(on: popup.webView))
+                PageDialogSheet.debugConfirm()
+                #expect(await until { popup.webView.title == "next" })
+                #expect(!popup.isClosed)
+            }
         }
     }
 

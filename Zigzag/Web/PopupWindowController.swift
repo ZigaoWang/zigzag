@@ -518,13 +518,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     /// Asks the page whether it may close, as a tab does: "Leave this page?" for a page with changes it may lose, at
     /// once for any other. `done(false)`: you chose to stay, or it's already asking, and then it comes back in front.
     func askToLeave(_ done: @escaping (Bool) -> Void) {
-        guard !leaving.isAsking else {
-            if PageDialogSheet.isUp(on: webView) { window?.makeKeyAndOrderFront(nil) }
-            done(false)
-            return
-        }
-        guard !isClosed, !isHoldingFirstLoad, !webView.tryClose() else { done(true); return }
-        leaving.ask(done)
+        guard !isClosed, !isHoldingFirstLoad else { done(true); return }
+        leaving.ask(webView, show: { window?.makeKeyAndOrderFront(nil) }, done: done)
     }
 
     func windowWillClose(_ notification: Notification) {
