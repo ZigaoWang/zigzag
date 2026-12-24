@@ -1112,6 +1112,19 @@ final class IconButton: InteractiveView {
         }
     }
 
+    /// Alone on the picture, with no dim under it, the glyph takes a full shadow.
+    func setAloneOverMedia(_ alone: Bool, animated: Bool) {
+        let opacity = alone ? Tokens.Shadow.mediaAloneOpacity : Tokens.Shadow.mediaOpacity
+        guard let layer = imageView.layer, layer.shadowOpacity != opacity else { return }
+        if animated {
+            let fade = Tokens.Motion.easeAnimation(keyPath: "shadowOpacity", duration: Tokens.Motion.change.duration)
+            fade.fromValue = layer.presentation()?.shadowOpacity ?? layer.shadowOpacity
+            fade.toValue = opacity
+            layer.add(fade, forKey: "shadowOpacity")
+        }
+        Tokens.Motion.withoutAnimation { layer.shadowOpacity = opacity }
+    }
+
     override func stateDidChange(animated: Bool) {
         if isOverMedia {
             let fill: NSColor? = !isEnabled ? nil : isPressed ? Tokens.Color.mediaPressed : isHovered ? Tokens.Color.mediaHover : nil

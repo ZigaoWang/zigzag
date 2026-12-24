@@ -2112,6 +2112,8 @@ enum Tokens {
         /// White glyphs and words over a video (the mini player): a soft dark edge all around the ink.
         static let mediaRadius: CGFloat = 4
         static let mediaOpacity: Float = 0.6
+        /// Under a glyph alone on the picture, with no dim there to read against.
+        static let mediaAloneOpacity: Float = 1
 
         /// The drop as a layer offset: flipped views measure y downward, so the sign follows the view.
         static func panelOffset(flipped: Bool) -> CGSize { CGSize(width: 0, height: flipped ? panelDrop : -panelDrop) }

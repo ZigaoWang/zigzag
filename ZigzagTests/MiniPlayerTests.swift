@@ -748,6 +748,24 @@ struct MiniPlayerTests {
         #expect(site.subviews.allSatisfy { $0.layer?.shadowOpacity == 0.6 })
     }
 
+    /// Paused with the pointer away, play is alone on the picture with no dim under it: its shadow is full, and back to
+    /// the others' as the controls and their dim come, or as it plays.
+    @MainActor @Test func playAloneOnThePictureTakesAFullShadow() throws {
+        let card = MiniPlayerView(frame: NSRect(x: 0, y: 0, width: 320, height: 180))
+        let glyph = try #require(card.debugPlayButton.inkLayers.first)
+        func video(playing: Bool) -> PageVideo {
+            PageVideo(index: 0, rect: CGRect(x: 0, y: 0, width: 640, height: 360), natural: CGSize(width: 1280, height: 720), isPlaying: playing)
+        }
+        card.update(video(playing: false))
+        #expect(glyph.shadowOpacity == 1)
+        card.setControls(true, animated: true)
+        #expect(glyph.shadowOpacity == 0.6)
+        card.setControls(false, animated: true)
+        #expect(glyph.shadowOpacity == 1)
+        card.update(video(playing: true))
+        #expect(glyph.shadowOpacity == 0.6)
+    }
+
     // MARK: Second looks
 
     /// A second look asks its tab's page only while the tab is open and still shows it; closing the tab or calling

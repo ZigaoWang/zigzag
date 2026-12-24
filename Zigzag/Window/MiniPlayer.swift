@@ -2534,6 +2534,7 @@ final class MiniPlayerView: NSView {
     private func showControls(animated: Bool) {
         let all: CGFloat = showsControls ? 1 : 0
         let play: CGFloat = showsControls || !isPlaying ? 1 : 0
+        playButton.setAloneOverMedia(!showsControls && !isPlaying, animated: animated)
         let rest: [NSView] = [scrim, backButton, dockButton, minimizeButton, closeButton, previousButton, rewindButton, forwardButton, nextButton, progress]
         let apply = {
             self.controls.animator().alphaValue = play
@@ -2724,6 +2725,7 @@ final class MiniPlayerView: NSView {
     }
     var debugDockButton: IconButton { dockButton }
     var debugSiteButton: MiniPlayerSiteButton { backButton }
+    var debugPlayButton: IconButton { playButton }
     /// The still standing in for the page, and the part of the picture it shows (0 to 1 from its top left).
     var debugStill: (image: CGImage, part: CGRect)? {
         guard hasStill, let contents = still.layer?.contents else { return nil }
