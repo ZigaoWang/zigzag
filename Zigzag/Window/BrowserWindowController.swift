@@ -1173,9 +1173,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             capture.cancel()
             // Each tab shows with its bar there (#359).
             resetAutohide(animated: false)
-            // Reader stays over its pane when you click into the other half of the split; anywhere else, it goes.
-            let readerStillShown = readerTab != nil && (tab.map { tabManager.partners(of: $0) } ?? []).contains { $0 === readerTab }
-            if !readerStillShown { closeReader() }
+            // Reader stays over its pane while you go between the pages of its split; anywhere else, it goes.
+            if readerTab.flatMap(paneIndex) == nil { closeReader() }
             // A page leaving the screen gives back the browser's space first, so its video can follow you.
             if let full = pageFullScreenTab, full !== tab { PageFullScreen.exit(full) }
             // A video playing in a page you're leaving follows you in the mini player; coming back puts it in its page.
@@ -1186,12 +1185,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             shownTab = tab
             selectedTabToken = tab?.changed.observe { [weak self] change in self?.selectedTabChanged(change) }
             if let tab, !tabManager.isShownElsewhere(tab), let webView = pageView(of: tab), window?.isKeyWindow == true, !commandBar.isVisible {
+                // Reader's article, while it covers the page.
+                let page = readerHere?.webView ?? webView
                 // Not if you opened a field in between (#739); a field that had the keys already, a leaving bar's, doesn't count.
                 let keysAtSelection = window?.firstResponder
                 DispatchQueue.main.async { [weak self] in
                     guard let window = self?.window as? BrowserWindow,
                           !window.fieldHasKeys || window.firstResponder === keysAtSelection else { return }
-                    window.makeFirstResponder(webView)
+                    window.makeFirstResponder(page)
                 }
             }
         }
@@ -2401,7 +2402,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func dressAddress(_ field: AddressView, for tab: Tab?, in space: UUID) {
         let shown = extensionPins(for: tab, in: space, starting: false)
         let translation = translation(for: tab)
-        let reading = isShowingReader && readerTab != nil && (tab.map { tabManager.partners(of: $0) } ?? []).contains { $0 === readerTab }
+        let reading = isShowingReader && readerTab != nil && (tab.map { tabManager.panes(of: $0) } ?? []).contains { $0 === readerTab }
         field.atOnce {
             field.setSiteControls(needsAttention: shown.attention)
             field.setPins(shown.pins, hidden: shown.hidden, animated: false)

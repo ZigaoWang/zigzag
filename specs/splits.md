@@ -188,6 +188,8 @@
   Test: PaneHeaderTests.aFileShowsItsNameAndAWebPageItsAddress
 - Reader up over one page of a split, the other page focused → the address's Reader button shows it on, as the menu bar and Site Controls do; a press closes it.
   Test: ReaderInSplitTests.everyPlaceSaysReaderIsOnInTheOtherPane
+- Reader up over one page of a split, over to the other page and back → Reader stays on, and the article has the keyboard again.
+  Test: ReaderInSplitTests.goingBackToItsOwnPaneKeepsReader
 - Show All Tabs (⇧⌘\) → a split's card shows each page as it rests in the window, scaled down: its strip as its card has it (none with the bars off), the page under it, and the gap and corners between them; the strips there are only pictures.
   Test: SpaceSwitchLookTests.theOverviewDrawsASplitsStripsAsTheyRest
 - ⌘-click or ⇧-click either page of a split's card there → the whole card is picked; a plain click with nothing picked opens the page clicked.
