@@ -300,6 +300,8 @@ enum MainMenu {
             item(String(localized: "What’s New in Zigzag", comment: "Help menu item."), #selector(C.showWhatsNew(_:)), ""),
             item(String(localized: "Send Feedback…", comment: "Help menu item."), #selector(C.sendFeedback(_:)), ""),
             item(String(localized: "Report a Problem…", comment: "Help menu item."), #selector(C.reportProblem(_:)), ""),
+            item(String(localized: "Start Debug Recording (10 Seconds)", comment: "Help menu item: starts a 10-second live diagnostics recording."),
+                 #selector(AppDelegate.toggleDebugRecording(_:)), ""),
             .separator(),
             item(String(localized: "Zigzag on GitHub", comment: "Help menu item."), #selector(AppDelegate.showSourceCode(_:)), ""),
         ])

@@ -350,7 +350,12 @@ final class Tab: NSObject {
         return isInMiniPlayer || webView.cameraCaptureState != .none || webView.microphoneCaptureState != .none || webView.isPictureInPictureActive
     }
     /// Its video is playing in the window's mini player, its page with it.
-    var isInMiniPlayer = false
+    var isInMiniPlayer = false {
+        didSet {
+            guard isInMiniPlayer != oldValue else { return }
+            DebugRecording.record(isInMiniPlayer ? .miniPlayerEntered : .miniPlayerExited, site: url?.host(), isPrivate: isPrivate)
+        }
+    }
     /// Its page fills the page's area with something in full screen (PageFullScreen): The Page with the chrome, or
     /// The Whole Screen with the browser in its own space. Esc in the window leaves it.
     var isInPageFullScreen = false {
@@ -361,6 +366,8 @@ final class Tab: NSObject {
                 self.host?.tabDidAskToExpandFullScreen(self)
             }
             pageHolder?.showsExpand = isInPageFullScreen && !profile.isHeadless
+            DebugRecording.record(isInPageFullScreen ? .pageFullScreenEntered : .pageFullScreenExited,
+                                 site: url?.host(), isPrivate: isPrivate)
             host?.tab(self, pageFullScreenChanged: isInPageFullScreen)
         }
     }
@@ -3175,6 +3182,9 @@ extension Tab: WKNavigationDelegate {
             headerLanguage = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Language")
             // Kept for the hint a site's refusal may need once the page has finished (#721).
             responseStatus = (response as? HTTPURLResponse)?.statusCode
+            DebugRecording.record(.loadResponse,
+                                 "mime=\(DebugTrace.mimeCategory(response.mimeType)) status=\(DebugTrace.statusText(responseStatus))",
+                                 site: response.url?.host() ?? webView.url?.host(), isPrivate: isPrivate)
         }
         // A redirect may land on another origin: the door follows the address that is really going to be shown.
         if navigationResponse.isForMainFrame, navigationResponse.canShowMIMEType, let landed = response.url {
@@ -3444,6 +3454,7 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        DebugRecording.record(.loadStarted, site: webView.url?.host(), isPrivate: isPrivate)
         if let navigation { startedNavigations.add(navigation) }
         loadTimings.started(navigation, url: webView.url, isPrivate: isPrivate)
         if webView === self.webView {
@@ -3462,10 +3473,12 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didReceiveServerRedirectForProvisionalNavigation navigation: WKNavigation!) {
+        DebugRecording.record(.loadRedirected, site: webView.url?.host(), isPrivate: isPrivate)
         loadTimings.redirected(navigation, to: webView.url)
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        DebugRecording.record(.loadCommitted, site: webView.url?.host(), isPrivate: isPrivate)
         Freezes.mark("page start")
         if webView === self.webView {
             pageArrived = true
@@ -3635,6 +3648,7 @@ extension Tab: WKNavigationDelegate {
     private static let refusalNoticeOwner = NSObject()
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        DebugRecording.record(.loadFinished, site: webView.url?.host(), isPrivate: isPrivate)
         Freezes.mark("page loaded")
         // A page with nothing to draw shows once it's all here.
         showPage(in: webView)
@@ -3709,11 +3723,13 @@ extension Tab: WKNavigationDelegate {
     /// A failure after the page started showing (a stalled image, a dropped connection near the end) leaves the
     /// page as it is: you may be reading it. Only a page that never arrived gets the error page.
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        recordLoadFailure(error as NSError, in: webView)
         loadTimings.failed(navigation, error: error as NSError)
         showPage(in: webView)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        recordLoadFailure(error as NSError, in: webView)
         loadTimings.failed(navigation, error: error as NSError)
         // Failed with nothing on its way: the last picture goes, and the surface stays until a page draws. A load
         // called off for another (a woken page's history put back) isn't the end of it; Stop is (`stopLoading`).
@@ -3768,6 +3784,15 @@ extension Tab: WKNavigationDelegate {
         return true
     }
 
+    /// A main-frame load ending in a failure or cancel, as its code and cleaned words; private windows never name a site.
+    private func recordLoadFailure(_ error: NSError, in webView: WKWebView) {
+        let stopped = error.code == NSURLErrorCancelled || (error.domain == "WebKitErrorDomain" && [102, 204].contains(error.code))
+        let site = failingURL(of: error)?.host() ?? webView.url?.host()
+        DebugRecording.record(stopped ? .loadCancelled : .loadFailed,
+                             "\(error.domain) \(error.code): \(Diagnostics.describe(error))",
+                             site: site, isPrivate: isPrivate)
+    }
+
     private func handle(_ error: Error, in webView: WKWebView) {
         let nsError = error as NSError
         guard Self.isFailure(nsError) else { return }
@@ -3805,6 +3830,7 @@ extension Tab: WKNavigationDelegate {
         answerLeave(false)
         let stop = PageStop(webKitReason: reason, lowOnMemoryAgo: MemoryPressure.shared.warningAgo)
         let site = (url ?? webView.url)?.host()
+        DebugRecording.record(.contentProcessTerminated, stop.detail, site: site, isPrivate: isPrivate)
         stoppedFor = stop
         restoresPageState = pageState?.belongs(to: webView.url ?? url) == true
         // Out of sight, it waits until it's next shown: memory pressure doesn't reload every background tab at once.

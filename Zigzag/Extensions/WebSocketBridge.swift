@@ -46,6 +46,7 @@ import WebKit
             guard Self.mayOpen(hasConnection: task != nil, finished: finished) else { return }
             guard let text = message["url"] as? String, let url = URL(string: text),
                   ["ws", "wss"].contains(url.scheme?.lowercased() ?? ""), mayConnect(url) else {
+                DebugRecording.record(.diagnostic, "extension socket refused: invalid or disallowed address")
                 send(["ev": "error"])
                 finish(code: .protocolError, tellExtension: true)
                 return
@@ -122,6 +123,7 @@ import WebKit
                             self.finish(code: requested, tellExtension: true)
                         } else if self.task?.closeCode == .invalid {
                             // The close callback reports a clean close; this covers a dropped connection.
+                            DebugRecording.record(.diagnostic, "extension socket dropped", site: self.host)
                             self.send(["ev": "error"])
                             self.finish(code: .abnormalClosure, tellExtension: true)
                         }
@@ -144,10 +146,12 @@ import WebKit
     }
 
     nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
-        guard error != nil else { return }
+        guard let error else { return }
+        let reason = error.localizedDescription
         MainActor.assumeIsolated {
             guard !finished else { return }
             if let requested = closeRequested { finish(code: requested, tellExtension: true); return }
+            DebugRecording.record(.diagnostic, "extension socket failed: \(reason)", site: host)
             send(["ev": "error"])
             finish(code: .abnormalClosure, tellExtension: true)
         }

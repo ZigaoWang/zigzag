@@ -1213,10 +1213,12 @@ enum Toast {
     /// `closes` adds a close button, for offers. `owner`: for `hide(for:in:)`. `onClose`: runs when closed by its
     /// button.
     static func show(_ text: String, symbol: String? = nil, action: (title: String, run: () -> Void)? = nil,
+                     secondaryAction: (title: String, run: () -> Void)? = nil,
                      actionMenu: (() -> NSMenu?)? = nil, options: (() -> [MenuPanel.Entry])? = nil,
                      duration: TimeInterval = 1.3, closes: Bool = false, owner: AnyObject? = nil, announces: Bool = true,
                      onClose: (() -> Void)? = nil, in controller: BrowserWindowController, busy: Bool = false) {
-        show(text, symbol: symbol, action: action, actionMenu: actionMenu, options: options, duration: duration, closes: closes, over: controller.root.overlay, area: area(in: controller),
+        show(text, symbol: symbol, action: action, secondaryAction: secondaryAction, actionMenu: actionMenu, options: options,
+             duration: duration, closes: closes, over: controller.root.overlay, area: area(in: controller),
              busy: busy, announces: announces, onClose: onClose)
         state(for: controller.root.overlay).owner = owner
     }
@@ -1282,6 +1284,7 @@ enum Toast {
 
     /// Shows a toast at the top center of `area` in any flipped view (also used by Passwords).
     static func show(_ text: String, symbol: String? = nil, action: (title: String, run: () -> Void)? = nil,
+                     secondaryAction: (title: String, run: () -> Void)? = nil,
                      actionMenu: (() -> NSMenu?)? = nil, options: (() -> [MenuPanel.Entry])? = nil,
                      duration: TimeInterval = 1.3, closes: Bool = false, over host: NSView, area: NSRect, busy: Bool = false,
                      announces: Bool = true, onClose: (() -> Void)? = nil) {
@@ -1334,6 +1337,19 @@ enum Toast {
                 toast?.dismiss()
             }
         }
+        toast.secondaryButton.isHidden = secondaryAction == nil
+        if let secondaryAction {
+            toast.secondaryButton.symbol = nil
+            toast.secondaryButton.title = secondaryAction.title
+            let shownAt = Date()
+            toast.secondaryButton.onClick = { [weak toast] _ in
+                guard Toast.acceptsAction(shownAt: shownAt) else { return }
+                secondaryAction.run()
+                toast?.dismiss()
+            }
+        } else {
+            toast.secondaryButton.onClick = nil
+        }
         toast.optionsButton.isHidden = options == nil
         // Its menu opens as the press goes down, as a pop-up button's does.
         toast.optionsButton.clicksOnMouseDown = true
@@ -1342,7 +1358,7 @@ enum Toast {
             MenuPanel.show(options(), from: toast.optionsButton, placement: .below)
         }
         // A toast with something to do (Undo, Pin This Page) can be put away at once, as a notification can.
-        toast.closeButton.isHidden = !(closes || action != nil || actionMenu != nil)
+        toast.closeButton.isHidden = !(closes || action != nil || secondaryAction != nil || actionMenu != nil)
         toast.closeButton.onClick = { [weak toast] _ in
             state.hideWork?.cancel()
             toast?.dismiss()
@@ -1383,7 +1399,7 @@ enum Toast {
             // Shown again since (a repeat toast): that showing decides when it goes.
             guard let toast, toast.superview != nil, state.hideWork == nil else { return }
             let menuOpen = MenuPanel.current?.anchor?.isDescendant(of: toast) == true
-            if action != nil || actionMenu != nil, menuOpen || toast.bounds.contains(toast.convert(toast.window?.mouseLocationOutsideOfEventStream ?? .zero, from: nil)) {
+            if action != nil || secondaryAction != nil || actionMenu != nil, menuOpen || toast.bounds.contains(toast.convert(toast.window?.mouseLocationOutsideOfEventStream ?? .zero, from: nil)) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak toast] in hideWhenClear(toast) }
                 return
             }

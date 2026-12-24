@@ -98,11 +98,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Dark Reader's site fixes are read in the background while launch goes on, not by the first tab (#651).
         DarkPages.readFixes()
         NSApp.mainMenu = MainMenu.build()
+        DebugTraceHooks.install()
         Shortcuts.apply()
         // An installed app's window in front gets the app's own menus.
         WebAppMenuBar.start()
         NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleGetURL(_:withReply:)),
                                                      forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
+    }
+
+    static var startDebugRecordingTitle: String {
+        String(localized: "Start Debug Recording (10 Seconds)", comment: "Help menu item: starts a 10-second live diagnostics recording.")
+    }
+    static var stopDebugRecordingTitle: String {
+        String(localized: "Stop Debug Recording", comment: "Help menu item while a live diagnostics recording runs: stops it early and saves it.")
+    }
+    /// The Help item's title for either state, so validation and its test agree without a live recording.
+    static func debugRecordingMenuTitle(isRecording: Bool) -> String {
+        isRecording ? stopDebugRecordingTitle : startDebugRecordingTitle
     }
 
     /// Unit tests run inside the app; they must never touch the person's windows, session or extensions.
@@ -505,6 +517,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        // Quitting mid-record leaves no file: the trace was only in memory.
+        DebugRecording.shared.cancel(notify: false)
+        DebugTraceHooks.stop()
         guard !Self.isHostingTests else { return }
         AppIconTint.shared.stop()
         WindowManager.shared.prepareForTermination()
@@ -832,6 +847,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         frontBrowserWindow().map { ProblemReport.show(in: $0, input: input) }
     }
 
+    /// Help › Start Debug Recording (10 Seconds), or Stop Debug Recording while one runs. Starts immediately, with no sheet.
+    @objc func toggleDebugRecording(_ sender: Any?) {
+        if DebugRecording.shared.isRecording {
+            DebugRecording.shared.stop()
+        } else {
+            DebugRecording.shared.start()
+        }
+    }
+
     /// The Dock's: the report written as things are now and shown in Finder, with no sheet to click (#993).
     @objc func showProblemReportInFinder(_ sender: Any?) {
         let input = ProblemReport.inputNow
@@ -908,6 +932,9 @@ extension AppDelegate: NSMenuItemValidation {
         if menuItem.action == #selector(openDocument(_:)) { menuItem.title = BrowserWindowController.openFileTitle }
         // Shows Restart to Update while an update is ready.
         if menuItem.action == #selector(checkForUpdates(_:)) { menuItem.title = Updater.shared.menuTitle }
+        if menuItem.action == #selector(toggleDebugRecording(_:)) {
+            menuItem.title = AppDelegate.debugRecordingMenuTitle(isRecording: DebugRecording.shared.isRecording)
+        }
         if menuItem.action == #selector(reopenClosedTab(_:)) {
             let manager = WindowManager.shared.controllers.isEmpty ? nil : (WindowManager.shared.keyController ?? WindowManager.shared.controllers.first)?.tabManager
             return WindowManager.shared.canReopenLastClosed(from: manager)

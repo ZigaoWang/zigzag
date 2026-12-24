@@ -1,0 +1,570 @@
+import AppKit
+import Foundation
+import os
+import WebKit
+
+nonisolated protocol DebugDeadlineScheduling: Sendable {
+    /// Schedules `work` off the main thread after `delay` seconds. The returned closure cancels it.
+    func schedule(after delay: TimeInterval, _ work: @escaping @Sendable () -> Void) -> @Sendable () -> Void
+}
+
+/// Schedules a recording's deadline on a background queue: a stalled main thread can neither run the timer late nor
+/// extend how much is recorded.
+nonisolated final class DispatchDeadlineScheduler: DebugDeadlineScheduling, @unchecked Sendable {
+    private let queue: DispatchQueue
+
+    init(queue: DispatchQueue = DispatchQueue(label: "app.zigzag.debug-recording.deadline", qos: .userInitiated)) {
+        self.queue = queue
+    }
+
+    func schedule(after delay: TimeInterval, _ work: @escaping @Sendable () -> Void) -> @Sendable () -> Void {
+        let flag = DeadlineFlag()
+        queue.asyncAfter(deadline: .now() + max(0, delay)) {
+            guard flag.claim() else { return }
+            work()
+        }
+        return { flag.cancel() }
+    }
+}
+
+private nonisolated final class DeadlineFlag: @unchecked Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: false)
+
+    func claim() -> Bool {
+        state.withLock { stopped in
+            guard !stopped else { return false }
+            stopped = true
+            return true
+        }
+    }
+
+    func cancel() { state.withLock { $0 = true } }
+}
+
+private nonisolated final class DeadlineCancelBox: @unchecked Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: Optional<@Sendable () -> Void>.none)
+
+    func set(_ cancel: @escaping @Sendable () -> Void) {
+        let old = state.withLock { old -> (@Sendable () -> Void)? in
+            defer { old = cancel }
+            return old
+        }
+        old?()
+    }
+
+    func cancel() {
+        let cancel = state.withLock { c -> (@Sendable () -> Void)? in
+            defer { c = nil }
+            return c
+        }
+        cancel?()
+    }
+}
+
+/// Help › Start Debug Recording: a 10-second live diagnostics capture that stays in memory until Stop, then writes one
+/// owner-only plain-text file off the main thread under Diagnostics/Debug Recordings. Nothing leaves the Mac unless
+/// the person attaches it, and nothing is written while recording, so quitting or crashing mid-capture leaves no file.
+nonisolated final class DebugRecording: @unchecked Sendable {
+    typealias StartHandler = @MainActor @Sendable () -> Void
+    typealias StopHandler = @MainActor @Sendable (Metadata?) -> Void
+
+    static let defaultDuration: TimeInterval = 10
+    static let maxRecordings = 3
+    static let keepFor: TimeInterval = 7 * 24 * 60 * 60
+
+    struct Metadata: Equatable, Sendable {
+        let url: URL
+        let date: Date
+        let duration: TimeInterval
+        let size: Int
+
+        var durationText: String {
+            String(format: "%.1f s", locale: Locale(identifier: "en_US_POSIX"), max(0, duration))
+        }
+
+        var sizeText: String {
+            if size < 1024 { return "\(size) bytes" }
+            let kb = Double(size) / 1024
+            if kb < 1024 { return String(format: "%.1f KB", locale: Locale(identifier: "en_US_POSIX"), kb) }
+            return String(format: "%.1f MB", locale: Locale(identifier: "en_US_POSIX"), kb / 1024)
+        }
+
+        var summary: String {
+            "\(date.formatted(date: .abbreviated, time: .shortened)) · \(durationText) · \(sizeText)"
+        }
+    }
+
+    private struct Active {
+        let id: UUID
+        let recorder: DebugTrace.Recorder
+        let startedMonotonic: TimeInterval
+        let startedWall: Date
+        let deadlineAt: TimeInterval
+        let duration: TimeInterval
+        let cancel: DeadlineCancelBox
+    }
+
+    private struct State {
+        var active: Active?
+    }
+
+    private let base: URL
+    private let duration: TimeInterval
+    private let limits: DebugTrace.Limits
+    private let monotonic: @Sendable () -> TimeInterval
+    private let wall: @Sendable () -> Date
+    private let scheduler: DebugDeadlineScheduling
+    private let writeQueue: DispatchQueue
+    private let onStart: StartHandler?
+    private let onStop: StopHandler?
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    init(base: URL = CrashReports.folder,
+         duration: TimeInterval = DebugRecording.defaultDuration,
+         limits: DebugTrace.Limits = .default,
+         monotonic: @escaping @Sendable () -> TimeInterval = { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 },
+         wall: @escaping @Sendable () -> Date = { Date() },
+         scheduler: DebugDeadlineScheduling = DispatchDeadlineScheduler(),
+         writeQueue: DispatchQueue = DispatchQueue(label: "app.zigzag.debug-recording.write", qos: .utility),
+         onStart: StartHandler? = nil,
+         onStop: StopHandler? = nil) {
+        self.base = base
+        self.duration = max(0, duration)
+        self.limits = limits
+        self.monotonic = monotonic
+        self.wall = wall
+        self.scheduler = scheduler
+        self.writeQueue = writeQueue
+        self.onStart = onStart
+        self.onStop = onStop
+    }
+
+    /// The app's one recorder. Its deadline is the fixed 10 seconds; the HUD and toast present its state on the main
+    /// thread without the capture path touching either.
+    static let shared: DebugRecording = {
+        DebugRecording(base: CrashReports.folder, duration: defaultDuration,
+                       onStart: { DebugRecordingPresenter.started() },
+                       onStop: { DebugRecordingPresenter.finished($0) })
+    }()
+
+    /// Where recordings live under a base folder (the Diagnostics folder, or a test's own): no disk access.
+    nonisolated static func folder(in base: URL = CrashReports.folder) -> URL {
+        base.appendingPathComponent("Debug Recordings", isDirectory: true)
+    }
+
+    nonisolated static var folder: URL { folder(in: CrashReports.folder) }
+
+    nonisolated static func isRecording() -> Bool { shared.isRecording }
+
+    var isRecording: Bool { state.withLock { $0.active != nil } }
+
+    /// Adds one allowlisted event when a recording is running; a no-op otherwise. Capture stays in memory and takes
+    /// the recorder's own lock, so hooks on the main thread never block on disk I/O.
+    func record(_ kind: DebugTrace.Kind, _ detail: String? = nil, site: String? = nil, isPrivate: Bool = false) {
+        let recorder = state.withLock { $0.active?.recorder }
+        recorder?.record(kind, detail, site: site, isPrivate: isPrivate)
+    }
+
+    nonisolated static func record(_ kind: DebugTrace.Kind, _ detail: String? = nil, site: String? = nil, isPrivate: Bool = false) {
+        shared.record(kind, detail, site: site, isPrivate: isPrivate)
+    }
+
+    /// Milliseconds left on the monotonic deadline, for the HUD's countdown (never a trace event).
+    func remaining(at now: TimeInterval? = nil) -> TimeInterval {
+        state.withLock { s in
+            guard let active = s.active else { return 0 }
+            return max(0, active.deadlineAt - (now ?? monotonic()))
+        }
+    }
+
+    /// Starts immediately: no sheet, no disk access. Returns false while already recording.
+    @discardableResult
+    func start() -> Bool {
+        let now = monotonic()
+        let startedWall = wall()
+        let id = UUID()
+        let recorder = DebugTrace.Recorder(limits: limits, monotonic: monotonic, wall: wall)
+        let deadlineAt = now + duration
+        let cancel = DeadlineCancelBox()
+        let active = Active(id: id, recorder: recorder, startedMonotonic: now, startedWall: startedWall,
+                            deadlineAt: deadlineAt, duration: duration, cancel: cancel)
+        let accepted = state.withLock { s -> Bool in
+            guard s.active == nil else { return false }
+            s.active = active
+            return true
+        }
+        guard accepted else { return false }
+        let cancelDeadline = scheduler.schedule(after: duration) { [weak self] in
+            self?.deadlineReached(id: id)
+        }
+        cancel.set(cancelDeadline)
+        // A zero-length recording can finish inside schedule(); don't announce it after it's gone.
+        if isRecording {
+            deliverOnMain { [onStart] in onStart?() }
+        }
+        return true
+    }
+
+    /// Stops early, or at the deadline, and writes the recording off the main thread. Returns false when nothing was
+    /// recording; `completion` (and `onStop`) runs on the main actor once the atomic write has finished.
+    @discardableResult
+    func stop(reason: DebugTrace.StopReason = .manual,
+              completion: (@MainActor @Sendable (Metadata?) -> Void)? = nil) -> Bool {
+        let now = monotonic()
+        let stoppedWall = wall()
+        let active = state.withLock { s -> Active? in
+            guard let active = s.active else { return nil }
+            s.active = nil
+            return active
+        }
+        guard let active else { return false }
+        active.cancel.cancel()
+        let elapsed = min(max(0, now - active.startedMonotonic), active.duration)
+        finish(active, reason: reason, duration: elapsed, stoppedWall: stoppedWall, completion: completion)
+        return true
+    }
+
+    /// Quitting or cancelling: discard the in-memory trace and leave no file, partial or otherwise.
+    func cancel(notify: Bool = true) {
+        let active = state.withLock { s -> Active? in
+            defer { s.active = nil }
+            return s.active
+        }
+        guard let active else { return }
+        active.cancel.cancel()
+        if notify {
+            deliverOnMain { [onStop] in onStop?(nil) }
+        }
+    }
+
+    /// For tests: waits until the off-main write and main-actor completion are done.
+    func stopAndWait(reason: DebugTrace.StopReason = .manual) async -> Metadata? {
+        await withCheckedContinuation { continuation in
+            let accepted = stop(reason: reason) { metadata in continuation.resume(returning: metadata) }
+            if !accepted { continuation.resume(returning: nil) }
+        }
+    }
+
+    private func deadlineReached(id: UUID) {
+        let stoppedWall = wall()
+        let active = state.withLock { s -> Active? in
+            guard let active = s.active, active.id == id else { return nil }
+            s.active = nil
+            return active
+        }
+        guard let active else { return }
+        active.cancel.cancel()
+        // The recording ends at its deadline even if this queue was delayed: a stalled main thread cannot extend it.
+        finish(active, reason: .deadline, duration: active.duration, stoppedWall: max(stoppedWall, active.startedWall.addingTimeInterval(active.duration)),
+               completion: nil)
+    }
+
+    private func finish(_ active: Active, reason: DebugTrace.StopReason, duration: TimeInterval, stoppedWall: Date,
+                        completion: (@MainActor @Sendable (Metadata?) -> Void)?) {
+        let base = base
+        let build = DebugTrace.build
+        let onStop = onStop
+        writeQueue.async {
+            let text = active.recorder.render(duration: duration, stopReason: reason, build: build)
+            var metadata: Metadata?
+            do {
+                let folder = Paths.privateDirectory("Debug Recordings", in: base)
+                metadata = try Self.write(Data(text.utf8), folder: folder, startedWall: active.startedWall,
+                                          duration: duration, now: stoppedWall)
+                Self.prune(in: folder, now: stoppedWall)
+            } catch {
+                metadata = nil
+            }
+            let result = metadata
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    onStop?(result)
+                    completion?(result)
+                }
+            }
+        }
+    }
+
+    private func deliverOnMain(_ body: @escaping @MainActor @Sendable () -> Void) {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { body() }
+        } else {
+            DispatchQueue.main.async { MainActor.assumeIsolated { body() } }
+        }
+    }
+
+    // MARK: - Storage
+
+    /// Writes one recording atomically with owner-only permissions (0600) in an owner-only folder (0700). The temp
+    /// file is hidden and is never the final name, so a crash can leave no partial recording.
+    nonisolated static func write(_ data: Data, folder: URL, startedWall: Date, duration: TimeInterval,
+                                  now: Date) throws -> Metadata {
+        let fm = FileManager.default
+        let millis = max(0, Int((startedWall.timeIntervalSince1970 * 1000).rounded()))
+        let durationMillis = max(0, Int((duration * 1000).rounded()))
+        var destination = folder.appendingPathComponent("debug-recording-\(millis)-\(durationMillis).txt")
+        var suffix = 2
+        while fm.fileExists(atPath: destination.path) {
+            destination = folder.appendingPathComponent("debug-recording-\(millis)-\(durationMillis)-\(suffix).txt")
+            suffix += 1
+        }
+        let temp = folder.appendingPathComponent(".debug-recording-\(UUID().uuidString).tmp")
+        let fd = open(temp.path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        var closed = false
+        do {
+            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+            try handle.write(contentsOf: data)
+            try handle.synchronize()
+            try handle.close()
+            closed = true
+            chmod(temp.path, 0o600)
+            if rename(temp.path, destination.path) != 0 {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            chmod(destination.path, 0o600)
+        } catch {
+            if !closed { close(fd) }
+            unlink(temp.path)
+            throw error
+        }
+        return Metadata(url: destination, date: startedWall, duration: duration, size: data.count)
+    }
+
+    /// Latest 3 recordings, and nothing older than 7 days. Also drops leftover hidden temp files from a crash mid-write.
+    nonisolated static func prune(in folder: URL = DebugRecording.folder, now: Date = Date(),
+                                  keep: Int = maxRecordings, maxAge: TimeInterval = keepFor) {
+        let fm = FileManager.default
+        let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.lastPathComponent.hasPrefix(".debug-recording-") && file.pathExtension == "tmp" {
+            try? fm.removeItem(at: file)
+        }
+        let recordings = files.compactMap { parse($0) }.sorted { $0.date > $1.date }
+        let cutoff = now.addingTimeInterval(-maxAge)
+        for (index, recording) in recordings.enumerated() where index >= keep || recording.date < cutoff {
+            try? fm.removeItem(at: recording.url)
+        }
+    }
+
+    /// Every valid recording under a base folder, newest first. Returns empty without touching disk when there is no
+    /// folder yet.
+    nonisolated static func recordings(in base: URL = CrashReports.folder) -> [Metadata] {
+        let folder = folder(in: base)
+        let fm = FileManager.default
+        let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        return files.compactMap { url in
+            guard var metadata = parse(url) else { return nil }
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            metadata = Metadata(url: metadata.url, date: metadata.date, duration: metadata.duration, size: size)
+            return metadata
+        }.sorted { $0.date > $1.date }
+    }
+
+    nonisolated static func latest(in base: URL = CrashReports.folder) -> Metadata? {
+        recordings(in: base).first
+    }
+
+    nonisolated static func latest() -> Metadata? { latest(in: CrashReports.folder) }
+
+    private nonisolated static func parse(_ url: URL) -> Metadata? {
+        guard url.pathExtension == "txt" else { return nil }
+        let name = url.lastPathComponent
+        guard let regex = try? NSRegularExpression(pattern: #"^debug-recording-(\d+)-(\d+)(?:-\d+)?\.txt$"#) else { return nil }
+        let ns = name as NSString
+        guard let match = regex.firstMatch(in: name, range: NSRange(location: 0, length: ns.length)),
+              let millis = Int(ns.substring(with: match.range(at: 1))),
+              let durationMillis = Int(ns.substring(with: match.range(at: 2))) else { return nil }
+        return Metadata(url: url, date: Date(timeIntervalSince1970: Double(millis) / 1000),
+                        duration: Double(durationMillis) / 1000, size: 0)
+    }
+}
+
+/// The UI side of a recording, on the main actor: HUD while recording, and a toast with Show in Finder and Report a
+/// Problem… after it saves. Nothing is uploaded.
+@MainActor
+enum DebugRecordingPresenter {
+    static func started() {
+        DebugTraceHooks.install()
+        DebugRecordingHUD.shared.show()
+    }
+
+    static func finished(_ metadata: DebugRecording.Metadata?) {
+        DebugRecordingHUD.shared.hide()
+        guard let metadata else { return }
+        guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+        let show = (title: String(localized: "Show in Finder", comment: "Toast button after a debug recording saves: reveals the recording file in Finder."), run: {
+            NSWorkspace.shared.activateFileViewerSelecting([metadata.url])
+        })
+        let report = (title: String(localized: "Report a Problem…", comment: "Help menu item."), run: {
+            ProblemReport.show(in: controller)
+        })
+        Toast.show(String(localized: "Debug recording saved", comment: "Toast after a 10-second debug recording stops and saves locally."),
+                   symbol: "waveform.path.ecg", action: show, secondaryAction: report, duration: 8, in: controller)
+    }
+}
+
+/// Coarse input shape for the live trace: event kind, a coarse target (page, sidebar, toolbar or window) and, for
+/// scrolls, a small bucketed delta direction/size. Never a key character, keycode, typed or selected text, field
+/// contents, page content or title.
+@MainActor
+enum DebugInput {
+    /// Called for every real event on its way through Zigzag. A no-op unless a recording is running.
+    static func observe(_ event: NSEvent) {
+        guard DebugRecording.isRecording(), !MCPKeyDelivery.isAgentEvent(event) else { return }
+        guard let name = eventName(event.type) else { return }
+        let target = coarseTarget(of: event)
+        var detail = "\(name) \(target)"
+        switch event.type {
+        case .scrollWheel:
+            detail += " dy=\(bucket(event.scrollingDeltaY)) dx=\(bucket(event.scrollingDeltaX))"
+        case .leftMouseDown, .rightMouseDown, .otherMouseDown:
+            let count = min(max(event.clickCount, 1), 3)
+            if count > 1 { detail += " clicks=\(count)" }
+        default:
+            break
+        }
+        DebugRecording.record(.input, detail)
+    }
+
+    nonisolated static func eventName(_ type: NSEvent.EventType) -> String? {
+        switch type {
+        case .keyDown: "keyDown"
+        case .keyUp: "keyUp"
+        case .flagsChanged: "flagsChanged"
+        case .leftMouseDown: "leftMouseDown"
+        case .leftMouseUp: "leftMouseUp"
+        case .rightMouseDown: "rightMouseDown"
+        case .rightMouseUp: "rightMouseUp"
+        case .otherMouseDown: "otherMouseDown"
+        case .otherMouseUp: "otherMouseUp"
+        case .leftMouseDragged: "leftMouseDragged"
+        case .rightMouseDragged: "rightMouseDragged"
+        case .otherMouseDragged: "otherMouseDragged"
+        case .mouseMoved: "mouseMoved"
+        case .mouseEntered: "mouseEntered"
+        case .mouseExited: "mouseExited"
+        case .scrollWheel: "scrollWheel"
+        case .magnify: "magnify"
+        case .rotate: "rotate"
+        case .swipe: "swipe"
+        case .smartMagnify: "smartMagnify"
+        case .beginGesture: "beginGesture"
+        case .endGesture: "endGesture"
+        case .pressure: "pressure"
+        case .tabletPoint: "tabletPoint"
+        case .tabletProximity: "tabletProximity"
+        case .gesture: "gesture"
+        case .appKitDefined: "appKitDefined"
+        case .systemDefined: "systemDefined"
+        case .applicationDefined: "applicationDefined"
+        case .periodic: "periodic"
+        case .cursorUpdate: "cursorUpdate"
+        case .quickLook: "quickLook"
+        case .directTouch: "directTouch"
+        default: nil
+        }
+    }
+
+    /// A coarse scroll delta: none, small, medium, large or huge, with its direction. No exact gesture trace.
+    nonisolated static func bucket(_ delta: CGFloat) -> String {
+        let magnitude = abs(delta)
+        guard magnitude >= 0.5 else { return "none" }
+        let size = magnitude < 10 ? "small" : magnitude < 40 ? "medium" : magnitude < 120 ? "large" : "huge"
+        return (delta > 0 ? "+" : "-") + size
+    }
+
+    static func coarseTarget(of event: NSEvent) -> String {
+        guard let window = event.window else { return "window" }
+        let view: NSView?
+        switch event.type {
+        case .keyDown, .keyUp, .flagsChanged:
+            view = window.firstResponder as? NSView
+        default:
+            let root = window.contentView?.superview ?? window.contentView
+            view = root?.hitTest(event.locationInWindow)
+        }
+        return coarseTarget(of: view)
+    }
+
+    static func coarseTarget(of view: NSView?) -> String {
+        var current = view
+        while let candidate = current {
+            if candidate is AddressView || candidate is TopBarView { return "toolbar" }
+            if candidate is SidebarView || candidate is SidebarContainer { return "sidebar" }
+            if candidate is WKWebView || candidate is PageHolder { return "page" }
+            current = candidate.superview
+        }
+        return "window"
+    }
+}
+
+/// Carries a notification from a main-queue NotificationCenter callback into MainActor.assumeIsolated.
+private nonisolated struct MainQueueNote: @unchecked Sendable {
+    let value: Notification
+}
+
+/// Observer hooks for app, window, display and Space transitions. Installed once at launch; every recording hook is
+/// a no-op unless a recording is running. Only coarse kinds are noted: never a window title, page address or tab name.
+@MainActor
+enum DebugTraceHooks {
+    private static var tokens: [NSObjectProtocol] = []
+    private static var workspaceTokens: [NSObjectProtocol] = []
+    private static var installed = false
+
+    static func install() {
+        guard !installed else { return }
+        installed = true
+        let center = NotificationCenter.default
+        func observe(_ name: Notification.Name, object: Any? = nil, _ note: @escaping @MainActor @Sendable (Notification) -> Void) {
+            tokens.append(center.addObserver(forName: name, object: object, queue: .main) { notification in
+                guard DebugRecording.isRecording() else { return }
+                let box = MainQueueNote(value: notification)
+                MainActor.assumeIsolated { note(box.value) }
+            })
+        }
+        observe(NSApplication.didBecomeActiveNotification) { _ in DebugRecording.record(.appActivated) }
+        observe(NSApplication.didResignActiveNotification) { _ in DebugRecording.record(.appDeactivated) }
+        observe(NSApplication.didHideNotification) { _ in DebugRecording.record(.appHidden) }
+        observe(NSWindow.didBecomeKeyNotification) { note in
+            DebugRecording.record(.windowBecameKey, Self.windowKind(note.object))
+        }
+        observe(NSWindow.didResignKeyNotification) { note in
+            DebugRecording.record(.windowResignedKey, Self.windowKind(note.object))
+        }
+        observe(NSWindow.didBecomeMainNotification) { note in
+            DebugRecording.record(.windowBecameMain, Self.windowKind(note.object))
+        }
+        observe(NSWindow.didResignMainNotification) { note in
+            DebugRecording.record(.windowResignedMain, Self.windowKind(note.object))
+        }
+        observe(NSWindow.didChangeScreenNotification) { note in
+            DebugRecording.record(.displayChanged, "window moved: \(Self.windowKind(note.object))")
+        }
+        observe(NSApplication.didChangeScreenParametersNotification) { _ in
+            let screens = NSScreen.screens
+            let rates = screens.map { "\($0.maximumFramesPerSecond)" }.joined(separator: ",")
+            DebugRecording.record(.displayChanged, "displays=\(screens.count) rates=\(rates)")
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspaceTokens.append(workspace.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { _ in
+            guard DebugRecording.isRecording() else { return }
+            MainActor.assumeIsolated { DebugRecording.record(.activeSpaceChanged) }
+        })
+    }
+
+    static func stop() {
+        let center = NotificationCenter.default
+        tokens.forEach(center.removeObserver)
+        tokens.removeAll()
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspaceTokens.forEach(workspace.removeObserver)
+        workspaceTokens.removeAll()
+        installed = false
+    }
+
+    static func windowKind(_ object: Any?) -> String {
+        guard let window = object as? NSWindow else { return "window" }
+        if window is DebugRecordingHUDPanel { return "panel" }
+        return ProblemReport.kind(of: window)
+    }
+}

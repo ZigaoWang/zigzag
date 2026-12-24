@@ -316,11 +316,12 @@ final class Stalls {
     }
 
     /// Steps that took `slowStep` or longer lately, oldest first, at most `keptMarks`.
-    private var slowSteps: [(what: StaticString, ms: Double, at: UInt64)] = []
+    private var slowSteps: [(what: StaticString, ms: Double, at: UInt64, stack: String?)] = []
     /// A step this long, in ms, is named in the stall note: half a frame at 60 Hz.
     nonisolated static let slowStep = 8.0
 
-    /// Does `work`, timed: two clock reads, and a note kept only when it was slow.
+    /// Does `work`, timed: two clock reads, and a note kept only when it was slow. While a live debug recording is
+    /// running, each slow step also records its bounded stack summary in the trace.
     func time<T>(_ step: StaticString, _ work: () -> T) -> T {
         let start = mach_absolute_time()
         #if DEBUG
@@ -329,8 +330,13 @@ final class Stalls {
         defer {
             let ms = Double(mach_absolute_time() - start) * Self.msPerTick
             if ms >= Self.slowStep {
+                let recording = DebugRecording.isRecording()
+                let stack = recording ? MainThreadStack.currentSummary(appFrames: 3, systemFrames: 1) : nil
                 if slowSteps.count >= Self.keptMarks { slowSteps.removeFirst() }
-                slowSteps.append((step, ms, start))
+                slowSteps.append((step, ms, start, stack))
+                if recording {
+                    DebugRecording.record(.slowStep, Self.slowDetail(what: "\(step)", ms: ms, stack: stack))
+                }
             }
             #if DEBUG
             let was = SwitchSteps.debugTimes["\(step)"] ?? (0, 0)
@@ -338,6 +344,13 @@ final class Stalls {
             #endif
         }
         return work()
+    }
+
+    /// "pages 41 ms, stack: BrowserWindowController.showPages ← …" for one slow step in the trace.
+    nonisolated static func slowDetail(what: String, ms: Double, stack: String?) -> String {
+        var text = "\(what) \(Int(ms.rounded())) ms"
+        if let stack, !stack.isEmpty { text += ", stack: \(String(stack.prefix(240)))" }
+        return text
     }
 
     #if DEBUG
@@ -365,20 +378,23 @@ final class Stalls {
     private func stalled(_ ms: Double, since start: UInt64, working: Double) {
         guard let (more, longest) = pacing.add(ms, at: ProcessInfo.processInfo.systemUptime) else { return }
         let during = marks.filter { $0.at >= start }.map { "\($0.what)" }
-        let slow = slowSteps.filter { $0.at >= start }.map { "\($0.what) \(Int($0.ms.rounded())) ms" }
+        let recentSlow = slowSteps.filter { $0.at >= start }
+        let slow = recentSlow.map { "\($0.what) \(Int($0.ms.rounded())) ms" }
+        let slowStacks = recentSlow.compactMap(\.stack).filter { !$0.isEmpty }
         let startUptime = Double(start) * Self.msPerTick / 1000
         let event = NSApp.currentEvent.flatMap { $0.timestamp >= startUptime - 0.005 ? Self.name(of: $0.type) : nil }
         let front = WindowManager.shared.keyController
         Diagnostics.note("Zigzag stalled", site: front?.tabManager.selectedTab?.url?.host(),
                          Self.detail(ms: ms, working: min(working, ms), inBackground: !NSApp.isActive, lowMemory: MemoryPressure.shared.isLow,
-                                     event: event, marks: during, slow: slow, more: more, longest: longest),
-                         isPrivate: front?.tabManager.isPrivate ?? false)
+                                     event: event, marks: during, slow: slow, more: more, longest: longest, slowStacks: slowStacks),
+                         isPrivate: front?.tabManager.isPrivate ?? false, limit: 500)
     }
 
     /// "120 ms, handling a scroll, in session save, sidebar reload, slow: pages 41 ms (3 more since, longest 80 ms)".
     /// `working`: the main thread's CPU ms in it, said when most of the stall was waiting rather than work (#716).
     nonisolated static func detail(ms: Double, working: Double? = nil, inBackground: Bool = false, lowMemory: Bool = false,
-                                   event: String?, marks: [String], slow: [String] = [], more: Int, longest: Double) -> String {
+                                   event: String?, marks: [String], slow: [String] = [], more: Int, longest: Double,
+                                   slowStacks: [String] = []) -> String {
         var seen = Set<String>()
         let named = marks.filter { seen.insert($0).inserted }.suffix(4)
         var text = "\(Int(ms.rounded())) ms"
@@ -388,6 +404,8 @@ final class Stalls {
         if let event { text += ", handling \(event)" }
         if !named.isEmpty { text += ", in " + named.joined(separator: ", ") }
         if !slow.isEmpty { text += ", slow: " + slow.suffix(4).joined(separator: ", ") }
+        let stacks = slowStacks.suffix(2).map { String($0.prefix(160)) }
+        if !stacks.isEmpty { text += ", slow stacks: " + stacks.joined(separator: " | ") }
         if more > 0 { text += " (\(more) more since, longest \(Int(longest.rounded())) ms)" }
         return text
     }

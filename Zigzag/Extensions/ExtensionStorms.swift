@@ -311,6 +311,7 @@ final class ExtensionStorms {
                 try await context.loadBackgroundContent()
                 if let line = self.wakeLog.started(id, name: name, first: first) { ExtensionLog.write(line) }
             } catch {
+                DebugRecording.record(.diagnostic, "extension background failed to start: \(error.localizedDescription)")
                 if let line = self.wakeLog.failed(id, name: name, error: error.localizedDescription) { ExtensionLog.write(line) }
             }
         }
@@ -330,6 +331,7 @@ final class ExtensionStorms {
         let site = Self.loggedSite(tab.url, isPrivate: tab.isPrivate)
         if logged.insert(id + "|" + site).inserted, lines < Self.maxLines {
             lines += 1
+            DebugRecording.record(.diagnostic, "extension reconnect storm \(rate)/s", site: tab.url?.host(), isPrivate: tab.isPrivate)
             ExtensionLog.write("\(name) reconnected to its background \(rate) times a second on \(site); held back there to one try a second or less")
         }
         if let host { EnergyWatch.shared.extensionIsBusy(id, name: name, in: tab, host: host) }

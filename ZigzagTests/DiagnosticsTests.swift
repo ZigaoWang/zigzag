@@ -168,7 +168,7 @@ struct ThrowInSwiftJobLogTests {
         let text = try String(contentsOf: report, encoding: .utf8)
         let url = ProblemReport.issueURL.absoluteString.removingPercentEncoding ?? ""
         #expect(url.count < 400)
-        for line in ["Open now", "Settings", "Extensions", "What happened recently", "Crashes and freezes"] {
+        for line in ["Open now", "Settings", "Extensions", "What happened recently", "Crashes and freezes", "Debug recording"] {
             #expect(text.contains(line))
             #expect(!url.contains(line))
         }
@@ -201,6 +201,69 @@ struct ThrowInSwiftJobLogTests {
         #expect(ProblemReport.isBrowser(chrome, browsers: [chrome, URL(fileURLWithPath: "/Applications/Safari.app")]))
         #expect(!ProblemReport.isBrowser(mail, browsers: [chrome]))
         #expect(!ProblemReport.isBrowser(nil, browsers: [chrome]))
+    }
+
+    @Test func helpHasDebugRecordingBesideReportAProblemAndNamesStopState() throws {
+        let delegate = try #require(NSApp.delegate as? AppDelegate)
+        let help = try #require(MainMenu.build().items.last?.submenu)
+        let report = try #require(help.items.firstIndex { $0.action == #selector(BrowserWindowController.reportProblem(_:)) })
+        let index = try #require(help.items.firstIndex { $0.action == #selector(AppDelegate.toggleDebugRecording(_:)) })
+        #expect(index == report + 1)
+        let item = help.items[index]
+        #expect(item.title == "Start Debug Recording (10 Seconds)")
+        #expect(item.keyEquivalent == "")
+        #expect(help.items[index + 1].isSeparatorItem)
+        #expect(!DebugRecording.shared.isRecording)
+        #expect(delegate.validateMenuItem(item))
+        #expect(item.title == AppDelegate.startDebugRecordingTitle)
+        #expect(AppDelegate.startDebugRecordingTitle == "Start Debug Recording (10 Seconds)")
+        #expect(AppDelegate.stopDebugRecordingTitle == "Stop Debug Recording")
+        #expect(AppDelegate.debugRecordingMenuTitle(isRecording: false) == "Start Debug Recording (10 Seconds)")
+        #expect(AppDelegate.debugRecordingMenuTitle(isRecording: true) == "Stop Debug Recording")
+    }
+
+    @Test func debugRecordingMetadataNamesOnlyTimeDurationAndSize() {
+        #expect(ProblemReport.debugRecordingMetadata(nil) == "\nDebug recording: none\n")
+        let metadata = DebugRecording.Metadata(url: URL(fileURLWithPath: "/tmp/secret-trace.txt"),
+                                               date: Date(timeIntervalSince1970: 1_700_000_000),
+                                               duration: 10, size: 2048)
+        let line = ProblemReport.debugRecordingMetadata(metadata)
+        #expect(line == "\nDebug recording: \(metadata.summary)\n")
+        #expect(line.contains("10.0 s"))
+        #expect(line.contains("2.0 KB"))
+        #expect(!line.contains("secret-trace"))
+        #expect(!line.contains("Recording Zigzag diagnostics"))
+    }
+
+    @Test func reportSheetRowShowsTheLatestRecordingSummary() throws {
+        let metadata = DebugRecording.Metadata(url: URL(fileURLWithPath: "/tmp/recording.txt"),
+                                               date: Date(timeIntervalSince1970: 1_700_000_000),
+                                               duration: 10, size: 2048)
+        let row = try #require(ProblemReport.debugRecordingRow(metadata))
+        #expect(row.accessibilityLabel() == "Show Debug Recording in Finder")
+        #expect(row.accessibilityHelp() == metadata.summary)
+        #expect(row.onClick != nil)
+        #expect(ProblemReport.debugRecordingRow(nil) == nil)
+    }
+
+    @Test func emailAttachmentsOrderReportCrashesThenRecordingAndSkipMissingFiles() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-attach-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let report = base.appendingPathComponent("report.txt")
+        let crashA = base.appendingPathComponent("a.json")
+        let missing = base.appendingPathComponent("missing.json")
+        let crashB = base.appendingPathComponent("b.json")
+        let recording = base.appendingPathComponent("debug-recording.txt")
+        for url in [report, crashA, crashB, recording] {
+            try Data("x".utf8).write(to: url)
+        }
+        #expect(ProblemReport.emailAttachments(report: report, crashes: [crashA, missing, crashB], recording: recording)
+                == [report, crashA, crashB, recording])
+        #expect(ProblemReport.emailAttachments(report: report, crashes: [], recording: nil) == [report])
+        #expect(ProblemReport.emailAttachments(report: report, crashes: [crashA, missing], recording: missing) == [report, crashA])
+        let neverReport = base.appendingPathComponent("never.txt")
+        #expect(ProblemReport.emailAttachments(report: neverReport, crashes: [missing], recording: nil) == [neverReport])
     }
 
     @Test func helpHasZigzagOnGitHub() throws {

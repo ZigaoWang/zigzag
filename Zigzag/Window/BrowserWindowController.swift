@@ -511,6 +511,21 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     // MARK: Model changes
 
     private func tabManagerChanged(_ change: TabManager.Change) {
+        if DebugRecording.isRecording() {
+            let privateWindow = tabManager.isPrivate
+            switch change {
+            case .structure:
+                DebugRecording.record(.tabStructureChanged,
+                                     "tabs=\(tabManager.allTabs.count) splits=\(tabManager.allTabs.filter { tabManager.split(for: $0) != nil }.count)",
+                                     isPrivate: privateWindow)
+            case .selection:
+                DebugRecording.record(.tabSelected, "selected", site: tabManager.selectedTab?.url?.host(), isPrivate: privateWindow)
+            case .space:
+                DebugRecording.record(.spaceSwitched, "switched", site: tabManager.selectedTab?.url?.host(), isPrivate: privateWindow)
+            case .content:
+                break
+            }
+        }
         switch change {
         case .structure:
             // Many at once (`TabManager.together`): once, when they're all done.
@@ -3832,6 +3847,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowDidEnterFullScreen(_ notification: Notification) {
+        DebugRecording.record(.windowFullScreenEntered, site: tabManager.selectedTab?.url?.host(), isPrivate: tabManager.isPrivate)
         fullScreenChanged(.didEnter)
         // The page left while the space was coming: give the window back now that it has arrived, unless another
         // page has taken it in the meantime, which then owns the space.
@@ -3847,6 +3863,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// macOS gave up on full screen: the window is as it was, so its title bar and buttons are too (#401).
     func windowDidFailToEnterFullScreen(_ window: NSWindow) {
+        DebugRecording.record(.windowFullScreenFailed, "enter", site: tabManager.selectedTab?.url?.host(), isPrivate: tabManager.isPrivate)
         Diagnostics.note("Full screen didn't start")
         windowedFrame = nil
         pageFullScreenAskedForSpace = false
@@ -3865,6 +3882,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     func windowWillExitFullScreen(_ notification: Notification) { fullScreenChanged(.willExit) }
 
     func windowDidExitFullScreen(_ notification: Notification) {
+        DebugRecording.record(.windowFullScreenExited, site: tabManager.selectedTab?.url?.host(), isPrivate: tabManager.isPrivate)
         windowedFrame = nil
         // Leaving the space takes the page out of full screen too: the window is back, with its chrome.
         pageFullScreenAskedForSpace = false
@@ -3882,6 +3900,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowDidFailToExitFullScreen(_ window: NSWindow) {
+        DebugRecording.record(.windowFullScreenFailed, "exit", site: tabManager.selectedTab?.url?.host(), isPrivate: tabManager.isPrivate)
         Diagnostics.note("Full screen didn't end")
         pageFullScreenNativeAfterSpace = nil
         fullScreenChanged(.didFailToExit)

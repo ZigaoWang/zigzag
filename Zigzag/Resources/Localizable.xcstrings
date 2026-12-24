@@ -2071,6 +2071,9 @@
         }
       }
     },
+    "A debug recording, a screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way." : {
+      "comment" : "Last line of the Report a Problem sheet."
+    },
     "A screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way." : {
       "comment" : "Last line of the Report a Problem sheet.",
       "localizations" : {
@@ -12343,6 +12346,35 @@
         }
       }
     },
+    "Debug recording" : {
+      "comment" : "VoiceOver name of the debug recording HUD."
+    },
+    "Debug recording saved" : {
+      "comment" : "Toast after a 10-second debug recording stops and saves locally."
+    },
+    "Debug recording started. %lld seconds." : {
+      "comment" : "VoiceOver announcement when a debug recording starts.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Debug recording started. %lld second."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Debug recording started. %lld seconds."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Delete Bookmarks" : {
       "comment" : "Undo action name, shown in the Edit menu as Undo Delete Bookmarks.",
       "localizations" : {
@@ -13014,6 +13046,9 @@
           }
         }
       }
+    },
+    "Don't enter passwords or sensitive data." : {
+      "comment" : "HUD privacy warning while a debug recording runs."
     },
     "Download" : {
       "comment" : "Button at the top of an Office or Apple document from the web shown in a tab: saves it to Downloads.",
@@ -159766,6 +159801,9 @@
         }
       }
     },
+    "Recording Zigzag diagnostics" : {
+      "comment" : "HUD title while a 10-second debug recording runs."
+    },
     "Red" : {
       "comment" : "Name of a curated space color, in the space editor. A true red.\nVoiceOver, in the space editor's color wheel: a color's family.",
       "localizations" : {
@@ -177491,6 +177529,9 @@
         }
       }
     },
+    "Show Debug Recording in Finder" : {
+      "comment" : "Row of the Report a Problem sheet: shows the latest saved debug recording in Finder, to attach it or drag it into an email or issue."
+    },
     "Show History" : {
       "comment" : "Button in Settings › Privacy that opens History.\nHistory menu item.",
       "localizations" : {
@@ -184546,6 +184587,9 @@
         }
       }
     },
+    "Start Debug Recording (10 Seconds)" : {
+      "comment" : "Help menu item: starts a 10-second live diagnostics recording."
+    },
     "Start Empty" : {
       "comment" : "Choice in the sheet that makes a profile: it starts with no extensions.",
       "localizations" : {
@@ -185215,6 +185259,9 @@
           }
         }
       }
+    },
+    "Stop Debug Recording" : {
+      "comment" : "Help menu item while a live diagnostics recording runs: stops it early and saves it."
     },
     "Stop Speaking" : {
       "comment" : "Edit › Speech menu item.",
@@ -197013,6 +197060,9 @@
           }
         }
       }
+    },
+    "Time remaining" : {
+      "comment" : "VoiceOver label of the debug recording countdown."
     },
     "To always translate a language, choose it from the translate button in the address bar." : {
       "comment" : "Under Always Translate in Settings › Translation, when there's no language. The translate button is in the address bar on pages in another language.",

@@ -34,7 +34,8 @@ enum ProblemReport {
                                     detail: String(localized: "Read the report first, or drag it in from Finder.",
                                                    comment: "A row of the Report a Problem sheet, beside the Show Report button."),
                                     trailing: "arrow.up.right")
-        let note = FormSheet.Row.note(String(localized: "A screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way.",
+        let recordingRow = debugRecordingRow(DebugRecording.latest())
+        let note = FormSheet.Row.note(String(localized: "A debug recording, a screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way.",
                                              comment: "Last line of the Report a Problem sheet."))
         email.onClick = { _ in
             withReport(in: controller, input: input) { report in
@@ -55,7 +56,7 @@ enum ProblemReport {
         file.onClick = { _ in
             withReport(in: controller, input: input) { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
         }
-        let list = ReportChannelList([email, address, github, file])
+        let list = ReportChannelList([email, address, github, file] + [recordingRow].compactMap { $0 })
         sheet = FormSheet.show(in: controller.root.overlay, title: String(localized: "Report a Problem", comment: "Title of the Report a Problem sheet."),
                                message: String(localized: "The report has Zigzag’s version, your Mac’s model and what went wrong lately, naming a few sites involved. Never your tabs, history or full page addresses.",
                                                comment: "Message of the Report a Problem sheet, at most two lines: what the report holds and what it never does."),
@@ -124,7 +125,7 @@ enum ProblemReport {
     /// mail app that takes attachments (webmail in a browser), a plain email opens and the report is shown in Finder,
     /// to drag in.
     private static func email(_ report: URL, inBrowser: Bool, in controller: BrowserWindowController) {
-        let attachments = [report] + CrashReports.recent.prefix(5).map(\.json).filter { FileManager.default.fileExists(atPath: $0.path) }
+        let attachments = emailAttachments(report: report)
         // The question is for the person writing; the report itself stays in English, for the developer.
         let body = String(localized: "What happened, and what were you doing just before?", comment: "First line of the problem report email, for the person to answer.")
             + "\n\n\n" + Feedback.versions
@@ -139,7 +140,7 @@ enum ProblemReport {
         parts.path = Feedback.address
         parts.queryItems = [URLQueryItem(name: "subject", value: "Zigzag problem report"), URLQueryItem(name: "body", value: body)]
         if let url = parts.url { NSWorkspace.shared.open(url) }
-        NSWorkspace.shared.activateFileViewerSelecting([report])
+        NSWorkspace.shared.activateFileViewerSelecting(attachments)
         Toast.show(String(localized: "Attach the report from Finder to your email", comment: "Toast after the problem report email opens; the report is shown in Finder."),
                    symbol: "paperclip", duration: 6, in: controller)
     }
@@ -163,7 +164,7 @@ enum ProblemReport {
             try? FileManager.default.createDirectory(at: CrashReports.folder, withIntermediateDirectories: true)
             // The events on disk match the report.
             Diagnostics.saveNow()
-            let text = summary + recent + crashes + freezes + extensionLog + passwordsLog + sync
+            let text = summary + debugRecordingMetadata() + recent + crashes + freezes + extensionLog + passwordsLog + sync
             return (try? Data(text.utf8).write(to: destination, options: .atomic)) == nil ? nil : destination
         }.value
     }
@@ -362,6 +363,32 @@ enum ProblemReport {
         case is WebAppWindowController: "app window"
         default: window is NSPanel ? "panel" : String(describing: type(of: window))
         }
+    }
+
+    /// A row of the Report a Problem sheet for one saved recording: its summary (time, duration, size), opening Finder.
+    /// Never its contents; nil when no recording has been saved.
+    static func debugRecordingRow(_ recording: DebugRecording.Metadata?) -> ReportChannelRow? {
+        recording.map { recording in
+            let row = ReportChannelRow(symbol: "waveform.path.ecg",
+                                       title: String(localized: "Show Debug Recording in Finder", comment: "Row of the Report a Problem sheet: shows the latest saved debug recording in Finder, to attach it or drag it into an email or issue."),
+                                       detail: recording.summary, trailing: "arrow.up.right")
+            row.onClick = { _ in NSWorkspace.shared.activateFileViewerSelecting([recording.url]) }
+            return row
+        }
+    }
+
+    /// A line naming the latest saved debug recording by time, duration and size, or none. Never its contents.
+    nonisolated static func debugRecordingMetadata(_ metadata: DebugRecording.Metadata? = DebugRecording.latest()) -> String {
+        "\nDebug recording: \(metadata?.summary ?? "none")\n"
+    }
+
+    /// Files attached to the report email: the report first, then recent crash JSONs, then the latest debug recording if
+    /// one was saved. Webmail has no attachments, so this is also what Finder reveals to drag in.
+    nonisolated static func emailAttachments(report: URL, crashes: [URL] = CrashReports.recent.prefix(5).map(\.json),
+                                             recording: URL? = DebugRecording.latest()?.url) -> [URL] {
+        var files = [report] + crashes.filter { FileManager.default.fileExists(atPath: $0.path) }
+        if let recording, FileManager.default.fileExists(atPath: recording.path) { files.append(recording) }
+        return files
     }
 
     /// What went wrong lately, newest last: the heart of the report.
