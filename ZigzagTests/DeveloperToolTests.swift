@@ -92,6 +92,23 @@ struct DeveloperToolTests {
         #expect(CommandRanker.contextActions(context).map(\.id).contains("developer:clear-cache"))
     }
 
+    /// As the menus gray them out: Rotate Page needs a page size, and an unstyled page has no print styles or outlines.
+    @Test func theCommandBarLeavesOutToolsThatWouldDoNothing() {
+        withDefaults {
+            let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+            defer { manager.invalidate() }
+            let tab = manager.newTab(url: URL(string: "http://localhost:1/"))
+            func offered(_ tool: DeveloperTool) -> Bool {
+                CommandRanker.contextActions(CommandRanker.context(for: manager)).contains { $0.id == tool.commandID }
+            }
+            #expect(!offered(.rotate) && offered(.sizeCustom) && offered(.printStyles) && offered(.outlines))
+            tab.developer.size = CGSize(width: 393, height: 852)
+            #expect(offered(.rotate))
+            tab.developer.stylesOff = true
+            #expect(!offered(.printStyles) && !offered(.outlines) && offered(.rotate))
+        }
+    }
+
     private func sizeCommands(_ context: CommandRanker.Context) -> [CommandRanker.Action] {
         CommandRanker.contextActions(context).filter { $0.id.hasPrefix("developer-size:") }
     }

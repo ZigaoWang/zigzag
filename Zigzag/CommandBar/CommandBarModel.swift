@@ -585,7 +585,9 @@ enum CommandRanker {
         c.canBookmark = !manager.isPrivate && BookmarkAddress.canBookmark(tab.url)
         c.isWebPage = BrowserWindowController.isWebPage(tab.url)
         c.canCapture = WindowManager.shared.controllers.first { $0.tabManager === manager }?.capture.canBegin ?? false
-        c.developerTools = DeveloperTool.allCases.filter { $0.isOffered(for: tab, isPrivate: manager.isPrivate, inSplit: manager.split(for: tab) != nil) }
+        c.developerTools = DeveloperTool.allCases.filter {
+            $0.isOffered(for: tab, isPrivate: manager.isPrivate, inSplit: manager.split(for: tab) != nil) && $0.applies(in: tab.developerInEffect)
+        }
         c.isDevelopmentSite = DevelopmentSites.covers(tab.url)
         c.pageSizes = PageSizes.all
         c.isFavorite = tab.isFavorite
