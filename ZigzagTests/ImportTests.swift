@@ -1116,6 +1116,46 @@ struct ImportStopTests {
     }
 }
 
+/// Try Again in the Import window: one browser's import run once more, from the finished screen.
+@MainActor
+struct ImportRetryTests {
+    /// A finished import of a made-up file that isn't there, so trying again reads nothing.
+    private func finished(_ summary: (inout ImportCoordinator.Summary) -> Void, data: ImportCoordinator.Choice) -> ImportView {
+        let file = ImportCoordinator.fileSource(FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-retry-\(UUID().uuidString).csv"))
+        let view = ImportView(presentation: .window, detect: { [file] })
+        var came = ImportCoordinator.Summary(source: file.name)
+        summary(&came)
+        view.debugFinish(file.name, came, data: data)
+        return view
+    }
+
+    private func button(_ title: String, in view: ImportView) -> PillButton? {
+        view.selfAndDescendants(of: PillButton.self).first { $0.title == title && !$0.isHidden }
+    }
+
+    private func done(_ view: ImportView) async -> Bool {
+        for _ in 0..<500 where view.debugStage != .done { try? await Task.sleep(for: .milliseconds(10)) }
+        return view.debugStage == .done
+    }
+
+    private static let locked = ImportProblem(message: "It stayed locked.", fix: .retry, retries: ImportCoordinator.Choice.history.rawValue)
+
+    /// The window shows the import again, with Stop where Show Passwords was, not over it.
+    @Test func tryAgainLooksLikeImporting() async throws {
+        let view = finished({ $0.passwords = 5; $0.problems = [Self.locked] }, data: [.passwords, .history])
+        ImportLayoutTests.expectNothingPiled(ImportLayoutTests.laidOut(view))
+        #expect(button("Show Passwords", in: view) != nil)
+        #expect(try #require(button("Try Again", in: view)).accessibilityPerformPress())
+        #expect(view.debugStage == .importing)
+        ImportLayoutTests.expectNothingPiled(ImportLayoutTests.laidOut(view))
+        #expect(button("Stop", in: view) != nil && button("Show Passwords", in: view) == nil)
+        #expect(view.debugTitleText == "Bringing it over…" && view.debugPrimaryTitle == "Importing…")
+        let ended = await done(view)
+        #expect(ended)
+        ImportLayoutTests.expectNothingPiled(ImportLayoutTests.laidOut(view))
+    }
+}
+
 /// The Import window laid out with no browser, with some, and going from one to the other: everything it shows has
 /// a place of its own. With none found, its choices once drew piled in the top-left corner (#212).
 @MainActor

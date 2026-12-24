@@ -64,6 +64,10 @@
 - A Bitwarden login with several websites → a login for each of them; addresses of one site, where one login fills on all, share it.
   Test: CSVImportTests.eachOfABitwardenLoginsWebsitesComesOver
 
+## Trying again
+- Try Again on a browser's row → the window shows the import as the first time: Bringing it over…, Importing… and Stop, without Show Passwords.
+  Test: ImportRetryTests.tryAgainLooksLikeImporting
+
 ## Passwords from Firefox and Zen
 - A profile with the key Firefox 144 added beside its older one → the passwords saved under either key come over.
   Test: FirefoxDecryptionTests.bothKeysOfAnUpdatedProfileOpenTheirLogins

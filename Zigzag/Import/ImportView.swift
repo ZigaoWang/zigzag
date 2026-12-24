@@ -279,7 +279,26 @@ final class ImportView: NSView {
     private func startImport(_ chosen: [SourceRow], data: ImportCoordinator.Choice? = nil) {
         guard !chosen.isEmpty else { return }
         let data = data ?? chosenData
+        showImporting(chosen, data)
+        rows.filter { !$0.isChosen }.forEach { $0.isHidden = true }
+        chosen.forEach { $0.state = .waiting }
+        let undo = ImportUndo()
+        self.undo = undo
+        importTask = Task { @MainActor in
+            for row in chosen {
+                guard !Task.isCancelled else { break }
+                await run(row, data, undo: undo)
+            }
+            if !Task.isCancelled, data.contains(.extensions) { await importExtensions() }
+            guard !Task.isCancelled else { return }
+            importEnded()
+        }
+    }
+
+    /// The window while importing, the first time and on a Try Again: what's happening, and Stop beside it.
+    private func showImporting(_ chosen: [SourceRow], _ data: ImportCoordinator.Choice) {
         stage = .importing
+        stopping = false
         title.stringValue = String(localized: "Bringing it over…", comment: "Title of the Import window while importing.")
         // Only Chrome and its kin keep their passwords and sign-ins behind a Keychain item that macOS asks about.
         let fromChromium = chosen.contains { if case .chromium(let browser) = $0.source.kind { browser.safeStorage != nil } else { false } }
@@ -299,25 +318,13 @@ final class ImportView: NSView {
         secondary.title = Self.stopTitle
         secondary.isHidden = false
         secondary.isEnabled = true
+        // Stop takes its place.
+        showPasswords.isHidden = true
         chooseFile.isHidden = true
         choiceLabel.isHidden = true
         signInsNote.isHidden = true
         choiceButtons.forEach { $0.1.isHidden = true }
-        rows.filter { !$0.isChosen }.forEach { $0.isHidden = true }
-        chosen.forEach { $0.state = .waiting }
         needsLayout = true
-        let undo = ImportUndo()
-        self.undo = undo
-        stopping = false
-        importTask = Task { @MainActor in
-            for row in chosen {
-                guard !Task.isCancelled else { break }
-                await run(row, data, undo: undo)
-            }
-            if !Task.isCancelled, data.contains(.extensions) { await importExtensions() }
-            guard !Task.isCancelled else { return }
-            importEnded()
-        }
     }
 
     /// The window is going: an extension half-way stops there, and any downloaded but not added are thrown away.
@@ -574,7 +581,12 @@ final class ImportView: NSView {
         guard !Task.isCancelled else { return }
         row.state = .working
         let choice = data.intersection(row.source.offers)
-        var summary = await ImportCoordinator.run(row.source, choice, primaryPassword: primaryPassword, into: target, undo: undo)
+        brought(await ImportCoordinator.run(row.source, choice, primaryPassword: primaryPassword, into: target, undo: undo), by: row, data)
+    }
+
+    /// What came over from a browser, on its row with the fixes for what didn't.
+    private func brought(_ summary: ImportCoordinator.Summary, by row: SourceRow, _ data: ImportCoordinator.Choice) {
+        var summary = summary
         // Trying again brings the rest; what came the first time still counts.
         summary.extensions += summaries.first { $0.source == summary.source }?.extensions ?? 0
         summaries.removeAll { $0.source == summary.source }
@@ -692,19 +704,8 @@ final class ImportView: NSView {
     /// already come over and which browsers are working or waiting.
     func debugBeginImporting(summaries: [ImportCoordinator.Summary] = [], working: String? = nil, waiting: [String] = [], undo: ImportUndo = ImportUndo()) {
         self.summaries = summaries
-        stage = .importing
+        showImporting([], [])
         self.undo = undo
-        stopping = false
-        title.stringValue = String(localized: "Bringing it over…", comment: "Title of the Import window while importing.")
-        primary.title = String(localized: "Importing…", comment: "Main button in the Import window while importing.")
-        primary.isEnabled = false
-        secondary.title = Self.stopTitle
-        secondary.isHidden = false
-        secondary.isEnabled = true
-        chooseFile.isHidden = true
-        choiceLabel.isHidden = true
-        signInsNote.isHidden = true
-        choiceButtons.forEach { $0.1.isHidden = true }
         for row in rows {
             if row.source.name == working || waiting.contains(row.source.name) { row.isChosen = true }
             row.isHidden = !row.isChosen
@@ -712,6 +713,14 @@ final class ImportView: NSView {
             else if waiting.contains(row.source.name) { row.state = .waiting }
         }
         needsLayout = true
+    }
+    /// For the tests: the finished screen with `summary` from a listed source, asked for `data`, as if it had been read.
+    func debugFinish(_ name: String, _ summary: ImportCoordinator.Summary, data: ImportCoordinator.Choice) {
+        guard let row = rows.first(where: { $0.source.name == name }) else { return }
+        row.isChosen = true
+        showImporting([row], data)
+        brought(summary, by: row, data)
+        finish()
     }
     func debugAskToStop() { askToStop() }
     func debugImportEnded() { importEnded() }
@@ -742,18 +751,13 @@ final class ImportView: NSView {
         case .retry, .primaryPassword:
             // One import at a time: while the others are still coming over, this one waits for them.
             guard stage != .importing else { return }
-            stage = .importing
-            stopping = false
-            primary.isEnabled = false
-            secondary.title = Self.stopTitle
-            secondary.isHidden = false
-            secondary.isEnabled = true
-            let undo = ImportUndo()
-            self.undo = undo
             var scope = data
             if case .done(let summary) = row.state { scope = ImportCoordinator.Choice.retrying(summary.problems, else: data) }
             // Extensions are asked about once, for every browser together: never again from one row's Try Again.
             scope.remove(.extensions)
+            showImporting([row], scope)
+            let undo = ImportUndo()
+            self.undo = undo
             importTask = Task { @MainActor in
                 guard !Task.isCancelled else { return }
                 await run(row, scope, primaryPassword: primaryPassword, undo: undo)
