@@ -469,8 +469,9 @@ final class PasswordsView: NSView {
         let said = empty.isHidden || isLoadingVault ? nil : empty.text
         empty.isHidden = !nothing
         listScroll.isHidden = nothing
-        listEdge.isHidden = nothing
-        detail.isHidden = nothing
+        // Changes that aren't saved yet stay in view, beside the words.
+        detail.isHidden = nothing && !hasUnsavedEdits
+        listEdge.isHidden = detail.isHidden
         guard nothing else { return }
         empty.showsAction = false
         empty.isNoMatch = !isLoadingVault && !readFailed && !query.isEmpty
@@ -594,7 +595,7 @@ final class PasswordsView: NSView {
         let listHeight = Tokens.Space.x4 + CGFloat(rows.count) * (rowHeight + Tokens.Metric.rowGap)
         list.frame = NSRect(x: 0, y: 0, width: listWidth, height: max(listScroll.contentSize.height, listHeight))
         fetchIconsInView()
-        empty.frame = NSRect(x: area.minX, y: bodyY, width: area.width, height: bodyHeight)
+        empty.frame = detail.isHidden ? NSRect(x: area.minX, y: bodyY, width: area.width, height: bodyHeight) : listScroll.frame
         locked.frame = bounds
     }
 }

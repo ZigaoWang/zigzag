@@ -310,6 +310,22 @@ import Testing
         #expect(saved?.notes == "a note")
     }
 
+    /// It says so beside the fields, not over them (#1057).
+    @Test func aSearchThatFindsNothingLeavesTheFieldsInView() async throws {
+        let edited = try await save("a.test")
+        let (window, view) = try await openEditing(edited)
+        defer { window.close() }
+        let notes = fields(view)[2]
+        notes.stringValue = "a note"
+        view.search(for: "nowhere")
+        view.layoutSubtreeIfNeeded()
+        #expect(rows(view).isEmpty && notes.stringValue == "a note")
+        let middle = notes.convert(NSPoint(x: notes.bounds.midX, y: notes.bounds.midY), to: view.superview)
+        #expect(view.hitTest(middle)?.isDescendant(of: notes) == true)
+        view.search(for: "")
+        #expect(chosen(in: view) == "a.test, sam" && fields(view).last?.stringValue == "a note")
+    }
+
     @Test func closingWithUnsavedChangesAsksFirst() async throws {
         let edited = try await save("a.test")
         let (window, view) = try await openEditing(edited)
