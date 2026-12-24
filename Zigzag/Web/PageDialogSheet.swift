@@ -53,6 +53,9 @@ final class PageDialogSheet: NSView {
     private let panel = FloatingPanelView()
     private let header: DialogHeader
     private let body: NSTextField
+    /// The message again, never shown, for measuring it cut to a number of lines.
+    private let bodyRuler: NSTextField
+    private let bodyScroll = OverlayScrollView()
     private var inputs: [FilledField] = []
     private let buttons = DialogButtons()
     private let confirm: PillButton
@@ -85,18 +88,23 @@ final class PageDialogSheet: NSView {
     private init(title: String, message: String, fields: [Field], confirmTitle: String, cancelTitle: String?, showsCancel: Bool, offersBlock: Bool,
                  savedLogins: SavedLogins?, choices: [Choice], remember: String?, completion: @escaping (Result) -> Void) {
         header = DialogHeader(title: title)
-        body = NSTextField(wrappingLabelWithString: message)
+        let shown = message.prefix(Self.longestMessage), text = shown.endIndex < message.endIndex ? String(shown) + "…" : message
+        body = NSTextField(wrappingLabelWithString: text)
+        bodyRuler = NSTextField(wrappingLabelWithString: text)
         confirm = PillButton(title: confirmTitle, style: .prominent)
         self.completion = completion
         super.init(frame: .zero)
         if let cancelTitle { cancel.title = cancelTitle }
         wantsLayer = true
-        body.font = Tokens.Font.body()
+        [body, bodyRuler].forEach { $0.font = Tokens.Font.body() }
         body.textColor = Tokens.Color.textPrimary
         body.isSelectable = true
-        body.maximumNumberOfLines = 12
+        bodyScroll.drawsBackground = false
+        bodyScroll.borderType = .noBorder
+        bodyScroll.useSlimScroller()
+        bodyScroll.documentView = body
         addSubview(panel)
-        [header, body, buttons].forEach { panel.addSubview($0) }
+        [header, bodyScroll, buttons].forEach { panel.addSubview($0) }
         for field in fields {
             let input = FilledField(placeholder: field.placeholder, secure: field.secure)
             input.stringValue = field.value
@@ -524,6 +532,7 @@ final class PageDialogSheet: NSView {
             panel.present(arrival: .pop)
             Announcement.post(Words.sentences(header.title.stringValue, body.stringValue), priority: .high)
         }
+        if bodyScrolls { bodyScroll.flashScrollers() }
         // The card puts the keyboard on the page as the tab comes in front; the dialog's field takes it after that.
         DispatchQueue.main.async { [weak self] in
             guard let self, self.window === window else { return }
@@ -542,9 +551,18 @@ final class PageDialogSheet: NSView {
     override func rightMouseDown(with event: NSEvent) {}
     override func scrollWheel(with event: NSEvent) {}
 
-    private var bodyHeight: CGFloat { ceil(body.sizeThatFits(NSSize(width: width - pad * 2 + Label.inset * 2, height: 600)).height) }
-    /// The message's height as shown: whole, or cut to the lines that leave the buttons in view in a short pane.
+    /// A page can send any amount of text: past this many characters it ends in "…".
+    private static let longestMessage = 10_000
+    /// The message's height cut to `lines`, or whole for 0.
+    private func bodyHeight(lines: Int) -> CGFloat {
+        bodyRuler.maximumNumberOfLines = lines
+        return ceil(bodyRuler.sizeThatFits(NSSize(width: width - pad * 2 + Label.inset * 2, height: 1_000_000)).height)
+    }
+    /// The message's height, and as shown: up to 12 lines, fewer in a short pane so the buttons stay in view. The rest
+    /// scrolls, and what shows ends partway through a line, so it's seen to go on.
+    private var bodyHeight: CGFloat = 0
     private var shownBodyHeight: CGFloat = 0
+    private var bodyScrolls: Bool { bodyHeight > shownBodyHeight }
     private let fieldHeight = Tokens.Metric.controlHeight
     /// Up to four visible; more scroll.
     private var choicesHeight: CGFloat {
@@ -558,11 +576,10 @@ final class PageDialogSheet: NSView {
         let inner = width - pad * 2
         let rest = pad - header.topSlack(for: inner) + header.height(for: inner) + Tokens.Space.x2 + Tokens.Dialog.gap + fields
             + choicesHeight + rememberHeight + (inputs.isEmpty ? 0 : Tokens.Space.x2) + buttons.height(for: inner) + pad
-        // Too tall for the pane: the message gives up whole lines, keeping one, so the buttons stay on screen.
         let line = ceil(NSLayoutManager().defaultLineHeight(for: body.font ?? Tokens.Font.body()))
-        let room = bounds.height - Tokens.Space.x2 * 2 - rest
-        shownBodyHeight = bodyHeight <= room ? bodyHeight : max(line, floor(room / line) * line)
-        body.cell?.truncatesLastVisibleLine = shownBodyHeight < bodyHeight
+        let room = min(bounds.height - Tokens.Space.x2 * 2 - rest, bodyHeight(lines: 12))
+        bodyHeight = bodyHeight(lines: 0)
+        shownBodyHeight = bodyHeight <= room ? bodyHeight : max(line, (floor(room / line - 0.5) + 0.5) * line)
         let height = rest + shownBodyHeight
         panel.frame = NSRect(x: round((bounds.width - width) / 2), y: max(0, round((bounds.height - height) / 2.4)), width: width, height: height)
     }
@@ -571,9 +588,11 @@ final class PageDialogSheet: NSView {
         let inner = panel.bounds.width - pad * 2
         // The title's caps as far from the top as the buttons are from the foot.
         header.frame = NSRect(x: pad, y: pad - header.topSlack(for: inner), width: inner, height: header.height(for: inner))
-        // Set out by the label inset, so its first letter lines up with the title's.
-        body.frame = NSRect(x: pad - Label.inset, y: header.frame.maxY + Tokens.Space.x2, width: inner + Label.inset * 2, height: shownBodyHeight)
-        var y = body.frame.maxY + Tokens.Dialog.gap
+        // Set out by the label inset, so its first letter lines up with the title's; the scroller is in the padding.
+        bodyScroll.frame = NSRect(x: pad - Label.inset, y: header.frame.maxY + Tokens.Space.x2, width: inner + Label.inset + CardRow.inset, height: shownBodyHeight)
+        bodyScroll.verticalScrollElasticity = bodyScrolls ? .allowed : .none
+        body.frame = NSRect(x: 0, y: 0, width: inner + Label.inset * 2, height: bodyHeight)
+        var y = bodyScroll.frame.maxY + Tokens.Dialog.gap
         for input in inputs {
             input.frame = NSRect(x: pad, y: y, width: inner, height: fieldHeight)
             y += fieldHeight + Tokens.Space.x2

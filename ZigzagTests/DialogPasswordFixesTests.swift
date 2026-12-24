@@ -312,6 +312,24 @@ struct DialogPasswordFixesTests {
         #expect(prompt.handle(enter) == nil)
     }
 
+    /// A message of up to 12 lines shows whole. A longer one scrolls to its end, and stops partway through a line so
+    /// it's seen to go on; the buttons stay on the page.
+    @Test func aLongPageMessageScrolls() async throws {
+        for count in [1, 12, 13, 40] {
+            try await withDialog(message: (1...count).map { "Line \($0)" }.joined(separator: "\n")) { _, sheet, _ in
+                sheet.layoutSubtreeIfNeeded()
+                let scroll = try #require(sheet.selfAndDescendants(of: NSScrollView.self).first), text = try #require(scroll.documentView)
+                let shown = scroll.contentView.bounds.height, line = text.frame.height / CGFloat(count)
+                let row = try #require(sheet.selfAndDescendants(of: DialogButtons.self).first)
+                #expect(sheet.bounds.contains(row.convert(row.bounds, to: sheet)), "\(count) lines")
+                guard count > 12 else { #expect(shown == text.frame.height, "\(count) lines"); return }
+                #expect(shown > line * 11 && shown < line * 12, "\(count) lines: \(shown)")
+                text.scrollToVisible(NSRect(x: 0, y: text.frame.height - 1, width: 1, height: 1))
+                #expect(scroll.contentView.bounds.maxY == text.frame.height, "\(count) lines")
+            }
+        }
+    }
+
     // MARK: What VoiceOver says
 
     /// A page's dialog, a confirmation and a form each say their words as they come up, a dialog not again with its tab.
