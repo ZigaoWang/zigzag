@@ -580,6 +580,11 @@ import WebKit
              "https://shop.test/search?lang=en&q=%s#results"),
             ("https://shop.test/", "https://shop.test/search?key=cats&sort=new", "cats", .text,
              "https://shop.test/search?key=%s&sort=new"),
+            // So is a session ID in the path, and nothing else there.
+            ("https://www.shop.test/", "https://www.shop.test/search.do;jsessionid=ABC123?q=cats", "cats", .text,
+             "https://www.shop.test/search.do?q=%s"),
+            ("https://shop.test/", "https://shop.test/en;v=1;JSESSIONID=9F!-12.node1/find;page=1?q=cats&sort=new#results", "cats", .text,
+             "https://shop.test/en;v=1/find;page=1?q=%s&sort=new#results"),
         ]
         for item in cases {
             let from = try #require(URL(string: item.from))
@@ -853,6 +858,9 @@ import WebKit
         #expect(SiteSearchLearning.formTemplate(Submission(action: URL(string: "https://www.taobao.com/s"), pairs: [("q", nil), ("q2", nil)]), domain: "taobao.com") == nil)
         #expect(SiteSearchLearning.formTemplate(Submission(action: URL(string: "https://www.taobao.com/s"), pairs: [("q", nil), ("cat", "a b&c")]), domain: "taobao.com")
                 == "https://www.taobao.com/s?q=%s&cat=a+b%26c")
+        // A session ID in the form's own address is left out (#1057).
+        #expect(SiteSearchLearning.formTemplate(Submission(action: URL(string: "https://www.taobao.com/s;jsessionid=ABC123?old=1"), pairs: [("q", nil), ("cat", "1")]), domain: "taobao.com")
+                == "https://www.taobao.com/s?q=%s&cat=1")
     }
 
     @Test func onlySameSiteHttpsAddressesAreKept() async throws {

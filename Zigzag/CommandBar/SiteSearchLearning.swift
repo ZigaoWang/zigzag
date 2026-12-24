@@ -186,6 +186,11 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
         return value.count > 64 || secretNames.contains(lower) || secretWords.contains(where: lower.contains)
     }
 
+    /// `address` without the ;jsessionid= Java sites add to the path before they know cookies work.
+    private static func withoutPathSession(_ address: String) -> String {
+        address.replacingOccurrences(of: ";jsessionid=[^/;?#&]*", with: "", options: [.regularExpression, .caseInsensitive])
+    }
+
     /// The search address a form sends to: https on `domain`, its fields in order with `%s` for the one you typed,
     /// encoded as a browser sends them; nil for anything else.
     static func formTemplate(_ submission: Submission, domain: String) -> String? {
@@ -202,7 +207,7 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
         // A GET form replaces the address's own query with its fields.
         components.percentEncodedQuery = query.joined(separator: "&")
         components.fragment = nil
-        return components.string?.replacingOccurrences(of: Self.marker, with: "%s")
+        return components.string.map(withoutPathSession)?.replacingOccurrences(of: Self.marker, with: "%s")
     }
 
     /// Where the words go, until the address is put together: `%s` isn't a valid escape.
@@ -263,7 +268,7 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
         guard var components = URLComponents(url: destination, resolvingAgainstBaseURL: false) else { return nil }
         components.percentEncodedQuery = query
         guard let address = components.string else { return nil }
-        let template = address.replacingOccurrences(of: Self.marker, with: "%s")
+        let template = withoutPathSession(address).replacingOccurrences(of: Self.marker, with: "%s")
         return template.components(separatedBy: "%s").count == 2 ? template : nil
     }
 
