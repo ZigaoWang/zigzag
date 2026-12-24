@@ -53,6 +53,7 @@ extension PromptHost {
     /// A toast over the page. `action` adds a button (title and handler) for offers (Allow Once, Try Again), which stay
     /// longer; `closes` adds a ×. The button ignores clicks for its first half second so a click meant for the page
     /// can't hit it.
+    @inline(never) // Copied into every caller, it made the app larger.
     func promptToast(_ text: String, symbol: String, duration: TimeInterval,
                      action: (title: String, run: () -> Void)? = nil, closes: Bool = false) {
         let place = promptToastPlace
