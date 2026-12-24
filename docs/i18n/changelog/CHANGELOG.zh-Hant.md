@@ -405,6 +405,13 @@
 - 網路上的 Markdown、文字、JSON、CSV 和 Word 檔案，現在和 PDF 一樣，可以用檔案自己的網址加入書籤，也可以在 Zigzag Mini 中開啟。以前「將頁面加入書籤…」無法使用，也沒有「在 Zigzag Mini 中開啟」。Mac 上的這類檔案和資料夾列表，現在也可以在 Zigzag Mini 中開啟。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 用「貼上並符合樣式」把多個連結貼到指令列時，現在和「貼上」一樣，第一列可以在分頁中開啟全部連結。以前會拿去網路上搜尋。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 和選單裡一樣，沒有設定網頁尺寸時，指令列不再列出「旋轉網頁」；停用樣式時，也不再列出「顯示列印樣式」和「給每個元素加輪廓」。以前選了它們什麼都不會發生。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 Mac 的「鍵盤」設定裡開啟「鍵盤導覽」後，按 Tab 鍵現在也能移到「設定 › 網路」裡的「代理」這類切換選項，再用 ← 和 → 改變選擇。以前 Tab 鍵會直接跳過它們。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在表單裡用 Tab 鍵移到開關或選單時，它周圍的圓環現在會完整顯示。以前右邊會被切掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver 現在會讀出 Zigzag 表單裡每個輸入框、選單和開關是做什麼的，例如用 ⇧⌘D 固定網頁時的「名稱」和「資料夾」。以前常常只讀出裡面的內容。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用 ⇧⌘D 固定網頁時，打開「新增到收藏」再關掉，不會再留下一個空的「新增資料夾」輸入框。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 開著設定更改空間的顏色時，設定裡的開關現在會馬上換成新顏色。以前每個開關都要等指標移上去才會變。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在「設定 › 隱私」裡連續兩次清除 Cookie 或快取後，按鈕會變回原來的文字，也能繼續使用。以前它可能一直停在「已清除」，點了沒有反應。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在無法載入的網頁上，指標移到「再試一次」這類主按鈕上時，按鈕現在會變亮，和 Zigzag 的其他按鈕一樣。以前會變暗。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

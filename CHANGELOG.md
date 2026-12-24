@@ -401,6 +401,13 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Markdown, text, JSON, CSV and Word files from the web can now be bookmarked, at the file's own web address, and opened in Zigzag Mini, as a PDF can. Before, Bookmark Page… was off for them and Open in Zigzag Mini was missing. The same files on your Mac, and a folder's list, can now be opened in Zigzag Mini too. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Paste several links into the command bar with Paste and Match Style, and the first row now opens them all in tabs, as with Paste. Before, they were searched on the web. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - The command bar no longer offers Rotate Page when no page size is set, or Show Print Styles and Outline Every Element while styles are off, as in the menus. Before, choosing them did nothing. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- With Keyboard navigation on in your Mac's Keyboard settings, Tab now also reaches a switch between choices, like Proxy in Settings › Network, and ← and → change the choice. Before, Tab passed it by. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Tab to a switch or a menu in a form, and the ring around it now shows whole. Before, its right side was cut off. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver now says what each field, menu and switch in Zigzag's forms is for, like Name and Folder when you pin a page with ⇧⌘D. Before, it often read only what was in them. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- When you pin a page with ⇧⌘D, turning Add to Favorites on and off again no longer leaves an empty New Folder field behind. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Change a space's color with Settings open, and the switches there take the new color at once. Before, each one kept the old color until you pointed at it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Clear cookies or the cache twice in a row in Settings › Privacy, and the button goes back to its usual words and works again. Before, it could stay on Cleared and do nothing when clicked. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- On a page that can't load, the main button, like Try Again, now turns lighter under the pointer, as Zigzag's other buttons do. Before, it turned darker. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

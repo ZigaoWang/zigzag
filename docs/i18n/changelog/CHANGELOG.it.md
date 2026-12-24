@@ -400,6 +400,13 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - I file Markdown, di testo, JSON, CSV e Word dal web ora si possono aggiungere ai segnalibri, con l’indirizzo web del file stesso, e aprire in Zigzag Mini, come un PDF. Prima «Aggiungi pagina ai segnalibri…» era disattivato e «Apri in Zigzag Mini» mancava. Ora si possono aprire in Zigzag Mini anche gli stessi file sul tuo Mac e l’elenco di una cartella. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Incolla più link nella barra dei comandi con «Incolla e adatta lo stile» e la prima riga ora li apre tutti in pannelli, come con «Incolla». Prima venivano cercati sul web. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - La barra dei comandi non propone più «Ruota pagina» se non è impostata una dimensione della pagina, né «Mostra stili di stampa» e «Delinea ogni elemento» mentre gli stili sono disattivati, come nei menu. Prima, sceglierli non faceva nulla. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Con “Navigazione da tastiera” attiva nelle impostazioni Tastiera del Mac, il tasto Tab ora raggiunge anche i selettori tra più scelte, come Proxy in Impostazioni › Rete, e ← e → cambiano la scelta. Prima li saltava. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando raggiungi con il tasto Tab un interruttore o un menu in un modulo, l’anello che lo circonda ora si vede per intero. Prima era tagliato a destra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver ora dice a cosa serve ogni campo, menu e interruttore nei moduli di Zigzag, come “Nome” e “Cartella” quando fissi una pagina con ⇧⌘D. Prima spesso leggeva solo il loro contenuto. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando fissi una pagina con ⇧⌘D, attivare e poi disattivare “Aggiungi ai preferiti” non lascia più un campo “Nuova cartella” vuoto. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se cambi il colore di uno spazio con le Impostazioni aperte, gli interruttori prendono subito il nuovo colore. Prima ognuno teneva quello vecchio finché non ci passavi sopra con il puntatore. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se cancelli i cookie o la cache due volte di seguito in Impostazioni › Privacy, il pulsante torna al suo testo abituale e funziona di nuovo. Prima poteva restare su “Fatto” e non rispondere più ai clic. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In una pagina che non si può caricare, il pulsante principale, come “Riprova”, ora si schiarisce sotto il puntatore, come gli altri pulsanti di Zigzag. Prima si scuriva. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

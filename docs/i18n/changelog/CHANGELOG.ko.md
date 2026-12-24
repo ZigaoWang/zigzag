@@ -400,6 +400,13 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 웹에 있는 Markdown, 텍스트, JSON, CSV, Word 파일도 이제 PDF처럼 파일 자체의 웹 주소로 책갈피에 추가하고 Zigzag Mini에서 열 수 있습니다. 이전에는 ‘페이지를 책갈피에 추가…’를 쓸 수 없었고 ‘Zigzag Mini에서 열기’가 없었습니다. Mac에 있는 같은 종류의 파일과 폴더 목록도 이제 Zigzag Mini에서 열 수 있습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ‘붙여넣고 스타일 일치시키기’로 여러 링크를 명령 막대에 붙여넣어도 이제 ‘붙여넣기’처럼 첫 번째 행에서 모두 탭으로 열 수 있습니다. 이전에는 웹에서 검색되었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 메뉴에서처럼, 페이지 크기를 정하지 않았을 때는 ‘페이지 회전’이, 스타일을 비활성화한 동안에는 ‘프린트 스타일 보기’와 ‘모든 요소 윤곽선 표시’가 이제 명령 막대에 나오지 않습니다. 이전에는 선택해도 아무 일도 일어나지 않았습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Mac의 키보드 설정에서 ‘키보드 탐색’이 켜져 있으면, 이제 설정 › 네트워크의 ‘프록시’처럼 여러 항목 중 하나를 고르는 스위치에도 Tab 키로 갈 수 있고 ←와 →로 선택을 바꿀 수 있습니다. 이전에는 Tab 키가 건너뛰었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 양식에서 Tab 키로 스위치나 메뉴로 이동하면 이제 그 둘레의 링이 온전히 보입니다. 이전에는 오른쪽이 잘려 있었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 이제 VoiceOver가 Zigzag 양식의 입력란, 메뉴, 스위치가 각각 무엇을 위한 것인지 읽어 줍니다. ⇧⌘D로 페이지를 고정할 때의 ‘이름’과 ‘폴더’가 그 예입니다. 이전에는 안에 든 내용만 읽는 경우가 많았습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⇧⌘D로 페이지를 고정할 때 ‘즐겨찾기에 추가’를 켰다가 다시 꺼도 더 이상 빈 ‘새로운 폴더’ 입력란이 남지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 설정을 연 채로 스페이스의 색상을 바꾸면 설정의 스위치도 바로 새 색상으로 바뀝니다. 이전에는 포인터를 올릴 때까지 이전 색상으로 남아 있었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 설정 › 개인정보 보호에서 쿠키나 캐시를 연달아 두 번 지워도 버튼이 원래 문구로 돌아오고 다시 작동합니다. 이전에는 ‘지움’에 머문 채 클릭해도 아무 일도 일어나지 않을 수 있었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 불러올 수 없는 페이지에서 ‘다시 시도’ 같은 주요 버튼이 이제 Zigzag의 다른 버튼처럼 포인터를 올리면 밝아집니다. 이전에는 어두워졌습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -400,6 +400,13 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Los archivos Markdown, de texto, JSON, CSV y Word de la web ahora se pueden añadir a marcadores, con la dirección web del propio archivo, y abrir en Zigzag Mini, como un PDF. Antes «Añadir página a marcadores…» estaba desactivado para ellos y faltaba «Abrir en Zigzag Mini». Esos mismos archivos en tu Mac y la lista de una carpeta ahora también se pueden abrir en Zigzag Mini. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Pega varios enlaces en la barra de comandos con «Pegar con el mismo estilo» y la primera fila ahora los abre todos en pestañas, igual que con «Pegar». Antes se buscaban en la web. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - La barra de comandos ya no ofrece «Girar página» si no hay un tamaño de página elegido, ni «Mostrar estilos de impresión» y «Delimitar todos los elementos» con los estilos desactivados, igual que en los menús. Antes, al elegirlos no pasaba nada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Con «Navegación con teclado» activada en los ajustes de teclado del Mac, el tabulador ahora también llega a los selectores entre varias opciones, como Proxy en Ajustes › Red, y ← y → cambian la opción. Antes se los saltaba. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Cuando llegas con el tabulador a un interruptor o un menú de un formulario, el anillo que lo rodea ahora se ve entero. Antes quedaba cortado por la derecha. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver ahora dice para qué sirve cada campo, menú e interruptor de los formularios de Zigzag, como Nombre y Carpeta cuando fijas una página con ⇧⌘D. Antes, a menudo solo leía lo que contenían. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al fijar una página con ⇧⌘D, activar y volver a desactivar Añadir a favoritos ya no deja un campo Nueva carpeta vacío. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Si cambias el color de un espacio con Ajustes abierto, los interruptores toman el nuevo color al instante. Antes, cada uno conservaba el anterior hasta que pasabas el puntero por encima. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Si borras las cookies o la caché dos veces seguidas en Ajustes › Privacidad, el botón recupera su texto de siempre y vuelve a funcionar. Antes podía quedarse en «Borrado» y no hacer nada al pulsarlo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- En una página que no se puede cargar, el botón principal, como Reintentar, ahora se aclara bajo el puntero, como los demás botones de Zigzag. Antes se oscurecía. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

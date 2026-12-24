@@ -400,6 +400,13 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Pliki Markdown, tekstowe, JSON, CSV i Word z sieci można teraz dodawać do zakładek, pod własnym adresem pliku, i otwierać w Zigzag Mini, tak jak PDF. Wcześniej polecenie „Dodaj stronę do zakładek…” było dla nich wyłączone, a „Otwórz w Zigzag Mini” brakowało. Takie same pliki na Macu i listę folderu też można teraz otworzyć w Zigzag Mini. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Wklej kilka linków do paska poleceń poleceniem „Wklej i dopasuj styl”, a pierwszy wiersz otworzy je teraz wszystkie w kartach, tak jak po „Wklej”. Wcześniej były wyszukiwane w sieci. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Pasek poleceń nie proponuje już „Obróć stronę”, gdy nie ustawiono rozmiaru strony, ani „Pokaż style do druku” i „Obrysuj każdy element”, gdy style są wyłączone, tak jak w menu. Wcześniej ich wybranie nic nie robiło. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy w ustawieniach klawiatury Maca włączona jest „Nawigacja klawiaturą”, klawisz Tab dochodzi teraz także do przełączników między opcjami, jak „Proxy” w Ustawieniach › Sieć, a ← i → zmieniają wybór. Wcześniej Tab je pomijał. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy w formularzu przejdziesz klawiszem Tab do przełącznika lub menu, obwódka wokół niego jest teraz widoczna w całości. Wcześniej była ucięta z prawej strony. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver mówi teraz, do czego służy każde pole, menu i przełącznik w formularzach Zigzag, na przykład „Nazwa” i „Folder”, gdy przypinasz stronę za pomocą ⇧⌘D. Wcześniej często czytał tylko ich zawartość. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy przypinasz stronę za pomocą ⇧⌘D, włączenie i ponowne wyłączenie opcji „Dodaj do ulubionych” nie zostawia już pustego pola „Nowy folder”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy zmienisz kolor przestrzeni przy otwartych Ustawieniach, przełączniki od razu przyjmują nowy kolor. Wcześniej każdy zachowywał stary, dopóki nie wskazałeś go wskaźnikiem. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy dwa razy z rzędu wyczyścisz pliki cookie lub pamięć podręczną w Ustawieniach › Prywatność, przycisk wraca do zwykłego napisu i znów działa. Wcześniej mógł zostać na „Wyczyszczono” i nie reagować na kliknięcia. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Na stronie, której nie można wczytać, główny przycisk, na przykład „Spróbuj ponownie”, pod wskaźnikiem teraz się rozjaśnia, tak jak inne przyciski Zigzag. Wcześniej ciemniał. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

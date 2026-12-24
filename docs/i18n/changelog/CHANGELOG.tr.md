@@ -400,6 +400,13 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Web’deki Markdown, metin, JSON, CSV ve Word dosyaları artık PDF’ler gibi, dosyanın kendi web adresiyle yer işaretlerine eklenebiliyor ve Zigzag Mini’de açılabiliyor. Önceden “Sayfayı Yer İşaretlerine Ekle…” bunlar için kapalıydı ve “Zigzag Mini’de Aç” yoktu. Mac’inizdeki aynı tür dosyalar ve bir klasörün listesi de artık Zigzag Mini’de açılabiliyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Komut çubuğuna “Yapıştır ve Stili Eşleştir” ile birkaç bağlantı yapıştırdığınızda, ilk satır artık “Yapıştır”da olduğu gibi hepsini sekmelerde açıyor. Önceden web’de aranıyorlardı. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Komut çubuğu, menülerde olduğu gibi, sayfa boyutu ayarlı değilken “Sayfayı Döndür”ü, stiller devre dışıyken de “Yazdırma Stillerini Göster” ve “Her Öğenin Çevresini Çiz” komutlarını artık önermiyor. Önceden bunları seçince hiçbir şey olmuyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Mac’inizin Klavye ayarlarında “Klavye ile dolaşma” açıkken Sekme tuşu artık Ayarlar › Ağ içindeki “Proxy” gibi seçenekler arasında geçiş yapan anahtarlara da ulaşıyor; ← ve → seçimi değiştiriyor. Önceden Sekme tuşu bunları atlıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir formda Sekme tuşuyla bir anahtara ya da menüye geldiğinizde çevresindeki halka artık bütünüyle görünüyor. Önceden sağ tarafı kesiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver artık Zigzag formlarındaki her alanın, menünün ve anahtarın ne işe yaradığını söylüyor; örneğin ⇧⌘D ile bir sayfayı sabitlerken “Ad” ve “Klasör”. Önceden çoğu zaman yalnızca içlerinde yazanı okuyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⇧⌘D ile bir sayfayı sabitlerken “Favorilere Ekle” seçeneğini açıp yeniden kapatmak artık geride boş bir “Yeni Klasör” alanı bırakmıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ayarlar açıkken bir Space’in rengini değiştirdiğinizde oradaki anahtarlar yeni rengi hemen alıyor. Önceden her biri, imleci üzerine getirene kadar eski renkte kalıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ayarlar › Gizlilik bölümünde çerezleri veya önbelleği art arda iki kez temizlediğinizde düğme her zamanki yazısına dönüyor ve yeniden çalışıyor. Önceden “Temizlendi” yazısında kalıp tıklanınca hiçbir şey yapmayabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Yüklenemeyen bir sayfada “Yeniden Dene” gibi ana düğme artık imlecin altında, Zigzag’in diğer düğmeleri gibi açılıyor. Önceden koyulaşıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

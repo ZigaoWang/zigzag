@@ -408,6 +408,13 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 网上的 Markdown、文本、JSON、CSV 和 Word 文件，现在和 PDF 一样，可以按文件自己的网址加入书签，也可以在 Zigzag Mini 中打开。以前“将页面添加到书签…”不可用，也没有“在 Zigzag Mini 中打开”。Mac 上的这类文件和文件夹列表，现在也可以在 Zigzag Mini 中打开。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 用“粘贴并匹配样式”把多个链接粘贴到命令栏时，现在和“粘贴”一样，第一行可以在标签页中打开全部链接。以前会拿去网上搜索。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 和菜单里一样，没有设置网页尺寸时，命令栏不再列出“旋转网页”；停用样式时，也不再列出“显示打印样式”和“给每个元素加轮廓”。以前选了它们什么都不会发生。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 Mac 的“键盘”设置里开启“键盘导航”后，按 Tab 键现在也能移到“设置 › 网络”里的“代理”这类切换选项，再用 ← 和 → 改变选择。以前 Tab 键会直接跳过它们。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在表单里用 Tab 键移到开关或菜单时，它周围的圆环现在会完整显示。以前右边会被切掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver 现在会读出 Zigzag 表单里每个输入框、菜单和开关是做什么的，比如用 ⇧⌘D 固定页面时的“名称”和“文件夹”。以前常常只读出里面的内容。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用 ⇧⌘D 固定页面时，打开“添加到收藏”再关掉，不会再留下一个空的“新建文件夹”输入框。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 打开着设置更改空间的颜色时，设置里的开关现在会马上换成新颜色。以前每个开关都要等指针移上去才会变。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在“设置 › 隐私”里连续两次清除 Cookie 或缓存后，按钮会变回原来的文字，也能继续使用。以前它可能一直停在“已清除”，点了没有反应。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在无法加载的页面上，指针移到“再试一次”这类主按钮上时，按钮现在会变亮，和 Zigzag 的其他按钮一样。以前会变暗。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
