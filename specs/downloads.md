@@ -124,6 +124,8 @@
   Test: ProgressThrottleTests.theFinishIsNeverHeldBack
 - A row → the file's icon, name and progress or size; Pause and Cancel while coming in, Show in Finder when done, Try Again when a failed one can be, Download Again when the file was moved or deleted.
   No test yet.
+- A download canceled, or whose file was moved or deleted → its row says so in words, as solid as any other, never faded.
+  Test: DownloadsPanelMissingFileTests.aCanceledOrMissingRowIsNotFaded
 - A finished download's file moved or deleted while the panel is open → its row says Moved or deleted once you come back to Zigzag, without reopening the panel.
   Test: DownloadsPanelMissingFileTests.aDeletedFileIsNoticedWhileThePanelIsOpen
   Test: DownloadsPanelMissingFileTests.theOpenPanelReadsItsRowsAgainWhenTheAppComesForward

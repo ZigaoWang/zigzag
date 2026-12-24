@@ -347,7 +347,7 @@ struct ContentPolishShots {
     @Test func downloadRows() throws {
         for dark in [false, true] {
             let height = Tokens.Space.x12 + Tokens.Space.x2
-            let (window, host) = Self.host(NSSize(width: 332, height: (height + 8) * 3 + 8), dark: dark)
+            let (window, host) = Self.host(NSSize(width: 332, height: (height + 8) * 4 + 8), dark: dark)
             defer { window.close() }
             var rows: [DownloadRowView] = []
             for (i, (hovered, promised)) in [(true, false), (false, true), (false, false)].enumerated() {
@@ -372,6 +372,11 @@ struct ContentPolishShots {
                 row.layoutSubtreeIfNeeded()
                 rows.append(row)
             }
+            let canceled = DownloadItem(filename: "Budget.numbers", sourceURL: URL(string: "https://example.com/budget.numbers"), isPrivate: false)
+            DownloadManager.shared.debugSetState(.cancelled, of: canceled)
+            let canceledRow = DownloadRowView(frame: NSRect(x: 8, y: 8 + 3 * (height + 8), width: 316, height: height))
+            host.addSubview(canceledRow)
+            canceledRow.configure(canceled)
             #if DEBUG
             // The glyph saying a click opens the file is a mark, not a third button: nothing to press, no fill.
             for row in rows.prefix(2) {

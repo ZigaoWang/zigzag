@@ -283,10 +283,8 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         fill.color = item.state == .paused ? Tokens.Color.textTertiary : Tokens.Color.accent
         showIcon(for: item)
         isEnabled = true
-        let missing = fileMissing
-        // Something that needs you reads in the caution color; what's simply gone is quieter.
+        // Something that needs you reads in the caution color.
         status.textColor = item.state == .failed ? Tokens.Color.caution : isFresh ? Brand.Theme.for(self).accent : Tokens.Color.textSecondary
-        alphaValue = (item.state == .cancelled || missing) ? 0.6 : 1
         if item.state == .handedOff && item.destination == nil {
             // A record, not something to open: no button, and nothing it could do.
             setAccessibilityRole(.staticText)

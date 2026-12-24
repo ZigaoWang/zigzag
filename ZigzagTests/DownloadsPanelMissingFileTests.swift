@@ -33,6 +33,18 @@ struct DownloadsPanelMissingFileTests {
         #expect(row.debugStatus == String(localized: "Moved or deleted", comment: "Under a download's name in the downloads panel: the downloaded file is no longer where it was saved."))
     }
 
+    /// A canceled download, or one whose file is gone, says so in words; its row is as solid as any other.
+    @Test func aCanceledOrMissingRowIsNotFaded() {
+        let gone = item("gone.zip", .finished)
+        DownloadManager.shared.debugSetDestination(FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-gone-\(UUID().uuidString).zip"), of: gone)
+        #expect(gone.fileIsMissing)
+        for download in [item("stopped.zip", .cancelled), gone] {
+            let row = DownloadRowView()
+            row.configure(download)
+            #expect(row.alphaValue == 1, "\(row.debugStatus)")
+        }
+    }
+
     /// The app coming forward is when the open panel reads its rows again; once it's closed, it no longer listens.
     @Test func theOpenPanelReadsItsRowsAgainWhenTheAppComesForward() {
         let space = Library.shared.spaces[0].id
