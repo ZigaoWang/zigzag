@@ -380,7 +380,7 @@ struct DarkPagesTests {
         let server = try LocalPageServer { _, path in
             switch path {
             case "/picture": LocalPageServer.Reply(headers: ["Content-Type": "image/png"], body: png)
-            case "/dark": .html("<!doctype html><body style='background:#101418;color:#eee'><p>Dark</p></body>")
+            case "/dark": .html("<!doctype html><html style='background:#101418;color:#eee'><body><p>Dark</p></body></html>")
             default: .html("<!doctype html><body style='background:#fff;color:#111'><p>Light</p></body>")
             }
         }

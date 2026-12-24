@@ -99,7 +99,8 @@ struct InternalPageTests {
         }
         let first = await becomes { !$0.isEmpty }
         #expect(!first.isEmpty)
-        let colors: [SpaceColor] = [.sky, .fern].filter { $0 != Library.shared.space(home)?.color }
+        // Neither is Zigzag's own blue, the wordmark's color in a sky or gray space.
+        let colors: [SpaceColor] = [.fern, .coral].filter { $0 != Library.shared.space(home)?.color }
         Library.shared.setColor(try #require(colors.first), for: home)
         let second = await becomes { $0 != first }
         #expect(second != first)
