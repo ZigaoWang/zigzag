@@ -582,8 +582,9 @@
   Test: PageSurfaceTests.aLinkInTheSameTabKeepsThePageBefore
 - A page that can't load (can't connect, timed out, a certificate warning, a proxy or Secure DNS failure, a page that stopped twice, a blocked address) → Zigzag's error page lies on the same card and ground, so only what's on the card changes, in Zigzag's type and buttons, light or dark with its window and never darkened by dark pages: the headline, the site, the message and one row of actions (the main one filled, the other and Details as plain words), with no picture and no wordmark. Only a certificate warning has a mark, a small shield beside its headline, over it in a narrow page. Go Back comes first on a blocked address, as on a certificate warning, and Return presses the first action.
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
-- A link that goes through a tracker's address, as newsletters' and emails' often do → the page it leads to opens; what pages load from that address is still blocked.
+- A link that goes through a tracker's address, as newsletters' and emails' often do → the page it leads to opens; what pages load from that address is still blocked. An address the lists block as a page or a pop-up, like doubleclick.net, still shows the blocked page.
   Test: ContentBlockerTests.aLinkThroughAClickTrackerOpensThePage
+  Test: ContentBlockerTests.onlyRulesMeantForPagesStopAPage
 - A page stopped by a blocker while Zigzag's ad blocking is on for it → its error page says to turn off Ad blocking in Site Controls or allow the site in the extension; in a private window or a pop-up, which don't have that switch, it says to allow the site in the blocker.
   Test: SiteControlTests.aBlockedPageNamesAdBlockingWhereItsSwitchIs
 - Details on the error page → the reason, the system's own words, Copy and, where it's offered, Visit this site anyway open under the actions; nothing above them moves or widens, and a second press closes them. From the keyboard and VoiceOver too, which says whether they're open.
