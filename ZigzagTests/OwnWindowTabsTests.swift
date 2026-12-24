@@ -69,6 +69,72 @@ import Testing
         }
     }
 
+    /// tabs.md: many picked tabs into another window at once. Only the page it shows and the one left showing here
+    /// load; the rest come as they were, there and back with ⌘Z.
+    @Test func pickedTabsMoveToAWindowWithoutLoading() throws {
+        let a = TabManager(spaceID: space), b = TabManager(spaceID: space)
+        defer {
+            b.invalidate()
+            a.invalidate()
+        }
+        let from = BrowserWindowController(tabManager: a, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        let target = BrowserWindowController(tabManager: b, frame: NSRect(x: 900, y: 0, width: 900, height: 700))
+        defer {
+            from.window?.close()
+            target.window?.close()
+        }
+        let old = Date(timeIntervalSince1970: 1_700_000_000)
+        func made(_ count: Int, _ name: String) throws -> [Tab] {
+            try (0..<count).map { Tab(url: try #require(URL(string: "http://127.0.0.1:9/\(name)/\($0)")), title: "\(name) \($0)", spaceID: space, lastActivated: old) }
+        }
+        let tabs = try made(24, "picked"), there = try made(2, "there")
+        a.adopt(tabs, in: space)
+        b.adopt(there, in: space)
+        a.select(tabs[12])
+        b.select(there[0])
+        tabs[12].lastActivated = old
+        let picked = Array(tabs[4..<20])
+        let undo = target.sidebarUndo
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        from.move(picked, to: target, at: 1)
+        undo.endUndoGrouping()
+
+        #expect(ids(b) == [there[0].id] + picked.map(\.id) + [there[1].id])
+        #expect(ids(a) == (tabs[..<4] + tabs[20...]).map(\.id))
+        // The first shows there, and the window they left goes on to the tab below them.
+        #expect(b.selectedTab === picked[0] && a.selectedTab === tabs[20])
+        func loaded() -> Set<String> { Set(tabs.filter { $0.webView != nil }.map(\.title)) }
+        let shown: Set = [tabs[12].title, picked[0].title, tabs[20].title]
+        #expect(loaded() == shown)
+        // ⌃Tab there goes back to the page you were on, before the ones not seen yet.
+        #expect(b.recentTabs.prefix(2).map(\.id) == [picked[0].id, tabs[12].id])
+        // The page you were on was just seen; the others count idle from when they were.
+        #expect(tabs[12].lastActivated > old)
+        #expect(picked.dropFirst().filter { $0 !== tabs[12] }.allSatisfy { $0.lastActivated == old })
+
+        undo.undo()
+        #expect(ids(a) == tabs.map(\.id) && ids(b) == there.map(\.id))
+        #expect(loaded() == shown.union([a.selectedTab?.title].compactMap { $0 }))
+    }
+
+    /// A split among them still comes whole, and the window left with nothing goes on to nothing.
+    @Test func aSplitAmongPickedTabsStaysASplit() {
+        windows { a, b in
+            for _ in 0..<4 { a.newTab(url: nil, spaceID: space, select: false) }
+            let tabs = a.tabs(in: space)
+            a.makeSplit(tabs[1], with: tabs[2])
+            a.select(tabs[2])
+            var heard: [UUID] = []
+            b.take([tabs[3], tabs[1], tabs[0]].map { ($0, 0) }, from: a) { page, _ in heard.append(page.id) }
+            #expect(ids(b) == tabs.map(\.id))
+            #expect(b.split(for: tabs[1]).map { Set($0.ids) } == [tabs[1].id, tabs[2].id])
+            #expect(b.selectedTab === tabs[0])
+            #expect(a.selectedTab == nil && !a.hasTabs)
+            #expect(heard == [tabs[3], tabs[1], tabs[2], tabs[0]].map(\.id))
+        }
+    }
+
     @Test func movingBackPutsItWhereItWas() {
         windows { a, b in
             let tabs = (0..<3).map { _ in a.newTab(url: nil, spaceID: space, select: false) }

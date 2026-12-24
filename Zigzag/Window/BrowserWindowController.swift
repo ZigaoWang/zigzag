@@ -5339,7 +5339,7 @@ extension BrowserWindowController: SidebarDelegate {
         home.frame = window?.frame
         home.space = tabManager.currentSpaceID
         // Each in at the same place, last first, so they keep their order.
-        for tab in moving.reversed() { transfer(tab, to: target, at: index, alone: alone) }
+        transfer(moving.reversed().map { ($0, index) }, to: target, alone: alone)
         // The first is the one on screen there, whatever came in after it.
         if target.tabManager.selectedTab !== first { target.tabManager.select(first) }
         target.window?.makeKeyAndOrderFront(nil)
@@ -5360,9 +5360,7 @@ extension BrowserWindowController: SidebarDelegate {
                 home.window = source
             }
             // Lowest first, so each goes back in at the place it left.
-            for (tab, index) in back.sorted(by: { $0.1 < $1.1 }) where target.tabManager.tab(with: tab.id) === tab {
-                target.transfer(tab, to: source, at: index, rejoining: left)
-            }
+            target.transfer(back.sorted { $0.1 < $1.1 }.filter { target.tabManager.tab(with: $0.0.id) === $0.0 }, to: source, rejoining: left)
             source.window?.makeKeyAndOrderFront(nil)
             target.closeIfEmptied()
         }
@@ -5378,12 +5376,20 @@ extension BrowserWindowController: SidebarDelegate {
         target.window?.makeKeyAndOrderFront(nil)
     }
 
-    /// A tab into another window's list (`TabManager.take`); extensions hear it left this window for that one.
-    private func transfer(_ tab: Tab, to target: BrowserWindowController, at index: Int, alone: Bool = false, rejoining left: TabManager.SplitPair? = nil) {
-        let moved = target.tabManager.take(tab, from: tabManager, at: index, alone: alone, rejoining: left)
-        if #available(macOS 15.4, *) {
-            for (page, place) in moved { ExtensionCenter.tabMoved(page, from: place, in: self) }
+    /// Tabs into another window's list, each at its place (`TabManager.take`); extensions hear them leave this window for
+    /// that one.
+    private func transfer(_ tabs: [(tab: Tab, at: Int)], to target: BrowserWindowController, alone: Bool = false, rejoining left: TabManager.SplitPair? = nil) {
+        let landed = { [self] (page: Tab, place: Int) in
+            if #available(macOS 15.4, *) { ExtensionCenter.tabMoved(page, from: place, in: self) }
         }
+        guard tabs.count > 1 else {
+            guard let (tab, index) = tabs.first else { return }
+            for (page, place) in target.tabManager.take(tab, from: tabManager, at: index, alone: alone, rejoining: left) { landed(page, place) }
+            return
+        }
+        target.tabManager.take(tabs, from: tabManager, landed: landed)
+        // One playing sound that came along unseen stays in the window, as one you leave playing does.
+        target.miniPlayer.soundChanged()
     }
 
     /// Left with no tabs in any space by tabs moving out, the window closes, as in Chrome; pinned tabs and favorites

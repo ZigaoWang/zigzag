@@ -678,8 +678,10 @@ final class TabManager {
         if #available(macOS 15.4, *), !toWindow { ExtensionCenter.tabClosed(tab) }
         structureChanged()
         if wasSelected {
-            if let partner { select(partner) } else { selectAfterClosing(tab, index: index) }
-        } else if place.split != nil {
+            chooseNext(at: index, in: tabs(in: place.spaceID)) { [self] index in
+                if let partner, self.tab(with: partner.id) === partner { select(partner) } else { selectAfterClosing(tab, index: index) }
+            }
+        } else if place.split != nil, nextChoice == nil {
             selectionChanged()
         }
         return place
@@ -726,8 +728,9 @@ final class TabManager {
         if #available(macOS 15.4, *) { ExtensionCenter.tabOpened(tab) }
     }
 
-    /// Adds a tab that already has a page (from another window or Zigzag Mini) at `index` and shows it.
-    func insert(_ tab: Tab, at index: Int = 0, under parent: UUID?? = nil) {
+    /// Adds a tab that already has a page (from another window or Zigzag Mini) at `index` and shows it, unless others
+    /// come after it (`showing`).
+    func insert(_ tab: Tab, at index: Int = 0, under parent: UUID?? = nil, showing: Bool = true) {
         tab.host = host
         tab.setSpace(currentSpaceID)
         watch(tab)
@@ -741,6 +744,8 @@ final class TabManager {
         structureChanged()
         // A page from Zigzag Mini made a tab still goes back to the page it came from.
         if tab.opener != nil { openedSinceSwitch.insert(tab.id) }
+        // Unseen, it's next after the tab you're on.
+        guard showing else { recentTabIDs.insert(tab.id, at: selectedTab == nil ? 0 : min(1, recentTabIDs.count)); return }
         selectQuietly(tab)
     }
 
@@ -752,7 +757,46 @@ final class TabManager {
     /// the other window's tabs as extensions count them.
     @discardableResult
     func take(_ tab: Tab, from other: TabManager, at index: Int, alone: Bool = false, rejoining left: SplitPair? = nil) -> [(tab: Tab, from: Int)] {
-        guard other !== self, other.store !== store, !tab.isClosed, tab.bookmarkID == nil, other.tab(with: tab.id) === tab else { return [] }
+        guard let lifted = lift(tab, from: other, alone: alone) else { return [] }
+        land(lifted, at: index)
+        if let left {
+            rejoin(tab, was: tab.id, in: left, space: tab.spaceID)
+            structureChanged()
+            selectionChanged()
+        }
+        return lifted.pages
+    }
+
+    /// Several tabs, one after another, each to its place as `take` brings one. Only the last is shown, after the page
+    /// that was on screen, if it's among them, and the window they leave goes on to its next tab once they've all gone:
+    /// none of the others loads. `landed` hears each page as it's in, with the place it had there.
+    func take(_ tabs: [(tab: Tab, at: Int)], from other: TabManager, landed: (Tab, Int) -> Void) {
+        let onScreen = other.selectedTab
+        var lifted: [(item: Lifted, at: Int)] = []
+        other.leaveTogether {
+            for (tab, at) in tabs { if let item = lift(tab, from: other) { lifted.append((item, at)) } }
+        }
+        together {
+            for (item, at) in lifted.dropLast() {
+                // Shown first, the page you were on is then left as when you switch tabs: its video follows you here.
+                land(item, at: at, showing: item.pages.contains { $0.tab === onScreen })
+                for (page, place) in item.pages { landed(page, place) }
+            }
+        }
+        guard let last = lifted.last else { return }
+        land(last.item, at: last.at)
+        for (page, place) in last.item.pages { landed(page, place) }
+    }
+
+    /// A tab out of another window's list with the pages that go along, not in this one's yet.
+    private struct Lifted {
+        let pages: [(tab: Tab, from: Int)]
+        /// They come as one, side by side.
+        let split: SplitPair?
+    }
+
+    private func lift(_ tab: Tab, from other: TabManager, alone: Bool = false) -> Lifted? {
+        guard other !== self, other.store !== store, !tab.isClosed, tab.bookmarkID == nil, other.tab(with: tab.id) === tab else { return nil }
         let pair = other.split(for: tab)
         let panes = other.panes(of: tab)
         let together = !alone && pair != nil && panes.count == pair?.count && panes.allSatisfy { $0.bookmarkID == nil }
@@ -762,15 +806,13 @@ final class TabManager {
         let ids = Set(pages.map(\.id))
         reopenedAs.merge(other.reopenedAs.filter { ids.contains(other.reopenedID($0.key)) }) { _, new in new }
         pages.forEach { other.release($0, toWindow: true) }
+        return Lifted(pages: Array(zip(pages, places)), split: together ? pair : nil)
+    }
+
+    private func land(_ lifted: Lifted, at index: Int, showing: Bool = true) {
         // Each in at the same place, last first, so they keep their order.
-        for page in pages.reversed() { insert(page, at: index) }
-        if together, let pair { restoreSplit(pair) }
-        if let left {
-            rejoin(tab, was: tab.id, in: left, space: tab.spaceID)
-            structureChanged()
-            selectionChanged()
-        }
-        return Array(zip(pages, places))
+        for page in lifted.pages.reversed() { insert(page.tab, at: index, showing: showing) }
+        if let split = lifted.split { restoreSplit(split) }
     }
 
     /// A page that comes in from outside the list (Zigzag Mini's), placed where a new tab would go, and shown.
