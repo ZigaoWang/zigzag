@@ -215,7 +215,8 @@ final class Tab: NSObject {
     /// The main frame's last navigation: anything but Back or Forward builds the viewer again, even for the same
     /// address (Reload).
     private var pdfFreshLoad = false
-    /// That navigation went to its address anew, not by Reload, Back or Forward: a PDF opens on the page its link names.
+    /// The last navigation WebKit asked about went to its address anew, not by Reload, Back or Forward: a PDF opens on
+    /// the page its link names.
     private var pdfNewVisit = false
     /// Whether that navigation asks by GET.
     private var loadIsGet = true
@@ -4601,7 +4602,9 @@ extension Tab {
         // A quiet blank over WebKit's own viewer at once, so it never shows before ours.
         let viewer = PDFViewerView(url: url, isPrivate: self.isPrivate, profile: self.profile.id)
         viewer.serverName = pdfNames[url.withoutFragment]
-        viewer.opensAtNamedPage = pdfNewVisit
+        // WebKit doesn't ask about Back and Forward between two #parts of one PDF: the address names the page there too.
+        let movedWithin = !showing && self.pdfViewer?.url.withoutFragment == url.withoutFragment
+        viewer.opensAtNamedPage = pdfNewVisit || movedWithin
         viewer.onOpenLink = { [weak self] link, click in self?.openPDFLink(link, click: click) }
         viewer.onExternalLink = { [weak webView] link in
             if let webView { ExternalLinks.open(link, isMainFrame: true, isClick: true, from: webView, fromPDF: true) }

@@ -326,7 +326,8 @@ struct MiniPDFTests {
         }
     }
 
-    /// A link to a page of a PDF opens it there, past the end on the last page; Reload keeps the page you're on.
+    /// A link to a page of a PDF opens it there, past the end on the last page, and so do Back and Forward between two
+    /// of them; Reload, and Back from another page, keep the page you left.
     @Test func aLinkToAPageOfAPDFOpensThere() async throws {
         let named: [(String, Int?)] = [("#page=42", 41), ("#zoom=100&page=3", 2), ("#Page=2&view=Fit", 1), ("#page=0", 0),
                                        ("#page=\(Int.min)", 0), ("#page=two", nil), ("#chapter2", nil), ("", nil)]
@@ -355,16 +356,46 @@ struct MiniPDFTests {
             let first = try await viewer(in: tab)
             #expect(first.pdfView.currentPage == 1)
             first.pdfView.go(toPage: 2, y: nil, animated: false)
+            /// The PDF's one saved place, written a moment after each move.
             func kept() -> Int? { (UserDefaults.standard.dictionary(forKey: "pdfPlaces")?[paper] as? [Any])?.first as? Int }
-            for _ in 0..<60 where kept() != 2 { try await Task.sleep(for: .milliseconds(50)) }
+            @MainActor func keeps(_ page: Int) async throws {
+                for _ in 0..<60 where kept() != page { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(kept() == page)
+            }
+            try await keeps(2)
             tab.reload()
             let reloaded = try await next(after: first)
             #expect(reloaded.pdfView.currentPage == 2)
             tab.load(try address(1))
             let gone = try await next(after: reloaded)
             #expect(gone.pdfView.currentPage == 0)
+            try await keeps(0)
             tab.load(try address(99))
-            #expect(try await next(after: gone).pdfView.currentPage == 2)
+            let last = try await next(after: gone)
+            #expect(last.pdfView.currentPage == 2)
+            try await keeps(2)
+            tab.goBack()
+            let back = try await next(after: last)
+            #expect(back.url.fragment == "page=1" && back.pdfView.currentPage == 0)
+            try await keeps(0)
+            tab.goForward()
+            let forward = try await next(after: back)
+            #expect(forward.pdfView.currentPage == 2)
+            // The same after a Reload, when the saved place is still the other page's.
+            try await keeps(2)
+            tab.reload()
+            let again = try await next(after: forward)
+            #expect(again.pdfView.currentPage == 2)
+            tab.goBack()
+            let backAgain = try await next(after: again)
+            #expect(backAgain.url.fragment == "page=1" && backAgain.pdfView.currentPage == 0)
+            // Back from another page: where you were, not the page the address names.
+            backAgain.pdfView.go(toPage: 1, y: nil, animated: false)
+            try await keeps(1)
+            tab.load(site.url("page"))
+            for _ in 0..<200 where tab.pdfViewer != nil || tab.webView?.isLoading != false { try await Task.sleep(for: .milliseconds(50)) }
+            tab.goBack()
+            #expect(try await next(after: backAgain).pdfView.currentPage == 1)
         }
     }
 

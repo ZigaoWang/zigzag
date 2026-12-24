@@ -35,7 +35,7 @@ final class PDFViewerView: NSView {
     var documentTitle: String?
     /// What the server named the file, if it did.
     var serverName: String?
-    /// The page its address names (`#page=42`) comes before the one you left: you've just gone there, not back.
+    /// The page its address names (`#page=42`) comes before the one you left.
     var opensAtNamedPage = false
     private let isPrivate: Bool
     /// The profile of the tab it's in: a copy downloaded from it is that profile's.
