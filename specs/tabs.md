@@ -52,6 +52,8 @@
   Test: LeavePageTests.leavingAPageToQuitIsTheAnswerToQuitting
 - Press the Quit key with Ask before quitting on and pages open that go without asking (a beforeunload handler on a page you haven't used) → “Quit Zigzag?” is asked.
   Test: LeavePageTests.quittingPastAPageThatDoesntAskLeavesTheQuitKeyToAsk
+- Press the Quit key with another of Zigzag's questions up (Clear history, Restore…) → that one closes unanswered, as with Esc, and “Quit Zigzag?” is asked. The Quit key again quits.
+  Test: QuitDownloadsTests.quittingOverAnotherQuestionCancelsItAndAsks
 - Close a tab whose page doesn't ask, or one you haven't used → it closes at once.
   Test: LeavePageTests.aPageThatNeverAsksClosesAtOnce
   Test: LeavePageTests.aPageNotUsedYetClosesWithoutAsking

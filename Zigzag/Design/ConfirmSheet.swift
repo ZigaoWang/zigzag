@@ -219,6 +219,14 @@ final class ConfirmSheet: NSView {
         (host.subviews.last as? ConfirmSheet)?.cancel.isHidden = true
     }
 
+    /// Cancels each one up in `view`, as Escape does.
+    static func cancelAll(in view: NSView) {
+        for child in view.subviews {
+            guard let sheet = child as? ConfirmSheet else { cancelAll(in: child); continue }
+            if !sheet.isLeaving { sheet.finish(.cancel) }
+        }
+    }
+
     #if DEBUG
     func debugCancel() { finish(.cancel) }
     func debugConfirm() { finish(.confirm) }

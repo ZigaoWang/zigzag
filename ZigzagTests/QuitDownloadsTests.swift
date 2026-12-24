@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 import os
 @testable import Zigzag
@@ -144,5 +144,35 @@ struct QuitDownloadsTests {
                 == "A download is still in progress. It can’t be paused, so it will be canceled when you quit.")
         #expect(AppDelegate.downloadsNote(pausing: 1, losing: 2)
                 == "A download is still in progress. It pauses, and you can resume it from Downloads when you open Zigzag again. 2 more downloads can’t be paused, so they will be canceled when you quit.")
+    }
+
+    // MARK: The quit sheet (#1057)
+
+    /// ⌘Q over another question cancels that one, wherever it is in the window, and asks about quitting: only the quit
+    /// sheet itself makes the next quit a yes, and not while it fades out after Cancel.
+    @Test func quittingOverAnotherQuestionCancelsItAndAsks() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        let overlay = NSView(frame: host.bounds)
+        host.addSubview(overlay)
+        var answers: [Bool] = []
+        for view in [host, overlay] {
+            ConfirmSheet.show(in: view, title: "Clear history?", message: "Pages are forgotten.", confirmTitle: "Clear", destructive: true) { answers.append($0) }
+        }
+        #expect(!AppDelegate.isAskingToQuit)
+
+        var quits: [Bool] = []
+        AppDelegate.waitForQuitAnswer(in: host, pausing: 0, losing: 1) { quits.append($0) }
+        #expect(answers == [false, false])
+        #expect(quits.isEmpty)
+        #expect(AppDelegate.isAskingToQuit)
+        let sheet = try #require(host.subviews.last as? ConfirmSheet)
+        #expect(sheet.debugCompact?.title.stringValue == "Quit Zigzag?")
+
+        sheet.debugCancel()
+        #expect(quits == [false])
+        #expect(!AppDelegate.isAskingToQuit)
     }
 }

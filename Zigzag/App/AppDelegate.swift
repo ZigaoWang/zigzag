@@ -439,34 +439,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Logging out, restarting or shutting down: the system's own reason is on the quit event.
         if let event = NSAppleEventManager.shared().currentAppleEvent,
            event.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil { return quitNow() }
+        // Already asking: ⌘Q a second time means yes.
+        guard !Self.isAskingToQuit else { return quitNow() }
         guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first,
               let window = controller.window, window.isVisible, let host = window.contentView else { return quitNow() }
-        // Already asking: ⌘Q a second time means yes.
-        if host.subviews.contains(where: { $0 is ConfirmSheet }) { return quitNow() }
         window.makeKeyAndOrderFront(nil)
-        var answered = false
-        var monitor: Any?
-        func answer(_ quit: Bool) {
-            guard !answered else { return }
-            answered = true
-            if let monitor { EventMonitors.remove(monitor) }
-            guard quit else { NSApp.reply(toApplicationShouldTerminate: false); return }
+        Self.waitForQuitAnswer(in: host, pausing: quitting.pausing, losing: quitting.losing) { quits in
+            guard quits else { NSApp.reply(toApplicationShouldTerminate: false); return }
             Self.quitConfirmed = true
             Self.finishBeforeQuitting(downloading: downloading)
-        }
-        Self.askToQuit(in: host, pausing: quitting.pausing, losing: quitting.losing) { answer($0) }
-        // While it asks, the Quit key again means yes (macOS doesn't ask the app a second time on its own).
-        monitor = EventMonitors.add(matching: .keyDown) { event in
-            guard Self.isQuitKey(event) else { return event }
-            host.subviews.compactMap { $0 as? ConfirmSheet }.forEach { $0.removeFromSuperview() }
-            answer(true)
-            return nil
         }
         return .terminateLater
     }
 
-    /// The sheet that asks before quitting, with what quitting keeps.
+    /// Answers the quit sheet while it's up; nil when it isn't.
+    private static var answerQuit: ((Bool) -> Void)?
+    static var isAskingToQuit: Bool { answerQuit != nil }
+
+    /// Shows the quit sheet and hears its answer, once.
+    static func waitForQuitAnswer(in host: NSView, pausing: Int, losing: Int, completion: @escaping (Bool) -> Void) {
+        var monitor: Any?
+        answerQuit = { quits in
+            answerQuit = nil
+            if let monitor { EventMonitors.remove(monitor) }
+            completion(quits)
+        }
+        askToQuit(in: host, pausing: pausing, losing: losing) { answerQuit?($0) }
+        // While it asks, the Quit key again means yes (macOS doesn't ask the app a second time on its own).
+        monitor = EventMonitors.add(matching: .keyDown) { event in
+            guard isQuitKey(event) else { return event }
+            host.subviews.compactMap { $0 as? ConfirmSheet }.forEach { $0.removeFromSuperview() }
+            answerQuit?(true)
+            return nil
+        }
+    }
+
+    /// The sheet that asks before quitting, with what quitting keeps. Another question up in `host` closes unanswered.
     static func askToQuit(in host: NSView, pausing: Int, losing: Int = 0, completion: @escaping (Bool) -> Void) {
+        ConfirmSheet.cancelAll(in: host)
         // Under Start Fresh the next launch won't bring these back by itself, so the sheet doesn't promise it does.
         let fresh = LaunchChoice.choice == .fresh
         let keepsTabs = String(localized: "Your tabs and spaces will be right here when you open it again.",
