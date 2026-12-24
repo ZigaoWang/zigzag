@@ -1115,6 +1115,51 @@ struct EdgeSidebarTests {
         #expect(EdgeSidebar.shared.isShowing)
     }
 
+    /// A hover rest pending when the pointer leaves the panel never brings a preview out, though the panel stays held open.
+    @Test func aHoverRestCheckStopsWhenThePointerLeavesThePanel() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        let row = try rowOnScreen(tabs[1], in: controller)
+        EdgeSidebar.debugPointer = NSPoint(x: row.midX, y: row.midY)
+        EdgeSidebar.shared.hover(tabs[1], in: controller)
+        EdgeSidebar.debugPointer = offScreen
+        try? await Task.sleep(for: .milliseconds(500))
+        #expect(EdgeSidebar.shared.pagePreview == nil)
+        #expect(EdgeSidebar.shared.isShowing)
+    }
+
+    /// Showing the panel again cancels an activation change waiting to hide the panel it replaced.
+    @Test func showingAgainCancelsAPendingActivationHide() async throws {
+        let (controller, _, _, done) = panelWithTabs(["https://example.test/first"])
+        defer { done() }
+        let (panel, _) = try panelParts()
+        EdgeSidebar.debugAppIsActive = true
+        EdgeSidebar.debugPageHasKeyboard = false
+        EdgeSidebar.debugHoldsOpen = false
+        EdgeSidebar.debugPointer = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+        defer {
+            EdgeSidebar.debugAppIsActive = nil
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        EdgeSidebar.shared.debugActivationChanged()
+        EdgeSidebar.shared.show(on: display, for: controller)
+        try? await Task.sleep(for: .milliseconds(250))
+        #expect(EdgeSidebar.shared.isShowing)
+    }
+
+    /// Hiding the panel cancels a dwell timer waiting to bring it back out.
+    @Test func hidingCancelsAPendingDwellTimer() async throws {
+        let (controller, _, _, done) = panelWithTabs(["https://example.test/first"])
+        defer { done() }
+        EdgeSidebar.shared.hide(animated: false)
+        EdgeSidebar.shared.debugScheduleDwell()
+        #expect(EdgeSidebar.shared.debugDwellPending)
+        EdgeSidebar.shared.hide(animated: false)
+        #expect(!EdgeSidebar.shared.debugDwellPending)
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(!EdgeSidebar.shared.isShowing)
+    }
+
     /// A row with no page of its own puts the page away, even though the pointer is on the panel: there is nothing
     /// for that row to show beside the sidebar.
     @Test func aRowWithNoPagePutsThePageAway() async throws {
