@@ -8,10 +8,17 @@
 # what it writes.
 #
 #   scripts/update_blocklists.sh            # refresh the lists
+#   scripts/update_blocklists.sh --check    # only say whether they're recent enough to release
 set -euo pipefail
 
 repo=${0:A:h:h}
 out=$repo/Zigzag/Resources/Blocklists
+if [[ ${1:-} == --check ]]; then
+  made=$(plutil -extract easylist raw -o - $out/blocklist.info.json)
+  days=$(( ($(date +%s) - $(date -ju -f %Y%m%d%H%M $made +%s)) / 86400 ))
+  echo "Ad blocking lists: $days days old"
+  exit $(( days > 14 ))
+fi
 tools=${ZIGZAG_TOOLS:-$HOME/Library/Caches/Zigzag-build}
 converter_version=v4.3.1
 converter=$tools/SafariConverterLib-$converter_version/.build/release/ConverterTool

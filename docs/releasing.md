@@ -29,6 +29,8 @@ A beta can go out when:
 - `python3 scripts/check-strings.py` passes: every shipped language has every string and its release notes.
 - The version's section in `CHANGELOG.md` lists every user-facing change, with its issue link, and every translated
   changelog under `docs/i18n/changelog` has the same items.
+- The ad blocking lists are at most two weeks old: `scripts/update_blocklists.sh` refreshes them, and
+  `scripts/release.sh` warns when they're older. Newer lists can break a site, so they go out in a beta before a stable.
 
 Betas can take features. Ship them as often as there's something to try.
 

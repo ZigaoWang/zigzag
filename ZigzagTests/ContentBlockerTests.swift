@@ -87,6 +87,36 @@ struct ContentBlockerTests {
         #expect(stopped?.domain == "WebKitErrorDomain" && stopped?.code == 104)
     }
 
+    /// The lists reach people only with a release, so scripts/release.sh warns when they're over two weeks old.
+    @Test func aReleaseHearsOfOldLists() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("ContentBlockerTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: copy) }
+        let scripts = copy.appending(path: "scripts"), lists = copy.appending(path: "Zigzag/Resources/Blocklists")
+        for folder in [scripts, lists] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let script = scripts.appending(path: "update_blocklists.sh")
+        try FileManager.default.copyItem(at: repo.appending(path: "scripts/update_blocklists.sh"), to: script)
+
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.timeZone = .gmt
+        format.dateFormat = "yyyyMMddHHmm"
+        func passes(daysOld: Double) throws -> Bool {
+            let made = format.string(from: Date(timeIntervalSinceNow: -daysOld * 86_400))
+            try Data(#"{"easylist": "\#(made)"}"#.utf8).write(to: lists.appending(path: "blocklist.info.json"))
+            let check = Process()
+            check.executableURL = URL(fileURLWithPath: "/bin/zsh")
+            check.arguments = [script.path, "--check"]
+            check.standardOutput = FileHandle.nullDevice
+            try check.run()
+            check.waitUntilExit()
+            return check.terminationStatus == 0
+        }
+        #expect(try passes(daysOld: 1))
+        #expect(try passes(daysOld: 13))
+        #expect(try !passes(daysOld: 16))
+    }
+
     private final class Loading: NSObject, WKNavigationDelegate {
         private var done: CheckedContinuation<NSError?, Never>?
 

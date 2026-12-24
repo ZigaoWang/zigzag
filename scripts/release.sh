@@ -45,6 +45,9 @@ python3 scripts/check-strings.py --notes "$PLANNED" || { echo "Some strings or n
 # working, but misses its fixes. Pinning is a code change, so it's for before the release, not here.
 scripts/pin-scriptlets.sh --check || echo "Warning: the pinned scriptlets aren't the newest. Run scripts/pin-scriptlets.sh, commit, then release."
 
+# Ad blocking's lists reach people only with a release, so old ones miss new ads and the lists' own fixes for sites.
+scripts/update_blocklists.sh --check || echo "Warning: the ad blocking lists are over two weeks old. Run scripts/update_blocklists.sh, commit, then release."
+
 # The network to the site and to Apple can drop for a moment: each upload is tried a few times before giving up.
 again() { local n; for n in 1 2 3 4 5; do "$@" && return 0; echo "Retrying ($n): $1"; sleep 5; done; return 1; }
 
