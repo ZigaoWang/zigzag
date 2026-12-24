@@ -383,6 +383,48 @@ struct SessionCookiesTests {
         #expect(!SavedSessionStorage.isWaiting(for: tab))
     }
 
+    /// A site's data cleared while the session still waits for a window (Zigzag opened for Zigzag Mini alone): what
+    /// waits for the site's tabs goes, from the file too; another site's and another profile's stay.
+    @Test func clearingASiteTakesTheSessionStorageThatWaits() throws {
+        let library = Library.shared
+        let info = library.addProfile(name: "Waiting session test")
+        let profile = Profiles.shared.profile(info.id)
+        defer {
+            SavedSessionStorage.dropWaiting()
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+            try? FileManager.default.removeItem(at: profile.folder)
+        }
+        let file = SavedSessionStorage.file(in: profile.folder)
+        let signedIn = UUID(), sister = UUID(), other = UUID(), elsewhere = UUID()
+        var whole = stored(other, origin: "https://other.org")
+        whole.data = Data(repeating: 7, count: 64)
+        SavedSessionStorage.write([stored(signedIn), stored(sister, origin: "https://app.example.com"), whole], to: file)
+        SavedSessionStorage.prepare(file, resumes: true, profile: info.id)
+        SavedSessionStorage.write([stored(elsewhere)], to: storageURL)
+        defer { cleanUp() }
+        SavedSessionStorage.prepare(storageURL, resumes: true, profile: UUID())
+
+        // A private window's data is its own.
+        Tab.forgetSessions(in: .nonPersistent(), site: "example.com")
+        #expect(SavedSessionStorage.isWaiting(for: signedIn))
+        Tab.forgetSessions(in: profile.store, site: "example.com")
+        #expect(!SavedSessionStorage.isWaiting(for: signedIn) && !SavedSessionStorage.isWaiting(for: sister))
+        #expect(SavedSessionStorage.isWaiting(for: other) && SavedSessionStorage.isWaiting(for: elsewhere))
+        SessionFileQueue.shared.finish()
+        let left = SavedSessionStorage.read(file)
+        #expect(left.map(\.tab) == [other])
+        // WebKit's copy of the whole tab may hold the cleared site's.
+        #expect(left.first?.items == whole.items && left.first?.data == nil)
+        // Every site's but the kept ones', then every site's.
+        Tab.forgetSessions(in: profile.store, keeping: ["other.org"])
+        #expect(SavedSessionStorage.isWaiting(for: other))
+        Tab.forgetSessions(in: profile.store)
+        #expect(!SavedSessionStorage.isWaiting(for: other))
+        SessionFileQueue.shared.finish()
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
+
     @Test func openANewWindowDropsSessionStorageUnread() {
         defer { cleanUp() }
         let tab = UUID()

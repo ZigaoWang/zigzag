@@ -248,8 +248,9 @@
 - The same with Open a new window → it's gone unread. A private tab's is never kept.
   Test: SessionCookiesTests.openANewWindowDropsSessionStorageUnread
   Test: SessionCookiesTests.aPrivateTabsSessionStorageIsNeverKept
-- Clear a site's cookies or website data, or close the tab → what it kept for the next launch goes too.
+- Clear a site's cookies or website data, or close the tab → what it kept for the next launch goes too, also while the last session still waits for a browser window.
   Test: UnloadedTabTests.clearingASitesDataDropsWhatTheNextLaunchWouldGetBack
+  Test: SessionCookiesTests.clearingASiteTakesTheSessionStorageThatWaits
 - Clear History → it stays, as in Chrome and Safari: clearing history doesn't sign you out.
   Test: UnloadedTabTests.clearingHistoryKeepsWhatASleepingTabKept
 - It's kept in an owner-only file in the profile's folder, up to 250,000 characters a tab and 4,000,000 in all; a tab past that is skipped, not the rest.

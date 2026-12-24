@@ -628,6 +628,29 @@ enum SavedSessionStorage {
 
     static func dropWaiting() { waiting = [:] }
 
+    /// `Tab.forgetSessions` for the tabs the last session hasn't brought back yet, here and in the file.
+    static func forgetWaiting(in profile: Profile, site: String?, keeping kept: Set<String>) {
+        let mine = waiting.filter { $0.value.profile == profile.id }
+        guard !mine.isEmpty else { return }
+        for (tab, entry) in mine {
+            var saved = entry.saved
+            // WebKit's copy may hold any site's: it goes whichever site was cleared.
+            saved.data = nil
+            waiting[tab] = saved.items.isEmpty || isCleared(saved.origin, site: site, keeping: kept) ? nil : (profile.id, saved)
+        }
+        let left = waiting.values.filter { $0.profile == profile.id }.map(\.saved)
+        SessionFileQueue.shared.write(to: file(in: profile.folder)) { encode(left) }
+    }
+
+    /// Whether what a page on `origin` keeps goes when `site`'s data is cleared, or every site's but the `kept` ones'
+    /// (`site` nil). Sites are compared as WebKit keeps their data, by registrable domain: clearing app.example.com's
+    /// clears accounts.example.com's too.
+    nonisolated static func isCleared(_ origin: String, site: String?, keeping kept: Set<String>) -> Bool {
+        let domain = URL(string: origin)?.host().map(SiteDataListing.site(of:))
+        if let site { return domain == SiteDataListing.site(of: site) }
+        return !kept.contains { SiteDataListing.site(of: $0) == domain }
+    }
+
     /// A tab's kept sessionStorage changed: the files are written again, once, on the next turn of the run loop.
     static func changed() {
         guard isOn, !quitting, !scheduled else { return }

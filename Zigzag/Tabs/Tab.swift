@@ -1203,24 +1203,18 @@ final class Tab: NSObject {
     /// forget the sessionStorage they hold for it, so waking doesn't sign you back in.
     static func forgetSessions(in store: WKWebsiteDataStore, site: String? = nil, keeping kept: Set<String> = []) {
         for tab in WindowManager.shared.everyOpenTab { tab.forgetSession(in: store, site: site, keeping: kept) }
+        if let profile = SessionCookies.profile(of: store) { SavedSessionStorage.forgetWaiting(in: profile, site: site, keeping: kept) }
         // Gone from the file for the next launch at once.
         SavedSessionStorage.saveNow()
     }
 
     /// `forgetSessions` for this tab.
-    /// Sites are compared as WebKit keeps their data, by registrable domain: clearing app.example.com's clears
-    /// accounts.example.com's too.
     func forgetSession(in store: WKWebsiteDataStore, site: String? = nil, keeping kept: Set<String> = []) {
         guard (privateStore ?? profile.storeIfMade) === store else { return }
         // WebKit's copy may hold any site's: it goes whichever site was cleared.
         if let session = pageState?.session, session.data != nil { pageState = pageState?.with(session: session.withoutWhole) }
-        guard let origin = pageState?.session?.origin ?? sessionScriptOrigin else { return }
-        let domain = URL(string: origin)?.host().map(SiteDataListing.site(of:))
-        if let site {
-            guard let domain, domain == SiteDataListing.site(of: site) else { return }
-        } else if let domain, kept.contains(where: { SiteDataListing.site(of: $0) == domain }) {
-            return
-        }
+        guard let origin = pageState?.session?.origin ?? sessionScriptOrigin,
+              SavedSessionStorage.isCleared(origin, site: site, keeping: kept) else { return }
         pageState = pageState?.withoutSession
         // Woken, with the script still waiting to run: it goes too.
         if let webView { dropSessionScript(from: webView) }
