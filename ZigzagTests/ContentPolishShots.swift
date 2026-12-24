@@ -239,6 +239,11 @@ struct ContentPolishShots {
                         #expect(close.accessibilityRole() == .button)
                         close.isHovered = state == "close-hover" || state == "close-pressed"
                         close.isPressed = state == "close-pressed"
+                        #if DEBUG
+                        // The keyboard's ring goes round the whole card, name included, on its corners.
+                        #expect(card.debugRingShown == (state == "focused"))
+                        #expect(card.debugRing.frame == card.bounds && card.debugRing.radius == card.layer?.cornerRadius, "\(card.debugRing) \(card.bounds)")
+                        #endif
                         if row == 0, col == 0 {
                             let target = close.convert(close.bounds, to: card)
                             let picture = card.imageClip.frame

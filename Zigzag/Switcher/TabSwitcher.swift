@@ -534,10 +534,10 @@ final class TabThumbnailView: InteractiveView {
 
     override func layout() {
         super.layout()
-        layer?.cornerRadius = Tokens.Radius.thumbnail + inset
+        let radius = Tokens.Radius.thumbnail + inset
+        layer?.cornerRadius = radius
         // The lifted card's shadow is its own shape, given rather than worked out from what it shows every frame
         // it fades or moves.
-        let radius = Tokens.Radius.thumbnail + inset
         layer?.shadowPath = CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
         let titleArea = showsTitle ? Self.titleHeight : 0
         imageClip.frame = NSRect(x: inset, y: inset, width: bounds.width - inset * 2, height: bounds.height - titleArea - inset * (showsTitle ? 1 : 2))
@@ -574,9 +574,8 @@ final class TabThumbnailView: InteractiveView {
             place(icon, title, in: NSRect(x: inset, y: imageClip.frame.maxY, width: bounds.width - inset * 2, height: titleArea), audio: audio != nil)
         }
         Tokens.Motion.withoutAnimation {
-            let around = Tokens.Space.x1
-            ring.frame = imageClip.frame.insetBy(dx: -around, dy: -around)
-            ring.cornerRadius = Tokens.Radius.thumbnail + around
+            ring.frame = bounds
+            ring.cornerRadius = radius
         }
         refreshColors()
     }
@@ -589,6 +588,7 @@ final class TabThumbnailView: InteractiveView {
         }
     }
     var debugRingShown: Bool { !ring.isHidden }
+    var debugRing: (frame: NSRect, radius: CGFloat) { (ring.frame, ring.cornerRadius) }
     var debugShowsPlaceholder: Bool { !placeholder.isHidden }
     var debugShowsSiteName: Bool { !siteName.isHidden }
     #endif
