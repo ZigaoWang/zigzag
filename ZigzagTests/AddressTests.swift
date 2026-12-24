@@ -240,9 +240,9 @@ struct AddressTests {
             BrowserRootView.addressBarPlace = above ? .always : .off
             controller.placeAddress()
             for tools in above ? [false] : [false, true] {
-                root.topBar.accessory = tools ? NSView(frame: NSRect(x: 0, y: 0, width: 80, height: 24)) : nil
+                root.topBar.accessory = tools ? PageTools() : nil
                 root.showsTopBar = above || tools
-                for form in [SidebarForm.full, .folded, .hidden] {
+                for form in [BrowserRootView.SidebarForm.full, .folded, .hidden] {
                     let what = "above \(above) tools \(tools) \(form)"
                     root.setSidebarForm(form, animated: false)
                     root.debugFinishTravel()
@@ -727,4 +727,10 @@ struct AddressTests {
         #expect(CommandRanker.url(from: "localhostfoo") == nil)
         #expect(CommandRanker.url(from: "hello world") == nil)
     }
+}
+
+/// Tools the bar gives a place to, as the developer bar's are.
+private final class PageTools: NSView, TopBarAccessory {
+    var isOnPage = false
+    func width(fitting room: CGFloat) -> CGFloat { min(room, 80) }
 }

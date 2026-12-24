@@ -52,7 +52,7 @@ struct KeepOnTopTests {
     /// With the keyboard in a Mini docked over a page, it's the window under it that's kept on top, the Mini with it.
     @Test func aMiniOverThePageIsPartOfItsWindow() {
         let under = window()
-        let mini = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.borderless], backing: .buffered, defer: true)
+        let mini = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100))
         mini.isReleasedWhenClosed = false
         #expect(KeepOnTop.windowYoureIn(mini) === mini)
         mini.isOverlayChild = true

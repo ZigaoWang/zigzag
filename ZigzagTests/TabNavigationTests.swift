@@ -53,7 +53,7 @@ import Testing
         defer { TabManager.newTabPlace = place }
         try inWindow(["A", "B", "C", "D"]) { controller, tabs, space in
             let manager = controller.tabManager
-            func titles() -> [String] { manager.tabs(in: space).map(\.displayTitle) }
+            @MainActor func titles() -> [String] { manager.tabs(in: space).map { $0.displayTitle } }
             let group = try #require(manager.makeGroup(with: [tabs[0], tabs[1]], name: "Group"))
             manager.select(tabs[0])
             controller.duplicate(tabs[3])

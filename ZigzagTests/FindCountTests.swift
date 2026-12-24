@@ -298,7 +298,8 @@ struct FindCountTests {
         editor.insertText("apple", replacementRange: none)
         try await until { bar.place == 0 }
         #expect(bar.hasQuery && bar.debugCount.contains("12"), "\(bar.debugCount)")
-        #expect(bar.debugTakesEsc(try esc()) && bar.debugTakesEsc(try esc(.capsLock)))
+        #expect(bar.debugTakesEsc(try esc()))
+        #expect(bar.debugTakesEsc(try esc(.capsLock)))
         #expect(!bar.debugTakesEsc(try esc(.command)))
         host.findBarIsCovered = true
         #expect(!bar.debugTakesEsc(try esc()))

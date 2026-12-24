@@ -306,7 +306,7 @@ struct SidebarSlideTests {
         try inWindow { controller in
             let root = controller.root, sidebar = controller.sidebar
             defer { DownloadsPanel.closeCurrent(); MiniListPanel.closeCurrent(); SpaceEditorPanel.current?.close(); IconPickerPanel.current?.close() }
-            for form in [SidebarForm.folded, .hidden] {
+            for form in [BrowserRootView.SidebarForm.folded, .hidden] {
                 root.setSidebarForm(.full, animated: false)
                 DownloadsPanel.show(from: sidebar.downloadsAnchor, in: controller)
                 try #require(DownloadsPanel.isOpen(in: controller.window))

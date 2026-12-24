@@ -840,7 +840,7 @@ final class TabManager {
     /// A page that comes in from outside the list (Zigzag Mini's), placed where a new tab would go, and shown.
     func insertAsNewTab(_ tab: Tab) {
         if let place = sameSitePlacement(in: currentSpaceID, opener: nil, site: tab.url) { return insert(tab, at: place.index, under: place.parent) }
-        insert(tab, at: newTabIndex(in: currentSpaceID, opener: nil, select: true))
+        insert(tab, at: newTabIndex(in: currentSpaceID, opener: nil, beside: nil, select: true))
     }
 
     /// A page from outside the list (a Zigzag Mini opened from a link) right after the tab it came from, and shown.
