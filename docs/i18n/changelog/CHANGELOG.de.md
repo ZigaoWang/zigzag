@@ -23,6 +23,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Erweiterungen, die Tabs schlafen legen, wie New Tab Suspender, funktionieren jetzt: Der Tab schläft wirklich, und Erweiterungen erkennen, welche Tabs schlafen und wann du jeden zuletzt benutzt hast. Ein Tab, der zu sehen ist, Ton abspielt, in einem Anruf ist oder von dir eingegebenen Text enthält, bleibt wach. Firefox-Erweiterungen können außerdem eine Einstellung zu einem Tab speichern, was die Schalter von New Tab Suspender brauchten. Erweiterungen, die sehen dürfen, welche Websites du besuchst, erhalten jetzt Adresse und Titel jedes Tabs, wie in Chrome und Firefox. ([#1043](https://github.com/ZigaoWang/zigzag/issues/1043))
 - Zeigst du auf die auf Symbole eingeklappte Seitenleiste, steht jetzt wie in der geöffneten Seitenleiste „Aufräumen“ am Ende der Linie über deinen Tabs. Die Linie sitzt außerdem mittig zwischen den Symbolen darüber und darunter. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Bei der auf Symbole eingeklappten Seitenleiste schließt das × eines Tabs ihn jetzt jedes Mal, egal wie lange du drückst. War die Seitenleiste ausgefahren, konnte das × beim Drücken verschwinden, und der Tab blieb offen. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Ein Klick mit der mittleren Maustaste auf das × oder den Lautsprecher eines Tabs in der Seitenleiste schließt den Tab jetzt, wie überall sonst in seiner Zeile. Bisher passierte dabei nichts. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

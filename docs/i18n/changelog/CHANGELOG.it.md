@@ -23,6 +23,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Le estensioni che mettono in stop i pannelli, come New Tab Suspender, ora funzionano: il pannello va davvero in stop, e le estensioni sanno quali pannelli sono in stop e quando hai usato ciascuno l’ultima volta. Un pannello visibile, che riproduce audio, in chiamata o con testo che hai scritto resta attivo. Le estensioni di Firefox possono anche conservare un’impostazione con un pannello, cosa di cui gli interruttori di New Tab Suspender avevano bisogno. Le estensioni che possono vedere i siti che visiti ora ricevono l’indirizzo e il titolo di ogni pannello, come in Chrome e Firefox. ([#1043](https://github.com/ZigaoWang/zigzag/issues/1043))
 - Portando il puntatore sulla barra laterale ridotta a icone, ora compare Svuota alla fine della linea sopra i pannelli, come nella barra laterale aperta. La linea è anche centrata tra le icone sopra e sotto. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Con la barra laterale ridotta a icone, la × di un pannello ora lo chiude sempre, anche se tieni premuto a lungo. Con la barra allargata, la × poteva sparire mentre la premevi e non si chiudeva nulla. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Un clic con il pulsante centrale sulla × o sull’altoparlante di un pannello nella barra laterale ora chiude il pannello, come nel resto della sua riga. Prima non succedeva nulla. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

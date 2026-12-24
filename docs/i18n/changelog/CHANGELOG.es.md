@@ -23,6 +23,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Las extensiones que suspenden pestañas, como New Tab Suspender, ahora funcionan: la pestaña se suspende de verdad, y las extensiones saben qué pestañas están dormidas y cuándo usaste cada una por última vez. Una pestaña que está en pantalla, reproduce sonido, está en una llamada o tiene texto que has escrito sigue activa. Las extensiones de Firefox también pueden guardar un ajuste con una pestaña, algo que necesitaban los interruptores de New Tab Suspender. Las extensiones que pueden ver los sitios que visitas ahora reciben la dirección y el título de cada pestaña, como en Chrome y Firefox. ([#1043](https://github.com/ZigaoWang/zigzag/issues/1043))
 - Al llevar el puntero a la barra lateral plegada en iconos, ahora aparece Limpiar al final de la línea que hay sobre tus pestañas, como en la barra lateral abierta. Esa línea también queda centrada entre los iconos de arriba y de abajo. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Con la barra lateral plegada en iconos, la × de una pestaña ahora la cierra siempre, por mucho que dure la pulsación. Con la barra ensanchada, la × podía desaparecer al pulsarla y no se cerraba nada. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Al hacer clic con el botón central en la × o en el altavoz de una pestaña de la barra lateral, ahora se cierra la pestaña, como en el resto de su fila. Antes no pasaba nada. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

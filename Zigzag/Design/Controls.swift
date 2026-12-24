@@ -907,7 +907,9 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     }
 
     override func otherMouseUp(with event: NSEvent) {
-        if event.buttonNumber == 2, bounds.contains(convert(event.locationInWindow, from: nil)) { onMiddleClick?() }
+        // One with none of its own passes it on: a × or the sound button on a row is the row's.
+        guard event.buttonNumber == 2, let onMiddleClick else { return super.otherMouseUp(with: event) }
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { onMiddleClick() }
     }
     var onMiddleClick: (() -> Void)?
 

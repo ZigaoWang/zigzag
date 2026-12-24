@@ -1326,6 +1326,34 @@ struct SidebarIconsTests {
         controller.folderPeek.hide()
     }
 
+    /// A middle click closes a tab wherever on its row it lands, on its × and its speaker too.
+    @Test(arguments: ["close", "sound"])
+    func aMiddleClickOnARowsButtonClosesTheTab(_ on: String) async throws {
+        try await withFolded { controller, tabs in
+            let sidebar = controller.sidebar, manager = controller.tabManager
+            if on == "sound" { tabs[0].debugShowSound(playing: true, muted: false) }
+            defer { releasePointer(in: controller) }
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[0]))), in: controller)
+            settle(controller)
+            let row = try #require(sidebar.list.row(for: tabs[0]) as? TabRowView)
+            row.isHovered = true
+            row.layoutSubtreeIfNeeded()
+            let button: IconButton = on == "sound" ? row.audioButton : row.closeButton
+            try #require(!button.isHidden)
+            let window = try #require(controller.window), point = middle(button)
+            for type in [NSEvent.EventType.otherMouseDown, .otherMouseUp] {
+                let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                let raw = try #require(event.cgEvent)
+                raw.setIntegerValueField(.mouseEventButtonNumber, value: 2)
+                window.sendEvent(try #require(NSEvent(cgEvent: raw)))
+            }
+            let start = Date()
+            while manager.currentTabs.contains(where: { $0 === tabs[0] }), Date().timeIntervalSince(start) < 3 { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(!manager.currentTabs.contains { $0 === tabs[0] })
+        }
+    }
+
     /// A row scrolled out of sight isn't hovered by a pointer over what covers it, and one carried off isn't kept
     /// hovered by the button that carries it.
     @Test func whatIsOutOfSightOrCarriedIsNotHovered() throws {

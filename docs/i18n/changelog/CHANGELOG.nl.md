@@ -23,6 +23,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Extensies die tabbladen in slaap brengen, zoals New Tab Suspender, werken nu: het tabblad slaapt echt, en extensies weten welke tabbladen slapen en wanneer je elk tabblad voor het laatst hebt gebruikt. Een tabblad dat in beeld is, geluid afspeelt, in een gesprek is of tekst bevat die je hebt getypt, blijft wakker. Firefox-extensies kunnen ook een instelling bij een tabblad bewaren, wat de schakelaars van New Tab Suspender nodig hadden. Extensies die de websites mogen zien die je bezoekt, krijgen nu het adres en de titel van elk tabblad, net als in Chrome en Firefox. ([#1043](https://github.com/ZigaoWang/zigzag/issues/1043))
 - Wijs je de tot pictogrammen ingeklapte navigatiekolom aan, dan staat Wis nu aan het eind van de lijn boven je tabbladen, net als in de geopende navigatiekolom. Die lijn staat nu ook precies midden tussen de pictogrammen erboven en eronder. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Met de navigatiekolom ingeklapt tot pictogrammen sluit de × van een tabblad dat tabblad nu elke keer, hoe lang je ook drukt. In de verbrede kolom kon de × tijdens het drukken verdwijnen en sloot er niets. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Middelklikken op de × of de luidspreker van een tabblad in de navigatiekolom sluit nu het tabblad, net als elders op de regel. Voorheen gebeurde er niets. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 
