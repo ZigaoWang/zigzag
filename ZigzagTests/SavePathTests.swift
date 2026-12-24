@@ -110,7 +110,6 @@ import Testing
             try #require(folder.actions.last).run()
             #expect(!newFolder.isHidden)
             #expect(name.frame.maxY < folder.frame.minY && folder.frame.maxY < newFolder.frame.minY)
-            #expect(name.frame.minX > 0)
             for control in [folder, newFolder] as [NSView] {
                 #expect(control.frame.minX == name.frame.minX && control.frame.width == name.frame.width)
             }

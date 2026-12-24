@@ -258,8 +258,8 @@ struct SiteRoutesTests {
         let words = try #require(sheet.selfAndDescendants(of: NSTextField.self).first { $0.stringValue.hasPrefix(route.scopeDescription) })
         let menus = sheet.selfAndDescendants(of: DropdownButton.self)
         try #require(menus.count == 2)
-        let match = try #require(menus[0].superview), enabled = try #require(sheet.selfAndDescendants(of: Toggle.self).first)
-        #expect(frame(match).maxY <= frame(words).minY)
+        let enabled = try #require(sheet.selfAndDescendants(of: Toggle.self).first)
+        #expect(frame(menus[0]).maxY <= frame(words).minY)
         #expect(frame(words).maxY <= frame(menus[1]).minY)
         #expect(frame(menus[1]).maxY <= frame(enabled).minY)
     }
