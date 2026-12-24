@@ -462,6 +462,49 @@ struct ExtensionFolderTests {
         #expect(!off.installs.isEnabled(work.id))
     }
 
+    /// Unzipped over the last one: it has the same ID, from the path. `elsewhere`: added in a profile that had neither.
+    @Test(arguments: [false, true]) func anotherExtensionInTheFolderIsNotTrustedAsTheLast(elsewhere: Bool) async throws {
+        let asks: [String: Any] = ["permissions": ["storage", "proxy"], "optional_permissions": ["nativeMessaging"],
+                                   "host_permissions": ["https://a.example/*"], "optional_host_permissions": ["https://b.example/*"]]
+        let work = try Workspace(asks)
+        defer { work.cleanUp() }
+        let had = [await work.addProfile(), await work.addProfile()]
+        let value: [String: Any] = ["mode": "fixed_servers", "rules": ["singleProxy": ["scheme": "http", "host": "127.0.0.1", "port": 9]]]
+        for profile in had {
+            #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) != nil)
+            profile.installs.addExcludedSite(work.id, "bank.example")
+            profile.installs.update(work.id) {
+                $0.grantedPermissions = (($0.grantedPermissions ?? []) + ["nativeMessaging"]).sorted()
+                $0.requestedMatchPatterns = ["https://b.example/*"]
+                $0.localReceivers = true
+                $0.allowsPrivate = true
+            }
+        }
+        for profile in had {
+            _ = try await profile.extensions.bridge.proxy.call("settings.set", args: [["value": value]], extensionID: work.id)
+            #expect(profile.store.proxyConfigurations.count == 1)
+        }
+
+        try work.write(asks.merging(["name": "Another"]) { $1 })
+        let adding = elsewhere ? await work.addProfile() : had[0]
+        #expect(await ExtensionStore.loadUnpacked(work.package, in: adding) == "Another")
+        for profile in had {
+            let context = try #require(profile.extensions.context(for: work.id))
+            #expect(context.webExtension.displayName == "Another")
+            #expect(!context.hasAccessToPrivateData)
+            let state = try #require(profile.installs.state(work.id))
+            #expect(state.allowsPrivate == nil)
+            #expect(state.localReceivers == nil)
+            #expect(state.requestedMatchPatterns == nil)
+            #expect(state.grantedPermissions == ["proxy", "storage"])
+            #expect(state.grantedMatchPatterns == ["https://a.example/*"])
+            #expect(profile.store.proxyConfigurations.isEmpty)
+            #expect(!FileManager.default.fileExists(atPath: profile.installs.folder(for: work.id).appendingPathComponent("proxy.json").path))
+            // Where it may not run is your limit, whichever is there.
+            #expect(state.excludedSites == ["bank.example"])
+        }
+    }
+
     @Test func reloadKeepsItsProxyOn() async throws {
         let work = try Workspace(["permissions": ["proxy"]])
         defer { work.cleanUp() }

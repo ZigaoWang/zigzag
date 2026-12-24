@@ -56,6 +56,16 @@ final class ExtensionInstalls {
             grantedMatchPatterns = grantedMatchPatterns.map { Set($0).union(asked.patterns).sorted() }
         }
 
+        /// Another extension took this one's place in its folder: your limits on where it runs stay, and of what the last
+        /// one was allowed, only the permissions and sites this one asks for too.
+        mutating func replace(asking asked: (permissions: Set<String>, patterns: Set<String>)) {
+            grantedPermissions = grantedPermissions?.filter(asked.permissions.contains)
+            grantedMatchPatterns = grantedMatchPatterns?.filter(asked.patterns.contains)
+            requestedMatchPatterns = nil
+            localReceivers = nil
+            allowsPrivate = nil
+        }
+
         /// What another profile starts with when it gets this extension too: what was approved here and where it
         /// may run, so it gets nothing it wasn't allowed without the install sheet. Sites it was clicked on stay
         /// this profile's: they'd tell the other profile where you've been.

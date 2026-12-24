@@ -100,9 +100,11 @@
   Test: ExtensionFolderTests.reloadRunsTheFolderAsItIsNow
   Test: ExtensionOverlayTests.anyFileThatChangedMakesANewCopy
   Test: ExtensionUpdateGrantsTests.aRebuiltFileOfTheSameVersionRunsItsNewFiles
-- Install from File… on a folder already added → keeps its site choices and what you allowed it later, allows what the sheet showed, turns it on, and runs the folder as it is now in every profile running it; a folder Zigzag can't read changes nothing, and a notice says so.
+- Install from File… on a folder already added → keeps its site choices and what you allowed it later, allows what the folder asks for as it's added, turns it on, and runs the folder as it is now in every profile running it; a folder Zigzag can't read changes nothing, and a notice says so.
   Test: ExtensionFolderTests.addingTheFolderAgainKeepsItsChoicesAndRunsItsFiles
   Test: ExtensionFolderTests.addingTheFolderAgainReachesEveryProfileRunningIt
+- The same once the folder holds another extension (one of another name) → only its site access choice, listed sites and excluded sites stay: Allow in private windows and Apps on This Mac are off for it, what the last one was allowed later and its proxy are gone, in every profile that had it.
+  Test: ExtensionFolderTests.anotherExtensionInTheFolderIsNotTrustedAsTheLast
 
 ## Site Access
 - Site access in Settings › Extensions → On All Sites, On Click or On Specific Sites.

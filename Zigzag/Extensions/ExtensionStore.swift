@@ -926,18 +926,25 @@ enum ExtensionStore {
 
     /// Loads an unpacked extension (Install from Folder, or bundled in an app) in place, never modified. Settings reviews
     /// its permissions first (`reviewUnpacked`). An .appex stays a bundle: it is handed to WebKit as one, never copied.
-    /// Loaded before, it keeps your choices, as a package installed again does, and starts again on its files as they are.
+    /// Loaded before, it keeps your choices, as a package installed again does, and starts again on its files as they are;
+    /// another extension in its place keeps only your limits.
     static func loadUnpacked(_ url: URL, in profile: Profile) async -> String? {
         guard #available(macOS 15.4, *),
               FileManager.default.fileExists(atPath: ExtensionLoader.manifestFolder(for: url).appendingPathComponent("manifest.json").path) else { return nil }
         let id = unpackedID(for: url), installs = profile.installs
-        var asked: (permissions: Set<String>, patterns: Set<String>)?
-        if installs.hasRecord(id) {
+        var added: (name: String?, asks: (permissions: Set<String>, patterns: Set<String>))?
+        if installs.hasRecord(id) || !profiles(with: id).isEmpty {
             // Files WebKit can't read leave the one that's here as it is.
             guard let manifest = manifest(in: url), let ext = try? await ExtensionLoader.load(url) else { return nil }
-            asked = askedGrants(of: ext, manifest: manifest)
-        } else {
-            installs.newlyInstalled.insert(id)
+            added = (ext.displayName, askedGrants(of: ext, manifest: manifest))
+        }
+        if !installs.hasRecord(id) { installs.newlyInstalled.insert(id) }
+        // An ID made from the path is the same for any extension put there: a name other than the one last read, in this
+        // profile or else in another, means it's a different one.
+        let names = profiles(with: id).compactMap { $0.startedExtensions?.installed[id]?.displayName }
+        func isAnother(in profile: Profile) -> Bool {
+            guard let added, let last = profile.startedExtensions?.installed[id]?.displayName ?? names.first else { return false }
+            return added.name != last
         }
         var record = unpackedPackage(for: url)
         // Loaded before, it stays at the address it was at; new, a Chrome folder is at Chrome's.
@@ -945,15 +952,22 @@ enum ExtensionStore {
         save(record, for: id)
         var state = installs.state(id) ?? ExtensionInstalls.State()
         state.enabled = true
-        // Approved just now, from what the sheet showed.
-        if let asked { state.approve(asked) }
+        let replaced = isAnother(in: profile)
+        if let added {
+            if replaced { state.replace(asking: added.asks) }
+            // Approved just now: what the folder asks for as it's added.
+            state.approve(added.asks)
+        }
         installs.save(state, for: id)
         removedIDs.remove(id)
-        profile.extensions.unload(id, startingAgain: true)
+        profile.extensions.unload(id, startingAgain: !replaced)
         let context = await profile.extensions.loadAgain(id)
         // The folder is every profile's: each other one running it starts again on it.
-        for other in profiles(with: id) where other !== profile && other.installs.isEnabled(id) {
-            other.startedExtensions?.unload(id, startingAgain: true)
+        for other in profiles(with: id) where other !== profile {
+            let replaced = isAnother(in: other)
+            if replaced, let added { other.installs.update(id) { $0.replace(asking: added.asks) } }
+            guard other.installs.isEnabled(id) else { continue }
+            other.startedExtensions?.unload(id, startingAgain: !replaced)
             await other.startedExtensions?.loadAgain(id)
         }
         return context?.webExtension.displayName
