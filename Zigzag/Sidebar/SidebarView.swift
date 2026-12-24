@@ -552,7 +552,7 @@ final class AddressView: InteractiveView {
         setAccessibilityRole(.button)
         setAccessibilityHelp(String(localized: "Opens the command bar", comment: "Accessibility help of the address in the sidebar."))
         // Named before its first page loads: the new tab title.
-        setAccessibilityLabel(String(localized: "Search or enter address", comment: "Placeholder of the address in the sidebar, on a new tab."))
+        setAccessibilityLabel(Self.prompt)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -668,6 +668,10 @@ final class AddressView: InteractiveView {
     private var shown: (name: String, insecure: Bool, full: FullAddress.Parts?)?
     private var page: (url: URL?, notSecure: Bool) = (nil, false)
 
+    /// What a new tab's address says, and the word it says where the whole prompt would be cut.
+    private static var prompt: String { String(localized: "Search or enter address", comment: "Placeholder of the address in the sidebar, on a new tab.") }
+    private static var shortPrompt: String { String(localized: "Search", comment: "Placeholder of the address in the sidebar, on a new tab, where there’s no room for Search or enter address.") }
+
     func show(url: URL?, notSecure: Bool) {
         // The same site as it was: a page moving its address as you scroll it (a forum's post number) redraws nothing.
         page = (url, notSecure)
@@ -679,7 +683,7 @@ final class AddressView: InteractiveView {
         shown = now
         label.stringValue = now.name
         label.lineBreakMode = Self.lineBreak(forName: label.stringValue)
-        if label.stringValue.isEmpty { label.stringValue = String(localized: "Search or enter address", comment: "Placeholder of the address in the sidebar, on a new tab.") }
+        if label.stringValue.isEmpty { label.stringValue = Self.prompt }
         // Only a page that isn't secure marks itself, with the not-secure symbol before the host: plain http, or a
         // certificate let through on the warning page, for as long as it's in use.
         let insecure = notSecure && url != nil
@@ -720,7 +724,8 @@ final class AddressView: InteractiveView {
         // While a pin is carried the places are held still; the drop catches up.
         guard bounds.width > 0, pinDrag == nil else { return }
         // A new page's host is placed at once; it glides only on the page it was on.
-        let resting = shown?.full?.whole ?? label.stringValue
+        let prompt = shown?.name.isEmpty == true ? Self.prompt : nil
+        let resting = shown?.full?.whole ?? prompt ?? label.stringValue
         let textChanged = resting != reflowedText
         reflowedText = resting
         defer { showFullAddress() }
@@ -742,7 +747,7 @@ final class AddressView: InteractiveView {
         // Without the site, buttons get the whole width, including a gap after the last.
         let room = buttonsOnly ? bounds.width + 2 : bounds.width - x - end - Tokens.Space.x1
         // Pins make room for the site.
-        let text = ((shown?.full?.host ?? label.stringValue) as NSString).size(withAttributes: [.font: label.font ?? Tokens.Font.sidebarRow()]).width
+        let text = ((shown?.full?.host ?? prompt ?? label.stringValue) as NSString).size(withAttributes: [.font: label.font ?? Tokens.Font.sidebarRow()]).width
         // With pins past the three, the overflow button takes a button's room, and pins with no room join it there.
         let overflow = overflowPins.isEmpty ? [] : [overflowButton]
         let fit = Self.pinsThatFit(count: pinEntries.count, otherButtons: others.count + overflow.count + endButtons.count, room: room, text: buttonsOnly ? nil : text)
@@ -780,6 +785,12 @@ final class AddressView: InteractiveView {
 
         let h = label.lineHeight
         let labelFrame = NSRect(x: x - Label.inset, y: label.centeredY(in: bounds.height), width: max(0, right - Tokens.Space.x1 - x + Label.inset * 2), height: h)
+        if let prompt {
+            // Clear of a star that comes with the pointer too, so the words don't change as it does.
+            let star = starWaits && !showsStar ? bounds.height - end * 2 + Self.fieldGap : 0
+            let words = ceil(text) <= labelFrame.width - Label.inset * 2 - star ? prompt : Self.shortPrompt
+            if label.stringValue != words { label.stringValue = words }
+        }
         // A mark appearing starts in its place rather than flying in from the corner.
         if lock.frame.width == 0 { lock.frame = lockFrame }
         guard label.frame != labelFrame || lock.frame != lockFrame else { return }

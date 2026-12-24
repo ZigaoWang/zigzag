@@ -173502,7 +173502,7 @@
       }
     },
     "Search" : {
-      "comment" : "A section of Settings: the search engine and suggestions.\nAction label at the right of the selected command bar result, saying what Return does: searches for it.",
+      "comment" : "A section of Settings: the search engine and suggestions.\nAction label at the right of the selected command bar result, saying what Return does: searches for it.\nPlaceholder of the address in the sidebar, on a new tab, where there’s no room for Search or enter address.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

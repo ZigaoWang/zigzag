@@ -32,8 +32,11 @@
   Test: AddressOptionsTests.theFullAddressFollowsAPageChangingItInPlace
 - Either way: an international name shows as "xn--…"; the not-secure mark (plain http, or a certificate let through on
   the warning page) sits before the site; Zigzag's own pages, an extension's page and files show their name, and an
-  empty tab the prompt.
+  empty tab the prompt, or the one word Search where the whole prompt would be cut, as in the folded sidebar when
+  widened.
   Test: AddressOptionsTests.pagesWithNoSiteKeepTheirName
+  Test: AddressOptionsTests.thePromptIsOneWordWhereItWouldBeCut
+  Test: AddressTests.thePromptFitsTheSidebarInEveryLanguage
   Test: AddressOptionsTests.theNotSecureMarkStaysBeforeTheSite
 - Click a link, or a page moves on by itself → the address stays that of the page you see until the next page arrives,
   also when you click another link before it does.
