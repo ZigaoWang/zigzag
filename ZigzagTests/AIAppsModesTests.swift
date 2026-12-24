@@ -691,8 +691,10 @@ struct SignInGrantTests {
             card.layoutSubtreeIfNeeded()
             return card
         }
-        func words(_ card: SignInCard) -> [Label] { card.subviews.compactMap { $0 as? Label }.filter { !$0.isHidden } }
-        func hasMenu(_ card: SignInCard) -> Bool { card.subviews.contains { $0 is DropdownButton && !$0.isHidden } }
+        // A panel holds its parts in its surface.
+        func parts(_ card: SignInCard) -> [NSView] { card.subviews.flatMap(\.subviews).filter { !$0.isHidden } }
+        func words(_ card: SignInCard) -> [Label] { parts(card).compactMap { $0 as? Label } }
+        func hasMenu(_ card: SignInCard) -> Bool { parts(card).contains { $0 is DropdownButton } }
         let one = card(profiles: 1), two = card(profiles: 2)
         #expect(!hasMenu(one) && hasMenu(two))
         #expect(words(one).map(\.stringValue) == [one.debugQuestion, one.debugBody])
@@ -700,7 +702,7 @@ struct SignInGrantTests {
         #expect(two.frame.height - one.frame.height == Tokens.Space.x3 + Tokens.Page.controlHeight)
         let name = try #require(Library.shared.directory.profile(Profiles.shared.default.id)?.displayName)
         #expect(one.debugBody.contains(name) && one.debugBody == two.debugBody)
-        let picture = try #require(one.subviews.compactMap { $0 as? NSImageView }.first), question = try #require(words(one).first)
+        let picture = try #require(parts(one).compactMap { $0 as? NSImageView }.first), question = try #require(words(one).first)
         let caps = question.capsSpan
         #expect(abs(picture.frame.midY - (question.frame.minY + (caps.top + caps.bottom) / 2)) <= 0.5)
     }

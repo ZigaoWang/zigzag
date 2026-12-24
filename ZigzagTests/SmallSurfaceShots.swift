@@ -140,7 +140,9 @@ struct SmallSurfaceShots {
         let card = NoticeCard.show(ScriptNotice(script: "resize-photos.sh", state: .running), tab: tab, in: controller)
         pump(0.4)
         card.layoutSubtreeIfNeeded()
-        let spinner = try #require(card.subviews.compactMap { $0 as? Spinner }.first), picture = try #require(card.subviews.compactMap { $0 as? NSImageView }.first)
+        // A panel holds its parts in its surface.
+        let parts = card.subviews.flatMap(\.subviews)
+        let spinner = try #require(parts.compactMap { $0 as? Spinner }.first), picture = try #require(parts.compactMap { $0 as? NSImageView }.first)
         #expect(!spinner.isHidden && picture.isHidden)
         #expect(spinner.frame.size == NSSize(width: Tokens.Metric.favicon, height: Tokens.Metric.favicon))
         #expect(spinner.frame.midX == picture.frame.midX && spinner.frame.midY == picture.frame.midY)
@@ -219,10 +221,12 @@ struct SmallSurfaceShots {
         offer.layoutSubtreeIfNeeded()
         let pad = CardOverThePage.pad, side = CardOverThePage.iconSide
         #expect(offer.frame.size == NSSize(width: CardOverThePage.width, height: pad * 2 + side))
-        let picture = try #require(offer.subviews.compactMap { $0 as? NSImageView }.first { !$0.isHidden })
+        // A panel holds its parts in its surface.
+        let parts = offer.subviews.flatMap(\.subviews)
+        let picture = try #require(parts.compactMap { $0 as? NSImageView }.first { !$0.isHidden })
         #expect(picture.frame == NSRect(x: pad, y: pad, width: side, height: side))
         #expect(offer.debugName.frame.minX + Label.inset == pad + side + Tokens.Space.x3)
-        let close = try #require(offer.subviews.compactMap { $0 as? IconButton }.first)
+        let close = try #require(parts.compactMap { $0 as? IconButton }.first)
         #expect(close.frame.maxX == offer.bounds.maxX - Tokens.Space.x2)
     }
 
