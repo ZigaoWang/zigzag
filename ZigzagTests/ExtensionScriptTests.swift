@@ -130,6 +130,42 @@ extension ExtensionScriptTests {
         #expect(context.evaluateScript("__routed.join()")?.toString() == "file,later")
     }
 
+    /// The messages a page sent, which a capture waits for: kept only for an extension that captures tabs, for as long
+    /// as the capture looks back, and an arriving message is written out once to find it.
+    @Test func sentMessagesAreKeptOnlyForTabCaptureAndComparedOnce() throws {
+        let source = ExtensionBridgeScript.source
+        let start = try #require(source.range(of: "  const sentEarlier = [];"))
+        let end = try #require(source.range(of: "  const afterEarlierMessages", range: start.upperBound..<source.endIndex))
+        func page(asking permission: String) -> JSContext {
+            let context = JSContext()!
+            context.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+            context.evaluateScript("""
+            var window = globalThis, asked = new Set(['\(permission)']), __listeners = [], __written = 0, __now = 1000;
+            Date.now = () => __now;
+            const stringify = JSON.stringify;
+            JSON.stringify = (value) => { __written++; return stringify(value); };
+            var api = { runtime: { onMessage: { addListener: (listener) => __listeners.push(listener) }, sendMessage: () => Promise.resolve() } };
+            var __arrives = (message) => { __written = 0; __listeners.forEach((listener) => listener(message)); return __written; };
+            \(source[start.lowerBound..<end.lowerBound])
+            for (let n = 0; n < 20; n++) api.runtime.sendMessage({ n });
+            """)
+            return context
+        }
+        let recorder = page(asking: "tabCapture")
+        #expect(recorder.evaluateScript("sentEarlier.length")?.toInt32() == 20)
+        #expect(recorder.evaluateScript("__arrives({ from: 'elsewhere' })")?.toInt32() == 1)
+        #expect(recorder.evaluateScript("__arrives({ n: 19 })")?.toInt32() == 1)
+        #expect(recorder.evaluateScript("sentEarlier.length")?.toInt32() == 19)
+        recorder.evaluateScript("__now += 2500")
+        #expect(recorder.evaluateScript("__arrives({ n: 1 })")?.toInt32() == 0)
+        #expect(recorder.evaluateScript("sentEarlier.length")?.toInt32() == 0)
+
+        let other = page(asking: "storage")
+        #expect(other.evaluateScript("__written")?.toInt32() == 0)
+        #expect(other.evaluateScript("__arrives({ n: 1 })")?.toInt32() == 0)
+        #expect(other.evaluateScript("sentEarlier.length")?.toInt32() == 0)
+    }
+
     @Test func stoppingTabCaptureRestoresSoundEvenAfterMediaBecomesStreamed() throws {
         let url = try #require(Bundle.main.url(forResource: "tab-capture", withExtension: "js"))
         let source = try String(contentsOf: url, encoding: .utf8)

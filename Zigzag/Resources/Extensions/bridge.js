@@ -1044,19 +1044,25 @@
   // in Chrome that arrives before its recording exists. Zigzag's capture can come back sooner, so it waits for
   // them (briefly at most): a message sent before the capture never stops it.
   const sentEarlier = [];
-  if (typeof window !== 'undefined' && api.runtime.onMessage && typeof api.runtime.sendMessage === 'function') {
+  if (asked.has('tabCapture') && typeof window !== 'undefined' && api.runtime.onMessage && typeof api.runtime.sendMessage === 'function') {
     const sendMessage = api.runtime.sendMessage.bind(api.runtime);
     const key = (message) => { try { return JSON.stringify(message); } catch (e) { return ''; } };
+    // Older than afterEarlierMessages waits for.
+    const dropOld = () => { while (sentEarlier.length && Date.now() - sentEarlier[0].at >= 2500) sentEarlier.shift(); };
     try {
       api.runtime.sendMessage = (...args) => {
         const message = typeof args[0] === 'string' && args.length > 1 && typeof args[1] !== 'function' ? args[1] : args[0];
+        dropOld();
         sentEarlier.push({ key: key(message), at: Date.now() });
         if (sentEarlier.length > 50) sentEarlier.shift();
         return sendMessage(...args);
       };
     } catch (e) {}
     api.runtime.onMessage.addListener((message) => {
-      const index = sentEarlier.findIndex((sent) => sent.key === key(message));
+      dropOld();
+      if (!sentEarlier.length) return;
+      const arrived = key(message);
+      const index = sentEarlier.findIndex((sent) => sent.key === arrived);
       if (index >= 0) sentEarlier.splice(index, 1);
     });
   }
