@@ -2334,6 +2334,60 @@ extension ExtensionScriptTests {
         #expect(context.evaluateScript("chrome === api && chrome.runtime.lastError === null").toBool() == true)
     }
 
+    /// An extension page's requests, an ordinary one and one to an app on this Mac: listeners added as Angular adds
+    /// them, `once`, an object with `handleEvent`, the request as the event's target, a type chosen before `open`, and
+    /// one used again after an abort, whose first answer comes late.
+    @MainActor @Test func anExtensionPagesRequestsWorkLikeWebKits() async throws {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let page = WKWebView(frame: .zero, configuration: configuration)
+        page.loadHTMLString("<title>page</title>", baseURL: URL(string: "https://extension.example/"))
+        for _ in 0..<500 where page.title != "page" || page.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+        let result = try await page.callAsyncJavaScript("""
+            const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+            const event = () => ({ addListener: () => {}, removeListener: () => {}, hasListener: () => false, hasListeners: () => false });
+            const json = (path) => JSON.stringify({ path });
+            window.ended = [];
+            const app = async ({ fn, args }) => {
+              if (fn === 'cancel') { ended.push('ended'); return { value: null }; }
+              const path = new URL(args[0].url).pathname;
+              await wait(path === '/first' ? 150 : 300);
+              return { value: { status: 200, statusText: 'OK', headers: [], url: args[0].url, body: btoa(json(path)) } };
+            };
+            window.chrome = window.browser = { runtime: {
+              id: 'x', getManifest: () => ({ permissions: [] }),
+              sendNativeMessage: (host, message) => (message.ns === 'extensionFetch' ? app(message) : Promise.resolve({ value: null })),
+              connectNative: () => ({ onMessage: event(), onDisconnect: event(), postMessage: () => {} }),
+            } };
+            (0, eval)(source);
+            const got = [];
+            const blob = (path) => URL.createObjectURL(new Blob([json(path)]));
+            for (const address of [blob, (path) => 'http://127.0.0.1:9990' + path]) {
+              const xhr = new XMLHttpRequest();
+              let once = 0;
+              EventTarget.prototype.addEventListener.call(xhr, 'load', {
+                handleEvent(event) { got.push(event.target === xhr && event.target.response.path); },
+              });
+              xhr.addEventListener('readystatechange', () => { once += 1; }, { once: true });
+              xhr.onabort = () => got.push('abort');
+              xhr.responseType = 'json';
+              xhr.open('GET', address('/first'));
+              xhr.send();
+              await wait(0);
+              xhr.abort();
+              xhr.open('GET', address('/second'));
+              xhr.send();
+              await new Promise((done) => { xhr.onloadend = done; });
+              await wait(100);
+              got.push(once);
+            }
+            return [...got, ...ended];
+            """, arguments: ["source": ExtensionBridgeScript.source], contentWorld: .page)
+        // An ordinary request may already have its short answer when it's aborted, and says nothing more then.
+        let got = try #require(result as? [AnyHashable]).filter { $0 != "abort" as AnyHashable }
+        #expect(got.suffix(5) == ["/second", 1, "/second", 1, "ended"])
+    }
+
     @Test func theScriptsAgreeOnTheReceiversNames() {
         #expect(ExtensionBridgeScript.source.contains("'\(ExtensionBridgeScript.receiversFile)'"))
         #expect(ExtensionBridgeScript.source.contains("'\(ExtensionBridgeScript.receiversMark)'"))

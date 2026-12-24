@@ -262,11 +262,22 @@
       for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       return btoa(binary);
     };
-    class LocalXHR {
+    const cancelCall = (id) => { try { send('extensionFetch', 'cancel', [id]).catch(() => {}); } catch (e) {} };
+    // Events go out through a real EventTarget, so `target`, `once` and an object with `handleEvent` work. An ordinary
+    // request's are copies, as the native object is still sending the event itself.
+    const { addEventListener: listen, dispatchEvent: tell } = EventTarget.prototype;
+    const copy = (event) => (event instanceof ProgressEvent
+      ? new ProgressEvent(event.type, { loaded: event.loaded, total: event.total, lengthComputable: event.lengthComputable })
+      : new Event(event.type));
+    class LocalXHR extends EventTarget {
       constructor() {
+        super();
         this.native = new NativeXHR();
         this._local = false;
-        this._listeners = Object.create(null);
+        this._handlers = Object.create(null);
+        // The call this object waits on: opened again or aborted, an earlier one's answer is no longer its own.
+        this._call = null;
+        this._waiting = false;
         this._ready = 0;
         this._status = 0;
         this._statusText = '';
@@ -274,14 +285,12 @@
         this._headers = null;
         this._responseType = '';
         this._responseURL = '';
-        this._timedOut = false;
-        this._aborted = false;
         this._sent = false;
         this._timeout = 0;
         this._withCredentials = false;
         this._upload = { addEventListener() {}, removeEventListener() {}, onprogress: null, onload: null, onerror: null };
         for (const type of types) {
-          this.native.addEventListener(type, (event) => { if (!this._local) this._emit(type, event); });
+          this.native.addEventListener(type, (event) => { if (!this._local) tell.call(this, copy(event)); });
         }
       }
       get upload() { return this._local ? this._upload : this.native.upload; }
@@ -290,7 +299,11 @@
       get statusText() { return this._local ? this._statusText : this.native.statusText; }
       get responseURL() { return this._local ? this._responseURL : this.native.responseURL; }
       get responseType() { return this._local ? this._responseType : this.native.responseType; }
-      set responseType(value) { if (this._local) this._responseType = value; else this.native.responseType = value; }
+      set responseType(value) {
+        // Kept here as well: it may be set before `open` says where the request goes.
+        this._responseType = value;
+        if (!this._local) this.native.responseType = value;
+      }
       get timeout() { return this._local ? this._timeout : this.native.timeout; }
       set timeout(value) { this._timeout = value; this.native.timeout = value; }
       get withCredentials() { return this._local ? this._withCredentials : this.native.withCredentials; }
@@ -318,9 +331,10 @@
       }
       get responseXML() { return this._local ? null : this.native.responseXML; }
       open(method, url, async = true, user, password) {
+        this._letGo();
         this._local = false;
         this._ready = 0; this._status = 0; this._statusText = ''; this._body = null; this._headers = null;
-        this._responseURL = ''; this._sent = false; this._aborted = false; this._timedOut = false;
+        this._responseURL = ''; this._sent = false;
         let target = null;
         try {
           const parsed = new URL(url, base);
@@ -355,10 +369,11 @@
         if (!this._local) return this.native.send(body);
         if (this._ready !== 1 || this._sent) throw new DOMException('The object is in an invalid state.', 'InvalidStateError');
         this._sent = true;
-        this._emit('loadstart', new ProgressEvent('loadstart'));
-        const request = this._request;
         const requestID = crypto.randomUUID();
-        this._requestID = requestID;
+        this._call = requestID;
+        tell.call(this, new ProgressEvent('loadstart'));
+        if (this._call !== requestID) return undefined;
+        const request = this._request;
         const run = async () => {
           let payload = null;
           let contentType = null;
@@ -384,13 +399,11 @@
           const headers = Object.entries(request.headers);
           if (contentType && !request.headers['content-type']) headers.push(['content-type', contentType]);
           if (this.timeout > 0) {
-            setTimeout(() => {
-              if (!this._local || this._ready === 4 || this._aborted) return;
-              this._timedOut = true;
-              try { send('extensionFetch', 'cancel', [requestID]).catch(() => {}); } catch (e) {}
-              this._finishError('timeout');
-            }, this.timeout);
+            setTimeout(() => { if (this._call === requestID && this._ready === 1) this._finishError('timeout'); }, this.timeout);
           }
+          // Aborted or opened again while its body was read.
+          if (this._call !== requestID) return;
+          this._waiting = true;
           let answer;
           try {
             answer = await send('extensionFetch', 'fetch', [{
@@ -398,7 +411,8 @@
               credentials: this.withCredentials ? 'include' : 'same-origin',
             }]);
           } catch (error) { answer = null; }
-          if (this._aborted || this._timedOut || this._ready === 4) return;
+          if (this._call !== requestID) return;
+          this._waiting = false;
           // With the switches off and no host access, WebKit's own XHR sends it, as before there was a door.
           if (answer && answer.fallback) { this._sendNatively(body); return; }
           if (!answer) { this._finishError('error'); return; }
@@ -409,16 +423,16 @@
           this._headers = answer.headers || [];
           this._body = bytes;
           this._responseURL = answer.url || request.url;
-          this._setState(2);
-          this._setState(3);
-          this._setState(4);
-          const event = new ProgressEvent('load', { loaded: bytes.length, total: bytes.length, lengthComputable: true });
-          this._emit('load', event);
-          this._emit('loadend', event);
+          const size = { loaded: bytes.length, total: bytes.length, lengthComputable: true };
+          // A handler may open it again for the next request: what's left of this one isn't said then.
+          for (const state of [2, 3, 4]) { if (this._call === requestID) this._setState(state); }
+          for (const type of ['load', 'loadend']) { if (this._call === requestID) tell.call(this, new ProgressEvent(type, size)); }
         };
-        run().catch(() => { if (!this._aborted && !this._timedOut) this._finishError('error'); });
+        run().catch(() => { if (this._call === requestID) this._finishError('error'); });
+        return undefined;
       }
       _sendNatively(body) {
+        this._call = null;
         this._local = false;
         const native = this.native;
         native.open(...this._open);
@@ -430,49 +444,43 @@
       }
       abort() {
         if (!this._local) return this.native.abort();
-        if (this._ready === 4) return;
-        if (this._requestID) { try { send('extensionFetch', 'cancel', [this._requestID]).catch(() => {}); } catch (e) {} }
-        this._aborted = true;
-        this._ready = 4;
-        this._status = 0;
-        this._statusText = '';
-        this._emit('readystatechange', new Event('readystatechange'));
-        this._emit('abort', new ProgressEvent('abort'));
-        this._emit('loadend', new ProgressEvent('loadend'));
+        // Nothing sent yet, or all of it here: nothing to stop.
+        if (!this._sent || this._ready === 4) return undefined;
+        this._finishError('abort');
+        return undefined;
+      }
+      _letGo() {
+        if (this._waiting) cancelCall(this._call);
+        this._waiting = false;
+        this._call = null;
       }
       _setState(state) {
         this._ready = state;
-        this._emit('readystatechange', new Event('readystatechange'));
+        tell.call(this, new Event('readystatechange'));
       }
       _finishError(type) {
         if (this._ready === 4) return;
-        this._ready = 4;
+        this._letGo();
+        const ended = crypto.randomUUID();
+        this._call = ended;
         this._status = 0;
         this._statusText = '';
-        this._emit('readystatechange', new Event('readystatechange'));
-        this._emit(type, new ProgressEvent(type));
-        this._emit('loadend', new ProgressEvent('loadend'));
+        this._setState(4);
+        for (const name of [type, 'loadend']) { if (this._call === ended) tell.call(this, new ProgressEvent(name)); }
       }
-      _emit(type, event) {
-        const handler = this['on' + type];
-        if (typeof handler === 'function') {
-          try { handler.call(this, event); } catch (error) { setTimeout(() => { throw error; }); }
-        }
-        for (const listener of (this._listeners[type] || []).slice()) {
-          try { listener.call(this, event); } catch (error) { setTimeout(() => { throw error; }); }
-        }
-      }
-      addEventListener(type, listener) {
-        const list = this._listeners[type] || (this._listeners[type] = []);
-        if (!list.includes(listener)) list.push(listener);
-      }
-      removeEventListener(type, listener) {
-        const list = this._listeners[type];
-        if (!list) return;
-        const at = list.indexOf(listener);
-        if (at >= 0) list.splice(at, 1);
-      }
-      dispatchEvent(event) { this._emit(event.type, event); return true; }
+    }
+    // Each `on…` handler is called in its turn.
+    for (const type of types) {
+      Object.defineProperty(LocalXHR.prototype, 'on' + type, {
+        configurable: true,
+        enumerable: true,
+        get() { return this._handlers[type] || null; },
+        set(value) {
+          const all = this._handlers;
+          if (!(type in all)) listen.call(this, type, (event) => { if (typeof all[type] === 'function') all[type].call(this, event); });
+          all[type] = value;
+        },
+      });
     }
     for (const [key, value] of Object.entries({ UNSENT: 0, OPENED: 1, HEADERS_RECEIVED: 2, LOADING: 3, DONE: 4 })) {
       LocalXHR[key] = value;
