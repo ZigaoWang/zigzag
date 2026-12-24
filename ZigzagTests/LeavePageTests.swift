@@ -139,6 +139,25 @@ import WebKit
         }
     }
 
+    /// The overview covers the page, so it goes for one that asks.
+    @Test func aPageThatAsksUnderTheOverviewShows() async throws {
+        try await inWindow(["/draft", "/plain"]) { controller, tabs in
+            let window = try #require(controller.window)
+            try click(tabs[0], y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            controller.tabManager.select(tabs[1])
+            controller.desk.show()
+            #expect(controller.desk.isVisible)
+            #expect(!controller.windowShouldClose(window))
+            #expect(await until { asking(controller) })
+            #expect(!controller.desk.isVisible)
+            #expect(controller.tabManager.selectedTab === tabs[0])
+            PageDialogSheet.debugCancel()
+            #expect(await until { !asking(controller) })
+            #expect(!tabs[0].isClosed)
+        }
+    }
+
     @Test func aPageThatNeverAsksClosesAtOnce() async throws {
         try await inWindow(["/plain"]) { controller, tabs in
             let tab = tabs[0]

@@ -4314,7 +4314,12 @@ extension BrowserWindowController: TabHost {
         guard !isOutOfSight else { return }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
-        if tabManager.selectedTab !== tab { tabManager.select(tab) }
+        // The overview would cover the page: it steps aside, as for a card you click.
+        if desk.isVisible {
+            desk.hide(openingTab: tab)
+        } else if tabManager.selectedTab !== tab {
+            tabManager.select(tab)
+        }
     }
 
     func tabWantsFocus(_ tab: Tab) {
