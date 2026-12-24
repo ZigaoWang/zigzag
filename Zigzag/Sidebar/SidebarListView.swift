@@ -3902,9 +3902,9 @@ final class SidebarListView: NSView {
             return controller.listMovePinnedSetToWindow(picked, from: source)
         }
         if case .bookmark(let id) = drag.item, let externalList = external,
-           let (controller, list) = Self.list(at: mouse), list === externalList, controller.tabManager !== manager,
-           let landed = delegate?.listMovePinnedToWindow(id, controller: controller, to: drag.externalDrop, at: mouse) {
-            return landed
+           let (controller, list) = Self.list(at: mouse), list === externalList, controller.tabManager !== manager {
+            // Nil while that window asks first: nothing below may move the page meanwhile.
+            return delegate?.listMovePinnedToWindow(id, controller: controller, to: drag.externalDrop, at: mouse)
         }
 
         // Onto another window's page, tabs go into that window; somewhere that isn't any Zigzag window, the item opens

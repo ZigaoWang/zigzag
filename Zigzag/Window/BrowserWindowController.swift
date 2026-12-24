@@ -81,6 +81,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }()
     /// Inside a `pageChange`: the steps it's made of (pin, then into a folder) are its own, one ⌘Z and one redo.
     var isInPageChange = false
+    /// Inside a change `askCrossing` asked about: its steps don't ask again.
+    var isCrossingAnswered = false
     lazy var linkStatus = LinkStatusController(overlay: root.overlay)
     /// With the sidebar hidden, notes a link opened in a background tab (#272).
     lazy var newTabNote = NewTabNote(controller: self)
@@ -642,40 +644,65 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return controller
     }
 
-    /// A kept item let go over this window's list: on the row's middle that lit for it, the two side by side or it
-    /// joins the split there; else pinned where the line showed (in the folder the gap is in), or a tab among the
-    /// tabs. `drop`: the target another window's line resolved. Returns the row it landed as.
-    private func dropOnList(_ page: TabManager.RowPage, to drop: SidebarDrop?, at screenPoint: NSPoint) -> NSView? {
-        if let split = sidebar.list.externalSplitTarget {
-            dropOnMiddle(page, onto: split.page, onRight: split.onRight)
-            return tabManager.liveTab(of: split.page).flatMap { sidebar.list.row(for: $0) } ?? sidebar.list.row(forBookmark: split.page.id)
-        }
+    /// Where a kept item let go over this window's list lands: a row's middle, or a gap in the list of a space.
+    private enum ListLanding {
+        case middle(of: TabManager.RowPage, onRight: Bool)
+        case gap(SidebarListView.Section, index: Int, folder: UUID?, space: UUID)
+    }
+
+    /// The row's middle that lit for the item, else where the line showed (in the folder the gap is in). `drop`: the
+    /// target another window's line resolved.
+    private func listLanding(of page: TabManager.RowPage, to drop: SidebarDrop?, at screenPoint: NSPoint) -> ListLanding {
+        if let split = sidebar.list.externalSplitTarget { return .middle(of: split.page, onRight: split.onRight) }
         let landing = drop.map { (section: $0.section, index: $0.index, folder: $0.folder) }
             ?? sidebar.list.dropTarget(at: screenPoint, allowsPinned: true, carrying: [page.sidebarItem])
-        let space = tabManager.currentSpaceID
-        if landing.section == .bookmarks {
-            move(page, to: landing.folder == nil ? .pinned : .folder, folder: landing.folder, at: TabManager.ItemLanding(space: space, index: landing.index))
+        return .gap(landing.section, index: landing.index, folder: landing.folder, space: tabManager.currentSpaceID)
+    }
+
+    /// A kept item let go over this window's list: on a row's middle the two go side by side or it joins the split
+    /// there; in a gap it's pinned, or a tab among the tabs. Returns the row it landed as.
+    private func dropOnList(_ page: TabManager.RowPage, at landing: ListLanding) -> NSView? {
+        switch landing {
+        case .middle(let target, let onRight):
+            dropOnMiddle(page, onto: target, onRight: onRight)
+            return tabManager.liveTab(of: target).flatMap { sidebar.list.row(for: $0) } ?? sidebar.list.row(forBookmark: target.id)
+        case .gap(.bookmarks, let index, let folder, let space):
+            move(page, to: folder == nil ? .pinned : .folder, folder: folder, at: TabManager.ItemLanding(space: space, index: index))
             return sidebar.list.row(forBookmark: page.id)
+        case .gap(.tabs, let index, _, let space):
+            move(page, to: .tabs, at: TabManager.ItemLanding(space: space, index: index))
+            let tabs = tabManager.tabs(in: space)
+            return tabs.indices.contains(index) ? sidebar.list.row(for: tabs[index]) : nil
         }
-        move(page, to: .tabs, at: TabManager.ItemLanding(space: space, index: landing.index))
-        let tabs = tabManager.tabs(in: space)
-        return tabs.indices.contains(landing.index) ? sidebar.list.row(for: tabs[landing.index]) : nil
     }
 
     /// A pinned page or favorite carried over from another window: its open pages come along (one already open here
-    /// stays instead), it lands as it would from this window's own, and this window comes forward.
+    /// stays instead), it lands as it would from this window's own, and this window comes forward. Into a space on
+    /// another profile it asks first, before any page leaves its window.
     func take(_ bookmarkID: UUID, from source: BrowserWindowController, to drop: SidebarDrop? = nil, at screenPoint: NSPoint) -> NSView? {
+        let page = TabManager.RowPage.pinned(bookmarkID), space = tabManager.currentSpaceID
+        // Read now: the line and the lit row are gone by the time the sheet is answered.
+        let landing = listLanding(of: page, to: drop ?? sidebar.list.externalDropTarget, at: screenPoint)
         let ids = Library.shared.pinnedSplit(containing: bookmarkID).map(\.ids) ?? [bookmarkID]
-        // Sharing windows have the same pages (#162): nothing to bring over.
-        for id in ids where source.tabManager.store !== tabManager.store {
-            if tabManager.bookmarkTab(for: id) != nil {
-                if let live = source.tabManager.bookmarkTab(for: id) { source.tabManager.close(live) }
-            } else if let live = source.tabManager.detachBookmarkTab(id) {
-                tabManager.insertBookmarkTab(live, bookmarkID: id)
-            }
-        }
+        // One for each page, even one loaded in both windows.
+        let loaded = ids.compactMap { id in openPages([id], from: source).first { $0.webView != nil } }
         window?.makeKeyAndOrderFront(nil)
-        return dropOnList(.pinned(bookmarkID), to: drop ?? sidebar.list.externalDropTarget, at: screenPoint)
+        var landed: NSView?
+        askCrossing(loaded, to: space) { [weak self, weak source] in
+            guard let self else { return }
+            // Sharing windows have the same pages (#162): nothing to bring over.
+            if let source, source.tabManager.store !== tabManager.store {
+                for id in ids {
+                    if tabManager.bookmarkTab(for: id) != nil {
+                        if let live = source.tabManager.bookmarkTab(for: id) { source.tabManager.close(live) }
+                    } else if let live = source.tabManager.detachBookmarkTab(id) {
+                        tabManager.insertBookmarkTab(live, bookmarkID: id, space: space)
+                    }
+                }
+            }
+            landed = dropOnList(page, at: landing)
+        }
+        return landed
     }
 
     /// The star at the end of the address (#326) and the share button beside it: the star is the quick save, or with ⇧
@@ -6116,7 +6143,7 @@ extension BrowserWindowController {
         }
         if isOutsideEveryWindow(point) { return (openInNewWindow(page, alone: pulled, at: point), shownView(of: page)) }
         guard isOverList(point) else { return (false, nil) }
-        guard pulled else { return (true, dropOnList(page, to: nil, at: point)) }
+        guard pulled else { return (true, dropOnList(page, at: listLanding(of: page, to: nil, at: point))) }
         pullOut(page, toListAt: sidebar.list.dropTarget(at: point, allowsPinned: !tabManager.isPrivate))
         return (true, shownView(of: page))
     }

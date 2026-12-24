@@ -452,6 +452,78 @@ import Testing
         }
     }
 
+    /// A loaded pinned page or favorite carried to another window, by its row or its tile, lands under the row it's let
+    /// go by, its open page with it. On another profile that window asks first, once: declined, nothing has changed in
+    /// either window.
+    @Test(arguments: [Sitting.pinned, .folderPin, .favorite, .pinnedTile], [PageItemTests.Place.tabs, .pinned])
+    func aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile(sitting: Sitting, place: PageItemTests.Place) throws {
+        for crosses in [false, true] {
+            try base.inWindow { controller, space in
+                let label = "\(sitting.rawValue) to \(place.rawValue), \(crosses ? "another" : "the same") profile"
+                let profile = crosses ? Library.shared.addProfile(name: "Carried across").id : Library.shared.profileID(ofSpace: space)
+                let other = Library.shared.addSpace(name: "Carried to", profile: profile).id
+                let there = TabManager(spaceID: other)
+                defer { there.invalidate() }
+                let target = BrowserWindowController(tabManager: there, frame: NSRect(x: 900, y: 0, width: 900, height: 700))
+                defer { target.window?.close() }
+                let item = try Item(sitting, 1, base: base, controller: controller, space: space)
+                let page = item.pages[0], address = item.addresses[0]
+                let tab = item.manager.pageTab(for: try #require(Library.shared.bookmark(page.id)))
+                let web = tab.ensureWebView()
+                let mark = try base.make(1, at: place, named: "t", in: target, other)[0]
+                var seen: [ConfirmSheet] = []
+                /// The sheet that came up over the other window since the last one, if any.
+                @MainActor func sheet() -> ConfirmSheet? {
+                    let new = target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.filter { shown in !seen.contains { $0 === shown } }
+                    seen += new
+                    return new.last
+                }
+                /// Lets the item go in the gap under the other window's row.
+                @MainActor func carryOver() throws {
+                    item.show()
+                    target.window?.orderFrontRegardless()
+                    target.sidebar.reloadSpaces(current: other)
+                    target.sidebar.list.reload(animated: false)
+                    target.sidebar.layoutSubtreeIfNeeded()
+                    target.sidebar.list.layoutSubtreeIfNeeded()
+                    let list = target.sidebar.list
+                    let row = try #require(place == .tabs ? list.tabRow(mark.id) : list.bookmarkRow(mark.id), "\(label): the other window's row")
+                    let under = row.convert(NSPoint(x: row.bounds.midX, y: row.isFlipped ? row.bounds.maxY - 1 : 1), to: nil)
+                    let screen = try #require(target.window).convertPoint(toScreen: under)
+                    let point = try #require(controller.window).convertPoint(fromScreen: screen)
+                    let finger = try item.carry(from: try item.point(on: page))
+                    finger.move(to: point)
+                    finger.release(at: point)
+                }
+
+                if crosses {
+                    let library = Library.shared.snapshot, tabs = item.manager.arrangement, tabsThere = there.arrangement
+                    @MainActor func nothingChanged(_ when: String) {
+                        #expect(Library.shared.snapshot == library, "\(label), \(when): kept where it was")
+                        #expect(item.manager.isUnchanged(since: tabs) && there.isUnchanged(since: tabsThere), "\(label), \(when): both windows as they were")
+                        #expect(item.manager.liveTab(of: page) === tab && tab.webView === web, "\(label), \(when): its page is still open where it was")
+                    }
+                    try carryOver()
+                    let first = try #require(sheet(), "\(label): asks first")
+                    nothingChanged("before the answer")
+                    first.debugCancel()
+                    nothingChanged("declined")
+                    try carryOver()
+                    try #require(sheet(), "\(label): asks again").debugConfirm()
+                } else {
+                    try carryOver()
+                }
+                #expect(sheet() == nil, "\(label): no other question")
+                let landed = try #require(base.find(address, in: target, other), "\(label): it's there")
+                #expect(base.item(of: landed, in: target, other)?.place == place, "\(label): kept where it was let go")
+                let order = place == .tabs ? there.tabs(in: other).compactMap(\.url) : Library.shared.bookmarks(in: other).map(\.url)
+                #expect(order == [base.address("t", 0), address], "\(label): under the row it was let go by")
+                #expect(there.liveTab(of: landed) === tab && item.manager.liveTab(of: page) == nil, "\(label): its open page went along")
+                #expect((tab.webView === web) == !crosses, "\(label): reloaded only on another profile")
+            }
+        }
+    }
+
     /// A live folder's page has the item's menu, made from its abilities: what any pinned page in a folder can do,
     /// less what its feed decides (its name, its place, whether it's there), and read or unread.
     @Test func aFeedsPageHasTheItemsMenu() throws {

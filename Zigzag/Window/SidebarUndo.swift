@@ -161,8 +161,12 @@ extension BrowserWindowController {
     /// Asks before loaded pages go to a space on another profile (`confirmProfileCrossing`), then runs `change`. Every
     /// move, join and pull-out of an item asks here, once: a step of a bigger change was asked for with it.
     func askCrossing(_ pages: [Tab], to space: UUID?, then change: @escaping () -> Void) {
-        guard let space, !isInPageChange else { change(); return }
-        confirmProfileCrossing(pages, to: space, then: change)
+        guard let space, !isInPageChange, !isCrossingAnswered else { change(); return }
+        confirmProfileCrossing(pages, to: space) { [weak self] in
+            self?.isCrossingAnswered = true
+            change()
+            self?.isCrossingAnswered = false
+        }
     }
 
     /// A pinned page beside `tab`; not loaded yet, it opens as part of the change, so ⌘Z puts it back unloaded.
