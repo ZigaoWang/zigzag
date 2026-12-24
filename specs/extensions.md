@@ -188,6 +188,9 @@
   Test: DarkPagesTests.anExtensionsPopupFollowsTheMacNotItsWindow
 - An extension's popup open, then another tab comes forward, by a key, a click or the extension itself → the popup closes, as in Chrome.
   Test: ExtensionTabStateTests.anExtensionsPopupClosesAsAnotherTabComesForward
+- An extension's popup whose page takes a while to load → comes up once it has, loaded only once; one closed by another extension's popup stays closed.
+  Test: ExtensionTabStateTests.aSlowPopupLoadsOnce
+  Test: ExtensionTabStateTests.anotherExtensionsSlowPopupDoesntReopenTheFirst
 - Pinning → any number; a new pin goes to the left of the others.
   Test: AddressTests.anyNumberArePinnedAndThreeShow
 - More than three pinned → the address bar shows three; the three already there stay until you pin another.

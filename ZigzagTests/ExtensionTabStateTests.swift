@@ -4,28 +4,39 @@ import WebKit
 @testable import Zigzag
 
 /// Tabs asleep as extensions see them, `tabs.discard`, and Firefox's values kept with a tab (#1043); a tab on the page
-/// of an extension that isn't loaded.
+/// of an extension that isn't loaded; popups (#1057).
 @MainActor @Suite(.serialized)
 struct ExtensionTabStateTests {
-    private static func manifest(_ permissions: [String], popup: Bool) -> String {
+    private static func manifest(_ permissions: [String], popup: String?, id: String) -> String {
         """
         {"manifest_version":3,"name":"Tab state probe","version":"1.0","permissions":[\(permissions.map { "\"\($0)\"" }.joined(separator: ","))],
-         \(popup ? #""action":{"default_popup":"page.html"},"# : "")
-         "browser_specific_settings":{"gecko":{"id":"tab-state@zigzag.test"}}}
+         \(popup.map { #""action":{"default_popup":"\#($0)"},"# } ?? "")
+         "browser_specific_settings":{"gecko":{"id":"\(id)@zigzag.test"}}}
         """
+    }
+
+    /// The extension's files. `counted.html` counts how often it was loaded; `slow.html` too, and takes a while to load.
+    private static func write(_ package: URL, permissions: [String], popup: String?, id: String = "tab-state") throws {
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        let count = "localStorage.loads = Number(localStorage.loads || 0) + 1;"
+        let files = ["manifest.json": manifest(permissions, popup: popup, id: id),
+                     "page.html": "<!doctype html><title>page</title>",
+                     "counted.html": "<!doctype html><title>counted</title><script src=count.js></script>",
+                     "slow.html": "<!doctype html><title>slow</title><script src=slow.js></script>",
+                     "count.js": count,
+                     "slow.js": "\(count) const start = performance.now(); while (performance.now() - start < 1500);"]
+        for (name, text) in files { try Data(text.utf8).write(to: package.appendingPathComponent(name)) }
     }
 
     /// A profile with one extension of `kind`, with a popup or not, a window on it with four loaded tabs, and a page of
     /// the extension's.
-    private func world(_ kind: ExtensionKind, permissions: [String] = ["tabs", "sessions", "storage"], popup: Bool = false, _ body: (WKWebView, TabManager, [Tab], WKWebExtensionContext, Profile) async throws -> Void) async throws {
+    private func world(_ kind: ExtensionKind, permissions: [String] = ["tabs", "sessions", "storage"], popup: String? = nil, _ body: (WKWebView, TabManager, [Tab], WKWebExtensionContext, Profile) async throws -> Void) async throws {
         let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title><p>\(path)</p>") }
         let site = try await server.start()
         defer { server.stop() }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-tab-state-\(UUID().uuidString)")
         let package = folder.appendingPathComponent("Probe", isDirectory: true)
-        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
-        try Data(Self.manifest(permissions, popup: popup).utf8).write(to: package.appendingPathComponent("manifest.json"))
-        try Data("<!doctype html><title>page</title>".utf8).write(to: package.appendingPathComponent("page.html"))
+        try Self.write(package, permissions: permissions, popup: popup)
         ExtensionStore.rootOverride = folder.appendingPathComponent("Extensions", isDirectory: true)
         ExtensionStore.forgetWhatWasRead()
         let before = Library.shared.snapshot
@@ -268,7 +279,7 @@ struct ExtensionTabStateTests {
     /// A popup is about the tab it was opened on: another tab coming forward, by a key as by a click, closes it.
     @Test func anExtensionsPopupClosesAsAnotherTabComesForward() async throws {
         guard #available(macOS 15.4, *) else { return }
-        try await world(.chromium, popup: true) { _, manager, tabs, context, profile in
+        try await world(.chromium, popup: "page.html") { _, manager, tabs, context, profile in
             let controller = try #require(manager.host as? BrowserWindowController)
             let host = profile.extensions
             manager.select(tabs[0])
@@ -280,6 +291,60 @@ struct ExtensionTabStateTests {
             manager.select(tabs[1])
             #expect(await until { !host.isPopupShown(for: button.id) })
         }
+    }
+
+    /// WebKit shows a popup once its page has loaded: one still loading at the first look back isn't loaded again.
+    @Test func aSlowPopupLoadsOnce() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, popup: "slow.html") { page, manager, tabs, context, profile in
+            let controller = try #require(manager.host as? BrowserWindowController)
+            let host = profile.extensions
+            let button = try #require(host.actions(for: tabs[3]).first { $0.id == context.uniqueIdentifier })
+            host.performAction(button, tab: tabs[3], in: controller)
+            #expect(await until { host.isPopupShown(for: button.id) })
+            #expect(try await run("return localStorage.loads", in: page) == #""1""#)
+        }
+    }
+
+    /// The look back at one button's press leaves its popup alone once another button was pressed.
+    @Test func anotherExtensionsSlowPopupDoesntReopenTheFirst() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, popup: "counted.html") { page, manager, tabs, context, profile in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-tab-state-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            try Self.write(folder, permissions: ["storage"], popup: "slow.html", id: "tab-state-slow")
+            _ = await ExtensionStore.loadUnpacked(folder, in: profile)
+            let controller = try #require(manager.host as? BrowserWindowController)
+            let host = profile.extensions, slowID = ExtensionStore.unpackedID(for: folder)
+            let first = try #require(host.actions(for: tabs[3]).first { $0.id == context.uniqueIdentifier })
+            let slow = try #require(host.actions(for: tabs[3]).first { $0.id == slowID })
+            host.performAction(first, tab: tabs[3], in: controller)
+            #expect(await until { host.isPopupShown(for: first.id) })
+            host.performAction(slow, tab: tabs[3], in: controller)
+            #expect(await until { host.isPopupShown(for: slow.id) })
+            #expect(await until { !host.isPopupShown(for: first.id) })
+            #expect(try await run("return localStorage.loads", in: page) == #""1""#)
+        }
+    }
+
+    @Test func aPopupIsAskedForAgainOnlyOnceItsPageHasLoaded() {
+        // Nothing loading and nothing shown: WebKit's note that it's up is stale.
+        var stale = PopupWait(press: 1, wasLoading: false)
+        #expect(stale.delay == 0.8)
+        let again = stale.look(isOver: false, isLoading: false)
+        #expect(again == .askAgain)
+        // Loading, then loaded: one more look for it to come up.
+        var slow = PopupWait(press: 1, wasLoading: true)
+        var looksAtSlow = [slow.look(isOver: false, isLoading: true), slow.look(isOver: false, isLoading: false)]
+        var shown = slow
+        let over = shown.look(isOver: true, isLoading: false)
+        looksAtSlow.append(slow.look(isOver: false, isLoading: false))
+        #expect(looksAtSlow == [.lookAgain, .lookAgain, .askAgain])
+        #expect(over == .stop)
+        // A page that never finishes is left alone, and not watched forever.
+        var stuck = PopupWait(press: 1, wasLoading: true), looks = 1
+        while stuck.look(isOver: false, isLoading: true) == .lookAgain, looks < 100 { looks += 1 }
+        #expect(stuck.waited >= PopupWait.limit && looks < 30)
     }
 
     @Test func tabsAreFoundOnlyWhereItsClearWhichTheyAre() {

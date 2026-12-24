@@ -1298,6 +1298,8 @@ final class ExtensionHost: NSObject {
     private var popupRequest: PopupRequest?
     private static var onePasswordTrust = OnePasswordTrust()
     private var popupShownAt: Date?
+    /// The button presses so far, so a look back at one can tell another has come since.
+    private var presses = 0
     static let log = Logger(subsystem: "wang.zigao.zigzag", category: "extensions")
     weak var lastAction: WKWebExtension.Action?
     /// A popup showing. Kept here rather than asked of WebKit: asking an action for its popup makes WebKit build one
@@ -1422,6 +1424,7 @@ final class ExtensionHost: NSObject {
         // page, its options page opens instead. One with a popup is left alone, however long it takes: a locked
         // 1Password is slow, not broken.
         popupShownAt = nil
+        presses += 1
         let tabsBefore = WindowManager.shared.openTabs.count
         let context = item.context
         let hasPopup = context.action(for: tab)?.presentsPopup ?? false
@@ -1429,7 +1432,9 @@ final class ExtensionHost: NSObject {
         // Its popup already open: the click closes it, as in Chrome. One open but out of sight (hidden when another
         // window or a prompt came up) would leave every click doing nothing: it's closed and opened again. So is
         // another tab's, left up after switching: this press is for the tab you're on.
+        var replacesOpen = false
         if hasPopup, let open = openPopups.values.first(where: { $0.extensionID == item.id && $0.window === controller.window && $0.popover.isShown }) {
+            replacesOpen = true
             // Either way that opening is over: on screen the click closes it; out of sight a new one replaces it.
             if let page = open.page {
                 let capture = bridge.tabCapture
@@ -1455,13 +1460,10 @@ final class ExtensionHost: NSObject {
         if hasPopup {
             // WebKit keeps its own note that the popup is up, and won't ask to show it again until that's cleared: a
             // popup hidden by another window or a prompt leaves the note behind. No popup soon after the click
-            // means that's what happened: cleared, and asked once more.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
-                guard let self, self.popupShownAt == nil, let action = context.action(for: tab) else { return }
-                ExtensionLog.write("popup for \(context.webExtension.displayName ?? "?") didn't come up; asking again")
-                action.closePopup()
-                context.performAction(for: tab)
-            }
+            // means that's what happened: cleared, and asked once more. One whose page is still loading is only slow.
+            // The page is asked for now, while it's there: later, WebKit could make a new one to answer.
+            let page = replacesOpen ? nil : context.action(for: tab)?.popupWebView
+            look(for: PopupWait(press: presses, wasLoading: page?.isLoading == true), of: context, on: tab, page: page)
             return
         }
         let clickedAt = Date()
@@ -1478,6 +1480,26 @@ final class ExtensionHost: NSObject {
                   let profile = self.profile, let space = controller.tabManager.space(for: profile) else { return }
             ExtensionLog.write("click did nothing; opening its options")
             controller.tabManager.newTab(url: options, spaceID: space)
+        }
+    }
+
+    /// Looks whether the popup a press asked for came up, until it did or there's nothing more to wait for.
+    private func look(for wait: PopupWait, of context: WKWebExtensionContext, on tab: Tab?, page: WKWebView?) {
+        let hadTab = tab != nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait.delay) { [weak self, weak tab, weak page] in
+            guard let self, self.context(for: context.uniqueIdentifier) === context else { return }
+            var wait = wait
+            // Up, another button pressed since, or its tab closed.
+            let isOver = self.popupShownAt != nil || self.presses != wait.press || (hadTab && tab == nil)
+            switch wait.look(isOver: isOver, isLoading: page?.isLoading == true) {
+            case .stop: return
+            case .lookAgain: self.look(for: wait, of: context, on: tab, page: page)
+            case .askAgain:
+                guard let action = context.action(for: tab) else { return }
+                ExtensionLog.write("popup for \(context.webExtension.displayName ?? "?") didn't come up; asking again")
+                action.closePopup()
+                context.performAction(for: tab)
+            }
         }
     }
 
@@ -1695,6 +1717,36 @@ final class ExtensionHost: NSObject {
             return true
         }
         return false
+    }
+}
+
+/// A popup asked for by a press of its button and not up yet. WebKit shows one once its page has loaded, so a slow page
+/// is left to load; one that has loaded and still isn't shown has to be asked for again.
+struct PopupWait {
+    enum Next { case stop, lookAgain, askAgain }
+
+    /// Which press asked for it.
+    let press: Int
+    /// Whether its page was loading at the last look, or at the press.
+    private(set) var wasLoading: Bool
+    private(set) var waited: TimeInterval = 0
+    /// Past this, a page still loading comes up whenever it's done.
+    static let limit: TimeInterval = 10
+
+    init(press: Int, wasLoading: Bool) {
+        self.press = press
+        self.wasLoading = wasLoading
+    }
+
+    /// Until the next look.
+    var delay: TimeInterval { waited == 0 ? 0.8 : 0.4 }
+
+    mutating func look(isOver: Bool, isLoading: Bool) -> Next {
+        waited += delay
+        if isOver || (isLoading && waited >= Self.limit) { return .stop }
+        // One that loaded since the last look is about to be shown.
+        defer { wasLoading = isLoading }
+        return isLoading || wasLoading ? .lookAgain : .askAgain
     }
 }
 
