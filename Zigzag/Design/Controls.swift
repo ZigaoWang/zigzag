@@ -2666,9 +2666,12 @@ final class MenuPanel: FloatingPanelView {
         menu.isTouchSized = opensForTouch(from: anchor)
 
         let a = anchor.convert(anchor.bounds, to: nil)
+        var button: NSRect?
         switch placement {
         case .at(let point), .beside(let point, _): menu.openedAt = point
-        default: menu.openedAt = NSPoint(x: a.midX, y: a.midY)
+        default:
+            menu.openedAt = NSPoint(x: a.midX, y: a.midY)
+            button = anchor.convert((anchor as? InteractiveView)?.pressArea ?? anchor.bounds, to: nil)
         }
         let area = room(in: host, at: menu.openedAt)
         let width = min(ceil(max(menu.fittingWidth, minWidth + Self.pad * 2)), area.width)
@@ -2747,7 +2750,7 @@ final class MenuPanel: FloatingPanelView {
         menu.arrive()
         current = menu
         // Opened by a press still down: it follows that press, unless a finger's (`TouchHold` has its own).
-        if let press = openingPress, !menu.isTouchSized, !openingForTouch { menu.beginPress(press) }
+        if let press = openingPress, !menu.isTouchSized, !openingForTouch { menu.beginPress(press, on: button) }
         menu.watch(window)
         NSAccessibility.post(element: menu, notification: .created)
         if let index = menu.highlighted { Announcement.post(menu.rows[index].item.title) }
@@ -3069,6 +3072,8 @@ final class MenuPanel: FloatingPanelView {
         var start: NSPoint
         var time: TimeInterval
         var screenStart: NSPoint
+        /// The button the menu opened from, in window terms; nil for a right-click's menu.
+        var button: NSRect?
         /// Slid off an item of a menu already open: let go off the menu, it stays open.
         var fromItem = false
         var moved = false
@@ -3098,10 +3103,11 @@ final class MenuPanel: FloatingPanelView {
     static var pressPointer: () -> (location: NSPoint, buttons: Int) = AppDelegate.isHostingTests
         ? { (NSEvent.mouseLocation, 0) } : { (NSEvent.mouseLocation, NSEvent.pressedMouseButtons) }
 
-    private func beginPress(_ event: NSEvent) {
+    private func beginPress(_ event: NSEvent, on button: NSRect? = nil) {
         let pointer = Self.pressPointer()
         let isRight = event.type == .rightMouseDown
-        press = Press(isRight: isRight, start: event.locationInWindow, time: ProcessInfo.processInfo.systemUptime, screenStart: pointer.location)
+        press = Press(isRight: isRight, start: event.locationInWindow, time: ProcessInfo.processInfo.systemUptime, screenStart: pointer.location,
+                      button: button)
         // The window server can keep a press's drags and release (the title bar's band), so the pointer is read too.
         guard pointer.buttons & (isRight ? 2 : 1) != 0 else { return }
         let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
@@ -3127,8 +3133,15 @@ final class MenuPanel: FloatingPanelView {
 
     private func pressMoved(to windowPoint: NSPoint, distance: CGFloat) {
         guard press != nil else { return }
-        if distance > Self.pressSlop { press?.moved = true }
+        if distance > Self.pressSlop, !isOnButton(windowPoint) { press?.moved = true }
         if press?.moved == true { track(windowPoint: windowPoint) }
+    }
+
+    /// Still on the button the menu opened from, and on no item but the one a dropdown opened over it: a shaky click.
+    private func isOnButton(_ windowPoint: NSPoint) -> Bool {
+        guard let press, press.button?.contains(windowPoint) == true else { return false }
+        let item = row(at: windowPoint)
+        return item == nil || item == row(at: press.start)
     }
 
     private func pressLifted(at windowPoint: NSPoint) {

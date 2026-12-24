@@ -2379,6 +2379,47 @@ struct MenuPressTests {
         #expect(!button.isPressed)
     }
 
+    @Test func aShakyClickOnAMenuButtonLeavesItsMenuOpen() async throws {
+        let window = window()
+        let button = IconButton(symbol: "ellipsis", toolTip: "More")
+        button.frame = NSRect(x: 200, y: 300, width: 28, height: 28)
+        var chosen: [String] = []
+        button.clicksOnMouseDown = true
+        button.onClick = { [weak button] _ in
+            guard let button else { return }
+            MenuPanel.show([.item(MenuPanel.Item(title: "Copy") { chosen.append("Copy") })], from: button)
+        }
+        // A dropdown's menu opens right over it.
+        let dropdown = DropdownButton()
+        dropdown.options = ["Red", "Green", "Blue"].map { DropdownButton.Option(title: $0) }
+        dropdown.selectedIndex = 1
+        dropdown.frame = NSRect(x: 400, y: 300, width: 160, height: Tokens.Page.controlHeight)
+        dropdown.onSelect = { chosen.append("\($0)") }
+        for control in [button, dropdown] as [InteractiveView] {
+            window.contentView?.addSubview(control)
+            let start = middle(of: control), near = NSPoint(x: start.x + 8, y: start.y - 5)
+            control.mouseDown(with: mouse(.leftMouseDown, at: start, in: window))
+            let menu = try #require(MenuPanel.current)
+            defer { menu.close(animated: false) }
+            control.mouseDragged(with: mouse(.leftMouseDragged, at: near, in: window))
+            try await hold()
+            control.mouseUp(with: mouse(.leftMouseUp, at: near, in: window))
+            #expect(MenuPanel.current === menu)
+            #expect(!menu.debugFollowsPress)
+        }
+        #expect(chosen.isEmpty)
+        // Off the button and let go beside the menu: it closes, as before.
+        let start = middle(of: button)
+        button.mouseDown(with: mouse(.leftMouseDown, at: start, in: window))
+        let menu = try #require(MenuPanel.current)
+        defer { menu.close(animated: false) }
+        button.mouseDragged(with: mouse(.leftMouseDragged, at: NSPoint(x: start.x - 60, y: start.y), in: window))
+        try await hold()
+        button.mouseUp(with: mouse(.leftMouseUp, at: NSPoint(x: start.x - 60, y: start.y), in: window))
+        #expect(MenuPanel.current == nil)
+        #expect(chosen.isEmpty)
+    }
+
     /// A window over a fresh manager with one blank tab; the library is restored after.
     private func inWindow(_ body: (BrowserWindowController, NSWindow) async throws -> Void) async throws {
         let before = Library.shared.snapshot

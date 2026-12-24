@@ -1289,6 +1289,8 @@
   Test: MenuPressTests.aDropdownPressedSlidAndLetGoChoosesOnce
   Test: MenuPressTests.aMenuButtonPressedSlidAndLetGoChoosesOnce
   Test: MenuPressTests.menuButtonsOpenOnThePress
+- Click a menu button with an unsteady hand, held a moment but never off the button → the menu stays open, as after a still click.
+  Test: MenuPressTests.aShakyClickOnAMenuButtonLeavesItsMenuOpen
 - A press whose drags and release the window never hears (the title bar's band) → the menu follows the pointer and the button itself, the same way.
   Test: MenuPressTests.aPressWhoseDragsNeverArriveStillChooses
 - Right-click in a window behind another app, then click in that app → the menu closes. Its keys, Esc included, are that app's.
