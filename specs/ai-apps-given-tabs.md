@@ -68,10 +68,14 @@ In every choice but their own window, in the background.
   Test: MCPUploadPageTests.dropsOnAZone
 - The first upload to a site → Zigzag's question on the tab names the app, the site and each file; neither answer is the default: Return does nothing, Escape is Don't Allow, and Allow takes no click for its first second.
   Test: MCPUploadTests.theCardNamesTheAppSiteAndFiles
+- Two uploads asked at once → a question for each set of files, one after the other; Allow covers only the files its own question names. The very same upload asked twice shares one question.
+  Test: MCPUploadTests.eachSetOfFilesHasItsOwnQuestion
+  Test: MCPUploadTests.onlyTheSameUploadSharesAQuestion
 - Don't Allow, Escape, or no answer in 50 seconds → nothing is read or uploaded, and the app is told in plain words.
   Test: MCPUploadTests.deniedUploadSendsNothing
 - Don't ask again for this site until Zigzag quits, checked → that app uploads to that site without asking until its session ends, Stop, Reset Key, AI apps off or quitting.
   Test: MCPUploadTests.allowedUploadSetsTheFiles
+  Test: MCPUploadTests.dontAskAgainAnswersTheQuestionBehind
 - A folder, a path that isn't whole, a file that isn't there or isn't a regular file, or one the account can't read → refused before anyone is asked, saying why.
   Test: MCPUploadFilesTests.refusedPaths
   Test: MCPUploadTests.deniedUploadSendsNothing

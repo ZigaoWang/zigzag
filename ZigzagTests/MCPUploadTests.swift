@@ -233,6 +233,42 @@ struct MCPUploadTests {
         try await body(controller, manager, folder)
     }
 
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// `base` loaded in a tab in front and given to AI apps, for the real card.
+    private func front(_ base: URL, in manager: TabManager) async -> Tab {
+        let tab = manager.newTab(url: base, select: true)
+        let page = tab.ensureWebView()
+        #expect(await until(10) { !page.isLoading && page.title == "Upload" })
+        AgentControl.shared.give(tab, isPrivate: false)
+        return tab
+    }
+
+    /// Small files at `names` in `folder`, their paths.
+    private func write(_ names: [String], in folder: URL) throws -> [String] {
+        try names.map { name in
+            let file = folder.appendingPathComponent(name)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("hello".utf8).write(to: file)
+            return file.path
+        }
+    }
+
+    /// Allow on the card showing, pressed until it takes it (not in its first second).
+    private func allow(remember: Bool = false, in controller: BrowserWindowController) async {
+        let waiting = PermissionPrompt.questionsWaiting(in: controller)
+        #expect(await until {
+            PermissionPrompt.debugAnswer(PermissionAnswer(action: "allow", remember: remember), in: controller)
+            return PermissionPrompt.questionsWaiting(in: controller) < waiting
+        })
+    }
+
     private func said(_ result: MCPToolResult) -> String {
         result.content.compactMap { $0["text"]?.string }.joined() + (result.structured?.text ?? "")
     }
@@ -285,6 +321,69 @@ struct MCPUploadTests {
             #expect(refused.isError && said(refused).contains("never uploads from"))
             let folderRefused = await MCPBrowser.run(.upload(Scripting.id(for: tab.id), nil, paths: [folder.path]), client: app)
             #expect(folderRefused.isError && said(folderRefused).contains("is a folder"))
+        }
+    }
+
+    /// Two uploads asked at once: Allow covers only the files its card names, and the others get a card of their own.
+    @Test func eachSetOfFilesHasItsOwnQuestion() async throws {
+        let server = try PageServer(MCPUploadPageTests.form)
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager, folder in
+            let tab = await front(base, in: manager)
+            let id = Scripting.id(for: tab.id)
+            // Several files in each, and one name in two folders.
+            for (these, those) in [(["a.txt", "b.txt"], ["c.txt", "d.txt"]), (["one/report.txt"], ["two/report.txt"])] {
+                let paths = try write(these, in: folder), others = try write(those, in: folder)
+                let first = Task { await MCPBrowser.run(.upload(id, .selector("#many"), paths: paths), client: app) }
+                #expect(await until { PermissionPrompt.isShowing(in: controller) })
+                let second = Task { await MCPBrowser.run(.upload(id, .selector("#many"), paths: others), client: app) }
+                #expect(await until { PermissionPrompt.questionsWaiting(in: controller) == 2 }, "\(those) shared the card of \(these)")
+                await allow(in: controller)
+                let allowed = await first.value
+                #expect(!allowed.isError, "\(said(allowed))")
+                #expect(await until { PermissionPrompt.isShowing(in: controller) })
+                PermissionPrompt.debugAnswer(PermissionAnswer(action: "deny", remember: false), in: controller)
+                #expect(said(await second.value) == MCPUploadText.declined(site: "127.0.0.1"))
+            }
+            let seen = try await tab.webView?.evaluateJavaScript("seen") as? [String]
+            #expect(seen == ["many:2", "many:1"])
+        }
+    }
+
+    /// The very same upload asked twice shares one card; another app, site or file never does.
+    @Test func onlyTheSameUploadSharesAQuestion() {
+        func key(_ paths: [String], app: MCPClient, origin: String = "https://example.com") -> String {
+            MCPUpload.answerKey(client: app, origin: origin, files: paths.map {
+                MCPUploadFiles.File(url: URL(fileURLWithPath: $0), name: ($0 as NSString).lastPathComponent, size: 5, type: "text/plain")
+            })
+        }
+        let one = key(["/x/report.pdf"], app: app)
+        #expect(one == key(["/x/report.pdf"], app: app))
+        #expect(one != key(["/y/report.pdf"], app: app))
+        #expect(one != key(["/x/report.pdf", "/y/report.pdf"], app: app))
+        #expect(one != key(["/x/report.pdf"], app: app, origin: "https://other.example"))
+        #expect(one != key(["/x/report.pdf"], app: MCPClient(key: "another", name: app.name)))
+    }
+
+    /// Don't ask again, checked while another upload to the site waits behind: that one is allowed with it.
+    @Test func dontAskAgainAnswersTheQuestionBehind() async throws {
+        let server = try PageServer(MCPUploadPageTests.form)
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager, folder in
+            let tab = await front(base, in: manager)
+            let id = Scripting.id(for: tab.id)
+            let paths = try write(["a.txt", "b.txt"], in: folder), others = try write(["c.txt"], in: folder)
+            let first = Task { await MCPBrowser.run(.upload(id, .selector("#many"), paths: paths), client: app) }
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            let second = Task { await MCPBrowser.run(.upload(id, .selector("#many"), paths: others), client: app) }
+            #expect(await until { PermissionPrompt.questionsWaiting(in: controller) == 2 })
+            await allow(remember: true, in: controller)
+            #expect(await until { PermissionPrompt.questionsWaiting(in: controller) == 0 })
+            PermissionPrompt.debugAnswer(nil, in: controller)
+            let results = [await first.value, await second.value]
+            #expect(results.allSatisfy { !$0.isError }, "\(results.map(said))")
         }
     }
 

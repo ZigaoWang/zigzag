@@ -1130,7 +1130,8 @@ final class PermissionPrompt: FloatingPanelView {
     }
 
     /// `host` names the site in the question; `origin` is the site it's for (`SiteOrigin`); `answerKey` is the
-    /// frame-and-page key from `SitePermissions.answerKey`. `answered` is checked when it's this question's turn.
+    /// frame-and-page key from `SitePermissions.answerKey`, or a caller's own: only asks with the same one share a
+    /// card. `answered` is checked when it's this question's turn.
     /// `tab` defaults to the front tab. `menu`: answers of one kind as a dropdown that answers (and acts as the
     /// filled answer). `chooser`: a dropdown that only picks, returned as `choice`, with no duration. The Remember
     /// checkbox (`rememberTitle`, else "Remember for this site") shows only when `canRemember`, checked to start when

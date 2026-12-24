@@ -246,7 +246,7 @@ enum MCPBrowser {
                 return .error("That page has no site to upload to.")
             }
             let site = host.withoutWWW
-            switch await MCPUpload.ask(client: client, origin: origin, site: site, files: files.map(\.name), tab: tab, in: found.controller) {
+            switch await MCPUpload.ask(client: client, origin: origin, site: site, files: files, tab: tab, in: found.controller) {
             case .declined: return .error(MCPUploadText.declined(site: site))
             case .unanswered: return .error(MCPUploadText.unanswered(site: site))
             case .allowed: break

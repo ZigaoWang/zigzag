@@ -17,7 +17,7 @@ final class AgentControl {
     static let quietAfter: TimeInterval = 5 * 60
 
     private(set) var inUse: [UUID: Use] = [:]
-    /// Sent when a tab starts or stops being in use.
+    /// Sent when a tab starts or stops being in use, and when an app may upload to a site without asking.
     let changed = Signal<Void>()
     private(set) var stopped: Set<UUID> = []
     /// Bumped on every Stop and when the setting turns off, so earlier tool calls never act after.
@@ -68,7 +68,10 @@ final class AgentControl {
     private(set) var uploadGrants: Set<String> = []
     private static func grantKey(_ client: MCPClient, _ origin: String) -> String { client.key + "\n" + origin }
     func mayUpload(_ client: MCPClient, to origin: String) -> Bool { uploadGrants.contains(Self.grantKey(client, origin)) }
-    func allowUploads(_ client: MCPClient, to origin: String) { uploadGrants.insert(Self.grantKey(client, origin)) }
+    func allowUploads(_ client: MCPClient, to origin: String) {
+        uploadGrants.insert(Self.grantKey(client, origin))
+        changed.send()
+    }
 
     /// Tabs where an app's click made the page ask for a file, and Zigzag said no in its place: told with the
     /// click's answer.

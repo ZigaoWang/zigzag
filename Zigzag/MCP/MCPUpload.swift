@@ -164,12 +164,13 @@ enum MCPUpload {
     #endif
 
     /// The card on the tab: the app, the site and the files. Neither answer is the default, Escape is Don't Allow,
-    /// and Allow takes no click for its first second. Allowed with the box checked, the app uploads to the site
-    /// without asking until Zigzag quits.
-    static func ask(client: MCPClient, origin: String, site: String, files: [String], tab: Tab, in controller: BrowserWindowController) async -> Answer {
+    /// and Allow takes no click for its first second. Uploads of different files each have their own card, one after the
+    /// other. Allowed with the box checked, the app uploads to the site without asking until Zigzag quits.
+    static func ask(client: MCPClient, origin: String, site: String, files: [MCPUploadFiles.File], tab: Tab, in controller: BrowserWindowController) async -> Answer {
         if AgentControl.shared.mayUpload(client, to: origin) { return .allowed }
+        let names = files.map(\.name)
         #if DEBUG
-        if let testAnswer { return testAnswer(site, files) }
+        if let testAnswer { return testAnswer(site, names) }
         #endif
         let cancellation = QuestionCancellation()
         let timer = Task { @MainActor in
@@ -177,15 +178,29 @@ enum MCPUpload {
             if !Task.isCancelled { cancellation.cancel() }
         }
         defer { timer.cancel() }
-        let answer = await PermissionPrompt.ask(host: site, origin: origin, what: "", symbol: "arrow.up.doc", in: controller, tab: tab,
-                                                title: MCPUploadWords.question(app: client.name, site: site, files: files),
+        // Don't ask again, checked on a card before this one, answers this one too.
+        let granted = AgentControl.shared.changed.observe {
+            if AgentControl.shared.mayUpload(client, to: origin) { cancellation.cancel() }
+        }
+        defer { granted.cancel() }
+        let answer = await PermissionPrompt.ask(host: site, origin: origin, answerKey: answerKey(client: client, origin: origin, files: files),
+                                                what: "", symbol: "arrow.up.doc", in: controller, tab: tab,
+                                                title: MCPUploadWords.question(app: client.name, site: site, files: names),
                                                 actions: [.deny, .allow], canRemember: true, rememberTitle: MCPUploadWords.remember,
-                                                detail: MCPUploadWords.detail(files: files), cancellation: cancellation,
+                                                detail: MCPUploadWords.detail(files: names), cancellation: cancellation,
                                                 hasDefault: false, allowDelay: SignInCard.allowDelay)
-        guard let answer else { return cancellation.isCancelled ? .unanswered : .declined }
+        guard let answer else {
+            guard cancellation.isCancelled else { return .declined }
+            return AgentControl.shared.mayUpload(client, to: origin) ? .allowed : .unanswered
+        }
         guard answer.action == PermissionAction.allow.id else { return .declined }
         if answer.remember { AgentControl.shared.allowUploads(client, to: origin) }
         return .allowed
+    }
+
+    /// Asks that may share one card and its answer: the same app, site and files by their real paths.
+    static func answerKey(client: MCPClient, origin: String, files: [MCPUploadFiles.File]) -> String {
+        ([client.key, origin] + files.map(\.url.path)).joined(separator: "\0")
     }
 }
 
