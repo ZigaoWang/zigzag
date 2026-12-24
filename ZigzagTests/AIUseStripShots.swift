@@ -392,7 +392,7 @@ struct AIUseStripShots {
             row.configure(tab: tab)
             #expect(row.givenButton.isHidden)
             control.began(.reading, on: tab, by: app)
-            #expect(!row.givenButton.isHidden && row.showsWorking)
+            #expect(!row.givenButton.isHidden)
             #expect(row.givenButton.accessibilityLabel() == AIUseWords.glyphLabel)
             #expect((row.accessibilityValue() as? String)?.contains(AIUseWords.rowState) == true)
             row.layoutSubtreeIfNeeded()
@@ -404,6 +404,69 @@ struct AIUseStripShots {
             control.finishActivity(tab.id)
             #expect(row.givenButton.isHidden)
         }
+    }
+
+    /// A split's row: the pointer after the title of the page the app is in, clear of that page's × and speaker, and
+    /// still as the × comes; a click on a page you gave takes that one back. None on a part too narrow for a title.
+    @Test(arguments: [false, true]) func eachPageOfASplitHasItsOwnPointer(partnerLeads: Bool) throws {
+        let control = AgentControl.shared
+        control.reset()
+        defer { control.reset() }
+        let space = Library.shared.spaces[0].id
+        let tabs = ["Wikipedia", "Hacker News", "GitHub", "Documents"].map { Tab(url: URL(string: "https://example.com/"), title: $0, spaceID: space) }
+        func row(_ count: Int, width: CGFloat) -> TabRowView {
+            let row = TabRowView(frame: NSRect(x: 0, y: 0, width: width, height: Tokens.Sidebar.rowHeight))
+            row.partnerLeads = partnerLeads
+            row.configure(tab: tabs[0])
+            row.configure(parts: tabs[1..<count].map { TabRowView.Part(page: $0) })
+            row.layoutSubtreeIfNeeded()
+            return row
+        }
+        func pointers(_ row: TabRowView) -> [IconButton] {
+            row.layoutSubtreeIfNeeded()
+            return row.subviews.compactMap { $0 as? IconButton }.filter { !$0.isHidden && $0.accessibilityLabel() == AIUseWords.glyphLabel }
+        }
+        func title(_ page: Tab, in row: TabRowView) throws -> Label {
+            try #require(row.subviews.compactMap { $0 as? Label }.first { !$0.isHidden && $0.stringValue == page.displayTitle })
+        }
+        let pair = row(2, width: 228), group = row(4, width: 480), narrow = row(4, width: 228)
+        #expect(pointers(pair).isEmpty)
+        control.began(.reading, on: tabs[1], by: app)
+        let pointer = try #require(pointers(pair).first), rest = pointer.frame
+        #expect(pointers(pair).count == 1 && pair.givenButton.isHidden)
+        #expect((pair.accessibilityValue() as? String)?.contains("Hacker News in use by an AI app") == true)
+        // After its own title, which keeps a few letters, and before its part's ×.
+        let end = TabRowView.splitParts(count: 2, end: pair.bounds.width)[partnerLeads ? 0 : 1].end
+        let name = try title(tabs[1], in: pair)
+        #expect(name.frame.width - Label.inset * 2 >= Tokens.Sidebar.splitTitleMin() && name.frame.maxX - Label.inset < rest.midX, "\(name.frame) \(rest)")
+        #expect(rest.maxX <= end - TabRowView.buttonEdge - Tokens.Sidebar.rowButton, "\(rest) \(end)")
+        pair.isHovered = true
+        pair.debugPoint(atPart: 1)
+        #expect(pointers(pair).first?.frame == rest && !pair.closeButton.isHidden && !pair.closeButton.frame.intersects(rest))
+        pair.isHovered = false
+        pair.debugPoint(atPart: nil)
+        tabs[1].debugShowSound(playing: true, muted: false)
+        #expect(pointers(pair).count == 1 && !pair.partnerAudioButton.isHidden && !pair.partnerAudioButton.frame.intersects(pointer.frame))
+        #expect(name.frame.width - Label.inset * 2 >= Tokens.Sidebar.splitTitleMin())
+        // A group of four, the last page's too; its icons alone have none, and VoiceOver still says it.
+        control.began(.reading, on: tabs[3], by: app)
+        #expect(pointers(group).count == 2 && pointers(pair).count == 1)
+        #expect(pointers(narrow).isEmpty)
+        #expect((narrow.accessibilityValue() as? String)?.contains("Documents in use by an AI app") == true)
+        // Stacked in the folded sidebar: on its page's line while the names show.
+        pair.setFrameSize(NSSize(width: 228, height: TabRowView.iconOnlyHeight(side: Tokens.Sidebar.foldedTile, pages: 2)))
+        pair.iconOnly = true
+        #expect(pointers(pair).isEmpty)
+        pair.stacksTitles = true
+        #expect(pointers(pair).count == 1 && pointer.frame.midY > name.frame.minY && pointer.frame.midY < name.frame.maxY)
+        // Given: a click takes back that page alone.
+        #expect(control.give(tabs[0], isPrivate: false) && control.give(tabs[1], isPrivate: false))
+        #expect(pointers(pair).count == 1 && !pair.givenButton.isHidden)
+        let click = try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                                    context: nil, eventNumber: 0, clickCount: 1, pressure: 0))
+        pointer.onClick?(click)
+        #expect(!control.isGiven(tabs[1].id) && control.isGiven(tabs[0].id))
+        #expect(pointers(pair).isEmpty && pointer.isHidden && !pair.givenButton.isHidden)
     }
 }
 
