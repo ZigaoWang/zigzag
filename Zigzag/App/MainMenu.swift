@@ -344,12 +344,17 @@ enum MainMenu {
             .separator(),
             item(String(localized: "Quit \(name)", comment: "First menu of an installed app's window: quits the app, and only it. The placeholder is the app's name, like Wikipedia."), #selector(W.quitWebApp(_:)), "q"),
         ]))
+        let close = String(localized: "Close Window", comment: "File menu item.")
+        // A pop-up closes with the keys of both Close Tab and Close Window, as over a browser window.
+        let closeItems = isPopup
+            ? [item(close, #selector(C.closeTab(_:)), "w"), alternate(item(close, #selector(NSWindow.performClose(_:)), "w", [.command, .shift]))]
+            : [item(close, #selector(NSWindow.performClose(_:)), "w")]
         main.addItem(submenu(String(localized: "File", comment: "A menu in the menu bar."), [
             isPopup ? item(PopupWindowController.openInTabTitle, #selector(C.openDocument(_:)), "o")
                 : item(String(localized: "Open in Zigzag", comment: "File menu item of an installed app's window: opens the page it shows in a tab of a Zigzag window."), #selector(W.openInBrowser(_:)), ""),
             item(String(localized: "Show in Finder", comment: "File menu item of an installed app's window: shows the app itself, selected in its folder in Finder."), #selector(W.showAppInFinder(_:)), ""),
             .separator(),
-            item(String(localized: "Close Window", comment: "File menu item."), #selector(NSWindow.performClose(_:)), "w"),
+        ] + closeItems + [
             .separator(),
             item(String(localized: "Print…", comment: "File menu item."), #selector(W.printPage(_:)), "p"),
         ]))

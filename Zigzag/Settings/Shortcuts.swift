@@ -137,9 +137,15 @@ enum Shortcuts {
     /// a key you changed is the same there.
     static func applySaved(to menu: NSMenu) {
         let saved = overrides
+        // A pop-up's Close Window there is hidden, but the keys are still that item's.
+        let closeWindow = #selector(NSWindow.performClose(_:))
         func walk(_ menu: NSMenu) {
             for item in menu.items {
-                if let sub = item.submenu { walk(sub) } else if let id = id(item), let combo = saved[id] { write(combo, to: item) }
+                if let sub = item.submenu {
+                    walk(sub)
+                } else if let id = id(item) ?? (item.action == closeWindow ? NSStringFromSelector(closeWindow) + "#0" : nil), let combo = saved[id] {
+                    write(combo, to: item)
+                }
             }
         }
         walk(menu)

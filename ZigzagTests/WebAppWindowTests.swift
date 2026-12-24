@@ -363,8 +363,7 @@ struct WebAppWindowTests {
         let shown = items(MainMenu.buildWebApp(name: "Wikipedia", isPopup: true).menu)
         func keys(_ item: NSMenuItem) -> String { "\(item.keyEquivalentModifierMask.rawValue) \(item.keyEquivalent)" }
         for item in items(MainMenu.build()) {
-            // ⌘W is Close Window in an app's menus.
-            guard let action = item.action, action != #selector(BrowserWindowController.closeTab(_:)), popup.responds(to: action) else { continue }
+            guard let action = item.action, popup.responds(to: action) || action == #selector(NSWindow.performClose(_:)) else { continue }
             #expect(shown.contains { $0.action == action && keys($0) == keys(item) }, "\(item.title)")
         }
         #expect(shown.contains { $0.action == #selector(BrowserWindowController.showFindBar(_:)) })
@@ -373,6 +372,18 @@ struct WebAppWindowTests {
         }
         let taken = shown.filter { !$0.keyEquivalent.isEmpty }.map(keys)
         #expect(Set(taken).count == taken.count)
+    }
+
+    @Test func aPopUpClosesWithTheKeysYouGaveCloseTabAndCloseWindow() throws {
+        let store = "ShortcutOverrides", before = UserDefaults.standard.data(forKey: store)
+        defer { UserDefaults.standard.set(before, forKey: store) }
+        let yours = Shortcuts.Combo(key: "w", modifiers: NSEvent.ModifierFlags([.control, .command]).rawValue), taken = Shortcuts.Combo.none
+        UserDefaults.standard.set(try JSONEncoder().encode(["closeTab:#0": yours, "performClose:#0": taken]), forKey: store)
+        let menu = MainMenu.buildWebApp(name: "Wikipedia", isPopup: true).menu
+        Shortcuts.applySaved(to: menu)
+        let closes = [#selector(BrowserWindowController.closeTab(_:)), #selector(NSWindow.performClose(_:))]
+        let shown = items(menu).filter { item in item.action.map(closes.contains) == true }
+        #expect(shown.map { Shortcuts.combo(of: $0) } == [yours, taken])
     }
 
     @Test func quittingFromAPopUpQuitsTheAppAlone() async throws {
