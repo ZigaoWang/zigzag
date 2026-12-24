@@ -43,6 +43,10 @@
 - Undo It on a long history → taken back off the main thread too.
   Test: ImportStopTests.theWindowAnswersWhileHistoryIsTakenBack
 
+## Open tabs from Arc and Dia
+- Open tabs whose addresses differ only after the # (a web app's views) → each opens. Importing again → a page already open in that space isn't opened twice, also one that has moved on to another view since.
+  Test: ArcOpenTabsTests.tabsThatDifferOnlyAfterTheHashAllOpen
+
 ## Passwords from Firefox and Zen
 - A profile with the key Firefox 144 added beside its older one → the passwords saved under either key come over.
   Test: FirefoxDecryptionTests.bothKeysOfAnUpdatedProfileOpenTheirLogins

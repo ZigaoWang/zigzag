@@ -157,6 +157,27 @@ import Testing
         #expect(try splits(root.work) == [["Q1", "Q2", "Q3", "Q4"]])
     }
 
+    /// Two views of a web app are two pins, on their own or side by side.
+    @Test func pinsThatDifferOnlyAfterTheHashAllComeOver() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let root = try Self.makeRoot()
+        defer { try? FileManager.default.removeItem(at: root.userData.deletingLastPathComponent()) }
+        func tab(_ views: String...) -> [String: Any] {
+            ["contents": views.map { ["variant": ["webContent": ["_0": ["title": $0, "url": "https://app.example.com/#/\($0)"]]]] }]
+        }
+        let pinned: [String: Any] = ["id": ["container": "pinned"], "profileID": Self.workID, "tabs": [tab("inbox"), tab("calendar"), tab("left", "right")]]
+        try JSONSerialization.data(withJSONObject: ["containers": [pinned]])
+            .write(to: root.userData.deletingLastPathComponent().appendingPathComponent(DiaImporter.fileName))
+        for added in [4, 0] {
+            let result = DiaImporter.importSidebar(Self.dia, parts: [.spaces], userData: root.userData)
+            #expect(result.bookmarks == added)
+            let space = try #require(Library.shared.spaces.first { $0.name == root.work })
+            #expect(space.bookmarks.map(\.title) == ["inbox", "calendar", "left", "right"])
+            #expect((space.pinnedSplits ?? []).map(\.ids) == [space.bookmarks.suffix(2).map(\.id)])
+        }
+    }
+
     @Test func importingAgainAddsNothingTwice() throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }

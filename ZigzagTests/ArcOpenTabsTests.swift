@@ -174,6 +174,19 @@ import Testing
         #expect(ArcImporter.open([(space, rows)], in: manager) == 0)
         #expect(manager.tabs(in: space).count == 5)
     }
+
+    /// Two views of a web app are two tabs. Importing again, one that has moved on to another view isn't opened twice.
+    @Test func tabsThatDifferOnlyAfterTheHashAllOpen() {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.allTabs.forEach { $0.close() }; manager.invalidate() }
+        func rows(_ views: String...) -> [ArcImporter.OpenTab] {
+            views.map { ArcImporter.OpenTab(pages: [ArcImporter.OpenPage(url: URL(string: "https://app.example.com/#/\($0)")!, title: $0)]) }
+        }
+        #expect(ArcImporter.open([(space, rows("inbox", "calendar", "inbox"))], in: manager) == 2)
+        #expect(manager.tabs(in: space).map { $0.url?.fragment() } == ["/inbox", "/calendar"])
+        #expect(ArcImporter.open([(space, rows("settings", "calendar"))], in: manager) == 0)
+    }
 }
 
 /// Arc profiles map to separate profiles; with one Arc profile everything goes to one (#279).
