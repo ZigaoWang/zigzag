@@ -216,6 +216,9 @@ final class ICloudSync {
     static let copyKey = "SyncWithICloudCopy"
     var hasCopy: Bool { defaults.bool(forKey: Self.copyKey) }
 
+    /// Picture icons of pins that wait for their folder or space, so aren't in Library.json.
+    var waitingPictures: [String] { session.map { Array($0.state.waitingPictures.values) } ?? [] }
+
     /// Whether this build may use the container: one signed without it would stop at CKContainer.
     static var isEntitled: Bool {
         guard let task = SecTaskCreateFromSelf(nil),

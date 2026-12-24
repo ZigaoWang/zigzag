@@ -166,11 +166,13 @@ nonisolated struct SyncState: Codable, Sendable {
     var clockAhead: TimeInterval?
     /// The newest save iCloud's clock dated, of this Mac's or another's: it's never later than now.
     var lastServerSave: Date?
+    /// Picture icons of pages and folders not shown while they wait for their folder or space, by record name.
+    var waitingPictures: [String: String] = [:]
 
     private enum CodingKeys: String, CodingKey {
         case base, serverPayloads, systemFields, unsent, aliases, emptyFolders, merged, account, lastSynced, engine, keptProfiles
         case incoming, incomingRemoved, serverDates, zoneToken, leftovers, removed, heldNames, libraryStamp, wroteLibrary, resumeAccount, resumed, device, claimed, claimSeen, goneAsked, savedSeen, fetches
-        case clockAhead, lastServerSave
+        case clockAhead, lastServerSave, waitingPictures
     }
 
     init() {}
@@ -207,6 +209,7 @@ nonisolated struct SyncState: Codable, Sendable {
         fetches = try c.decodeIfPresent(Int.self, forKey: .fetches) ?? 0
         clockAhead = try c.decodeIfPresent(TimeInterval.self, forKey: .clockAhead)
         lastServerSave = try c.decodeIfPresent(Date.self, forKey: .lastServerSave)
+        waitingPictures = try c.decodeIfPresent([String: String].self, forKey: .waitingPictures) ?? [:]
         leftovers = leftovers.filter { $0.value.fetch >= fetches - 1 }
     }
 }
@@ -571,6 +574,7 @@ final class SyncSession {
     /// What was laid out from the records, into the library.
     func write(_ applied: SyncMapping.Applied) {
         follow(applied.followed)
+        state.waitingPictures = applied.pictures
         write(applied.library)
     }
 
@@ -578,7 +582,7 @@ final class SyncSession {
     /// at the top of its space) goes up too.
     func layOut() {
         write(SyncMapping.apply(state.base.filter { !state.heldNames.contains($0.key) }, onto: host.read(), aliases: state.aliases,
-                                kept: state.keptProfiles, unsent: state.unsent, gone: gone))
+                                kept: state.keptProfiles, unsent: state.unsent, gone: gone, pictures: state.waitingPictures))
         localChanged()
     }
 

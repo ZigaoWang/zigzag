@@ -147,11 +147,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.global(qos: .utility).async { SpaceBackground.prune(keeping: backgrounds) }
         // Deletes image icons nothing uses any more (#303); kept until now for ⌘Z.
         let started = Date()
-        // Site icons (#310) live in settings, not files.
-        let siteIcons = Data(SiteIcons.all.values.joined(separator: "\n").utf8)
+        // Site icons (#310) live in settings, and icons of pins that wait for their folder in sync's state, not in these files.
+        let otherIcons = Data((SiteIcons.all.values + ICloudSync.shared.waitingPictures).joined(separator: "\n").utf8)
         DispatchQueue.global(qos: .utility).async {
             let saved = ((try? FileManager.default.contentsOfDirectory(at: Paths.support, includingPropertiesForKeys: nil)) ?? [])
-                .filter { $0.pathExtension == "json" }.compactMap { try? Data(contentsOf: $0) } + [siteIcons]
+                .filter { $0.pathExtension == "json" }.compactMap { try? Data(contentsOf: $0) } + [otherIcons]
             PageImageIcon.prune(keepingNamesIn: saved, before: started)
         }
         // Icons clearing history set aside, if Zigzag didn't get to remove them when it quit.

@@ -598,11 +598,14 @@ enum SyncMapping {
         var library: SyncLibrary
         /// Folders shown in their outermost folder's space instead of waiting, since something not sent yet is in them.
         var followed: [String: SyncItem] = [:]
+        /// Picture icons of the pages and folders that wait, by record name.
+        var pictures: [String: String] = [:]
     }
 
     /// `kept`: profiles removed on another Mac and kept here, with their spaces, favorites and settings as they are.
+    /// `pictures`: what an earlier `Applied` had, for the pages and folders that show again.
     static func apply(_ items: [String: SyncItem], onto library: SyncLibrary, aliases: SyncAliases, kept: Set<UUID> = [],
-                      unsent: Set<String> = [], gone: Set<String> = []) -> Applied {
+                      unsent: Set<String> = [], gone: Set<String> = [], pictures: [String: String] = [:]) -> Applied {
         let keptNames = Set(kept.map { SyncName.profile(aliases.server($0)) })
         var held = waiting(items, unsent: unsent, kept: keptNames, gone: gone)
         let followed = library.choices.spaces ? strayFolders(around: unsent, in: items, held: held, kept: keptNames, gone: gone) : [:]
@@ -674,6 +677,11 @@ enum SyncMapping {
         // Pages and folders into their spaces; what's in a folder goes where the folder is.
         let oldPages = Dictionary(old.spaces.flatMap(\.bookmarks).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let oldFolders = Dictionary(old.spaces.flatMap { $0.folders ?? [] }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        // What waits leaves the library, and iCloud doesn't have its picture icon.
+        for name in held {
+            guard let id = SyncName.id(name).map(aliases.local) else { continue }
+            result.pictures[name] = keptIcon(nil, local: oldPages[id]?.icon ?? oldFolders[id]?.icon) ?? pictures[name]
+        }
         func spaceHere(_ id: UUID) -> UUID? {
             let local = aliases.local(id)
             return syncedSpaceIDs.contains(local) ? local : fallbackSpace
@@ -683,8 +691,9 @@ enum SyncMapping {
         for (id, folder) in folders { if let s = spaceHere(decided[aliases.server(id)] ?? folder.space) { folderSpace[id] = s } }
         var children: [UUID: [UUID?: [Child]]] = [:]
         var folderRecords: [UUID: SyncFolder] = [:]
-        for (id, folder) in folders {
+        for (id, var folder) in folders {
             guard let s = folderSpace[id] else { continue }
+            if oldFolders[id] == nil { folder.icon = folder.icon ?? pictures[SyncName.folder(aliases.server(id))] }
             folderRecords[id] = folder
             var parent = folder.parent.map(aliases.local)
             if let p = parent, folderSpace[p] != s || p == id { parent = nil }
@@ -692,7 +701,8 @@ enum SyncMapping {
         }
         for s in children.keys { cutLoops(&children[s, default: [:]]) }
         var pageRecords: [UUID: SyncPage] = [:]
-        for (id, page) in pages {
+        for (id, var page) in pages {
+            if oldPages[id] == nil { page.icon = page.icon ?? pictures[SyncName.page(aliases.server(id))] }
             var space = spaceHere(page.space), parent = page.parent.map(aliases.local)
             if let p = parent, let folder = folderRecords[p], folder.live == nil { space = folderSpace[p] } else { parent = nil }
             guard let s = space else { continue }

@@ -2915,6 +2915,36 @@ extension SyncTests {
         }
     }
 
+    @Test func aPictureIconStaysOnAPageAndAFolderThatWaited() throws {
+        let page = Sample.page("f"), folder = BookmarkFolder(name: "F", bookmarkIDs: [page.id])
+        let (cloud, a, b) = twoMacs(oneAndTwo([folder, BookmarkFolder(name: "Inner", parentID: folder.id)], [page]))
+        let picture = "image:\(UUID().uuidString).png", folderPicture = "image:\(UUID().uuidString).png"
+        b.edit { $0.editSpace("One") { space in
+            if let i = space.bookmarks.firstIndex(where: { $0.title == "f" }) { space.bookmarks[i].icon = picture }
+            if let i = space.folders?.firstIndex(where: { $0.name == "Inner" }) { space.folders?[i].icon = folderPicture }
+        } }
+        // A moves the folder; B then renames the page and folds the folder inside, before that arrives.
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        b.clock = a.clock + 5
+        b.edit { $0.editSpace("One") { space in
+            if let i = space.bookmarks.firstIndex(where: { $0.title == "f" }) { space.bookmarks[i].title = "renamed" }
+            if let i = space.folders?.firstIndex(where: { $0.name == "Inner" }) { space.folders?[i].isOpen = false }
+        } }
+        b.sync()
+        a.clock = b.clock
+        a.sync(); b.sync()
+        #expect(b.library.space(named: "Two")?.folders?.map(\.name) == ["F"] && b.library.titles(inFolder: "F", of: "Two").isEmpty)
+        // Zigzag quits on B while they wait.
+        let again = FakeMac(cloud, b.library, clock: b.clock, state: try saved(b.session.state))
+        a.syncLater(); again.sync()
+        let two = again.library.space(named: "Two")
+        #expect(again.library.titles(inFolder: "F", of: "Two") == ["renamed"])
+        #expect(two?.bookmarks.first { $0.title == "renamed" }?.icon == picture)
+        #expect(two?.folders?.first { $0.name == "Inner" }?.icon == folderPicture)
+        #expect(again.session.state.waitingPictures.isEmpty)
+        #expect(a.library.space(named: "Two")?.bookmarks.allSatisfy { $0.icon == nil } == true)
+    }
+
     @Test func aFoldersSpaceIsItsOutermostFoldersAndALoopHasOne() {
         let ids = (0..<4).map { _ in UUID() }.sorted { $0.uuidString < $1.uuidString }
         let one = UUID(), two = UUID()
