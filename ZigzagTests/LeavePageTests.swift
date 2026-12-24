@@ -270,6 +270,34 @@ import WebKit
         }
     }
 
+    /// Windows sharing tabs (#162): a page the other window shows asks there; after Leave the window you closed from is
+    /// in front again.
+    @Test func aPageAskingInAnotherWindowGivesYoursBack() async throws {
+        try await inWindow(["/plain", "/draft"]) { controller, tabs in
+            let manager = controller.tabManager
+            let window = try #require(controller.window as? BrowserWindow)
+            let sharing = TabManager(spaceID: space, store: manager.store)
+            let other = BrowserWindowController(tabManager: sharing, frame: NSRect(x: 150, y: 150, width: 900, height: 600))
+            defer {
+                other.window?.close()
+                sharing.invalidate()
+            }
+            sharing.select(tabs[1])
+            #expect(await until { tabs[1].webView?.window === other.window })
+            try click(tabs[1], y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            window.debugActsKey = true
+            controller.closeOtherTabs(nil)
+            #expect(await until { asking(other) })
+            #expect(StayBehind.madeKey === other.window)
+            window.debugActsKey = false
+            PageDialogSheet.debugConfirm()
+            #expect(await until { tabs[1].isClosed })
+            #expect(StayBehind.madeKey === window)
+            #expect(manager.selectedTab === tabs[0])
+        }
+    }
+
     @Test func removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt() async throws {
         try await inWindow(["/plain", "/draft", "/letter"]) { controller, tabs in
             let manager = controller.tabManager

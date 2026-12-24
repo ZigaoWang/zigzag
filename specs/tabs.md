@@ -48,10 +48,11 @@
   Test: LeavePageTests.commandWAsksAndStayKeepsTheTab
 - Close a window whose tabs close with it → each such page asks the same, one at a time, its tab brought to the front; Stay keeps the window open.
   Test: LeavePageTests.closingTheWindowAsksAndStayKeepsItOpen
-- Close several tabs at once (picked rows, Clear, Close Split View, Close Other Tabs, Close Tabs Below, Close Group, cards in the tab overview, a tab with tabs folded under it) → each such page asks the same, one at a time, its tab brought to the front; Stay keeps them all. After the last Leave they close as one ⌘Z, and the tab you were on is in front again if it stays.
+- Close several tabs at once (picked rows, Clear, Close Split View, Close Other Tabs, Close Tabs Below, Close Group, cards in the tab overview, a tab with tabs folded under it) → each such page asks the same, one at a time, its tab brought to the front; Stay keeps them all. After the last Leave they close as one ⌘Z, and the tab you were on is in front again if it stays, in the window you closed them from.
   Test: LeavePageTests.everyWayToCloseSeveralAsksAndStayKeepsThemAll
   Test: LeavePageTests.afterTheLastLeaveTheyCloseAsOneUndo
   Test: LeavePageTests.aTabMovedAwayWhileAPageAsksIsntGoneBackTo
+  Test: LeavePageTests.aPageAskingInAnotherWindowGivesYoursBack
 - Close a tab, several or their window again while a page among them still asks, on a tab you've left → that tab comes back to the front with its question; nothing closes until you answer.
   Test: LeavePageTests.closingAgainShowsTheQuestionStillWaiting
 - Remove an open pinned page or favorite, from its menu or with ⌫ on picked rows → its page asks the same first; Stay keeps it where it was, open.

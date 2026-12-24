@@ -540,9 +540,11 @@ extension BrowserWindowController {
     /// Asks the pages about to close, one after another (`Tab.askToLeave`), then runs `proceed`: at once when none asks,
     /// never once you stay on one. A page that asks comes to the front, so you're back where you were before `proceed`.
     func askToLeave(_ pages: [Tab], then proceed: @escaping () -> Void) {
-        let space = tabManager.currentSpaceID, page = tabManager.selectedTab
+        let space = tabManager.currentSpaceID, page = tabManager.selectedTab, wasKey = window?.isKeyWindow == true
         Tab.askToLeave(pages) { [weak self] leaves in
             guard leaves, let self, !self.windowClosed else { return }
+            // A page another window shows (#162) asked there, and that window came forward for it.
+            if wasKey, window?.isKeyWindow != true, pages.contains(where: { $0.host !== self }) { window?.makeKeyAndOrderFront(nil) }
             tabManager.switchToSpace(space)
             if let page {
                 // It may have moved to another window while a page asked.
