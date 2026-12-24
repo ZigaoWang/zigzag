@@ -3576,18 +3576,18 @@ struct SidebarIconsTests {
     @Test func thePreviewIsNamedForThePageItShows() async throws {
         try await withPreviews { controller, tabs in
             let manager = controller.tabManager, space = tabs[0].spaceID
-            func names() -> [String] {
+            @MainActor func names() -> [String] {
                 let card = controller.root.overlay.subviews.compactMap { $0 as? TabPreviewView }.last
                 return card?.subviews.flatMap(\.subviews).compactMap { $0 as? Label }.filter { !$0.isHidden }.map(\.stringValue) ?? []
             }
             /// A page pinned as "Pin <name>", its tab on `page`.
-            func pinned(_ name: String, on page: String) throws -> (tab: Tab, pin: Bookmark) {
+            @MainActor func pinned(_ name: String, on page: String) throws -> (tab: Tab, pin: Bookmark) {
                 let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/\(name)")!, title: "Pin \(name)", to: space))
                 let tab = Tab(url: URL(string: "http://127.0.0.1:9/\(page)")!, title: "Page \(page)", spaceID: space)
                 manager.adoptBookmarkTab(tab, bookmarkID: pin.id)
                 return (tab, pin)
             }
-            func named(_ page: (tab: Tab, pin: Bookmark)) async throws -> String? {
+            @MainActor func named(_ page: (tab: Tab, pin: Bookmark)) async throws -> String? {
                 controller.previews.hide()
                 controller.sidebar.list.reload(animated: false)
                 controller.sidebar.layoutSubtreeIfNeeded()
@@ -3881,7 +3881,7 @@ struct SidebarIconsTests {
                 let sidebar = controller.sidebar
                 for i in 0..<30 { _ = controller.tabManager.newTab(url: URL(string: "about:blank"), spaceID: tabs[0].spaceID, title: "Tab \(i)") }
                 settle(controller)
-                func scroll() throws {
+                @MainActor func scroll() throws {
                     let clip = try #require(sidebar.list.enclosingScrollView).contentView
                     clip.scroll(to: .zero)
                     clip.scroll(to: NSPoint(x: 0, y: 60))

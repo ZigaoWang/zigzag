@@ -83,7 +83,7 @@ struct FolderPeekTests {
     @Test(arguments: [false, true])
     func aPrivateWindowsPanelHasNoLiveFolder(isPrivate: Bool) async throws {
         try await inWindow(isPrivate: isPrivate) { controller, folder, pins in
-            func fill(_ parent: UUID) throws -> Bookmark {
+            @MainActor func fill(_ parent: UUID) throws -> Bookmark {
                 let live = try #require(Library.shared.addLiveFolder(named: "Feed", source: .feed(URL(string: "http://127.0.0.1:9/peek/feed")!), limit: 10,
                                                                      namedByFeed: false, in: space, parent: parent))
                 Library.shared.setLiveItems([LiveItem(key: "new", url: URL(string: "http://127.0.0.1:9/peek/new")!, title: "New", bookmarkID: UUID())],
@@ -656,7 +656,7 @@ struct FolderPeekTests {
             let panel = try #require(peek.panel)
             panel.layoutSubtreeIfNeeded()
             let scroll = try #require(panel.subviews.flatMap(\.subviews).compactMap { $0 as? NSScrollView }.first)
-            func rows() -> [InteractiveView] { scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? [] }
+            @MainActor func rows() -> [InteractiveView] { scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? [] }
             let first = try #require(rows().first)
             var pointer = first.convert(NSPoint(x: first.bounds.midX, y: first.bounds.height * 3.5), to: nil)
             InteractiveView.debugPointerInWindow = { pointer }
@@ -666,7 +666,7 @@ struct FolderPeekTests {
                 InteractiveView.heldButtons = { NSEvent.pressedMouseButtons }
             }
             /// The row under the pointer, once the rows' tracking areas have looked.
-            func hovered() -> Int? {
+            @MainActor func hovered() -> Int? {
                 rows().forEach { $0.refreshHover() }
                 return rows().firstIndex { $0.isHovered }
             }
