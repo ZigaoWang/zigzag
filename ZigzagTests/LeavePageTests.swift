@@ -178,8 +178,7 @@ import WebKit
             func expectAsks(_ way: String, _ close: () throws -> Void) async throws {
                 manager.select(front)
                 try close()
-                #expect(await until { asking(controller) }, "\(way) asks")
-                #expect(manager.selectedTab === draft, "\(way): the page asking is in front")
+                #expect(await until { asking(controller) && manager.selectedTab === draft }, "\(way) asks, its page in front")
                 PageDialogSheet.debugCancel()
                 try await Task.sleep(for: .milliseconds(300))
                 #expect(!asking(controller), "\(way): asked once")
@@ -191,6 +190,15 @@ import WebKit
             try await expectAsks("Clear") { controller.listClearTabs() }
             try await expectAsks("Close Other Tabs") { controller.closeOtherTabs(nil) }
             try await expectAsks("Close Tabs Below") { controller.closeTabsBelow(nil) }
+
+            let pickAll = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil,
+                                                        characters: "a", charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0))
+            try await expectAsks("Cards in the overview") {
+                controller.desk.show()
+                #expect(controller.desk.keyDown(pickAll))
+                controller.desk.closeFocused()
+            }
+            #expect(!controller.desk.isVisible, "the overview made way for the page")
 
             let group = try #require(manager.makeGroup(with: [draft, other], name: "Group"))
             try await expectAsks("Close Group") { controller.closeGroupWithUndo(group) }
