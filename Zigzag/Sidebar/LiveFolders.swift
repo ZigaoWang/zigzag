@@ -429,9 +429,12 @@ final class LiveFolders {
         }
     }
 
-    /// Why the folder's last fetch failed, for its menu; nil when it didn't.
+    /// Its time to be fetched has come.
+    private func isDue(_ folderID: UUID) -> Bool { (state(folderID).next ?? .distantPast) <= now() }
+
+    /// Why the folder's last fetch failed, or can't be made with the Mac offline, for its menu; nil when all is well.
     func failure(_ folderID: UUID) -> String? {
-        if offline.contains(folderID) { return String(localized: "You’re offline.", comment: "Why a live folder couldn't refresh, in its menu in the sidebar.") }
+        if offline.contains(folderID) || (!isOnline && isDue(folderID)) { return String(localized: "You’re offline.", comment: "Why a live folder couldn't refresh, in its menu in the sidebar.") }
         return state(folderID).problem?.message
     }
 
@@ -473,7 +476,7 @@ final class LiveFolders {
     /// Every folder whose time has come, one after another, unless the Mac is offline.
     func refreshDue() {
         guard isOnline else { return }
-        let due = library.liveFolders.filter { (state($0.id).next ?? .distantPast) <= now() }
+        let due = library.liveFolders.filter { isDue($0.id) }
         guard !due.isEmpty else { return }
         Task { for folder in due { await refresh(folder.id) } }
     }

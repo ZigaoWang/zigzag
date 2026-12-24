@@ -481,6 +481,26 @@ struct LiveFoldersTests {
         }
     }
 
+    /// Due with the Mac offline, a folder isn't asked for, and its menu says why; not before it's due.
+    @Test func aFolderDueWhileOfflineSaysSo() async throws {
+        let feed = URL(string: "https://example.com/due.xml")!
+        try await withFolder(.feed(feed, found: feed)) { live, folder, _ in
+            let clock = Date(timeIntervalSince1970: 8_000_000)
+            live.now = { clock }
+            Server.answer(feed.absoluteString, .init(body: Self.rss([("1", "One")])))
+            await live.refresh(folder.id)
+            live.networkChanged(online: false)
+            #expect(live.failure(folder.id) == nil)
+            live.now = { clock.addingTimeInterval(LiveSchedule.interval) }
+            #expect(live.failure(folder.id) == "You’re offline.")
+            Server.answer(feed.absoluteString, .init(body: Self.rss([("2", "Two"), ("1", "One")])))
+            live.networkChanged(online: true)
+            for _ in 0..<500 where titles(folder.id).count < 2 { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(titles(folder.id) == ["Two", "One"])
+            #expect(live.failure(folder.id) == nil)
+        }
+    }
+
     /// A connection that dropped because the Mac's own did is no failure of the site's either.
     @Test func aConnectionLostWithTheMacsOwnIsOffline() async throws {
         let feed = URL(string: "https://example.com/cut-off.xml")!
