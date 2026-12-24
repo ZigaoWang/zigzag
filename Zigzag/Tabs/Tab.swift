@@ -4108,7 +4108,7 @@ extension Tab: WKNavigationDelegate {
             guard !self.pageArrived || self.stoppedFor != nil else { self.takeTitle(of: webView); return }
             self.stoppedFor = nil
             self.restoresPageState = false
-            ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorResourceUnavailable), url: target, in: webView)
+            ErrorPage.show(error: NSError(domain: ErrorPage.formDomain, code: 1), url: target, in: webView)
         }
     }
 

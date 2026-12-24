@@ -845,7 +845,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     private func formNotSent(to target: URL?) {
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.isClosed else { return }
-            ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorResourceUnavailable), url: target, in: self.webView)
+            ErrorPage.show(error: NSError(domain: ErrorPage.formDomain, code: 1), url: target, in: self.webView)
         }
     }
 

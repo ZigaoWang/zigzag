@@ -191702,6 +191702,89 @@
         }
       }
     },
+    "The form wasn’t sent again" : {
+      "comment" : "Title of the page Zigzag shows in place of a page that came from a form, when you chose not to send the form again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Formular wurde nicht erneut gesendet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El formulario no se envió de nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le formulaire n’a pas été envoyé à nouveau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il modulo non è stato inviato di nuovo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォームは再送信されませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "양식을 다시 보내지 않음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het formulier is niet opnieuw verstuurd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formularz nie został wysłany ponownie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O formulário não foi enviado novamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Форма не отправлена повторно"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Form yeniden gönderilmedi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表单未再次发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表單未再次傳送"
+          }
+        }
+      }
+    },
     "The free encyclopedia" : {
       "comment" : "Wikipedia’s tagline, on a sample page in the welcome window’s picture of Zigzag.",
       "localizations" : {
@@ -196844,6 +196927,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此網頁一直停止回應"
+          }
+        }
+      }
+    },
+    "This page needs it to load. Try Again opens the address without sending the form." : {
+      "comment" : "Message on the page Zigzag shows in place of a page that came from a form, when you chose not to send the form again. “It” is the form; Try Again is the button under it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Seite braucht es zum Laden. „Erneut versuchen“ öffnet die Adresse, ohne das Formular zu senden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta página lo necesita para cargarse. Reintentar abre la dirección sin enviar el formulario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette page en a besoin pour se charger. Réessayer ouvre l’adresse sans envoyer le formulaire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa pagina ne ha bisogno per caricarsi. Riprova apre l’indirizzo senza inviare il modulo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このページの読み込みにはフォームの送信が必要です。「再試行」を選ぶと、フォームを送信せずにアドレスを開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 페이지를 로드하려면 양식이 필요합니다. ‘다시 시도’를 누르면 양식을 보내지 않고 주소를 엽니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze pagina heeft het nodig om te laden. “Probeer opnieuw” opent het adres zonder het formulier te versturen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta strona potrzebuje go, aby się wczytać. „Spróbuj ponownie” otwiera adres bez wysyłania formularza."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta página precisa dele para carregar. Tentar novamente abre o endereço sem enviar o formulário."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без неё эта страница не загрузится. «Повторить» открывает адрес, не отправляя форму."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sayfanın yüklenmesi için form gerekiyor. Yeniden Dene, adresi formu göndermeden açar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "载入此页面需要发送表单。“再试一次”会打开这个地址，但不发送表单。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "載入此網頁需要傳送表單。「再試一次」會開啟這個網址，但不傳送表單。"
           }
         }
       }

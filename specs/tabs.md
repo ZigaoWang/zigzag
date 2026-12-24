@@ -75,7 +75,7 @@
 - Close a tab whose page doesn't ask, or one you haven't used → it closes at once.
   Test: LeavePageTests.aPageThatNeverAsksClosesAtOnce
   Test: LeavePageTests.aPageNotUsedYetClosesWithoutAsking
-- A reload, Back or Zigzag loading a page again (its tab woken or restored, or its process ended) that would send a form again → asks “Send the form again?” first, in tabs and pop-ups. Send Again goes on. Cancel, or Stop, sends nothing and leaves the page as it was; with no page there to leave, the error page is in its place. Going elsewhere takes the question away.
+- A reload, Back or Zigzag loading a page again (its tab woken or restored, or its process ended) that would send a form again → asks “Send the form again?” first, in tabs and pop-ups. Send Again goes on. Cancel, or Stop, sends nothing and leaves the page as it was; with no page there to leave, the error page is in its place, saying the form wasn’t sent again; its Try Again opens the address without the form. Going elsewhere takes the question away.
   Test: LeavePageTests.reloadingWhatAFormLedToAsksFirst
   Test: LeavePageTests.goingBackToWhatAFormLedToAsksFirst
   Test: LeavePageTests.stopOrGoingElsewhereTakesTheQuestionAway

@@ -26,6 +26,7 @@ struct ErrorPageTests {
             (error(103, "WebKitErrorDomain"), .port), (error(101, "WebKitErrorDomain"), .badAddress),
             (error(104, "WebKitErrorDomain"), .blocked), (error(105, "WebKitErrorDomain"), .filtered),
             (error(1, ErrorPage.crashDomain), .stopped), (error(7, "SomeOtherDomain"), .other),
+            (error(1, ErrorPage.formDomain), .formNotSent),
         ]
         for (error, kind) in cases { #expect(ErrorPage.kind(of: error, url: site) == kind, "\(error.domain) \(error.code)") }
         let gone = try #require(URL(string: "webkit-extension://abc/welcome.html"))
@@ -84,7 +85,7 @@ struct ErrorPageTests {
          .port: error(103, "WebKitErrorDomain"), .blocked: error(104, "WebKitErrorDomain"), .filtered: error(105, "WebKitErrorDomain"),
          .missingFile: error(NSURLErrorFileDoesNotExist), .unreadableFile: error(NSURLErrorNoPermissionsToReadFile),
          .unavailable: error(NSURLErrorResourceUnavailable), .stopped: error(1, ErrorPage.crashDomain),
-         .proxySignIn: error(NSURLErrorUserAuthenticationRequired)]
+         .proxySignIn: error(NSURLErrorUserAuthenticationRequired), .formNotSent: error(1, ErrorPage.formDomain)]
     }
 
     @Test func aServerOnThisMacIsntCalledDown() throws {

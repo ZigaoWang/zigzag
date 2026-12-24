@@ -661,7 +661,14 @@ import WebKit
             #expect(await until { asking(controller) })
             #expect(tab.pageHolder?.subviews.contains(where: { $0 is PageDialogSheet }) == true)
             PageDialogSheet.debugCancel()
-            #expect(await until { tab.showsErrorDocument })
+            #expect(await until { tab.showsErrorDocument && !tab.isLoading })
+            let page = try #require(tab.webView)
+            let words = try await page.evaluateJavaScript("document.body.innerText") as? String
+            #expect(words?.contains("The form wasn’t sent again") == true, "\(words ?? "nothing")")
+            #expect(forms.count == 1)
+            // Try Again opens the address without the form.
+            page.evaluateJavaScript("document.querySelector('[data-action=try-again]').click()", completionHandler: nil)
+            #expect(await until { page.title == "draft" && page.url?.path == "/sent" })
             #expect(forms.count == 1)
         }
     }

@@ -8,6 +8,8 @@ import WebKit
 enum ErrorPage {
     /// A page whose process stopped twice in a row.
     static let crashDomain = "ZigzagPageStopped"
+    /// A page a form led to, whose form you chose not to send again.
+    static let formDomain = "ZigzagFormNotSent"
 
     /// The kinds of problem, each with its own drawing, words and actions.
     enum Kind: CaseIterable {
@@ -17,6 +19,8 @@ enum ErrorPage {
         case proxy
         /// The proxy pages go through wants a name and password it wasn't given.
         case proxySignIn
+        /// A page a form led to, and the form wasn't sent again.
+        case formNotSent
     }
 
     /// What the page's buttons do; the first is the primary, and Return presses it.
@@ -192,6 +196,7 @@ enum ErrorPage {
         // An extension's own page, from an extension that's been removed or turned off.
         if ExtensionOrigin.isExtensionURL(url) { return .extensionGone }
         if error.domain == crashDomain { return .stopped }
+        if error.domain == formDomain { return .formNotSent }
         // WebKit's own errors.
         if error.domain == "WebKitErrorDomain" {
             switch error.code {
@@ -325,6 +330,9 @@ enum ErrorPage {
         case .stopped:
             return (String(localized: "This page keeps stopping", comment: "Title of the page Zigzag shows when a page can't load."),
                     String(localized: "It may need more memory than your Mac can spare right now. Close some tabs, then reload.", comment: "Message on the page Zigzag shows when a page can't load."))
+        case .formNotSent:
+            return (String(localized: "The form wasn’t sent again", comment: "Title of the page Zigzag shows in place of a page that came from a form, when you chose not to send the form again."),
+                    String(localized: "This page needs it to load. Try Again opens the address without sending the form.", comment: "Message on the page Zigzag shows in place of a page that came from a form, when you chose not to send the form again. “It” is the form; Try Again is the button under it."))
         case .other:
             return (String(localized: "Can’t open this page", comment: "Title of the page Zigzag shows when a page can't load."),
                     String(localized: "Something went wrong while loading it. Try again in a moment.", comment: "Message on the page Zigzag shows when a page can't load."))
@@ -529,7 +537,7 @@ enum ErrorPage {
     /// The error as the system reports it, for whoever needs it: its own words, its domain and code, the address.
     static func technical(_ error: NSError, url: URL) -> String {
         var lines: [String] = []
-        if error.domain != crashDomain, !error.localizedDescription.isEmpty { lines.append(error.localizedDescription) }
+        if ![crashDomain, formDomain].contains(error.domain), !error.localizedDescription.isEmpty { lines.append(error.localizedDescription) }
         lines.append("\(error.domain) \(error.code)")
         lines.append(url.absoluteString)
         return lines.joined(separator: "\n")
