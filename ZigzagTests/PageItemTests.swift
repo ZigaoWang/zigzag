@@ -543,6 +543,47 @@ import Testing
         }
     }
 
+    /// ⌘Z takes back a tab's new name and ⇧⌘Z gives it again, in its own row and beside a pinned page, also once the tab
+    /// was closed and brought back.
+    @Test(arguments: [false, true]) func renamingATabUndoes(besideAPin: Bool) throws {
+        try inWindow { controller, space in
+            let manager = controller.tabManager, undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            @MainActor func step(_ body: () throws -> Void) rethrows {
+                undo.beginUndoGrouping()
+                defer { undo.endUndoGrouping() }
+                try body()
+            }
+            let tab = Tab(url: URL(string: "about:blank#tab")!, title: "Page", spaceID: space)
+            manager.adopt([tab], in: space)
+            if besideAPin {
+                let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/rename/pin")!, title: "Pin", to: space))
+                Library.shared.showAsTile(false, [pin.id])
+                manager.openBookmark(pin)
+                manager.makeSplit(try #require(manager.bookmarkTab(for: pin.id)), with: tab)
+            }
+            let list = laidOutList(controller, space)
+            try step {
+                list.beginRenaming(tab: tab.id)
+                try finish(list.row(for: tab), typing: "Mine")
+            }
+            #expect(tab.customTitle == "Mine")
+            #expect(undo.undoActionName == "Rename Tab")
+            undo.undo()
+            #expect(tab.customTitle == nil)
+            undo.redo()
+            #expect(tab.customTitle == "Mine")
+            guard !besideAPin else { return }
+
+            step { controller.closeWithUndo(tab) }
+            undo.undo()
+            let back = try #require(manager.tabNow(tab.id))
+            #expect(back !== tab && back.customTitle == "Mine")
+            undo.undo()
+            #expect(back.customTitle == nil && back.displayTitle == "Page")
+        }
+    }
+
     /// Remove from Split View takes out the page whose menu it is, in Pinned and in Favorites, and ⌘Z puts it back.
     @Test(arguments: [Place.pinned, .folder, .favorites], [0, 1, 2]) func removeFromSplitViewTakesOutThePageClicked(place: Place, part: Int) throws {
         try inWindow { controller, space in

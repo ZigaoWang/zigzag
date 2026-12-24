@@ -5,6 +5,8 @@ protocol SidebarListDelegate: AnyObject {
     var tabManager: TabManager { get }
     func listSelect(_ tab: Tab)
     func listOpenBookmark(_ bookmark: Bookmark)
+    /// A tab given a name of its own; nil: its page's title again.
+    func listRenameTab(_ tab: Tab, to name: String?)
     func listRenameBookmark(_ id: UUID, to name: String)
     func listClose(_ tab: Tab)
     /// Closes several at once; ⌘Z brings them all back.
@@ -92,6 +94,7 @@ protocol SidebarListDelegate: AnyObject {
 }
 
 extension SidebarListDelegate {
+    func listRenameTab(_ tab: Tab, to name: String?) { tab.customTitle = name }
     /// Without a window to pin tabs, the picked pinned rows move in one place transaction.
     func listMovePicked(_ items: [SidebarItem], around dragged: SidebarItem, to drop: SidebarDrop, in spaceID: UUID,
                         from originSpace: UUID?) {
@@ -1648,7 +1651,9 @@ final class SidebarListView: NSView {
             }
             // In a row of several pages, the part double-clicked is the page renamed.
             row.onDoubleClick = { [weak row] in row?.beginRename(at: Self.pointer(in: row)) }
-            row.onRename = { [weak row] name in (row?.renamingPage ?? row?.tab)?.customTitle = name.isEmpty ? nil : name }
+            row.onRename = { [weak self, weak row] name in
+                if let page = row?.renamingPage { self?.delegate?.listRenameTab(page, to: name.isEmpty ? nil : name) }
+            }
             // A split row's × closes the page of the part it's on, as a middle-click there does; the rest stay open (#404).
             row.onClose = { [weak self, weak row] in
                 guard let page = row?.closingPage else { return }
@@ -1685,9 +1690,9 @@ final class SidebarListView: NSView {
             row.onRename = { [weak self, weak row] name in
                 if let pin = row?.renamingBookmarkID {
                     if !name.isEmpty { self?.delegate?.listRenameBookmark(pin, to: name) }
-                } else {
+                } else if let page = row?.renamingPage {
                     // The tab split beside the pinned page, riding in its row, keeps a name of its own.
-                    row?.renamingPage?.customTitle = name.isEmpty ? nil : name
+                    self?.delegate?.listRenameTab(page, to: name.isEmpty ? nil : name)
                 }
             }
             row.onClick = { [weak self, weak row] event in

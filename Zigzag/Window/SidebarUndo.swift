@@ -316,7 +316,20 @@ extension BrowserWindowController {
         openInNewWindow(.tab(tab.id), alone: true, at: screenPoint)
     }
 
-    // MARK: Icons
+    // MARK: Names and icons
+
+    /// A tab's own name (nil: its page's title again). ⌘Z finds the tab by its id, closed and reopened since or not.
+    func renameWithUndo(_ tab: Tab, to name: String?) {
+        let before = tab.customTitle
+        guard before != name else { return }
+        tab.customTitle = name
+        let id = tab.id
+        sidebarUndo.registerUndo(withTarget: self) { controller in
+            guard let tab = controller.tabManager.tabNow(id) else { return }
+            controller.renameWithUndo(tab, to: before)
+        }
+        sidebarUndo.setActionName(String(localized: "Rename Tab", comment: "Undo action name, shown in the Edit menu as Undo Rename Tab."))
+    }
 
     /// A tab's own icon (nil: its site's again). ⌘Z finds the tab by its id, so a tab closed since is left alone.
     func setIconWithUndo(_ icon: String?, for tab: Tab) {

@@ -4494,6 +4494,8 @@ extension BrowserWindowController: SidebarDelegate {
     func listClose(_ tab: Tab) { closeWithUndo(tab) }
     func listClose(_ tabs: [Tab]) { closeManyWithUndo(tabs) }
 
+    func listRenameTab(_ tab: Tab, to name: String?) { renameWithUndo(tab, to: name) }
+
     func listRenameBookmark(_ id: UUID, to name: String) {
         // Pins and favorites are shared by every window: a private one leaves their names alone.
         guard !tabManager.isPrivate, Library.shared.bookmark(id) != nil else { return }

@@ -1026,6 +1026,8 @@
 ## Renaming
 - A tab's, pinned page's, folder's, group's or favorite's name left as it was, by Return or a click elsewhere → nothing is renamed and ⌘Z has nothing new to undo: a tab goes on following its page's title. A tab's name emptied → its page's title again.
   Test: PageItemTests.aNameLeftAsItWasRenamesNothing
+- ⌘Z after renaming a tab → the name it had before, or its page's title, is back, also once the tab was closed and brought back; ⇧⌘Z gives it the new one again.
+  Test: PageItemTests.renamingATabUndoes
 
 ## Picked rows
 - ⌘-click a row → it alone is picked. The row of the page you're on does not join the pick. A plain click selects and opens a row without picking it. ⌘-click toggles a picked row, and Shift-click extends from the anchor or clicked row.
