@@ -295,6 +295,21 @@ struct LiveBlockTests {
         }
     }
 
+    /// The open page's `Notification.permission` follows every change, so Ask after a Block lets it ask again.
+    @Test func anOpenPageHearsItsNotificationAnswerChange() async throws {
+        try await scratch {
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            let webView = try await load("", in: tab)
+            let page = try #require(LivePermissions.Page(tab: tab))
+            #expect(try await poll("Notification.permission", in: webView, until: "default") == "default")
+            for (choice, wanted) in [(PermissionChoice.block, "denied"), (.ask, "default"), (.allow, "granted")] {
+                SitePermissions.setChoice(choice, for: .notifications, origin: site, profile: page.profileID)
+                LivePermissions.apply(.notifications, origin: site, to: page, allowed: choice.allowed)
+                #expect(try await poll("Notification.permission", in: webView, until: wanted) == wanted)
+            }
+        }
+    }
+
     @Test func resetForgetsEveryTabsOwnWebRTCAnswer() async throws {
         try await scratch {
             let one = Tab(url: URL(string: site), spaceID: UUID()), two = Tab(url: URL(string: site), spaceID: UUID())

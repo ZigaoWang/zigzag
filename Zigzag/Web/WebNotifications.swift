@@ -120,7 +120,21 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
 
     private func permission(origin: String, tab: Tab) -> String {
         if Self.alwaysDenies(tab) { return "denied" }
-        return SitePermissions.notifications(origin: origin, tab: tab, profile: tab.profile.id).map { $0 ? "granted" : "denied" } ?? "default"
+        return Self.state(SitePermissions.notifications(origin: origin, tab: tab, profile: tab.profile.id))
+    }
+
+    private static func state(_ allowed: Bool?) -> String { allowed.map { $0 ? "granted" : "denied" } ?? "default" }
+
+    /// The answer for `origin` changed: its page in `webView` hears it in every frame, since a page told no never asks
+    /// again by itself, and a question put off there may come again.
+    func answerChanged(in webView: WKWebView, origin: String, profile: UUID) {
+        let tab = (webView as? BrowserWebView)?.owner
+        if let tab { putOff.remove("\(tab.id)|\(origin)") }
+        let state = Self.state(SitePermissions.notifications(origin: origin, tab: tab, profile: profile))
+        for frame in PageGuard.shared.frames(of: webView) {
+            webView.runOwnScript("window.dispatchEvent(new Event(name));", asFunction: true, arguments: ["name": Self.event + state],
+                                 in: frame, world: Self.world)
+        }
     }
 
     /// The frame's origin when it may use notifications: https (or http on this Mac), the page itself or a frame

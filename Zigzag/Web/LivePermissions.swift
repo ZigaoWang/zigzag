@@ -88,7 +88,9 @@ enum LivePermissions {
             guard allowed == false else { return }
             page.tab?.webRTCHere[origin] = nil
             WebRTCProtection.block(webView, in: page.tab)
-        case .notifications: if allowed == false { WebNotifications.shared.removeAll(origin: origin, profile: page.profileID) }
+        case .notifications:
+            if allowed == false { WebNotifications.shared.removeAll(origin: origin, profile: page.profileID) }
+            WebNotifications.shared.answerChanged(in: webView, origin: origin, profile: page.profileID)
         case .popups, .downloads, .apps, .screen: break
         }
         guard let allowed else { return }
