@@ -101,6 +101,7 @@ To moja codzienna przeglądarka, ale Zigzag jest młody i znajdziesz w nim błę
 - Ikony przestrzeni nie przenoszą się z Arc; wybierz je ponownie w Zigzag. Kolory przestrzeni przenoszą się jako najbliższy kolor Zigzag.
 - Brak Easeli i Notatek, a Boosts to tylko CSS („Ukryj element” i „Edytuj styl”, bez skryptów dla witryn). Brak AI wbudowanego w przeglądarkę: aplikacje AI mogą używać Zigzag przez MCP tylko wtedy, gdy to włączysz.
 - Brakuje kilku API rozszerzeń Chrome: API grup kart, ustawień debuggera, logowania do konta Google w Chrome (`identity.getAuthToken`) oraz starego blokowania żądań webRequest. Rozszerzenia proxy mogą ustawić stały proxy HTTP, HTTPS lub SOCKS5, ale nie skrypt PAC, więc tryb Proxy by Patterns w FoxyProxy nie działa.
+- Witryny mogą wysyłać powiadomienia tylko wtedy, gdy są otwarte w karcie. Web Push, czyli powiadomienia z zamkniętej witryny, nie jest jeszcze obsługiwany.
 - EasyList i pozostałe wbudowane listy blokujące aktualizują się wraz z Zigzag, a nie same; tylko listy uBlock Origin aktualizują się same.
 - Tylko macOS 15.4 lub nowszy.
 

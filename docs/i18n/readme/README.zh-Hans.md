@@ -101,6 +101,7 @@
 - 空间图标不会从 Arc 带过来，需要在 Zigzag 里重新选。空间颜色会换成最接近的 Zigzag 颜色。
 - 没有 Easels 和 Notes，Boosts 只支持 CSS（隐藏元素和编辑样式，没有按网站的脚本）。浏览器里没有内置 AI：只有你打开后，AI 应用才能通过 MCP 使用 Zigzag。
 - 有几个 Chrome 扩展 API 还没有：标签页组 API、调试器设置、Chrome 自己的 Google 账户登录（`identity.getAuthToken`），以及旧的拦截请求的 webRequest。代理扩展可以设置固定的 HTTP、HTTPS 或 SOCKS5 代理，但不能用 PAC 脚本，所以 FoxyProxy 的 Proxy by Patterns 模式用不了。
+- 网站只有在标签页里开着时才能给你发通知，还不支持 Web Push（网站关闭后也能收到通知）。
 - EasyList 和其他内置拦截列表随 Zigzag 一起更新，不会自己更新；只有 uBlock Origin 的列表会。
 - 只支持 macOS 15.4 或更高版本。
 

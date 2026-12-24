@@ -101,6 +101,7 @@ Het is mijn dagelijkse browser, maar Zigzag is jong en je zult bugs vinden. Ding
 - Space-pictogrammen komen niet mee uit Arc; kies ze opnieuw in Zigzag. Space-kleuren worden overgenomen als de dichtstbijzijnde Zigzag-kleur.
 - Geen Easels of Notes, en Boosts zijn alleen CSS (Verberg element en Wijzig stijl, geen scripts per website). Geen AI ingebouwd in de browser: AI-apps kunnen Zigzag alleen via MCP gebruiken als je dat aanzet.
 - Een paar API's voor Chrome-extensies ontbreken nog: de API voor tabbladgroepen, debugger-instellingen, de eigen aanmelding van Chrome met een Google-account (`identity.getAuthToken`) en de oude request-blokkering webRequest. Proxy-extensies kunnen een vaste HTTP-, HTTPS- of SOCKS5-proxy instellen, maar geen PAC-script, dus de modus Proxy by Patterns van FoxyProxy werkt niet.
+- Websites kunnen je alleen meldingen sturen zolang ze in een tabblad openstaan. Web Push, voor meldingen van een gesloten website, wordt nog niet ondersteund.
 - EasyList en de andere ingebouwde blokkeerlijsten worden samen met Zigzag bijgewerkt, niet zelf; alleen de lijsten van uBlock Origin doen dat.
 - Alleen macOS 15.4 of nieuwer.
 

@@ -101,6 +101,7 @@ C’est mon navigateur de tous les jours, mais Zigzag est jeune et vous y trouve
 - Les icônes d’espaces ne viennent pas d’Arc ; choisissez-les de nouveau dans Zigzag. Les couleurs d’espaces sont importées sous la forme de la couleur Zigzag la plus proche.
 - Pas d’Easels ni de Notes, et les Boosts sont limités au CSS (Masquer des éléments et Modifier le style, pas de scripts par site). Pas d’IA intégrée au navigateur : les apps d’IA ne peuvent utiliser Zigzag que via MCP, et seulement si vous l’activez.
 - Quelques API d’extensions Chrome ne sont pas encore là : l’API des groupes d’onglets, les réglages du débogueur, la connexion au compte Google propre à Chrome (`identity.getAuthToken`), et l’ancien blocage de requêtes webRequest. Les extensions de proxy peuvent définir un proxy HTTP, HTTPS ou SOCKS5 fixe, mais pas un script PAC, donc le mode Proxy by Patterns de FoxyProxy ne fonctionne pas.
+- Les sites ne peuvent vous envoyer des notifications que lorsqu’ils sont ouverts dans un onglet. Web Push, pour en recevoir d’un site fermé, n’est pas encore pris en charge.
 - EasyList et les autres listes de blocage intégrées se mettent à jour avec Zigzag, pas toutes seules ; seules les listes d’uBlock Origin le font.
 - macOS 15.4 ou version ultérieure uniquement.
 

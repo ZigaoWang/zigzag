@@ -101,6 +101,7 @@
 - 空間圖示不會從 Arc 帶過來，需要在 Zigzag 裡重新選。空間顏色會換成最接近的 Zigzag 顏色。
 - 沒有 Easels 和 Notes，Boosts 只支援 CSS（隱藏元素和編輯樣式，沒有逐一網站的指令碼）。瀏覽器裡沒有內建 AI：只有你開啟後，AI App 才能透過 MCP 使用 Zigzag。
 - 有幾個 Chrome 延伸功能 API 還沒有：分頁群組 API、除錯器設定、Chrome 本身的 Google 帳號登入（`identity.getAuthToken`），以及舊的阻擋請求的 webRequest。代理伺服器延伸功能可以設定固定的 HTTP、HTTPS 或 SOCKS5 代理伺服器，但不能用 PAC 指令碼，所以 FoxyProxy 的 Proxy by Patterns 模式無法使用。
+- 網站只有在分頁裡開著時才能傳送通知給你，還不支援 Web Push（網站關閉後也能收到通知）。
 - EasyList 和其他內建阻擋清單隨 Zigzag 一起更新，不會自己更新；只有 uBlock Origin 的清單會。
 - 只支援 macOS 15.4 或以上版本。
 

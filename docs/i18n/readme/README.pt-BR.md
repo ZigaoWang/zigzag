@@ -101,6 +101,7 @@ Oi, eu sou o Zigao, estudante do ensino médio em Xangai. Eu usava o Arc todos o
 - Os ícones dos espaços não vêm do Arc; escolha-os de novo no Zigzag. As cores dos espaços vêm como a cor mais próxima do Zigzag.
 - Sem Easels nem Notes, e os Boosts são só CSS (Ocultar elemento e Editar estilo, sem scripts por site). Sem IA integrada ao navegador: apps de IA só podem usar o Zigzag por MCP se você ativar.
 - Algumas APIs de extensões do Chrome ainda não existem: a API de grupos de abas, ajustes do depurador, o login com a conta Google do próprio Chrome (`identity.getAuthToken`) e o antigo bloqueio de requisições webRequest. Extensões de proxy podem definir um proxy HTTP, HTTPS ou SOCKS5 fixo, mas não um script PAC, então o modo Proxy by Patterns do FoxyProxy não funciona.
+- Os sites só podem enviar notificações enquanto estão abertos em uma aba. O Web Push, para receber de um site fechado, ainda não é compatível.
 - O EasyList e as outras listas de bloqueio integradas se atualizam com o Zigzag, não sozinhas; só as listas do uBlock Origin fazem isso.
 - Somente macOS 15.4 ou posterior.
 

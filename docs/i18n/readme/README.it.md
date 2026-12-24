@@ -114,6 +114,7 @@ ospito sono il feed degli aggiornamenti e una breve lista di correzioni per il b
 - Le icone degli spazi non arrivano da Arc; scegliile di nuovo in Zigzag. I colori degli spazi arrivano come il colore Zigzag più vicino.
 - Niente Easel né Note, e i Boost sono solo CSS (Nascondi elemento e Modifica stile, nessuno script per sito). Nessuna IA integrata nel browser: le app IA possono usare Zigzag tramite MCP solo se lo attivi.
 - Mancano ancora alcune API delle estensioni di Chrome: l’API dei gruppi di pannelli, le impostazioni del debugger, l’accesso con l’account Google di Chrome (`identity.getAuthToken`) e il vecchio webRequest che blocca le richieste. Le estensioni proxy possono impostare un proxy HTTP, HTTPS o SOCKS5 fisso ma non uno script PAC, quindi la modalità Proxy by Patterns di FoxyProxy non funziona.
+- I siti possono inviarti notifiche solo mentre sono aperti in un pannello. Web Push, per riceverle da un sito chiuso, non è ancora supportato.
 - EasyList e le altre liste di blocco integrate si aggiornano con Zigzag, non da sole; solo le liste di uBlock Origin lo fanno.
 - Solo macOS 15.4 o versioni successive.
 

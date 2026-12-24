@@ -116,6 +116,7 @@ Es ist mein Alltagsbrowser, aber Zigzag ist jung, und du wirst Fehler finden. Wa
 - Space-Symbole kommen nicht aus Arc mit; wähle sie in Zigzag neu aus. Space-Farben werden als nächstliegende Zigzag-Farbe übernommen.
 - Keine Easels oder Notes, und Boosts sind nur CSS („Element ausblenden“ und „Stil bearbeiten“, keine Skripte pro Website). Keine in den Browser eingebaute KI: KI-Apps können Zigzag nur über MCP nutzen, wenn du es einschaltest.
 - Ein paar Chrome-Erweiterungs-APIs fehlen noch: die Tabgruppen-API, Debugger-Einstellungen, Chromes eigene Anmeldung mit dem Google-Account (`identity.getAuthToken`) und das alte Request-Blocking per webRequest. Proxy-Erweiterungen können einen festen HTTP-, HTTPS- oder SOCKS5-Proxy setzen, aber kein PAC-Skript, daher funktioniert der Modus „Proxy by Patterns“ von FoxyProxy nicht.
+- Websites können dir nur Mitteilungen schicken, solange sie in einem Tab geöffnet sind. Web Push, also Mitteilungen einer geschlossenen Website, wird noch nicht unterstützt.
 - EasyList und die anderen eingebauten Blocklisten werden mit Zigzag aktualisiert, nicht von selbst; nur die Listen von uBlock Origin tun das.
 - Nur ab macOS 15.4.
 

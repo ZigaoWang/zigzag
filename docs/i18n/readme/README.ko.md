@@ -101,6 +101,7 @@
 - 스페이스 아이콘은 Arc에서 넘어오지 않으므로 Zigzag에서 다시 골라야 합니다. 스페이스 색상은 가장 가까운 Zigzag 색상으로 넘어옵니다.
 - Easel과 Notes는 없고, Boosts는 CSS만 지원합니다(‘요소 숨기기’와 ‘스타일 편집…’이며 사이트별 스크립트는 없습니다). 브라우저에 내장된 AI는 없습니다. AI 앱은 켠 경우에만 MCP로 Zigzag를 사용할 수 있습니다.
 - Chrome 확장 프로그램 API 몇 가지는 아직 없습니다. 탭 그룹 API, 디버거 설정, Chrome 자체의 Google 계정 로그인(`identity.getAuthToken`), 예전 방식의 요청 차단 webRequest가 그렇습니다. 프록시 확장 프로그램은 고정된 HTTP, HTTPS, SOCKS5 프록시는 설정할 수 있지만 PAC 스크립트는 안 되므로, FoxyProxy의 Proxy by Patterns 모드는 동작하지 않습니다.
+- 사이트가 탭에 열려 있는 동안에만 알림을 받을 수 있습니다. 닫힌 사이트의 알림을 받는 웹 푸시는 아직 지원하지 않습니다.
 - EasyList와 그 밖의 내장 차단 목록은 스스로 업데이트되지 않고 Zigzag 업데이트와 함께 갱신됩니다. 스스로 업데이트되는 것은 uBlock Origin 목록뿐입니다.
 - macOS 15.4 이상에서만 동작합니다.
 

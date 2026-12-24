@@ -101,6 +101,7 @@ Günlük tarayıcım bu, ama Zigzag genç ve hatalarla karşılaşacaksınız. A
 - Space simgeleri Arc’tan gelmez; Zigzag’de yeniden seçin. Space renkleri en yakın Zigzag rengi olarak gelir.
 - Easel’lar veya Notlar yok, Boosts yalnızca CSS (“Öğeyi Gizle” ve “Stili Düzenle”; site başına betik yok). Tarayıcıya yerleşik yapay zekâ yok: yapay zekâ uygulamaları Zigzag’i yalnızca siz açarsanız MCP üzerinden kullanabilir.
 - Birkaç Chrome genişletme API’si henüz yok: sekme grupları API’si, hata ayıklayıcı ayarları, Chrome’un kendi Google hesabı girişi (`identity.getAuthToken`) ve eski istek engelleme webRequest. Vekil sunucu genişletmeleri sabit bir HTTP, HTTPS veya SOCKS5 vekil sunucusu ayarlayabilir ama PAC betiği ayarlayamaz; bu yüzden FoxyProxy’nin Proxy by Patterns kipi çalışmaz.
+- Siteler yalnızca bir sekmede açıkken bildirim gönderebilir. Kapalı bir sitenin bildirimleri için gereken Web Push henüz desteklenmiyor.
 - EasyList ve yerleşik diğer engelleme listeleri kendi kendine değil, Zigzag ile güncellenir; yalnızca uBlock Origin’in listeleri kendiliğinden güncellenir.
 - Yalnızca macOS 15.4 veya sonrası.
 
