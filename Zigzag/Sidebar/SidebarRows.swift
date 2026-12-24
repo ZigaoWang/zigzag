@@ -668,10 +668,10 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                 piece.title.isHidden = false
                 piece.title.frame = NSRect(x: x, y: top + piece.title.centeredY(in: side), width: max(0, end - x), height: piece.title.lineHeight)
                 // Clear of the ×'s place, shown or not, as on a row of one page.
-                placePartGlyph(index, end: bounds.width - Self.buttonEdge - button.width - Self.buttonGap)
+                placePartGlyph(index, (before: bounds.width - Self.buttonEdge - button.width - Self.buttonGap, end: nil))
                 piece.title.fadeTail()
             } else {
-                placePartGlyph(index, end: nil)
+                placePartGlyph(index, nil)
             }
             if piece.audio.isHidden {
                 piece.icon.speakerCut = nil
@@ -1379,7 +1379,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let showClose = (pointing || resting) && !isLifted && !unloaded && renameField == nil && number == nil && (!iconOnly || stacksTitles)
         if closesPart, closeButton.isHidden == showClose { needsLayout = true }
         closeButton.isHidden = !showClose
-        // A split's glyphs show as they're placed, in the parts with room for one (`placePartGlyph`).
+        // A split's glyphs show as they're placed, in the parts with titles (`placePartGlyph`).
         if !isSplit || shownMark(0) == nil { givenButton.isHidden = shownMark(0) == nil || iconOnly }
         for (part, button) in partGivenButtons where shownMark(part) == nil { button.isHidden = true }
         unreadDot?.isHidden = !showsUnread
@@ -1550,8 +1550,6 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             }
             title.frame.origin.x += 6 + Tokens.Space.x1
             title.frame.size.width = max(0, title.frame.width - 6 - Tokens.Space.x1)
-            // In a split, the pin's name can take the AI glyph's room.
-            if let end = glyphEnds[0], !glyphFits(0, titleX: title.frame.minX, end: end) { glyphEnds[0] = nil }
         }
         if !isSplit {
             // Never in the trailing controls' place, shown or not, so hover never shifts inline glyphs.
@@ -1563,7 +1561,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             if !givenButton.isHidden { placeInlineGlyph(part: 0, after: title, end: end - Self.buttonGap - dotRoom) }
             if showsCapture, let captureDot { placeCaptureDot(captureDot, end: end - Self.buttonGap) }
         } else {
-            for part in shownMarks.indices { placePartGlyph(part, end: glyphEnds[part]) }
+            for part in shownMarks.indices { placePartGlyph(part, glyphPlaces[part]) }
         }
         layoutRenameField()
         layoutTitleFade()
@@ -1678,7 +1676,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let titleY = title.frame.minY, titleH = title.frame.height
         let renaming = renameField == nil ? nil : partTitles.indices.contains(renamingPart) ? partTitles[renamingPart] : nil
         var chipOrigin: NSPoint?
-        glyphEnds = [:]
+        glyphPlaces = [:]
         for (i, part) in parts.enumerated() {
             let (icon, title, audio, page) = pieces[i]
             let last = i == count - 1
@@ -1686,13 +1684,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             // The speaker just before the part's × column, kept whether or not × shows; a part no × comes to has it at its end.
             let speakerX = closesInPart ? part.end - edge - size.width - Self.buttonGap - size.width
                 : last ? contentEnd - size.width : part.end - edge - size.width
-            // The page's AI glyph comes before the same column, where that leaves the title a few letters.
-            let index = extraCount == 0 && partnerLeads ? 1 - i : i
-            let glyphEnd = closesInPart || !last ? speakerX + size.width : kept
-            let hasGlyph = titles && shownMark(index) != nil && glyphFits(index, titleX: titleX, end: glyphEnd)
-            let glyphSlot = hasGlyph ? glyphRoom(index) + Self.buttonGap : 0
-            // Where that would leave too few letters, the speaker is the icon's badge instead.
-            let inColumn = titles && (audio.isHidden || speakerX - glyphSlot - (titleX + Label.inset) >= Tokens.Sidebar.splitTitleMin())
+            // Where that would leave too few letters, it's the icon's badge instead.
+            let inColumn = titles && (audio.isHidden || speakerX - (titleX + Label.inset) >= Tokens.Sidebar.splitTitleMin())
             Self.showSpeaker(audio, badge: !inColumn, muted: page?.isMuted == true)
             if titles {
                 icon.frame = NSRect(x: part.start + Self.inset, y: iconY, width: side, height: side)
@@ -1711,9 +1704,17 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                 } else {
                     SpeakerBadge.place(audio, on: icon)
                 }
-                if hasGlyph {
-                    let number: CGFloat? = last && showsNumber ? numberHint.map { $0.frame.minX - Self.buttonGap } : nil
-                    glyphEnds[index] = audio.isHidden || !inColumn ? min(glyphEnd, number ?? glyphEnd) : audio.frame.minX - Self.buttonGap
+                let index = extraCount == 0 && partnerLeads ? 1 - i : i
+                if shownMark(index) != nil {
+                    let speaks = !audio.isHidden && inColumn, numbered = last && showsNumber
+                    let column = closesInPart || !last ? speakerX + size.width : kept
+                    let number = numbered ? numberHint.map { $0.frame.minX - Self.buttonGap } : nil
+                    let before = speaks ? audio.frame.minX - Self.buttonGap : min(column, number ?? column)
+                    // A speaker no × comes after is at the part's end itself.
+                    let taken = numbered || (i == closeSpatial && !closeButton.isHidden) || (speaks && !closesInPart)
+                    // Its ink ends where the title's would.
+                    let end = textEnd - Label.inset + (size.width - glyphInk(index).width) / 2
+                    glyphPlaces[index] = (before: before, end: taken ? nil : end)
                 }
             } else {
                 // Icons centered in their parts, like a segmented control, the speaker a badge on the icon's corner.
@@ -1789,14 +1790,16 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     /// An inline glyph right after its title's text (the AI glyph): in the title's line a word space after it, the
     /// button round it a full row button to press. A long title fades before it instead, so it never goes past `end`.
-    private func placeInlineGlyph(part: Int, after title: Label, end: CGFloat) {
+    /// `atEnd`: there however short the title.
+    private func placeInlineGlyph(part: Int, after title: Label, end: CGFloat, atEnd: Bool = false) {
         let scale = window?.backingScaleFactor ?? 2
         func pixel(_ v: CGFloat) -> CGFloat { (v * scale).rounded() / scale }
         let button = glyphButton(part: part)
         let side = button.frame.width, ink = glyphInk(part)
         let gap = Tokens.Sidebar.inlineGlyphGap
         let textStart = title.frame.minX + Label.inset
-        let inkStart = min(textStart + title.inkWidth + gap, end - (side + ink.width) / 2)
+        let lastStart = end - (side + ink.width) / 2
+        let inkStart = atEnd ? lastStart : min(textStart + title.inkWidth + gap, lastStart)
         let x = pixel(max(textStart, inkStart) + ink.width / 2 - side / 2)
         let font = title.font ?? Tokens.Font.sidebarRow()
         let below = Label.capsBelowMiddle(of: font, lineHeight: title.frame.height)
@@ -1810,18 +1813,25 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         title.frame.size.width = max(0, min(title.frame.width, textEnd + Label.inset - title.frame.minX))
     }
 
-    /// What a part's AI glyph takes between its title's text and where it ends.
-    private func glyphRoom(_ part: Int) -> CGFloat { (Tokens.Sidebar.rowButton + glyphInk(part).width) / 2 + Tokens.Sidebar.inlineGlyphGap }
-    /// Whether a title starting at `titleX` keeps a few letters with the part's AI glyph after it.
-    private func glyphFits(_ part: Int, titleX: CGFloat, end: CGFloat) -> Bool {
-        end - glyphRoom(part) - (titleX + Label.inset) >= Tokens.Sidebar.splitTitleMin()
-    }
+    /// Where a split part's AI glyph can end: `before` its speaker and × column, or at its own `end`, in the ×'s place
+    /// (nil while something else is there).
+    private typealias GlyphPlace = (before: CGFloat, end: CGFloat?)
 
-    /// A split page's AI glyph after its own title, ending by `end`; nil where there's no room for it.
-    private func placePartGlyph(_ part: Int, end: CGFloat?) {
+    /// A split page's AI glyph after its own title while that keeps a few letters, else at the part's end.
+    private func placePartGlyph(_ part: Int, _ place: GlyphPlace?) {
         guard shownMark(part) != nil else { return }
-        glyphButton(part: part).isHidden = end == nil
-        if let end { placeInlineGlyph(part: part, after: partTitles[part], end: end) }
+        let button = glyphButton(part: part), title = partTitles[part]
+        // Ending here, it leaves the title no room at all.
+        let least = title.frame.minX + Label.inset + Tokens.Sidebar.inlineGlyphGap + (button.frame.width + glyphInk(part).width) / 2
+        if let place, place.before - least >= Tokens.Sidebar.splitTitleMin() {
+            button.isHidden = false
+            placeInlineGlyph(part: part, after: title, end: place.before)
+        } else if let end = place?.end, end > least {
+            button.isHidden = false
+            placeInlineGlyph(part: part, after: title, end: end, atEnd: true)
+        } else {
+            button.isHidden = true
+        }
     }
 
     /// The capture dot after the title, or after the AI glyph when it shows, in the line's middle; the title ends
@@ -1845,8 +1855,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     /// Whether the close button covers the last split part instead of reserving room.
     private var overlaysPartEnd = false
-    /// Where each split part's AI glyph has to end, for the parts with room for one.
-    private var glyphEnds: [Int: CGFloat] = [:]
+    /// Each split part's place for its AI glyph, for the parts with a mark and a title.
+    private var glyphPlaces: [Int: GlyphPlace] = [:]
     /// Whether split parts show titles or icons only.
     private var showsPartTitles = true
     /// The last split part's title, whose fade the close button shortens.

@@ -406,8 +406,9 @@ struct AIUseStripShots {
         }
     }
 
-    /// A split's row: the pointer after the title of the page the app is in, clear of that page's × and speaker, and
-    /// still as the × comes; a click on a page you gave takes that one back. None on a part too narrow for a title.
+    /// A split's row: the pointer after the title of the page the app is in, clear of that page's × and still as the ×
+    /// comes; in a tight part it's in the ×'s place, stepping aside for it and the ⌘ number, and the speaker never
+    /// moves for it. A click on a page you gave takes that one back. None on a part that shows its icon alone.
     @Test(arguments: [false, true]) func eachPageOfASplitHasItsOwnPointer(partnerLeads: Bool) throws {
         let control = AgentControl.shared
         control.reset()
@@ -429,8 +430,13 @@ struct AIUseStripShots {
         func title(_ page: Tab, in row: TabRowView) throws -> Label {
             try #require(row.subviews.compactMap { $0 as? Label }.first { !$0.isHidden && $0.stringValue == page.displayTitle })
         }
-        let pair = row(2, width: 228), group = row(4, width: 480), narrow = row(4, width: 228)
+        // 228 at the sidebar's usual width, 388 at its widest.
+        let pair = row(2, width: 228), trio = row(3, width: 228), group = row(4, width: 388), tight = row(4, width: 300), narrow = row(4, width: 228)
         #expect(pointers(pair).isEmpty)
+        tabs[1].debugShowSound(playing: true, muted: false)
+        pair.layoutSubtreeIfNeeded()
+        let speaker = pair.partnerAudioButton.frame
+        tabs[1].debugShowSound(playing: false, muted: false)
         control.began(.reading, on: tabs[1], by: app)
         let pointer = try #require(pointers(pair).first), rest = pointer.frame
         #expect(pointers(pair).count == 1 && pair.givenButton.isHidden)
@@ -445,12 +451,32 @@ struct AIUseStripShots {
         #expect(pointers(pair).first?.frame == rest && !pair.closeButton.isHidden && !pair.closeButton.frame.intersects(rest))
         pair.isHovered = false
         pair.debugPoint(atPart: nil)
+        // Its page playing: the speaker where it is without the pointer, which is clear of it.
         tabs[1].debugShowSound(playing: true, muted: false)
-        #expect(pointers(pair).count == 1 && !pair.partnerAudioButton.isHidden && !pair.partnerAudioButton.frame.intersects(pointer.frame))
+        #expect(pointers(pair).count == 1 && !pair.partnerAudioButton.isHidden && pair.partnerAudioButton.frame == speaker)
+        #expect(pointer.frame.minX >= speaker.maxX && pointer.frame.maxX <= end, "\(pointer.frame) \(speaker) \(end)")
         #expect(name.frame.width - Label.inset * 2 >= Tokens.Sidebar.splitTitleMin())
-        // A group of four, the last page's too; its icons alone have none, and VoiceOver still says it.
+        tabs[1].debugShowSound(playing: false, muted: false)
+        // Three pages, each part too tight for both: in the ×'s place, until the × is on that page.
+        let middle = TabRowView.splitParts(count: 3, end: trio.bounds.width)[1]
+        let tail = try #require(pointers(trio).first).frame, short = try title(tabs[1], in: trio)
+        #expect(pointers(trio).count == 1 && tail.maxX <= middle.end && tail.minX > middle.end - TabRowView.buttonEdge - Tokens.Sidebar.rowButton)
+        #expect(short.frame.width - Label.inset * 2 >= Tokens.Sidebar.splitTitleMin() && short.frame.maxX - Label.inset < tail.midX, "\(short.frame) \(tail)")
+        trio.isHovered = true
+        trio.debugPoint(atPart: 1)
+        #expect(pointers(trio).isEmpty && !trio.closeButton.isHidden)
+        trio.debugPoint(atPart: 0)
+        #expect(pointers(trio).first?.frame == tail)
+        trio.isHovered = false
+        trio.debugPoint(atPart: nil)
+        // A group of four, the last page's too, which gives way to the ⌘ number at the row's end.
         control.began(.reading, on: tabs[3], by: app)
-        #expect(pointers(group).count == 2 && pointers(pair).count == 1)
+        #expect(pointers(group).count == 2 && pointers(tight).count == 2 && pointers(pair).count == 1)
+        tight.number = 1
+        #expect(pointers(tight).count == 1)
+        tight.number = nil
+        #expect(pointers(tight).count == 2)
+        // Its icons alone have none, and VoiceOver still says it.
         #expect(pointers(narrow).isEmpty)
         #expect((narrow.accessibilityValue() as? String)?.contains("Documents in use by an AI app") == true)
         // Stacked in the folded sidebar: on its page's line while the names show.

@@ -16,7 +16,7 @@ then reach only tabs you give them and the tabs they open.
   Test: GivenTabsTests.privateAndOwnPagesCantBeGiven
 - A private window, Zigzag's own pages, an empty tab or any choice but this one → nothing to give.
   Test: GivenTabsTests.privateAndOwnPagesCantBeGiven
-- A given tab → AI apps' pointer glyph (#631; it was sparkles) after its title in the sidebar, in the title's quieter ink, no stock tooltip; clicking it takes the tab back. On a split's row it's after the title of the page you gave, where that part has room for both.
+- A given tab → AI apps' pointer glyph (#631; it was sparkles) after its title in the sidebar, in the title's quieter ink, no stock tooltip; clicking it takes the tab back. On a split's row it's after the title of the page you gave; in a part too tight for that beside the ×'s place it's at the part's end, stepping aside for the × and the ⌘ number, and a part that shows its icon alone has none.
   Test: AIAppsShots.shotsOfTheSettingAndARow
   Test: AIUseStripShots.eachPageOfASplitHasItsOwnPointer
 - A given tab in front → the strip at the top of its page (#631, in place of the bar over the page) says you gave it to AI apps, with Take Back; while an app uses it, Take Back sits beside Stop.
@@ -98,7 +98,7 @@ In every choice. It replaces the bar that floated over the page.
   Test: AIUseStripShots.toastsMoveWithTheStrip
 - Switching tabs → the strip comes and goes with its page at once; it slides only when an app starts or finishes on the tab in front.
   Test: AIUseStripShots.instantOnTabSwitches
-- While an app works in a tab → its card's edge is a thin line in the space's accent, and its sidebar row shows AI apps' moving pointer glyph after the title in the title's quieter ink, no stock tooltip, in every sidebar; on a tab you gave, clicking it takes the tab back. On a split's row it's after the title of the page the app is in, where that part has room for both.
+- While an app works in a tab → its card's edge is a thin line in the space's accent, and its sidebar row shows AI apps' moving pointer glyph after the title in the title's quieter ink, no stock tooltip, in every sidebar; on a tab you gave, clicking it takes the tab back. On a split's row it's after the title of the page the app is in, placed as on a page you gave, and that page's speaker stays where it is.
   Test: AIUseStripShots.theRowShowsItWhileItWorks
   Test: AIUseStripShots.eachPageOfASplitHasItsOwnPointer
 - No tool for 10 seconds, the app's session ending, or Stop → the strip says “*App* is done”, the edge and the row's pointer go, and a moment later the strip slides away and the page takes its room back; after the 10 seconds the tab stays in use for the five minutes, so nothing puts it away.
