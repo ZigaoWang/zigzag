@@ -317,7 +317,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     }
 
     /// A click brings its tab forward, wherever it is, then tells the page. Swiping it away just tells the page.
-    private func answered(key: String, dismissed: Bool) {
+    func answered(key: String, dismissed: Bool) {
         // An extension's: it decides what a click does.
         if key.hasPrefix(SignInRequests.notificationPrefix) {
             if !dismissed { SignInRequests.shared.openedFromNotification() }
@@ -329,15 +329,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         }
         let entry = entries[key]
         entries[key] = nil
-        if !dismissed {
-            NSApp.activate()
-            let tabID = entry?.tabID ?? key.split(separator: "|").first.flatMap { UUID(uuidString: String($0)) }
-            if let tabID, let tab = WindowManager.shared.openTabs.first(where: { $0.id == tabID }), let controller = WindowManager.shared.window(of: tab) {
-                if controller.window?.isMiniaturized == true { controller.window?.deminiaturize(nil) }
-                controller.window?.makeKeyAndOrderFront(nil)
-                controller.tabManager.select(tab)
-            }
-        }
+        if !dismissed { bringForward(tabID: entry?.tabID ?? key.split(separator: "|").first.flatMap { UUID(uuidString: String($0)) }) }
         guard let entry, let webView = entry.webView else { return }
         let source = "const tell = \(PageCalls.find("notification")); if (tell) tell(id, type);"
         let arguments: [String: Any] = ["id": entry.id, "type": dismissed ? "close" : "click"]
@@ -347,6 +339,26 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
             webView.runOwnScript(source, asFunction: true, arguments: arguments, in: entry.frame, world: .page)
         } else {
             webView.callAsyncJavaScript(source, arguments: arguments, in: entry.frame, in: .page, completionHandler: nil)
+        }
+    }
+
+    /// The window with the tab: a browser window, an installed app's or a Mini's.
+    private func bringForward(tabID: UUID?) {
+        // These two activate Zigzag for their own window alone, so before anything else activates it.
+        if let app = WebAppWindowController.all.first(where: { $0.tab.id == tabID }) { app.bringForward(); return }
+        if let tabID, MiniWindowController.bringForward(tabID: tabID) { return }
+        NSApp.activate()
+        let tab = WindowManager.shared.openTabs.first { $0.id == tabID }
+        // A Mini in a page comes up with the browser window it's over.
+        let docked = MiniWindowController.all.first { $0.tab.id == tabID && $0.isDockedInPage }
+        guard let controller = tab.flatMap({ WindowManager.shared.window(of: $0) }) ?? docked?.source else { return }
+        if controller.window?.isMiniaturized == true { controller.window?.deminiaturize(nil) }
+        controller.window?.makeKeyAndOrderFront(nil)
+        if let tab {
+            controller.tabManager.select(tab)
+        } else if let mini = docked?.window, mini.isVisible {
+            // Not while the sidebar covers it.
+            mini.makeKeyAndOrderFront(nil)
         }
     }
 

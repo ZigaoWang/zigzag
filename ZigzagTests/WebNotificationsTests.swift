@@ -135,4 +135,60 @@ struct WebNotificationsTests {
         #expect(allowed)
         #expect(system.asked == 1)
     }
+
+    // MARK: A click on one
+
+    /// The notification of `tab`'s page clicked, or swiped away.
+    private func answer(_ tab: Tab, dismissed: Bool = false) {
+        WebNotifications.shared.answered(key: "\(tab.id.uuidString)|id:1", dismissed: dismissed)
+    }
+
+    private func inWindow(_ body: (BrowserWindowController, NSWindow) throws -> Void) throws {
+        let controller = WindowManager.shared.newWindow(spaceID: Library.shared.spaces[0].id, showCommandBar: false, placement: .behind)
+        defer { controller.window?.close() }
+        try body(controller, #require(controller.window))
+    }
+
+    private let blank = URL(string: "about:blank")!
+
+    @Test func aClickShowsTheTabInItsWindow() throws {
+        try inWindow { controller, window in
+            let tabs = controller.tabManager
+            let tab = tabs.newTab(url: blank, spaceID: tabs.currentSpaceID)
+            tabs.select(tabs.newTab(url: blank, spaceID: tabs.currentSpaceID))
+            window.orderOut(nil)
+            answer(tab)
+            #expect(window.isVisible)
+            #expect(tabs.selectedTab === tab)
+        }
+    }
+
+    /// An installed app's window comes up for its own notification, not whichever window was last in front (#1057).
+    @Test func aClickShowsTheInstalledAppsWindow() throws {
+        let space = Library.shared.spaces[0].id
+        let app = WebApp(id: UUID().uuidString, name: "Chat", url: blank, profileID: Library.shared.profileID(ofSpace: space),
+                         spaceID: space, bundlePath: "/nonexistent/Chat.app", created: Date())
+        WebAppWindowController.show(app)
+        let controller = try #require(WebAppWindowController.controller(for: app.id))
+        let window = try #require(controller.window)
+        defer { window.close() }
+        window.orderOut(nil)
+        answer(controller.tab, dismissed: true)
+        #expect(!window.isVisible)
+        answer(controller.tab)
+        #expect(window.isVisible)
+    }
+
+    /// So does Zigzag Mini, and the browser window under one that's in a page (#1057).
+    @Test(arguments: [false, true]) func aClickShowsTheMini(docked: Bool) throws {
+        try inWindow { controller, browser in
+            let mini = MiniWindowController.open(fromPage: blank, configuration: nil, opener: nil, in: controller, dockedIn: docked ? controller : nil)
+            defer { mini.window?.close() }
+            #expect(mini.isDockedInPage == docked)
+            let window = try docked ? browser : #require(mini.window)
+            window.orderOut(nil)
+            answer(mini.tab)
+            #expect(window.isVisible)
+        }
+    }
 }

@@ -18,6 +18,10 @@
   Test: WebNotificationsTests.turnedOnInSystemSettingsTheyShowAgain
 - macOS's own question about Zigzag's notifications put away without an answer → isn't asked again until Zigzag is opened again.
   Test: WebNotificationsTests.macOSAsksOnceUntilAnswered
+- A notification clicked → the window its page is in comes forward: the browser window, with that tab selected, the installed app's window, Zigzag Mini, or the browser window a Mini is open over. Swiped away → no window comes forward.
+  Test: WebNotificationsTests.aClickShowsTheTabInItsWindow
+  Test: WebNotificationsTests.aClickShowsTheInstalledAppsWindow
+  Test: WebNotificationsTests.aClickShowsTheMini
 - Camera and microphone → two questions, one answer each; a call that wants both gets them only if both are allowed.
   Test: SiteControlsPermissionTests.aRequestForBothTakesTwoAnswers
 - Screen sharing → Don't Allow, Share Screen… or Share Window…, then macOS's own picker.
