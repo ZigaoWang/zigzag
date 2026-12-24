@@ -76,6 +76,16 @@ enum PageFullScreen {
         changed.send()
     }
 
+    /// Whether a choice is kept under this exact name, not a parent site's.
+    static func hasChoice(forSite site: String) -> Bool { pageSites.contains(site) || screenSites.contains(site) }
+
+    /// Forgets the choice under this exact name; one kept for a parent site still covers it.
+    static func forget(site: String) {
+        pageSites.remove(site)
+        screenSites.remove(site)
+        changed.send()
+    }
+
     /// Every site's choice forgotten (Settings › Privacy › Sites › Reset All).
     static func forgetAll() {
         pageSites = []

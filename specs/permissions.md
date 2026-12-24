@@ -181,8 +181,9 @@
 ## Settings › Privacy › Site Permissions
 - Every choice kept for a site → listed there; a change in Site Controls shows in Settings and back.
   Test: SettingsSitePermissionsTests.aChangeInEitherShowsInTheOther
-- Forget on a site's row → every choice made for that site goes.
-  No test yet.
+- Forget on a site's row → every choice made for that site goes; one made for a site it's part of stays, and covers it again. Automatic on its Dark page row does the same for that choice.
+  Test: SiteControlTests.forgetOnASubdomainLeavesTheParentsChoices
+  Test: SiteControlTests.automaticInSettingsLeavesTheParentsDarkPageChoice
 - Reset All… → after asking, every choice made for single sites goes, permissions and the rest; permissions, certificates, extensions turned off and kept cookies go in the profile Settings is showing, and the rest everywhere.
   Test: SitePermissionsPolicyTests.forgetAllClearsBothStores
 - Each site → a box headed by its name, how many choices it has and Forget, its choices inside; folded when more than three sites are listed, open otherwise.

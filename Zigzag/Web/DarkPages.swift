@@ -138,6 +138,19 @@ enum DarkPages {
         setSiteChoice(on ? .force : .on, for: url)
     }
 
+    /// Whether a choice is kept under this exact name, not a parent site's.
+    static func hasChoice(forSite site: String) -> Bool {
+        sitesOn.contains(site) || sitesOff.contains(site) || sitesForced.contains(site)
+    }
+
+    /// Forgets the choice under this exact name; one kept for a parent site still covers it.
+    static func forget(site: String) {
+        sitesOn.remove(site)
+        sitesOff.remove(site)
+        sitesForced.remove(site)
+        refreshAll()
+    }
+
     /// Every site's choice forgotten (Settings › Privacy › Sites › Reset All).
     static func forgetAll() {
         sitesOn = []

@@ -97,13 +97,13 @@ enum SiteControl: String, CaseIterable {
             switch self {
             case .darkPage:
                 guard context.url != nil else { return false }
-                return DarkPages.sitesOn.contains(site) || DarkPages.sitesOff.contains(site) || DarkPages.sitesForced.contains(site)
+                return DarkPages.hasChoice(forSite: site)
             case .keepAwake:
                 guard context.url != nil else { return false }
                 return KeepAwake.sites.contains(site)
             case .fullScreenFills:
                 guard context.url != nil else { return false }
-                return PageFullScreen.pageSites.contains(site) || PageFullScreen.screenSites.contains(site)
+                return PageFullScreen.hasChoice(forSite: site)
             case .userAgent:
                 let url = context.url ?? URL(string: SiteOrigin.origin(fromLabel: site))
                 let builtIn = SiteUserAgents.builtIn(for: url)
@@ -114,7 +114,7 @@ enum SiteControl: String, CaseIterable {
                 return ContentBlocker.allowedSites.contains(site)
             case .cookieBanners:
                 guard context.url != nil else { return false }
-                return CookieBanners.sitesHandled.contains(site) || CookieBanners.sitesLeft.contains(site)
+                return CookieBanners.hasChoice(forSite: site)
             case .compatibility:
                 return SiteBoosts.all[site]?.compatible == true
             }
@@ -179,7 +179,8 @@ enum SiteControl: String, CaseIterable {
         let site = site(in: context)
         switch (self, value) {
         case (.darkPage, .darkPage(let choice)):
-            DarkPages.setSiteChoice(choice, for: url)
+            // Automatic in Settings forgets only the listed site's own, leaving a parent site's alone.
+            if context.surface == .settings, choice == .automatic { DarkPages.forget(site: site) } else { DarkPages.setSiteChoice(choice, for: url) }
         case (.keepAwake, .keepAwake(let on)):
             KeepAwake.set(on, for: url)
         case (.fullScreenFills, .fullScreenFills(let fill)):
@@ -208,22 +209,22 @@ enum SiteControl: String, CaseIterable {
         }
     }
 
-    /// Clears the site's own choice for this control, leaving every other control alone, with the same side effects
-    /// on open pages that `write` has. A private window refuses it, as it refuses writing.
+    /// Clears the site's own choice for this control, leaving every other control and a parent site's choice alone,
+    /// with the same side effects on open pages that `write` has. A private window refuses it, as it refuses writing.
     func clear(in context: Context, tab: Tab? = nil) {
-        guard !context.isPrivate, !context.page.isPrivate, tab?.isPrivate != true, let url = context.url else { return }
+        guard !context.isPrivate, !context.page.isPrivate, tab?.isPrivate != true, context.url != nil else { return }
         let site = site(in: context)
         switch self {
         case .darkPage:
-            guard DarkPages.siteChoice(for: url) != .automatic else { return }
-            DarkPages.setChoice(nil, for: url)
+            guard DarkPages.hasChoice(forSite: site) else { return }
+            DarkPages.forget(site: site)
         case .keepAwake:
             var awake = KeepAwake.sites
             guard awake.remove(site) != nil else { return }
             KeepAwake.sites = awake
         case .fullScreenFills:
-            guard PageFullScreen.choice(for: url) != nil else { return }
-            PageFullScreen.setChoice(nil, for: url)
+            guard PageFullScreen.hasChoice(forSite: site) else { return }
+            PageFullScreen.forget(site: site)
         case .userAgent:
             clearUserAgent(site: site, in: context, tab: tab)
         case .adBlocking:
@@ -234,8 +235,8 @@ enum SiteControl: String, CaseIterable {
                 SiteControl.reload(target)
             }
         case .cookieBanners:
-            guard CookieBanners.choice(for: url) != nil else { return }
-            CookieBanners.setChoice(nil, for: url)
+            guard CookieBanners.hasChoice(forSite: site) else { return }
+            CookieBanners.forget(site: site)
             for target in reloadTargets(tab: tab) {
                 if let webView = target.webView { CookieBanners.forget(in: webView) }
                 SiteControl.reload(target)

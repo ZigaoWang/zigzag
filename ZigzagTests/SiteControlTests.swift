@@ -240,6 +240,47 @@ struct SiteControlTests {
         }
     }
 
+    /// Forget on a subdomain's row takes its own choices only, one kept for its parent site too or not; the parent's
+    /// stay kept and cover the subdomain again.
+    @Test func forgetOnASubdomainLeavesTheParentsChoices() throws {
+        try withStores {
+            let sub = "news.\(site)", parent = try #require(URL(string: "https://\(site)")), child = try #require(URL(string: "https://\(sub)"))
+            PageFullScreen.fill = .screen
+            let choose = { (url: URL, dark: DarkPages.SiteChoice) in
+                DarkPages.setSiteChoice(dark, for: url)
+                PageFullScreen.setChoice(.page, for: url)
+                CookieBanners.setChoice(false, for: url)
+            }
+            @MainActor func check() {
+                for control in SiteControl.allCases { control.clear(in: settingsContext(sub)) }
+                #expect(DarkPages.sitesOff == [site])
+                #expect(DarkPages.sitesOn.isEmpty && DarkPages.sitesForced.isEmpty)
+                #expect(DarkPages.siteChoice(for: child) == .off)
+                #expect(PageFullScreen.pageSites == [site])
+                #expect(CookieBanners.sitesLeft == [site])
+                #expect(CookieBanners.choice(for: child) == false)
+            }
+            // The subdomain's first: a choice takes the place of the ones covering it.
+            choose(child, .force)
+            choose(parent, .off)
+            #expect(DarkPages.sitesForced == [sub] && PageFullScreen.pageSites == [site, sub] && CookieBanners.sitesLeft == [site, sub])
+            check()
+            // Nothing of its own left to forget.
+            check()
+        }
+    }
+
+    /// Automatic on a subdomain's Dark page row in Settings goes back to the parent site's choice.
+    @Test func automaticInSettingsLeavesTheParentsDarkPageChoice() throws {
+        try withStores {
+            DarkPages.sitesOn = ["news.\(site)"]
+            DarkPages.sitesOff = [site]
+            SiteControl.darkPage.write(.darkPage(.automatic), in: settingsContext("news.\(site)"))
+            #expect(DarkPages.sitesOn.isEmpty)
+            #expect(DarkPages.sitesOff == [site])
+        }
+    }
+
     /// A private page keeps nothing and clears nothing, even when handed a tab; a private tab refuses writes from an
     /// otherwise everyday context.
     @Test func privateWindowsKeepAndClearNothing() throws {

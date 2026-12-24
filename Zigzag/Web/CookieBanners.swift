@@ -77,6 +77,16 @@ enum CookieBanners {
         changed.send()
     }
 
+    /// Whether a choice is kept under this exact name, not a parent site's.
+    static func hasChoice(forSite site: String) -> Bool { sitesHandled.contains(site) || sitesLeft.contains(site) }
+
+    /// Forgets the choice under this exact name; one kept for a parent site still covers it.
+    static func forget(site: String) {
+        sitesHandled.remove(site)
+        sitesLeft.remove(site)
+        changed.send()
+    }
+
     /// Every site's choice forgotten (Settings › Privacy › Sites › Reset All).
     static func forgetAll() {
         sitesHandled = []
