@@ -84,8 +84,9 @@ enum SessionCookies {
     }
 
     /// `cookies` within the caps, dated from the `previous` save: past them, the ones set or changed most recently are
-    /// kept (a sign-in), not the first by name (#502). In a fixed order, with how many were left out.
-    nonisolated static func capped(_ cookies: [Saved], previous: [Saved], now: Date) -> (kept: [Saved], left: Int) {
+    /// kept (a sign-in), not the first by name (#502). In a fixed order, with how many were left out, and all of them
+    /// as dated.
+    nonisolated static func capped(_ cookies: [Saved], previous: [Saved], now: Date) -> (kept: [Saved], left: Int, dated: [Saved]) {
         let before = Dictionary(previous.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         let dated = cookies.map { cookie in
             var cookie = cookie
@@ -105,7 +106,7 @@ enum SessionCookies {
             total += cookie.bytes
             capped.append(cookie)
         }
-        return (capped.sorted(by: byKey), cookies.count - capped.count)
+        return (capped.sorted(by: byKey), cookies.count - capped.count, dated)
     }
 
     nonisolated static func encode(_ cookies: [Saved]) -> Data? { JSONStore.encode(File(cookies: cookies)) }
@@ -327,6 +328,10 @@ enum SessionCookies {
         }
     }
 
+    /// A profile past the limits: all its session cookies as the last save dated them. The file has only those kept, and
+    /// one left out would count as new at the next save, pushing out a sign-in.
+    private static var overLimit: [UUID: [Saved]] = [:]
+
     /// Writes the profile's session cookies now, from its store; none if it has none; notes the counts at quit and launch.
     static func save(_ profile: Profile, forQuit: Bool = false, atLaunch: Bool = false) async {
         guard isOn, !quitting || forQuit, let store = profile.storeIfMade, store.isPersistent, !isRestoring(store) else { return }
@@ -346,11 +351,13 @@ enum SessionCookies {
         let kept = KeptCookies.clearsOnQuit(in: id) ? KeptCookies.sites(in: id) : nil
         let candidates = candidates(cookies, keeping: kept)
         let url = file(in: profile.folder)
+        let before = overLimit[id]
         // Dated from the file, encoded and written off the main thread; a quit's save waits for it.
-        let (count, left) = await SessionFileQueue.shared.update(url) {
-            let (chosen, left) = capped(candidates, previous: read(url), now: Date())
-            return (chosen.isEmpty ? nil : encode(chosen), (chosen.count, left))
+        let (count, left, dated) = await SessionFileQueue.shared.update(url) {
+            let (chosen, left, dated) = capped(candidates, previous: before ?? read(url), now: Date())
+            return (chosen.isEmpty ? nil : encode(chosen), (chosen.count, left, dated))
         }
+        overLimit[id] = left > 0 ? dated : nil
         let lasting = cookies.filter { !$0.isSessionOnly }.count
         if forQuit { Diagnostics.note("Sign-ins kept at quit", quitNote(kept: count, left: left, lasting: lasting)) }
         if atLaunch { Diagnostics.note("Cookies at launch", launchNote(lasting: lasting)) }

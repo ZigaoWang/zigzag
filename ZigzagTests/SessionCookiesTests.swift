@@ -277,6 +277,22 @@ struct SessionCookiesTests {
         #expect(SessionCookies.toSave([changed], previous: before, now: old.addingTimeInterval(60)).first?.changed == old)
     }
 
+    /// Save after save past the limit, the ones left out keep their dates, so they never push the sign-in out.
+    @Test func pastTheLimitASignInStaysThroughLaterSaves() {
+        let old = Date(timeIntervalSince1970: 1_000_000)
+        var cookies = (0..<SessionCookies.maxCount + 300).map { cookie("s", domain: ".site\($0).example") }.map(SessionCookies.Saved.init)
+        var previous = SessionCookies.capped(cookies, previous: [], now: old).dated
+        cookies.append(SessionCookies.Saved(cookie("ESTSAUTH", domain: "login.microsoftonline.com", secure: true, httpOnly: true)))
+        for day in 1...20 {
+            // One more site each time.
+            cookies.append(SessionCookies.Saved(cookie("s", domain: ".new\(day).example")))
+            let saved = SessionCookies.capped(cookies, previous: previous, now: old.addingTimeInterval(TimeInterval(day) * 60))
+            #expect(saved.kept.count == SessionCookies.maxCount && saved.left == cookies.count - SessionCookies.maxCount)
+            #expect(saved.kept.contains { $0.name == "ESTSAUTH" }, "gone at save \(day)")
+            previous = saved.dated
+        }
+    }
+
     /// Files written before cookies were dated, and before files were sealed, still come back.
     @Test func anUndatedFileStillComesBack() async throws {
         defer { cleanUp() }
