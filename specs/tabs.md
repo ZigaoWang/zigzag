@@ -420,6 +420,8 @@
   Test: TabNavigationTests.aSplitIsOneStop
 - ⌃Tab → recent tabs by default; sidebar order when Settings › Tabs › ⌃Tab switches to says so.
   Test: TabNavigationTests.controlTabFollowsTheSetting
+- ⌃Tab in a space where you're using a favorite that's beside a tab in another → the favorite has its own card, and the tab's card goes back to the two side by side.
+  Test: TabNavigationTests.controlTabGoesBackToTheTabBesideAFavorite
 - ⌃Tab with Recent Tabs in This Space → the switcher lists only the space in front's favorites, pinned tabs and tabs, most recent first; with one there, ⌃Tab does nothing, as with Recent Tabs.
   Test: TabNavigationTests.controlTabInThisSpaceSkipsOtherSpaces
   Test: TabNavigationTests.controlTabInThisSpaceWithOneTabDoesNothing

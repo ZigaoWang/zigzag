@@ -410,6 +410,40 @@ import Testing
             #expect(manager.selectedTab === recent[2])
         }
     }
+    /// A favorite beside a tab is one card with it in the tab's space. Used alone in another space, the tab has a card of
+    /// its own, which goes back to the two.
+    @Test func controlTabGoesBackToTheTabBesideAFavorite() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: TabSwitcher.orderKey)
+        defer { defaults.set(saved, forKey: TabSwitcher.orderKey) }
+        TabSwitcher.order = .recent
+        try inWindow(["A", "B"]) { controller, tabs, space in
+            let manager = controller.tabManager
+            let window = try #require(controller.window)
+            let profile = Library.shared.profileID(ofSpace: space)
+            let other = Library.shared.addSpace(name: "Beside", profile: profile).id
+            let favorite = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/nav/beside")!, title: "F", in: profile)
+            manager.openBookmark(favorite)
+            let page = try #require(manager.bookmarkTab(for: favorite.id))
+            manager.makeSplit(page, with: tabs[1])
+            manager.switchToSpace(other)
+            manager.openBookmark(favorite)
+            let controlTab = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.control], timestamp: 0,
+                                                            windowNumber: window.windowNumber, context: nil, characters: "\t",
+                                                            charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48))
+            let letGo = try #require(NSEvent.keyEvent(with: .flagsChanged, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                                       context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 59))
+            #expect(controller.switcher.handle(controlTab))
+            #expect(controller.switcher.tabs.map(\.id) == [page, tabs[1], tabs[0]].map(\.id))
+            _ = controller.switcher.handle(letGo)
+            #expect(manager.currentSpaceID == space && manager.selectedTab === tabs[1])
+            #expect(manager.panes(of: tabs[1]).map(\.id) == [page.id, tabs[1].id])
+            #expect(controller.switcher.handle(controlTab))
+            #expect(controller.switcher.tabs.map(\.id) == [tabs[1], tabs[0]].map(\.id))
+            _ = controller.switcher.handle(letGo)
+        }
+    }
+
     /// Recent Tabs in This Space (#746): the switcher lists the space in front's favorites, pinned tabs and tabs, most
     /// recent first, and nothing from other spaces.
     @Test func controlTabInThisSpaceSkipsOtherSpaces() throws {

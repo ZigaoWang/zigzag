@@ -766,7 +766,10 @@ final class TabSwitcher {
         tabs = Array(manager.recentTabs.filter { tab in
             if let here, !here.contains(tab.id) { return false }
             defer { seen.insert(tab.id) }
-            return !manager.partners(of: tab).contains { seen.contains($0.id) }
+            return !manager.partners(of: tab).contains { page in
+                // A favorite you're using alone here keeps to its own card.
+                seen.contains(page.id) && manager.partners(of: page).contains { $0 === tab }
+            }
         }.prefix(9))
         guard tabs.count > 1 else { return }
         controller.tabManager.selectedTab?.captureSnapshot()

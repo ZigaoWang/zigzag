@@ -1039,13 +1039,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         copyEdgeLook()
     }
 
-    /// The split `tab` is in, as a swipe shows it in `space`: its pages and their shape; nil for a page alone. A
-    /// favorite beside a tab of another space comes alone, as it does once you're there.
+    /// The split `tab` is in, as a swipe shows it in `space`: its pages and their shape; nil for a page alone.
     private func swipeSplit(of tab: Tab?, in space: UUID) -> (panes: [Tab], shape: TileShape)? {
-        guard let tab, let pair = tabManager.split(for: tab) else { return nil }
+        guard let tab, let pair = tabManager.split(for: tab, in: space) else { return nil }
         let panes = pair.ids.compactMap { tabManager.tab(with: $0) }
-        guard panes.count == pair.count, panes.allSatisfy({ $0.isFavorite || $0.spaceID == space }) else { return nil }
-        return (panes, pair.shape)
+        return panes.count == pair.count ? (panes, pair.shape) : nil
     }
 
     /// Gets the spaces either side ready for a swipe before it starts: their pages' pictures made ready to draw, in
@@ -1063,12 +1061,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             // A split's cards made now too, each with its strip.
             let split = swipeSplit(of: selected, in: id)
             root.readySwipePanes(max(split?.panes.count ?? 0, current?.panes.count ?? 0))
-            for tab in split?.panes ?? [selected].compactMap({ $0 }) {
+            let pages = split?.panes ?? [selected].compactMap { $0 }
+            for tab in pages {
                 if let picture = tab.snapshot, !picture.representations.contains(where: { $0 is NSCustomImageRep }) { tab.prepareReadySnapshot() }
             }
             root.prepareGlass(for: space)
             // Its pages told now that they're coming into this window, a split's every one, so the landing doesn't wait on them (#649).
-            for tab in tabManager.selectedTab(in: id).map(tabManager.panes(of:)) ?? [] {
+            for tab in pages {
                 if let page = tab.webView, page.window == nil { Self.prepareMove(of: page, to: window) }
             }
         }

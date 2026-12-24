@@ -78,10 +78,12 @@ final class TabManager {
     private func watch(_ tab: Tab) { store.watch(tab) }
     private var suspendTimer: Timer?
 
-    /// A tab closed by a change elsewhere (a space or pinned page deleted): no longer watched or among the recent.
+    /// A tab closed by a change elsewhere (a space or pinned page deleted): no longer watched, among the recent or in a
+    /// split.
     private func forget(_ tab: Tab) {
         store.unwatch(tab.id)
         recentTabIDs.removeAll { $0 == tab.id }
+        splits.removeAll { $0.contains(tab.id) }
     }
 
     struct ClosedTab {
@@ -272,9 +274,9 @@ final class TabManager {
     /// never packs it).
     func keepsPictureDrawn(_ tab: Tab) -> Bool {
         if let shown = selectedTab, panes(of: shown).contains(where: { $0.opener === tab }) { return true }
-        return selectedBySpace.values.contains { id in
+        return selectedBySpace.contains { space, id in
             guard let chosen = self.tab(with: id) else { return false }
-            return chosen === tab || (split(for: chosen) != nil && panes(of: chosen).contains { $0 === tab })
+            return chosen === tab || split(for: chosen, in: space)?.contains(tab.id) == true
         }
     }
 
@@ -830,10 +832,7 @@ final class TabManager {
         Autofill.shared.hide()
         // The Mac's Passwords list belongs to the page it opened on.
         if tab !== selectedTab { Autofill.shared.closeSystemPasswords() }
-        if bringFavorite(tab) {
-            structureChanged()
-            selectionChanged()
-        }
+        bringFavorite(tab)
         if tab.spaceID != currentSpaceID {
             currentSpaceID = tab.spaceID
             changed.send(.space)
@@ -860,25 +859,21 @@ final class TabManager {
     }
 
     /// Favorites belong to every space of their profile: one opens in the space you're in. Reached from a space on
-    /// another profile (the command bar, an extension), it opens in a space of its own profile. True when it was shown
-    /// beside a tab of another space: it comes alone, as that pair was the tab's.
-    private func bringFavorite(_ tab: Tab) -> Bool {
-        guard tab.isFavorite else { return false }
+    /// another profile (the command bar, an extension), it opens in a space of its own profile.
+    private func bringFavorite(_ tab: Tab) {
+        guard tab.isFavorite else { return }
         let home = tab.homeProfile
         if profile === home {
             tab.setSpace(currentSpaceID)
         } else if Profiles.shared.profile(forSpace: tab.spaceID) !== home, let space = space(for: home) {
             tab.setSpace(space)
         }
-        guard let guest = partner(of: tab), guest.bookmarkID == nil, guest.spaceID != tab.spaceID else { return false }
-        unsplit(tab, notify: false)
-        return true
     }
 
     /// The same for the favorite a space already showed when you go there, unless another window has its page.
-    private func bringChosenFavorite() -> Bool {
-        guard let tab = selectedTab, !isShownElsewhere(tab) else { return false }
-        return bringFavorite(tab)
+    private func bringChosenFavorite() {
+        guard let tab = selectedTab, !isShownElsewhere(tab) else { return }
+        bringFavorite(tab)
     }
 
     /// Selects without counting as your switch, so tabs opened from others still close back toward them.
@@ -1050,7 +1045,7 @@ final class TabManager {
         left?.captureSnapshot()
         left?.markActivated()
         currentSpaceID = id
-        let pairEnded = bringChosenFavorite()
+        bringChosenFavorite()
         changed.send(.space)
         Brand.themeChanged.send(())
         // Where you were on the page you left, as selecting another tab notes it, in case it has to load again while
@@ -1062,7 +1057,6 @@ final class TabManager {
             tab.ensureWebView()
             if tab !== left { tab.shown() }
         }
-        if pairEnded { structureChanged() }
         selectionChanged()
     }
 
@@ -1176,14 +1170,13 @@ final class TabManager {
     /// Ends a drag that opened another space and was dropped there: it becomes the space you're in, its colors and
     /// its own page with it, the rest of what a switch does.
     func settleInShownSpace() {
-        let pairEnded = bringChosenFavorite()
+        bringChosenFavorite()
         Brand.themeChanged.send(())
         if let tab = selectedTab {
             tab.markActivated()
             promote(tab)
             tab.ensureWebView()
         }
-        if pairEnded { structureChanged() }
         selectionChanged()
     }
 
@@ -1267,7 +1260,7 @@ final class TabManager {
         }
         if !spaceIDs.contains(currentSpaceID) || !keepsTo(currentSpaceID) {
             currentSpaceID = Self.firstSpace(keepingTo: keepsToProfile)
-            _ = bringChosenFavorite()
+            bringChosenFavorite()
             changed.send(.space)
             selectionChanged()
         }
@@ -1986,7 +1979,8 @@ final class TabManager {
             return
         }
         let otherID = pair.left == oldID ? pair.right : pair.left
-        if let other = self.tab(with: reopenedAs[otherID] ?? otherID), other.spaceID == space, split(for: other) == nil, canSplit(tab, with: other) {
+        if let other = self.tab(with: reopenedAs[otherID] ?? otherID), other.spaceID == space, !splits.contains(where: { $0.contains(other.id) }),
+           canSplit(tab, with: other) {
             var restored = pair
             let onLeft = pair.left == oldID
             restored.left = onLeft ? tab.id : other.id
@@ -2198,8 +2192,16 @@ final class TabManager {
         _modify { yield &store.splits }
     }
 
-    func split(for tab: Tab) -> SplitPair? {
-        splits.first { $0.contains(tab.id) }
+    /// The split the tab is in: in its own space, or for a favorite, in the one you're in.
+    func split(for tab: Tab) -> SplitPair? { split(for: tab, in: tab.isFavorite ? currentSpaceID : tab.spaceID) }
+
+    /// The same in `space`: a favorite beside a tab is alone in every space but the tab's.
+    func split(for tab: Tab, in space: UUID) -> SplitPair? {
+        splits.first { pair in
+            guard pair.contains(tab.id) else { return false }
+            let pages = pair.ids.compactMap { self.tab(with: $0) }
+            return !pages.contains(where: \.isFavorite) || pages.allSatisfy { $0.isFavorite || $0.spaceID == space }
+        }
     }
 
     /// The other page of a split of two. Nil in a tile group of more, whose pages are `partners(of:)`: what goes for
@@ -2705,7 +2707,7 @@ final class TabManager {
 
     /// Puts `tab` on screen with `current` where `drop` says, as it is: into the split there, or the two as a pair.
     private func show(_ tab: Tab, beside current: Tab, _ drop: TileDrop.Kind) {
-        guard let index = splits.firstIndex(where: { $0.contains(current.id) }) else {
+        guard split(for: current) != nil, let index = splits.firstIndex(where: { $0.contains(current.id) }) else {
             guard let pair = SplitPair.pair(current.id, tab.id, drop) else { return }
             makeSplit(current, with: tab, otherOnRight: pair.right == tab.id, vertical: pair.vertical)
             return
@@ -2758,15 +2760,15 @@ final class TabManager {
     }
 
     /// Takes one page out of its tile group, which closes up around the gap; out of a split of two, the split ends.
-    /// The page that takes its room is returned (nil if none).
+    /// The page that takes its room is returned (nil if none, or for a favorite alone in the space you're in).
     @discardableResult
     func leaveGroup(_ tab: Tab, notify: Bool = true) -> Tab? {
         guard let index = splits.firstIndex(where: { $0.contains(tab.id) }) else { return nil }
-        let pair = splits[index]
         // A group of three or four closes up around its place, pinned or not; a split of two ends.
-        guard pair.isGroup else {
+        guard splits[index].isGroup else {
+            let other = partner(of: tab)
             unsplit(tab, notify: notify)
-            return pair.ids.first { $0 != tab.id }.flatMap { self.tab(with: $0) }
+            return other
         }
         let taker = closeUp(index, without: tab)
         if notify {
@@ -2873,8 +2875,8 @@ final class TabManager {
     /// it wasn't in a split, or the opener can't be.
     @discardableResult
     func returnPane(of tab: Tab, to opener: Tab) -> Bool {
-        guard let index = splits.firstIndex(where: { $0.contains(tab.id) }), split(for: opener) == nil,
-              canSplit(tab, with: opener), opener.spaceID == tab.spaceID else { return false }
+        guard split(for: tab) != nil, let index = splits.firstIndex(where: { $0.contains(tab.id) }),
+              !splits.contains(where: { $0.contains(opener.id) }), canSplit(tab, with: opener), opener.spaceID == tab.spaceID else { return false }
         splits[index].replace(tab.id, with: opener.id)
         opener.ensureWebView()
         return true

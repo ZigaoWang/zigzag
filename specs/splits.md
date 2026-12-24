@@ -109,8 +109,9 @@
   Test: PageItemTests.addToFavoritesOnATabBesideAPinnedPageTakesThatPageAlone
 - Move to Space on the tab of that pair → the tab goes alone, and the kept page stays on screen, whichever of the two you were on.
   Test: TabCloseSelectionTests.movingTheTabBesideAPinnedPageKeepsThatPageOnScreen
-- A favorite beside a tab, and you go to another space where that favorite is the page you were on → it shows there alone, as when you click it there; the tab stays in its own space.
+- A favorite beside a tab, and you open that favorite in another space, or go to one where it's the page you were on → it shows there alone and the tab stays in its own space; back in that space, the two are side by side again. Closing the favorite, or putting it beside another tab, ends the pair.
   Test: TabCloseSelectionTests.aFavoriteBesideATabComesAloneToAnotherSpace
+  Test: TabCloseSelectionTests.aFavoriteIsBesideOneTabAtATime
 - A favorite split open in one space, opened in another → it shows whole there, and pinning or moving something doesn't end it.
   Test: TabCloseSelectionTests.aSplitFavoriteStaysWholeInAnotherSpace
 - That pair takes no third page. A tab dropped in its tab's middle on the page, or a kept page in its kept page's, takes that page's place.
