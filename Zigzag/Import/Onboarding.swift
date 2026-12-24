@@ -55,6 +55,7 @@ final class OnboardingView: NSView {
     #if DEBUG
     /// For the debug bridge: Continue (or Import) on the current step, and the import step's choices.
     func debugNext() { _ = shell?.pressNext() }
+    func debugKey(_ event: NSEvent) -> Bool { handleKey(event) }
     func debugChoose(_ name: String, on: Bool) { (shell?.debugContent as? BringPicker)?.debugChoose(name, on: on) }
     /// For tests: macOS's panel answered with Allow for the named browser.
     func debugAllowed(_ name: String) { (shell?.debugContent as? BringPicker)?.debugAllowed(name) }
@@ -66,6 +67,8 @@ final class OnboardingView: NSView {
         guard let window, event.window === window, event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return false }
         let responder = window.firstResponder
         if responder is NSText || responder is InteractiveView || (responder as? NSTextInputClient)?.hasMarkedText() == true { return false }
+        // Held a moment too long, it presses once, not the next step's button too.
+        if event.isARepeat, [36, 76, 53].contains(event.keyCode) { return true }
         switch event.keyCode {
         case 36, 76: return (page as? HelloPage)?.pressStart() ?? shell?.pressNext() ?? false
         case 53: return shell?.pressBack() ?? false
@@ -239,12 +242,25 @@ private final class StepPage: NSView {
         }
         (dots + [card, back, skip, next] as [NSView]).forEach { addSubview($0) }
         back.onClick = { [weak self] _ in self?.onBack?() }
-        skip.onClick = { [weak self] _ in self?.onNext?() }
+        skip.onClick = { [weak self] _ in
+            guard let self, self.takesPress() else { return }
+            self.onNext?()
+        }
         next.onClick = { [weak self] _ in
-            guard let self else { return }
+            guard let self, self.takesPress() else { return }
             self.content.commit { [weak self] in self?.onNext?() }
             self.refresh()
         }
+    }
+
+    /// When the step came up, or its Continue or Skip was last pressed.
+    private var lastPress = Date.distantPast
+
+    /// One press per step: a double-click never answers the step that comes up under it, as in the guide.
+    private func takesPress() -> Bool {
+        guard Date().timeIntervalSince(lastPress) > 0.6 else { return false }
+        lastPress = Date()
+        return true
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -266,6 +282,7 @@ private final class StepPage: NSView {
         body = Onboard.subtitle(bodyText)
         content = newContent
         index = newIndex
+        lastPress = Date()
         [title, body].forEach { addSubview($0) }
         card.addSubview(newContent)
         newContent.onChange = { [weak self] in self?.refresh() }

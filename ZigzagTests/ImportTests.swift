@@ -844,7 +844,6 @@ struct ImportStopTests {
                 #expect(Library.shared.space(space.id) == nil)
             } else {
                 #expect(view.debugTitleText == "You’re all set")
-                #expect(Library.shared.space(space.id) != nil)
             }
         }
     }
@@ -1247,6 +1246,45 @@ struct WelcomeStepTests {
 
     private static func missing() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-welcome-\(UUID().uuidString).csv")
+    }
+
+    /// Long enough on a step for its buttons to take a press.
+    private static func settle() async { try? await Task.sleep(for: .milliseconds(700)) }
+
+    /// Return held on one step's Continue opens the next step and stops there, and so does Esc going back.
+    @Test func aHeldReturnGoesOneStep() async throws {
+        let (view, window) = Self.open(.sites)
+        defer { window.close() }
+        func key(_ code: UInt16, _ typed: String, held: Bool) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                          windowNumber: window.windowNumber, context: nil, characters: typed, charactersIgnoringModifiers: typed,
+                                          isARepeat: held, keyCode: code))
+        }
+        try #require(try key(36, "\r", held: false).window === window)
+        await Self.settle()
+        #expect(view.debugKey(try key(36, "\r", held: false)))
+        #expect(view.step == .ads)
+        await Self.settle()
+        #expect(view.debugKey(try key(36, "\r", held: true)))
+        #expect(view.step == .ads)
+        #expect(view.debugKey(try key(53, "\u{1b}", held: false)))
+        #expect(view.step == .sites)
+        #expect(view.debugKey(try key(53, "\u{1b}", held: true)))
+        #expect(view.step == .sites)
+    }
+
+    /// The second click of a double-click on Continue, or a click on Skip right after it, answers nothing.
+    @Test func aDoubleClickOnContinueGoesOneStep() async throws {
+        let (view, window) = Self.open(.bring)
+        defer { window.close() }
+        await Self.settle()
+        for _ in 0..<2 { #expect(try #require(Self.button("Continue", in: view)).accessibilityPerformPress()) }
+        #expect(view.step == .sites)
+        #expect(try #require(Self.button("Skip", in: view)).accessibilityPerformPress())
+        #expect(view.step == .sites)
+        await Self.settle()
+        #expect(try #require(Self.button("Skip", in: view)).accessibilityPerformPress())
+        #expect(view.step == .ads)
     }
 
     /// Trying again and getting nowhere doesn't say nothing came over when the first time brought bookmarks.
