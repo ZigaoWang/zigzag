@@ -463,6 +463,30 @@ struct HistoryPageTests {
         withExtendedLifetime(window) {}
     }
 
+    /// A removal undone while searching shows the matches again where the list was scrolled, with the chosen row still
+    /// chosen, and the keys go on from it (#1057).
+    @Test func aChangeDuringASearchKeepsYourPlace() async throws {
+        let browser = Browser()
+        browser.entries = (0..<400).map { entry("https://github.com/\($0)", "GitHub \($0)", minutesAgo: Double($0) * 2) }
+        let (webView, window) = open(browser)
+        try await wait(webView, for: "typeof rowsNow === 'function' && rowsNow().length")
+        let before = try await run(webView, """
+            query.value = 'github'; await search();
+            // As scrolling down does.
+            for (let i = 0; i < 20 && !sessions.every((s) => s.el); i++) { scrollTo(0, document.body.scrollHeight); drawMore(); }
+            choose(rowsNow()[300]);
+            return scrollY;
+            """) as? Double
+        #expect((before ?? 0) > 2000)
+        let after = try await run(webView, "await window.zigzagRefresh(); document.body.offsetHeight; return scrollY;") as? Double
+        #expect(after == before)
+        #expect(try await rows(webView).filter { $0.hasSuffix("*") } == ["GitHub 300*"])
+        #expect(try await run(webView, "return list.style.minHeight") as? String == "")
+        try await press(webView, "ArrowDown")
+        #expect(try await rows(webView).filter { $0.hasSuffix("*") } == ["GitHub 301*"])
+        withExtendedLifetime(window) {}
+    }
+
     /// The policy: the page's one script runs because of its nonce and nothing else does, so a script or an inline
     /// handler slipped into the page is refused while its rows, styles and keys work as before (#881).
     @Test func thePolicyAllowsItsOwnScriptAndNothingElse() async throws {

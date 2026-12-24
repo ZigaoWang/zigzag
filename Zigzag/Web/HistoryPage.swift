@@ -660,7 +660,8 @@ function marked(text) {
 const selected = new Set();
 let anchor = null, focusing = false;
 const rowsNow = () => [...list.querySelectorAll('.row')];
-// The row that answers the keys while nothing on the page has focus: a stack just clicked, as a click gives it none.
+// The row that answers the keys while nothing on the page has focus: a stack just clicked, as a click gives it none, or
+// the row that had the keyboard before the list was drawn again.
 let keyed = null;
 const currentRow = () => (document.activeElement === document.body ? rowsNow().find((r) => r.key === keyed && selected.has(r.key)) : document.activeElement?.closest?.('#list .row')) || null;
 function paint() {
@@ -688,13 +689,14 @@ const chosenRows = () => rowsNow().filter((r) => selected.has(r.key));
 const urlsOf = (rows) => [...new Set(rows.flatMap((r) => r.urls))];
 const keep = (row, key, urls, host) => { row.key = key; row.urls = urls; row.host = host; if (selected.has(key)) row.classList.add('selected'); row.setAttribute('aria-selected', selected.has(key)); };
 
+const pageKey = (url) => 'p ' + url;
 function page(item) {
   const a = el('a', 'row'); a.href = item.url; a.title = item.url;
   a.setAttribute('role', 'option'); a.setAttribute('aria-keyshortcuts', 'Delete');
   const title = el('span', 'title'); title.append(marked(item.title));
   const address = el('span', 'where'); address.append(marked(where(item.url)));
   a.append(icon(item.url), title, address, el('time', null, timeOf(item.time)), removeButton(words.removePage, () => forget([item.url])));
-  keep(a, 'p ' + item.url, [item.url], hostOf(item.url));
+  keep(a, pageKey(item.url), [item.url], hostOf(item.url));
   return a;
 }
 
@@ -776,6 +778,7 @@ function redraw(session) {
 // A search can find hundreds of pages: they're drawn a screenful ahead at a time, as browsing loads them, so a
 // letter typed never waits on rows far below.
 function render() {
+  keyed = currentRow()?.key;
   list.textContent = '';
   for (const s of sessions) s.el = null;
   drawMore();
@@ -855,26 +858,28 @@ async function loadMore() {
   // Stacks take little room, so one batch may not fill a tall window: keep going until it does.
   requestAnimationFrame(() => { if (!filled()) loadMore(); else release(); });
 }
+function hold() { holding = true; list.style.minHeight = list.offsetHeight + 'px'; }
 function release() { if (holding) { holding = false; list.style.minHeight = ''; } }
 
 async function reload(inPlace) {
   generation++;
-  holding = !!inPlace;
-  list.style.minHeight = inPlace ? list.offsetHeight + 'px' : '';
+  if (inPlace) hold(); else release();
+  keyed = currentRow()?.key;
   sessions = []; done = false; shown = ''; list.textContent = '';
   await loadMore();
 }
 // The browser asks after History changed (a clear, a site removed, or ⌘Z bringing pages back): shown again as it is
 // now, where it was, the search kept.
-window.zigzagRefresh = () => { selectAll(false); return query.value.trim() ? search() : reload(true); };
+window.zigzagRefresh = () => { selectAll(false); return query.value.trim() ? search(true) : reload(true); };
 // ⌘F: the search field, its text chosen to type over.
 window.zigzagFocusSearch = () => { query.focus(); query.select(); };
 
 // `shown` is the search the rows drawn answer: '' is all of History. `running` is the last one asked for.
 let timer, shown = '', running = null;
 // Shows what matches the search field now. Typing waits a moment before calling it; Return calls it at once.
-function search() { return running = drawMatches(); }
-async function drawMatches() {
+// `again`: History changed, so the same search is drawn in place, its chosen rows still chosen.
+function search(again) { return running = drawMatches(again); }
+async function drawMatches(again) {
   clearTimeout(timer); timer = null;
   searching = query.value.trim();
   if (searching) {
@@ -882,10 +887,17 @@ async function drawMatches() {
     const answer = await ask({ action: 'search', query: searching });
     if (mine !== generation || answer == null) return;
     marks = foldWords(searching);
-    sessions = JSON.parse(answer); done = true; shown = searching;
-    selected.clear(); anchor = null;
+    sessions = JSON.parse(answer); done = true;
+    const inPlace = again && shown === searching;
+    shown = searching;
+    const kept = new Set(inPlace ? sessions.flatMap((s) => s.clusters.flatMap((c) => c.items.map((i) => pageKey(i.url)))) : []);
+    for (const key of [...selected]) if (!kept.has(key)) selected.delete(key);
+    if (inPlace) hold();
     render();
+    release();
+    if (selected.size) { if (!selected.has(anchor)) anchor = [...selected][0]; return; }
     // The first match is chosen, so Return opens what's lit.
+    anchor = null;
     const first = list.querySelector('.row');
     if (first) { selected.add(first.key); anchor = first.key; paint(); }
   } else { marks = []; clearSelection(); await reload(); }

@@ -60,6 +60,8 @@
 - Return before the search has shown → it waits for the matches and opens the first; typed on meanwhile, it opens nothing.
   Test: HistoryPageTests.returnRightAfterTypingOpensTheMatch
   Test: HistoryPageTests.typingOnAfterReturnOpensNothing
+- A removal undone, or History changed elsewhere, during a search → the matches show again where the list was scrolled, with the chosen row still chosen.
+  Test: HistoryPageTests.aChangeDuringASearchKeepsYourPlace
 - A search over 50,000 pages → each one after the first answers in under a quarter of a second.
   Test: HistoryPageTests.searchOverFiftyThousandPagesStaysQuick
 
