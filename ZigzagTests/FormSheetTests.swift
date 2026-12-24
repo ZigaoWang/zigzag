@@ -222,6 +222,19 @@ struct FormSheetTests {
         }
     }
 
+    /// With Full Keyboard Access, Tab reaches every button in the form, a Delete at the leading end too.
+    @Test func tabReachesEveryButton() throws {
+        try withButtons { window, sheet, _ in
+            let tab = try NSEvent.key(48, typed: "\t", in: window)
+            var reached: Set<String> = []
+            for _ in 0..<6 {
+                #expect(sheet.handle(tab, in: window) == nil)
+                if let button = window.firstResponder as? PillButton { reached.insert(button.title) }
+            }
+            #expect(reached == ["Choose…", "Delete", "Cancel", "Save"])
+        }
+    }
+
     /// One that deletes takes Space or a click, never Return.
     @Test func returnNeverPressesAFocusedDelete() throws {
         try withButtons { window, sheet, answers in
