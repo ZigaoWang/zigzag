@@ -11,6 +11,8 @@ final class BrowserWebView: WKWebView {
     func linkPreview(for url: URL, anchor: NSRect) -> LinkPreviewAction? {
         guard allowsLinkPreview, let owner, owner.webView === self, let window, linkPopup == nil,
               let cleanup = WebKitPrivateAPI.linkPreviewCleanup(in: self) else { return nil }
+        let style = LinkPreviewPresentation.selected()
+        guard style != .off else { return nil }
         let browser = WindowManager.shared.controller(for: window)
         let mini = MiniWindowController.showing(window)
         let mode: LinkPreviewPresentation
@@ -19,7 +21,7 @@ final class BrowserWebView: WKWebView {
             mode = .popover
         } else {
             guard browser?.inPageMini.canPreview(from: owner) == true else { return nil }
-            mode = .selected()
+            mode = style
         }
         let source = self.url
         return LinkPreviewAction(clearIndicator: cleanup) { [weak self, weak owner, weak browser, weak mini, weak window] in
@@ -44,6 +46,7 @@ final class BrowserWebView: WKWebView {
                 guard let browser else { return }
                 let preview = MiniWindowController.open(fromPage: url, configuration: nil, opener: owner, in: browser)
                 preview.previewActivation = mode.activation()
+            case .off: break
             }
         }
     }

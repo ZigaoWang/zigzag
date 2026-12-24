@@ -1958,6 +1958,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var inPageMiniToggle = Toggle()
     private lazy var previewStyle = DropdownButton()
     private lazy var previewClick = DropdownButton()
+    private var previewClickRow: FormRow?
     private lazy var energyToggle = Toggle()
     private let languagePicker = DropdownButton()
     private let launchChoice = DropdownButton()
@@ -2971,6 +2972,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             case .popover: String(localized: "Beside the Link", comment: "A choice for “Link preview” in Settings › Zigzag Mini: a small page beside the link.")
             case .inPageMini: String(localized: "In-Page Mini", comment: "A choice for “Link preview” in Settings › Zigzag Mini: a Mini over the page. Also the tooltip of the button that turns a preview beside a link into one.")
             case .standaloneMini: String(localized: "Mini Window", comment: "A choice for “Link preview” in Settings › Zigzag Mini: a Mini in a window of its own.")
+            case .off: String(localized: "Off", comment: "A choice for “Link preview” in Settings › Zigzag Mini: links keep the Mac's own preview.")
             }
             return DropdownButton.Option(title: title)
         }
@@ -2979,7 +2981,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             self?.refreshPreviewSettings()
         }
         miniGroup.add(FormRow(title: String(localized: "Link preview", comment: "A setting in Settings › Zigzag Mini: where the page of a link you use Look Up on shows."),
-                              detail: String(localized: "Force click a link, or tap it with three fingers, to preview its page. Your Mac’s trackpad settings choose which.", comment: "Explanation under “Link preview” in Settings › Zigzag Mini."),
+                              detail: String(localized: "Force click a link, or tap it with three fingers, to preview its page. Your Mac’s trackpad settings choose which. Off keeps the Mac’s own preview.", comment: "Explanation under “Link preview” in Settings › Zigzag Mini."),
                               control: previewStyle))
         previewClick.options = LinkPreviewActivation.allCases.map { behavior in
             let title = switch behavior {
@@ -2991,9 +2993,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         previewClick.onSelect = { index in
             LinkPreviewPresentation.selected().setActivation(LinkPreviewActivation.allCases[index])
         }
-        miniGroup.add(FormRow(title: String(localized: "Clicking a preview", comment: "A setting in Settings › Zigzag Mini: what a click on a link preview does."),
+        let clickRow = FormRow(title: String(localized: "Clicking a preview", comment: "A setting in Settings › Zigzag Mini: what a click on a link preview does."),
                               detail: String(localized: "A click opens the preview as a tab, or works as on any page. Each preview style remembers its own choice.", comment: "Explanation under “Clicking a preview” in Settings › Zigzag Mini."),
-                              control: previewClick))
+                              control: previewClick)
+        previewClickRow = clickRow
+        miniGroup.add(clickRow)
         refreshPreviewSettings()
     }
 
@@ -3001,6 +3005,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let mode = LinkPreviewPresentation.selected()
         previewStyle.selectedIndex = LinkPreviewPresentation.allCases.firstIndex(of: mode) ?? 0
         previewClick.selectedIndex = LinkPreviewActivation.allCases.firstIndex(of: mode.activation()) ?? 0
+        // Off has no preview to click.
+        guard let previewClickRow, previewClickRow.isAvailable == (mode == .off) else { return }
+        previewClickRow.isAvailable = mode != .off
+        laidOutWidth = -1
+        needsLayout = true
     }
 
     /// Network: the profile's proxy.

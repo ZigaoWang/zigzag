@@ -161,7 +161,8 @@ final class InPageMiniHost {
 
 /// Only Look Up reads these preferences. A Mini opened from a menu or by Shift-click stays interactive.
 enum LinkPreviewPresentation: String, CaseIterable {
-    case popover, inPageMini, standaloneMini
+    /// `off`: links keep WebKit's own preview.
+    case popover, inPageMini, standaloneMini, off
 
     static func selected(in defaults: UserDefaults = InPageMiniSettings.defaults) -> Self {
         defaults.string(forKey: "LinkPreviewPresentation").flatMap(Self.init(rawValue:)) ?? .popover

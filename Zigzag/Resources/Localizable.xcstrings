@@ -4810,85 +4810,85 @@
         }
       }
     },
-    "Force click a link, or tap it with three fingers, to preview its page. Your Mac’s trackpad settings choose which." : {
+    "Force click a link, or tap it with three fingers, to preview its page. Your Mac’s trackpad settings choose which. Off keeps the Mac’s own preview." : {
       "comment" : "Explanation under “Link preview” in Settings › Zigzag Mini.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klicke kräftig auf einen Link oder tippe mit drei Fingern darauf, um eine Vorschau der Seite zu sehen. Welche Geste gilt, legst du in den Trackpad-Einstellungen deines Mac fest."
+            "value" : "Klicke kräftig auf einen Link oder tippe mit drei Fingern darauf, um eine Vorschau der Seite zu sehen. Welche Geste gilt, legst du in den Trackpad-Einstellungen deines Mac fest. Mit „Aus“ bleibt die Vorschau deines Mac."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haz un clic fuerte en un enlace, o tócalo con tres dedos, para ver una vista previa de su página. Los ajustes del trackpad de tu Mac eligen el gesto."
+            "value" : "Haz un clic fuerte en un enlace, o tócalo con tres dedos, para ver una vista previa de su página. Los ajustes del trackpad de tu Mac eligen el gesto. Con «Desactivado» se mantiene la vista previa propia del Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cliquez de façon forcée sur un lien, ou touchez-le avec trois doigts, pour voir un aperçu de sa page. Le geste se choisit dans les réglages du trackpad de votre Mac."
+            "value" : "Cliquez de façon forcée sur un lien, ou touchez-le avec trois doigts, pour voir un aperçu de sa page. Le geste se choisit dans les réglages du trackpad de votre Mac. « Désactivé » conserve l’aperçu propre au Mac."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fai un clic deciso su un link, o toccalo con tre dita, per vedere un’anteprima della sua pagina. Il gesto si sceglie nelle impostazioni del trackpad del Mac."
+            "value" : "Fai un clic deciso su un link, o toccalo con tre dita, per vedere un’anteprima della sua pagina. Il gesto si sceglie nelle impostazioni del trackpad del Mac. Con “No” resta l’anteprima del Mac."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リンクを強めにクリックするか3本指でタップすると、ページをプレビューできます。どちらを使うかはMacのトラックパッド設定で選びます。"
+            "value" : "リンクを強めにクリックするか3本指でタップすると、ページをプレビューできます。どちらを使うかはMacのトラックパッド設定で選びます。「オフ」にすると、Mac標準のプレビューのままになります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "링크를 세게 클릭하거나 세 손가락으로 탭하면 페이지를 미리 봅니다. 어느 동작을 쓸지는 Mac의 트랙패드 설정에서 정합니다."
+            "value" : "링크를 세게 클릭하거나 세 손가락으로 탭하면 페이지를 미리 봅니다. 어느 동작을 쓸지는 Mac의 트랙패드 설정에서 정합니다. ‘끔’을 선택하면 Mac의 기본 미리보기를 그대로 씁니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klik hard op een link, of tik erop met drie vingers, om een voorvertoning van de pagina te zien. Je kiest het gebaar in de trackpadinstellingen van je Mac."
+            "value" : "Klik hard op een link, of tik erop met drie vingers, om een voorvertoning van de pagina te zien. Je kiest het gebaar in de trackpadinstellingen van je Mac. Met ‘Uit’ blijft de voorvertoning van je Mac zelf."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kliknij link mocno lub stuknij go trzema palcami, aby zobaczyć podgląd strony. Gest wybierasz w ustawieniach gładzika Maca."
+            "value" : "Kliknij link mocno lub stuknij go trzema palcami, aby zobaczyć podgląd strony. Gest wybierasz w ustawieniach gładzika Maca. „Wyłączone” zostawia podgląd samego Maca."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clique com força em um link, ou toque nele com três dedos, para pré-visualizar a página. O gesto é escolhido nos ajustes do trackpad do seu Mac."
+            "value" : "Clique com força em um link, ou toque nele com três dedos, para pré-visualizar a página. O gesto é escolhido nos ajustes do trackpad do seu Mac. “Desativado” mantém a pré-visualização do próprio Mac."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Щёлкните ссылку с усилием или коснитесь её тремя пальцами, чтобы просмотреть страницу. Жест выбирается в настройках трекпада на вашем Mac."
+            "value" : "Щёлкните ссылку с усилием или коснитесь её тремя пальцами, чтобы просмотреть страницу. Жест выбирается в настройках трекпада на вашем Mac. «Выкл.» оставляет предпросмотр самого Mac."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sayfasını önizlemek için bir bağlantıyı kuvvetlice tıklayın veya ona üç parmakla dokunun. Hangisinin kullanılacağını Mac’inizin izleme dörtgeni ayarları belirler."
+            "value" : "Sayfasını önizlemek için bir bağlantıyı kuvvetlice tıklayın veya ona üç parmakla dokunun. Hangisinin kullanılacağını Mac’inizin izleme dörtgeni ayarları belirler. “Kapalı”, Mac’in kendi önizlemesini korur."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用力点按链接，或用三指轻点链接，即可预览它的网页。使用哪种手势由 Mac 的触控板设置决定。"
+            "value" : "用力点按链接，或用三指轻点链接，即可预览它的网页。使用哪种手势由 Mac 的触控板设置决定。选择“关闭”会保留 Mac 自带的预览。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用力按一下連結，或用三指點一下連結，即可預覽它的網頁。使用哪種手勢由 Mac 的觸控式軌跡板設定決定。"
+            "value" : "用力按一下連結，或用三指點一下連結，即可預覽它的網頁。使用哪種手勢由 Mac 的觸控式軌跡板設定決定。選擇「關閉」會保留 Mac 內建的預覽。"
           }
         }
       }
@@ -141710,7 +141710,7 @@
       }
     },
     "Off" : {
-      "comment" : "A choice for “Dark pages” in Settings › Appearance: websites are shown as they are.\nAddress bar above the page: the address stays in the sidebar.\nA choice for Secure DNS in Settings › Network: addresses are looked up by the Mac's DNS settings.",
+      "comment" : "A choice for “Dark pages” in Settings › Appearance: websites are shown as they are.\nAddress bar above the page: the address stays in the sidebar.\nA choice for Secure DNS in Settings › Network: addresses are looked up by the Mac's DNS settings.\nA choice for “Link preview” in Settings › Zigzag Mini: links keep the Mac's own preview.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
