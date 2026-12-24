@@ -8,7 +8,8 @@ import Testing
 @MainActor
 struct LiveFoldersTests {
     nonisolated final class Server: URLProtocol, @unchecked Sendable {
-        struct Answer { var status = 200; var headers: [String: String] = [:]; var body = Data() }
+        /// `error`: the request fails with it instead.
+        struct Answer { var status = 200; var headers: [String: String] = [:]; var body = Data(); var error: URLError.Code? }
         private static let lock = NSLock()
         nonisolated(unsafe) private static var answers: [String: Answer] = [:]
         nonisolated(unsafe) private static var heard: [URLRequest] = []
@@ -29,6 +30,7 @@ struct LiveFoldersTests {
                 Self.heard.append(request)
                 return Self.answers[url.absoluteString]
             } ?? Answer(status: 404)
+            if let error = answer.error { client?.urlProtocol(self, didFailWithError: URLError(error)); return }
             let response = HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: "HTTP/1.1", headerFields: answer.headers)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             var sent = 0
@@ -220,6 +222,28 @@ struct LiveFoldersTests {
 
             Server.answer("https://example.com/plain", .init(body: Data("<html><head></head><body>No feed</body></html>".utf8)))
             #expect(await live.lookUp(URL(string: "https://example.com/plain")!) == .problem(.noFeedOnPage))
+        }
+    }
+
+    /// macOS refuses plain http outside the local network: the feed is asked for over https, its address kept as typed.
+    @Test func aFeedGivenAsHTTPIsReadOverHTTPS() async throws {
+        let feed = URL(string: "http://example.com:80/plain.xml")!
+        try await withFolder(.feed(feed)) { live, folder, _ in
+            Server.answer(feed.absoluteString, .init(error: .appTransportSecurityRequiresSecureConnection))
+            Server.answer("https://example.com/plain.xml", .init(error: .cannotConnectToHost))
+            #expect(await live.lookUp(feed) == .problem(.unreachable))
+            Server.answer("https://example.com/plain.xml", .init(body: Self.rss([("1", "One")])))
+            await live.refresh(folder.id)
+            #expect(titles(folder.id) == ["One"])
+            #expect(Library.shared.folder(folder.id)?.live?.source == .feed(feed, found: feed))
+            // An https page whose feed link is http.
+            Server.answer("https://example.com/old-blog", .init(headers: ["Content-Type": "text/html"], body: Data("<html><head><link rel=\"alternate\" type=\"application/rss+xml\" href=\"http://example.com:80/plain.xml\"></head></html>".utf8)))
+            #expect(await live.lookUp(URL(string: "https://example.com/old-blog")!) == .found(feed: feed, title: "Example"))
+            // One that answers over http, as a server on this Mac does, is read as it is.
+            let local = URL(string: "http://localhost:4000/feed.xml")!
+            Server.answer(local.absoluteString, .init(body: Self.rss([("1", "One")], title: "Local")))
+            #expect(await live.lookUp(local) == .found(feed: local, title: "Local"))
+            #expect(Server.requests.last?.url == local)
         }
     }
 

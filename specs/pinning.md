@@ -269,6 +269,8 @@
   Test: SidebarMenuTests.plusOffersTabFolderThenSpace
 - A site's address instead of its feed's → the feed its page links to is found, used and kept.
   Test: LiveFoldersTests.aSitesAddressFindsItsFeed
+- A feed given or linked as http, on a site out on the web → read over https; the address stays as typed. One on this Mac or its network → read over http.
+  Test: LiveFoldersTests.aFeedGivenAsHTTPIsReadOverHTTPS
 - A live folder → its feed's pages, newest first, at most its count (10, 25 or 50), each new one with a dot.
   Test: LiveFoldersTests.aFetchFillsTheFolderNewestFirstWithDots
 - A GitHub live folder → one of five lists for a username: pull requests opened, issues assigned, review requests, or the open issues or pull requests in repositories they own, whoever opened them.

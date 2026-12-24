@@ -157,7 +157,7 @@ nonisolated final class LiveFetcher: Sendable {
         func header(_ name: String) -> String? { headers.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value }
     }
 
-    enum Failure: Error, Equatable { case tooBig, unreachable, offline }
+    enum Failure: Error, Equatable { case tooBig, unreachable, offline, insecure }
 
     static func configuration(userAgent: String) -> URLSessionConfiguration {
         let config = URLSessionConfiguration.ephemeral
@@ -189,9 +189,20 @@ nonisolated final class LiveFetcher: Sendable {
             var fields: [String: String] = [:]
             for (key, value) in http.allHeaderFields { if let key = key as? String { fields[key] = "\(value)" } }
             return Response(status: http.statusCode, url: http.url ?? url, headers: fields, body: body)
+        case .failure(.insecure):
+            // macOS loads plain http only from this Mac and its network; a site elsewhere has its feed over https too.
+            guard let secure = Self.overHTTPS(url) else { throw .unreachable }
+            return try await get(secure, headers: headers)
         case .failure(let failure):
             throw failure
         }
+    }
+
+    private static func overHTTPS(_ url: URL) -> URL? {
+        guard url.scheme?.lowercased() == "http", var parts = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return nil }
+        parts.scheme = "https"
+        if parts.port == 80 { parts.port = nil }
+        return parts.url
     }
 
     /// One request's body, given up past `limit` bytes as they arrive.
@@ -232,6 +243,7 @@ nonisolated final class LiveFetcher: Sendable {
                 defer { done = nil }
                 if tooBig { return (done, .failure(.tooBig)) }
                 if let error = error as? URLError, [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(error.code) { return (done, .failure(.offline)) }
+                if (error as? URLError)?.code == .appTransportSecurityRequiresSecureConnection { return (done, .failure(.insecure)) }
                 guard error == nil, let response else { return (done, .failure(.unreachable)) }
                 return (done, .success((response, body)))
             }
