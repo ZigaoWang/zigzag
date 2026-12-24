@@ -188,7 +188,8 @@ struct DialogFitTests {
         page.removeFromSuperview()
     }
 
-    /// In a narrow window the extension sheet is no wider than it, its buttons stacked when they can't sit in a row.
+    /// In a narrow window the extension sheet is no wider than it, its buttons stacked when they can't sit in a row,
+    /// and it hangs as far from the top as every other card there.
     @Test func anExtensionSheetInANarrowWindow() throws {
         let content = ExtensionSheet.Content(
             icon: nil, title: "Dark Reader", subtitle: "4.9.96",
@@ -206,6 +207,7 @@ struct DialogFitTests {
         let sheet = try #require(host.subviews.first { $0 is ExtensionSheet })
         sheet.layoutSubtreeIfNeeded()
         #expect(sheet.frame.minX >= 0 && sheet.frame.maxX <= host.bounds.width, "\(sheet.frame)")
+        #expect(sheet.frame.minY == Tokens.Space.x3, "\(sheet.frame)")
         let row = try #require(all(sheet).compactMap { $0 as? DialogButtons }.first)
         #expect(row.isStacked(in: row.bounds.width))
         expectInside(row, host, "extension sheet")

@@ -166,7 +166,7 @@ final class ExtensionSheet: FloatingPanelView {
         sheet.frame.size = NSSize(width: sheet.width, height: sheet.layoutContent(dryRun: true))
         sheet.onConfirm = onConfirm
         sheet.onCancel = onCancel
-        let top = host.isFlipped ? card.minY + Tokens.Space.x6 : card.maxY - Tokens.Space.x6 - sheet.frame.height
+        let top = host.isFlipped ? card.minY + Tokens.Space.x3 : card.maxY - Tokens.Space.x3 - sheet.frame.height
         sheet.frame.origin = NSPoint(x: round(card.midX - sheet.frame.width / 2), y: top)
         // Stays top-centered as the window resizes.
         if !host.isFlipped { sheet.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin] }
