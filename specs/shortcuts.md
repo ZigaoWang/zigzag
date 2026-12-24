@@ -146,6 +146,8 @@
   Test: ExtensionShortcutsTests.keysWithShiftAndANumberAreRefusedHoweverTheyreWritten
 - Give an item or an extension's command ⌃Tab, with other modifiers too → it isn't taken, as the tab switcher always gets it, and the row says what ⌃Tab does now.
   Test: TabNavigationTests.controlTabCantBeGivenToACommand
+- Record keys that can't be had, or with no ⌘, ⌥ or ⌃ → the row says why, and still does once you let go, until you press another modifier.
+  Test: MenuShortcutsTests.theReasonKeysArentTakenStaysOnceTheyreLetGo
 - Give an item ⌘⌫ → it runs, and the menu bar and Settings both show ⌘⌫.
   Test: MenuShortcutsTests.commandDeleteRunsTheItemItsGivenTo
 - Update to a version that ships an item on keys you gave to something else → that item comes in without them.

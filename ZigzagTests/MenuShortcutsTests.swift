@@ -390,6 +390,40 @@ import Testing
         }
     }
 
+    /// Why keys weren't taken stays in the field as they're let go, one at a time too, until another modifier goes down.
+    @Test func theReasonKeysArentTakenStaysOnceTheyreLetGo() throws {
+        let row = ShortcutRow(title: "Show Reader", item: try item(#selector(BrowserWindowController.toggleReader(_:))))
+        func hold(_ modifiers: NSEvent.ModifierFlags) throws { row.debugPress(try press(55, modifiers, typed: "", type: .flagsChanged)) }
+        row.debugRecord()
+        #expect(row.debugField == "Type a shortcut")
+        try hold(.command)
+        #expect(row.debugField == "⌘ …")
+        row.debugPress(try press(18, .command, typed: "1"))
+        #expect(row.debugField == "Used for “Tab 1”")
+        try hold([])
+        #expect(row.debugField == "Used for “Tab 1”")
+        try hold(.option)
+        #expect(row.debugField == "⌥ …")
+        try hold([])
+        #expect(row.debugField == "Type a shortcut")
+
+        row.debugPress(try press(0, .shift, typed: "A"))
+        #expect(row.debugField == "Add ⌘, ⌥ or ⌃")
+        try hold([])
+        #expect(row.debugField == "Add ⌘, ⌥ or ⌃")
+
+        row.debugPress(try press(30, [.command, .shift], typed: "}"))
+        #expect(row.debugField == "Used for “Next Tab”")
+        try hold(.command)
+        #expect(row.debugField == "Used for “Next Tab”")
+        try hold([.command, .option])
+        #expect(row.debugField == "⌥⌘ …")
+        row.debugPress(try press(53, [], typed: "\u{1b}"))
+        row.debugRecord()
+        #expect(row.debugField == "Type a shortcut")
+        row.debugPress(try press(53, [], typed: "\u{1b}"))
+    }
+
     /// Switch Space… on ⇧⌘2: pressed again with its list up, it steps to the next space.
     @Test func theSpaceListStepsOnItsOwnKeysWithShiftAndANumber() async throws {
         try await inWindow([nil]) { controller, _ in

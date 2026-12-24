@@ -7548,16 +7548,20 @@ final class ShortcutRow: InteractiveView, FoldRow {
 
     /// A key or a click while recording; nil when the row takes it.
     private func record(_ event: NSEvent, for editor: Editor) -> NSEvent? {
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
         switch event.type {
         case .leftMouseDown:
             // A click anywhere else ends it, unchanged.
             if event.window !== window || !bounds.contains(convert(event.locationInWindow, from: nil)) { stopRecording() }
             return event
         case .flagsChanged:
-            showHeld(event.modifierFlags)
+            // Letting go of the keys leaves the reason up.
+            if let held = refusedHolding, modifiers.isSubset(of: held) { refusedHolding = modifiers; return nil }
+            refusedHolding = nil
+            showHeld(modifiers)
             return nil
         default:
-            let plain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+            let plain = modifiers.isEmpty
             if plain && event.keyCode == 53 { stopRecording(); return nil }
             if plain && (event.keyCode == 51 || event.keyCode == 117) {
                 _ = editor.set([.none])
@@ -7566,19 +7570,27 @@ final class ShortcutRow: InteractiveView, FoldRow {
             }
             let keys = Shortcuts.spellings(of: event)
             guard !keys.isEmpty else {
-                fieldLabel.stringValue = String(localized: "Add ⌘, ⌥ or ⌃", comment: "In Settings › Shortcuts while recording, when the keys need a modifier.")
-                fieldLabel.textColor = Tokens.Color.caution
+                refuse(String(localized: "Add ⌘, ⌥ or ⌃", comment: "In Settings › Shortcuts while recording, when the keys need a modifier."), holding: modifiers)
                 return nil
             }
             switch editor.set(keys) {
             case .refused(let why):
-                fieldLabel.stringValue = why
-                fieldLabel.textColor = Tokens.Color.caution
+                refuse(why, holding: modifiers)
             case .done(let taken):
                 finish(taken: taken)
             }
             return nil
         }
+    }
+
+    /// The modifiers still held since the field said why keys weren't taken; nil while it doesn't.
+    private var refusedHolding: NSEvent.ModifierFlags?
+
+    /// Says why the keys weren't taken, until another modifier goes down or recording ends.
+    private func refuse(_ why: String, holding modifiers: NSEvent.ModifierFlags) {
+        fieldLabel.stringValue = why
+        fieldLabel.textColor = Tokens.Color.caution
+        refusedHolding = modifiers
     }
 
     /// While recording: the modifiers you're holding, so you can see the shortcut forming.
@@ -7614,6 +7626,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
     private func stopRecording() {
         if let monitor { TouchPress.removeMonitor(monitor) }
         monitor = nil
+        refusedHolding = nil
         if ShortcutRow.recording === self { ShortcutRow.recording = nil }
         isRecording = false
     }
