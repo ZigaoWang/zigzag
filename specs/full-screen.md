@@ -75,6 +75,8 @@ page is the one hand-off to WebKit's own full screen.
   the bar and sidebar, and the Space the page took is given back.
   Test: PageFullScreenTests.goingToAnotherPageLeavesFullScreen
   Test: PageFullScreenTests.aNewPageInTheTabIsNeverInFullScreen
+- A tab falls asleep while its page fills → it wakes as any page does, with no expand button over it as it loads.
+  Test: PageFullScreenTests.aTabThatFallsAsleepLeavesFullScreen
 - A video's own full screen button → it fills the same way.
   Test: PageFullScreenTests.aVideosOwnFullScreenFillsThePageToo
 - While a page fills → nothing else on the page draws over the element (a fixed bar, a side column), as in WebKit's

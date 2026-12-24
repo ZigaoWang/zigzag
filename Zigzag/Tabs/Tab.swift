@@ -1101,6 +1101,8 @@ final class Tab: NSObject {
         let freed = chosen ? nil : memoryInUse(by: webView)
         tearDown(webView, keepingSettings: url.map(SettingsPage.isSettings) ?? false)
         forgetPause()
+        // The page that filled itself is gone: the one that loads as it wakes doesn't.
+        isInPageFullScreen = false
         freedMemory = freed
         sleepCause = chosen ? .chosen : reason == EnergyWatch.sleepReason ? .energy : .memory
         changed.send(.webView)

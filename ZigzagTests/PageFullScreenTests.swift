@@ -354,6 +354,18 @@ struct PageFullScreenTests {
         #expect(!tab.isInPageFullScreen)
     }
 
+    /// Asleep while its page filled, it wakes as any tab does: no expand button over the page that loads.
+    @Test func aTabThatFallsAsleepLeavesFullScreen() throws {
+        let tab = Tab(url: URL(string: "http://127.0.0.1:1/video"), spaceID: UUID())
+        tab.ensureWebView()
+        defer { tab.close() }
+        tab.isInPageFullScreen = true
+        #expect(tab.pageHolder?.showsExpand == true)
+        tab.debugSleepNow()
+        #expect(!tab.isInPageFullScreen)
+        #expect(tab.pageHolder?.showsExpand == false)
+    }
+
     /// A click or key gives one entry, as the spec's consumed user activation: asked again in the same one, from its
     /// fullscreenchange as Esc leaves, or right after its own exit, the page isn't filled and WebKit isn't asked.
     @Test func eachClickOrKeyFillsThePageOnce() async throws {
