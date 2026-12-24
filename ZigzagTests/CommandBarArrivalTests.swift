@@ -117,7 +117,8 @@ import Testing
         let action = CommandResult(kind: .switchTo(UUID()), title: "", detail: "").actionLabel
         func rows() -> [CommandRowView] {
             bar.panelView.layoutSubtreeIfNeeded()
-            return bar.panelView.subviews.compactMap { $0 as? CommandRowView }
+            // The panel keeps its content one level down, in its surface.
+            return bar.panelView.subviews.flatMap(\.subviews).compactMap { $0 as? CommandRowView }
         }
         func saysSo() -> [Bool] { rows().map { $0.subviews.contains { ($0 as? Label)?.stringValue == action && !$0.isHidden } } }
         func showsKey() -> [Bool] { rows().map { $0.subviews.contains { $0 is KeyCap && !$0.isHidden } } }
