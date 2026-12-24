@@ -2514,7 +2514,8 @@ final class SidebarView: NSView {
         let keys = dots.count + (theirSpaceDot == nil ? 0 : 1)
         dots.forEach { $0.isHidden = isPrivate || keys < 2 }
         refreshSpaceNumbers()
-        layoutBottomBar()
+        // Folded, the foot is the column's to lay out.
+        if isFolded { needsLayout = true } else { layoutBottomBar() }
         glidesDots = false
     }
 

@@ -3471,6 +3471,24 @@ struct SidebarIconsTests {
         }
     }
 
+    /// The spaces reloading, as when an AI app starts or stops in the background, moves nothing at the column's foot (#1057).
+    @Test func theFootStaysAsTheSpacesReload() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, _ in
+                fold(controller)
+                let sidebar = controller.sidebar
+                sidebar.miniCount = 1
+                sidebar.layoutSubtreeIfNeeded()
+                let foot: [NSView] = [sidebar.foldedSpaceButton, sidebar.miniButton, sidebar.downloadsButton]
+                let rested = foot.map { $0.convert($0.bounds, to: nil) }
+                Headless.changed.send()
+                #expect(foot.map { $0.convert($0.bounds, to: nil) } == rested, "at once")
+                sidebar.layoutSubtreeIfNeeded()
+                #expect(foot.map { $0.convert($0.bounds, to: nil) } == rested, "laid out again")
+            }
+        }
+    }
+
     @Test func doubleClickingTheColumnsEdgeShowsTheWholeSidebar() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, _ in

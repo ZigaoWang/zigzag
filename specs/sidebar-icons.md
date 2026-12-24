@@ -401,6 +401,8 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsShots.panelShots
 - Zigzag Mini open → its button (#304) right above Downloads in the column, the space key above it; its list opens beside the column as Downloads' does. None open → the foot as without it.
   Test: SidebarIconsTests.theMiniButtonStacksOnDownloadsInTheColumn
+- An AI app starting or stopping in the background → nothing at the foot moves.
+  Test: SidebarIconsTests.theFootStaysAsTheSpacesReload
 - The bookmarks bar with no bar above the page → it starts past the column, its first chip in it.
   Test: SidebarIconsTests.theBookmarksBarStartsPastTheColumn
 - The column's empty space below its tiles → as the sidebar's: drag it to move the window, double-click it as there.
