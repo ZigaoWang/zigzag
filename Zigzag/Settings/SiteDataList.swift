@@ -447,8 +447,8 @@ final class SiteDataRow: NSView {
         let label = [entry.site, detail.stringValue, size.stringValue].filter { !$0.isEmpty }.joined(separator: ", ")
         header.setAccessibilityLabel(label)
         setAccessibilityLabel(label)
-        holdsKinds = false
         isOpen = open
+        holdsKinds = false
         header.isOpen = open
         needsLayout = true
     }

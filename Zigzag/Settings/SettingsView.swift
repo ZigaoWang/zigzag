@@ -6551,7 +6551,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 Task { @MainActor in
                     await WebsiteData.clear(.cache, in: store)
                     cache?.flash(Self.cleared)
-                    self?.reloadSiteData()
+                    self?.reloadSiteData(afterClearing: true)
                 }
             }
         }
@@ -6566,7 +6566,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 Task { @MainActor in
                     await WebsiteData.clear(.cookies, keeping: kept, in: store)
                     cookies?.flash(Self.cleared)
-                    self?.reloadSiteData()
+                    self?.reloadSiteData(afterClearing: true)
                 }
             }
         }
@@ -7216,7 +7216,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     /// The profile's list: kept from the last time it was shown, and read again in the background, so it shows
     /// at once and never empties while it's looked at. Only read where it's listed.
-    private func reloadSiteData() {
+    private func reloadSiteData(afterClearing: Bool = false) {
         let timing = SettingsTiming.begin("reloadSiteData"); defer { timing.end() }
         counted("siteData")
         let profile = profile
@@ -7231,7 +7231,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             siteDataList.showsAll = false
             siteDataList.model = model
         }
-        model.refresh()
+        model.refresh(afterClearing: afterClearing)
     }
 
     /// The list changed what it shows: the toolbar follows, and the page lays out again if the list's height or

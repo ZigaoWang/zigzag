@@ -20,12 +20,35 @@ struct SiteDataListTests {
             sizesByName = sizes
         }
 
-        func records() async -> [SiteDataRecord] {
-            reads += 1
-            return stored
+        /// Set, the next answer of that kind waits for `letGo`, with what was there when it was asked.
+        var holdsRecords = false
+        var holdsSizes = false
+        private var held: CheckedContinuation<Void, Never>?
+        var isHolding: Bool { held != nil }
+
+        func letGo() {
+            held?.resume()
+            held = nil
         }
 
-        func sizes() async -> [String: Int64] { sizesByName.filter { name, _ in stored.contains { $0.name == name } } }
+        func records() async -> [SiteDataRecord] {
+            reads += 1
+            let now = stored
+            if holdsRecords {
+                holdsRecords = false
+                await withCheckedContinuation { held = $0 }
+            }
+            return now
+        }
+
+        func sizes() async -> [String: Int64] {
+            let now = sizesByName.filter { name, _ in stored.contains { $0.name == name } }
+            if holdsSizes {
+                holdsSizes = false
+                await withCheckedContinuation { held = $0 }
+            }
+            return now
+        }
 
         func remove(_ names: [String]) async {
             removedNames += names
@@ -176,6 +199,54 @@ struct SiteDataListTests {
         // Nothing changed: nothing is shown again.
         #expect(changes == 0)
         #expect(model.entries.count == 50)
+    }
+
+    /// Clearing while the list is being read: what was read before isn't shown, and it's read again.
+    @Test func clearingWhileItsReadIsNeverUndone() async throws {
+        let source = twoSites()
+        let model = SiteDataModel(source: source)
+        model.refresh()
+        await model.settle()
+        let a = try #require(model.entries.first { $0.site == "a.example" })
+        #expect(a.kinds == [.cookies, .saved, .cache])
+        var seen: [SiteDataKinds?] = []
+        model.changed = { seen.append(model.entries.first { $0.site == "a.example" }?.kinds) }
+        source.holdsRecords = true
+        model.refresh()
+        while !source.isHolding { await Task.yield() }
+        await model.clear(.cookies, of: a)
+        source.letGo()
+        await model.settle()
+        #expect(source.reads == 3)
+        #expect(!seen.isEmpty && seen.allSatisfy { $0 == .cache }, "\(seen)")
+    }
+
+    @Test func aClearForEverySiteWhileSizesComeInIsReadAgain() async {
+        let source = FakeSource.many(20)
+        let model = SiteDataModel(source: source)
+        source.holdsSizes = true
+        model.refresh()
+        while !source.isHolding { await Task.yield() }
+        #expect(model.entries.count == 20)
+        // As Clear Cookies… does: it clears the store itself, then asks.
+        source.stored.removeAll { $0.kinds == .cookies }
+        model.refresh(afterClearing: true)
+        source.letGo()
+        await model.settle()
+        #expect(model.entries.count == 3 && model.entries.allSatisfy { $0.kinds == .cache && $0.size == 500 })
+    }
+
+    /// A row that showed an open site shows a folded one next: its Clear… buttons go for Tab and VoiceOver too.
+    @Test func aRowUsedAgainForAFoldedSiteHidesItsButtons() throws {
+        let row = SiteDataRow(frame: NSRect(x: 0, y: 0, width: 600, height: 200))
+        let kinds: SiteDataKinds = [.cookies, .cache]
+        row.show(SiteDataEntry(site: "a.example", kinds: kinds, size: nil, names: ["a.example"]), words: [], icon: nil, open: true)
+        row.layoutSubtreeIfNeeded()
+        #expect((row.accessibilityChildren() ?? []).contains { $0 is PillButton })
+        row.show(SiteDataEntry(site: "b.example", kinds: kinds, size: nil, names: ["b.example"]), words: [], icon: nil, open: false)
+        row.layoutSubtreeIfNeeded()
+        #expect(!(row.accessibilityChildren() ?? []).contains { $0 is PillButton })
+        #expect(row.selfAndDescendants(of: PillButton.self).allSatisfy(\.isHiddenOrHasHiddenAncestor))
     }
 
     @Test func filteringNarrowsWhatsShownAndFindASettingAddsItsWords() async {
