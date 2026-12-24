@@ -178,6 +178,10 @@
   Test: SiteSignInTests.stopTakesTheSignInAway
   Test: SiteSignInTests.aPageStillWaitingAsksOnceTheOneThatAskedHasGone
   Test: SiteSignInTests.aWaitingPageStoppedTooNeverAsks
+- Tabs side by side wait for the same sign-in → one sheet for both; close the tab it's on, and the other asks for itself. A tab anywhere else, or left in front as the one that asks goes to the back, has its own sheet. Signing in on one sheet answers them all; Cancel answers only the one it's on.
+  Test: SiteSignInTests.aTabLeftInFrontAsksForItself
+  Test: SiteSignInTests.cancelInFrontLeavesTheTabAtTheBackAsking
+  Test: SiteSignInTests.closingTheTabThatAsksLeavesTheOtherToAsk
 - Stop while an extension is still being asked, then Reload → the new load asks for itself, with its own sheet.
   Test: SiteSignInTests.reloadAfterStopAsksAgain
 - Stop with a second sign-in waiting behind the first, or behind a message from the page → it never shows; the message stays.

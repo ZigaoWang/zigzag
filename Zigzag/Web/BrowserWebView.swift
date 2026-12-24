@@ -235,6 +235,7 @@ final class BrowserWebView: WKWebView {
         if window == nil { linkPopup?.dismiss(pageGone: true); swipe.leftWindow() }
         // In sight again: the pages one swipe away are drawn ready.
         if window != nil { snapshots.settle() }
+        SharedQuestion.pageMoved()
         holdsFocusRequests((window as? BrowserWindow)?.fieldHasKeys == true)
     }
 

@@ -1393,7 +1393,7 @@ final class Tab: NSObject {
             settingsView = nil
             changed.send(.settings)
         }
-        PageDialogSheet.cancel(for: webView)
+        PageDialogs.pageGone(webView)
         // Closed or put to sleep another way while asked: whoever asked doesn't close it again.
         leaving.callOff()
         observations.forEach { $0.invalidate() }
@@ -4237,7 +4237,7 @@ extension Tab: WKNavigationDelegate {
         leaving.callOff()
         // What else it asked goes with it, so a question about loading it again isn't left waiting behind.
         PageDialogs.endFormQuestion(webView, overtaken: true)
-        PageDialogSheet.cancel(for: webView)
+        PageDialogs.pageGone(webView)
         let stop = PageStop(webKitReason: reason, lowOnMemoryAgo: MemoryPressure.shared.warningAgo)
         let site = (url ?? webView.url)?.host()
         stoppedFor = stop

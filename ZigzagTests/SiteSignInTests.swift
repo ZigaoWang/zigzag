@@ -226,7 +226,7 @@ struct SiteSignInTests {
             for tab in tabs { tab.close() }
             window.orderOut(nil)
         }
-        #expect(try await until { tabs.allSatisfy { $0.webView?.title == "router" && $0.webView?.isLoading == false } })
+        #expect(try await until { tabs.allSatisfy { $0.webView?.title == "router" && $0.webView?.isLoading == false && $0.pageShows } })
         try await body(window, tabs)
     }
 
@@ -235,6 +235,14 @@ struct SiteSignInTests {
             await AuthenticationPrompt.respond(to: challenge(realm: realm, proxy: proxy), window: window,
                                                store: page.configuration.websiteDataStore, page: page).0
         }
+    }
+
+    /// Fills in the sheet on `page` and presses its `button`.
+    static func press(_ button: String, on page: WKWebView, filling values: [String] = []) throws {
+        let views = page.subviews + (page.superview?.subviews ?? [])
+        let sheet = try #require(views.first { $0 is PageDialogSheet && ($0.superview === page || $0.frame == page.frame) })
+        for (field, value) in zip(sheet.selfAndDescendants(of: FilledField.self), values) { field.stringValue = value }
+        try #require(sheet.selfAndDescendants(of: PillButton.self).first { $0.title == button }).onClick?(NSEvent())
     }
 
     @Test func stopTakesTheSignInAway() async throws {
@@ -309,6 +317,57 @@ struct SiteSignInTests {
             try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "never asked")
             PageDialogSheet.debugConfirm()
             #expect(await secondAnswer.value == .useCredential)
+        }
+    }
+
+    /// Both wait on the question, on the first. Its tab goes to the back, and the one left in front asks for itself. What
+    /// you give there signs in both.
+    @Test(arguments: [false, true]) func aTabLeftInFrontAsksForItself(proxy: Bool) async throws {
+        try await Self.sideBySide { window, tabs in
+            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            let realm = UUID().uuidString
+            let answers = [first, second].map { signIn(on: $0, in: window, realm: realm, proxy: proxy) }
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            #expect(!PageDialogSheet.isUp(on: second))
+            first.removeFromSuperview()
+            try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "waits on a question out of sight")
+            #expect(PageDialogSheet.isUp(on: first))
+            try Self.press("Sign In", on: second, filling: ["me", "secret"])
+            for answer in answers { #expect(await answer.value == .useCredential) }
+            #expect(!PageDialogSheet.isUp(on: first))
+        }
+    }
+
+    /// Cancel on the tab in front is that one's answer only: the one at the back still asks.
+    @Test func cancelInFrontLeavesTheTabAtTheBackAsking() async throws {
+        try await Self.sideBySide { window, tabs in
+            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            let firstAnswer = signIn(on: first, in: window)
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            first.removeFromSuperview()
+            let secondAnswer = signIn(on: second, in: window)
+            try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "waits on a question out of sight")
+            try Self.press("Cancel", on: second)
+            #expect(await secondAnswer.value == .cancelAuthenticationChallenge)
+            try #require(PageDialogSheet.isUp(on: first), "cancelled without being asked")
+            window.contentView?.addSubview(first)
+            try Self.press("Sign In", on: first, filling: ["me", "secret"])
+            #expect(await firstAnswer.value == .useCredential)
+        }
+    }
+
+    /// The tab that asks for both closes: the one beside it asks for itself.
+    @Test(arguments: [false, true]) func closingTheTabThatAsksLeavesTheOtherToAsk(proxy: Bool) async throws {
+        try await Self.sideBySide { window, tabs in
+            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            let realm = UUID().uuidString
+            let answers = [first, second].map { signIn(on: $0, in: window, realm: realm, proxy: proxy) }
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            tabs[0].close()
+            #expect(await answers[0].value == .cancelAuthenticationChallenge)
+            try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "never asked")
+            try Self.press("Sign In", on: second, filling: ["me", "secret"])
+            #expect(await answers[1].value == .useCredential)
         }
     }
 

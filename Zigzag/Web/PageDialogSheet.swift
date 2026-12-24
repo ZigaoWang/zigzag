@@ -15,7 +15,8 @@ final class PageDialogSheet: NSView {
     enum Result {
         case confirmed([String])
         case cancelled
-        /// Nobody answered: the page it was about went, or the load it was about was stopped.
+        /// Nobody answered: the page or window it was about went, the load it was about was stopped, or it was settled
+        /// elsewhere.
         case left
         /// Don't show this page's dialogs any more (until it loads something new).
         case blocked
@@ -232,13 +233,13 @@ final class PageDialogSheet: NSView {
             sheet.subject = subject
             sheet.homeWindow = window
             open = open.filter { $0.sheet != nil } + [WeakBox(sheet: sheet)]
-            // Closing the window doesn't take its views down with it: the page hears "cancel", not silence. Its tab
+            // Closing the window doesn't take its views down with it: its question goes unanswered, not on waiting. Its tab
             // may be out of sight, or have moved to another window, so it's the window it's on now, else where it asked.
             sheet.closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak sheet] note in
                 let closing = ObjectIdentifier(note.object as AnyObject)
                 MainActor.assumeIsolated {
                     guard let sheet, let window = sheet.window ?? sheet.homeWindow, ObjectIdentifier(window) == closing else { return }
-                    sheet.finish(.cancelled)
+                    sheet.finish(.left)
                 }
             }
             sheet.layer?.backgroundColor = sheet.cgColor(Tokens.Color.scrim)

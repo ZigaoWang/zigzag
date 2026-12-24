@@ -235,6 +235,56 @@ struct ClientCertificatesTests {
         }
     }
 
+    /// The tests' own identity and kept choices while `body` runs.
+    private func withIdentity(_ body: () async throws -> Void) async throws {
+        let suite = "ClientCertificatesTests-\(UUID().uuidString)"
+        let before = (ClientCertificates.defaults, ClientCertificates.search), found = try Self.identity()
+        ClientCertificates.defaults = try #require(UserDefaults(suiteName: suite))
+        ClientCertificates.search = { _ in [found] }
+        defer {
+            ClientCertificates.defaults.removeScratchSuite(suite)
+            (ClientCertificates.defaults, ClientCertificates.search) = before
+        }
+        try await body()
+    }
+
+    /// Both wait on the question, on the first. Its tab goes to the back, and the one left in front asks for itself. What
+    /// you choose there goes for both.
+    @Test func aTabLeftInFrontAsksForItself() async throws {
+        try await withIdentity {
+            try await SiteSignInTests.sideBySide { window, tabs in
+                let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+                let host = "\(UUID().uuidString.lowercased()).example"
+                let answers = [first, second].map { certificate(for: host, on: $0, in: window) }
+                #expect(try await SiteSignInTests.until { PageDialogSheet.isUp(on: first) })
+                #expect(!PageDialogSheet.isUp(on: second))
+                first.removeFromSuperview()
+                try #require(try await SiteSignInTests.until { PageDialogSheet.isUp(on: second) }, "waits on a question out of sight")
+                #expect(PageDialogSheet.isUp(on: first))
+                try SiteSignInTests.press("Continue", on: second)
+                #expect(await answers[1].value == .useCredential)
+                #expect(!PageDialogSheet.isUp(on: first))
+            }
+        }
+    }
+
+    /// Closing the tab that asks isn't a no: the one beside it asks for itself.
+    @Test func closingTheTabThatAsksLeavesTheOtherToAsk() async throws {
+        try await withIdentity {
+            try await SiteSignInTests.sideBySide { window, tabs in
+                let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+                let host = "\(UUID().uuidString.lowercased()).example"
+                let answers = [first, second].map { certificate(for: host, on: $0, in: window) }
+                #expect(try await SiteSignInTests.until { PageDialogSheet.isUp(on: first) })
+                tabs[0].close()
+                #expect(await answers[0].value == .rejectProtectionSpace)
+                try #require(try await SiteSignInTests.until { PageDialogSheet.isUp(on: second) }, "never asked")
+                try SiteSignInTests.press("Continue", on: second)
+                #expect(await answers[1].value == .useCredential)
+            }
+        }
+    }
+
     /// Stop, or another page, while the Keychain is still being searched: no sheet once it's done.
     @Test(arguments: [false, true]) func aPageGoneDuringTheSearchIsntAsked(elsewhere: Bool) async throws {
         let search = ClientCertificates.search, found = try Self.identity(), gate = DispatchSemaphore(value: 0)

@@ -944,7 +944,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         // Its process ended while asked: the close is called off, and what else it asked goes with it, as in a tab.
         leaving.callOff()
         PageDialogs.endFormQuestion(webView, overtaken: true)
-        PageDialogSheet.cancel(for: webView)
+        PageDialogs.pageGone(webView)
         hasStopped = true
         let again = lastCrash.map { Date().timeIntervalSince($0) < 10 } ?? false
         Diagnostics.note("Pop-up page stopped", site: webView.url?.host(), isPrivate: isPrivate)

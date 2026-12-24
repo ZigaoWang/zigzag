@@ -229,6 +229,9 @@
 - A site asks which certificate to use, and its page is stopped or goes elsewhere before you answer → the question goes, or never shows, and that isn't taken as a no. A page beside it waiting for the same answer then asks for itself.
   Test: ClientCertificatesTests.aPageWaitingAsksOnceTheOneThatAskedHasGone
   Test: ClientCertificatesTests.aPageGoneDuringTheSearchIsntAsked
+- Two tabs want the same certificate, one out of the other's sight → each asks for itself, and the one you choose goes for both. Closing the tab that asks isn't a no: one beside it then asks for itself.
+  Test: ClientCertificatesTests.aTabLeftInFrontAsksForItself
+  Test: ClientCertificatesTests.closingTheTabThatAsksLeavesTheOtherToAsk
 
 ## User agent
 - Nothing chosen for a site → its pages get Zigzag's own user agent, as before.

@@ -238,71 +238,71 @@ enum ClientCertificates {
 
     // MARK: Answering
 
-    private struct Asking {
-        /// What it's asked for.
-        let load: AskingLoad
-        let task: Task<(URLSession.AuthChallengeDisposition, URLCredential?), Never>
-    }
-
-    /// One question per store and host; simultaneous connections share one sheet.
-    private static var asking: [String: Asking] = [:]
-
     /// No match: default handling. Cancel continues without one (`rejectProtectionSpace`), like Safari and Chrome, so
-    /// the site can show its own page instead of failing.
+    /// the site can show its own page instead of failing. One question per store and host; simultaneous connections
+    /// share one sheet.
     static func respond(to challenge: URLAuthenticationChallenge, window: NSWindow?, store: WKWebsiteDataStore,
                         page: WKWebView?) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         // No certificate of yours for AI apps' pages: on without one, as after Cancel.
         let owner = Profiles.shared.profile(ofStore: store)
         if owner?.getsYourData == false { return (.rejectProtectionSpace, nil) }
-        // A kept choice is the profile's whose page asked (#802), never another's.
-        let profile = owner?.id ?? Profile.defaultID
-        let space = challenge.protectionSpace
-        let host = space.host
-        let key = "\(ObjectIdentifier(store).hashValue)|\(site(host))"
+        let host = challenge.protectionSpace.host
+        let key = "certificate|\(ObjectIdentifier(store).hashValue)|\(site(host))"
         noteAsked(host: host, store: store)
         let load = AskingLoad.current(on: page)
-        if let running = asking[key], !running.load.isOver {
-            let answer = await running.task.value
-            // Asked on another page that went before you answered: this one asks for itself, unless it went too.
-            guard running.load.isOver, !load.isOver, answer.0 == .rejectProtectionSpace else { return answer }
-            return await respond(to: challenge, window: window, store: store, page: page)
+        let answer: SharedQuestion.Answer?
+        if let asking = SharedQuestion.asked(key, for: page) {
+            answer = await asking.answer(for: page)
+        } else {
+            let question = SharedQuestion(key, on: page, for: load)
+            // A kept choice is the profile's whose page asked (#802), never another's.
+            answer = await choose(for: challenge.protectionSpace, load: load, window: window, store: store, page: page,
+                                  profile: owner?.id ?? Profile.defaultID, tag: key)
+            question.finish(answer)
         }
-        let task = Task { @MainActor () -> (URLSession.AuthChallengeDisposition, URLCredential?) in
-            let issuers = space.distinguishedNames, search = Self.search
-            let candidates = await Task.detached { search(issuers) }.value
-            // Private windows never send a kept choice unasked.
-            let keptHere = store.isPersistent ? kept(host: host, profile: profile)?.sha256 : nil
-            switch decide(candidates: candidates.map(\.info), session: sessionAnswer(host: host, store: store), kept: keptHere, now: Date()) {
-            case .noMatch:
-                return (.performDefaultHandling, nil)
-            case .declined:
+        if let answer { return answer }
+        // Nobody answered: the page it was asked on went, this one is elsewhere now, or another tab was given the
+        // choice. It asks for itself, unless it went too.
+        guard !load.isOver, let window, PageDialogs.canAsk(on: page, in: window) else { return (.rejectProtectionSpace, nil) }
+        return await respond(to: challenge, window: window, store: store, page: page)
+    }
+
+    /// The certificate to send, asking on `page` when none is settled. Nil when nobody answered.
+    private static func choose(for space: URLProtectionSpace, load: AskingLoad, window: NSWindow?, store: WKWebsiteDataStore, page: WKWebView?,
+                               profile: UUID, tag: String) async -> SharedQuestion.Answer? {
+        let host = space.host, issuers = space.distinguishedNames, search = Self.search
+        let candidates = await Task.detached { search(issuers) }.value
+        // Private windows never send a kept choice unasked.
+        let keptHere = store.isPersistent ? kept(host: host, profile: profile)?.sha256 : nil
+        switch decide(candidates: candidates.map(\.info), session: sessionAnswer(host: host, store: store), kept: keptHere, now: Date()) {
+        case .noMatch:
+            return (.performDefaultHandling, nil)
+        case .declined:
+            return (.rejectProtectionSpace, nil)
+        case .use(let index):
+            let found = candidates[index]
+            return (.useCredential, await Task.detached { credential(for: found) }.value)
+        case .ask:
+            guard !load.isOver, let window, PageDialogs.canAsk(on: page, in: window) else { return nil }
+            Diagnostics.note("Site asked for a certificate", site: host, isPrivate: !store.isPersistent)
+            let rows = candidates.map { PageDialogSheet.Choice(title: $0.info.name, detail: detail(of: $0.info)) }
+            let result = await PageDialogSheet.ask(in: window, title: String(localized: "Choose a certificate", comment: "Title of the sheet a site asks for a certificate from your Keychain with."),
+                                                   message: String(localized: "\(host) wants a certificate to identify you.", comment: "Message in the sheet a site asks for a certificate with. The placeholder is the site's host name."),
+                                                   confirmTitle: String(localized: "Continue", comment: "Button in the sheet a site asks for a certificate with: sends the chosen one."),
+                                                   showsCancel: true, offersBlock: false, page: page, about: .load, tag: tag, choices: rows,
+                                                   remember: store.isPersistent ? String(localized: "Always use this certificate for \(host)", comment: "Choice in the sheet a site asks for a certificate with. The placeholder is the site's host name.") : nil)
+            // Gone unanswered isn't a no: the site asks again when you're back.
+            if case .left = result { return nil }
+            guard case .chose(let index, let always) = result, candidates.indices.contains(index) else {
+                noteDeclined(host: host, store: store)
                 return (.rejectProtectionSpace, nil)
-            case .use(let index):
-                let found = candidates[index]
-                return (.useCredential, await Task.detached { credential(for: found) }.value)
-            case .ask:
-                guard !load.isOver, let window, window.isVisible, page.map({ $0.window === window }) ?? true else { return (.rejectProtectionSpace, nil) }
-                Diagnostics.note("Site asked for a certificate", site: host, isPrivate: !store.isPersistent)
-                let rows = candidates.map { PageDialogSheet.Choice(title: $0.info.name, detail: detail(of: $0.info)) }
-                let result = await PageDialogSheet.ask(in: window, title: String(localized: "Choose a certificate", comment: "Title of the sheet a site asks for a certificate from your Keychain with."),
-                                                       message: String(localized: "\(host) wants a certificate to identify you.", comment: "Message in the sheet a site asks for a certificate with. The placeholder is the site's host name."),
-                                                       confirmTitle: String(localized: "Continue", comment: "Button in the sheet a site asks for a certificate with: sends the chosen one."),
-                                                       showsCancel: true, offersBlock: false, page: page, about: .load, choices: rows,
-                                                       remember: store.isPersistent ? String(localized: "Always use this certificate for \(host)", comment: "Choice in the sheet a site asks for a certificate with. The placeholder is the site's host name.") : nil)
-                guard case .chose(let index, let always) = result, candidates.indices.contains(index) else {
-                    // Gone unanswered isn't a no: the site asks again when you're back.
-                    if case .cancelled = result { noteDeclined(host: host, store: store) }
-                    return (.rejectProtectionSpace, nil)
-                }
-                let found = candidates[index]
-                noteChosen(found.info, host: host, store: store, always: always, profile: profile)
-                return (.useCredential, await Task.detached { credential(for: found) }.value)
             }
+            let found = candidates[index]
+            noteChosen(found.info, host: host, store: store, always: always, profile: profile)
+            // Other tabs and windows asking the same go on with it.
+            PageDialogSheet.cancel(tag: tag)
+            return (.useCredential, await Task.detached { credential(for: found) }.value)
         }
-        asking[key] = Asking(load: load, task: task)
-        let answer = await task.value
-        if asking[key]?.task == task { asking[key] = nil }
-        return answer
     }
 
     static func detail(of info: Info) -> String {
