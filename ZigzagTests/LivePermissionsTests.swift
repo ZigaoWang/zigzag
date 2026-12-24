@@ -11,6 +11,20 @@ import WebKit
 struct LivePermissionsTests {
     private let site = "https://meet.example.com"
 
+    private func isolatedScratch(_ body: () async throws -> Void) async throws {
+        try await withIsolatedSitePermissions {
+            let suite = "zigzag-live-permissions-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            let was = SitePermissions.defaults
+            SitePermissions.defaults = defaults
+            defer {
+                SitePermissions.defaults = was
+                defaults.removeScratchSuite(suite)
+            }
+            try await body()
+        }
+    }
+
     @Test func whatCanBeCutLive() {
         // A right the page holds for as long as it is open: cutting it is immediate.
         #expect(LivePermissions.cutsLive(.camera))
@@ -190,6 +204,119 @@ struct LivePermissionsTests {
         }
         #expect(after == "closed:false")
     }
+
+    @Test func aOneDayGrantIsAllowedNowUntilExpiry() async throws {
+        try await isolatedScratch {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: site, profile: Profile.defaultID))
+            #expect(LivePermissions.isAllowedNow(.camera, origin: site, profile: Profile.defaultID) == true)
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            #expect(LivePermissions.isAllowedNow(.camera, origin: site, profile: Profile.defaultID) == nil)
+        }
+    }
+
+    @Test func aOneDayGrantExpirySignalsOnlyItsProfileAndOrigin() async throws {
+        try await isolatedScratch {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            let otherProfile = UUID()
+            var ended: [(SitePermission, String, UUID)] = []
+            let token = SitePermissions.temporaryEnded.observe { signal in ended.append((signal.0, signal.1, signal.2)) }
+            defer { token.cancel() }
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: site, profile: Profile.defaultID, now: start))
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: "https://other.example", profile: otherProfile,
+                                                       now: start.addingTimeInterval(100)))
+            SitePermissions.expireTemporaryGrants(now: start.addingTimeInterval(SitePermissions.temporaryLifetime))
+            #expect(ended.count == 1)
+            #expect(ended.first?.0 == .camera)
+            #expect(ended.first?.1 == site)
+            #expect(ended.first?.2 == Profile.defaultID)
+            SitePermissions.expireTemporaryGrants(now: start.addingTimeInterval(SitePermissions.temporaryLifetime + 200))
+            #expect(ended.count == 2)
+            #expect(ended.last?.1 == "https://other.example")
+            #expect(ended.last?.2 == otherProfile)
+        }
+    }
+
+    @Test func aOneDayGrantRevokeCutsActiveUse() async throws {
+        try await isolatedScratch {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            var ended: [(SitePermission, String, UUID)] = []
+            let token = SitePermissions.temporaryEnded.observe { signal in ended.append((signal.0, signal.1, signal.2)) }
+            defer { token.cancel() }
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: site, profile: Profile.defaultID))
+            #expect(LivePermissions.isAllowedNow(.camera, origin: site, profile: Profile.defaultID) == true)
+            SitePermissions.revokeTemporaryGrant(for: .camera, origin: site, profile: Profile.defaultID)
+            #expect(ended.count == 1)
+            #expect(ended.first?.0 == .camera)
+            #expect(ended.first?.1 == site)
+            #expect(ended.first?.2 == Profile.defaultID)
+            #expect(LivePermissions.isAllowedNow(.camera, origin: site, profile: Profile.defaultID) == nil)
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            tab.ensureWebView()
+            tab.permissionAnswers.note(true, key: site, kind: "camera")
+            let pages = [LivePermissions.Page(tab: tab)].compactMap { $0 }
+            LivePermissions.temporaryEnded(.camera, origin: site, profile: Profile.defaultID, pages: pages)
+            #expect(tab.permissionAnswers.answer(key: site, kind: "camera") == nil)
+        }
+    }
+
+    @Test func aTemporaryEndedPerKeySignalIsolation() async throws {
+        try await isolatedScratch {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            let host = site, embed = site + "|embed:https://call.example"
+            let tab = Tab(url: URL(string: host + "/"), spaceID: UUID())
+            tab.ensureWebView()
+            let page = try #require(LivePermissions.Page(tab: tab))
+            tab.permissionAnswers.note(true, key: host, kind: "camera")
+            tab.permissionAnswers.note(true, key: embed, kind: "camera")
+            tab.permissionAnswers.note(true, key: embed, kind: "location")
+            // An embedded key clears only its own permission page answer and cuts nothing live.
+            LivePermissions.temporaryEnded(.camera, origin: embed, profile: Profile.defaultID, pages: [page])
+            #expect(tab.permissionAnswers.answer(key: host, kind: "camera") == true)
+            #expect(tab.permissionAnswers.answer(key: embed, kind: "camera") == nil)
+            #expect(tab.permissionAnswers.answer(key: embed, kind: "location") == true)
+            // A site key clears the permission's page answers on the host page and its embedded frames.
+            tab.permissionAnswers.note(true, key: embed, kind: "camera")
+            LivePermissions.temporaryEnded(.camera, origin: host, profile: Profile.defaultID, pages: [page])
+            #expect(tab.permissionAnswers.answer(key: host, kind: "camera") == nil)
+            #expect(tab.permissionAnswers.answer(key: embed, kind: "camera") == nil)
+            #expect(tab.permissionAnswers.answer(key: embed, kind: "location") == true)
+
+            var ended: [(SitePermission, String, UUID)] = []
+            let token = SitePermissions.temporaryEnded.observe { signal in ended.append((signal.0, signal.1, signal.2)) }
+            defer { token.cancel() }
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: host, profile: Profile.defaultID))
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: embed, profile: Profile.defaultID))
+            SitePermissions.remember("allow", subject: "camera", origin: embed, profile: Profile.defaultID)
+            ended.removeAll()
+            // The embedded key has a permanent exact answer now; revoke signals only the site key.
+            SitePermissions.revokeTemporaryGrant(for: .camera, origin: host, profile: Profile.defaultID)
+            #expect(ended.map(\.1) == [host])
+        }
+    }
+
+    @Test func aOneDayGrantExpiryForScreenDoesNotCutLive() async throws {
+        try await isolatedScratch {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            #expect(!LivePermissions.cutsLive(.screen))
+        #expect(SitePermissions.rememberTemporary("screen", subject: "screen", origin: site, profile: Profile.defaultID))
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            tab.ensureWebView()
+            tab.permissionAnswers.note("allow", key: site, kind: "screen")
+            let page = try #require(LivePermissions.Page(tab: tab))
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            #expect(SitePermissions.temporaryGrant(for: .screen, origin: site, profile: Profile.defaultID) == nil)
+            LivePermissions.temporaryEnded(.screen, origin: site, profile: Profile.defaultID, pages: [page])
+            #expect(tab.permissionAnswers.action(key: site, kind: "screen") == nil)
+            #expect(LivePermissions.isAllowedNow(.screen, origin: site, profile: Profile.defaultID) == nil)
+        }
+    }
 }
 
 /// What a Block reaches, and what it leaves on the page (#545).
@@ -199,15 +326,17 @@ struct LiveBlockTests {
     private let site = "https://meet.example.com"
 
     private func scratch(_ body: () async throws -> Void) async throws {
-        let suite = "zigzag-live-block-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        let was = SitePermissions.defaults
-        SitePermissions.defaults = defaults
-        defer {
-            SitePermissions.defaults = was
-            defaults.removePersistentDomain(forName: suite)
+        try await withIsolatedSitePermissions {
+            let suite = "zigzag-live-block-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            let was = SitePermissions.defaults
+            SitePermissions.defaults = defaults
+            defer {
+                SitePermissions.defaults = was
+                defaults.removeScratchSuite(suite)
+            }
+            try await body()
         }
-        try await body()
     }
 
     /// Loads `html` in `tab`'s own web view, as the app sets it up, and waits for it.
@@ -522,6 +651,17 @@ struct LiveBlockTests {
         return webView.cameraCaptureState == .active
     }
 
+    private func startMicrophone(in webView: WKWebView) async throws -> Bool {
+        _ = try await webView.evaluateJavaScript("""
+        window.audioGot = 'none';
+        navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => { window.audioStream = s; window.audioGot = 'stream'; },
+                                                                  (e) => { window.audioGot = 'error:' + e.name; });
+        1
+        """)
+        for _ in 0..<60 where webView.microphoneCaptureState != .active { try await Task.sleep(for: .milliseconds(50)) }
+        return webView.microphoneCaptureState == .active
+    }
+
     /// A pop-up's page asks as its own site: Site Controls' Block refuses it, Allow gives it the camera.
     @Test func aPopUpsCameraFollowsSiteControls() async throws {
         try await scratch {
@@ -588,6 +728,128 @@ struct LiveBlockTests {
             // Asking again is refused by the kept Block, without a question.
             _ = try await startCamera(in: webView)
             #expect(try await poll("window.got", in: webView, until: "error:NotAllowedError") == "error:NotAllowedError")
+        }
+    }
+
+    @Test func aOneDayGrantExpiryCutsTheCamera() async throws {
+        try await scratch {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: site, profile: Profile.defaultID))
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            let webView = try await load("", in: tab, before: mockCapture)
+            let window = onScreen(webView)
+            defer { window.close() }
+            let started = try await startCamera(in: webView)
+            #expect(started)
+            guard started else { return }
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            let page = try #require(LivePermissions.Page(tab: tab))
+            LivePermissions.temporaryEnded(.camera, origin: site, profile: Profile.defaultID, pages: [page])
+            #expect(try await poll("window.stream.getVideoTracks()[0].readyState", in: webView, until: "ended") == "ended")
+            for _ in 0..<40 where webView.cameraCaptureState != .none { try await Task.sleep(for: .milliseconds(250)) }
+            #expect(webView.cameraCaptureState == .none)
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: site, profile: Profile.defaultID) == nil)
+        }
+    }
+
+    @Test func aOneDayGrantExpiryCutsTheMicrophone() async throws {
+        try await scratch {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            #expect(SitePermissions.rememberTemporary("allow", subject: "microphone", origin: site, profile: Profile.defaultID))
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            let webView = try await load("", in: tab, before: mockCapture)
+            let window = onScreen(webView)
+            defer { window.close() }
+            let started = try await startMicrophone(in: webView)
+            #expect(started)
+            guard started else { return }
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            let page = try #require(LivePermissions.Page(tab: tab))
+            LivePermissions.temporaryEnded(.microphone, origin: site, profile: Profile.defaultID, pages: [page])
+            #expect(try await poll("window.audioStream.getAudioTracks()[0].readyState", in: webView, until: "ended") == "ended")
+            for _ in 0..<40 where webView.microphoneCaptureState != .none { try await Task.sleep(for: .milliseconds(250)) }
+            #expect(webView.microphoneCaptureState == .none)
+            #expect(SitePermissions.temporaryGrant(for: .microphone, origin: site, profile: Profile.defaultID) == nil)
+        }
+    }
+
+    @Test func aOneDayGrantExpiryEndsNotifications() async throws {
+        try await withInstalledApp { tab, webView in
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            #expect(SitePermissions.rememberTemporary("allow", subject: "notifications", origin: site, profile: tab.profile.id))
+            #expect(try await poll("Notification.permission", in: webView, until: "granted") == "granted")
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            let page = try #require(LivePermissions.Page(tab: tab))
+            LivePermissions.temporaryEnded(.notifications, origin: site, profile: tab.profile.id, pages: [page])
+            #expect(try await poll("Notification.permission", in: webView, until: "default") == "default")
+            #expect(SitePermissions.temporaryGrant(for: .notifications, origin: site, profile: tab.profile.id) == nil)
+        }
+    }
+
+    @Test func aOneDayEmbeddedGrantExpiryClearsOnlyItsPageAnswerWithoutCuttingThePage() async throws {
+        try await scratch {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            let embed = site + "|embed:https://call.example"
+            SitePermissions.remember("allow", subject: "camera", origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: embed, profile: Profile.defaultID))
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            let webView = try await load("", in: tab, before: mockCapture)
+            let window = onScreen(webView)
+            defer { window.close() }
+            tab.permissionAnswers.note(true, key: site, kind: "camera")
+            tab.permissionAnswers.note(true, key: embed, kind: "camera")
+            let started = try await startCamera(in: webView)
+            #expect(started)
+            guard started else { return }
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: embed, profile: Profile.defaultID) == nil)
+            let page = try #require(LivePermissions.Page(tab: tab))
+            LivePermissions.temporaryEnded(.camera, origin: embed, profile: Profile.defaultID, pages: [page])
+            #expect(tab.permissionAnswers.answer(key: site, kind: "camera") == true)
+            #expect(tab.permissionAnswers.answer(key: embed, kind: "camera") == nil)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(webView.cameraCaptureState == .active)
+            #expect(try await poll("window.stream.getVideoTracks()[0].readyState", in: webView, until: "live") == "live")
+        }
+    }
+
+    @Test func aOneDayEmbeddedGrantRevokeClearsOnlyItsPageAnswerWithoutCuttingThePage() async throws {
+        try await scratch {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            let embed = site + "|embed:https://call.example"
+            SitePermissions.remember("allow", subject: "camera", origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: embed, profile: Profile.defaultID))
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            let webView = try await load("", in: tab, before: mockCapture)
+            let window = onScreen(webView)
+            defer { window.close() }
+            tab.permissionAnswers.note(true, key: site, kind: "camera")
+            tab.permissionAnswers.note(true, key: embed, kind: "camera")
+            let started = try await startCamera(in: webView)
+            #expect(started)
+            guard started else { return }
+            var ended: [(SitePermission, String, UUID)] = []
+            let token = SitePermissions.temporaryEnded.observe { signal in ended.append((signal.0, signal.1, signal.2)) }
+            defer { token.cancel() }
+            SitePermissions.revokeTemporaryGrant(for: .camera, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: embed, profile: Profile.defaultID) == nil)
+            #expect(ended.map(\.1) == [embed])
+            let page = try #require(LivePermissions.Page(tab: tab))
+            LivePermissions.temporaryEnded(.camera, origin: embed, profile: Profile.defaultID, pages: [page])
+            #expect(tab.permissionAnswers.answer(key: site, kind: "camera") == true)
+            #expect(tab.permissionAnswers.answer(key: embed, kind: "camera") == nil)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(webView.cameraCaptureState == .active)
+            #expect(try await poll("window.stream.getVideoTracks()[0].readyState", in: webView, until: "live") == "live")
         }
     }
 }

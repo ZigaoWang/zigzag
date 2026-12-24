@@ -5,6 +5,7 @@ import WebKit
 
 /// The page script that stands in for web notifications.
 @MainActor
+@Suite(.serialized)
 struct WebNotificationsTests {
     private final class Loading: NSObject, WKNavigationDelegate {
         var done: CheckedContinuation<Void, Never>?
@@ -90,5 +91,29 @@ struct WebNotificationsTests {
             """, contentWorld: .page) as? String
         #expect(asked == "function")
         withExtendedLifetime(loading) {}
+    }
+
+    @Test func aOneDayGrantIsKnownAtLoadAndExpires() async throws {
+        try await withIsolatedSitePermissions {
+            let suite = "zigzag-web-notifications-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            let was = SitePermissions.defaults
+            SitePermissions.defaults = defaults
+            defer {
+                SitePermissions.defaults = was
+                defaults.removeScratchSuite(suite)
+            }
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://example.com"
+            SitePermissions.now = { start }
+            #expect(SitePermissions.rememberTemporary("allow", subject: "notifications", origin: origin, profile: Profile.defaultID))
+            #expect(SitePermissions.notificationDecisions(profile: Profile.defaultID)[origin] == true)
+            let (webView, loading) = await page("<script>window.first = Notification.permission;</script>")
+            let seen = try await webView.evaluateJavaScript("window.first") as? String
+            #expect(seen == "granted")
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            #expect(SitePermissions.notificationDecisions(profile: Profile.defaultID)[origin] == nil)
+            withExtendedLifetime(loading) {}
+        }
     }
 }

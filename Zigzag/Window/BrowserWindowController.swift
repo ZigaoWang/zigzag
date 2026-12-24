@@ -784,7 +784,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let subject = permission.rawValue
         let key = tab.captureKeys[subject] ?? origin
         let allowed = key == origin ? SitePermissions.choice(permission, origin: origin, profile: tab.profile.id) == .allow
-            : SitePermissions.action(subject, origin: key, profile: tab.profile.id) == "allow"
+            : SitePermissions.effectiveAction(subject, origin: key, profile: tab.profile.id) == "allow"
         func keep(_ choice: PermissionChoice) {
             if key == origin { return SitePermissions.setChoice(choice, for: permission, origin: origin, profile: tab.profile.id) }
             // An embedded call's own answer: nothing on the page is cut for it.

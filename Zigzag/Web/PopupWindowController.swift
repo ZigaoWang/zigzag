@@ -552,7 +552,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             ?? opener.flatMap { WindowManager.shared.promptHost(holding: $0)?.window }
         let key = SitePermissions.answerKey(frame: frame, page: pageSite ?? frame)
         let raises = window != nil && subjects.contains { subject in
-            key.map { SitePermissions.action(subject, origin: $0, profile: answerProfile) } == nil
+            key.map { SitePermissions.effectiveAction(subject, origin: $0, profile: answerProfile) } == nil
         }
         if raises { window?.makeKeyAndOrderFront(nil) }
         let answer = await body(window)

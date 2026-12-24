@@ -82,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // Converts old yes/no answers to action ids once at launch.
                 SitePermissions.migrateAnswersToActions(profile: profile.id)
             }
+            SitePermissions.expireTemporaryGrants()
             // Extensions' service worker backgrounds start afresh, as in Chrome, before WebKit reads their registrations:
             // in every profile's store, each before WebKit has opened it. Off the main thread, while launch goes on; a
             // store waits for it as it's first made (Profile.store).
@@ -129,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         EdgeSidebar.shared.startIfOn()
         // A permission changed while a page is open reaches that page at once (#545).
         LivePermissions.start()
+        SitePermissions.startTemporaryGrantExpiry()
         // Getting started picks up where you left off, if you'd begun and haven't ended it.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
             guard !Tutorial.done.isEmpty, WelcomeWindowController.shared == nil,
