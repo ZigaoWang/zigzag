@@ -4267,9 +4267,9 @@ extension Tab: WKUIDelegate {
                 switch destination {
                 case .deny:
                     return nil
-                case .automatic:
+                case .viewer where AgentControl.shared.opensBehind(self), .automatic:
                     // Legacy allow or Site Controls Allow: plain window.open opens a tab, a sized one a pop-up, as
-                    // before the card.
+                    // before the card. An AI app's doing opens no window over you, whatever the site keeps.
                     return host?.tab(self, createWebViewWith: configuration, for: navigationAction, features: windowFeatures)
                 case .viewer:
                     // Return a real window while WebKit still offers it, so `window.opener` keeps working.

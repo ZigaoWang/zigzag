@@ -49,6 +49,8 @@ then reach only tabs you give them and the tabs they open.
 - The same from a tab you gave → a tab behind the one you're on, in your profile and not given; a site that always opens in a space opens there, and you stay where you are.
   Test: GivenTabsTests.anAppsClickInATabYouGaveOpensBehindYou
   Test: GivenTabsTests.anAppsClickNeverTakesYouElsewhere
+- Such a page opens its window a moment after the app's click, with Zigzag Mini kept for its pop-ups → a tab behind all the same.
+  Test: GivenTabsTests.anAppsLateWindowOpensBehindWhateverIsKept
 - You click a link in one of those tabs, middle-click it or press ⌘↩ on it, or answer the page's question about a new window → it opens as it does from any tab, even while an app works there.
   Test: GivenTabsTests.yourOwnClickOpensAsAlways
   Test: GivenTabsTests.everyPressOfYoursIsYours

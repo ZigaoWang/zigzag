@@ -416,6 +416,34 @@ struct GivenTabsTests {
         }
     }
 
+    /// Zigzag Mini kept for the page or the site is no reason for a window over you.
+    @Test func anAppsLateWindowOpensBehindWhateverIsKept() async throws {
+        let server = try lateServer()
+        let base = try await server.start()
+        defer { server.stop() }
+        let origin = try #require(SiteOrigin.of(base))
+        try await withWindow { controller, manager in
+            let given = manager.newTab(url: base)
+            AgentControl.shared.give(given, isPrivate: false)
+            try #require(await until { given.webView?.title == "Late" })
+            let popups = PopupWindowController.all.count, profile = given.profile.id
+            defer { SitePermissions.remember(nil, subject: PermissionSubject.popups, origin: origin, profile: profile) }
+            for keptForSite in [false, true] {
+                PopupNotice.forgetAnswers(origin: origin)
+                PopupNotice.remember(PermissionAnswer(action: "mini", remember: keptForSite), url: base.appendingPathComponent("next"), key: origin,
+                                     tab: given, isPrivate: false, profile: profile)
+                #expect((PopupNotice.storedAction(origin: origin, profile: profile) == "mini") == keptForSite)
+                AgentControl.shared.began(.clicking(nil), on: given, by: app)
+                defer { AgentControl.shared.ended(on: given.id) }
+                let count = manager.allTabs.count
+                try await opensWindow(given, sized: true)
+                #expect(await until { manager.allTabs.count > count || PopupWindowController.all.count > popups })
+                #expect(manager.allTabs.count == count + 1 && PopupWindowController.all.count == popups, "\(keptForSite)")
+                #expect(manager.selectedTab === given, "\(keptForSite)")
+            }
+        }
+    }
+
     /// Yours is the last click there, or the app isn't acting: what opens is yours to see.
     @Test func yourOwnClickOpensAsAlways() async throws {
         try await withWindow { controller, manager in

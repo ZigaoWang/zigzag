@@ -298,6 +298,10 @@ enum PopupNotice {
         if let kept = pageAction(tab: tab, origin: key, url: url, isPrivate: isPrivate) {
             guard mayAsk(origin: origin) else { return nil }
             noteAsked(origin: origin)
+            // An AI app's doing opens no window over you.
+            if let tab, let configuration, let features, [.automatic, .viewer].contains(destination(for: kept)), AgentControl.shared.opensBehind(tab) {
+                return tab.host?.tab(tab, createWebViewWith: configuration, for: action, features: features)
+            }
             return open(url, action: kept, from: tab, in: host, configuration: configuration, features: features)
         }
         guard mayAsk(origin: origin) else { return nil }
