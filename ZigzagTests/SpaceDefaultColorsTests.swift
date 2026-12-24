@@ -54,8 +54,11 @@ struct SpaceDefaultColorsTests {
         let space = library.addSpace(name: "Work", color: .slate)
         let used = library.profiles.map { library.color(of: $0) }
         let next = ProfileDirectory.ownColor(for: .slate, used: used)
-        // A color no profile has yet, whatever profiles there are.
-        let shown = try #require(SpaceColor.palette.first { $0.look != nil && ![next, .slate].contains(ProfileDirectory.ownColor(for: $0, used: used)) })
+        // A color no profile has yet. With every one taken (profiles other suites made), the next is the same for all.
+        guard let shown = SpaceColor.palette.first(where: { $0.look != nil && ![next, .slate].contains(ProfileDirectory.ownColor(for: $0, used: used)) }) else {
+            #expect(Set(SpaceColor.palette.map { ProfileDirectory.ownColor(for: $0, used: used) }) == [next])
+            return
+        }
         var look = space
         try #require(shown.look).apply(to: &look)
         library.setLook(look)
