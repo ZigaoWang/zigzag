@@ -1614,11 +1614,7 @@ final class SidebarView: NSView {
         favorites.addSubview(pinnedTiles)
         favorites.below = pinnedTiles
         for grid in [favorites, pinnedTiles] {
-            grid.isInList = { [weak self] point in
-                guard let self, self.list.isPointInPinnedSection(point) else { return false }
-                // Making room for the tiles, the list is where it's going.
-                return self.glides == 0 || self.convert(point, from: nil).y >= self.listGoal.minY
-            }
+            grid.isInList = { [weak self] point in self?.list.isPointInPinnedSection(point) == true }
             grid.dropAccent = { [weak self] in self?.dropAccent }
             grid.onTileFocus = { [weak self] tile, focused in self?.tileFocused(tile, focused) }
         }
@@ -1644,6 +1640,11 @@ final class SidebarView: NSView {
         addSubview(topSeparator)
         // Any of the three lists can be the one on show (`endHandOff`): each is watched, and only that one counts.
         for pane in [main, panes.left, panes.right] {
+            // Making room for the tiles, the list is where it's going, over a tab's hover and its drop alike.
+            pane.list.isAboveGoal = { [weak self] point in
+                guard let self, self.glides != 0 else { return false }
+                return self.convert(point, from: nil).y < self.listGoal.minY
+            }
             NotificationCenter.default.addObserver(self, selector: #selector(listScrolled(_:)), name: NSView.boundsDidChangeNotification, object: pane.scroll.contentView)
             // Tabs opened or closed: the fade at the list's foot shows only while some run on under it.
             pane.list.postsFrameChangedNotifications = true

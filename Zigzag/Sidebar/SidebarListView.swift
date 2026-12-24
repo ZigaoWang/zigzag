@@ -3835,7 +3835,7 @@ final class SidebarListView: NSView {
     /// Whether a point (in the window) is in the pinned section: at or below the space's name as it shows now. Above
     /// the name is the favorites grid, whose tile sits under the address, even when the list is scrolled.
     private func isInPinnedSection(_ windowPoint: NSPoint) -> Bool {
-        guard let header = shownFrames[.header] else { return false }
+        guard let header = shownFrames[.header], isAboveGoal?(windowPoint) != true else { return false }
         var top = convert(header, to: nil).maxY
         // Scrolled down, the name is above the list's visible top, behind the favorites: the section starts there.
         if let clip = enclosingScrollView?.contentView { top = min(top, clip.convert(clip.bounds, to: nil).maxY) }
@@ -3866,6 +3866,9 @@ final class SidebarListView: NSView {
     /// Whether a point in this list's window is in the pinned section, at or below the space's name. A window carrying
     /// something here asks before the favorites grid gets the point.
     func isPointInPinnedSection(_ windowPoint: NSPoint) -> Bool { isInPinnedSection(windowPoint) }
+
+    /// Whether a point in the window is over where the list is gliding to, though the list still covers it.
+    var isAboveGoal: ((NSPoint) -> Bool)?
 
     /// The target the external line shows, for the window carrying the row: it lands at the same index and folder the
     /// line drew, not at a second reading of the release point.
