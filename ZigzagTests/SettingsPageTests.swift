@@ -244,6 +244,49 @@ struct SettingsPageTests {
         #expect(onLaunch.selectedIndex == 1 && into.selectedIndex == 2)
     }
 
+    /// An address typed for a custom search engine is kept when its field is left, as with Return; one Zigzag can't use
+    /// is marked and not kept. One changed in another window's Settings shows here, and an unedited field left puts
+    /// nothing back over it (#1057).
+    @Test func aCustomSearchAddressIsKeptWhenItsFieldIsLeft() throws {
+        let library = Library.shared
+        let engine = library.searchEngine, template = UserDefaults.standard.object(forKey: "CustomSearchTemplate")
+        defer {
+            library.searchEngine = engine
+            UserDefaults.standard.set(template, forKey: "CustomSearchTemplate")
+        }
+        SearchEngine.customTemplate = ""
+        library.searchEngine = .custom
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+        let settings = SettingsView(pane: .search)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+        window.contentView?.addSubview(settings)
+        settings.layoutSubtreeIfNeeded()
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        let field = try #require(all(settings).lazy.compactMap { $0 as? FormRow }.first { $0.debugTitle == "Search address" }?.control as? FilledField)
+        func type(_ text: String) throws {
+            #expect(window.makeFirstResponder(field.field))
+            let editor = try #require(field.field.currentEditor() as? NSTextView)
+            editor.insertText(text, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+        }
+        let first = "http://127.0.0.1/first?q=%s", second = "http://127.0.0.1/second?q=%s"
+        try type(first)
+        #expect(window.makeFirstResponder(nil))
+        #expect(SearchEngine.customTemplate == first && !field.isInvalid)
+        try type("no words here")
+        #expect(window.makeFirstResponder(nil))
+        #expect(SearchEngine.customTemplate == first && field.isInvalid && field.stringValue == "no words here")
+
+        SearchEngine.customTemplate = second
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
+        #expect(field.stringValue == second && !field.isInvalid)
+        #expect(window.makeFirstResponder(field.field))
+        SearchEngine.customTemplate = first
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
+        #expect(field.stringValue == second)
+        #expect(window.makeFirstResponder(nil))
+        #expect(SearchEngine.customTemplate == first && field.stringValue == first)
+    }
+
     /// The profile chosen in the column is deleted: Proxy goes to the profile then shown, and a change there is
     /// never kept for the one that's gone (#1057).
     @Test func aDeletedProfilesProxyRowsGoToTheProfileShown() throws {

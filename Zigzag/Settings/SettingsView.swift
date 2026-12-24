@@ -1950,6 +1950,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         field.heightAnchor.constraint(equalToConstant: Tokens.Page.controlHeight).isActive = true
         return field
     }()
+    /// The address kept as the field last showed it.
+    private var customSearchShown = ""
     private lazy var customSearchRow = FormRow(title: String(localized: "Search address", comment: "A setting in Settings › Search, shown when the search engine is Custom."),
                                                detail: String(localized: "Put %s where the words you search for go.",
                                                               comment: "Explanation under “Search address” in Settings › Search. Keep %s as it is: it's what the address uses."),
@@ -2900,9 +2902,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 DispatchQueue.main.async { [weak self] in self?.window?.makeFirstResponder(self?.customSearch.field) }
             }
         }
-        customSearch.stringValue = SearchEngine.customTemplate
+        showCustomSearch()
         customSearch.field.target = self
         customSearch.field.action = #selector(customSearchChanged)
+        customSearch.field.cell?.sendsActionOnEndEditing = true
         searchGroup.add(FormRow(title: String(localized: "Search engine", comment: "A setting in Settings › Search."),
                                 control: engine))
         searchGroup.add(customSearchRow)
@@ -6041,15 +6044,29 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         needsLayout = true
     }
 
+    /// The address kept, in its field.
+    private func showCustomSearch() {
+        customSearchShown = SearchEngine.customTemplate
+        customSearch.stringValue = customSearchShown
+        customSearch.isInvalid = false
+    }
+
+    /// Return, or the field left: an address Zigzag can't use is marked and not kept, as the proxy's are.
     @objc private func customSearchChanged() {
         let text = customSearch.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard text.isEmpty || SearchEngine.isValidTemplate(text) else {
+        // As it was: what another window's Settings kept meanwhile stands.
+        guard text != customSearchShown else { return showCustomSearch() }
+        customSearch.isInvalid = !text.isEmpty && !SearchEngine.isValidTemplate(text)
+        guard !customSearch.isInvalid else {
+            // Not once another engine is chosen or Settings is closed.
+            guard window != nil, Library.shared.searchEngine == .custom else { return }
             Toast.show(String(localized: "Use a web address with %s where the words go.",
                               comment: "Toast when the custom search address in Settings › Search isn't valid. Keep %s as it is."),
                        symbol: "exclamationmark.triangle", duration: 3, over: self, area: bounds)
             return
         }
         SearchEngine.customTemplate = text
+        customSearchShown = text
         // Its name and icon come from the address.
         FaviconStore.shared.prefetch(for: SearchEngine.custom.homeURL)
         refresh()
@@ -6103,6 +6120,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         refreshNewTabPlace()
         if isBuilt(.search) {
             suggestionsToggle.isOn = SuggestionFetcher.isOn
+            refreshCustomSearch()
+            if customSearchShown != SearchEngine.customTemplate, customSearch.field.currentEditor() == nil { showCustomSearch() }
             let sources = CommandBarSources.current
             for (source, toggle) in sourceToggles { toggle.isOn = sources[source] }
         }
