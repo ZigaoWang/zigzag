@@ -516,6 +516,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 쿠키가 수천 개 있는 프로필에서도 방금 로그인한 사이트가 Zigzag을 다시 열었을 때 로그인된 상태로 유지됩니다. 이전에는 오래된 쿠키가 그 자리를 차지할 수 있었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 밤사이 macOS 업데이트 후처럼 Mac이 잠긴 동안 Zigzag이 시작되어도, 잠금을 해제하면 몇 초 안에 로그인해 둔 사이트가 돌아옵니다. 이전에는 Zigzag을 종료했다가 다시 열 때까지 로그아웃된 상태일 수 있었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - iCloud에 같은 스페이스나 프로필이 이미 있어도, iCloud 동기화를 켤 때 고정한 Split View와 나란히 둔 즐겨찾기가 그대로 유지됩니다. 이전에는 페이지는 남아도 서로 떨어졌습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 고정된 탭을 타일로 표시할 때, 다른 스페이스로 옮겨 그 스페이스의 타일 사이에 놓은 타일이 이제 그곳에 들어갑니다. 이전에는 원래 자리에 남거나 원래 스페이스 안에서 자리가 바뀔 수 있었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

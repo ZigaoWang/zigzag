@@ -516,6 +516,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W profilu z tysiącami plików cookie witryna, do której właśnie się zalogowano, pozostaje zalogowana po ponownym otwarciu Zigzag. Wcześniej jej miejsce mogły zająć starsze pliki cookie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gdy Zigzag uruchomi się przy zablokowanym Macu, na przykład po nocnym uaktualnieniu macOS, zalogowania w witrynach wracają teraz kilka sekund po odblokowaniu. Wcześniej można było pozostać wylogowanym aż do zamknięcia i ponownego otwarcia Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Włączenie synchronizacji iCloud zachowuje przypięte Split View i ulubione ustawione obok siebie, nawet gdy iCloud ma już tę samą przestrzeń lub ten sam profil. Wcześniej strony zostawały, ale były rozdzielane. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy przypięte karty są pokazywane jako kafelki, kafelek przeniesiony do innej przestrzeni i upuszczony między jej kafelkami trafia teraz tam. Wcześniej mógł zostać na miejscu albo zmienić miejsce we własnej przestrzeni. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

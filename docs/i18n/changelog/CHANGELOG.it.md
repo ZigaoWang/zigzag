@@ -516,6 +516,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - In un profilo con migliaia di cookie, un sito a cui hai appena effettuato l’accesso resta collegato quando Zigzag si riapre. Prima, cookie più vecchi potevano prenderne il posto. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Se Zigzag si apre mentre il Mac è bloccato, per esempio dopo un aggiornamento notturno di macOS, i siti a cui avevi effettuato l’accesso ora tornano collegati pochi secondi dopo lo sblocco. Prima potevi restare scollegato finché non chiudevi e riaprivi Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Attivando la sincronizzazione iCloud restano le tue viste divise fissate e i preferiti che tieni affiancati, anche quando iCloud ha già lo stesso spazio o profilo. Prima le pagine restavano, ma separate. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Con i pannelli fissati mostrati come riquadri, un riquadro che porti in un altro spazio e rilasci tra i suoi riquadri ora va lì. Prima poteva restare dov’era o cambiare posto nel suo spazio. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -516,6 +516,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Em um perfil com milhares de cookies, um site em que você acabou de iniciar sessão continua com a sessão iniciada quando o Zigzag abre de novo. Antes, cookies mais antigos podiam tomar o lugar dele. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Se o Zigzag abre com o Mac bloqueado, por exemplo depois de uma atualização noturna do macOS, os sites em que você tinha sessão iniciada agora voltam alguns segundos depois do desbloqueio. Antes, você podia ficar sem sessão até encerrar e abrir o Zigzag de novo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ativar a sincronização do iCloud mantém suas Split Views fixadas e os favoritos que você deixa lado a lado, mesmo quando o iCloud já tem o mesmo espaço ou perfil. Antes, as páginas ficavam, mas separadas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Com as abas fixadas em blocos, um bloco que você leva para outro espaço e solta entre os blocos de lá agora fica lá. Antes, ele podia ficar onde estava ou mudar de lugar no próprio espaço. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

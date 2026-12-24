@@ -517,6 +517,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In a profile with thousands of cookies, a site you just signed in to is still signed in when Zigzag opens again. Before, older cookies could take its place. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - If Zigzag starts while your Mac is locked, such as after an overnight macOS update, the sites you were signed in to now come back a few seconds after you unlock. Before, you could be signed out until you quit and opened Zigzag again. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Turning on iCloud sync keeps your pinned Split Views, and favorites you keep side by side, when iCloud already has the same space or profile. Before, the pages stayed but came apart. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- With pinned tabs as tiles, a tile you carry to another space and drop between that space's tiles now goes there. Before, it could stay where it was, or change places back in its own space. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -516,6 +516,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In een profiel met duizenden cookies ben je bij een site waar je net bent ingelogd nog steeds ingelogd als Zigzag weer opengaat. Voorheen konden oudere cookies de plaats ervan innemen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Start Zigzag terwijl je Mac is vergrendeld, bijvoorbeeld na een nachtelijke macOS-update, dan ben je een paar seconden na het ontgrendelen weer ingelogd op je sites. Voorheen kon je uitgelogd blijven tot je Zigzag stopte en opnieuw opende. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als je iCloud-synchronisatie aanzet, blijven je vastgezette Split Views en favorieten die je naast elkaar hebt behouden, ook als iCloud dezelfde space of hetzelfde profiel al heeft. Voorheen bleven de pagina’s wel, maar los van elkaar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Staan vastgezette tabbladen als tegels, dan komt een tegel die je naar een andere space sleept en tussen de tegels daar neerzet, nu ook daar terecht. Voorheen kon die blijven waar hij was of in zijn eigen space van plaats wisselen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
