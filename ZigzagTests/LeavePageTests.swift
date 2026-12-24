@@ -30,8 +30,10 @@ import WebKit
     }
 
     /// The test server, counting the forms it's sent.
-    nonisolated private static func server(counting forms: ProxyRulesTests.Counter) throws -> LocalPageServer {
-        try LocalPageServer { method, path in
+    private static func server(counting forms: ProxyRulesTests.Counter) throws -> LocalPageServer {
+        let pdf = SafePDFTests.pdf(pages: 1)
+        return try LocalPageServer { method, path in
+            if path == "/paper.pdf" { return LocalPageServer.Reply(headers: ["Content-Type": "application/pdf"], body: pdf) }
             guard method == "POST" else { return Self.respond(method: method, path: path) }
             forms.add()
             return LocalPageServer.Reply.html("<!doctype html><title>sent</title>sent")
@@ -539,6 +541,52 @@ import WebKit
             PageDialogSheet.debugConfirm()
             #expect(await until { forms.count == 2 && !tab.isLoading })
             #expect(tab.webView?.title == "sent")
+        }
+    }
+
+    /// The tab on `path`, with what its form led to one page back and WebKit keeping no pages: Back has to load it again.
+    private func goOn(_ tab: Tab, to path: String) async throws -> BrowserWebView {
+        let page = try #require(tab.webView as? BrowserWebView)
+        let prefs = page.configuration.preferences, noCache = NSSelectorFromString("_setUsesPageCache:")
+        try #require(prefs.responds(to: noCache))
+        typealias Set = @convention(c) (AnyObject, Selector, Bool) -> Void
+        unsafeBitCast(prefs.method(for: noCache), to: Set.self)(prefs, noCache, false)
+        tab.load(try #require(URL(string: path, relativeTo: page.url)?.absoluteURL))
+        #expect(await until { page.url?.path == path && !tab.isLoading && tab.pageShows && page.backForwardList.backItem?.url.path == "/sent" })
+        return page
+    }
+
+    @Test func goingBackToWhatAFormLedToAsksFirst() async throws {
+        try await afterAForm { controller, tab, _, forms in
+            let page = try await goOn(tab, to: "/next")
+            tab.goBack()
+            #expect(await until { asking(controller) })
+            #expect(PageDialogSheet.debugState().first?["title"] as? String == "Send the form again?")
+            PageDialogSheet.debugCancel()
+            #expect(await until { !asking(controller) && page.backForwardList.currentItem?.url.path == "/next" })
+            #expect(page.title == "next" && tab.url?.path == "/next" && tab.title == "next")
+            #expect(forms.count == 1)
+
+            tab.goBack()
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { forms.count == 2 && page.title == "sent" })
+        }
+    }
+
+    /// A PDF stays in Zigzag's viewer when Back from it is called off.
+    @Test func callingOffBackLeavesAPDFInItsViewer() async throws {
+        try await afterAForm { controller, tab, _, forms in
+            _ = try await goOn(tab, to: "/paper.pdf")
+            #expect(await until(10) { tab.pdfViewer?.document != nil })
+            let viewer = try #require(tab.pdfViewer)
+            tab.goBack()
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugCancel()
+            #expect(await until { !asking(controller) })
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(tab.pdfViewer === viewer && viewer.window === controller.window)
+            #expect(tab.url?.path == "/paper.pdf" && forms.count == 1)
         }
     }
 

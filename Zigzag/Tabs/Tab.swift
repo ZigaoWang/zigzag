@@ -211,8 +211,12 @@ final class Tab: NSObject {
     /// than ours trying again and flashing its blank over it.
     private var pdfFailed: Set<URL> = []
     /// The main frame's last navigation: anything but Back or Forward builds the viewer again, even for the same
-    /// address (Reload); and a form's reply, sent by POST, is never fetched a second time, so WebKit's viewer shows it.
+    /// address (Reload).
     private var pdfFreshLoad = false
+    /// Whether that navigation asks by GET.
+    private var loadIsGet = true
+    /// Whether the page here was asked for by GET: a form's reply, sent by POST, is never fetched a second time, so
+    /// WebKit's viewer shows it.
     private var pageIsGet = true
     /// The main frame's last response was a PDF, at this address: known before the page can be asked.
     private var pdfResponseURL: URL?
@@ -3311,7 +3315,7 @@ extension Tab: WKNavigationDelegate {
         }
         if isMainFrame {
             pdfFreshLoad = navigationAction.navigationType != .backForward
-            pageIsGet = (navigationAction.request.httpMethod ?? "GET").uppercased() == "GET"
+            loadIsGet = (navigationAction.request.httpMethod ?? "GET").uppercased() == "GET"
             // The page's ad blocking follows where it's going: allowed sites load without it. Only now, once it's
             // going there: a link opened elsewhere leaves this page's blocking as it was.
             if !showsExtensionPage { ContentBlocker.apply(to: webView, for: url) }
@@ -3474,7 +3478,7 @@ extension Tab: WKNavigationDelegate {
             return .cancel
         }
         // Markdown, text, code, JSON or CSV: shown by Zigzag's viewer instead, at the file's own address (#566).
-        if navigationResponse.isForMainFrame, let kind = FilePage.kind(for: response, isGet: pageIsGet), let source = response.url,
+        if navigationResponse.isForMainFrame, let kind = FilePage.kind(for: response, isGet: loadIsGet), let source = response.url,
            !fileViewerFailures.contains(source.withoutFragment) {
             DispatchQueue.main.async { [weak self, weak webView] in
                 guard let self, let webView, self.webView === webView else { return }
@@ -3483,7 +3487,7 @@ extension Tab: WKNavigationDelegate {
             return .cancel
         }
         // An Office or Apple document from the web: fetched again and shown in Quick Look, at its own address (#566).
-        if navigationResponse.isForMainFrame, let name = QuickLookPage.shows(response, isGet: pageIsGet), let source = response.url {
+        if navigationResponse.isForMainFrame, let name = QuickLookPage.shows(response, isGet: loadIsGet), let source = response.url {
             DispatchQueue.main.async { [weak self, weak webView] in
                 guard let self, let webView, self.webView === webView else { return }
                 self.load(QuickLookPage.address(for: source, name: name), by: .zigzag)
@@ -3752,6 +3756,7 @@ extension Tab: WKNavigationDelegate {
         if webView === self.webView {
             pageArrived = true
             documentCommits += 1
+            pageIsGet = loadIsGet
         }
         // The picture taken for a tab switch is of the page before.
         if webView === self.webView { forgetPictured() }
