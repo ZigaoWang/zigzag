@@ -554,7 +554,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             let start = host.commandBarCentersOnAnchor ? round(address.midX - wide / 2) : address.minX
             // A field that itself reaches nearer the edge keeps its place.
             let margin = min(Tokens.Space.x4, max(0, bounds.maxX - address.maxX))
-            let x = max(min(Tokens.Space.x2, address.minX), min(start, bounds.maxX - margin - wide))
+            let x = max(min(Tokens.Space.x2, max(0, address.minX)), min(start, bounds.maxX - margin - wide))
             return NSRect(x: x, y: address.minY, width: wide, height: fieldHeight + listHeight)
         }
         if host.commandBarIsMovable {
