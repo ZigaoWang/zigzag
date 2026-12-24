@@ -191,6 +191,9 @@
   No test yet.
 - A favorite open here and removed in another window or on another Mac → its page stays, a tab of its space like any other; ⌘W closes it.
   Test: TabCloseSelectionTests.aFavoriteRemovedElsewhereIsATabLikeAnyOther
+- A favorite or pinned page removed in another window and put back there with ⌘Z → the page it left here goes back in it, a pinned split whole; one you've moved, nested, grouped or put in a split since stays a tab.
+  Test: TabCloseSelectionTests.aPinPutBackTakesItsPageBackInTheOtherWindow
+  Test: TabCloseSelectionTests.aPinnedSplitPutBackIsWholeInTheOtherWindow
 
 ## Pinned tabs
 - ⌘W on a pinned tab → it unloads and stays pinned.

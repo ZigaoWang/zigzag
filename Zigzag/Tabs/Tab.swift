@@ -105,6 +105,9 @@ final class Tab: NSObject {
             refreshChosenIcon()
         }
     }
+    /// The pin or favorite its page was open in when that left the library, with the split it was in then: if the pin
+    /// comes back and the tab hasn't been moved, its page goes back in it (`TabManager.libraryDidChange`).
+    var formerPin: (id: UUID, split: [UUID]?)?
     /// Set when this tab is the live page behind a favorite tile.
     var isFavorite = false { didSet { if isFavorite != oldValue { settleProfile() } } }
     /// Opened by an AI app while you give them tabs (#607), or by a page on the AI Apps profile: its page stays in that

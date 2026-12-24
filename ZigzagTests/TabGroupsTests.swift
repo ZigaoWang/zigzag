@@ -569,6 +569,55 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// A pinned page and a favorite open in two windows, taken out in one and put back with ⌘Z: the page the other window
+    /// kept as a tab goes back in it, unless that tab was moved since.
+    @Test(arguments: [false, true]) func aPinPutBackTakesItsPageBackInTheOtherWindow(moved: Bool) throws {
+        try inWindow(["A"]) { controller, _ in
+            let there = TabManager(spaceID: space)
+            defer { there.invalidate() }
+            there.adopt([Tab(url: nil, title: "X", spaceID: space)], in: space)
+            let pinned = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/back/pinned")!, title: "Pinned", to: space))
+            let favorite = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/back/favorite")!, title: "Favorite",
+                                                      in: Library.shared.profileID(ofSpace: space))
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            defer { undo.groupsByEvent = true }
+            for mark in [pinned, favorite] {
+                controller.tabManager.openBookmark(mark)
+                there.openBookmark(mark)
+                let page = try #require(there.bookmarkTab(for: mark.id))
+                undo.beginUndoGrouping()
+                controller.removeKept(.pinned(mark.id))
+                undo.endUndoGrouping()
+                #expect(there.currentTabs.first === page && page.bookmarkID == nil, "\(mark.title)")
+                if moved { there.move(page, to: 1) }
+                undo.undo()
+                #expect(controller.tabManager.bookmarkTab(for: mark.id) != nil, "\(mark.title)")
+                #expect(there.bookmarkTab(for: mark.id) === (moved ? nil : page), "\(mark.title)")
+                #expect(there.currentTabs.contains(where: { $0 === page }) == moved, "\(mark.title)")
+                #expect(there.selectedTab === page && page.isFavorite == (!moved && mark.id == favorite.id), "\(mark.title)")
+            }
+        }
+    }
+
+    /// The same with a pinned split: both pages go back in it, still side by side.
+    @Test func aPinnedSplitPutBackIsWholeInTheOtherWindow() throws {
+        try inWindow(["A"]) { controller, _ in
+            let there = TabManager(spaceID: space)
+            defer { there.invalidate() }
+            let marks = try ["a", "b"].map { try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/back/\($0)")!, title: $0, to: space)) }
+            let layout = try #require(TabManager.SplitPair(ids: marks.map(\.id), shape: TileShape(regions: [.left, .right], column: 0.5)))
+            Library.shared.addPinnedSplits([PinnedSplit(layout: layout)], in: space)
+            there.openBookmark(marks[0])
+            let pages = try marks.map { try #require(there.bookmarkTab(for: $0.id)) }
+            controller.removeKept(.pinned(marks[0].id))
+            #expect(there.currentTabs.count == 2 && there.split(for: pages[0])?.ids == pages.map(\.id))
+            controller.sidebarUndo.undo()
+            #expect(there.currentTabs.isEmpty && there.split(for: pages[0])?.ids == pages.map(\.id))
+            #expect(zip(marks, pages).allSatisfy { there.bookmarkTab(for: $0.id) === $1 })
+        }
+    }
+
     /// Move to Space on the pinned page you're on: the window stays in the space and goes on as when the page closes, to
     /// the tab beside it, else the page you were on before. One ⌘Z brings it back in front.
     @Test(arguments: [true, false]) func movingThePinnedPageYouAreOnToAnotherSpaceGoesOnAsClosingItDoes(besideATab: Bool) throws {

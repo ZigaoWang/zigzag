@@ -661,6 +661,7 @@ final class TabManager {
         let wasSelected = selectedTab === tab
         // Half of a split shown here: the rest of it stays on screen, as when the page closes.
         let partner = leaveGroup(tab, notify: false)
+        tab.formerPin = nil
         liftChildren(of: tab)
         tabsBySpace[tab.spaceID]?.remove(at: index)
         recentTabIDs.removeAll { $0 == tab.id }
@@ -1225,10 +1226,22 @@ final class TabManager {
             tab.parentID = nil
             if spaceIDs.contains(tab.spaceID) {
                 if tabsBySpace[tab.spaceID]?.contains(where: { $0 === tab }) != true { tabsBySpace[tab.spaceID, default: []].insert(tab, at: 0) }
+                tab.formerPin = (id, splits.first { $0.contains(tab.id) }?.ids)
             } else {
                 tab.close()
                 forget(tab)
             }
+        }
+        // One that's back (⌘Z in another window, say) has its page again, unless you've moved, nested, grouped or split
+        // that tab since.
+        for tab in tabsBySpace.values.flatMap({ $0 }) {
+            guard let pin = tab.formerPin, bookmarkIDs.contains(pin.id), bookmarkTabs[pin.id] == nil,
+                  tab.parentID == nil, tab.groupID == nil else { continue }
+            let split = splits.first { $0.contains(tab.id) }?.ids
+            guard split == nil || split == pin.split else { continue }
+            removeFromList(tab)
+            tab.bookmarkID = pin.id
+            bookmarkTabs[pin.id] = tab
         }
         // Bookmarks moved to another space carry their live tab; one that became, or stopped being, a favorite
         // (undo, another window) says so, as does one given an icon.
@@ -2006,6 +2019,7 @@ final class TabManager {
 
     /// Takes a tab out of its list (pinned, made a favorite, moved away): the tabs under it move up a level.
     private func removeFromList(_ tab: Tab) {
+        tab.formerPin = nil
         liftChildren(of: tab)
         tabsBySpace[tab.spaceID]?.removeAll { $0 === tab }
     }
@@ -2028,6 +2042,7 @@ final class TabManager {
 
     func move(_ tab: Tab, to index: Int, in spaceID: UUID? = nil, nesting: Nesting = .fit, grouping: Grouping = .fit) {
         guard tab.bookmarkID == nil else { return }
+        tab.formerPin = nil
         // Moving to another space leaves the group unless one is given.
         let joining: UUID? = if case .into(let group) = grouping { group } else { nil }
         let target = spaceID ?? tab.spaceID
