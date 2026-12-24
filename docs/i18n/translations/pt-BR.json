@@ -6638,6 +6638,12 @@
         "value": "Gerenciar extensões…"
       }
     },
+    "Manage Passwords": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Gerenciar senhas"
+      }
+    },
     "Mark All as Read": {
       "stringUnit": {
         "state": "translated",

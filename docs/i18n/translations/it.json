@@ -7405,6 +7405,12 @@
         "value": "Gestisci estensioni…"
       }
     },
+    "Manage Passwords": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Gestisci password"
+      }
+    },
     "Markdown link copied": {
       "stringUnit": {
         "state": "translated",

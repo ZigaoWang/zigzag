@@ -7627,6 +7627,12 @@
         "value": "Gestionar extensiones…"
       }
     },
+    "Manage Passwords": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Gestionar contraseñas"
+      }
+    },
     "Markdown link copied": {
       "stringUnit": {
         "state": "translated",

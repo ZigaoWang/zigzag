@@ -7867,6 +7867,12 @@
         "value": "Zarządzaj rozszerzeniami…"
       }
     },
+    "Manage Passwords": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zarządzaj hasłami"
+      }
+    },
     "Markdown link copied": {
       "stringUnit": {
         "state": "translated",

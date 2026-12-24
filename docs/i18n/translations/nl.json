@@ -7399,6 +7399,12 @@
         "value": "Beheer extensies…"
       }
     },
+    "Manage Passwords": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Beheer wachtwoorden"
+      }
+    },
     "Markdown link copied": {
       "stringUnit": {
         "state": "translated",

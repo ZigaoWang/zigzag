@@ -6416,6 +6416,12 @@
         "value": "Gérer les extensions…"
       }
     },
+    "Manage Passwords": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Gérer les mots de passe"
+      }
+    },
     "Mark All as Read": {
       "stringUnit": {
         "state": "translated",

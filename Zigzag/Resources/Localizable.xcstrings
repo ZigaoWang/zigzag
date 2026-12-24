@@ -129399,6 +129399,89 @@
         }
       }
     },
+    "Manage Passwords" : {
+      "comment" : "Link at the bottom of the menu that fills a password into a page: opens the Passwords window.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwörter verwalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestionar contraseñas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer les mots de passe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci password"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードを管理"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암호 관리"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beheer wachtwoorden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zarządzaj hasłami"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerenciar senhas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Управление паролями"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parolaları Yönet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理密码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理密碼"
+          }
+        }
+      }
+    },
     "Markdown link copied" : {
       "comment" : "Toast after the page's title and address are copied as a Markdown link.",
       "localizations" : {
@@ -152271,7 +152354,7 @@
       }
     },
     "Passwords" : {
-      "comment" : "A command in the command bar, named as in the menu bar.\nA section of Settings.\nChoice in the Import window: bring passwords over.\nLink at the bottom of the menu that fills a password into a page: opens the Passwords window.\nTitle of the Passwords window.\nTitle over the column of kinds in the Passwords window.\nWhat VoiceOver calls the menu that fills a password into a page.\nZigzag menu item.",
+      "comment" : "A command in the command bar, named as in the menu bar.\nA section of Settings.\nChoice in the Import window: bring passwords over.\nTitle of the Passwords window.\nTitle over the column of kinds in the Passwords window.\nWhat VoiceOver calls the menu that fills a password into a page.\nZigzag menu item.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

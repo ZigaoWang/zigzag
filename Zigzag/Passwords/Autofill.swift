@@ -1215,7 +1215,7 @@ final class AutofillMenu: FloatingPanelView {
     override func mouseUp(with event: NSEvent) {}
 
     private var rows: [AutofillRow] = []
-    private let footer = PillButton(title: String(localized: "Passwords", comment: "Link at the bottom of the menu that fills a password into a page: opens the Passwords window."), style: .quiet)
+    private let footer = PillButton(title: String(localized: "Manage Passwords", comment: "Link at the bottom of the menu that fills a password into a page: opens the Passwords window."), style: .quiet)
     private let footerLine = ColorView(color: Tokens.Color.separator)
     private let hasFooter: Bool
     private var selection = -1 {

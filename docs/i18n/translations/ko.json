@@ -7171,6 +7171,12 @@
         "value": "확장 프로그램 관리…"
       }
     },
+    "Manage Passwords": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "암호 관리"
+      }
+    },
     "Markdown link copied": {
       "stringUnit": {
         "state": "translated",

@@ -6416,6 +6416,12 @@
         "value": "Erweiterungen verwalten …"
       }
     },
+    "Manage Passwords": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Passwörter verwalten"
+      }
+    },
     "Mark All as Read": {
       "stringUnit": {
         "state": "translated",

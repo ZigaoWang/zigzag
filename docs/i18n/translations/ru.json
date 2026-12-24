@@ -7022,6 +7022,12 @@
         "value": "Управление расширениями…"
       }
     },
+    "Manage Passwords": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Управление паролями"
+      }
+    },
     "Mark All as Read": {
       "stringUnit": {
         "state": "translated",

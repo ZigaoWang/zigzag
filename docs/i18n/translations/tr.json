@@ -7399,6 +7399,12 @@
         "value": "Genişletmeleri Yönet…"
       }
     },
+    "Manage Passwords": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Parolaları Yönet"
+      }
+    },
     "Markdown link copied": {
       "stringUnit": {
         "state": "translated",
