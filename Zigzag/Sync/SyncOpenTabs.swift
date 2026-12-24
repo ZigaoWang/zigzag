@@ -187,9 +187,26 @@ extension SyncOpenTabs {
         var records: [String: SyncOpenTabs] = [:]
         for (name, item) in previous { if case .openTabs(let record) = item.body { records[name] = record } }
         // A tab the first sync found open in iCloud too goes by iCloud's ID.
-        guard let here = aliases.isEmpty ? here : here?.mapped(aliases.server) else {
+        guard var here = aliases.isEmpty ? here : here?.mapped(aliases.server) else {
             for name in records.keys { items[name] = previous[name] }
             return
+        }
+        // Every close, and each tab's latest version, in the spaces here.
+        var closes: [UUID: Date] = [:]
+        var latest: [UUID: (name: String, modified: Date)] = [:]
+        for (name, record) in records {
+            guard let server = SyncName.id(name), items[SyncName.space(server)] != nil else { continue }
+            closes.merge(record.closed) { max($0, $1) }
+            for tab in record.tabs where latest[tab.id].map({ tab.modified > $0.modified }) ?? true { latest[tab.id] = (name, tab.modified) }
+        }
+        // A tab closed or moved to another space on another Mac since, still here because it's on screen: not sent back.
+        for (space, tabs) in here.spaces {
+            let name = SyncName.tabs(aliases.server(space))
+            here.spaces[space] = tabs.filter { tab in
+                if let closedAt = closes[tab.id], closedAt >= tab.modified { return false }
+                if let last = latest[tab.id], last.name != name, last.modified > tab.modified { return false }
+                return true
+            }
         }
         var spaceOf: [UUID: UUID] = [:]
         for (space, tabs) in here.spaces { for tab in tabs { spaceOf[tab.id] = space } }
@@ -205,20 +222,21 @@ extension SyncOpenTabs {
                 if records[name] != nil { items[name] = previous[name] }
                 continue
             }
-            let record = make(local, earlier: records[name], space: space, here: here, spaceOf: spaceOf, now: now)
+            let record = make(local, earlier: records[name], space: space, here: here, spaceOf: spaceOf, closes: closes, now: now)
             if records[name] == nil, record.tabs.isEmpty, record.closed.isEmpty { continue }
             items[name] = SyncItem(.openTabs(record), modified: previous[name]?.modified ?? now)
         }
     }
 
-    private static func make(_ local: [SyncTab], earlier: SyncOpenTabs?, space: UUID, here: SyncTabsHere, spaceOf: [UUID: UUID], now: Date) -> SyncOpenTabs {
+    private static func make(_ local: [SyncTab], earlier: SyncOpenTabs?, space: UUID, here: SyncTabsHere, spaceOf: [UUID: UUID],
+                             closes: [UUID: Date], now: Date) -> SyncOpenTabs {
         let old = Dictionary((earlier?.tabs ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var record = SyncOpenTabs(closed: earlier?.closed ?? [:], ordered: earlier?.ordered ?? .distantPast)
         let ids = Set(local.map(\.id))
         var entries: [UUID: SyncTab] = [:]
         // What another Mac has that this one doesn't: kept, unless it was closed here or moved to another space here.
         for tab in earlier?.tabs ?? [] where !ids.contains(tab.id) && spaceOf[tab.id] == nil {
-            let before = record.closed[tab.id]
+            let before = closes[tab.id]
             // One open again since an earlier close is closed only by a later one.
             if let closedAt = here.closed[tab.id].map({ min($0, now) }), before == nil || closedAt >= tab.modified {
                 record.closed[tab.id] = max(before ?? closedAt, closedAt)
@@ -228,12 +246,10 @@ extension SyncOpenTabs {
         }
         // This Mac's: the later of its own and the record's, each tab on its own.
         for tab in local {
-            // Closed on another Mac after its last change here, and still here because it's on screen: not sent back.
-            if let closedAt = record.closed[tab.id], closedAt >= tab.modified { continue }
             var entry = tab
             entry.modified = min(tab.modified, now)
             if let e = old[tab.id], e.modified >= tab.modified { entry = e }
-            if let parent = entry.parent, !ids.contains(parent) { entry.parent = nil }
+            if let parent = entry.parent, !ids.contains(parent), entries[parent] == nil { entry.parent = nil }
             if let group = entry.group, here.groups[group] == nil, !(earlier?.groups.contains(where: { $0.id == group }) ?? false) { entry.group = nil }
             entries[tab.id] = entry
         }

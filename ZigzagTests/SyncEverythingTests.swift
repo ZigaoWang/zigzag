@@ -23,6 +23,16 @@ import Testing
         return library
     }
 
+    /// The same with a second space, Work, that has a tab of its own.
+    private func libraryWithWork(tabs: [String]) -> SyncLibrary {
+        var mine = library(tabs: tabs)
+        let work = Sample.space("Work"), date = Date(timeIntervalSince1970: 1_800_000_000)
+        mine.contents.spaces.append(work)
+        mine.openTabs?.spaces[work.id] = [tab("w", at: date)]
+        mine.openTabs?.ordered[work.id] = date
+        return mine
+    }
+
     /// A on its own first, then B joins with its own library, as two Macs turning sync on one after the other.
     private func twoMacs(_ a: SyncLibrary, _ b: SyncLibrary? = nil) -> (FakeCloud, FakeMac, FakeMac) {
         let cloud = FakeCloud()
@@ -177,6 +187,70 @@ import Testing
         a.sync(); b.sync()
         #expect(a.sent == sent)
         #expect(b.tabs("Personal").map(\.title) == ["used", "b"])
+    }
+
+    @Test func aTabOnScreenMovedToAnotherSpaceElsewhereIsntSentBack() {
+        let (_, a, b) = twoMacs(libraryWithWork(tabs: ["a", "x", "b"]))
+        let shown = b.tabs("Personal")[1].id
+        b.edit { $0.openTabs?.protected = [shown] }
+        a.clock = b.clock + 10
+        a.moveTabs(["x"], to: "Work")
+        #expect(settle([a, b]))
+        #expect(a.tabs("Personal").map(\.title) == ["a", "b"])
+        #expect(a.tabs("Work").map(\.title) == ["w", "x"])
+        #expect(b.tabs("Personal").map(\.title).sorted() == ["a", "b", "x"])
+        #expect(b.tabs("Work").map(\.title) == ["w"])
+        // Once B leaves it, it moves there too.
+        b.edit { $0.openTabs?.protected = [] }
+        b.session.layOutAgain()
+        #expect(b.tabs("Personal").map(\.title) == ["a", "b"])
+        #expect(b.tabs("Work").map(\.title) == ["w", "x"])
+    }
+
+    @Test func aTabOnScreenMovedThenClosedElsewhereIsntSentBack() {
+        let (_, a, b) = twoMacs(libraryWithWork(tabs: ["a", "x"]))
+        let shown = b.tabs("Personal")[1].id
+        b.edit { $0.openTabs?.protected = [shown] }
+        a.clock = b.clock + 10
+        a.moveTabs(["x"], to: "Work")
+        a.sync()
+        a.closeTab("x", in: "Work")
+        a.sync()
+        let sent = b.sent
+        b.sync()
+        #expect(b.sent == sent)
+        #expect(b.tabs("Personal").map(\.title).sorted() == ["a", "x"])
+    }
+
+    @Test func aTabOnScreenThatLeftAndCameBackElsewhereStaysOpenThere() throws {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b"]))
+        var back = b.tabs("Personal")[0]
+        let shown = back.id, space = try #require(a.personal)
+        b.edit { $0.openTabs?.protected = [shown] }
+        // Pinned on A, then back among its tabs.
+        a.closeTab("a")
+        a.sync(); b.sync()
+        a.clock += 10
+        back.modified = a.clock
+        a.edit { $0.openTabs?.spaces[space]?.insert(back, at: 0) }
+        #expect(settle([a, b]))
+        for mac in [a, b] { #expect(mac.tabs("Personal").map(\.title) == ["a", "b"]) }
+    }
+
+    @Test func tabsMovedWithOneOnScreenElsewhereStayNestedUnderIt() {
+        let (cloud, a, b) = twoMacs(libraryWithWork(tabs: ["x", "under"]))
+        let top = a.tabs("Personal")[0].id
+        a.changeTab("under") { $0.parent = top }
+        a.sync(); b.sync()
+        b.edit { $0.openTabs?.protected = [top] }
+        a.clock = b.clock + 10
+        a.moveTabs(["x", "under"], to: "Work")
+        #expect(settle([a, b]))
+        // As iCloud has them: a third Mac gets both, nested.
+        let c = FakeMac(cloud, library(), clock: a.clock)
+        c.sync()
+        #expect(c.tabs("Work").map(\.title) == ["w", "x", "under"])
+        #expect(c.tabs("Work").last?.parent == top)
     }
 
     @Test func aMoveOnOneMacReordersTheOther() {
@@ -634,11 +708,22 @@ extension FakeMac {
         edit { $0.openTabs?.spaces[space, default: []].append(SyncTab(id: UUID(), url: URL(string: "https://example.com/\(path)")!, title: path, modified: clock)) }
     }
 
-    func closeTab(_ title: String) {
-        guard let space = personal, let tab = tabs("Personal").first(where: { $0.title == title }) else { return }
+    func closeTab(_ title: String, in name: String = "Personal") {
+        guard let space = library.contents.spaces.first(where: { $0.name == name })?.id, let tab = tabs(name).first(where: { $0.title == title }) else { return }
         edit { library in
             library.openTabs?.spaces[space]?.removeAll { $0.id == tab.id }
             library.openTabs?.closed[tab.id] = clock
+        }
+    }
+
+    /// Tabs of the first space into another, at its end.
+    func moveTabs(_ titles: [String], to name: String) {
+        guard let from = personal, let to = library.contents.spaces.first(where: { $0.name == name })?.id else { return }
+        edit { library in
+            var moving = (library.openTabs?.spaces[from] ?? []).filter { titles.contains($0.title) }
+            for i in moving.indices { moving[i].modified = clock }
+            library.openTabs?.spaces[from]?.removeAll { titles.contains($0.title) }
+            library.openTabs?.spaces[to, default: []] += moving
         }
     }
 
