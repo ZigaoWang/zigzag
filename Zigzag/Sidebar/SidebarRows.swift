@@ -991,8 +991,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     private func layoutDropHalf() {
         let inset = Tokens.Metric.dropInset
-        // With the icons alone the pages stack (#737), so the part a drop takes is the upper or the lower one.
-        let frame = iconOnly
+        // In the folded column, widened too, the pages stack (#737): the part a drop takes is the upper or the lower one.
+        let frame = iconOnly || stacksTitles
             ? NSRect(x: inset, y: splitDropSide == 0 ? inset : bounds.midY, width: bounds.width - inset * 2, height: bounds.height / 2 - inset)
             : NSRect(x: splitDropSide == 0 ? inset : bounds.midX, y: inset, width: bounds.width / 2 - inset, height: bounds.height - inset * 2)
         Tokens.Motion.withoutAnimation { dropHalf.frame = frame }

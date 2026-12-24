@@ -459,6 +459,30 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Widened, a row of one page lights as its tile does: a split there stacks too.
+    @Test func widenedTheDropPartIsStillTheUpperOrLowerOne() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                fold(controller)
+                controller.root.reveal(true)
+                try #require(controller.sidebar.isWidened)
+                let list = controller.sidebar.list
+                let extra = controller.tabManager.newTab(url: URL(string: "about:blank"), spaceID: tabs[2].spaceID, title: "More")
+                list.reload(animated: false)
+                list.layoutSubtreeIfNeeded()
+                let target = try #require(list.row(for: tabs[2]) as? TabRowView)
+                for after in [false, true] {
+                    #expect(list.debugOfferSplit(.tab(extra.id), onto: .tab(tabs[2].id), onRight: after))
+                    target.layoutSubtreeIfNeeded()
+                    let lit = target.debugDropFrame
+                    #expect(lit.width == target.bounds.width - Tokens.Metric.dropInset * 2 && lit.height < target.bounds.height * 0.6, "a part across the row, not a side of it: \(lit)")
+                    #expect((lit.midY > target.bounds.midY) == after, "the \(after ? "lower" : "upper") part")
+                }
+                list.debugOfferSplit(nil, onto: nil, onRight: false)
+            }
+        }
+    }
+
     @Test func aMiddleClickOnATabsTileClosesIt() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, tabs in

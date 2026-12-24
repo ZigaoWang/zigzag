@@ -397,6 +397,7 @@ the update card, the tab numbers) treats the column as without it.
 - A page carried onto a tile's middle → the tile lights its upper or lower part, where the page would stack, not a
   side of it; above the tile's middle it comes first, below it last.
   Test: SidebarIconsTests.theDropPartFollowsTheStack
+  Test: SidebarIconsTests.widenedTheDropPartIsStillTheUpperOrLowerOne
   Test: FavoriteGroupTileTests.foldedASplitsTileStacksASquarePerPage
 - A link, a tab from another window or a page from the bar dropped on the column → as on the sidebar's list.
   No test yet.
