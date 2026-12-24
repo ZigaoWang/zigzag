@@ -162,45 +162,74 @@ extension BrowserWindowController: NSMenuItemValidation {
         picker.show(relativeTo: anchor.rect, of: anchor.view, preferredEdge: .maxY)
     }
 
-    /// File › Save Page As…: the page as a web archive, pictures and all, that opens offline; a PDF or picture open in
-    /// the tab is saved as itself.
+    /// File › Save Page As…: the page as a web archive, pictures and all, that opens offline; a PDF, picture, video,
+    /// sound or text open in the tab is saved as itself.
     @objc func savePageAs(_ sender: Any?) {
         if let pdf = selectedTab?.pdfViewer { pdf.save(); return }
-        // A document in Quick Look: one from the web downloads; one on your Mac is already a file.
+        // A document in Quick Look: one from the web downloads, one on your Mac is copied.
         if let document = selectedTab?.quickLookViewer {
-            if !document.source.isFileURL { document.download() }
+            if document.source.isFileURL { save(.file(document.source, name: document.source.lastPathComponent), of: nil) } else { document.download() }
             return
         }
-        guard let webView = selectedWebView, let window, let tab = selectedTab, let url = tab.url else { return }
-        let ext = url.pathExtension.lowercased()
-        let isFile = tab.showsPDF || ["pdf", "png", "jpg", "jpeg", "gif", "webp", "svg", "mp4", "mov", "txt"].contains(ext)
+        guard let webView = selectedWebView, let tab = selectedTab, let url = tab.url else { return }
+        if tab.showsPDF { save(.choice(for: url, type: "application/pdf", title: tab.displayTitle), of: webView); return }
+        // What the page is, not what its address ends in. A page too busy to say goes by its address.
+        var isAnswered = false
+        let answer = { [weak self, weak tab, weak webView] (type: String?) in
+            guard !isAnswered else { return }
+            isAnswered = true
+            guard let self, let tab, let webView, self.selectedTab === tab, tab.webView === webView, tab.url == url else { return }
+            self.save(.choice(for: url, type: type, title: tab.displayTitle), of: webView)
+        }
+        webView.runOwnScript(Tab.pdfCheckScript) { result in
+            MainActor.assumeIsolated { answer((try? result.get()) as? String) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { MainActor.assumeIsolated { answer(nil) } }
+    }
+
+    private func save(_ choice: PageSave, of webView: WKWebView?) {
+        guard let window, window.attachedSheet == nil else { return }
         let panel = NSSavePanel()
-        let name = tab.displayTitle.replacingOccurrences(of: "/", with: "-")
-        if isFile {
-            // A PDF at an address without its file name is still saved as a PDF.
-            let file = url.lastPathComponent
-            panel.nameFieldStringValue = tab.showsPDF && !file.lowercased().hasSuffix(".pdf") ? name + ".pdf" : file
-        } else {
+        switch choice {
+        case .archive(let name):
             panel.allowedContentTypes = [.webArchive]
-            panel.nameFieldStringValue = name + ".webarchive"
+            panel.nameFieldStringValue = name
+        case .file(_, let name):
+            panel.nameFieldStringValue = name
         }
         panel.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .OK, let destination = panel.url else { return }
-            if isFile {
-                // Downloaded again with the page's own cookies, so a signed-in PDF saves too.
-                webView.startDownload(using: URLRequest(url: url)) { download in
-                    DownloadManager.shared.track(download, window: window, saveTo: destination)
+            self.save(choice, of: webView, to: destination)
+        }
+    }
+
+    func save(_ choice: PageSave, of webView: WKWebView?, to destination: URL) {
+        let failed = { [weak self] (error: Error) in
+            guard let self else { return }
+            Toast.show(SaveFailure.message(String(localized: "Couldn’t save the page", comment: "Toast when saving the page fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4, in: self)
+        }
+        if case .file(let source, _) = choice {
+            if source.isFileURL {
+                // Off the main thread: a video can be big.
+                Task { @MainActor in
+                    do { try await Task.detached { try PageSave.copy(source, to: destination) }.value } catch { failed(error) }
                 }
                 return
             }
-            webView.createWebArchiveData { result in
-                MainActor.assumeIsolated {
-                    do {
-                        try result.get().write(to: destination)
-                        Toast.show(String(localized: "Page saved", comment: "Toast after File › Save Page As saves the page."), symbol: "square.and.arrow.down", in: self)
-                    } catch {
-                        Toast.show(SaveFailure.message(String(localized: "Couldn’t save the page", comment: "Toast when saving the page fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4, in: self)
-                    }
+            // Downloaded again with the page's own cookies, so a signed-in PDF saves too.
+            webView?.startDownload(using: URLRequest(url: source)) { [weak self] download in
+                DownloadManager.shared.track(download, window: self?.window, saveTo: destination)
+            }
+            return
+        }
+        webView?.createWebArchiveData { [weak self] result in
+            MainActor.assumeIsolated {
+                do {
+                    try result.get().write(to: destination, options: .atomic)
+                    guard let self else { return }
+                    Toast.show(String(localized: "Page saved", comment: "Toast after File › Save Page As saves the page."), symbol: "square.and.arrow.down", in: self)
+                } catch {
+                    failed(error)
                 }
             }
         }

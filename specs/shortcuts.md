@@ -155,8 +155,12 @@
   Test: WebAppWindowTests.theAppsMenuBarPrintsItsPage
 - An empty tab in front → Copy Link, Copy Link as Markdown, Print…, Export as PDF…, Use Selection for Find and Jump to Selection are gray.
   Test: MenuShortcutsTests.itemsWithNothingToTakeAreGray
-- ⌘S → Save Page As: a web archive, or the file itself for a PDF, image or text.
-  No test yet.
+- ⌘S → Save Page As: a web archive, or the file itself for a PDF, picture, video, sound or text, by what the page is and not by what its address ends in; a file in a viewer is saved as itself, and one on your Mac is copied.
+  Test: PageSaveTests.aPageIsSavedAsAnArchiveWhateverItsAddressEndsIn
+  Test: PageSaveTests.aFileIsSavedAsItselfWithItsTypesEnding
+  Test: PageSaveTests.aFileInTheViewerIsSavedAsItself
+- A save over an existing file that fails → the old file is left as it was.
+  Test: PageSaveTests.aCopyReplacesAFileOnlyOnceItIsWhole
 - ⌘O → pick a file; it opens in a new tab. Every kind of file a tab can show can be picked: JSON, CSV, code, Word, Excel and PowerPoint files too.
   Test: FileViewerTests.openFileOffersEveryKindATabShows
 - ⌥⌘I (or F12) → Web Inspector opens, or closes if open, in Zigzag Mini too.

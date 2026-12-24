@@ -420,7 +420,7 @@ final class PageCapture {
         guard let controller else { return }
         func write(to url: URL) {
             do {
-                try data.write(to: url)
+                try data.write(to: url, options: .atomic)
                 #if DEBUG
                 debugSaved = url
                 #endif

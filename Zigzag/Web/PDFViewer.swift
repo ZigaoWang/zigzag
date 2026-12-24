@@ -525,7 +525,7 @@ final class PDFViewerView: NSView {
             panel.beginSheetModal(for: window) { response in
                 guard response == .OK, let target = panel.url else { return }
                 MainActor.assumeIsolated {
-                    do { try data.write(to: target) } catch {
+                    do { try data.write(to: target, options: .atomic) } catch {
                         host?.promptToast(SaveFailure.message(String(localized: "Couldn’t save the PDF", comment: "Toast when saving a copy of a PDF fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4)
                     }
                 }
