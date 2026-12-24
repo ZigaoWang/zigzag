@@ -46,6 +46,8 @@
   Test: SpaceSwitchLookTests.theSlidingPagesLookLikeThePageCardEveryFrame
 - While a switch slides the lists under a pointer that isn't moving, no row lights up or opens a preview, until the pointer moves.
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
+- Press a row while a switch still slides the lists → it's the row of the space you went to, never one of the list sliding away.
+  Test: SpaceSwitchLookTests.aPressMidSwitchLandsInTheSpaceYouWentTo
 - Switch spaces → the window takes the new space's color before its page shows.
   Test: SpaceSwitchLookTests.aSwitchSaysTheSpaceBeforeThePage
 

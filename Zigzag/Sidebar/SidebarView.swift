@@ -3147,6 +3147,14 @@ final class SidebarView: NSView {
 
     /// A switch in progress: the pane bringing the new space in, and the swap to make once it's home.
     private var handOff: (pane: SpacePane, work: DispatchWorkItem)?
+
+    /// The list sliding away has left on screen only, and may still lie over the one coming in: a press goes to that one.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        guard let incoming = handOff?.pane.scroll, let hit, hit.isDescendant(of: scrollView) else { return hit }
+        return incoming.hitTest(convert(point, from: superview)) ?? self
+    }
+
     #if DEBUG
     /// A space switch is still sliding its list in.
     var debugIsHandingOff: Bool { handOff != nil }

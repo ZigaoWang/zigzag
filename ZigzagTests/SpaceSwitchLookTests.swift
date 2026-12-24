@@ -379,6 +379,33 @@ struct SpaceSwitchLookTests {
                                                    trackingNumber: 0, userData: nil))
     }
 
+    /// A press while a switch still slides the lists lands on a row of the space you went to, whichever list brings it
+    /// in, never on the one sliding away over it.
+    @Test func aPressMidSwitchLandsInTheSpaceYouWentTo() async throws {
+        let spaces = ["One", "Two", "Three"].map { Library.shared.addSpace(name: $0, color: .sky) }
+        defer { spaces.forEach { Library.shared.removeSpace($0.id) }; HoverHold.release() }
+        let manager = TabManager(spaceID: spaces[0].id)
+        defer { manager.invalidate() }
+        let tabs = spaces.map { Tab(url: nil, title: $0.name, spaceID: $0.id) }
+        for tab in tabs { manager.adopt([tab], in: tab.spaceID) }
+        for tab in tabs.reversed() { manager.select(tab) }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        for index in [1, 2, 1, 0] {
+            manager.switchToSpace(spaces[index].id)
+            try #require(sidebar.debugIsHandingOff)
+            sidebar.layoutSubtreeIfNeeded()
+            let row = try #require(sidebar.debugShownPane?.row(for: tabs[index]))
+            let middle = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: sidebar.superview)
+            let hit = sidebar.hitTest(middle)
+            #expect(hit?.isDescendant(of: row) == true, "to \(spaces[index].name): \(String(describing: hit))")
+            for _ in 0..<250 where sidebar.debugIsHandingOff { try await Task.sleep(for: .milliseconds(20)) }
+            try #require(!sidebar.debugIsHandingOff)
+        }
+    }
+
     /// From an empty light space to a black one with tabs, as the owner swiped: each list on its own color all the way,
     /// the black space's page sliding in with the fingers, its titles drawn the moment it lands, and no row lighting up
     /// or opening a preview while the list moves under a still pointer.
