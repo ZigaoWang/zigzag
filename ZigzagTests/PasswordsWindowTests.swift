@@ -50,6 +50,8 @@ import Testing
         view.layoutSubtreeIfNeeded()
     }
 
+    private func chosen(in view: PasswordsView) -> String? { rows(view).first(where: \.isSelected)?.accessibilityLabel() }
+
     private func button(_ title: String, in view: NSView) throws -> PillButton {
         try #require(view.selfAndDescendants(of: PillButton.self).first { $0.title == title && !$0.isHiddenOrHasHiddenAncestor }, "no \(title) button")
     }
@@ -89,6 +91,60 @@ import Testing
     }
 
     // MARK: Deleting
+
+    /// The next login is chosen, and a press meant for the one before doesn't delete it (#1057).
+    @Test func deletingGoesOnToTheNextLogin() async throws {
+        for host in ["a.test", "b.test", "c.test", "d.test"] { try await save(host) }
+        let (window, view) = open()
+        defer { window.close() }
+        await expect(["a.test, sam", "b.test, sam", "c.test, sam", "d.test, sam"], in: view)
+        view.debugShow("row 1")
+        let start = Date()
+        try press("Delete", in: view)
+        try press("Delete", in: view)
+        await expect(["a.test, sam", "c.test, sam", "d.test, sam"], in: view)
+        #expect(chosen(in: view) == "c.test, sam")
+        // Left out when the Mac was too busy to get here within the half second.
+        if Date().timeIntervalSince(start) < 0.5 { try press("Delete", in: view) }
+        try await Task.sleep(for: .milliseconds(600))
+        await expect(["a.test, sam", "c.test, sam", "d.test, sam"], in: view)
+        #expect(toast(in: view)?.actionButton.isHidden == false)
+        try press("Delete", in: view)
+        await expect(["a.test, sam", "d.test, sam"], in: view)
+        #expect(chosen(in: view) == "d.test, sam")
+        try await Task.sleep(for: .milliseconds(600))
+        try press("Delete", in: view)
+        await expect(["a.test, sam"], in: view)
+        #expect(chosen(in: view) == "a.test, sam")
+    }
+
+    @Test func allowingASiteGoesOnToTheNextOne() async throws {
+        for origin in [try site("a.test"), try site("b.test"), try site("c.test")] { await vault.setNeverSave(true, on: origin) }
+        let (window, view) = open()
+        defer { window.close() }
+        view.debugShow("never")
+        let all = ["a.test", "b.test", "c.test"].map { $0 + ", Never offer to save" }
+        await expect(all, in: view)
+        view.debugShow("row 1")
+        try press("Allow Saving", in: view)
+        await expect([all[0], all[2]], in: view)
+        #expect(chosen(in: view) == all[2])
+    }
+
+    @Test func aPasswordThatIsntWeakAnymoreGivesWayToTheNext() async throws {
+        try await save("a.test", password: "abc")
+        var changed = try await save("b.test", password: "abcd")
+        try await save("c.test", password: "abcde")
+        let (window, view) = open()
+        defer { window.close() }
+        await expect(["a.test, sam", "b.test, sam", "c.test, sam"], in: view)
+        view.debugShow("weak")
+        view.debugShow("row 1")
+        changed.modified = Date()
+        try await vault.update(changed, password: SecretString("Long-Password-b.test"))
+        await expect(["a.test, sam", "c.test, sam"], in: view)
+        #expect(chosen(in: view) == "c.test, sam")
+    }
 
     @Test func undoPutsADeletedLoginBackAsItWas() async throws {
         let origin = try site("a.test")

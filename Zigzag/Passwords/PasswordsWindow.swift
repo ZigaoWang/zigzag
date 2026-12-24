@@ -149,12 +149,24 @@ final class PasswordsView: NSView {
             self.reload()
         }
         empty.action = importPasswords
-        detail.onDeleted = { [weak self] in self?.reload() }
+        // Out of the list at once, without waiting for the vault to be read again.
+        detail.onDeleted = { [weak self] id in
+            guard let self else { return }
+            credentials.removeAll { $0.id == id }
+            weak.remove(id)
+            reused.remove(id)
+            refreshCounts()
+            rebuildList(keepsPlace: true)
+            reload()
+        }
         detail.onAllowSaving = { [weak self] origin in
+            guard let self else { return }
             Task { @MainActor in
                 await vault.setNeverSave(false, on: origin)
-                self?.selectedNever = nil
-                self?.reload()
+                neverSites.removeAll { $0 == origin }
+                refreshCounts()
+                rebuildList(keepsPlace: true)
+                reload()
             }
         }
         changeObserver = NotificationCenter.default.addObserver(forName: PasswordStore.didChange, object: nil, queue: .main) { [weak self] _ in
@@ -268,7 +280,7 @@ final class PasswordsView: NSView {
             reused = checked.1
             isLoadingVault = false
             refreshCounts()
-            rebuildList()
+            rebuildList(keepsPlace: true)
         }
     }
 
@@ -316,7 +328,10 @@ final class PasswordsView: NSView {
         query.isEmpty ? neverSites : neverSites.filter { $0.host.contains(query) }
     }
 
-    private func rebuildList() {
+    /// `keepsPlace`: once the chosen one is gone from the vault, the one now in its place is chosen. A new search or
+    /// kind starts at the first.
+    private func rebuildList(keepsPlace: Bool = false) {
+        let place = keepsPlace ? rows.firstIndex(where: \.isSelected) : nil
         rows.forEach { $0.removeFromSuperview() }
         if category == .never {
             rows = visibleNever.map { origin in
@@ -324,7 +339,7 @@ final class PasswordsView: NSView {
                 row.onClick = { [weak self] _ in self?.selectNever(origin) }
                 return row
             }
-            if selectedNever == nil || !visibleNever.contains(selectedNever!) { selectedNever = visibleNever.first }
+            selectedNever = chosen(selectedNever, in: visibleNever, place: place)
         } else {
             let shown = visibleCredentials
             rows = shown.map { credential in
@@ -334,12 +349,20 @@ final class PasswordsView: NSView {
                 row.onClick = { [weak self] _ in self?.select(credential.id) }
                 return row
             }
-            if selection == nil || !shown.contains(where: { $0.id == selection }) { selection = shown.first?.id }
+            selection = chosen(selection, in: shown.map(\.id), place: place)
         }
         rows.forEach { list.addSubview($0) }
         needsLayout = true
         updateSelection(animated: false)
         updateEmpty()
+    }
+
+    /// `id` while it's still shown, else the one now at `place`, else the first.
+    private func chosen<ID: Equatable>(_ id: ID?, in shown: [ID], place: Int?) -> ID? {
+        if let id, shown.contains(id) { return id }
+        guard let last = shown.indices.last else { return nil }
+        if place != nil { detail.movedOn = Date() }
+        return shown[min(place ?? 0, last)]
     }
 
     private func select(_ id: UUID) {
@@ -369,6 +392,7 @@ final class PasswordsView: NSView {
     private func updateEmpty() {
         guard !isLocked else { return }
         let nothing = rows.isEmpty
+        let said = empty.isHidden || isLoadingVault ? nil : empty.text
         empty.isHidden = !nothing
         listScroll.isHidden = nothing
         listEdge.isHidden = nothing
@@ -394,7 +418,8 @@ final class PasswordsView: NSView {
             case .never: empty.text = String(localized: "Sites where you choose Never when Zigzag offers to save show up here, so you can change your mind.", comment: "Shown in the Passwords window's Never Saved list when it's empty. Never is the button in the save-password prompt.")
             }
         }
-        empty.appear()
+        // Another read of the vault that changes nothing doesn't bring the same words in again.
+        if empty.text != said { empty.appear() }
     }
 
     // MARK: Export
@@ -710,7 +735,12 @@ private final class DetailView: NSView, NSTextFieldDelegate {
     private var neverOrigin: Origin?
     private var revealed: SecretString?
     private var isEditing = false
-    var onDeleted: (() -> Void)?
+    private var isDeleting = false
+    /// When what's shown last gave way to the next one by itself. A press right after, like a double-click's second,
+    /// was meant for the one before.
+    var movedOn = Date.distantPast
+    private var takesPress: Bool { Toast.acceptsAction(shownAt: movedOn) }
+    var onDeleted: ((UUID) -> Void)?
     var onAllowSaving: ((Origin) -> Void)?
 
     init(vault: PasswordStore) {
@@ -734,7 +764,10 @@ private final class DetailView: NSView, NSTextFieldDelegate {
         saveButton.onClick = { [weak self] _ in self?.saveEdits() }
         deleteButton.onClick = { [weak self] _ in self?.delete() }
         [usernameField, passwordField, notesField].forEach { $0.field.delegate = self }
-        allowButton.onClick = { [weak self] _ in if let origin = self?.neverOrigin { self?.onAllowSaving?(origin) } }
+        allowButton.onClick = { [weak self] _ in
+            guard let self, takesPress, let origin = neverOrigin else { return }
+            onAllowSaving?(origin)
+        }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -850,8 +883,10 @@ private final class DetailView: NSView, NSTextFieldDelegate {
     }
 
     private func delete() {
-        guard let credential else { return }
+        guard let credential, !isDeleting, takesPress else { return }
+        isDeleting = true
         Task { @MainActor in
+            defer { isDeleting = false }
             // Kept in memory only, so Undo can put it back.
             // Unreadable: deleting now would offer an Undo that can't bring it back.
             guard let kept = try? await vault.password(for: credential.id) else {
@@ -862,7 +897,7 @@ private final class DetailView: NSView, NSTextFieldDelegate {
                 toast(String(localized: "Couldn’t delete it. Try again.", comment: "Toast in the Passwords window when a login couldn't be deleted."))
                 return
             }
-            onDeleted?()
+            onDeleted?(credential.id)
             guard let host = superview else { return }
             let area = frame
             Toast.show(String(localized: "Deleted \(credential.origin.displayName)", comment: "Toast after a login is deleted in the Passwords window. The placeholder is a site, like github.com."), symbol: "trash", action: (String(localized: "Undo", comment: "Button in the toast after a login is deleted."), { [weak host, vault] in

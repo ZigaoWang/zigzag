@@ -66,6 +66,10 @@
 - A login saved, changed or deleted, or a site you chose Never for, while the window is open and unlocked → the list has it at once, however long ago you unlocked.
   Test: PasswordsWindowTests.theListKeepsUpAfterTheUnlockRanOut
   Test: PasswordsWindowTests.aSiteYouChooseNeverForIsListedAtOnce
+- Delete → the login goes from the list at once and the next one is chosen; a second press right after deletes nothing. Allow Saving, and a password no longer weak or reused, go on to the next one too.
+  Test: PasswordsWindowTests.deletingGoesOnToTheNextLogin
+  Test: PasswordsWindowTests.allowingASiteGoesOnToTheNextOne
+  Test: PasswordsWindowTests.aPasswordThatIsntWeakAnymoreGivesWayToTheNext
 - Undo after Delete → the login is back just as it was, a generated password still marked as one; another login of the site is never changed.
   Test: PasswordsWindowTests.undoPutsADeletedLoginBackAsItWas
   Test: PasswordStoreTests.aDeletedLoginGoesBackAsItWas
