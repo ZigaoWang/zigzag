@@ -1319,7 +1319,7 @@ final class SidebarView: NSView {
     var isWidened = false {
         didSet {
             guard isWidened != oldValue else { return }
-            for pane in [main, panes.left, panes.right] { pane.list.showsTitles = isWidened; pane.list.iconsTrailing = isWidened && isOnRight }
+            matchLists()
             favorites.showsTitles = isWidened
             pinnedTiles.showsTitles = isWidened
             favorites.iconsTrailing = isWidened && isOnRight
@@ -1328,6 +1328,23 @@ final class SidebarView: NSView {
             needsLayout = true
         }
     }
+
+    private var matchWork: DispatchWorkItem?
+
+    /// The lists in sight take their titles with the column. A neighboring space's, out of sight, follow once it's
+    /// still, so they cost its opening nothing; a swipe that comes sooner brings the one it shows up to date itself.
+    private func matchLists() {
+        for pane in [main, panes.left, panes.right] where !pane.scroll.isHidden { match(pane) }
+        matchWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            for pane in [self.panes.left, self.panes.right] { self.match(pane) }
+        }
+        matchWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.columnWiden.duration * 2, execute: work)
+    }
+
+    private func match(_ pane: SpacePane) { pane.list.showTitles(isWidened, iconsTrailing: isWidened && isOnRight) }
 
     // MARK: The widened column's edge travelling (#1010)
 
@@ -3299,6 +3316,7 @@ final class SidebarView: NSView {
     /// `ahead`: filled out of sight for a swipe to come, a row a turn (`SidebarListView.rowsPerTurn`).
     private func load(_ pane: SpacePane, space: UUID, ahead: Bool = false) {
         pane.list.privateLabel = list.privateLabel
+        match(pane)
         pane.list.rowsPerTurn = ahead ? 1 : nil
         Tokens.Motion.withoutAnimation {
             pane.scroll.frame = scrollView.frame
@@ -4275,6 +4293,7 @@ final class SidebarView: NSView {
             return
         }
         if shown.scroll.isHidden {
+            match(shown)
             // Filled ahead (prepareNeighbors) and nothing has changed since: shown as it is, with no work.
             if shown.space != neighbor || shown.loadedAt != SidebarListView.changes || shown.list.subviews.isEmpty
                 || shown.list.frame.width != shown.scroll.contentSize.width {

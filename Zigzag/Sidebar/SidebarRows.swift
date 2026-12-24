@@ -809,6 +809,18 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         pointedPart = nil
     }
 
+    /// A split's row that slid under a pointer that kept still has its × on the page there, as one it moved onto.
+    override func refreshHover(at windowPoint: NSPoint? = nil) {
+        let was = isHovered
+        super.refreshHover(at: windowPoint)
+        guard closesPart, !touchRevealed, let window else { return }
+        if isHovered, Self.heldButtons() == 0 {
+            pointedPart = half(at: convert(windowPoint ?? Self.pointer(in: window), from: nil))
+        } else if was, !isHovered {
+            pointedPart = nil
+        }
+    }
+
     private func trackPointer(_ event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         let part = isSplit && bounds.contains(point) ? half(at: point) : nil

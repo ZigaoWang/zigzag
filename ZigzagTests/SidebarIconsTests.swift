@@ -1326,6 +1326,57 @@ struct SidebarIconsTests {
         controller.folderPeek.hide()
     }
 
+    /// The first row the pointer comes to was a tile when it got there: widened, its card comes all the same, and a
+    /// shut folder's panel.
+    @Test(arguments: ["tab", "folder"])
+    func theFirstRowPointedAtShowsWhatItHas(_ kind: String) async throws {
+        try await withFolded { controller, tabs in
+            let space = Library.shared.spaces[0].id, sidebar = controller.sidebar
+            let pins = try (0..<2).map { i in try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/first/\(i)")!, title: "Page \(i)", to: space)) }
+            let folder = try #require(Library.shared.addFolder(named: "Shut", with: pins.map(\.id), in: space))
+            Library.shared.setFolderOpen(folder.id, false)
+            settle(controller)
+            defer { releasePointer(in: controller) }
+            let tile = try #require((kind == "tab" ? sidebar.list.row(for: tabs[0]) : sidebar.list.row(forFolder: folder.id)) as? SidebarRowView)
+            controller.previews.debugRow = tile
+            controller.folderPeek.debugPointer = .row
+            holdPointer(at: middle(tile), in: controller)
+            tile.isHovered = true
+            sidebar.foldedPointer(at: middle(tile))
+            try #require(sidebar.isWidened)
+            try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay * 1.5))
+            #expect(tile.isHovered)
+            if kind == "tab" { #expect(controller.previews.isShowing) } else { #expect(controller.folderPeek.isOpen) }
+        }
+    }
+
+    /// A split's row that slides under a pointer that keeps still has its × on the page there, so closing one row after
+    /// another never opens the split instead.
+    @Test func aSplitThatSlidUnderThePointerHasItsClose() async throws {
+        try await withFolded { controller, tabs in
+            let sidebar = controller.sidebar, manager = controller.tabManager
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[2])
+            settle(controller)
+            defer { releasePointer(in: controller) }
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+            try #require(sidebar.isWidened)
+            settle(controller)
+            let row = try #require(sidebar.list.row(for: tabs[0]) as? TabRowView)
+            try #require(row.isSplit && !row.isSelected)
+            for upper in [true, false] {
+                let place = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.height * (upper ? 0.25 : 0.75)), to: nil)
+                holdPointer(at: place, in: controller)
+                sidebar.refreshHover()
+                #expect(row.isHovered && !row.closeButton.isHidden)
+                #expect(row.closePart == row.half(at: row.convert(place, from: nil)))
+            }
+            holdPointer(at: NSPoint(x: 600, y: 300), in: controller)
+            sidebar.refreshHover()
+            #expect(!row.isHovered && row.closeButton.isHidden)
+        }
+    }
+
     /// A middle click closes a tab wherever on its row it lands, on its × and its speaker too.
     @Test(arguments: ["close", "sound"])
     func aMiddleClickOnARowsButtonClosesTheTab(_ on: String) async throws {

@@ -907,6 +907,13 @@ final class FavoriteTile: InteractiveView {
         return bounds.contains(point) ? page(at: point) : bookmark
     }
 
+    /// A split's tile that slid under a pointer that kept still has its × on the page there.
+    override func refreshHover(at windowPoint: NSPoint? = nil) {
+        super.refreshHover(at: windowPoint)
+        guard isHovered, !partners.isEmpty, Self.heldButtons() == 0, let window else { return }
+        closingPart = part(at: convert(windowPoint ?? Self.pointer(in: window), from: nil))
+    }
+
     private func trackPart(_ event: NSEvent) { trackPart(at: convert(event.locationInWindow, from: nil)) }
 
     /// The pointer is at `point` (own coordinates): the part it's on has the ×.

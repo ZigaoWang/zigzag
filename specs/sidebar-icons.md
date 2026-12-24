@@ -266,11 +266,21 @@ the update card, the tab numbers) treats the column as without it.
   one you're in, one behind it, one playing sound, with its hover card out or not, and however late a busy Mac brings
   the press.
   Test: SidebarIconsTests.theCloseButtonClosesAWidenedRow
+- A row that slides under a pointer that keeps still is the row pointed at, a split's × on the page there; one scrolled
+  out of sight never is.
+  Test: SidebarIconsTests.aSplitThatSlidUnderThePointerHasItsClose
+  Test: SidebarIconsTests.whatIsOutOfSightOrCarriedIsNotHovered
+- Middle-click a row on its × or its speaker → as anywhere else on the row.
+  Test: SidebarIconsTests.aMiddleClickOnARowsButtonClosesTheTab
+- Click the name of Downloads or Zigzag Mini at the foot while its panel is out → the panel closes, as from its button.
+  Test: SidebarIconsTests.aPressOnAFootRowsNameIsOnItsButton
 - Widened, a row is the open sidebar's row: rest on it as long as there (`Motion.previewDelay`) → its page's hover
   card beside the sidebar; click, ×, middle-click, menu, drag and drop as there. A menu from it, a drag from it, a
   name typed in it and a panel from it (a folder's, Downloads, Site Controls) keep it widened until they're done, as
   they keep the hidden sidebar out. Its edge is the edge: a drag there sets the sidebar's width.
+  The first row the pointer comes to, a tile until then, as any other.
   Test: SidebarIconsTests.theCardComesBesideTheSlideOut
+  Test: SidebarIconsTests.theFirstRowPointedAtShowsWhatItHas
   Test: SidebarIconsTests.aMenuOrADragFromTheSidebarKeepsItOut
   Test: SidebarIconsTests.theSlideOutsRowIsTheRowCloseMiddleClickAndClick
   Test: SidebarIconsTests.aPressOnTheSlideOutLandsThroughTheWindow

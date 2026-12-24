@@ -658,19 +658,25 @@ final class SidebarListView: NSView {
 
     /// Folded and widened over the page (#1010): the same rows in the same places, each with its title beside its
     /// icon. A split keeps its pages one above the other, each with its title.
-    var showsTitles = false {
-        didSet {
-            guard showsTitles != oldValue else { return }
-            for (item, view) in rows { dress(view, for: item) }
-            needsLayout = true
-        }
-    }
-
+    private(set) var showsTitles = false
     /// Widened on the right: each row its mirror image, the icon trailing where the column has it.
-    var iconsTrailing = false {
-        didSet {
-            guard iconsTrailing != oldValue else { return }
-            for (item, view) in rows { dress(view, for: item) }
+    private(set) var iconsTrailing = false
+
+    /// Both at once, so each row is dressed once.
+    func showTitles(_ shows: Bool, iconsTrailing trailing: Bool) {
+        guard shows != showsTitles || trailing != iconsTrailing else { return }
+        let came = shows && !showsTitles
+        showsTitles = shows
+        iconsTrailing = trailing
+        for (item, view) in rows { dress(view, for: item) }
+        needsLayout = true
+        guard came, rows.values.contains(where: { ($0 as? InteractiveView)?.isHovered == true }) else { return }
+        // The row pointed at was a tile when the pointer came, with no card or panel of its own: it has one now.
+        RunLoop.main.perform(inModes: [.common]) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.showsTitles else { return }
+                for case let row as InteractiveView in self.rows.values where row.isHovered { row.hoverChanged?(true) }
+            }
         }
     }
 
@@ -722,8 +728,11 @@ final class SidebarListView: NSView {
     }
 
     private func dress(_ view: NSView, for item: SidebarItem) {
+        // Titles first going back, last coming out, so a row's buttons are worked out once.
+        let stacks = iconOnly && showsTitles
+        if !stacks { (view as? TabRowView)?.stacksTitles = false }
         dressStack(view)
-        (view as? TabRowView)?.stacksTitles = iconOnly && showsTitles
+        if stacks { (view as? TabRowView)?.stacksTitles = true }
         (view as? SidebarRowView)?.iconTrailing = iconOnly && showsTitles && iconsTrailing
         if let row = view as? SidebarRowView {
             row.keyboardFocusChanged = { [weak self, weak row] focused in
@@ -1597,7 +1606,7 @@ final class SidebarListView: NSView {
             }
             row.onRename = { [weak self] name in self?.delegate?.listRenameFolder(id, to: name) }
             row.hoverChanged = { [weak self, weak row] hovering in
-                guard let self, let row, !(self.iconOnly && row.superview === self) else { return }
+                guard let self, let row, !(self.iconOnly && !self.showsTitles && row.superview === self) else { return }
                 self.delegate?.listHoverFolder(hovering && !row.isOpen && self.drag == nil ? id : nil, row: row)
             }
             // Through the same menu path as a tab or pinned page, so a right-click on a picked folder opens the
