@@ -592,6 +592,48 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// The pointer can leave a window it's dragging: the toolbar stays while the button is down, also under a pointer
+    /// back on it once it's let go, and goes as before when the pointer is elsewhere.
+    @Test func aHidingToolbarStaysWhileItIsHeld() async throws {
+        try await withToolbarOverThePage { mini, window, _ in
+            let root = mini.root
+            let onStrip = NSPoint(x: root.bounds.midX, y: 4), away = NSPoint(x: root.bounds.midX, y: root.bounds.midY)
+            var now = (point: away, leftDown: true)
+            root.heldPointer = { now }
+            func press(at point: NSPoint) throws {
+                window.sendEvent(try mouse(.leftMouseDown, at: root.convert(point, to: nil), in: window))
+            }
+            let empty = root.convert(try emptySpot(on: root.strip), from: nil)
+            try press(at: empty)
+            mini.debugPointerMoved(away)
+            try await Task.sleep(for: .milliseconds(900))
+            #expect(root.chromeRevealed)
+            // Let go with the pointer on the toolbar again, and no move to say so.
+            now = (onStrip, false)
+            try await Task.sleep(for: .milliseconds(900))
+            #expect(root.chromeRevealed)
+            mini.debugPointerMoved(away)
+            #expect(await until { !root.chromeRevealed })
+
+            // Let go elsewhere.
+            mini.debugPointerMoved(onStrip)
+            now = (away, true)
+            try press(at: empty)
+            mini.debugPointerMoved(away)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(root.chromeRevealed)
+            now.leftDown = false
+            #expect(await until { !root.chromeRevealed })
+
+            // A button held down on the page keeps nothing.
+            mini.debugPointerMoved(onStrip)
+            now.leftDown = true
+            try press(at: away)
+            mini.debugPointerMoved(away)
+            #expect(await until { !root.chromeRevealed })
+        }
+    }
+
     /// Over a page it's docked in, the Mini stays where it is, and the page under its toolbar still hears nothing.
     @Test func theEmptyPartOfADockedToolbarMovesNothing() throws {
         try inWindow { browser, tab in

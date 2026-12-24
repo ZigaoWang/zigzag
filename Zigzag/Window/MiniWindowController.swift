@@ -1576,6 +1576,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         window.contentView = root
         window.eventInterceptor = { [weak self] event in
             guard let self else { return false }
+            if event.type == .leftMouseDown { self.root.pressed(at: self.root.convert(event.locationInWindow, from: nil)) }
             if self.linksNote?.takes(event) == true { return true }
             return self.handlePreviewClick(event) || self.noteEscape(event)
         }
@@ -3649,6 +3650,19 @@ final class MiniRootView: SpaceFrameView {
         }
     }
 
+    /// The last press here went down on the strip.
+    private var pressIsOnChrome = false
+    /// The pointer in this view and whether the left button is down, as the system has them now.
+    lazy var heldPointer: () -> (point: NSPoint, leftDown: Bool) = { [weak self] in
+        guard let self, let window = self.window else { return (.zero, false) }
+        return (self.convert(window.mouseLocationOutsideOfEventStream, from: nil), NSEvent.pressedMouseButtons & 1 != 0)
+    }
+
+    /// The left button went down at `point`. On the strip, the strip stays until it's let go.
+    func pressed(at point: NSPoint) {
+        pressIsOnChrome = chromeOverlay && chromeRevealed && strip.frame.contains(point)
+    }
+
     /// Called whenever the strip is set down or away.
     var onChromeRevealedChange: (() -> Void)?
 
@@ -3701,6 +3715,13 @@ final class MiniRootView: SpaceFrameView {
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.chromeOverlay, self.chromeRevealed else { return }
+                if self.pressIsOnChrome {
+                    let now = self.heldPointer()
+                    if now.leftDown { self.scheduleChromeHide(); return }
+                    self.pressIsOnChrome = false
+                    // A window dragged comes along under the pointer, with no move to say it's back on the strip.
+                    if MiniChromeLayout.revealsChrome(at: now.point, in: self.bounds, stripHeight: Tokens.Metric.miniStripHeight) { return }
+                }
                 self.setChromeRevealed(false, animated: true)
             }
         }

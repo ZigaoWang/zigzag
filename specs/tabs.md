@@ -303,6 +303,8 @@
   Test: InPageMiniHostTests.theEmptyPartOfADockedToolbarMovesNothing
 - Drag it by the site, Reload, Site Controls, the pin, Copy Link or Open in → the window moves and nothing is clicked, as with the toolbar above the page. Back and Forward stay put, held for the pages that way.
   Test: InPageMiniHostTests.theSiteAndButtonsOfAHidingToolbarMoveTheMini
+- Press on a toolbar that hides and hold, dragging the window or not → the toolbar stays while the button is down, wherever the pointer goes. Let go with the pointer on it and it stays; elsewhere, it goes back up a moment later as usual.
+  Test: InPageMiniHostTests.aHidingToolbarStaysWhileItIsHeld
 - Esc, a click on the dimmed page, ⌘W, the page's `window.close()` or switching tabs → the Mini over the page closes.
   Test: InPageMiniHostTests.escClosesTheDockedMini
   Test: InPageMiniHostTests.aClickOnTheDimClosesTheDockedMini
