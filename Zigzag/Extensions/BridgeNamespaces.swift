@@ -287,6 +287,12 @@ struct ExtensionNotificationText: Equatable {
     func updated(with options: [String: Any]) -> Self {
         Self(title: options.string("title") ?? title, message: options.string("message") ?? message, context: options.string("contextMessage") ?? context)
     }
+
+    /// create(id?, options): the ID, if one was given, and the options. undefined arrives as null (bridge.js).
+    static func arguments(_ args: [Any]) -> (id: String?, options: [String: Any]) {
+        if let options = args.first as? [String: Any] { return (nil, options) }
+        return (args.string(0).flatMap { $0.isEmpty ? nil : $0 }, args.object(1))
+    }
 }
 
 /// `chrome.notifications`, shown by macOS under Zigzag, titled with the extension's name. A click opens nothing on
@@ -318,9 +324,8 @@ final class BridgeNotifications: BridgeNamespace {
         _ = try liveHost()
         switch fn {
         case "create":
-            // create(id?, options) or create(options).
-            let id = args.string(0) ?? UUID().uuidString, mine = key(extensionID, id)
-            let options = args.first is String ? args.object(1) : args.object(0)
+            let (given, options) = ExtensionNotificationText.arguments(args)
+            let id = given ?? UUID().uuidString, mine = key(extensionID, id)
             let text = ExtensionNotificationText().updated(with: options)
             // Before it's up: an update can come right behind it.
             shown[mine] = (text, Date())

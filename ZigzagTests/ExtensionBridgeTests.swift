@@ -1237,6 +1237,22 @@ struct ExtensionNotificationTests {
         #expect(try await updates("mail", title: "New") == false)
         #expect(mac.posted.map(\.title) == ["Mail", "Mail"])
     }
+
+    /// Chrome makes one up for each, so the next doesn't take the last one's place.
+    @Test func aNotificationWithNoIDGetsItsOwn() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let (notifications, mac) = notifications()
+        let options: [String: Any] = ["title": "Price", "message": "Down"]
+        var ids: Set<String> = []
+        let calls: [[Any]] = [["", options], ["", options], [NSNull(), options], [options], [options, NSNull()]]
+        for args in calls {
+            let id = try await notifications.call("create", args: args, extensionID: "one") as? String
+            ids.insert(id ?? "")
+        }
+        #expect(ids.count == 5 && !ids.contains(""))
+        #expect(Set(mac.posted.map(\.key)) == Set(ids.map(key)))
+        #expect(mac.posted.allSatisfy { $0.title == "Price" && $0.message == "Down" })
+    }
 }
 
 /// The bridge's extensionFetch for a test extension page: host access as BridgeExtensionFetch checks it, then the
