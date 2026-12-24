@@ -193,7 +193,7 @@ final class QuickLookViewerView: NSView {
     let name: String
     private let isPrivate: Bool
     private let profile: UUID
-    /// The file Quick Look shows: the local file itself, or the copy of a web file.
+    /// The file Quick Look shows: the local file, or the one it links to, or the copy of a web file.
     private(set) var file: URL?
     /// A web file's bytes, to download as they came, held only when its copy couldn't be written.
     private(set) var data: Data?
@@ -276,7 +276,8 @@ final class QuickLookViewerView: NSView {
         loading = Task { [weak self, weak webView] in
             var shown: URL?
             if source.isFileURL {
-                shown = await Task.detached { FileManager.default.isReadableFile(atPath: source.path) ? source : nil }.value
+                // Quick Look shows only an icon for a symbolic link.
+                shown = await Task.detached { FileManager.default.isReadableFile(atPath: source.path) ? FolderPage.target(of: source) : nil }.value
             } else if let webView, let bytes = await PDFViewerView.fetch(source, from: webView, userAgent: userAgent, limit: QuickLookPage.maxBytes) {
                 shown = await Task.detached { DocumentCopies.shared.write(bytes, named: name, isPrivate: isPrivate) }.value
                 // The copy on disk is what Download saves; the bytes stay in memory only without one.

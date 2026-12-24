@@ -63,13 +63,15 @@ struct FileViewerTests {
         try wordDocument().write(to: docx)
         let xlsx = folder.appendingPathComponent("Budget.xlsx")
         try spreadsheet(in: folder).write(to: xlsx)
+        let linked = folder.appendingPathComponent("Linked.docx")
+        try FileManager.default.createSymbolicLink(at: linked, withDestinationURL: docx)
         let broken = folder.appendingPathComponent("Broken.pptx")
         try Data("not a deck".utf8).write(to: broken)
         let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 900, height: 640), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         defer { window.close() }
         window.orderFrontRegardless()
-        for file in [pptx, docx, xlsx, broken] {
+        for file in [pptx, docx, xlsx, linked, broken] {
             let viewer = QuickLookViewerView(source: file, name: file.lastPathComponent, isPrivate: true)
             viewer.frame = NSRect(x: 0, y: 0, width: 900, height: 640)
             window.contentView = viewer
@@ -427,9 +429,13 @@ struct FileViewerTests {
         let deeper = elsewhere.appendingPathComponent("Deeper", isDirectory: true)
         try FileManager.default.createDirectory(at: deeper, withIntermediateDirectories: false)
         try Data("# In deeper".utf8).write(to: deeper.appendingPathComponent("inner.md"))
+        let archive = elsewhere.appendingPathComponent("files.zip")
+        try Data([0x50, 0x4B, 0x05, 0x06] + [UInt8](repeating: 0, count: 18)).write(to: archive)
         let project = folder.appendingPathComponent("Project"), shared = folder.appendingPathComponent("Shared")
         try FileManager.default.createSymbolicLink(at: project, withDestinationURL: elsewhere)
         try FileManager.default.createSymbolicLink(at: shared, withDestinationURL: notes)
+        let packed = folder.appendingPathComponent("Packed")
+        try FileManager.default.createSymbolicLink(at: packed, withDestinationURL: archive)
         try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("Gone"), withDestinationURL: elsewhere.appendingPathComponent("nothing"))
 
         let real = try #require(FolderPage.entries(of: elsewhere, hidden: false))
@@ -440,6 +446,8 @@ struct FileViewerTests {
         #expect(linkedFolder.isFolder && linkedFolder.size == nil && linkedFolder.kind == realFolder.kind)
         #expect(linkedFile.kind == realFile.kind && linkedFile.size == 12 && linkedFile.opensInTab && !linkedFile.isFolder)
         #expect(linkedFile.url.standardizedFileURL.path == shared.standardizedFileURL.path)
+        let linkedArchive = try entry("Packed", in: entries), realArchive = try entry("files.zip", in: real)
+        #expect(linkedArchive.kind == realArchive.kind && linkedArchive.size == 22 && !linkedArchive.opensInTab)
         #expect(!gone.isFolder && !gone.opensInTab)
         #expect(FolderPage.lists(project) && !FolderPage.lists(shared) && !FolderPage.lists(gone.url))
         // The startup disk's own links.
@@ -455,7 +463,7 @@ struct FileViewerTests {
         let page = try await listing(in: tab, folder: folder)
         try await click("Project", on: page)
         _ = try await listing(in: tab, folder: project)
-        #expect(try await names(page) == ["Deeper", "notes.txt"])
+        #expect(try await names(page) == ["Deeper", "files.zip", "notes.txt"])
         // A folder and a file past the link open too, at the address you came by.
         try await click("Deeper", on: page)
         _ = try await listing(in: tab, folder: project.appendingPathComponent("Deeper", isDirectory: true))
@@ -470,6 +478,13 @@ struct FileViewerTests {
         try await click("Shared", on: page)
         #expect(try await body(of: tab, contains: "shared notes"))
         #expect(tab.shownURL?.standardizedFileURL.path == notes.standardizedFileURL.path)
+        // A file only Quick Look shows: it's given the file itself, under the link's name.
+        tab.load(folder)
+        _ = try await listing(in: tab, folder: folder)
+        try await click("Packed", on: page)
+        let viewer = try await previewing(in: tab)
+        #expect(viewer.name == "Packed" && viewer.source.standardizedFileURL.path == packed.standardizedFileURL.path)
+        #expect(viewer.file?.standardizedFileURL.path == archive.standardizedFileURL.path)
     }
 
     /// A request for an icon, keeping what it's answered.

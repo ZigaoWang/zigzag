@@ -146,6 +146,8 @@
 ## Office and Apple documents
 - Open a Word, Excel, PowerPoint, Pages, Numbers, Keynote or RTF file on your Mac → it shows read-only in the tab in macOS's own Quick Look view, and the address bar names the file.
   Test: FileViewerTests.aDocxAndXlsxOnYourMacOpenInQuickLook
+- Open a symbolic link to one → it shows the document it points to.
+  Test: FileViewerTests.officeDocumentsNeverHoldUpTheApp
 - A site sends one of those documents → it's fetched again with the tab's cookies into a private temporary folder, marked as downloaded, and shown the same way; the copy goes when the tab leaves it.
   Test: FileViewerTests.aWebDocumentDownloadsThenPreviews
 - Quit while such a document shows → its copy goes too. One a private window showed when Zigzag stopped without quitting goes at the next launch, any other a day later.
