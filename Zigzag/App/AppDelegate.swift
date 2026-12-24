@@ -716,15 +716,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Right-click the Dock icon: a new window, or a private one, as every browser offers.
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
-        menu.addItem(withTitle: String(localized: "New Window", comment: "Item in the Dock icon's menu."), action: #selector(newWindow(_:)),
+        menu.addItem(withTitle: String(localized: "New Window", comment: "Item in the Dock icon's menu."), action: #selector(newWindowFromDock(_:)),
                      keyEquivalent: "").target = self
-        menu.addItem(withTitle: String(localized: "New Private Window", comment: "Item in the Dock icon's menu."), action: #selector(newPrivateWindow(_:)),
+        menu.addItem(withTitle: String(localized: "New Private Window", comment: "Item in the Dock icon's menu."), action: #selector(newPrivateWindowFromDock(_:)),
                      keyEquivalent: "").target = self
         // Here too, for when the menu bar doesn't answer (#993).
         menu.addItem(.separator())
         menu.addItem(withTitle: String(localized: "Show Problem Report in Finder", comment: "Item in the Dock icon's menu: writes the problem report and shows it in Finder."),
                      action: #selector(showProblemReportInFinder(_:)), keyEquivalent: "").target = self
         return menu
+    }
+
+    @objc private func newWindowFromDock(_ sender: Any?) {
+        newWindow(sender)
+        comeForwardFromDock()
+    }
+    @objc private func newPrivateWindowFromDock(_ sender: Any?) {
+        newPrivateWindow(sender)
+        comeForwardFromDock()
+    }
+
+    /// macOS doesn't bring an app forward for a choice in its Dock menu: the new window would stay behind the app
+    /// you're in.
+    private func comeForwardFromDock() {
+        ComingForward.asks("the Dock's menu")
+        if !NSApp.isActive { MiniLinkWake.activatingForOneWindow() }
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        NSApp.activate()
     }
 
     func application(_ application: NSApplication, willContinueUserActivityWithType userActivityType: String) -> Bool {

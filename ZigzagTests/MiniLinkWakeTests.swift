@@ -210,4 +210,25 @@ struct MiniLinkWakeTests {
             #expect(controller.tabManager.shownTabs.map(\.id) == controller.tabManager.selectedTab.map { [$0.id] })
         }
     }
+
+    /// New Window and New Private Window in the Dock icon's menu, with another app in front: Zigzag asks to come forward
+    /// with the window it made.
+    @MainActor @Test func aWindowFromTheDocksMenuComesForward() throws {
+        let manager = WindowManager.shared
+        let first = manager.newWindow(url: URL(string: "http://127.0.0.1:9/"), showCommandBar: false, placement: .behind)
+        defer {
+            first.window?.close()
+            manager.forgetClosedForTesting()
+        }
+        let menu = try #require((NSApp.delegate as? AppDelegate)?.applicationDockMenu(NSApp))
+        for item in menu.items.prefix(2) {
+            let before = manager.controllers, chosen = Date()
+            NSApp.sendAction(try #require(item.action), to: item.target, from: item)
+            let made = manager.controllers.filter { controller in !before.contains { $0 === controller } }
+            defer { made.forEach { $0.window?.close() } }
+            #expect(made.count == 1 && made.first?.window?.isVisible == true, "\(item.title)")
+            let asked = try #require(ComingForward.asked)
+            #expect(asked.what == "the Dock's menu" && asked.at >= chosen, "\(item.title)")
+        }
+    }
 }

@@ -839,6 +839,8 @@
   Test: SessionSafetyTests.withAPrivateWindowInFrontLinksGoToTheWindowUsedLast
 - The browser window in front closed with a Zigzag Mini behind it → a link that opens in a tab goes to the browser window you used before that one.
   Test: SessionSafetyTests.onceTheWindowInFrontClosesLinksGoToTheOneUsedBeforeIt
+- New Window or New Private Window in the Dock icon's menu, with another app in front or Zigzag hidden → Zigzag comes forward with the new window on top.
+  Test: MiniLinkWakeTests.aWindowFromTheDocksMenuComesForward
 
 ## Handoff
 - The key window's tab on an http or https page → offered to your other devices; never a private window, Zigzag's own pages, a file, an error page or this Mac's own address.

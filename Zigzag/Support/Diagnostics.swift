@@ -190,7 +190,7 @@ enum ComingForward {
         var out: [String] = []
     }
 
-    private static var asked: (what: String, at: Date)?
+    private(set) static var asked: (what: String, at: Date)?
     private static var desktopChanged: Date?
     private static var edgeWent: Date?
     private static var observers: [NSObjectProtocol] = []
