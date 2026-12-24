@@ -1154,14 +1154,15 @@ import WebKit
     /// A place kept before each PDF at an address had its own goes to the first one opened there, once.
     @Test @MainActor func anOlderPlaceGoesToTheFirstPDFOpenedAtItsAddress() async throws {
         try await withPlaces {
-            UserDefaults.standard.set(["https://example.com/pdf": [2, 1_000.0]], forKey: "pdfPlaces")
-            let (first, one) = try await viewer("https://example.com/pdf?id=AAA", Self.pdf(pages: 4))
+            // An address of its own: the test before may still be keeping a place at the other one.
+            UserDefaults.standard.set(["https://example.com/older": [2, 1_000.0]], forKey: "pdfPlaces")
+            let (first, one) = try await viewer("https://example.com/older?id=AAA", Self.pdf(pages: 4))
             defer { one.close() }
             #expect(first.pdfView.currentPage == 2)
-            let (second, two) = try await viewer("https://example.com/pdf?id=BBB", Self.pdf(pages: 5))
+            let (second, two) = try await viewer("https://example.com/older?id=BBB", Self.pdf(pages: 5))
             defer { two.close() }
             #expect(second.pdfView.currentPage == 0)
-            #expect(UserDefaults.standard.dictionary(forKey: "pdfPlaces")?["https://example.com/pdf"] == nil)
+            #expect(UserDefaults.standard.dictionary(forKey: "pdfPlaces")?["https://example.com/older"] == nil)
         }
     }
 
