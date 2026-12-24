@@ -511,13 +511,17 @@ struct LiveBlockTests {
         WebKitSetup.setIfAvailable(false, key: "getUserMediaRequiresFocus", in: preferences)
     }
 
-    private func startCamera(in webView: WKWebView) async throws -> Bool {
+    private func askForCamera(in webView: WKWebView) async throws {
         _ = try await webView.evaluateJavaScript("""
         window.got = 'none';
         navigator.mediaDevices.getUserMedia({ video: true }).then((s) => { window.stream = s; window.got = 'stream'; },
                                                                   (e) => { window.got = 'error:' + e.name; });
         1
         """)
+    }
+
+    private func startCamera(in webView: WKWebView) async throws -> Bool {
+        try await askForCamera(in: webView)
         for _ in 0..<60 where webView.cameraCaptureState != .active { try await Task.sleep(for: .milliseconds(50)) }
         return webView.cameraCaptureState == .active
     }
@@ -542,6 +546,59 @@ struct LiveBlockTests {
                     #expect(try await poll("window.got", in: webView, until: "error:NotAllowedError") == "error:NotAllowedError")
                 }
             }
+        }
+    }
+
+    /// A pop-up's question is in the window behind it, which comes forward to ask; answered, the pop-up is in front again.
+    @Test func aPopUpsQuestionBringsTheWindowBehindItForward() async throws {
+        try await scratch {
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+            WindowManager.shared.debugController = controller
+            defer {
+                WindowManager.shared.debugController = nil
+                controller.window?.close()
+            }
+            manager.newTab(url: nil, spaceID: space)
+            let popup = PopupWindowController.asking(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(),
+                                                     parent: controller.window, opener: nil)
+            defer { popup.close() }
+            #expect(popup.revealHeldPage())
+            let webView = popup.webView
+            mockCapture(webView)
+            webView.loadHTMLString("<p id='ready'></p>", baseURL: URL(string: site + "/"))
+            #expect(try await poll("!!document.getElementById('ready')", in: webView, until: "1") == "1")
+            popup.window?.makeKeyAndOrderFront(nil)
+            #expect(StayBehind.madeKey === popup.window)
+            try await askForCamera(in: webView)
+            for _ in 0..<100 where !PermissionPrompt.isShowing(in: controller) { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(PermissionPrompt.isShowing(in: controller))
+            #expect(StayBehind.madeKey === controller.window)
+            PermissionPrompt.debugAnswer(PermissionAnswer(action: "deny", remember: false), in: controller)
+            #expect(try await poll("window.got", in: webView, until: "error:NotAllowedError") == "error:NotAllowedError")
+            #expect(StayBehind.madeKey === popup.window)
+        }
+    }
+
+    /// The window behind a pop-up comes forward only for a question, never for a request a kept answer settles.
+    @Test func aPopUpsKeptAnswerBringsNothingForward() async throws {
+        try await scratch {
+            let camera = PermissionSubject.media(.camera), microphone = PermissionSubject.media(.microphone), profile = Profile.defaultID
+            @MainActor func asks(camera cameraAnswer: String?, microphone microphoneAnswer: String?) -> Bool {
+                SitePermissions.remember(cameraAnswer, subject: camera, origin: site, profile: profile)
+                SitePermissions.remember(microphoneAnswer, subject: microphone, origin: site, profile: profile)
+                return PopupWindowController.willAsk([camera, microphone], key: site, profile: profile)
+            }
+            #expect(asks(camera: nil, microphone: nil))
+            #expect(asks(camera: "allow", microphone: nil))
+            #expect(!asks(camera: "allow", microphone: "allow"))
+            // A no to either settles both.
+            #expect(!asks(camera: nil, microphone: "deny"))
+            #expect(!asks(camera: "deny", microphone: nil))
+            // A page with no site to keep an answer for is asked every time.
+            #expect(PopupWindowController.willAsk([camera], key: nil, profile: profile))
         }
     }
 

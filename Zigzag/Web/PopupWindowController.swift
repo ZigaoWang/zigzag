@@ -559,13 +559,18 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         let window = WindowManager.shared.promptHost(for: parentWindow)?.window
             ?? opener.flatMap { WindowManager.shared.promptHost(holding: $0)?.window }
         let key = SitePermissions.answerKey(frame: frame, page: pageSite ?? frame)
-        let raises = window != nil && subjects.contains { subject in
-            key.map { SitePermissions.action(subject, origin: $0, profile: answerProfile) } == nil
-        }
+        let raises = window != nil && Self.willAsk(subjects, key: key, profile: answerProfile)
         if raises { window?.makeKeyAndOrderFront(nil) }
         let answer = await body(window)
         if raises, !isClosed { self.window?.makeKeyAndOrderFront(nil) }
         return answer
+    }
+
+    /// Whether a request for `subjects` brings up a question: one has no kept answer, and none is kept as a no, which
+    /// answers for them all.
+    static func willAsk(_ subjects: [String], key: String?, profile: UUID) -> Bool {
+        let kept = subjects.map { subject in key.flatMap { SitePermissions.action(subject, origin: $0, profile: profile) } }
+        return kept.contains(nil) && !kept.contains("deny")
     }
 
     /// The pop-up's own page's site: its questions and Site Controls answers are that site's, not the opener's.
