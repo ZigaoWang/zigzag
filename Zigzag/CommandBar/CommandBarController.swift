@@ -362,9 +362,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let title = destination != nil ? String(localized: "Paste and Go", comment: "Item in the command bar field's right-click menu: opens the copied address.")
                             : String(localized: "Paste and Search", comment: "Item in the command bar field's right-click menu: searches for the copied text.")
         return [SidebarMenus.Item(title) { [weak self] in
+            guard let self else { return }
+            let search = scope?.url(for: text).map(CommandResult.Kind.searchOn) ?? .search(text)
             // Straight to the page or the search, never a suggestion listed for what was typed before.
-            self?.activate(CommandResult(kind: destination.map { .open($0.url, httpFallback: $0.httpFallback) } ?? .search(text),
-                                         title: "", detail: ""), modifiers: [])
+            activate(CommandResult(kind: destination.map { .open($0.url, httpFallback: $0.httpFallback) } ?? search,
+                                   title: "", detail: ""), modifiers: [])
         }]
     }
 

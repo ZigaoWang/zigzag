@@ -64,6 +64,8 @@
   Test: SiteSearchTests.theNextBarOpensWithoutTheLastSiteLeavingIt
 - Searching any site with nothing typed yet → its front page, then pages from your history on that site alone: under X none from netflix.com, under a .co.uk site none from another.
   Test: SiteSearchTests.aSitesSearchListsOnlyItsOwnPages
+- Right-click in the field while searching a site, with words copied → Paste and Search searches that site, as Return does. With an address copied, Paste and Go opens it.
+  Test: SiteSearchTests.pasteAndSearchSearchesTheSiteInFront
 - Edit a site you added → its new keyword and address are used at once; switched off, Tab no longer offers it.
   Test: SiteSearchTests.editingASiteChangesItsKeywordAndAddress
 - Delete in the Edit sheet of a site you added → after asking, its keyword no longer searches it.

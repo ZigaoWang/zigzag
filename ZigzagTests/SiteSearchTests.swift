@@ -392,6 +392,25 @@ import WebKit
         }
     }
 
+    /// Paste and Search in a site's search searches that site, as Return does; an address still opens (#1057).
+    @Test func pasteAndSearchSearchesTheSiteInFront() async throws {
+        try await withStore {
+            #expect(SiteSearches.save(CustomSiteSearch(name: "Zq Search", keyword: "zqs", template: "https://zq-search.test/find?q=%s")) != nil)
+            @MainActor func paste(_ text: String, into bar: CommandBarController) throws {
+                let item = try #require(bar.pasteItems(for: text).first)
+                _ = item.target?.perform(try #require(item.action), with: item)
+            }
+            let host = Host()
+            try paste("red shoes", into: try openBar(over: host, searching: "zqs"))
+            try paste("https://example.com/a", into: try openBar(over: host, searching: "zqs"))
+            // No site in front: the search engine, as before.
+            let bar = CommandBarController(host: host)
+            bar.show(mode: .newTab)
+            try paste("red shoes", into: bar)
+            #expect(host.opened == [.searchOn(URL(string: "https://zq-search.test/find?q=red%20shoes")!), .open(URL(string: "https://example.com/a")!), .search("red shoes")])
+        }
+    }
+
     @Test func settingsListsYourSitesThenZigzagsOwn() async throws {
         try await withStore {
             #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tb", template: Self.taobao)) != nil)
