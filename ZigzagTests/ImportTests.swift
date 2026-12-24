@@ -952,6 +952,31 @@ struct ImportStopTests {
         #expect(!Profiles.shared.default.history.recent(limit: 100).contains { $0.url.host() == site })
     }
 
+    /// Spaces and pins are back as they were before history is, so quitting during a long one leaves none behind.
+    @Test func spacesAreTakenBackBeforeHistory() async {
+        let before = Library.shared.snapshot
+        let history = Profiles.shared.default.history, told = history.onRemove
+        defer {
+            history.onRemove = told
+            Library.shared.restore(before)
+        }
+        let undo = ImportUndo()
+        let mark = undo.mark()
+        let space = Library.shared.addSpace(name: "Imported \(UUID().uuidString)")
+        undo.record(since: mark)
+        var summary = ImportCoordinator.Summary(source: "Arc")
+        let page = URL(string: "https://before-history-\(UUID().uuidString.lowercased()).test/")!
+        await ImportCoordinator.applyArcHistory([nil: [(page, "Page", 1, Date())]], into: Profiles.shared.default, undo: undo, summary: &summary)
+        var spaceWasGone: Bool?
+        history.onRemove = { removed in
+            if removed?.contains(page) == true { spaceWasGone = Library.shared.space(space.id) == nil }
+            told?(removed)
+        }
+        let report = await undo.undo()
+        #expect(spaceWasGone == true)
+        #expect(report.takenBack.count == 2 && report.stayed.isEmpty)
+    }
+
     /// A page visited again since the import is newer than what came over, so it stays.
     @Test func historyUndoLeavesAPageVisitedAgain() async {
         let store = HistoryStore(path: ":memory:")

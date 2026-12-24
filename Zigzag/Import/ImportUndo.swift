@@ -150,9 +150,10 @@ final class ImportUndo {
         if !extensions.isEmpty { await takeBackExtensions(&report) }
         if !signIns.isEmpty { await takeBackSignIns(&report) }
         if !passwordsAdded.isEmpty || !passwordsUpdated.isEmpty || passwordsUnread > 0 { await takeBackPasswords(&report) }
-        if !history.isEmpty { await takeBackHistory(&report) }
         if !bookmarks.isEmpty { takeBackBookmarks(&report) }
         if !libraries.isEmpty { takeBackLibrary(&report) }
+        // After what's done at once: a long history takes a while, and Zigzag can be used or quit meanwhile.
+        if !history.isEmpty { await takeBackHistory(&report) }
         if !addedProfiles.isEmpty { await takeBackProfiles(&report) }
         if report.bookmarks > 0 {
             report.takenBack.append(String(localized: "\(report.bookmarks) bookmarks",

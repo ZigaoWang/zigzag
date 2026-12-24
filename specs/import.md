@@ -43,6 +43,8 @@
   Test: ImportAgainTests.aHistoryImportSaysWhatItCouldAndCouldntAdd
 - Undo It on a long history → taken back off the main thread too.
   Test: ImportStopTests.theWindowAnswersWhileHistoryIsTakenBack
+- Undo It with spaces or bookmarks and history → the spaces and bookmarks go first, so quitting while a long history is taken back leaves none of them behind.
+  Test: ImportStopTests.spacesAreTakenBackBeforeHistory
 - Bringing over or taking back a long history while the Mac is busy → done at the priority of something you're waiting for, not in the background.
   Test: HistoryStoreTests.workSomeoneWaitsForRunsAtTheirPriority
 
