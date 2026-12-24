@@ -259,6 +259,21 @@ import WebKit
         }
     }
 
+    /// Esc out of a site and Tab straight back in: its name is there, though it was still fading out (#1057).
+    @Test func aSiteEnteredAgainAtOnceShowsItsName() async throws {
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false }
+        try await searchingASite { controller, bar in
+            controller.window?.displayIfNeeded()
+            @MainActor func views(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(views) }
+            let name = try #require(views(bar.panelView).first { ($0 as? Label)?.stringValue == "Taobao" }?.superview)
+            bar.debugEscape()
+            #expect(name.layer?.opacity == 0)
+            bar.debugTab()
+            #expect(name.layer?.opacity == 1 && !name.isHidden)
+        }
+    }
+
     @Test func settingsListsYourSitesThenZigzagsOwn() async throws {
         try await withStore {
             #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tb", template: Self.taobao)) != nil)

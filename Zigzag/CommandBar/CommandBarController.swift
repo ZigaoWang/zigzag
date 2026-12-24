@@ -1127,7 +1127,14 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             endKeyword()
             keyword = next
         }
-        if leaving, animated { fadeOutChip() } else { chip.isHidden = named == nil }
+        if leaving, animated {
+            fadeOutChip()
+        } else {
+            chip.isHidden = named == nil
+            // One still fading out ends here, or the next name would stay invisible.
+            chip.layer?.removeAnimation(forKey: "hide")
+            chip.layer?.opacity = 1
+        }
         // The site's name in the space's accent, then a hairline, as a page heads itself ("zigzag | history"):
         // no capsule, no brand color.
         let theme = Brand.Theme.for(panel)
