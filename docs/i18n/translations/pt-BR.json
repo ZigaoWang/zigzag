@@ -6566,6 +6566,12 @@
         "value": "Pasta dinâmica"
       }
     },
+    "Loading the site’s icon…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Carregando o ícone do site…"
+      }
+    },
     "Loading…": {
       "stringUnit": {
         "state": "translated",

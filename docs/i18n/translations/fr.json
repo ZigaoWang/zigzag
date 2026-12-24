@@ -6344,6 +6344,12 @@
         "value": "Dossier dynamique"
       }
     },
+    "Loading the site’s icon…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Chargement de l’icône du site…"
+      }
+    },
     "Loading…": {
       "stringUnit": {
         "state": "translated",

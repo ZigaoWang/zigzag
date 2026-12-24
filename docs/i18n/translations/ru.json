@@ -6950,6 +6950,12 @@
         "value": "Живая папка"
       }
     },
+    "Loading the site’s icon…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Загрузка значка сайта…"
+      }
+    },
     "Loading…": {
       "stringUnit": {
         "state": "translated",

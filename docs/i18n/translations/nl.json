@@ -7339,6 +7339,12 @@
         "value": "Links uit andere apps openen als tabbladen."
       }
     },
+    "Loading the site’s icon…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Pictogram van de website wordt geladen…"
+      }
+    },
     "Loading…": {
       "stringUnit": {
         "state": "translated",

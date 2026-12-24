@@ -7339,6 +7339,12 @@
         "value": "Diğer uygulamalardan gelen bağlantılar sekme olarak açılır."
       }
     },
+    "Loading the site’s icon…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sitenin simgesi yükleniyor…"
+      }
+    },
     "Loading…": {
       "stringUnit": {
         "state": "translated",

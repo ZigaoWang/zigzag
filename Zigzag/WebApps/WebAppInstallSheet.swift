@@ -64,6 +64,7 @@ enum WebAppInstallSheet {
             redraw()
             sheet.revalidate()
         }
+        sheet.heldUpNote = { ready ? nil : String(localized: "Loading the site’s icon…", comment: "Tooltip of the Install button in the Install as App sheet while it waits a moment for the site's own icon.") }
         // The icon Zigzag has (the tab's, else the letter) at once; the page's own large icon and name take its place
         // when they come. Install waits for them a moment, as before.
         redraw()

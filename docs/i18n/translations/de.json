@@ -6344,6 +6344,12 @@
         "value": "Live-Ordner"
       }
     },
+    "Loading the site’s icon…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Symbol der Website wird geladen …"
+      }
+    },
     "Loading…": {
       "stringUnit": {
         "state": "translated",

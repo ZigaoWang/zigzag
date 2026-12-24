@@ -7111,6 +7111,12 @@
         "value": "다른 앱의 링크가 탭으로 열립니다."
       }
     },
+    "Loading the site’s icon…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "사이트 아이콘 로드 중…"
+      }
+    },
     "Loading…": {
       "stringUnit": {
         "state": "translated",

@@ -7345,6 +7345,12 @@
         "value": "I link da altre app si apriranno come pannelli."
       }
     },
+    "Loading the site’s icon…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Caricamento dell’icona del sito…"
+      }
+    },
     "Loading…": {
       "stringUnit": {
         "state": "translated",

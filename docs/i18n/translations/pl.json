@@ -7807,6 +7807,12 @@
         "value": "Linki z innych aplikacji będą otwierane jako karty."
       }
     },
+    "Loading the site’s icon…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Wczytywanie ikony witryny…"
+      }
+    },
     "Loading…": {
       "stringUnit": {
         "state": "translated",

@@ -7567,6 +7567,12 @@
         "value": "Los enlaces de otras apps se abrirán como pestañas."
       }
     },
+    "Loading the site’s icon…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Cargando el icono del sitio…"
+      }
+    },
     "Loading…": {
       "stringUnit": {
         "state": "translated",
