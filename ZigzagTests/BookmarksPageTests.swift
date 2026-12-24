@@ -58,6 +58,8 @@ struct BookmarksPageTests {
         window.contentView = webView
         webView.loadHTMLString(BookmarksPage.html(for: webView), baseURL: nil)
         for _ in 0..<100 where try await rows(webView).count < 3 { try await Task.sleep(for: .milliseconds(50)) }
+        // The search field takes the keyboard as the page first draws; on a busy Mac that's after the rows, and a row would lose it.
+        for _ in 0..<40 where try await run(webView, "return document.activeElement?.id") as? String != "query" { try await Task.sleep(for: .milliseconds(50)) }
         return (webView, window, browser)
     }
 
