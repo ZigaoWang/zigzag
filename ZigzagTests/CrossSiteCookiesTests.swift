@@ -183,6 +183,95 @@ extension CrossSiteCookiesTests {
         }
     }
 
+    @Test func inheritedNormalizesHost() async throws {
+        try await withScratchPolicy { profile in
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "example.com", in: profile))
+            #expect(SiteCookiePolicy.inherited(forSite: "www.Example.COM", in: profile) == .blockThirdParty)
+            #expect(SiteCookiePolicy.inherited(forSite: "sub.example.com", in: profile) == .blockThirdParty)
+            #expect(SiteCookiePolicy.inherited(forSite: "not a host", in: profile) == nil)
+        }
+    }
+
+    @Test func backupCarriesThirdPartyCookieChoicesAndSyncDoesNot() async throws {
+        try await withScratchPolicy { profile in
+            let defaults = SiteCookiePolicy.defaults
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "example.com", in: Profile.defaultID))
+            #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "login.example.com", in: profile))
+            let settings = ZigzagBackup.settings(from: defaults, profiles: [Profile.defaultID, profile])
+            let key = ProfileKey.crossSiteCookieSites.name(in: profile)
+            #expect(settings.values[key] == .dictionary(["login.example.com": .string("allowSignIn")]))
+
+            let targetSuite = "CrossSiteCookiesTests-\(UUID().uuidString)"
+            let target = try #require(UserDefaults(suiteName: targetSuite))
+            defer { target.removeScratchSuite(targetSuite) }
+            ZigzagBackup.apply(settings, to: target, profiles: [Profile.defaultID, profile])
+            #expect(target.dictionary(forKey: key) as? [String: String] == ["login.example.com": "allowSignIn"])
+            #expect(SyncPreferences.read(from: defaults, profiles: [Profile.defaultID, profile])[key] == nil)
+            #expect(!SyncPreferences.owner(key).carried)
+        }
+    }
+
+    @Test func unknownStoredChoicesAreDropped() async throws {
+        try await withScratchPolicy { profile in
+            SiteCookiePolicy.defaults.set(["example.com": "bogus", "other.com": "blockThirdParty"],
+                                          forKey: ProfileKey.crossSiteCookieSites.name(in: profile))
+            #expect(SiteCookiePolicy.all(in: profile) == ["other.com": .blockThirdParty])
+        }
+    }
+
+    @Test func cleanedRejectsSchemesAndPaths() {
+        #expect(SiteCookiePolicy.cleaned("http://example.com") == nil)
+        #expect(SiteCookiePolicy.cleaned("example.com/path") == nil)
+        #expect(SiteCookiePolicy.cleaned("example.com.") == "example.com")
+    }
+
+    @Test func webKitPrivateAPIFallsBackWhenSelectorsAreGone() async throws {
+        let store = WKWebsiteDataStore.nonPersistent()
+        var done = false
+        try await WebKitPrivateAPI.$debugUnavailable.withValue(["_logUserInteraction:completionHandler:"]) {
+            WebKitPrivateAPI.logUserInteraction(for: URL(string: "https://example.com")!, in: store) { done = true }
+        }
+        #expect(done)
+        try await WebKitPrivateAPI.$debugUnavailable.withValue(["_clearResourceLoadStatistics:"]) {
+            await WebKitPrivateAPI.clearResourceLoadStatistics(in: store)
+        }
+    }
+
+    @Test func ipv6SiteURLIsBracketed() throws {
+        #expect(SiteCookiePolicy.url(forSite: "::1")?.absoluteString == "https://[::1]")
+        #expect(SiteCookiePolicy.url(forSite: "2001:db8::1")?.absoluteString == "https://[2001:db8::1]")
+        #expect(SiteCookiePolicy.url(forSite: "example.com")?.absoluteString == "https://example.com")
+        #expect(SiteCookiePolicy.url(forSite: "not a host") == nil)
+        #expect(SiteCookiePolicy.url(forSite: "bad:key") == nil)
+        #expect(SiteCookiePolicy.url(forSite: "example.com:443") == nil)
+    }
+
+    @Test func defaultChoiceTitleIsDefault() {
+        #expect(SiteCookiePolicy.title(for: nil) == "Default")
+    }
+
+    @Test func ipv6AllowLogsBracketedURLAndRevokes() async throws {
+        try await withScratchPolicy { profile in
+            let store = WKWebsiteDataStore.nonPersistent()
+            var logged: [String] = [], cleared = 0
+            SiteCookiePolicy.storeIfMade = { _ in store }
+            SiteCookiePolicy.storeForRevoke = { _ in store }
+            SiteCookiePolicy.logInteraction = { url, _, done in logged.append(url.absoluteString); done() }
+            SiteCookiePolicy.clearStatistics = { _ in cleared += 1 }
+            SiteCookiePolicy.openTopSites = { _ in [] }
+            #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "::1", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "2001:db8::1", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(logged == ["https://[::1]", "https://[2001:db8::1]"])
+            logged.removeAll()
+            #expect(SiteCookiePolicy.clear(forSite: "::1", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(cleared == 1)
+            #expect(logged == ["https://[2001:db8::1]"])
+        }
+    }
+
     @Test func choicesAreKeptPerProfileAndCoverSubdomains() throws {
         let suite = "CrossSiteCookiesTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))

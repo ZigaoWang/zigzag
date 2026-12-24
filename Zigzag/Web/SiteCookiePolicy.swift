@@ -118,9 +118,23 @@ enum SiteCookiePolicy {
     static func choice(forSite site: String, in profile: UUID) -> Choice? { all(in: profile)[site] }
 
     /// The most specific choice covering a site, parent domains included.
-    static func inherited(forSite site: String, in profile: UUID = Profile.defaultID) -> Choice? {
+    static func inherited(forSite rawSite: String, in profile: UUID = Profile.defaultID) -> Choice? {
+        guard let site = cleaned(rawSite) else { return nil }
         let choices = all(in: profile)
         return choices.keys.filter { site == $0 || site.hasSuffix("." + $0) }.max { $0.count < $1.count }.flatMap { choices[$0] }
+    }
+
+    /// The https address used to tell WebKit a site was used, with IPv6 literals bracketed and invalid keys rejected.
+    static func url(forSite rawSite: String) -> URL? {
+        guard let site = cleaned(rawSite) else { return nil }
+        let hasColon = site.contains(":")
+        var bytes = in6_addr()
+        let isIPv6 = hasColon && inet_pton(AF_INET6, site, &bytes) == 1
+        guard !hasColon || isIPv6 else { return nil }
+        var components = URLComponents()
+        components.scheme = "https"
+        components.percentEncodedHost = isIPv6 ? "[\(site)]" : site
+        return components.url
     }
 
     static func choice(for url: URL?, in profile: UUID = Profile.defaultID) -> Choice? {
@@ -129,7 +143,7 @@ enum SiteCookiePolicy {
     }
 
     static func title(for choice: Choice?) -> String {
-        choice?.title ?? String(localized: "Default", comment: "Choice for Third-party cookies for one site in Site Controls and Settings › Privacy › Sites: follows tracking prevention, blocking third-party cookies until the site has been used.")
+        choice?.title ?? String(localized: "site-cookies.default", defaultValue: "Default", comment: "Choice for Third-party cookies for one site in Site Controls and Settings › Privacy › Sites: follows tracking prevention, blocking third-party cookies until the site has been used.")
     }
 
     static func detail(for choice: Choice?) -> String {
@@ -152,7 +166,7 @@ enum SiteCookiePolicy {
         if old == .allowSignIn, choice != .allowSignIn {
             revokeAllowance(in: profile)
         } else if old != .allowSignIn, choice == .allowSignIn, let store = storeIfMade(profile),
-                  let url = URL(string: "https://\(site)") {
+                  let url = url(forSite: site) {
             enqueueEffect(profile) { await waitForLog(url, in: store) }
         }
         changed.send(profile)
@@ -193,7 +207,7 @@ enum SiteCookiePolicy {
     }
 
     private static func logSite(_ site: String, in store: WKWebsiteDataStore) async {
-        guard let url = URL(string: "https://\(site)") else { return }
+        guard let url = url(forSite: site) else { return }
         await waitForLog(url, in: store)
     }
 
@@ -229,7 +243,7 @@ enum SiteCookiePolicy {
             await clearStatistics(store)
             refreshRules(for: profile)
             for site in remaining {
-                if let url = URL(string: "https://\(site)") { await waitForLog(url, in: store) }
+                if let url = url(forSite: site) { await waitForLog(url, in: store) }
             }
             for url in open { await waitForLog(url, in: store) }
         }
