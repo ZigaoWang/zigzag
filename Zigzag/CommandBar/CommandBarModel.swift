@@ -211,15 +211,13 @@ enum CommandRanker {
         // ("youtube.com/@name").
         if hostPart.contains("@") { return nil }
         let host = hostPart.split(separator: ":", omittingEmptySubsequences: false).first.map(String.init) ?? hostPart
-        if host == "localhost" || host.range(of: #"^\d{1,3}(\.\d{1,3}){3}$"#, options: .regularExpression) != nil {
+        if opensOverHTTP(host) {
             return URL(string: "http://" + trimmed).map { Destination(url: $0) }
         }
         let labels = host.split(separator: ".", omittingEmptySubsequences: false)
         guard labels.count >= 2, labels.allSatisfy({ !$0.isEmpty }), let tld = labels.last.map(String.init) else { return nil }
-        // Names only a local network knows go over plain http, the way a printer or router serves them.
-        if localTLDs.contains(tld) { return URL(string: "http://" + trimmed).map { Destination(url: $0) } }
         // A real top-level domain, so "node.js" and "readme.txt" are searched, not opened.
-        guard knownTLDs.contains(tld) || tld.hasPrefix("xn--") else { return nil }
+        guard isTopLevelDomain(tld) else { return nil }
         // https first, then http.
         return URL(string: "https://" + trimmed).map { Destination(url: $0, httpFallback: true) }
     }
@@ -253,10 +251,21 @@ enum CommandRanker {
         return destination
     }
 
-    private static let localTLDs: Set<String> = ["local", "lan", "internal", "test", "localhost", "home", "arpa", "corp", "intranet"]
+    /// Whether an address typed without its scheme goes over plain http: this Mac, a host of four numbers, or a name only
+    /// a local network knows, the way a printer or router serves them. `host`: lowercase, without a port.
+    nonisolated static func opensOverHTTP(_ host: String) -> Bool {
+        if host == "localhost" || host.range(of: #"^\d{1,3}(\.\d{1,3}){3}$"#, options: .regularExpression) != nil { return true }
+        let labels = host.split(separator: ".", omittingEmptySubsequences: false)
+        return labels.count >= 2 && labels.allSatisfy({ !$0.isEmpty }) && localTLDs.contains(String(labels[labels.count - 1]))
+    }
+
+    /// Whether a host's last label, lowercase, is one the web has.
+    nonisolated static func isTopLevelDomain(_ label: String) -> Bool { knownTLDs.contains(label) || label.hasPrefix("xn--") }
+
+    nonisolated private static let localTLDs: Set<String> = ["local", "lan", "internal", "test", "localhost", "home", "arpa", "corp", "intranet"]
 
     /// Every top-level domain IANA lists, bundled with the app.
-    private static let knownTLDs: Set<String> = {
+    nonisolated private static let knownTLDs: Set<String> = {
         guard let url = Bundle.main.url(forResource: "tlds", withExtension: "txt"),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return ["com", "org", "net", "io", "app", "dev"] }
         return Set(text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })

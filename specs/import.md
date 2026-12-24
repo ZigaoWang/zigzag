@@ -56,7 +56,7 @@
   Test: ArcOpenTabsTests.tabsOfTwoSpacesInOneThatDifferOnlyAfterTheHashAllOpen
 
 ## Password files
-- A login whose website has no https:// (twitter.com, 192.168.1.1) → comes over for its https address. One with no website, or something that isn't one, is left out and counted in the note.
+- A login whose website has no https:// → comes over for the address the address bar would open: https for twitter.com; http for localhost, 192.168.1.1 and names only a local network knows (nas.local). One with no website, or something that isn't one, is left out and counted in the note.
   Test: CSVImportTests.aWebsiteWithoutItsSchemeComesOver
   Test: CSVImportTests.leavesOutRowsWithoutAWebsiteOrPassword
 - A Bitwarden login with several websites → a login for each of them; addresses of one site, where one login fills on all, share it.

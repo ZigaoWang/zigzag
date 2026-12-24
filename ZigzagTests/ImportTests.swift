@@ -151,11 +151,13 @@ struct CSVImportTests {
         #expect(try logins("url,username,password,totp,extra,name,grouping,fav\nhttps://a.test,u,p,,,A,,0").0 == .lastPass)
     }
 
-    /// A website typed as "twitter.com" is one; what isn't a website is still left out and counted.
+    /// A website typed as "twitter.com" is one, over http where the address bar opens it so; what isn't a website is still
+    /// left out and counted.
     @Test(arguments: [
-        ("twitter.com", "https://twitter.com"), ("nas.local:8443/login", "https://nas.local:8443"), ("localhost:3000", "https://localhost:3000"),
-        ("192.168.1.1", "https://192.168.1.1"), ("http://old.test/a", "http://old.test"), ("HTTPS://Caps.test", "https://caps.test"),
-        ("me@mail.test", nil), ("*.wild.test", nil), ("n/a", nil), ("version 3.5", nil), ("androidapp://com.app", nil),
+        ("twitter.com", "https://twitter.com"), ("Example.com/login", "https://example.com"), ("nas.local:5000/login", "http://nas.local:5000"),
+        ("localhost:3000", "http://localhost:3000"), ("192.168.1.1", "http://192.168.1.1"),
+        ("http://old.test/a", "http://old.test"), ("HTTPS://Caps.test", "https://caps.test"),
+        ("me@mail.com", nil), ("*.wild.com", nil), ("n/a", nil), ("version 3.5", nil), ("androidapp://com.app", nil), ("com.facebook.katana", nil),
     ] as [(String, String?)])
     func aWebsiteWithoutItsSchemeComesOver(cell: String, origin: String?) throws {
         // KeePassXC's columns.
@@ -168,11 +170,14 @@ struct CSVImportTests {
     /// Bitwarden's one cell for all of a login's addresses gives a login for each; a comma in a path parts nothing.
     @Test(arguments: [
         ("https://a.test,https://b.test", ["https://a.test", "https://b.test"]),
-        ("https://a.test/login,b.test", ["https://a.test", "https://b.test"]),
-        ("a.test, b.test", ["https://a.test", "https://b.test"]),
+        ("https://a.test/login,example.com", ["https://a.test", "https://example.com"]),
+        ("example.com, 192.168.1.1", ["https://example.com", "http://192.168.1.1"]),
         ("https://a.test/login,https://www.a.test,http://a.test", ["https://a.test", "http://a.test"]),
         ("androidapp://com.app,https://a.test/", ["https://a.test"]),
         ("https://maps.test/@31.2,121.5,17z?hl=en", ["https://maps.test"]),
+        ("https://maps.test/@31.2,121.5,14.75z", ["https://maps.test"]),
+        ("https://maps.test/@40.7,-74.0,17.5z/data=!3m1", ["https://maps.test"]),
+        ("https://a.test/docs/1,index.html", ["https://a.test"]),
         ("https://a.test/go?to=1,2&next=http://c.test/", ["https://a.test"]),
         ("https://a.test,", ["https://a.test"]),
     ])

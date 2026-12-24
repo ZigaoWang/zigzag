@@ -78,21 +78,24 @@ nonisolated enum CSVImporter {
         return batch.logins.isEmpty && skipped == 0 ? .failure(.empty) : .success((format, batch))
     }
 
-    /// The website a login is for; one typed without its https:// gets it.
+    /// The website a login is for.
     private static func website(_ text: String) -> URL? {
         let text = text.trimmingCharacters(in: .whitespaces)
-        guard let url = URL(string: isBareAddress(text) ? "https://" + text : text), Origin(url) != nil else { return nil }
+        guard let url = bareAddress(text) ?? URL(string: text), Origin(url) != nil else { return nil }
         return url
     }
 
-    /// "twitter.com", "nas.local:8443/login" or "192.168.1.1": an address without its scheme.
-    private static func isBareAddress(_ text: String) -> Bool {
-        let host = text.prefix { !":/?#".contains($0) }
+    /// "twitter.com", "nas.local:5000/login" or "192.168.1.1" with the scheme the address bar opens it with; nil for
+    /// anything else.
+    private static func bareAddress(_ text: String) -> URL? {
+        let host = text.prefix { !":/?#".contains($0) }.lowercased()
         let labels = host.split(separator: ".", omittingEmptySubsequences: false)
-        guard labels.count > 1, let last = labels.last, labels.allSatisfy({ label in
+        guard labels.allSatisfy({ label in
             !label.isEmpty && label.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
-        }) else { return host == "localhost" }
-        return last.count > 1 && last.contains(where: \.isLetter) || labels.count == 4
+        }) else { return nil }
+        if CommandRanker.opensOverHTTP(host) { return URL(string: "http://" + text) }
+        guard labels.count > 1, let last = labels.last, CommandRanker.isTopLevelDomain(String(last)) else { return nil }
+        return URL(string: "https://" + text)
     }
 
     /// Bitwarden puts all of a login's addresses in one cell, with commas between. A path can hold a comma too: there it
@@ -102,7 +105,7 @@ nonisolated enum CSVImporter {
         for piece in cell.components(separatedBy: ",") {
             let start = piece.trimmingCharacters(in: .whitespaces)
             let inPath = found.last?.split(separator: "://", maxSplits: 1).last?.contains { "/?#".contains($0) } == true
-            if inPath, !isBareAddress(start), !start.contains(#/^[\w+.-]+:///#) {
+            if inPath, bareAddress(start) == nil, !start.contains(#/^[\w+.-]+:///#) {
                 found[found.count - 1] += "," + piece
             } else {
                 found.append(piece)
