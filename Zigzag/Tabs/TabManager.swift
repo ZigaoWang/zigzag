@@ -593,7 +593,11 @@ final class TabManager {
     func newTabs(_ pages: [(url: URL?, title: String?)], select: Bool = true) -> [Tab] {
         guard let first = pages.first else { return [] }
         // Behind, each goes with the tabs from its own site when that's the choice.
-        if !select, Self.newTabPlace == .sameSite { return pages.map { newTab(url: $0.url, select: false, title: $0.title) } }
+        if !select, Self.newTabPlace == .sameSite {
+            var made: [Int: Tab] = [:]
+            for index in placingOrder(of: pages.map { $0.url }) { made[index] = newTab(url: pages[index].url, select: false, title: pages[index].title) }
+            return pages.indices.compactMap { made[$0] }
+        }
         let space = currentSpaceID
         let place = newTabPlacement(in: space, opener: nil, select: select, site: first.url)
         let anchor = selectedTab?.spaceID == space ? selectedTab : nil
@@ -618,6 +622,15 @@ final class TabManager {
         }
         if select { self.select(made[0]) }
         return made
+    }
+
+    /// The order to place `urls` in, one at a time by site, for them to end up in theirs. At the top each goes in above the
+    /// one before, so the first from each site with no tab open go last to first; the rest then follow their site's.
+    private func placingOrder(of urls: [URL?]) -> [Int] {
+        guard Self.otherNewTabPlace == .top else { return Array(urls.indices) }
+        var sites = Set(currentTabs.compactMap { Self.site(of: $0.url) })
+        let onTop = urls.indices.filter { index in Self.site(of: urls[index]).map { sites.insert($0).inserted } ?? true }
+        return onTop.reversed() + urls.indices.filter { !onTop.contains($0) }
     }
 
     /// Links as new tabs behind the one you're on, side by side in this order where one new tab would go. None loads

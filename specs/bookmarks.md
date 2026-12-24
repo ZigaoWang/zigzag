@@ -72,6 +72,7 @@ bookmarks and folders in your order.
 - Open All in Tabs → every bookmark in the folder and its folders opens in tabs behind, in order; past 10 it asks first.
   Test: BookmarksPageTests.openAllAsksPastTen
   Test: BookmarksPageTests.openAllKeepsTheFoldersOrder
+  Test: BookmarksPageTests.openAllKeepsTheOrderOfNewSitesOnTop
 - Open All in Tabs from a bookmarks folder → one ⌘Z closes every tab it opened.
   Test: BookmarksPageTests.openAllIsOneUndo
 - Several chosen bookmarks opened in tabs behind, from their right-click menu or with ⌘Return → in order, and one ⌘Z closes them.
