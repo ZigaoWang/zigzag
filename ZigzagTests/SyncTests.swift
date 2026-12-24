@@ -564,6 +564,32 @@ extension SyncLibrary {
         #expect(a.library.spaceNames == ["Personal"])
     }
 
+    /// Pages side by side here stay so when sync is turned on, in a space and among favorites that iCloud also has,
+    /// unless iCloud has one of them beside another page.
+    @Test func turningSyncOnKeepsPagesSideBySide() throws {
+        let cloud = FakeCloud()
+        let theirs = ["x", "y", "z"].map { Sample.page($0) }
+        var there = Sample.library([Sample.space("Personal", theirs)], favorites: [Sample.page("mail"), Sample.page("news")])
+        there.contents.spaces[0].pinnedSplits = [PinnedSplit(left: theirs[1].id, right: theirs[2].id)]
+        let a = FakeMac(cloud, there)
+        a.sync()
+        let mine = ["x", "y", "one", "two"].map { Sample.page($0) }, favorites = [Sample.page("mail"), Sample.page("news")]
+        var here = Sample.library([Sample.space("Personal", mine)], favorites: favorites)
+        here.contents.spaces[0].pinnedSplits = [PinnedSplit(left: mine[0].id, right: mine[1].id), PinnedSplit(left: mine[2].id, right: mine[3].id)]
+        here.contents.favoriteSplits = [PinnedSplit(left: favorites[0].id, right: favorites[1].id)]
+        let b = FakeMac(cloud, here, clock: a.clock)
+        b.sync(); a.sync(); b.sync()
+        for mac in [a, b] {
+            let space = try #require(mac.library.space(named: "Personal"))
+            func titles(_ splits: [PinnedSplit], _ pages: [Bookmark]) -> Set<[String]> {
+                Set(splits.map { $0.ids.compactMap { id in pages.first { $0.id == id }?.title } })
+            }
+            #expect(titles(space.pinnedSplits ?? [], space.bookmarks) == [["y", "z"], ["one", "two"]])
+            #expect(titles(mac.library.contents.favoriteSplits, mac.library.contents.favorites) == [["mail", "news"]])
+            #expect(space.bookmarks.count == 5)
+        }
+    }
+
     @Test func theFirstSyncMergesDuplicatesByNameAndAddress() {
         let cloud = FakeCloud()
         let a = FakeMac(cloud, Sample.library([Sample.space("Work", [Sample.page("docs", "Docs A"), Sample.page("only-a")]), Sample.space("Home", [Sample.page("cook")])]))

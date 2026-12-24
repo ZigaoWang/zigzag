@@ -197,6 +197,34 @@ enum SyncMerge {
             }
         }
 
+        // Splits and favorites kept side by side, in the spaces and profiles both have: iCloud's, then this Mac's whose
+        // pages are in none of those.
+        func splits(_ mine: [PinnedSplit], joining theirs: [PinnedSplit]) -> [PinnedSplit] {
+            var taken = Set(theirs.flatMap(\.ids)), joined = theirs
+            for split in mine {
+                guard let split = split.layout.withPages(split.ids.map(aliases.server)).map(PinnedSplit.init(layout:)), taken.isDisjoint(with: split.ids) else { continue }
+                taken.formUnion(split.ids)
+                joined.append(split)
+            }
+            return joined
+        }
+        for node in localNodes where matched.contains(node.name) {
+            let name = name(of: node, aliases)
+            switch (node.body, items[name]?.body) {
+            case (.space(let mine), .space(var theirs)?):
+                let all = splits(mine.splits, joining: theirs.splits)
+                guard all.count > theirs.splits.count else { continue }
+                theirs.splits = all
+                items[name] = SyncItem(.space(theirs), modified: now)
+            case (.profile(let mine), .profile(var theirs)?):
+                let all = splits(mine.favoriteSplits, joining: theirs.favoriteSplits)
+                guard all.count > theirs.favoriteSplits.count else { continue }
+                theirs.favoriteSplits = all
+                items[name] = SyncItem(.profile(theirs), modified: now)
+            default: continue
+            }
+        }
+
         // Site rules: iCloud's, then this Mac's for sites iCloud has no rule for.
         if case .rules(let mine)? = local[SyncName.rules]?.body {
             let theirs: [SiteRoutes.Route] = if case .rules(let r)? = server[SyncName.rules]?.body { r.routes.rules } else { [] }

@@ -181,6 +181,8 @@
 ## The first sync
 - A second Mac with its own library → put together with iCloud's, nothing removed: a space of the same name on the same profile, a folder of the same name in the same place and a pinned page with the same address in the same place are one, as iCloud has them, and what's only on this Mac is added beside where it was.
   Test: SyncTests.theFirstSyncMergesDuplicatesByNameAndAddress
+- This Mac's pinned splits and favorites side by side, in a space or profile iCloud also has → still side by side, and on the other Macs too, unless iCloud has one of the pages beside another. Also when a kind is turned on again.
+  Test: SyncTests.turningSyncOnKeepsPagesSideBySide
   Test: SyncTests.aSecondMacsFirstSpaceIsMatchedByNameNotCopied
 - Something this Mac and iCloud both have under the same ID → matched by that ID before anything is matched by name or address, so another item's match never takes its record; the merge comes out the same whatever order it reads them in.
   Test: SyncTests.aFolderWithTheSameIDKeepsItsRecordWhateverTheOrder
