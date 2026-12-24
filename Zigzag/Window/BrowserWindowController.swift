@@ -448,12 +448,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         })
         applySpaceColor(animated: false)
         sidebar.reloadSpaces(current: tabManager.currentSpaceID)
-        sidebar.onMoveSpace = { [weak self] id, index in
-            guard let self, !self.tabManager.isPrivate else { return }
-            self.libraryChange(String(localized: "Move Space", comment: "What Edit › Undo undoes after a space is dragged to a new place.")) {
-                Library.shared.moveSpace(id, to: index)
-            }
-        }
+        wireSpaceMoves(sidebar)
         sidebar.favorites.onOpen = { [weak self] favorite in self?.openKept(favorite) }
         sidebar.favorites.onMenu = { [weak self] favorite in
             guard let self else { return nil }
@@ -5912,6 +5907,16 @@ extension BrowserWindowController {
         edgeContainer.appearance = window?.contentView?.effectiveAppearance
     }
 
+    /// A space's key moved along the bar at the bottom, in the window's sidebar and the edge's: one ⌘Z.
+    private func wireSpaceMoves(_ bar: SidebarView) {
+        bar.onMoveSpace = { [weak self] id, index in
+            guard let self, !self.tabManager.isPrivate else { return }
+            self.libraryChange(String(localized: "Move Space", comment: "What Edit › Undo undoes after a space is dragged to a new place.")) {
+                Library.shared.moveSpace(id, to: index)
+            }
+        }
+    }
+
     private func edgeSidebarViews() -> (SidebarView, SidebarContainer) {
         if let edgeSidebar, let edgeContainer { return (edgeSidebar, edgeContainer) }
         let mirror = SidebarView(frame: .zero)
@@ -5921,6 +5926,7 @@ extension BrowserWindowController {
         mirror.list.allowsDragging = false
         mirror.hoversWhileInactive = true
         mirror.onEditSpace = { [weak self] id in self?.openSpaceEditor(id, anchor: self?.sidebar.dot(for: id)) }
+        wireSpaceMoves(mirror)
         mirror.onSwipeSpace = { [weak self, weak mirror] offset in
             self?.swipeSpace(by: offset, from: mirror) ?? false
         }

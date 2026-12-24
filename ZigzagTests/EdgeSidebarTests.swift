@@ -364,6 +364,22 @@ struct EdgeSidebarTests {
         })
     }
 
+    /// A space's key moved in the panel, dragged or by VoiceOver, moves the space, and one ⌘Z in the window puts it back.
+    @Test func aSpacesKeyMovesTheSpaceFromThePanel() async throws {
+        let (controller, _, _, done) = panelWithTabs(["https://example.test/first"])
+        defer { done() }
+        _ = Library.shared.addSpace(name: "Second", color: .sky)
+        let before = Library.shared.spaces.map(\.id)
+        let bar = try #require(controller.edgeSidebar)
+        #expect(await until { bar.dot(for: before[0]) != nil && bar.dot(for: before[1]) != nil })
+        let actions = try #require(bar.dot(for: before[0])?.accessibilityCustomActions())
+        let right = try #require(actions.first { $0.name == "Move Right" })
+        #expect(right.handler?() == true)
+        #expect(Library.shared.spaces.map(\.id) == [before[1], before[0]] + before.dropFirst(2))
+        controller.sidebarUndo.undo()
+        #expect(Library.shared.spaces.map(\.id) == before)
+    }
+
     /// Puts a window well away from the test's display, whatever size the real screen is.
     private func moveOff(_ controller: BrowserWindowController) throws {
         let window = try #require(controller.window)

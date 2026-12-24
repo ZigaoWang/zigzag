@@ -49,6 +49,8 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
 - New Tab, or ⌘T with the panel clicked into → the command bar opens over the screen the panel is on, and the browser window stays where it was. A result chosen in it opens in the browser window as usual.
   Test: EdgeNewTabTests.thePlusMenusNewTabOpensTheSameBarInThePanel
   Test: EdgeNewTabTests.theBarMakesThePageInTheSpaceThePanelShows
+- Drag a space's key along its bar, or VoiceOver's Move Left and Move Right on it → the space moves there, as in the window, one ⌘Z.
+  Test: EdgeSidebarTests.aSpacesKeyMovesTheSpaceFromThePanel
 - The +'s New Folder, New Live Folder or New Space → done in the panel: the folder's name ready to type in its list, the live folder's sheet or the space's editor over it, and the browser window stays where it was.
   Test: EdgeSidebarTests.thePlusMenuIsDoneInThePanel
   Test: EdgeSidebarTests.sheetsAndEditorsFitThePanelsCard
