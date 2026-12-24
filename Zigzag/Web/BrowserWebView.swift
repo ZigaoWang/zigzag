@@ -899,8 +899,10 @@ final class BrowserWebView: WKWebView {
             if let controller = WindowManager.shared.controller(for: window) {
                 controller.open(url, disposition: .foregroundTab, opener: owner, allowSwitch: false)
             } else if let owner {
-                // Zigzag Mini or an installed app: where its page's links in front open.
-                owner.host?.tab(owner, openURL: url, disposition: .foregroundTab, by: .zigzag)
+                // Zigzag Mini or an installed app: where its page's links in front open. Behind the page beside the
+                // screen-edge sidebar, which is a tab of yours.
+                let behind = (owner.host as? MiniWindowController)?.isEdgePreview == true
+                owner.host?.tab(owner, openURL: url, disposition: behind ? .backgroundTab : .foregroundTab, by: .zigzag)
             }
         }
     }

@@ -173,6 +173,8 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.thePreviewHandsUnansweredCommandsToItsPagesWindow
   Test: EdgeSidebarTests.thePreviewKeepsPageCommandsFromTheBrowser
   Test: EdgeSidebarTests.anExpandedPreviewHandsNoCommandToTheBrowser
+- Search with… in the right-click menu of text selected in the page → a new tab behind it in the page's browser window, its row in the sidebar; the page stays as it is.
+  Test: AppAndMiniLinkTests.searchingBesideTheEdgeSidebarOpensATabBehind
 - A menu from the panel while a page is out → the page steps aside until the menu closes, so no part of the menu is under it.
   Test: EdgeSidebarTests.aMenuFromThePanelIsNeverUnderThePage
 - Open in Zigzag in the page's strip → the browser window comes forward on that tab. Expand → the page leaves the list for a Zigzag Mini of its own, and the panel goes.

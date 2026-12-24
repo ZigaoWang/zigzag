@@ -444,6 +444,31 @@ struct AppAndMiniLinkTests {
         }
     }
 
+    /// The page beside the screen-edge sidebar is a tab of yours: it keeps its page.
+    @Test func searchingBesideTheEdgeSidebarOpensATabBehind() async throws {
+        try await besideAWindow { browser, _ in
+            try await withSearchEngine {
+                try await withPage("<p id='words'>two words</p>") { site in
+                    let manager = browser.tabManager
+                    let tab = manager.newTab(url: site)
+                    let webView = try await loaded(tab)
+                    let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser))
+                    defer { mini.closeInPage(focusBack: false, animated: false) }
+                    let before = manager.allTabs, here = tab.url
+                    try await select("#words", in: webView)
+                    try choose("searchSelection:", from: [searchItem()], in: webView)
+                    #expect(await until { manager.allTabs.count > before.count || tab.url != here })
+                    let made = manager.allTabs.filter { new in !before.contains { $0 === new } }
+                    #expect(made.map { $0.url?.query() } == ["q=two%20words"])
+                    #expect(made.first?.spaceID == tab.spaceID)
+                    #expect(tab.url == here && tab.webView === webView && webView.title == "page")
+                    #expect(manager.selectedTab === tab)
+                    #expect(mini.tab === tab && mini.isBorrowingPage)
+                }
+            }
+        }
+    }
+
     /// Text selected in a frame, with and without some left selected in the page: the menu names the one it's for.
     @Test(arguments: [("from a frame", false), ("from a frame", true), ("left over", true)])
     func searchingTakesTheTextTheMenuIsFor(words: String, withLeftOver: Bool) async throws {

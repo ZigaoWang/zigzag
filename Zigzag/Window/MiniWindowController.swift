@@ -435,8 +435,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     /// The preview is showing a row's live tab rather than a page of its own.
     var isBorrowingPage: Bool { borrowed != nil }
     func isDocked(in host: any MiniDockHosting) -> Bool { dockedHost === host }
+    /// The page beside the screen-edge sidebar: a row's own tab, or a pinned page that isn't open.
+    var isEdgePreview: Bool { isBorrowingPage || isEndingBorrow || previewBookmark != nil }
     /// Extensions see it as a window: every Mini but the edge preview, whose page is a tab of the browser's.
-    var isExtensionWindow: Bool { !isBorrowingPage && !isEndingBorrow && previewBookmark == nil }
+    var isExtensionWindow: Bool { !isEdgePreview }
     /// The docked page is sliding away already: a second close would only restart it.
     var isLeavingDock: Bool { isLeaving }
 
