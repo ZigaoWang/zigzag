@@ -422,6 +422,17 @@ struct PinnedSpaceNameTests {
         _ = tab
     }
 
+    /// Folded to icons and back, or widened, the row has its slash again.
+    @Test func aMovedOnPinnedRowHasItsSlashAgainAfterFolding() throws {
+        let (row, tab) = row(pinned: true, away: true)
+        let names = frames(row), mark = try #require(slash(row)), place = mark.frame
+        row.iconOnly = true
+        #expect(frames(row).isEmpty && mark.isHidden, "its icon alone")
+        row.iconOnly = false
+        #expect(frames(row) == names && !mark.isHidden && mark.frame == place)
+        _ = tab
+    }
+
     @Test func theTabYouAreOnKeepsRoomForItsCloseButton() {
         let (row, tab) = row(pinned: false, away: false)
         row.isSelected = true
