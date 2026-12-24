@@ -3446,7 +3446,7 @@ extension MiniWindowController: TabHost {
         case .currentTab, .mini:
             tab.load(url, by: sender)
         case .newWindow, .privateWindow:
-            WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: isPrivate || disposition == .privateWindow, by: sender)
+            WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: isPrivate || disposition == .privateWindow, by: sender, profile: tab.linkProfile)
         case .foregroundTab, .backgroundTab:
             // Docked, a tab that comes to the front takes this window's focus and closes the peek. It stays here; a
             // background tab does not take the focus, so it is still a tab.
@@ -3491,7 +3491,7 @@ extension MiniWindowController: TabHost {
         }
         if pending == .newWindow || pending == .privateWindow, let url = action.request.url {
             if Tab.route(forPageLink: url, from: tab.url) == .load {
-                WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: isPrivate || pending == .privateWindow, by: .page)
+                WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: isPrivate || pending == .privateWindow, by: .page, profile: tab.linkProfile)
             } else {
                 tab.openFromPage(url, isClick: true, asker: action.sourceFrame.securityOrigin)
             }

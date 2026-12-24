@@ -277,4 +277,20 @@ struct AppAndMiniLinkTests {
             #expect(manager.tabs(in: beside).isEmpty)
         }
     }
+
+    @Test(arguments: Page.allCases)
+    func aLinkInANewWindowOpensOnTheProfileOfItsPage(_ page: Page) async throws {
+        try await besideAWindow { browser, work in
+            let windows = WindowManager.shared, open = windows.controllers
+            let (host, tab) = try self.open(page, in: work)
+            defer { host.hostWindow?.close() }
+            host.tab(tab, openURL: link, disposition: .newWindow)
+            let made = try #require(windows.controllers.first { made in !open.contains { $0 === made } })
+            defer { made.window?.close() }
+            #expect(made.tabManager.currentSpaceID == work)
+            #expect(made.tabManager.selectedTab?.url == link)
+            #expect(made.tabManager.selectedTab?.profile === tab.profile)
+            #expect(browser.tabManager.currentSpaceID != work)
+        }
+    }
 }

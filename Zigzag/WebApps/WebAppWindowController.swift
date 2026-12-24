@@ -419,7 +419,7 @@ extension WebAppWindowController: TabHost {
         case .currentTab, .mini:
             tab.load(url, by: sender)
         case .newWindow, .privateWindow:
-            WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: disposition == .privateWindow, by: sender)
+            WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: disposition == .privateWindow, by: sender, profile: tab.linkProfile)
         case .foregroundTab, .backgroundTab:
             let target = MiniWindowController.browserWindow()
             target.open(url, disposition: disposition, allowSwitch: false, by: sender, profile: tab.linkProfile)
@@ -434,7 +434,7 @@ extension WebAppWindowController: TabHost {
         let pending = BrowserWebView.takePendingDisposition(for: tab.webView)
         if pending == .newWindow || pending == .privateWindow, let url = action.request.url {
             if Tab.route(forPageLink: url, from: tab.url) == .load {
-                WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: pending == .privateWindow, by: .page)
+                WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: pending == .privateWindow, by: .page, profile: tab.linkProfile)
             } else {
                 tab.openFromPage(url, isClick: true, asker: action.sourceFrame.securityOrigin)
             }

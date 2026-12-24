@@ -81,6 +81,33 @@ import Testing
         #expect(WindowManager.tabIDs(of: saved).contains(keptID))
     }
 
+    /// The link's page is signed in on its own profile, whichever space the window came back on.
+    @Test func aLinkThatBringsBackTheSessionOpensOnItsPagesProfile() async throws {
+        let windows = WindowManager.shared, library = Library.shared
+        let before = library.snapshot
+        let profile = library.addProfile(name: "Session link")
+        let work = library.addSpace(name: "Session link", profile: profile.id).id
+        defer {
+            windows.forgetClosedForTesting()
+            library.removeProfile(profile.id)
+            library.finishedRemovingProfile(profile.id)
+            library.restore(before)
+        }
+        try await closeLeftoverWindows(windows)
+        try #require(!windows.freshStartUnused && !windows.sessionWaiting)
+        let home = library.spaces[0].id
+        let kept = windows.newWindow(url: URL(string: "http://127.0.0.1:9/session/home")!, spaceID: home, showCommandBar: false, placement: .behind)
+        kept.window?.close()
+        await settle()
+        try #require(everyday(windows).isEmpty)
+        let link = URL(string: "http://127.0.0.1:9/session/link")!
+        let made = windows.newWindowKeepingSession(url: link, by: .page, profile: Profiles.shared.profile(forSpace: work))
+        defer { everyday(windows).forEach { $0.window?.close() } }
+        #expect(made.tabManager.tabs(in: home).map(\.url?.path) == ["/session/home"])
+        #expect(made.tabManager.currentSpaceID == work)
+        #expect(made.tabManager.selectedTab?.url == link)
+    }
+
     /// tabs.md: "The same for AppleScript's `make new window` with no address → the window it gets is the one that
     /// came back, on a new tab of its own".
     @Test func aScriptedWindowGetsATabOfItsOwn() async throws {

@@ -235,6 +235,9 @@
   Test: SessionSafetyTests.aScriptedWindowGetsATabOfItsOwn
 - Quit and open again, or restart for an update, with several windows open → the one you used last is in front, and a link opened at launch goes there. The same whenever the saved windows come back.
   Test: SessionSafetyTests.theWindowUsedLastComesBackInFront
+- A link opened in a new window from an installed site or Zigzag Mini → on the page's profile, in the window that came back or in a new one.
+  Test: SessionSafetyTests.aLinkThatBringsBackTheSessionOpensOnItsPagesProfile
+  Test: AppAndMiniLinkTests.aLinkInANewWindowOpensOnTheProfileOfItsPage
 - The first save of each launch keeps the session that launch found beside it as an earlier copy, with its tabs' back and forward lists and the time it was saved.
   Test: SessionSafetyTests.theFirstSaveOfALaunchKeepsAnEarlierCopy
 - A saved session that can't be read (cut short when the Mac lost power) → the earlier copy comes back instead, with its back and forward lists, and a toast says the last session couldn't be read and an earlier one was opened; the unreadable file is set aside, not deleted.

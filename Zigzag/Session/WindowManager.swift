@@ -499,16 +499,18 @@ final class WindowManager {
 
     /// A new window asked for from outside the browser windows (Zigzag Mini, an installed site, AppleScript): with none
     /// open, the saved windows come back instead, as with ⌘N, and `url` opens in front there. `ownTab`: a new tab even
-    /// without `url`, so what's asked for next never lands on one of the restored tabs.
+    /// without `url`, so what's asked for next never lands on one of the restored tabs. `profile`: the one `url` opens
+    /// on, in the front window's space if that's on it; not for a private window.
     @discardableResult
     func newWindowKeepingSession(url: URL? = nil, ownTab: Bool = false, isPrivate: Bool = false,
-                                 by sender: Tab.LoadSender = .zigzag) -> BrowserWindowController {
+                                 by sender: Tab.LoadSender = .zigzag, profile: Profile? = nil) -> BrowserWindowController {
         if !isPrivate, let restored = restoreIfNoWindows() {
-            if url != nil || ownTab { restored.tabManager.newTab(url: url, by: sender) }
+            if url != nil || ownTab { restored.tabManager.newTab(url: url, spaceID: profile.flatMap { restored.tabManager.space(for: $0) }, by: sender) }
             restored.window?.makeKeyAndOrderFront(nil)
             return restored
         }
-        return newWindow(url: url, showCommandBar: false, isPrivate: isPrivate, by: sender)
+        let space = isPrivate ? nil : profile.flatMap { keyController?.tabManager.space(for: $0) ?? Library.shared.spaces(in: $0.id).first?.id }
+        return newWindow(url: url, spaceID: space, showCommandBar: false, isPrivate: isPrivate, by: sender)
     }
 
     /// Opens a URL from outside (another app, Finder, the Dock) in the frontmost window. Never a private one: a link
