@@ -341,7 +341,7 @@ struct LiveBlockTests {
         try await scratch {
             let tab = Tab(url: URL(string: site + "/"), spaceID: UUID()), profile = tab.profile.id
             let webView = try await load("", in: tab)
-            func asked(_ name: String) async throws -> String {
+            @MainActor func asked(_ name: String) async throws -> String {
                 let answer = try await webView.callAsyncJavaScript("return (await navigator.permissions.query({ name })).state", arguments: ["name": name], contentWorld: .page)
                 return answer as? String ?? ""
             }

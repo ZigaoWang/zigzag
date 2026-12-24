@@ -455,7 +455,7 @@ struct PageCaptureOnPageTests {
                     let seen = NSRect(x: box.minX * 2, y: box.minY * 2, width: box.width * 2, height: box.height * 2).intersection(shown)
                     return abs(lit.minX - seen.minX) <= 1 && abs(lit.minY - seen.minY) <= 1 && abs(lit.maxX - seen.maxX) <= 1 && abs(lit.maxY - seen.maxY) <= 1
                 }
-                func take(_ box: NSRect, at y: CGFloat) async throws -> (picture: NSBitmapImageRep, lit: NSRect) {
+                @MainActor func take(_ box: NSRect, at y: CGFloat) async throws -> (picture: NSBitmapImageRep, lit: NSRect) {
                     try await element(at: NSPoint(x: box.midX - scroll.x, y: y - scroll.y), zoom: 2, in: controller)
                 }
                 let whole = NSRect(x: 40, y: 40, width: 60, height: 40)
