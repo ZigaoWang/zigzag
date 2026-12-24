@@ -1140,8 +1140,21 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         onOpenURL?(url, event)
     }
 
-    fileprivate func mouseMoved(at point: CGPoint) {
-        if link(at: point) != nil { NSCursor.pointingHand.set() } else if isOnText(point) { NSCursor.iBeam.set() } else { NSCursor.arrow.set() }
+    /// Whether the pointer last turned into a hand or an I-beam over the pages.
+    private var pointerIsOurs = false
+
+    fileprivate func mouseMoved(_ event: NSEvent, at point: CGPoint) {
+        // Moves come through a bar or panel over the pages too, where the pointer is that view's.
+        let hit = window.flatMap { TouchTargets.hit(at: event.locationInWindow, in: $0) }
+        guard hit === canvas else {
+            let isTyping = hit is NSText || (hit as? NSTextField)?.isEditable == true
+            if pointerIsOurs, !isTyping { NSCursor.arrow.set() }
+            pointerIsOurs = false
+            return
+        }
+        let cursor: NSCursor = link(at: point) != nil ? .pointingHand : isOnText(point) ? .iBeam : .arrow
+        pointerIsOurs = cursor != .arrow
+        cursor.set()
     }
 
     /// A page's text came in: a match waiting on it is shown.
@@ -1324,7 +1337,7 @@ private final class PDFCanvas: NSView {
     override func otherMouseUp(with event: NSEvent) {
         if event.buttonNumber == 2 { owner?.middleMouseUp(event, at: point(event)) } else { super.otherMouseUp(with: event) }
     }
-    override func mouseMoved(with event: NSEvent) { owner?.mouseMoved(at: point(event)) }
+    override func mouseMoved(with event: NSEvent) { owner?.mouseMoved(event, at: point(event)) }
     override func magnify(with event: NSEvent) { owner?.magnify(event) }
     override func smartMagnify(with event: NSEvent) { owner?.smartMagnify(event) }
     override func menu(for event: NSEvent) -> NSMenu? { owner?.menu(at: point(event)) }

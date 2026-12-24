@@ -1064,6 +1064,50 @@ import WebKit
         #expect(view.currentPage == before)
     }
 
+    /// On a bar or panel over the pages the pointer is that bar's, whatever text or link lies under it.
+    @Test @MainActor func thePointerOnABarOverThePagesIsTheBars() async throws {
+        let document = SafePDF(data: Self.pdf())
+        let info = try #require(await document.open())
+        let text = try #require(await document.text(page: 0))
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 332, height: 500), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close(); NSCursor.arrow.set() }
+        let content = try #require(window.contentView)
+        let view = ZigzagPDFView()
+        view.frame = content.bounds
+        content.addSubview(view)
+        view.show(document, info: info, startPage: 0)
+        let canvas = try #require(view.scrollView.documentView)
+        let letter = text.boxes[text.string.range(of: "Second").location]
+        let onText = canvas.convert(NSPoint(x: canvas.bounds.midX + (letter.midX - 150) * view.scale, y: PDFLayout.margin + letter.midY * view.scale), to: nil)
+        /// What the pointer is after a move over the text, having been `cursor`.
+        @MainActor func moved(from cursor: NSCursor) -> NSCursor? {
+            guard let event = NSEvent.mouseEvent(with: .mouseMoved, location: onText, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { return nil }
+            cursor.set()
+            canvas.mouseMoved(with: event)
+            return NSCursor.current
+        }
+        // The page's text comes a moment after its picture.
+        for _ in 0..<100 where moved(from: .arrow) != .iBeam { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(moved(from: .arrow) == .iBeam)
+        let at = content.convert(onText, from: nil)
+        let bar = FloatingPanelView(frame: NSRect(x: at.x - 30, y: at.y - 20, width: 200, height: 40))
+        content.addSubview(bar)
+        window.layoutIfNeeded()
+        #expect(moved(from: .iBeam) == .arrow)
+        #expect(moved(from: .openHand) == .openHand)
+        // Off the bar the text has the pointer again; from there straight into the bar's field, the I-beam stays.
+        bar.isHidden = true
+        #expect(moved(from: .arrow) == .iBeam)
+        bar.isHidden = false
+        let field = PlainTextField(font: Tokens.Font.body(), placeholder: "")
+        field.frame = bar.bounds
+        bar.addSubview(field)
+        #expect(moved(from: .iBeam) == .iBeam)
+        #expect(moved(from: .iBeam) == .iBeam)
+    }
+
     /// The sidebar opens with the page you're on in sight, and so does Pages when you come back from Contents.
     @Test @MainActor func theSidebarOpensAtThePageYoureOn() async throws {
         let (shown, window) = try await viewer("https://example.com/long.pdf", Self.pdf(pages: 40), isPrivate: true)

@@ -122,6 +122,8 @@
   Test: SafePDFTests.theSidebarOpensAtThePageYoureOn
 - At the end of a PDF → its last page is the one you're on, in the bar and the sidebar, even with pages before it still in view; ← from there goes to the nearest page before it that the view can still scroll up to.
   Test: SafePDFTests.theEndOfAPDFIsItsLastPage
+- The pointer on a PDF's bar, the find bar or anything else over its pages → that bar's own, whatever text or link lies under it.
+  Test: SafePDFTests.thePointerOnABarOverThePagesIsTheBars
 - A PDF opened again → on the page you left; PDFs told apart only by what follows ? in their address each keep their own page, and what follows ? is never saved.
   Test: SafePDFTests.pdfsAtOneAddressKeepTheirOwnPlaces
 - A link to a page of a PDF (report.pdf#page=42) → it opens on that page, or on the last if it has fewer. Reload, and Back or Forward from another page, keep the page you left; Back and Forward between two pages of the same PDF go to the page each address names.
