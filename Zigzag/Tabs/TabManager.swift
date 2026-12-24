@@ -3008,6 +3008,12 @@ final class TabManager {
 
     /// Where every tab of the window is: each space's list, which pinned page or favorite each live page belongs to,
     /// and which pages are side by side. ⌘Z puts it back exactly, with the library.
+    /// A change ⌘Z took back is about to be made again: the tabs it had made, closed since, are no longer ones ⇧⌘T
+    /// should bring back.
+    func forgetUndone(from before: Arrangement, to after: Arrangement) {
+        closedTabs.removeAll { before.tabs[$0.id] == nil && after.tabs[$0.id] != nil }
+    }
+
     struct Arrangement {
         fileprivate var lists: [UUID: [UUID]]
         fileprivate var pinned: [UUID: UUID]

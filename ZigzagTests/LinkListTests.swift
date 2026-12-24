@@ -107,6 +107,26 @@ struct LinkListTests {
         }
     }
 
+    /// ⌘Z, then ⇧⌘Z: the tabs are open again, so ⇧⌘T brings back the tab you closed yourself, not one more of them.
+    @Test func redoTakesTheTabsUndoClosedOffTheClosedOnes() throws {
+        try inWindow { controller, manager in
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            func step(_ body: () -> Void) { undo.beginUndoGrouping(); body(); undo.endUndoGrouping() }
+            let mine = URL(string: "http://127.0.0.1:9/list/mine")!
+            manager.close(manager.newTab(url: mine, select: false))
+            let closed = manager.closedTabCount
+            let links = try #require(LinkList.links(in: Self.list(3)))
+            step { controller.openLinks(links) }
+            let opened = manager.currentTabs.map(\.url)
+            undo.undo()
+            #expect(manager.closedTabCount == closed + 3)
+            undo.redo()
+            #expect(manager.currentTabs.map(\.url) == opened && manager.closedTabCount == closed)
+            #expect(manager.reopenClosedTab()?.url == mine)
+        }
+    }
+
     /// One of them closed and brought back before ⌘Z closes them all: ⇧⌘Z brings them back as they were, then closes
     /// that one again.
     @Test func redoAfterOneCameBackPutsThemAllBack() throws {
