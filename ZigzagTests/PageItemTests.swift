@@ -597,6 +597,37 @@ import Testing
         }
     }
 
+    /// Change Icon… on any page of a pinned split's row opens the grid; the command bar opening puts it, or a name being
+    /// typed, away, so Return and Esc are the bar's.
+    @Test func theCommandBarPutsTheIconGridAndRenameAway() throws {
+        try inWindow { controller, space in
+            let window = try #require(controller.window)
+            let pages = try make(2, at: .pinned, named: "i", in: controller, space)
+            let favorite = try #require(make(1, at: .favorites, named: "f", in: controller, space).first)
+            Library.shared.showAsTile(false, pages.map(\.id))
+            window.orderBack(nil)
+            controller.sidebar.reloadSpaces(current: space)
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            controller.sidebar.list.layoutSubtreeIfNeeded()
+            for page in pages {
+                controller.chooseIcon(for: page)
+                #expect(IconPickerPanel.current?.window === window)
+                controller.commandBar.show(mode: .newTab)
+                #expect(IconPickerPanel.current == nil && controller.commandBar.isVisible)
+                controller.commandBar.dismiss()
+            }
+            let mark = try #require(Library.shared.bookmark(favorite.id))
+            BookmarkEditor.edit(mark.id, in: controller)
+            let panel = try #require(RenamePanel.current)
+            try #require(descendants(of: panel, NSTextField.self).first).stringValue = "Not yet"
+            controller.commandBar.show(mode: .newTab)
+            #expect(RenamePanel.current == nil && controller.commandBar.isVisible)
+            #expect(Library.shared.bookmark(favorite.id)?.title == mark.title)
+            controller.commandBar.dismiss()
+        }
+    }
+
     /// Rename on a pinned page that went elsewhere edits the pin's name, in its place in the row, never the title of the
     /// page it's on.
     @Test func renameOnAPinThatWentElsewhereEditsThePinsName() throws {

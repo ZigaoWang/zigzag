@@ -147,7 +147,7 @@ extension BrowserWindowController: MiniDockHosting {
     var dockParentWindow: NSWindow? { window }
     var dockPageView: NSView { root }
     var dockPageFrame: NSRect { root.cardFrame }
-    var dockIsCovered: Bool { root.coversInPageMini }
+    var dockIsCovered: Bool { root.coversInPageMini || commandBarIsOut }
     var dockIsFullScreen: Bool { window?.styleMask.contains(.fullScreen) == true }
 
     func dockShowDim(owner: AnyObject, onClick: @escaping () -> Void) -> MiniPeekDimView? {

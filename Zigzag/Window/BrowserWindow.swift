@@ -1150,3 +1150,8 @@ enum WindowPlace {
         numbers.count == 4 ? NSRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3]) : nil
     }
 }
+
+extension NSWindow {
+    /// On the desktop in front of you: neither minimized nor on another one, where a drop would go into it unseen.
+    var isInView: Bool { isVisible && !isMiniaturized && isOnActiveSpace }
+}

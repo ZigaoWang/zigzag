@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Zigzag
@@ -32,6 +33,27 @@ import Testing
             b.close(tab)
             #expect(!tab.isClosed)
         }
+    }
+
+    /// Where a window you can't see would be is the empty desktop: a drop there opens a new window.
+    @Test func onlyAWindowInViewTakesADrop() throws {
+        let a = TabManager(spaceID: space), b = TabManager(spaceID: space)
+        defer { a.invalidate(); b.invalidate() }
+        let here = BrowserWindowController(tabManager: a, frame: NSRect(x: 40, y: 80, width: 500, height: 400))
+        let there = WindowManager.shared.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        defer {
+            here.window?.close()
+            there.window?.close()
+            WindowManager.shared.forgetClosedForTesting()
+        }
+        let window = try #require(there.window)
+        let point = NSPoint(x: window.frame.maxX - 2, y: window.frame.midY)
+        here.window?.setFrameOrigin(NSPoint(x: point.x + 50, y: point.y))
+        #expect(!here.isOutsideEveryWindow(point))
+        #expect(SidebarListView.window(at: point) != nil)
+        window.orderOut(nil)
+        #expect(here.isOutsideEveryWindow(point))
+        #expect(SidebarListView.window(at: point) !== there)
     }
 
     @Test func aMovedTabLeavesOneWindowForTheOtherAsItIs() {

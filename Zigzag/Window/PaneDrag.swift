@@ -138,7 +138,7 @@ final class PaneDrag {
 
     /// The Zigzag window in front at a point on screen, if any: not the carried picture itself, which the pointer holds.
     private static func window(at screenPoint: NSPoint) -> NSWindow? {
-        NSApp.orderedWindows.first { $0.isVisible && !$0.ignoresMouseEvents && $0.frame.contains(screenPoint) }
+        NSApp.orderedWindows.first { $0.isInView && !$0.ignoresMouseEvents && $0.frame.contains(screenPoint) }
     }
 }
 

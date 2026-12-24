@@ -61,6 +61,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     var onStateChange: (() -> Void)?
 
     lazy var commandBar = CommandBarController(host: self)
+    /// From the bar's coming until it's gone: a Mini over the page keeps out of its way.
+    private(set) var commandBarIsOut = false
     /// The bar is opening over the widened column's address, which stays out for it (#1010).
     var opensOnWidenedAddress = false
     lazy var findBar = FindBarController(window: self)
@@ -4636,6 +4638,7 @@ extension BrowserWindowController: TabHost {
         ReaderOptions.closeCurrent()
         SpaceEditorPanel.current?.close()
         iconPicker?.close()
+        RenamePanel.close(in: window)
         previews.hide()
         folderPeek.hide()
         linkStatus.show(nil, in: root.cardFrame)
@@ -5606,9 +5609,10 @@ extension BrowserWindowController: SidebarDelegate {
         return openInNewWindow(page, along: tabs, at: screenPoint)
     }
 
-    /// Whether a point on screen is outside every browser window.
+    /// Whether a point on screen is outside every browser window you can see.
     func isOutsideEveryWindow(_ screenPoint: NSPoint) -> Bool {
-        window?.frame.contains(screenPoint) != true && !WindowManager.shared.controllers.contains { $0.window?.frame.contains(screenPoint) == true }
+        window?.frame.contains(screenPoint) != true
+            && !WindowManager.shared.controllers.contains { $0.window.map { $0.isInView && $0.frame.contains(screenPoint) } == true }
     }
 
     /// An item, or one page of its split or group (`alone`), let go outside every window: a new browser window,
@@ -6327,16 +6331,12 @@ extension BrowserWindowController: CommandBarHost {
         if root.isFolded, root.isSidebarFloatingVisible, !opensOnWidenedAddress { root.reveal(false) }
         // Typing goes to the bar, not to Capture's keys.
         capture.cancel()
-        SitePanel.closeCurrent()
-        DownloadsPanel.closeCurrent()
-        MiniListPanel.closeCurrent()
-        closeBookmarkPanel()
-        ReaderOptions.closeCurrent()
-        SpaceEditorPanel.current?.close()
-        previews.hide()
-        // A window of its own, it would cover the bar.
+        // Nor to a panel left open: its Return and Esc are the bar's now.
+        closeFloatingPanels()
+        // Windows of their own, they would cover the bar: Look Up goes, a Mini over the page comes back after it.
         linkPreview?.dismiss()
-        linkStatus.show(nil, in: root.cardFrame)
+        commandBarIsOut = true
+        inPageMini.browserLayoutChanged()
         // The sidebar slid out over the page steps aside too: the bar would open over its edge, and typing is no
         // time for it. Not while something holds it out (the guide pointing into it), nor when the bar opens on the
         // widened column's own address.
@@ -6351,7 +6351,9 @@ extension BrowserWindowController: CommandBarHost {
     /// The Whole Screen's bar came down for the command bar; it goes with it. A question that waited comes up.
     func commandBarDidHide() {
         root.emptySearchGivesWay = false
+        commandBarIsOut = false
         if root.isImmersive { root.hideTopBar() }
+        inPageMini.browserLayoutChanged()
         PageQuestions.barClosed(in: self)
     }
 }

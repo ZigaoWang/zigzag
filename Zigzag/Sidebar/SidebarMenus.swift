@@ -811,6 +811,12 @@ final class RenamePanel: FloatingPanelView, NSTextFieldDelegate {
     /// The name it opened with: left as it was, nothing is renamed.
     private var nameBefore = ""
     private var monitor: Any?
+    private(set) static weak var current: RenamePanel?
+
+    /// Puts away the one in this window, renaming nothing, as a click outside it does.
+    static func close(in window: NSWindow?) {
+        if let current, current.window === window { current.close(commit: false) }
+    }
 
     static func show(title: String, in controller: BrowserWindowController, done: @escaping (String) -> Void) {
         controller.closeFloatingPanels()
@@ -827,6 +833,7 @@ final class RenamePanel: FloatingPanelView, NSTextFieldDelegate {
         panel.frame.origin = NSPoint(x: round(card.midX - width / 2), y: card.minY + max(Tokens.Space.x12, floor(card.height * 0.18)))
         controller.root.overlay.addSubview(panel)
         panel.present()
+        current = panel
         controller.window?.makeFirstResponder(panel.field.field)
         panel.field.field.currentEditor()?.selectAll(nil)
         panel.monitor = TouchPress.addMonitor(matching: [.keyDown, .leftMouseDown]) { [weak panel] event in
@@ -867,6 +874,7 @@ final class RenamePanel: FloatingPanelView, NSTextFieldDelegate {
 
     private func close(commit: Bool) {
         if commit, name.isEmpty { return }
+        if Self.current === self { Self.current = nil }
         if let monitor { TouchPress.removeMonitor(monitor) }
         monitor = nil
         if commit, name != nameBefore { done?(name) }

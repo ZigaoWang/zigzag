@@ -2287,7 +2287,8 @@ final class SidebarListView: NSView {
         guard let item = rows.first(where: { ($0.value as? TabRowView)?.pages.contains { $0.id == id } == true })?.key else { return nil }
         return shownRow(item)
     }
-    func bookmarkRow(_ id: UUID) -> NSView? { shownRow(.bookmark(id)) ?? pinnedTile?(id) }
+    /// A pinned page's row, a pinned split's for any of its pages, or its tile.
+    func bookmarkRow(_ id: UUID) -> NSView? { shownRow(.bookmark(Self.rowID(id))) ?? pinnedTile?(id) }
     /// Where a tab's own row sits in the list as last laid out, whether it has a view or not; nil inside a closed folder.
     func layoutFrame(ofTab id: UUID) -> NSRect? { shownFrames[.tab(id)] }
 
@@ -2748,7 +2749,7 @@ final class SidebarListView: NSView {
 
     /// The sidebar list under a screen point, in whichever window is in front there.
     static func list(at screenPoint: NSPoint) -> (BrowserWindowController, SidebarListView)? {
-        for window in NSApp.orderedWindows where window.isVisible && window.frame.contains(screenPoint) {
+        for window in NSApp.orderedWindows where window.isInView && window.frame.contains(screenPoint) {
             guard let controller = window.windowController as? BrowserWindowController else { return nil }
             let container = controller.root.sidebarContainer
             guard controller.root.chromeSidebarShown || controller.root.isSidebarFloatingVisible else { return nil }
@@ -2760,7 +2761,7 @@ final class SidebarListView: NSView {
 
     /// The browser window in front at a point on screen, if any.
     static func window(at screenPoint: NSPoint) -> BrowserWindowController? {
-        NSApp.orderedWindows.first { $0.isVisible && $0.frame.contains(screenPoint) }?.windowController as? BrowserWindowController
+        NSApp.orderedWindows.first { $0.isInView && $0.frame.contains(screenPoint) }?.windowController as? BrowserWindowController
     }
 
     /// Something from elsewhere hovering this list: the line shows where it would land (nil to hide it).

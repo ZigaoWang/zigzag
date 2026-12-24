@@ -211,6 +211,8 @@
   Test: PageItemTests.aKeptPagesMenuIsTheSameInPinnedAndFavorites
 - Rename on any page of a pinned split's or group's row, the first or a later one → the name is typed in that page's own part of the row and goes to that page alone.
   Test: PageItemTests.renameIsTypedInThePagesOwnPartOfTheRow
+- Change Icon… on any page of a pinned split's or group's row → the icon grid opens for that page.
+  Test: PageItemTests.theCommandBarPutsTheIconGridAndRenameAway
 - A pinned split ended, or a page taken out of it, elsewhere while you type a name in its row → the name still goes to the page it was begun on.
   Test: PageItemTests.aNameGoesToThePageItWasBegunOnWhateverBecomesOfTheSplit
 - Rename on a pinned page that went to another page → the pin's own name is the one typed over, not the title of the page it's on.

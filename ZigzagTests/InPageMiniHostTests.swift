@@ -221,6 +221,20 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// The browser's own command bar opens over the page, not behind the Mini, which comes back as it goes.
+    @Test func theMiniMakesWayForTheCommandBar() async throws {
+        try await inWindowAsync { browser, tab in
+            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser, by: .page, dockedIn: browser)
+            browser.inPageMini.debugAdopt(mini, from: tab)
+            browser.commandBar.show(mode: .editCurrent)
+            #expect(browser.commandBar.isVisible && mini.isCoveredInDock)
+            browser.commandBar.dismiss()
+            for _ in 0..<100 where mini.isCoveredInDock { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(!mini.isCoveredInDock && !mini.tab.isClosed && mini.isDockedInPage)
+            mini.closeInPage(animated: false)
+        }
+    }
+
     @Test func thePeekWaitsForTheSidebarToTuckAway() async throws {
         try await inWindowAsync { browser, tab in
             let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,

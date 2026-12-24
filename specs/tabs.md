@@ -303,6 +303,8 @@
 ## New tabs
 - ⌘T → the command bar opens centered on the window, near the top of the page.
   Test: CommandBarPlacementTests.defaultIsCenteredOnTheWindowAndHighOnThePage
+- The command bar opens with an icon grid or a favorite's name field open → they go, the name as it was, so Return and Esc are the bar's.
+  Test: PageItemTests.theCommandBarPutsTheIconGridAndRenameAway
 - New Tab in the sidebar with the new tab bar already open → what you typed stays, and so does the site you're searching; the keyboard is in the bar.
   Test: SiteSearchTests.newTabInTheSidebarKeepsWhatIsInTheBar
 - ⌘T with the tab overview up → the overview makes way and typing goes to the command bar.
@@ -421,6 +423,8 @@
   Test: InPageMiniHostTests.commandTOpensTheBrowsersNewTabBarAndDropsTheDockedMini
 - ⌘T from the Mini over a page with changes it may lose → “Leave this page?” first; Stay keeps the Mini, and no new tab bar opens.
   Test: LeavePageTests.commandTInAMiniOverThePageAsksAndStayKeepsIt
+- New Tab in the sidebar, or the address, with a Mini over the page → the command bar opens in view, the Mini out of its way until the bar goes.
+  Test: InPageMiniHostTests.theMiniMakesWayForTheCommandBar
 - A scroll over the dimmed page around the Mini stays out of the page behind it.
   Test: InPageMiniHostTests.aScrollOverTheDimLeavesThePageBehindStill
 - Expand on the Mini over the page → the same live page goes into a Mini window of its own, without reloading.
@@ -1286,6 +1290,8 @@
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - The new window opens around where you let go, moved in as far as it needs to be whole on that display.
   Test: WindowPlaceTests.newWindowsOpenWhole
+- A window that's minimized or on another desktop isn't in the way → a drop where it would be opens a new window.
+  Test: OwnWindowTabsTests.onlyAWindowInViewTakesADrop
 - Drag a pinned page or a favorite, by its row or tile, out of every window → it opens in a new browser window there as a click opens it, a split or tile group side by side; its open pages go along, and it stays kept where it is. One ⌘Z in that window gives those pages back and closes what it opened.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 
