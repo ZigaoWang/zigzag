@@ -252425,8 +252425,91 @@
         }
       }
     },
+    "Open When It Finishes" : {
+      "comment" : "Tooltip of the glyph on a download under way in the downloads panel, before a click on its row: a click opens the file when it finishes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Abschluss öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir al terminar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir à la fin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri al termine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了後に開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "완료되면 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open na voltooiing"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz po zakończeniu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir ao terminar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть по завершении"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bittiğinde Aç"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成后打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成後開啟"
+          }
+        }
+      }
+    },
     "Opens When It Finishes" : {
-      "comment" : "Tooltip of a download's button in the downloads panel, while the row can be clicked to open the file when it finishes.",
+      "comment" : "Tooltip of the glyph on a download under way in the downloads panel, once its row was clicked: the file opens when it finishes.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -252455,13 +252538,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完了後に開く"
+            "value" : "完了後に開きます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "완료되면 열기"
+            "value" : "완료되면 열립니다"
           }
         },
         "nl" : {
@@ -252497,13 +252580,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完成后打开"
+            "value" : "完成后会打开"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完成後開啟"
+            "value" : "完成後會開啟"
           }
         }
       }

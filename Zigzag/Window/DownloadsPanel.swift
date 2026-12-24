@@ -13,13 +13,12 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     let actionButton = IconButton(symbol: "magnifyingglass", size: .compact, toolTip: String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder."))
     /// Pause or resume, beside Cancel, while a download is under way or paused.
     let pauseButton = IconButton(symbol: "pause", size: .compact, toolTip: String(localized: "Pause", comment: "Tooltip of a download's button in the downloads panel: pauses the download."))
-    /// Says a click on this row opens the file when it finishes: a quiet mark, not a button; the click is the row's.
+    /// Says a click on this row opens the file when it finishes, then that it will: a quiet mark, not a button; the
+    /// click is the row's.
     private let promiseMark: NSImageView = {
         let mark = NSImageView(image: Tokens.Symbol.image("arrow.up.forward.app", size: Tokens.Symbol.compactGlyph))
         mark.imageScaling = .scaleNone
-        mark.contentTintColor = Tokens.Color.textTertiary
         mark.frame.size = NSSize(width: Tokens.Metric.compactIconButton, height: Tokens.Metric.compactIconButton)
-        mark.toolTip = String(localized: "Opens When It Finishes", comment: "Tooltip of a download's button in the downloads panel, while the row can be clicked to open the file when it finishes.")
         mark.setAccessibilityElement(false)
         return mark
     }()
@@ -33,6 +32,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// The line under its name, as the row shows it.
     var debugStatus: String { status.stringValue }
     var debugPromiseShown: Bool { !promiseMark.isHidden }
+    var debugPromiseMark: (tint: NSColor?, toolTip: String?) { (promiseMark.contentTintColor, promiseMark.toolTip) }
     var debugActionHidden: Bool { actionButton.isHidden }
     var debugBarHidden: Bool { bar.isHidden }
     /// The status label as placed, the lines it may take, the height its whole text needs at its width, and how far
@@ -414,9 +414,14 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         }
         let quiet = (item?.state == .finished || item?.state == .handedOff) && !fileMissing
         actionButton.isHidden = quiet && !isHovered && !hasKeyboardFocus && !actionButton.hasKeyboardFocus
-        // Once clicked, the glyph stays, so the click shows it was taken.
+        // Once clicked, the glyph stays and takes the accent, so the click shows it was taken.
         let promised = item?.opensWhenFinished == true
         promiseMark.isHidden = !canPromise || (!promised && !isHovered && !hasKeyboardFocus)
+        promiseMark.contentTintColor = promised ? Brand.Theme.for(self).accent : Tokens.Color.textTertiary
+        let tip = promised
+            ? String(localized: "Opens When It Finishes", comment: "Tooltip of the glyph on a download under way in the downloads panel, once its row was clicked: the file opens when it finishes.")
+            : String(localized: "Open When It Finishes", comment: "Tooltip of the glyph on a download under way in the downloads panel, before a click on its row: a click opens the file when it finishes.")
+        if promiseMark.toolTip != tip { promiseMark.toolTip = tip }
     }
 
     override func stateDidChange(animated: Bool) {

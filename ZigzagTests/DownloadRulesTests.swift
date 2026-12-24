@@ -2133,6 +2133,25 @@ struct DownloadsOpenWhenFinishedTests {
         #expect(opened.url == nil)
     }
 
+    /// The glyph that says what a click would do is gray; once clicked it takes the accent and says the file opens.
+    @Test func theGlyphTakesTheAccentOnceClicked() throws {
+        let download = item("zz-open-\(UUID().uuidString).pdf")
+        let row = DownloadRowView(frame: NSRect(x: 0, y: 0, width: 316, height: DownloadRowView.height))
+        func tint() throws -> NSColor { try #require(row.debugPromiseMark.tint?.usingColorSpace(.sRGB)) }
+        row.configure(download)
+        row.isHovered = true
+        #expect(row.debugPromiseShown)
+        #expect(try tint() == Tokens.Color.textTertiary.usingColorSpace(.sRGB))
+        #expect(row.debugPromiseMark.toolTip == "Open When It Finishes")
+
+        #expect(DownloadManager.shared.queueToOpen(download))
+        row.configure(download)
+        row.isHovered = false
+        #expect(row.debugPromiseShown)
+        #expect(try tint() == Brand.Theme.for(row).accent.usingColorSpace(.sRGB))
+        #expect(row.debugPromiseMark.toolTip == "Opens When It Finishes")
+    }
+
     /// A type that can never open is never promised it, even by a click; nor does it open if something else promised.
     @Test func aRefusedTypeIsNeverPromisedAndNeverOpens() {
         let manager = DownloadManager.shared
