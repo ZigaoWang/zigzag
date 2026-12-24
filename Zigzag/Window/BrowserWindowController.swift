@@ -4240,6 +4240,14 @@ extension BrowserWindowController: TabHost {
 
     func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender = .page) {
         // A page's link: the page's doing wherever it opens, never yours (Tab sends only links to the web here).
+        var disposition = disposition
+        if disposition != .currentTab, AgentControl.shared.opensBehind(tab) {
+            if tab.keepsToAIApps {
+                openForApp(url, from: tab)?.load(url, by: sender)
+                return
+            }
+            disposition = .backgroundTab
+        }
         // A result opened from a search page keeps the search one Back away.
         if disposition == .backgroundTab || disposition == .foregroundTab, let current = tab.url, SearchFolding.isSearchResultsPage(current),
            let history = tab.interactionStateForSaving {
@@ -4252,12 +4260,26 @@ extension BrowserWindowController: TabHost {
     }
 
     func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool) -> Bool {
-        openRouted(url, arrival: arrival, from: tab, inBackground: inBackground, by: .page)
+        openRouted(url, arrival: arrival, from: tab, inBackground: inBackground || AgentControl.shared.opensBehind(tab), by: .page)
     }
 
     @discardableResult
     func tab(_ tab: Tab, openInPageMini url: URL, configuration: WKWebViewConfiguration?, by sender: Tab.LoadSender) -> Bool {
-        openInPageMini(url, configuration: configuration, opener: tab, by: sender)
+        guard !AgentControl.shared.opensBehind(tab) else { return false }
+        return openInPageMini(url, configuration: configuration, opener: tab, by: sender)
+    }
+
+    /// A new tab an AI app's click opens from a tab of its own: the app's too, on the same profile and within the same
+    /// limits. Nil past them. `configuration`: WebKit's, for a window the page opens.
+    private func openForApp(_ url: URL?, configuration: WKWebViewConfiguration? = nil, from tab: Tab) -> Tab? {
+        if let refusal = AgentControl.shared.countNewTab() {
+            AgentControl.shared.noteRefusedTab(tab.id, refusal)
+            return nil
+        }
+        let newTab = tabManager.newTab(url: nil, select: false, configuration: configuration, opener: tab, site: url)
+        if configuration == nil { newTab.keepsToAIApps = true }
+        AgentControl.shared.noteOpened(newTab)
+        return newTab
     }
 
     func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, features: WKWindowFeatures) -> WKWebView? {
@@ -4272,6 +4294,8 @@ extension BrowserWindowController: TabHost {
             }
             return nil
         }
+        // Your own choice from the page's menu is never an app's.
+        let byApp = BrowserWebView.pendingDisposition(for: tab.webView) == nil && AgentControl.shared.opensBehind(tab)
         // Site routes (#286) apply to Open Link in New Tab and clicked new-tab links. Sized windows (sign-in pop-ups)
         // and Zigzag Mini are skipped.
         if let url = action.request.url, Tab.route(forPageLink: url, from: tab.url) == .load,
@@ -4282,7 +4306,7 @@ extension BrowserWindowController: TabHost {
                 fromMainFrame: action.sourceFrame.isMainFrame, frameHost: action.sourceFrame.securityOrigin.host, pageHost: tab.url?.host())
             if pending == .foregroundTab || pending == .backgroundTab || clicked {
                 let flags = action.modifierFlags
-                let background = pending == .backgroundTab || (clicked && flags.contains(.command) && !flags.contains(.shift))
+                let background = byApp || pending == .backgroundTab || (clicked && flags.contains(.command) && !flags.contains(.shift))
                 if openRouted(url, arrival: .linkNewTab, from: tab, inBackground: background, by: .page) {
                     _ = BrowserWebView.takePendingDisposition(for: tab.webView)
                     return nil
@@ -4311,6 +4335,11 @@ extension BrowserWindowController: TabHost {
            let current = tab.url, SearchFolding.isSearchResultsPage(current), let url = action.request.url {
             tab.openFromPage(url, isClick: PopupNotice.isUserInitiated(action), asker: action.sourceFrame.securityOrigin)
             return nil
+        }
+        if byApp {
+            let newTab = tab.keepsToAIApps ? openForApp(action.request.url, configuration: configuration, from: tab)
+                : tabManager.newTab(url: nil, select: false, configuration: configuration, opener: tab, site: action.request.url)
+            return newTab?.ensureWebView()
         }
         // Sized window.open() calls get a small window; with no one there, a tab.
         if !isUnattended, features.width != nil || features.height != nil || features.toolbarsVisibility?.boolValue == false {

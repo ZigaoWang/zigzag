@@ -164,7 +164,7 @@ enum MCPBrowser {
                     // A click often starts a page load: given a moment to begin, then waited for.
                     await waitForLoad(tab, from: before, grace: 0.6)
                     var result = json(object).object ?? [:]
-                    if AgentControl.shared.takeRefusedChooser(tab.id) { result["file_chooser"] = .string(MCPUploadText.chooserRefused) }
+                    noteRefused(in: tab, on: &result)
                     result["tab"] = info(tab, in: found.controller)
                     return .data(.object(result))
                 }
@@ -180,7 +180,9 @@ enum MCPBrowser {
                     return .pageError(error.message)
                 case .success(let object):
                     if submit { await waitForLoad(tab, from: before, grace: 0.6) }
-                    return .data(json(object))
+                    var result = json(object).object ?? [:]
+                    noteRefused(in: tab, on: &result)
+                    return .data(.object(result))
                 }
             }
         case .scroll(_, let dy, let target):
@@ -214,7 +216,7 @@ enum MCPBrowser {
                 var result: [String: JSON] = ["pressed": .string(press.name)]
                 result["target"] = target["focused"].flatMap { json($0) } ?? .null
                 result["focused"] = after
-                if AgentControl.shared.takeRefusedChooser(tab.id) { result["file_chooser"] = .string(MCPUploadText.chooserRefused) }
+                noteRefused(in: tab, on: &result)
                 result["tab"] = info(tab, in: found.controller)
                 return .data(.object(result))
             }
@@ -222,6 +224,12 @@ enum MCPBrowser {
             return await upload(paths, to: target, in: found, client: client, since: generation)
         case .listTabs, .openTab, .requestSignIn, .releaseTab: return .error("Unexpected.")
         }
+    }
+
+    /// What the page asked for while the tool acted and Zigzag refused: a file panel, a tab past the app's limits.
+    private static func noteRefused(in tab: Tab, on result: inout [String: JSON]) {
+        if AgentControl.shared.takeRefusedChooser(tab.id) { result["file_chooser"] = .string(MCPUploadText.chooserRefused) }
+        if let reason = AgentControl.shared.takeRefusedTab(tab.id) { result["new_tab"] = .string(reason) }
     }
 
     /// upload_file: the files checked, the page's file input or drop zone found, the person asked (once per site
@@ -412,10 +420,7 @@ enum MCPBrowser {
     private static func openTab(_ url: URL, background: Bool, client: MCPClient) async -> MCPToolResult {
         // Only tabs you give them: a few of their own at most, never in front of you.
         let wasGivenOnly = givenOnly
-        if wasGivenOnly {
-            if AgentControl.shared.openedByApps.count >= MCPTools.openedCap { return .error(MCPSafety.tooManyTabs) }
-            if !AgentControl.shared.opens.open() { return .error(MCPSafety.tooManyNewTabs) }
-        }
+        if wasGivenOnly, let refusal = AgentControl.shared.countNewTab() { return .error(refusal) }
         // While AI apps work in the background, in their own window, never one of yours.
         let controller: BrowserWindowController
         if Headless.isActive {

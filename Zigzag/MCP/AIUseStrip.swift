@@ -115,6 +115,14 @@ enum AIUseDoing: Equatable {
         }
     }
 
+    /// Clicks, types or presses a key, which a page may answer by opening a tab.
+    var acts: Bool {
+        switch self {
+        case .clicking, .typing, .pressing: true
+        default: false
+        }
+    }
+
     /// Text an app clicks by is already the element's words; a ref or a selector is named by the page.
     static func named(_ target: MCPTarget) -> String? {
         if case .text(let text) = target { return name(text) }

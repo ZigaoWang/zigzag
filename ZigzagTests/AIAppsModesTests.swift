@@ -266,6 +266,142 @@ struct GivenTabsTests {
         }
     }
 
+    /// A page with a link and a button that each open a new tab, the button's in a window of its own size.
+    private func linksServer() throws -> LocalPageServer {
+        try LocalPageServer { _, path in
+            guard path == "/" else { return .html("<title>Next</title>") }
+            return .html("""
+            <title>Links</title><a id="link" href="/next" target="_blank">Next</a>
+            <button id="window" onclick="window.open('/sized', '_blank', 'width=400,height=300')">Window</button>
+            """)
+        }
+    }
+
+    /// The tab an app's click on `selector` opens.
+    private func opened(by selector: String, in tab: Tab, _ manager: TabManager) async throws -> Tab {
+        let before = Set(manager.allTabs.map(\.id))
+        let clicked = await MCPBrowser.run(.click(id(tab), .selector(selector)), client: app)
+        #expect(!clicked.isError && clicked.structured?["new_tab"] == nil, "\(selector)")
+        try #require(await until { manager.allTabs.count > before.count }, "\(selector)")
+        return try #require(manager.allTabs.first { !before.contains($0.id) })
+    }
+
+    /// What an app's own tab opens is the app's: behind what you're on, never a window over it, and never as you.
+    @Test func anAppsClickInItsOwnTabOpensOneOfItsOwn() async throws {
+        let server = try linksServer()
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager in
+            let front = manager.selectedTab, popups = PopupWindowController.all.count
+            #expect(!(await MCPBrowser.run(.openTab(base, background: true), client: app)).isError)
+            let own = try #require(manager.allTabs.first { AgentControl.shared.isOpenedByApps($0.id) })
+            for selector in ["#link", "#window"] {
+                let child = try await opened(by: selector, in: own, manager)
+                #expect(manager.selectedTab === front && PopupWindowController.all.count == popups, "\(selector)")
+                #expect(AgentControl.shared.isOpenedByApps(child.id), "\(selector)")
+                // Any change in the library settles every tab's profile: it stays, with the page it has.
+                let page = try #require(child.webView)
+                child.settleProfile()
+                #expect(child.keepsToAIApps && child.profile.isHeadless && child.webView === page, "\(selector)")
+            }
+            // ⌘↩ on a link asks for the tab without WebKit's own configuration.
+            let before = Set(manager.allTabs.map(\.id))
+            AgentControl.shared.began(.pressing, on: own, by: app)
+            controller.tab(own, openURL: base.appendingPathComponent("next"), disposition: .foregroundTab)
+            AgentControl.shared.ended(on: own.id)
+            let child = try #require(manager.allTabs.first { !before.contains($0.id) })
+            #expect(manager.selectedTab === front && child.profile.isHeadless && AgentControl.shared.isOpenedByApps(child.id))
+        }
+    }
+
+    @Test func anAppsClickPastTheLimitOpensNothing() async throws {
+        let server = try linksServer()
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager in
+            #expect(!(await MCPBrowser.run(.openTab(base, background: true), client: app)).isError)
+            let own = try #require(manager.allTabs.first { AgentControl.shared.isOpenedByApps($0.id) })
+            for _ in 1..<MCPTools.openedCap { AgentControl.shared.noteOpened(Tab(url: nil, spaceID: Library.shared.spaces[0].id)) }
+            let count = manager.allTabs.count, popups = PopupWindowController.all.count
+            let clicked = await MCPBrowser.run(.click(id(own), .selector("#window")), client: app)
+            #expect(clicked.structured?["new_tab"]?.string == MCPSafety.tooManyTabs)
+            #expect(manager.allTabs.count == count && PopupWindowController.all.count == popups)
+        }
+    }
+
+    /// From a tab you gave, the new one is yours: behind what you're on, and not given with it.
+    @Test func anAppsClickInATabYouGaveOpensBehindYou() async throws {
+        let server = try linksServer()
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager in
+            let front = manager.selectedTab, popups = PopupWindowController.all.count
+            let given = manager.newTab(url: base, select: false)
+            AgentControl.shared.give(given, isPrivate: false)
+            for selector in ["#link", "#window"] {
+                let child = try await opened(by: selector, in: given, manager)
+                #expect(manager.selectedTab === front && PopupWindowController.all.count == popups, "\(selector)")
+                #expect(child.profile === given.profile && !child.keepsToAIApps && !AgentControl.shared.isGiven(child.id), "\(selector)")
+            }
+        }
+    }
+
+    /// A plain link to a site that always opens in another space, and one that leaves a pinned page's site.
+    @Test func anAppsClickNeverTakesYouElsewhere() async throws {
+        try await withWindow { controller, manager in
+            let front = manager.selectedTab, here = manager.currentSpaceID
+            let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)
+            AgentControl.shared.give(given, isPrivate: false)
+            let other = Library.shared.addSpace().id
+            Library.shared.saveRoute(SiteRoutes.Route(site: "routed.example", spaceID: other))
+            AgentControl.shared.began(.clicking(nil), on: given, by: app)
+            defer { AgentControl.shared.ended(on: given.id) }
+            let routed = try #require(URL(string: "https://routed.example/"))
+            #expect(controller.tab(given, routesLink: routed, arrival: .linkClick, inBackground: false))
+            #expect(manager.tabs(in: other).contains { $0.url == routed })
+            #expect(manager.currentSpaceID == here && manager.selectedTab === front)
+            let count = manager.tabs(in: here).count
+            controller.tab(given, openURL: try #require(URL(string: "https://elsewhere.example/")), disposition: .foregroundTab)
+            #expect(manager.tabs(in: here).count == count + 1 && manager.selectedTab === front)
+        }
+    }
+
+    /// Yours is the last click there, or the app isn't acting: what opens is yours to see.
+    @Test func yourOwnClickOpensAsAlways() async throws {
+        try await withWindow { controller, manager in
+            let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)
+            AgentControl.shared.give(given, isPrivate: false)
+            let webView = try #require(given.webView)
+            let control = AgentControl.shared
+            control.began(.reading, on: given, by: app)
+            #expect(!control.opensBehind(given))
+            control.ended(on: given.id)
+            PageInput.note(in: webView, at: ProcessInfo.processInfo.systemUptime - 1)
+            control.began(.clicking(nil), on: given, by: app)
+            #expect(control.opensBehind(given))
+            // A page may open its tab a moment after the click.
+            control.ended(on: given.id)
+            #expect(control.opensBehind(given))
+            PageInput.note(in: webView)
+            #expect(!control.opensBehind(given))
+            controller.tab(given, openURL: try #require(URL(string: "https://elsewhere.example/")), disposition: .foregroundTab)
+            #expect(manager.selectedTab?.url?.host() == "elsewhere.example")
+            // Opened by the page for your click in an app's own tab: in front, and still not as you.
+            let own = manager.newTab(url: nil, select: false)
+            own.keepsToAIApps = true
+            let page = own.ensureWebView()
+            let child = manager.newTab(url: nil, configuration: page.configuration, opener: own)
+            #expect(manager.selectedTab === child && child.keepsToAIApps && child.profile.isHeadless)
+            #expect(!AgentControl.shared.isOpenedByApps(child.id))
+            // All Your Tabs: apps' tabs open as they always have there.
+            PageInput.forget(in: webView)
+            control.began(.clicking(nil), on: given, by: app)
+            #expect(control.opensBehind(given))
+            AIAppsUse.write(.allTabs)
+            #expect(!control.opensBehind(given))
+        }
+    }
+
     /// At most 10 new tabs a minute for all apps together, on top of 10 open at once.
     @Test func newTabsPerMinute() async throws {
         var rate = AgentControl.OpenRate()

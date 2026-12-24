@@ -542,6 +542,8 @@ final class TabManager {
         let tab = Tab(url: url, title: title, spaceID: space, configuration: configuration)
         // Whoever gave the address loads it: a page's link in a new tab is the page's doing, a typed one yours.
         tab.firstLoad = Tab.FirstLoad(sender: sender, httpFallback: httpFallback)
+        // WebKit made it in the profile of an AI app's own tab: it stays there, never moved into yours.
+        if configuration != nil, let opener, opener.keepsToAIApps, opener.profile === tab.profile { tab.keepsToAIApps = true }
         tab.host = host
         watch(tab)
         tab.opener = opener

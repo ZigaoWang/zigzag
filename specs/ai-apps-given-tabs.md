@@ -43,6 +43,14 @@ then reach only tabs you give them and the tabs they open.
   Test: GivenTabsTests.openTabNeedsAWindowOfYours
 - A tab an app opened → on the AI Apps profile, wherever it moves: signed in only to sites you allowed with request_sign_in, never as you; it doesn't come back after quitting or with Reopen Closed Tab. A tab you gave stays in your profile.
   Test: GivenTabsTests.appTabsAreNotSignedInAsYou
+- An app's click, key or typing opens a new tab or window from a tab it opened → a tab behind the one you're on, the app's too: on the AI Apps profile and within the same limits. Past them nothing opens, and the app is told.
+  Test: GivenTabsTests.anAppsClickInItsOwnTabOpensOneOfItsOwn
+  Test: GivenTabsTests.anAppsClickPastTheLimitOpensNothing
+- The same from a tab you gave → a tab behind the one you're on, in your profile and not given; a site that always opens in a space opens there, and you stay where you are.
+  Test: GivenTabsTests.anAppsClickInATabYouGaveOpensBehindYou
+  Test: GivenTabsTests.anAppsClickNeverTakesYouElsewhere
+- You click a link in one of those tabs → it opens as your clicks do anywhere. From an app's own tab, a new tab the link itself asks for stays on the AI Apps profile.
+  Test: GivenTabsTests.yourOwnClickOpensAsAlways
 
 ## When a grant ends
 - Take Back while a tool runs → the tool stops before it acts again, and its answer says nothing of where the tab went.

@@ -320,6 +320,8 @@ With **Only Tabs You Give Them**, apps see none of your tabs until you hand one 
   together can open 10 a minute. `activate_tab` is refused, since your view
   is yours; `screenshot` works without it. `close_tab` closes only tabs the app opened; `release_tab` gives any of
   its tabs back to you without closing it.
+- **Links they click**: a new tab or window that opens from an app's click comes as a tab behind the one you're on. From
+  one of the app's own tabs it's the app's too, within the same limits; from a tab you gave it's yours, and not given.
 - **A grant ends** when you take the tab back (the glyph, the strip, the tab's menu, or **Take Back All Tabs from AI
   Apps** in the command bar), the app releases it, the tab closes, you press Stop, you choose something else under
   AI apps can use, you reset the key, or Zigzag quits. Nothing given is kept for the next launch. A tool working in a

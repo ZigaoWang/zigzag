@@ -33,6 +33,9 @@ final class AgentControl {
         var doing: AIUseDoing?
         var running = 0
         var done = false
+        /// When a tool last began to click, type or press a key there, and when it ended, nil while it runs.
+        var actBegan: Date?
+        var actEnded: Date?
     }
     private(set) var activity: [UUID: Activity] = [:]
     private var settling: [UUID: Timer] = [:]
@@ -76,6 +79,8 @@ final class AgentControl {
     /// Tabs where an app's click made the page ask for a file, and Zigzag said no in its place: told with the
     /// click's answer.
     private var refusedChoosers: Set<UUID> = []
+    /// Tabs of an app's own whose page asked for a new tab past the app's limits, and which limit: told the same way.
+    private var refusedTabs: [UUID: String] = [:]
 
     /// An app is clicking or pressing a key in the tab right now: a file chooser the page asks for is its doing.
     func isClicking(_ id: UUID) -> Bool {
@@ -86,11 +91,29 @@ final class AgentControl {
         }
     }
 
+    /// With only tabs you give them, an app acts in the tab, or did a moment ago, and you haven't clicked or typed there
+    /// since it began: what the page opens is the app's doing, and stays behind what you're on.
+    func opensBehind(_ tab: Tab) -> Bool {
+        guard let now = activity[tab.id], let began = now.actBegan, isGiven(tab.id), AIAppsSetting.isGivenOnly,
+              now.actEnded.map({ Date().timeIntervalSince($0) < PageInput.questionWindow }) ?? true else { return false }
+        guard let webView = tab.webView, let yours = PageInput.since(in: webView) else { return true }
+        return yours > Date().timeIntervalSince(began)
+    }
+
     func noteRefusedChooser(_ id: UUID) { refusedChoosers.insert(id) }
     /// Whether a chooser was refused in the tab since last asked.
     func takeRefusedChooser(_ id: UUID) -> Bool { refusedChoosers.remove(id) != nil }
+    func noteRefusedTab(_ id: UUID, _ reason: String) { refusedTabs[id] = reason }
+    /// Why the tab's page was refused a new tab since last asked.
+    func takeRefusedTab(_ id: UUID) -> String? { refusedTabs.removeValue(forKey: id) }
     /// The most tabs apps may have open of their own at once.
     static var openedCap: Int { MCPTools.openedCap }
+
+    /// Counts one more new tab of the apps' own, or says which limit it's past.
+    func countNewTab() -> String? {
+        if openedByApps.count >= Self.openedCap { return MCPSafety.tooManyTabs }
+        return opens.open() ? nil : MCPSafety.tooManyNewTabs
+    }
 
     /// Whether you can give this tab: an everyday window's website, never a private window's, nor their own profile's.
     static func canGive(_ tab: Tab, isPrivate: Bool) -> Bool {
@@ -176,6 +199,10 @@ final class AgentControl {
         var current = activity[tab.id] ?? Activity(client: client)
         current.doing = doing
         current.running += 1
+        if doing?.acts == true {
+            current.actBegan = Date()
+            current.actEnded = nil
+        }
         activity[tab.id] = current
         settling.removeValue(forKey: tab.id)?.invalidate()
         touch(tab, by: client)
@@ -192,6 +219,7 @@ final class AgentControl {
     func ended(on id: UUID) {
         guard var current = activity[id] else { return }
         current.running = max(0, current.running - 1)
+        if current.running == 0, current.actBegan != nil, current.actEnded == nil { current.actEnded = Date() }
         activity[id] = current
         if current.running == 0, !current.done { settle(id) }
     }
@@ -288,6 +316,7 @@ final class AgentControl {
         openedByApps = []
         uploadGrants = []
         refusedChoosers = []
+        refusedTabs = [:]
         generation += 1
         refresh()
     }
