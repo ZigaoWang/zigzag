@@ -2430,6 +2430,8 @@ final class MenuPanel: FloatingPanelView {
     /// The menu that's open, if any. Panels that close on Esc or a click elsewhere leave those to it while it's open.
     static weak var current: MenuPanel?
     private(set) weak var anchor: NSView?
+    /// Where it opened, in window terms: the pointer for a right-click's menu, the middle of a button for its own.
+    private var openedAt = NSPoint.zero
 
     private var entries: [Entry]
     private var rows: [Row] = []
@@ -2623,6 +2625,29 @@ final class MenuPanel: FloatingPanelView {
         return Self.pad * 2 + Self.rowInset + leading + icon + title + Tokens.Space.x6 + max(Row.checkSide, keys) + Self.rowInset
     }
 
+    // MARK: Room
+
+    /// This Mac's screens: each one's frame, and the part of it clear of the Dock and the menu bar.
+    /// None in the test host, so the Dock never moves a test's menu.
+    static var screens: () -> [(frame: NSRect, visible: NSRect)] = AppDelegate.isHostingTests
+        ? { [] } : { NSScreen.screens.map { ($0.frame, $0.visibleFrame) } }
+
+    /// The room for a menu opened at `point`, in window terms: the window less a margin, as far as it's on screen.
+    private static func room(in host: NSView, at point: NSPoint) -> NSRect {
+        let content = host.convert(host.bounds, to: nil).insetBy(dx: margin, dy: margin)
+        // In full screen the Dock and the menu bar are away, and the screen edge's panel is above them.
+        guard let window = host.window, !window.styleMask.contains(.fullScreen), !EdgeSidebar.shared.isPanel(window) else { return content }
+        let at = window.convertPoint(toScreen: point), screens = screens()
+        let holder = screens.first { $0.frame.contains(at) }
+        guard let screen = holder ?? screens.first(where: { $0.frame.intersects(window.frame) }) else { return content }
+        var visible = screen.visible.insetBy(dx: margin, dy: margin)
+        // Opened beside the Dock, it stays by the pointer or its button.
+        if holder != nil { visible = visible.union(NSRect(origin: at, size: .zero)) }
+        let shown = content.intersection(window.convertFromScreen(visible))
+        let least = Tokens.Metric.menuMinRoom
+        return shown.width < least.width || shown.height < least.height ? content : shown
+    }
+
     // MARK: Showing
 
     /// Opens a menu from `anchor`. `closed` runs once it's gone, chosen or not.
@@ -2640,7 +2665,11 @@ final class MenuPanel: FloatingPanelView {
         menu.isTouchSized = opensForTouch(from: anchor)
 
         let a = anchor.convert(anchor.bounds, to: nil)
-        let area = host.convert(host.bounds, to: nil).insetBy(dx: Self.margin, dy: Self.margin)
+        switch placement {
+        case .at(let point), .beside(let point, _): menu.openedAt = point
+        default: menu.openedAt = NSPoint(x: a.midX, y: a.midY)
+        }
+        let area = room(in: host, at: menu.openedAt)
         let width = min(ceil(max(menu.fittingWidth, minWidth + Self.pad * 2)), area.width)
         menu.noteWidth = width - (Self.pad + Self.rowInset) * 2
         let full = menu.contentHeight
@@ -2706,12 +2735,7 @@ final class MenuPanel: FloatingPanelView {
         x = min(max(x, area.minX), max(area.minX, area.maxX - width))
         let rect = NSRect(x: x, y: maxY - height, width: width, height: height)
         menu.frame = host.convert(rect, from: nil)
-        let from: CGFloat
-        switch placement {
-        case .at(let point), .beside(let point, _): from = point.x
-        default: from = a.midX
-        }
-        menu.growsFrom = CGPoint(x: min(max((from - x) / width, 0), 1), y: growsY)
+        menu.growsFrom = CGPoint(x: min(max((menu.openedAt.x - x) / width, 0), 1), y: growsY)
         host.addSubview(menu)
         menu.layoutSubtreeIfNeeded()
         menu.scroll.contentView.scroll(to: NSPoint(x: 0, y: scrollTo))
@@ -2824,10 +2848,10 @@ final class MenuPanel: FloatingPanelView {
         }
     }
 
-    /// Its top edge stays where it is; it grows wider when an item needs it, and as tall as its items, inside the window.
+    /// Its top edge stays where it is; it grows wider when an item needs it, and as tall as its items, inside its room.
     private func resizeToFit() {
         guard let host = superview, window != nil else { return }
-        let area = host.convert(host.bounds, to: nil).insetBy(dx: Self.margin, dy: Self.margin)
+        let area = Self.room(in: host, at: openedAt)
         var rect = convert(bounds, to: nil)
         let width = min(ceil(max(rect.width, fittingWidth)), area.width)
         if width != rect.width { noteWidth = width - (Self.pad + Self.rowInset) * 2 }
@@ -2965,7 +2989,8 @@ final class MenuPanel: FloatingPanelView {
         menu.anchor = anchor
         menu.parentMenu = self
         menu.isTouchSized = isTouchSized
-        let area = host.convert(host.bounds, to: nil).insetBy(dx: Self.margin, dy: Self.margin)
+        menu.openedAt = openedAt
+        let area = Self.room(in: host, at: openedAt)
         let width = min(ceil(menu.fittingWidth), area.width)
         let height = min(menu.contentHeight, area.height)
         let me = convert(bounds, to: nil)
@@ -2977,7 +3002,7 @@ final class MenuPanel: FloatingPanelView {
             x = me.minX - gap - width
             growsX = 1
         }
-        // Room on neither side: over the menu, inside the window.
+        // Room on neither side: over the menu, inside its room.
         x = min(max(x, area.minX), max(area.minX, area.maxX - width))
         let maxY = min(max(row.maxY + Self.pad, area.minY + height), area.maxY)
         menu.frame = host.convert(NSRect(x: x, y: maxY - height, width: width, height: height), from: nil)

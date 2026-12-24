@@ -125,6 +125,8 @@ enum Tokens {
         static let previewWidth: CGFloat = 320
         /// The widest title in a menu, about 60 letters: a longer one ends in "…".
         static let menuTitleWidth: CGFloat = 400
+        /// The least of its window on screen a menu keeps to; with less in sight, it has the whole window.
+        static let menuMinRoom = NSSize(width: 200, height: Space.x16)
         /// The panel of a shut folder's pages, beside its row.
         static let folderPeekWidth: CGFloat = 280
         static let switcherThumbWidth: CGFloat = 224

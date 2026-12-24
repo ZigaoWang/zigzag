@@ -209,6 +209,66 @@ struct SidebarMenuTests {
         _ = window
     }
 
+    // MARK: Windows partly off the screen
+
+    /// Runs `body` with one screen for the menus: its frame, and the part clear of the Dock, both in `window`'s terms.
+    private func withScreen(_ frame: NSRect, clear: NSRect, for window: NSWindow, _ body: () throws -> Void) rethrows {
+        let saved = MenuPanel.screens
+        defer { MenuPanel.screens = saved }
+        let screen = (frame: window.convertToScreen(frame), visible: window.convertToScreen(clear))
+        MenuPanel.screens = { [screen] }
+        try body()
+    }
+
+    private func numbered(_ count: Int, submenu: [MenuPanel.Entry]? = nil) -> [MenuPanel.Entry] {
+        (1...count).map { .item(MenuPanel.Item(title: "Item \($0)", submenu: submenu) {}) }
+    }
+
+    @Test func aMenuStaysOnTheScreenWhenItsWindowDoesnt() throws {
+        let (window, anchor) = host()
+        // The window's bottom 200 points and its right 300 are off the screen.
+        let screen = NSRect(x: -400, y: 200, width: 900, height: 800)
+        try withScreen(screen, clear: screen, for: window) {
+            let menu = try #require(MenuPanel.show(numbered(8, submenu: numbered(12)), from: anchor, placement: .at(NSPoint(x: 460, y: 330))))
+            defer { menu.close(animated: false) }
+            var frame = menu.convert(menu.bounds, to: nil)
+            #expect(screen.contains(frame))
+            // Only as far up as it must go.
+            #expect(frame.minY <= 210)
+            menu.debugOpenSubmenu("Item 8")
+            let sub = try #require(menu.openSubmenu)
+            #expect(screen.contains(sub.convert(sub.bounds, to: nil)))
+            #expect(sub.convert(sub.bounds, to: nil).maxX <= frame.minX)
+            // More items while it's open.
+            menu.update(numbered(11))
+            frame = menu.convert(menu.bounds, to: nil)
+            #expect(screen.contains(frame))
+            #expect(menu.itemTitles.count == 11 && frame.height > 300)
+        }
+        // So little of the window in sight that no menu fits there: the window's own edges, as with no screen.
+        let sliver = NSRect(x: -400, y: 0, width: 500, height: 800)
+        try withScreen(sliver, clear: sliver, for: window) {
+            let menu = try #require(MenuPanel.show(entries { _ in }, from: anchor, placement: .at(NSPoint(x: 90, y: 400))))
+            defer { menu.close(animated: false) }
+            #expect(abs(menu.convert(menu.bounds, to: nil).minX - 90) < 0.5)
+        }
+    }
+
+    @Test func besideTheDockAMenuStaysByItsButton() throws {
+        let (window, anchor) = host()
+        let button = anchor.convert(anchor.bounds, to: nil)
+        // The Dock takes the bottom 70 points, the button beside it.
+        try withScreen(NSRect(x: 0, y: 0, width: 1400, height: 900), clear: NSRect(x: 0, y: 70, width: 1400, height: 800), for: window) {
+            let menu = try #require(MenuPanel.show(entries { _ in }, from: anchor, placement: .aboveTrailing))
+            #expect(abs(menu.convert(menu.bounds, to: nil).minY - (button.maxY + Tokens.Space.x1)) < 0.5)
+            menu.close(animated: false)
+            // Higher up in the window, a menu ends above the Dock.
+            let clicked = try #require(MenuPanel.show(numbered(12), from: anchor, placement: .at(NSPoint(x: 120, y: 300))))
+            defer { clicked.close(animated: false) }
+            #expect(clicked.convert(clicked.bounds, to: nil).minY >= 70)
+        }
+    }
+
     /// A dropdown wider than the widest title keeps its menu as wide as itself.
     @Test func aDropdownsMenuIsAsWideAsItsButton() throws {
         let (window, anchor) = host()
