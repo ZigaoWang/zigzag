@@ -1890,6 +1890,27 @@ import WebKit
         }
     }
 
+    /// A PDF opened from a page keeps the name its site gave it once it's all here, not the page's name or the site's.
+    @Test func aPDFOpenedFromAPageKeepsTheNameItsSiteGaveIt() async throws {
+        let pdf = SafePDFTests.pdf(title: nil)
+        let server = try LocalPageServer { _, path in
+            path.hasPrefix("/download")
+                ? LocalPageServer.Reply(headers: ["Content-Type": "application/pdf", "Content-Disposition": "inline; filename=\"Invoice.pdf\""], body: pdf)
+                : .html("<title>Orders</title><p>orders")
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        let orders = base.appendingPathComponent("orders"), file = base.appendingPathComponent("download")
+        try await pageWindow(orders) { _, tab in
+            #expect(await settled(tab, at: orders))
+            #expect(await until { tab.title == "Orders" })
+            tab.load(file, by: .you)
+            #expect(await settled(tab, at: file))
+            #expect(await until { tab.pdfViewer?.document != nil })
+            #expect(tab.displayTitle.hasPrefix("Invoice"), "\(tab.displayTitle)")
+        }
+    }
+
     /// Lets go of a swipe back on `page`, past the point it goes at.
     private func swipeBack(_ page: BrowserWebView) {
         let swipe = page.swipeNavigator, now = ProcessInfo.processInfo.systemUptime

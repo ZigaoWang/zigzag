@@ -4907,6 +4907,7 @@ extension Tab {
         let showing = self.pdfViewer?.url == url
         // A PDF has no page title, so the last page's would linger: it's named by its file until it says more.
         if !showing {
+            self.titleIsPageBefores = false
             self.title = pdfName(of: url)
             self.changed.send(.title)
         }
