@@ -46,6 +46,8 @@
   Test: ExportTests.anExportNamesFilesItCouldntTakeBack
 - Saving to a slow disk or a server → written off the main thread, so the windows keep answering; a notice says it's being written once it takes a moment.
   Test: ExportTests.theWindowAnswersWhileAnExportIsWritten
+- The window an export was started from closed before its files are in → the front window says whether it's exported or couldn't be saved.
+  Test: ExportTests.theFrontWindowSaysHowAnExportWentOnceItsOwnIsClosed
 - Quitting while an export is being written → Zigzag finishes it first.
   Test: ExportTests.anExportBeingWrittenIsWaitedForWhenQuitting
 

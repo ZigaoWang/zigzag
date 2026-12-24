@@ -1213,16 +1213,32 @@ import os
     @Test func theWindowAnswersWhileAnExportIsWritten() async throws {
         let folder = try temporaryExportFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
-        let (controller, done) = BookmarkStoreTests.window()
-        defer { done() }
+        let controller = Self.window()
+        defer { controller.window?.close() }
         let file = folder.appendingPathComponent("Backup.zigzagbackup")
         let answered = OSAllocatedUnfairLock(initialState: false)
         DispatchQueue.main.async { answered.withLock { $0 = true } }
         await DataExport.write([(file, Data("backup".utf8))], in: controller)
         #expect(answered.withLock { $0 })
         #expect(try String(contentsOf: file, encoding: .utf8) == "backup")
-        let toast = controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing }
-        #expect(toast?.label.stringValue == "Your data is exported")
+        #expect(Self.toast(in: controller) == "Your data is exported")
+    }
+
+    /// The window an export was started from closed before its files were in: the front one says how it went.
+    @Test func theFrontWindowSaysHowAnExportWentOnceItsOwnIsClosed() async throws {
+        let folder = try temporaryExportFolder()
+        let front = Self.window(), closed = Self.window()
+        WindowManager.shared.debugTarget = front
+        defer {
+            WindowManager.shared.debugTarget = nil
+            front.window?.close()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        closed.window?.close()
+        await DataExport.write([(folder.appendingPathComponent("Gone/Backup.zigzagbackup"), Data("backup".utf8))], in: closed)
+        #expect(Self.toast(in: front) == "Couldn’t save the export. Try another folder.")
+        await DataExport.write([(folder.appendingPathComponent("Backup.zigzagbackup"), Data("backup".utf8))], in: closed)
+        #expect(Self.toast(in: front) == "Your data is exported")
     }
 
     /// Quitting waits for an export that's still being written.
@@ -1456,6 +1472,18 @@ import os
         for (id, name) in names { text = text.replacingOccurrences(of: id, with: name) }
         let object = try JSONSerialization.jsonObject(with: Data(text.utf8))
         return String(decoding: try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]), as: UTF8.self)
+    }
+
+    /// A browser window of Zigzag's own, out of sight.
+    private static func window() -> BrowserWindowController {
+        let controller = WindowManager.shared.newWindow(spaceID: Library.shared.spaces[0].id, showCommandBar: false, placement: .behind)
+        controller.window?.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        return controller
+    }
+
+    /// What the window's toast says, if one is up.
+    private static func toast(in controller: BrowserWindowController) -> String? {
+        controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing }?.label.stringValue
     }
 
     private func temporaryExportFolder() throws -> URL {

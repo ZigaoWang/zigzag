@@ -195,6 +195,9 @@ enum DataExport {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: notice)
         let failure = await ExportWriter.writeInBackground(files.map { (url: $0.0, data: $0.1) })
         notice.cancel()
+        // The window may have been closed meanwhile: the front one says how it went, so a failure isn't missed.
+        let windows = WindowManager.shared
+        let controller = windows.controllers.contains { $0 === controller } ? controller : windows.keyController ?? controller
         if let failure {
             failed(failure, in: controller)
             return
