@@ -2056,7 +2056,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     // MARK: Typing an address
 
     /// ⌘T from the Mini: the new tab belongs to the browser, and a docked Mini steps aside first so the bar it opens
-    /// isn't hidden under the page it was over.
+    /// isn't hidden under the page it was over. A page with changes it may lose asks first, as on ⌘W; Stay keeps it.
     @objc func newTab(_ sender: Any?) {
         // The edge preview is part of the panel: its New Tab bar opens over the screen, the window left behind (#991).
         if EdgeSidebar.shared.pagePreview === self, EdgeSidebar.shared.isShowing {
@@ -2064,9 +2064,17 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return
         }
         let target = browserTarget
-        if isDockedInPage { closeInPage(focusBack: false, animated: false) }
-        target.newTab(sender)
-        Self.bringForward(target)
+        guard isDockedInPage, !isLeaving else {
+            target.newTab(sender)
+            Self.bringForward(target)
+            return
+        }
+        askToClosePage { [weak self] leaves in
+            guard leaves else { return }
+            self?.closeInPage(focusBack: false, animated: false)
+            target.newTab(sender)
+            Self.bringForward(target)
+        }
     }
 
     /// ⌘L: the command bar over the page's site, the address in it to change; again, it goes.

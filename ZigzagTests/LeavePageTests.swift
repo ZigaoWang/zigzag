@@ -463,6 +463,40 @@ import WebKit
         }
     }
 
+    // MARK: Zigzag Minis (#1057)
+
+    private func asking(_ mini: MiniWindowController) -> Bool { PageDialogSheet.isShowing(in: mini.window) }
+
+    /// A Zigzag Mini on the test server's draft page, used: over `tab`'s page, or in a window of its own.
+    private func mini(from tab: Tab, in controller: BrowserWindowController, overPage: Bool = true) async throws -> MiniWindowController {
+        let url = try #require(URL(string: "/draft", relativeTo: tab.webView?.url)?.absoluteURL)
+        let mini = MiniWindowController.open(fromPage: url, configuration: nil, opener: tab, in: controller, by: .page, dockedIn: overPage ? controller : nil)
+        if overPage { controller.inPageMini.debugAdopt(mini, from: tab) }
+        #expect(await until { mini.tab.webView?.isLoading == false && mini.tab.webView?.title == "draft" })
+        try click(try #require(mini.tab.webView), y: 150)
+        try await Task.sleep(for: .milliseconds(300))
+        return mini
+    }
+
+    @Test func commandTInAMiniOverThePageAsksAndStayKeepsIt() async throws {
+        try await inWindow(["/plain"]) { controller, tabs in
+            let mini = try await mini(from: tabs[0], in: controller)
+            mini.newTab(nil)
+            #expect(await until { asking(mini) })
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(mini.isDockedInPage && !mini.tab.isClosed)
+            #expect(!controller.commandBar.isVisible)
+
+            mini.newTab(nil)
+            #expect(await until { asking(mini) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { mini.tab.isClosed && controller.commandBar.isVisible })
+            #expect(controller.commandBar.mode == .newTab)
+            #expect(controller.inPageMini.record == nil)
+        }
+    }
+
     // MARK: Quitting (#1057)
 
     /// A page that goes without asking hasn't answered for you: the Quit key still asks.
