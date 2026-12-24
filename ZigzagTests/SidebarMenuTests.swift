@@ -708,6 +708,20 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// Several closed at once, the one you were on brought back with ⇧⌘T: ⌘Z brings the rest back and leaves you on the
+    /// tab you've gone to since.
+    @Test func undoingSeveralClosedTabsStaysWhereYouWentAfterReopeningYours() throws {
+        try inWindow(["A", "B", "C"], local: true) { controller, tabs, _ in
+            let manager = controller.tabManager
+            controller.closeManyWithUndo([tabs[0], tabs[1]])
+            #expect(manager.reopenClosedTab()?.displayTitle == "A")
+            manager.select(tabs[2])
+            controller.sidebarUndo.undo()
+            #expect(manager.currentTabs.map(\.displayTitle) == ["A", "B", "C"])
+            #expect(manager.selectedTab === tabs[2])
+        }
+    }
+
     /// A split turned and its line moved, or a tab given an icon, then a page of it closed and brought back: ⌘Z still
     /// takes those back.
     @Test func aSplitsLayoutAndATabsIconUndoAfterThePageCameBack() throws {
