@@ -193,6 +193,8 @@
 - Reader up over a page whose split is made, swapped, moved or parted → the article goes with its page to the pane it's in now; a page that leaves the screen takes Reader with it.
   Test: ReaderInSplitTests.readerGoesWhereItsPageGoes
   Test: ReaderInSplitTests.readerLeavesWithItsPage
+- With tabs shared between windows, Reader up and its page, or the one beside it, chosen in another window → Reader closes in the window the page left, and Show Here brings back the page itself.
+  Test: ReaderInSplitTests.readerClosesWhereAnotherWindowTakesItsPage
 - Show All Tabs (⇧⌘\) → a split's card shows each page as it rests in the window, scaled down: its strip as its card has it (none with the bars off), the page under it, and the gap and corners between them; the strips there are only pictures.
   Test: SpaceSwitchLookTests.theOverviewDrawsASplitsStripsAsTheyRest
 - ⌘-click or ⇧-click either page of a split's card there → the whole card is picked; a plain click with nothing picked opens the page clicked.

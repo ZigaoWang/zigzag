@@ -525,6 +525,26 @@ struct ReaderInSplitTests {
             #expect(!controller.sidebar.address.readerButton.isSelected)
         }
     }
+
+    /// With tabs shared between windows, its page chosen in another one, or the page beside it: nothing of Reader is
+    /// left behind Show Here, and the page's own questions are the page's again.
+    @Test(arguments: [false, true]) func readerClosesWhereAnotherWindowTakesItsPage(split: Bool) async throws {
+        try await inWindow(split: split) { shown in
+            let (controller, manager, story) = (shown.controller, shown.manager, shown.story)
+            let there = TabManager(spaceID: manager.currentSpaceID, store: manager.store)
+            defer { there.invalidate() }
+            there.select(split ? shown.other : story)
+            #expect(manager.selectedTab === story && manager.isShownElsewhere(story))
+            #expect(!controller.isShowingReader)
+            #expect(!controller.sidebar.address.readerButton.isSelected)
+            #expect(controller.findableWebView == nil)
+            #expect(story.pageCover == nil)
+            controller.showHere(story)
+            #expect(!manager.isShownElsewhere(story))
+            #expect(!controller.isShowingReader)
+            #expect(controller.findableWebView === story.webView)
+        }
+    }
 }
 
 /// Reader reads its article from the page it was pressed on. If that page moves to another route or loads a new

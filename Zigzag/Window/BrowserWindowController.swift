@@ -1965,6 +1965,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         settleBarBeforePages()
         // A link address belongs to the page it was pointed at in: a different page, a different space, it goes.
         linkStatus.show(nil, in: root.cardFrame)
+        // Its page was on this card and another window has taken it (#162): Reader closes, not left behind Show Here.
+        if let readerTab, readerCard?.shownElsewhere == nil, tabManager.isShownElsewhere(readerTab) { closeReader() }
         let tab = tabManager.selectedTab
         let pair = tab.flatMap { tabManager.split(for: $0) }
         let pages = pair.map { $0.ids.compactMap { tabManager.tab(with: $0) } } ?? []
@@ -3321,7 +3323,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard card.overlay === view else { view.removeFromSuperview(); return }
             card.setOverlay(nil)
         }
-        if pageTakesKeys, let webView = tabManager.selectedTab?.webView { window?.makeFirstResponder(webView) }
+        if pageTakesKeys, let webView = selectedWebView { window?.makeFirstResponder(webView) }
         updateReaderButton()
         paintTopBar()
         findBar.pageChanged()
