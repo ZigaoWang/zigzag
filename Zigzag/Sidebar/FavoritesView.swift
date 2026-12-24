@@ -891,7 +891,8 @@ final class FavoriteTile: InteractiveView {
         let live = livePages
         let actions = ([bookmark] + partners).enumerated().compactMap { part, page -> NSAccessibilityCustomAction? in
             guard live[part]?.isLoaded == true else { return nil }
-            return NSAccessibilityCustomAction(name: TabRowView.unloadWords(for: page.title)) { [weak self] in
+            let name = String(localized: "Unload \(page.title)", comment: "VoiceOver action on a split view's row in the sidebar: unloads one pinned page of it. The name is that page's title.")
+            return NSAccessibilityCustomAction(name: name) { [weak self] in
                 guard let self else { return false }
                 self.voicedPart = part
                 defer { self.voicedPart = nil }

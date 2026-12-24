@@ -1134,6 +1134,8 @@
   Test: SidebarRowMenuTests.commandWWithNothingToCloseAmongThePickedRowsBeeps
 - A press on empty sidebar space, below the rows or anywhere blank under the address, also one that goes on to drag the window → the picked rows let go; nothing opens or scrolls. ⌘- and ⇧-presses there keep them, and a double-click there still does what Settings says.
   Test: EverydayFlowsTests.aPressOnEmptySidebarSpaceLetsGoOfPickedRows
+- A plain click or a right-click on a group of tabs' row with rows picked → they let go too, and the group opens or shuts, or its menu opens, as ever.
+  Test: FolderRowClickTests.aClickOnAGroupsRowLetsGoOfPickedRows
 - Esc while the picked rows hold the keys → they let go.
   Test: SidebarDeleteKeyTests.escLetsGoOfPickedRows
 - A plain click on a row with rows picked → they let go, and that row's page is selected and shown.
@@ -1141,8 +1143,6 @@
 - Drag picked rows onto the middle of a tab's or a pinned page's row → the line shows on that side of it, and they all land there, in order. Only one page alone is offered a split there.
   Test: SidebarPostTestFixTests.aPickedTabSetDroppedOnARowsMiddleLandsThereWhole
   Test: TabDropTests.aPickedSetOnATabsMiddleTakesTheGap
-- A plain click or a right-click on a group of tabs' row with rows picked → they let go too, and the group opens or shuts, or its menu opens, as ever.
-  Test: FolderRowClickTests.aClickOnAGroupsRowLetsGoOfPickedRows
 - Switching spaces → the picked rows let go.
   Test: EverydayFlowsTests.switchingSpacesLetsGoOfPickedRows
 

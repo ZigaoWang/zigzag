@@ -4946,7 +4946,9 @@ extension BrowserWindowController: SidebarDelegate {
                             if tab.spaceID == space { tabManager.move(tab, to: at) } else { tabManager.move(tab, to: at, in: space) }
                             at += 1
                         }
-                        for id in pins where tabManager.unbookmark(id, toIndex: at) != nil { at += 1 }
+                        for id in pins {
+                            if tabManager.unbookmark(id, toIndex: at) != nil { at += 1 }
+                        }
                         if case .folder(let id) = item { Library.shared.removeFolder(id) }
                     }
                 }

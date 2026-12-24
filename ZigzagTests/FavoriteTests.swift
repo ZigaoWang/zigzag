@@ -429,11 +429,11 @@ struct BookmarkTitleTests {
         }
         show([0, 1, 2])
         let tile = try #require(grid.tile(for: marks[0].id) as? FavoriteTile)
-        #expect(tile.accessibilityCustomActions()?.map(\.name) == ["Docs", "Notes"].map(TabRowView.unloadWords))
+        #expect(tile.accessibilityCustomActions()?.map(\.name) == ["Unload Docs", "Unload Notes"])
         #expect(tile.accessibilityCustomActions()?.last?.handler?() == true)
         #expect(unloaded == [marks[2].id])
         show([0])
-        #expect(tile.accessibilityCustomActions()?.map(\.name) == [TabRowView.unloadWords(for: "Docs")])
+        #expect(tile.accessibilityCustomActions()?.map(\.name) == ["Unload Docs"])
     }
 
     @Test func anAwayPageWithoutAnIconYetShowsTheFavoritesOwn() {

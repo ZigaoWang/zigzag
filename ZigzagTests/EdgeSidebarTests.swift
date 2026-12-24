@@ -314,7 +314,7 @@ struct EdgeSidebarTests {
     /// The part of a tile's × past its corner tells of the pointer leaving with another app in front too.
     @Test(arguments: [false, true])
     func aTilesCloseButtonAnswersHoverWithAnotherAppInFront(_ inPanel: Bool) throws {
-        let sidebar = SidebarView(frame: .zero)
+        let sidebar = SidebarView(frame: NSRect(x: 0, y: 0, width: 240, height: 800))
         sidebar.hoversWhileInactive = inPanel
         let page = Bookmark(url: URL(string: "https://example.com/")!, title: "Page")
         sidebar.favorites.reload(favorites: [(page, partners: [])], selectedID: nil)
