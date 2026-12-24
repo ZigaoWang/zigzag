@@ -423,6 +423,22 @@ struct LiveFoldersTests {
         #expect(again.unreadCount(made.id) == 1)
     }
 
+    /// A folder deleted for good is forgotten at the next launch, but not when the library couldn't be read: put back,
+    /// its live folders know what you've read (#1057).
+    @Test func goneFoldersAreForgottenOnlyWhenTheLibraryWasRead() async throws {
+        try await withFolder(.feed(URL(string: "https://example.com/f")!)) { live, folder, space in
+            live.apply(.entries([LiveFeed.Entry(key: "a", url: URL(string: "https://example.com/a")!, title: "A")], title: nil, feed: nil,
+                                validators: .init()), to: folder.id)
+            live.forgetGoneFolders(libraryWasRead: true)
+            #expect(live.states[folder.id] != nil)
+            Library.shared.removeSpace(space)
+            live.forgetGoneFolders(libraryWasRead: false)
+            #expect(live.states[folder.id]?.unread == ["a"])
+            live.forgetGoneFolders(libraryWasRead: true)
+            #expect(live.states[folder.id] == nil)
+        }
+    }
+
     /// Opening a live folder's page from the sidebar takes its dot off.
     @Test func openingAPageReadsIt() throws {
         let before = Library.shared.snapshot

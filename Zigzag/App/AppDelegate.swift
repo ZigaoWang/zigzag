@@ -142,9 +142,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         BookmarksPage.watch()
         // Sync with iCloud, when it's on.
         ICloudSync.shared.startIfOn()
-        // Deletes empty-page backgrounds no space uses; kept until now for ⌘Z.
-        let backgrounds = Set(Library.shared.spaces.compactMap(\.backgroundImage))
-        DispatchQueue.global(qos: .utility).async { SpaceBackground.prune(keeping: backgrounds) }
+        // Deletes empty-page backgrounds no space uses; kept until now for ⌘Z. Not when the library couldn't be read:
+        // the one set aside may be put back.
+        if Library.shared.wasRead {
+            let backgrounds = Set(Library.shared.spaces.compactMap(\.backgroundImage))
+            DispatchQueue.global(qos: .utility).async { SpaceBackground.prune(keeping: backgrounds) }
+        }
         // Deletes image icons nothing uses any more (#303); kept until now for ⌘Z.
         let started = Date()
         // Site icons (#310) live in settings, and icons of pins that wait for their folder in sync's state, not in these files.

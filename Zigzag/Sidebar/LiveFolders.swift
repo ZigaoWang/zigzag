@@ -366,9 +366,7 @@ final class LiveFolders {
     /// Starts the half-hourly fetches, and one now for any folder that's due.
     func start() {
         guard timer == nil else { return }
-        let known = Set(library.liveFolders.map(\.id))
-        // Folders gone since the last run (deleted, then not undone before quitting).
-        if states.keys.contains(where: { !known.contains($0) }) { states = states.filter { known.contains($0.key) }; save() }
+        forgetGoneFolders(libraryWasRead: library.wasRead)
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.refreshDue() } }
         timer.tolerance = 30
         RunLoop.main.add(timer, forMode: .common)
@@ -385,6 +383,15 @@ final class LiveFolders {
         monitor.start(queue: DispatchQueue(label: "app.zigzag.live-folders", qos: .utility))
         self.monitor = monitor
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.refreshDue() }
+    }
+
+    /// Folders gone since the last run (deleted, then not undone before quitting). None when the library couldn't be
+    /// read: the one set aside may be put back.
+    func forgetGoneFolders(libraryWasRead: Bool) {
+        let known = Set(library.liveFolders.map(\.id))
+        guard libraryWasRead, states.keys.contains(where: { !known.contains($0) }) else { return }
+        states = states.filter { known.contains($0.key) }
+        save()
     }
 
     func state(_ folderID: UUID) -> State { states[folderID] ?? State() }

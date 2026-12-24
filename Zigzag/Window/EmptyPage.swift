@@ -126,11 +126,16 @@ nonisolated enum SpaceBackground {
     }
 
     /// Deletes stored pictures no space references (removed or replaced ones, and deleted spaces', whose undo ended
-    /// with relaunch).
-    static func prune(keeping names: Set<String>, in folder: URL = folder) {
+    /// with relaunch). One set aside beside `library` may be put back: the pictures it names stay, and with one that
+    /// can't be read, all of them do.
+    static func prune(keeping names: Set<String>, library: URL = Paths.library, in folder: URL = folder) {
+        let prefix = library.deletingPathExtension().lastPathComponent + "."
+        let beside = (try? FileManager.default.contentsOfDirectory(at: library.deletingLastPathComponent(), includingPropertiesForKeys: nil)) ?? []
+        let saved = beside.filter { $0.lastPathComponent.hasPrefix(prefix) && $0.pathExtension == library.pathExtension }.map { try? Data(contentsOf: $0) }
+        guard !saved.contains(nil) else { return }
         let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        for file in files where !names.contains(file) && isOwnName(file) {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(file))
+        for file in files where !names.contains(file) && !saved.contains(where: { $0?.range(of: Data(file.utf8)) != nil }) {
+            remove(file, in: folder)
         }
     }
 

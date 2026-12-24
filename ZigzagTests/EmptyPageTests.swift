@@ -164,6 +164,29 @@ struct EmptyPageTests {
         #expect(!SpaceBackground.isKept(orphan, in: folder))
     }
 
+    /// A library that couldn't be read is set aside, and a fresh one takes its place: put back later, its spaces still
+    /// have their pictures (#1057).
+    @Test func pruneKeepsThePicturesOfALibrarySetAside() throws {
+        let dir = scratch(), folder = dir.appendingPathComponent("Backgrounds", isDirectory: true)
+        let library = dir.appendingPathComponent("Library.json")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let source = picture(width: 120, height: 80, in: dir)
+        let named = try #require(SpaceBackground.store(source, for: UUID(), screen: CGSize(width: 100, height: 100), in: folder))
+        let orphan = try #require(SpaceBackground.store(source, for: UUID(), screen: CGSize(width: 100, height: 100), in: folder))
+        try Data(#"{"spaces":[{"name":"Work","backgroundImage":"\#(named)""#.utf8).write(to: library)
+        JSONStore.setAside(library)
+        try Data(#"{"spaces":[{"name":"Personal"}]}"#.utf8).write(to: library)
+        let aside = try #require(try FileManager.default.contentsOfDirectory(atPath: dir.path).first { $0.hasPrefix("Library.unreadable-") })
+        let path = dir.appendingPathComponent(aside).path
+        // One that can't be opened says nothing of what it uses: nothing goes.
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
+        SpaceBackground.prune(keeping: [], library: library, in: folder)
+        #expect(SpaceBackground.isKept(named, in: folder) && SpaceBackground.isKept(orphan, in: folder))
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
+        SpaceBackground.prune(keeping: [], library: library, in: folder)
+        #expect(SpaceBackground.isKept(named, in: folder) && !SpaceBackground.isKept(orphan, in: folder))
+    }
+
     @Test func theSpaceKeepsItsPictureNameThroughSaving() throws {
         var space = SpaceInfo(name: "S", color: .sage)
         space.backgroundImage = "abc.jpg"
