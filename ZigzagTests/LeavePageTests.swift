@@ -261,6 +261,24 @@ import WebKit
         }
     }
 
+    /// ⌫ on a pinned page that asks and a tab: after Leave both go in one step, and one ⌘Z brings both back.
+    @Test func deletingAPinThatAsksWithATabIsOneUndo() async throws {
+        try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager
+            try await use([tabs[1]], in: manager)
+            manager.bookmarkTab(tabs[1], in: space)
+            let pin = try #require(tabs[1].bookmarkID)
+            controller.listRemove([.bookmark(pin), .tab(tabs[2].id)])
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { tabs[1].isClosed && tabs[2].isClosed })
+            #expect(Library.shared.bookmark(pin) == nil)
+            controller.sidebarUndo.undo()
+            #expect(manager.bookmarkTab(for: pin) != nil)
+            #expect(manager.currentTabs.count == 2)
+        }
+    }
+
     @Test func aPageThatNeverAsksClosesAtOnce() async throws {
         try await inWindow(["/plain"]) { controller, tabs in
             let tab = tabs[0]

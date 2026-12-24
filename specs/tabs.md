@@ -891,6 +891,9 @@
   Test: FolderRowClickTests.commandClickPicksOnlyClickedRowsAndEscClearsASinglePick
 - ⌫, ⌦ or ⌘⌫ with rows picked → picked tabs close and picked pinned pages are removed, once per press.
   Test: SidebarDeleteKeyTests.deleteClosesPickedRowsOnceAndOnlyWhilePicked
+- One ⌘Z after that → every tab and pinned page it took comes back, a pinned page that was open open again.
+  Test: SidebarRowMenuTests.aPickedTabAndAnOpenPinComeBackWithOneUndo
+  Test: LeavePageTests.deletingAPinThatAsksWithATabIsOneUndo
 - A press on empty sidebar space, below the rows or anywhere blank under the address, also one that goes on to drag the window → the picked rows let go; nothing opens or scrolls. ⌘- and ⇧-presses there keep them, and a double-click there still does what Settings says.
   Test: EverydayFlowsTests.aPressOnEmptySidebarSpaceLetsGoOfPickedRows
 - Esc while the picked rows hold the keys → they let go.

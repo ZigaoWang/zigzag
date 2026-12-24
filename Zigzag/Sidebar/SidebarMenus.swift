@@ -1081,9 +1081,13 @@ extension BrowserWindowController {
         // Asked before the first step, so both come in one event and one ⌘Z.
         askToLeave(markedPinPages(pins).compactMap(tabManager.bookmarkTab(for:)) + tabs) { [weak self] in
             guard let self else { return }
-            if !pins.isEmpty { removePinnedWithUndo(pins, asking: false) }
-            // The tabs last, so the toast's Undo (Close Tabs) takes back both: they're one step.
-            if !tabs.isEmpty { closeManyWithUndoToast(tabs, asking: false) }
+            // The pins last: ⌘Z starts with them, and puts an open one back only while the tabs are as they left them.
+            closeManyWithUndo(tabs, asking: false)
+            removePinnedWithUndo(pins, asking: false)
+            // Named for the tabs, so the toast's Undo (Close Tabs) takes back both: they're one step.
+            guard !tabs.isEmpty else { return }
+            sidebarUndo.setActionName(String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs."))
+            showClosedToast(tabs.count)
         }
     }
 }

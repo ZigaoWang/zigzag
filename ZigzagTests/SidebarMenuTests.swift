@@ -593,6 +593,33 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// ⌫ on a picked tab and an open pinned page is one step: one ⌘Z brings back both, the page open.
+    @Test func aPickedTabAndAnOpenPinComeBackWithOneUndo() throws {
+        try inWindow(["A", "B"]) { controller, tabs, space in
+            let manager = controller.tabManager, undo = controller.sidebarUndo
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/pin")!, title: "Pin", to: space))
+            manager.openBookmark(pin)
+            manager.select(tabs[0])
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+            controller.listRemove([.bookmark(pin.id), .tab(tabs[1].id)])
+            undo.endUndoGrouping()
+            #expect(Library.shared.bookmark(pin.id) == nil)
+            #expect(manager.currentTabs.map(\.displayTitle) == ["A"])
+            #expect(undo.undoActionName == "Close Tabs")
+            for _ in 0..<2 {
+                undo.undo()
+                #expect(Library.shared.bookmark(pin.id) != nil)
+                #expect(manager.bookmarkTab(for: pin.id) != nil)
+                #expect(manager.currentTabs.map(\.displayTitle) == ["A", "B"])
+                #expect(manager.selectedTab === tabs[0])
+                undo.redo()
+                #expect(Library.shared.bookmark(pin.id) == nil)
+                #expect(manager.currentTabs.map(\.displayTitle) == ["A"])
+            }
+        }
+    }
+
     @Test func aRemovedFolderComesBackAfterALiveFolderFetches() throws {
         try inWindow(["A"]) { controller, _, space in
             let pages = pins(["x", "y"], in: space)
