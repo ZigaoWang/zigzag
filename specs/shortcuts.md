@@ -139,6 +139,8 @@
 ## Custom shortcuts
 - Give an item keys in Settings › Shortcuts that another item had → yours win, and the other item has no shortcut.
   Test: MenuShortcutsTests.keysWithShiftAndASignAreTakenFromTheItemThatHasThem
+- An item's row says which one its keys were taken from → until the next change to a shortcut, on whichever row.
+  Test: MenuShortcutsTests.whereKeysWereTakenFromIsSaidUntilTheNextChange
 - Give an item ⇧ with a number or a sign → it has the key as the menu bar writes it (⇧⌘2, though ⇧2 types @). An item with the same keys loses them however it writes them, an extension's command with them keeps them and is named, and a shortcut saved as typed (⇧⌘@) keeps working.
   Test: MenuShortcutsTests.aSignWithShiftIsGivenAsTheMenuBarWritesIt
   Test: MenuShortcutsTests.aShortcutSavedAsASignStillWorks

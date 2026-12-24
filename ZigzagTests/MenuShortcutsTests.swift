@@ -424,6 +424,41 @@ import Testing
         row.debugPress(try press(53, [], typed: "\u{1b}"))
     }
 
+    /// "Taken from “Pin Tab”" stays on Show Reader's row until the next change to a shortcut, on whichever row: other
+    /// keys, a reset or a removal.
+    @Test func whereKeysWereTakenFromIsSaidUntilTheNextChange() throws {
+        try changingShortcuts {
+            let reader = try item(#selector(BrowserWindowController.toggleReader(_:))), pin = try item(#selector(BrowserWindowController.toggleBookmark(_:)))
+            func readersNote() -> String? {
+                let row = ShortcutRow(title: "Show Reader", item: reader)
+                row.showTakenNoteIfNeeded()
+                return row.debugNote
+            }
+            @MainActor func give(_ item: NSMenuItem, _ code: UInt16, _ typed: String, _ modifiers: NSEvent.ModifierFlags) throws {
+                let row = ShortcutRow(title: item.title, item: item)
+                row.debugRecord()
+                row.debugPress(try press(code, modifiers, typed: typed))
+            }
+            func click(_ button: (ShortcutRow) -> IconButton, of item: NSMenuItem) {
+                let row = ShortcutRow(title: item.title, item: item)
+                withExtendedLifetime(row) { button(row).onClick?(NSEvent()) }
+            }
+            let changes: [@MainActor () throws -> Void] = [
+                { try give(pin, 38, "j", [.command, .option, .control]) },
+                { click({ $0.debugReset }, of: pin) },
+                { click({ $0.debugRemove }, of: reader) },
+            ]
+            for change in changes {
+                Shortcuts.reset(pin)
+                try give(reader, 2, "d", .command)
+                #expect(pin.keyEquivalent.isEmpty)
+                #expect(readersNote() == "Taken from “\(pin.title)”, which has no shortcut now")
+                try change()
+                #expect(readersNote() == nil)
+            }
+        }
+    }
+
     /// Switch Space… on ⇧⌘2: pressed again with its list up, it steps to the next space.
     @Test func theSpaceListStepsOnItsOwnKeysWithShiftAndANumber() async throws {
         try await inWindow([nil]) { controller, _ in

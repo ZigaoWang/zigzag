@@ -7365,13 +7365,12 @@ final class ShortcutRow: InteractiveView, FoldRow {
         resetButton.onClick = { [weak self] _ in
             guard let self, let editor = self.editor else { return }
             editor.reset()
-            self.onChange?()
+            self.finish(taken: nil)
         }
         removeButton.onClick = { [weak self] _ in
             guard let self, let editor = self.editor else { return }
-            self.stopRecording()
             _ = editor.set([.none])
-            self.onChange?()
+            self.finish(taken: nil)
         }
     }
 
@@ -7610,7 +7609,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
 
     private func finish(taken name: String?) {
         stopRecording()
-        if let name { ShortcutRow.lastTaken = (item, name) }
+        ShortcutRow.lastTaken = name.map { (item: item, from: $0) }
         onChange?()
     }
 
@@ -7636,6 +7635,9 @@ final class ShortcutRow: InteractiveView, FoldRow {
     /// A key as the row gets it while recording.
     func debugPress(_ event: NSEvent) { _ = editor.map { record(event, for: $0) } }
     var debugField: String { fieldLabel.stringValue }
+    var debugNote: String? { note.isHidden ? nil : note.stringValue }
+    var debugReset: IconButton { resetButton }
+    var debugRemove: IconButton { removeButton }
     var debugTitle: String { title.stringValue }
     #endif
 
