@@ -238,6 +238,13 @@ import WebKit
         window.close()
     }
 
+    /// Both of the Edit menu's pastes tell the field what's coming. Neither is run here: they'd read your clipboard.
+    @Test func bothPastesAreTheFieldEditorsOwn() {
+        for paste in [#selector(NSText.paste(_:)), #selector(NSTextView.pasteAsPlainText(_:))] {
+            #expect(IMEFieldEditor.instanceMethod(for: paste) != NSTextView.instanceMethod(for: paste), "\(paste)")
+        }
+    }
+
     /// A Zigzag field keeps ⌘Z for typing, as the window's own field editor does.
     @Test func aFieldStillUndoesTyping() {
         let editor = IMEFieldEditor.make()

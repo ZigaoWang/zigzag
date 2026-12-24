@@ -95,6 +95,8 @@
   Test: AddressTests.aFullAddressMayHaveSpacesInIt
   Test: AddressDropTests.otherTextIsSearchedFor
   Test: LinkListTests.aLinkAndWordsFromSeveralLinesAreSearched
+- Edit › Paste and Match Style in the command bar → what's pasted is taken as with Paste, a list of links too.
+  Test: IMECommitTests.bothPastesAreTheFieldEditorsOwn
 - A server's short name with a port, or with a slash right after it and nothing more (nas:5000, router/) → it opens over http, with the web search for it in the next row; pasted with Paste and Go or dropped on an address, it opens too. A word alone, and/or, 16:9 and 10:30 are searched.
   Test: AddressTests.aServersShortNameTakesAPortOrASlash
   Test: CommandBarFillTests.aServerYouHaveBeenToKeepsItsSearch

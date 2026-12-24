@@ -71,8 +71,19 @@ final class IMEFieldEditor: NSTextView {
     }
 
     override func paste(_ sender: Any?) {
-        if let field = delegate as? PlainTextField, let onPaste = field.onPaste, let text = NSPasteboard.general.string(forType: .string) { onPaste(text) }
+        tellOfPaste()
         super.paste(sender)
+    }
+
+    /// Edit › Paste and Match Style.
+    override func pasteAsPlainText(_ sender: Any?) {
+        tellOfPaste()
+        super.pasteAsPlainText(sender)
+    }
+
+    private func tellOfPaste() {
+        guard let onPaste = (delegate as? PlainTextField)?.onPaste, let text = NSPasteboard.general.string(forType: .string) else { return }
+        onPaste(text)
     }
 
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
