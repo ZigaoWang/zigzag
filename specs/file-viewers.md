@@ -118,6 +118,8 @@
   Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
 - A PDF scrolled anywhere and left still, at any window size or zoom → what's on screen is drawn sharp and stays so, with nothing redrawn while it rests.
   Test: PDFPagesAtRestTests.aPDFAtRestAsksForNothingMore
+- A PDF's window moved to a screen with more pixels → what's on screen and the sidebar's pages are drawn sharp for it, without a scroll.
+  Test: PDFPagesAtRestTests.aScreenWithMorePixelsDrawsThePagesAgain
 - A PDF's window made taller at the same width → the pages fill it at once, drawn sharp; made shorter → a page that fits has nothing blank to scroll into.
   Test: PDFPagesAtRestTests.aNewHeightAloneShowsMoreOrLessOfThePages
 - A PDF's Pages and Contents sidebar → opens with the page you're on in sight, and so does Pages when you come back from Contents.

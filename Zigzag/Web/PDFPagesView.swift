@@ -514,7 +514,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     private var chunks: [ChunkKey: Chunk] = [:]
     private var chunkLevels: [Int: Set<Int>] = [:]
     private var chunkBytes = 0
-    private var thumbnails: [ThumbKey: (image: CGImage, used: Int)] = [:]
+    private var thumbnails: [ThumbKey: (image: CGImage, backing: CGFloat, used: Int)] = [:]
     private var texts: [Int: SafePDF.PageText] = [:]
     private var textUse: [Int: Int] = [:]
     private var clock = 0
@@ -525,13 +525,15 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     private static let textLimit = 400
     static let thumbnailWidth: CGFloat = 132
 
-    private var level: Int {
-        var backing = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+    /// Pixels per point of the screen the window is on.
+    private var backing: CGFloat {
         #if DEBUG
-        if let debugBacking { backing = debugBacking }
+        if let debugBacking { return debugBacking }
         #endif
-        return max(1, Int((scale * backing * 64).rounded()))
+        return window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
     }
+
+    private var level: Int { max(1, Int((scale * backing * 64).rounded())) }
 
     private func pointsPerChunk(_ level: Int) -> CGFloat { CGFloat(Self.chunkSide) * 64 / CGFloat(level) }
 
@@ -607,6 +609,13 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         if window == nil { Self.inWindows.remove(self) } else { Self.inWindows.add(self) }
         // A tab in the back keeps only a little of what it drew; back in front, it asks again.
         if window == nil { trimChunks(to: Self.chunkLimitAway) } else { refreshLayers(); refresh() }
+    }
+
+    /// The window went to a screen with more or fewer pixels: the pages are drawn again for it.
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        refreshLayers()
+        refresh()
     }
 
     /// Viewers in a window now, so a window without one skips looking for one under each scroll.
@@ -690,7 +699,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         if !isMagnifying {
             for page in pageLayout.pages(in: near) where !onScreen.contains(page) { missingBlocks(page: page, in: near, level: level).forEach(add) }
         }
-        for page in thumbnailsWanted where pageSizes.indices.contains(page) && thumbnails[ThumbKey(page: page, dark: dark)] == nil {
+        for page in thumbnailsWanted where pageSizes.indices.contains(page) && (thumbnails[ThumbKey(page: page, dark: dark)]?.backing ?? 0) < backing {
             add(.thumbnail(page: page, dark: dark))
         }
         queue = jobs
@@ -805,8 +814,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
             }
             refreshLayers(pages: [page])
         case let .thumbnail(page, dark):
-            let size = pageSizes[page]
-            let backing = window?.backingScaleFactor ?? 2
+            let size = pageSizes[page], backing = self.backing
             let pixels = min(Self.thumbnailWidth * backing / size.width, 1024 / max(size.width, size.height) * backing, PDFLimits.maxScale)
             let pictures = darkPictures
             guard let image = await document.render(page: page, rect: CGRect(origin: .zero, size: size), scale: pixels, dark: dark, pictures: pictures) else {
@@ -814,7 +822,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
                 return
             }
             guard !dark || pictures == darkPictures else { return }
-            thumbnails[ThumbKey(page: page, dark: dark)] = (image, tick())
+            thumbnails[ThumbKey(page: page, dark: dark)] = (image, backing, tick())
             if thumbnails.count > Self.thumbnailLimit, let oldest = thumbnails.min(by: { $0.value.used < $1.value.used }) {
                 thumbnails[oldest.key] = nil
             }

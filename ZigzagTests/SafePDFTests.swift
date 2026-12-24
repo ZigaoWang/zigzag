@@ -1666,6 +1666,29 @@ struct PDFPagesAtRestTests {
         for _ in 0..<200 where !view.debugIsIdle { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
+    /// On a screen with more pixels, the pages in view and the sidebar's small ones are drawn again for it; back on
+    /// the first screen, nothing is.
+    @Test func aScreenWithMorePixelsDrawsThePagesAgain() async throws {
+        let (view, window) = try await shown(Self.paper(), width: 1000, height: 500)
+        defer { window.close() }
+        view.thumbnailsWanted = [0, 1]
+        await quiet(view)
+        #expect(view.debugIsSharp)
+        let small = try #require(view.thumbnail(of: 1)?.width)
+        view.debugBacking = 2
+        view.viewDidChangeBackingProperties()
+        await quiet(view)
+        #expect(view.debugIsSharp)
+        let large = try #require(view.thumbnail(of: 1)?.width)
+        #expect(large >= small * 2 - 2, "\(small) then \(large)")
+        let jobs = view.debugChunkJobs
+        view.debugBacking = 1
+        view.viewDidChangeBackingProperties()
+        await quiet(view)
+        #expect(view.debugChunkJobs == jobs && view.debugIsSharp)
+        #expect(view.thumbnail(of: 1)?.width == large)
+    }
+
     /// Made taller at the same width, the view is filled with pages, drawn sharp; made shorter, a page that fits has
     /// nothing blank to scroll into.
     @Test func aNewHeightAloneShowsMoreOrLessOfThePages() async throws {
