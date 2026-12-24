@@ -5973,9 +5973,11 @@ extension BrowserWindowController {
         if let edgeSidebar, let edgeContainer { return (edgeSidebar, edgeContainer) }
         let mirror = SidebarView(frame: .zero)
         mirror.delegate = self
-        // A list to pick from: the address row stays in the window, and rows don't drag out of the panel.
+        // A list to pick from: the address row stays in the window, and rows and tiles don't drag out of the panel.
         mirror.showsAddressRow = false
         mirror.list.allowsDragging = false
+        mirror.favorites.allowsDragging = false
+        mirror.pinnedTiles.allowsDragging = false
         mirror.hoversWhileInactive = true
         mirror.onEditSpace = { [weak self] id in self?.openSpaceEditor(id, anchor: self?.sidebar.dot(for: id)) }
         wireSpaceMoves(mirror)

@@ -1688,6 +1688,34 @@ struct EdgeSidebarTests {
         }
     }
 
+    /// A favorite or a pinned tab's tile in the panel isn't picked up, as a row there isn't; the same tile in the
+    /// window is.
+    @Test func aTileInThePanelIsNotPickedUp() async throws {
+        try await panelWithTiles { controller, manager, space in
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/drag/pin")!, title: "Pin", to: space))
+            let tab = manager.newTab(url: URL(string: "https://example.test/drag/favorite"), spaceID: space)
+            manager.favoriteTab(tab, at: 0)
+            let favorite = try #require(tab.bookmarkID)
+            EdgeSidebar.shared.show(on: display, for: controller)
+            controller.reloadPinnedTiles()
+            let mirror = try #require(controller.edgeSidebar)
+            for (grid, id) in [(mirror.favorites, favorite), (mirror.pinnedTiles, pin.id)] {
+                let tile = try #require(grid.tile(for: id) as? FavoriteTile)
+                let window = try #require(tile.window)
+                let middle = tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil)
+                let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: middle, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                           windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                let finger = TouchCarry()
+                TouchCarry.starting = finger
+                defer { TouchCarry.starting = nil }
+                #expect(tile.onDragStart?(down) == false)
+                #expect(!finger.isAttached && tile.alphaValue == 1)
+                if finger.isAttached { finger.release(at: middle) }
+            }
+            #expect(controller.sidebar.favorites.allowsDragging && controller.sidebar.pinnedTiles.allowsDragging)
+        }
+    }
+
     /// A page showing its video in full screen still stays in the browser window, not in the edge preview; a page out
     /// folds back (#985).
     @Test func aPageInFullScreenStaysWhereItIs() async throws {

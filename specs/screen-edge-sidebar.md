@@ -40,8 +40,9 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.theCardFollowsShorterFloatingSidebar
 
 ## Using it
-- It shows the spaces, favorites, tabs and what's playing, without the address row; rows don't drag out of it.
+- It shows the spaces, favorites, tabs and what's playing, without the address row; rows and tiles don't drag out of it.
   Test: EdgeSidebarTests.theEdgesSidebarIsAListWithoutTheAddressRow
+  Test: EdgeSidebarTests.aTileInThePanelIsNotPickedUp
 - Its rows and buttons light up under the pointer with the other app still in front.
   Test: EdgeSidebarTests.itsControlsAnswerHoverWithAnotherAppInFront
   Test: EdgeSidebarTests.aTilesCloseButtonAnswersHoverWithAnotherAppInFront

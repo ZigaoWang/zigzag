@@ -269,6 +269,8 @@ final class FavoritesView: NSView {
     /// A page of a split's or group's tile pressed with ⌥ and dragged: it alone is carried out, its icon faint
     /// meanwhile (the closure). Returns whether it was picked up.
     var onDragPart: ((Bookmark, FavoriteTile, @escaping (Bool) -> Void, NSEvent) -> Bool)?
+    /// Off in the screen edge's sidebar: a drag would leave its panel.
+    var allowsDragging = true
 
     static var tileHeight: CGFloat { Tokens.Sidebar.favoriteHeight }
 
@@ -425,7 +427,7 @@ final class FavoritesView: NSView {
                     self?.onClosePage?(tile.pageUnderPointer ?? favorite)
                 }
                 tile.onDragStart = { [weak self, weak tile] event in
-                    guard let self, let tile, let favorite = tile.bookmark else { return false }
+                    guard let self, self.allowsDragging, let tile, let favorite = tile.bookmark else { return false }
                     // ⌥ on a part of a split's tile carries that page alone; without it, the tile whole.
                     if event.modifierFlags.contains(.option), !tile.partners.isEmpty,
                        let page = tile.page(at: tile.convert(event.locationInWindow, from: nil)),
