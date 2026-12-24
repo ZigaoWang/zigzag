@@ -6412,8 +6412,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // Site controls offer Keep cookies only while quitting clears them (#383).
         func keptDetail(clearsOnQuit: Bool) -> String {
             kept.isEmpty && clearsOnQuit
-                ? String(localized: "Clear Cookies… and quitting don’t remove a listed site’s cookies, so you stay signed in. Add a site here, or turn on Keep cookies in its Site Controls.", comment: "Explanation under “Keep cookies for these sites” in Settings › Privacy, while no site is listed.")
-                : String(localized: "Clear Cookies… and quitting don’t remove these sites’ cookies, so you stay signed in.", comment: "Explanation under “Keep cookies for these sites” in Settings › Privacy, over the sites listed.")
+                ? String(localized: "Sites you add keep their cookies when you clear cookies or quit, so you stay signed in. Add one here, or turn on Keep cookies in its Site Controls.", comment: "Explanation under “Keep cookies for these sites” in Settings › Privacy, while no site is listed.")
+                : String(localized: "Sites you add keep their cookies when you clear cookies or quit, so you stay signed in.", comment: "Explanation under “Keep cookies for these sites” in Settings › Privacy, with sites listed, or none while quitting keeps cookies.")
         }
         let keptRow = FormRow(title: String(localized: "Keep cookies for these sites", comment: "A setting in Settings › Privacy: the sites whose cookies Clear Cookies… and quitting leave alone, listed under it."),
                               detail: keptDetail(clearsOnQuit: KeptCookies.clearsOnQuit(in: profile.id)),

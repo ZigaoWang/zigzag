@@ -3353,10 +3353,10 @@
         "value": "Borrar las cookies al salir de Zigzag"
       }
     },
-    "Clear Cookies… and quitting leave its cookies alone, on http and https and every subdomain, so you stay signed in.": {
+    "This site and its subdomains keep their cookies when you clear cookies or quit, so you stay signed in.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Borrar cookies… y salir no tocan sus cookies, en http y https y en todos los subdominios, para que sigas con la sesión iniciada."
+        "value": "Este sitio y sus subdominios conservan sus cookies cuando borras las cookies o sales de Zigzag, para que sigas con la sesión iniciada."
       }
     },
     "Clear Cookies… and quitting leave them alone, so you stay signed in.": {

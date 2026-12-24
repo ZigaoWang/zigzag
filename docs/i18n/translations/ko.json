@@ -3101,10 +3101,10 @@
         "value": "Zigzag 종료 시 쿠키 지우기"
       }
     },
-    "Clear Cookies… and quitting leave its cookies alone, on http and https and every subdomain, so you stay signed in.": {
+    "This site and its subdomains keep their cookies when you clear cookies or quit, so you stay signed in.": {
       "stringUnit": {
         "state": "translated",
-        "value": "‘쿠키 지우기…’를 사용하거나 종료해도 http와 https 및 모든 하위 도메인에서 이 사이트의 쿠키는 그대로 유지되므로 로그인 상태가 유지됩니다."
+        "value": "쿠키를 지우거나 Zigzag를 종료해도 이 사이트와 하위 도메인의 쿠키는 유지되므로 로그인 상태가 유지됩니다."
       }
     },
     "Clear Cookies… and quitting leave them alone, so you stay signed in.": {

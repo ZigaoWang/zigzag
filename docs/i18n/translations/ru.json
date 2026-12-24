@@ -3484,10 +3484,10 @@
         "value": "Очистить cookie…"
       }
     },
-    "Clear Cookies… and quitting leave its cookies alone, on http and https and every subdomain, so you stay signed in.": {
+    "This site and its subdomains keep their cookies when you clear cookies or quit, so you stay signed in.": {
       "stringUnit": {
         "state": "translated",
-        "value": "«Очистить cookie…» и выход не затрагивают его cookie на http, https и во всех поддоменах, поэтому вы остаётесь в системе."
+        "value": "Этот сайт и его поддомены сохраняют свои cookie, когда вы очищаете cookie или завершаете Zigzag, поэтому вы остаётесь в системе."
       }
     },
     "Clear Cookies… and quitting leave them alone, so you stay signed in.": {

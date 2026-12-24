@@ -70431,85 +70431,85 @@
         }
       }
     },
-    "Clear Cookies… and quitting leave its cookies alone, on http and https and every subdomain, so you stay signed in." : {
+    "This site and its subdomains keep their cookies when you clear cookies or quit, so you stay signed in." : {
       "comment" : "Under the title of the sheet that adds a site whose cookies are kept, from Settings › Privacy.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Cookies löschen …“ und das Beenden lassen ihre Cookies unangetastet, für http und https und alle Subdomains, damit du angemeldet bleibst."
+            "value" : "Diese Website und ihre Subdomains behalten ihre Cookies, wenn du Cookies löschst oder Zigzag beendest, sodass du angemeldet bleibst."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Borrar cookies… y salir no tocan sus cookies, en http y https y en todos los subdominios, para que sigas con la sesión iniciada."
+            "value" : "Este sitio y sus subdominios conservan sus cookies cuando borras las cookies o sales de Zigzag, para que sigas con la sesión iniciada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Effacer les cookies… et la fermeture de Zigzag laissent ses cookies intacts, en http et https et sur tous ses sous-domaines, pour que vous restiez connecté."
+            "value" : "Ce site et ses sous-domaines conservent leurs cookies lorsque vous effacez les cookies ou fermez Zigzag, pour que vous restiez connecté."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Né Cancella cookie… né l’uscita da Zigzag toccano i suoi cookie, su http e https e su ogni sottodominio, così resti connesso."
+            "value" : "Questo sito e i suoi sottodomini conservano i cookie quando cancelli i cookie o esci da Zigzag, così resti connesso."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「Cookieを消去…」を使ったときやZigzagを終了したときも、このサイトのCookieはhttp、https、すべてのサブドメインで消去されないため、ログインしたままでいられます。"
+            "value" : "Cookieを消去したりZigzagを終了したりしても、このサイトとそのサブドメインのCookieは残るため、ログインしたままでいられます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘쿠키 지우기…’를 사용하거나 종료해도 http와 https 및 모든 하위 도메인에서 이 사이트의 쿠키는 그대로 유지되므로 로그인 상태가 유지됩니다."
+            "value" : "쿠키를 지우거나 Zigzag를 종료해도 이 사이트와 하위 도메인의 쿠키는 유지되므로 로그인 상태가 유지됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Wis cookies…” en het stoppen van Zigzag laten de cookies ongemoeid, op http en https en elk subdomein, zodat je aangemeld blijft."
+            "value" : "Deze website en de subdomeinen ervan behouden hun cookies als je cookies wist of Zigzag stopt, zodat je aangemeld blijft."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ani polecenie „Wyczyść pliki cookie…”, ani zakończenie pracy Zigzag nie usuwają jej plików cookie (http i https, wszystkie subdomeny), więc logowanie zostaje zachowane."
+            "value" : "Ta witryna i jej subdomeny zachowują swoje pliki cookie, gdy czyścisz pliki cookie lub kończysz pracę Zigzag, więc logowanie zostaje zachowane."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limpar cookies… e encerrar o Zigzag não afetam os cookies desse site, em http, https e todos os subdomínios, então você continua conectado."
+            "value" : "Este site e seus subdomínios mantêm os cookies quando você limpa os cookies ou encerra o Zigzag, então você continua conectado."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Очистить cookie…» и выход не затрагивают его cookie на http, https и во всех поддоменах, поэтому вы остаётесь в системе."
+            "value" : "Этот сайт и его поддомены сохраняют свои cookie, когда вы очищаете cookie или завершаете Zigzag, поэтому вы остаётесь в системе."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Çerezleri Temizle…” ve çıkış, sitenin çerezlerine dokunmaz: http ve https üzerinde ve her alt alan adında, böylece oturumunuz açık kalır."
+            "value" : "Çerezleri temizlediğinizde veya Zigzag’den çıktığınızda bu site ve alt alan adları çerezlerini korur, böylece oturumunuz açık kalır."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“清除 Cookie…”和退出时都不会清除它的 Cookie，http、https 和所有子域名都包括在内，让你保持登录。"
+            "value" : "清除 Cookie 或退出 Zigzag 时，这个网站及其子域名的 Cookie 会保留，让你保持登录。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「清除 Cookie…」和結束時都不會清除它的 Cookie，http、https 和所有子網域都包括在內，讓你保持登入。"
+            "value" : "清除 Cookie 或結束 Zigzag 時，這個網站及其子網域的 Cookie 會保留，讓你保持登入。"
           }
         }
       }
@@ -83455,168 +83455,168 @@
         }
       }
     },
-    "Clear Cookies… and quitting don’t remove a listed site’s cookies, so you stay signed in. Add a site here, or turn on Keep cookies in its Site Controls." : {
+    "Sites you add keep their cookies when you clear cookies or quit, so you stay signed in. Add one here, or turn on Keep cookies in its Site Controls." : {
       "comment" : "Explanation under “Keep cookies for these sites” in Settings › Privacy, while no site is listed.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Cookies löschen …“ und das Beenden entfernen die Cookies der hier aufgeführten Websites nicht, damit du angemeldet bleibst. Füge hier eine Website hinzu oder schalte „Cookies behalten“ in ihren Website-Einstellungen ein."
+            "value" : "Websites, die du hinzufügst, behalten ihre Cookies, wenn du Cookies löschst oder Zigzag beendest, sodass du angemeldet bleibst. Füge hier eine Website hinzu oder schalte „Cookies behalten“ in ihren Website-Einstellungen ein."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Borrar cookies… y salir no eliminan las cookies de los sitios de esta lista, para que sigas con la sesión iniciada. Añade un sitio aquí o activa Conservar cookies en sus Ajustes del sitio."
+            "value" : "Los sitios que añades conservan sus cookies cuando borras las cookies o sales de Zigzag, para que sigas con la sesión iniciada. Añade un sitio aquí o activa Conservar cookies en sus Ajustes del sitio."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Effacer les cookies… et la fermeture de Zigzag ne suppriment pas les cookies des sites de cette liste, pour que vous restiez connecté. Ajoutez un site ici, ou activez Conserver les cookies dans ses Réglages du site."
+            "value" : "Les sites que vous ajoutez conservent leurs cookies lorsque vous effacez les cookies ou fermez Zigzag, pour que vous restiez connecté. Ajoutez un site ici, ou activez Conserver les cookies dans ses Réglages du site."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Né Cancella cookie… né l’uscita da Zigzag rimuovono i cookie dei siti in questo elenco, così resti connesso. Aggiungi qui un sito, oppure attiva Conserva i cookie nei suoi Controlli del sito."
+            "value" : "I siti che aggiungi conservano i cookie quando cancelli i cookie o esci da Zigzag, così resti connesso. Aggiungi qui un sito, oppure attiva Conserva i cookie nei suoi Controlli del sito."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このリストにあるサイトのCookieは、「Cookieを消去…」を使ったときやZigzagを終了したときも消去されないため、ログインしたままでいられます。ここでサイトを追加するか、そのサイトのサイトコントロールで「Cookieを保持」をオンにしてください。"
+            "value" : "Cookieを消去したりZigzagを終了したりしても、追加したサイトのCookieは残るため、ログインしたままでいられます。ここでサイトを追加するか、そのサイトのサイトコントロールで「Cookieを保持」をオンにしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘쿠키 지우기…’를 사용하거나 종료해도 이 목록에 있는 사이트의 쿠키는 지워지지 않으므로 로그인 상태가 유지됩니다. 여기에 사이트를 추가하거나 해당 사이트 제어에서 ‘쿠키 유지’를 켜세요."
+            "value" : "쿠키를 지우거나 Zigzag를 종료해도 추가한 사이트의 쿠키는 유지되므로 로그인 상태가 유지됩니다. 여기에 사이트를 추가하거나 해당 사이트 제어에서 ‘쿠키 유지’를 켜세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Wis cookies…” en het stoppen van Zigzag verwijderen de cookies van websites in deze lijst niet, zodat je aangemeld blijft. Voeg hier een website toe, of zet “Behoud cookies” aan in de website-instellingen ervan."
+            "value" : "Websites die je toevoegt, behouden hun cookies als je cookies wist of Zigzag stopt, zodat je aangemeld blijft. Voeg hier een website toe, of zet “Behoud cookies” aan in de website-instellingen ervan."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ani polecenie „Wyczyść pliki cookie…”, ani zakończenie pracy Zigzag nie usuwają plików cookie witryn z tej listy, więc logowanie zostaje zachowane. Dodaj tutaj witrynę lub włącz „Zachowuj pliki cookie” w panelu „Ustawienia witryny”."
+            "value" : "Dodane witryny zachowują swoje pliki cookie, gdy czyścisz pliki cookie lub kończysz pracę Zigzag, więc logowanie zostaje zachowane. Dodaj tutaj witrynę lub włącz „Zachowuj pliki cookie” w panelu „Ustawienia witryny”."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limpar cookies… e encerrar o Zigzag não removem os cookies dos sites desta lista, então você continua conectado. Adicione um site aqui ou ative Manter cookies em Ajustes do site."
+            "value" : "Os sites que você adiciona mantêm os cookies quando você limpa os cookies ou encerra o Zigzag, então você continua conectado. Adicione um site aqui ou ative Manter cookies em Ajustes do site."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Очистить cookie…» и выход не удаляют cookie сайтов из этого списка, поэтому вы остаётесь в системе. Добавьте сайт сюда или включите «Сохранять cookie» в его настройках сайта."
+            "value" : "Добавленные сайты сохраняют свои cookie, когда вы очищаете cookie или завершаете Zigzag, поэтому вы остаётесь в системе. Добавьте сайт сюда или включите «Сохранять cookie» в его настройках сайта."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Çerezleri Temizle…” ve çıkış bu listedeki sitelerin çerezlerini silmez, böylece oturumunuz açık kalır. Buraya bir site ekleyin veya Site Ayarları’nda “Çerezleri tut” seçeneğini açın."
+            "value" : "Çerezleri temizlediğinizde veya Zigzag’den çıktığınızda eklediğiniz siteler çerezlerini korur, böylece oturumunuz açık kalır. Buraya bir site ekleyin veya Site Ayarları’nda “Çerezleri tut” seçeneğini açın."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“清除 Cookie…”和退出时都不会清除列表中网站的 Cookie，让你保持登录。可以在这里添加网站，或在网站设置中打开“保留 Cookie”。"
+            "value" : "清除 Cookie 或退出 Zigzag 时，你添加的网站的 Cookie 会保留，让你保持登录。可以在这里添加网站，或在网站设置中打开“保留 Cookie”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「清除 Cookie…」和結束時都不會清除列表中網站的 Cookie，讓你保持登入。可以在這裡新增網站，或在網站設定中開啟「保留 Cookie」。"
+            "value" : "清除 Cookie 或結束 Zigzag 時，你新增的網站的 Cookie 會保留，讓你保持登入。可以在這裡新增網站，或在網站設定中開啟「保留 Cookie」。"
           }
         }
       }
     },
-    "Clear Cookies… and quitting don’t remove these sites’ cookies, so you stay signed in." : {
-      "comment" : "Explanation under “Keep cookies for these sites” in Settings › Privacy, over the sites listed.",
+    "Sites you add keep their cookies when you clear cookies or quit, so you stay signed in." : {
+      "comment" : "Explanation under “Keep cookies for these sites” in Settings › Privacy, with sites listed, or none while quitting keeps cookies.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Cookies löschen …“ und das Beenden entfernen die Cookies dieser Websites nicht, damit du angemeldet bleibst."
+            "value" : "Websites, die du hinzufügst, behalten ihre Cookies, wenn du Cookies löschst oder Zigzag beendest, sodass du angemeldet bleibst."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Borrar cookies… y salir no eliminan las cookies de estos sitios, para que sigas con la sesión iniciada."
+            "value" : "Los sitios que añades conservan sus cookies cuando borras las cookies o sales de Zigzag, para que sigas con la sesión iniciada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Effacer les cookies… et la fermeture de Zigzag ne suppriment pas les cookies de ces sites, pour que vous restiez connecté."
+            "value" : "Les sites que vous ajoutez conservent leurs cookies lorsque vous effacez les cookies ou fermez Zigzag, pour que vous restiez connecté."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Né Cancella cookie… né l’uscita da Zigzag rimuovono i cookie di questi siti, così resti connesso."
+            "value" : "I siti che aggiungi conservano i cookie quando cancelli i cookie o esci da Zigzag, così resti connesso."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これらのサイトのCookieは、「Cookieを消去…」を使ったときやZigzagを終了したときも消去されないため、ログインしたままでいられます。"
+            "value" : "Cookieを消去したりZigzagを終了したりしても、追加したサイトのCookieは残るため、ログインしたままでいられます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘쿠키 지우기…’를 사용하거나 종료해도 이 사이트들의 쿠키는 지워지지 않으므로 로그인 상태가 유지됩니다."
+            "value" : "쿠키를 지우거나 Zigzag를 종료해도 추가한 사이트의 쿠키는 유지되므로 로그인 상태가 유지됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Wis cookies…” en het stoppen van Zigzag verwijderen de cookies van deze websites niet, zodat je aangemeld blijft."
+            "value" : "Websites die je toevoegt, behouden hun cookies als je cookies wist of Zigzag stopt, zodat je aangemeld blijft."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ani polecenie „Wyczyść pliki cookie…”, ani zakończenie pracy Zigzag nie usuwają plików cookie tych witryn, więc logowanie zostaje zachowane."
+            "value" : "Dodane witryny zachowują swoje pliki cookie, gdy czyścisz pliki cookie lub kończysz pracę Zigzag, więc logowanie zostaje zachowane."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limpar cookies… e encerrar o Zigzag não removem os cookies desses sites, então você continua conectado."
+            "value" : "Os sites que você adiciona mantêm os cookies quando você limpa os cookies ou encerra o Zigzag, então você continua conectado."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Очистить cookie…» и выход не удаляют cookie этих сайтов, поэтому вы остаётесь в системе."
+            "value" : "Добавленные сайты сохраняют свои cookie, когда вы очищаете cookie или завершаете Zigzag, поэтому вы остаётесь в системе."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Çerezleri Temizle…” ve çıkış bu sitelerin çerezlerini silmez, böylece oturumunuz açık kalır."
+            "value" : "Çerezleri temizlediğinizde veya Zigzag’den çıktığınızda eklediğiniz siteler çerezlerini korur, böylece oturumunuz açık kalır."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“清除 Cookie…”和退出时都不会清除这些网站的 Cookie，让你保持登录。"
+            "value" : "清除 Cookie 或退出 Zigzag 时，你添加的网站的 Cookie 会保留，让你保持登录。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「清除 Cookie…」和結束時都不會清除這些網站的 Cookie，讓你保持登入。"
+            "value" : "清除 Cookie 或結束 Zigzag 時，你新增的網站的 Cookie 會保留，讓你保持登入。"
           }
         }
       }

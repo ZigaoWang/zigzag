@@ -3227,10 +3227,10 @@
         "value": "Wis cookies wanneer Zigzag stopt"
       }
     },
-    "Clear Cookies… and quitting leave its cookies alone, on http and https and every subdomain, so you stay signed in.": {
+    "This site and its subdomains keep their cookies when you clear cookies or quit, so you stay signed in.": {
       "stringUnit": {
         "state": "translated",
-        "value": "“Wis cookies…” en het stoppen van Zigzag laten de cookies ongemoeid, op http en https en elk subdomein, zodat je aangemeld blijft."
+        "value": "Deze website en de subdomeinen ervan behouden hun cookies als je cookies wist of Zigzag stopt, zodat je aangemeld blijft."
       }
     },
     "Clear Cookies… and quitting leave them alone, so you stay signed in.": {

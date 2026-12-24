@@ -3046,10 +3046,10 @@
         "value": "Effacer les cookies…"
       }
     },
-    "Clear Cookies… and quitting leave its cookies alone, on http and https and every subdomain, so you stay signed in.": {
+    "This site and its subdomains keep their cookies when you clear cookies or quit, so you stay signed in.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Effacer les cookies… et la fermeture de Zigzag laissent ses cookies intacts, en http et https et sur tous ses sous-domaines, pour que vous restiez connecté."
+        "value": "Ce site et ses sous-domaines conservent leurs cookies lorsque vous effacez les cookies ou fermez Zigzag, pour que vous restiez connecté."
       }
     },
     "Clear Cookies… and quitting leave them alone, so you stay signed in.": {

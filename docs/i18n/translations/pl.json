@@ -3491,10 +3491,10 @@
         "value": "Czyść pliki cookie po zakończeniu Zigzag"
       }
     },
-    "Clear Cookies… and quitting leave its cookies alone, on http and https and every subdomain, so you stay signed in.": {
+    "This site and its subdomains keep their cookies when you clear cookies or quit, so you stay signed in.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Ani polecenie „Wyczyść pliki cookie…”, ani zakończenie pracy Zigzag nie usuwają jej plików cookie (http i https, wszystkie subdomeny), więc logowanie zostaje zachowane."
+        "value": "Ta witryna i jej subdomeny zachowują swoje pliki cookie, gdy czyścisz pliki cookie lub kończysz pracę Zigzag, więc logowanie zostaje zachowane."
       }
     },
     "Clear Cookies… and quitting leave them alone, so you stay signed in.": {

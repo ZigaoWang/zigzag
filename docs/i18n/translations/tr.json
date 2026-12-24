@@ -3227,10 +3227,10 @@
         "value": "Zigzag’den çıkarken çerezleri temizle"
       }
     },
-    "Clear Cookies… and quitting leave its cookies alone, on http and https and every subdomain, so you stay signed in.": {
+    "This site and its subdomains keep their cookies when you clear cookies or quit, so you stay signed in.": {
       "stringUnit": {
         "state": "translated",
-        "value": "“Çerezleri Temizle…” ve çıkış, sitenin çerezlerine dokunmaz: http ve https üzerinde ve her alt alan adında, böylece oturumunuz açık kalır."
+        "value": "Çerezleri temizlediğinizde veya Zigzag’den çıktığınızda bu site ve alt alan adları çerezlerini korur, böylece oturumunuz açık kalır."
       }
     },
     "Clear Cookies… and quitting leave them alone, so you stay signed in.": {

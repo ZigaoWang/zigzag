@@ -3046,10 +3046,10 @@
         "value": "Cookies löschen …"
       }
     },
-    "Clear Cookies… and quitting leave its cookies alone, on http and https and every subdomain, so you stay signed in.": {
+    "This site and its subdomains keep their cookies when you clear cookies or quit, so you stay signed in.": {
       "stringUnit": {
         "state": "translated",
-        "value": "„Cookies löschen …“ und das Beenden lassen ihre Cookies unangetastet, für http und https und alle Subdomains, damit du angemeldet bleibst."
+        "value": "Diese Website und ihre Subdomains behalten ihre Cookies, wenn du Cookies löschst oder Zigzag beendest, sodass du angemeldet bleibst."
       }
     },
     "Clear Cookies… and quitting leave them alone, so you stay signed in.": {

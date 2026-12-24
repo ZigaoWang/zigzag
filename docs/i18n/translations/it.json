@@ -3233,10 +3233,10 @@
         "value": "Cancella i cookie all’uscita da Zigzag"
       }
     },
-    "Clear Cookies… and quitting leave its cookies alone, on http and https and every subdomain, so you stay signed in.": {
+    "This site and its subdomains keep their cookies when you clear cookies or quit, so you stay signed in.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Né Cancella cookie… né l’uscita da Zigzag toccano i suoi cookie, su http e https e su ogni sottodominio, così resti connesso."
+        "value": "Questo sito e i suoi sottodomini conservano i cookie quando cancelli i cookie o esci da Zigzag, così resti connesso."
       }
     },
     "Clear Cookies… and quitting leave them alone, so you stay signed in.": {
