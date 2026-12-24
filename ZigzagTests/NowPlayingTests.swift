@@ -365,6 +365,17 @@ struct NowPlayingTests {
         }
     }
 
+    /// ⌘R or an address typed in the tab: no press in the page, and nothing of the page you paused is left.
+    @Test func anotherPageInATabPausedFromItsCardPlays() async throws {
+        try await pausedFromItsCard { controller, tab, _, webView in
+            controller.tabManager.select(tab)
+            try await wait("its page shows") { webView.window != nil }
+            #expect(tab.isPlaybackPaused)
+            tab.reload()
+            try await wait("the page is let go") { !tab.isPlaybackPaused }
+        }
+    }
+
     /// Out of the tab list there's no card at all: one click on the page's Play plays it.
     @Test func aTabPausedFromItsCardPlaysInZigzagMini() async throws {
         try await pausedFromItsCard { controller, tab, _, webView in

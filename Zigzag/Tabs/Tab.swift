@@ -3714,6 +3714,8 @@ extension Tab: WKNavigationDelegate {
         if webView === self.webView {
             CaptureSound.shared.forget(webView)
             refreshCaptureOnly()
+            // In a tab you're on, the new page isn't held by what you paused on the one before.
+            if isPlaybackPaused, webView.window != nil { setPlaybackPaused(false) }
         }
         loadTimings.committed(navigation)
         isLeavingPage = false
