@@ -236,11 +236,15 @@ enum CommandRanker {
     /// A full address with a space in it past its site, as file shares and chat apps leave them. Words after a site or a
     /// slash, several links and several lines are a search.
     private static func destination(withSpaces text: String) -> Destination? {
-        guard text.range(of: #"^(https?://[^/?#\s]+|file://)[/?#]\S*[^/?#\s] (?!.*://).*$"#, options: [.regularExpression, .caseInsensitive]) != nil
-        else { return nil }
-        // With a space left in, URL encodes the %20s already there again.
-        let url = URL(string: text.replacingOccurrences(of: " ", with: "%20"), encodingInvalidCharacters: false) ?? URL(string: text)
-        return url.map { Destination(url: $0, mayBeWords: true) }
+        guard let site = text.range(of: #"^(https?://[^/?#\s]+|file://)(?=[/?#])"#, options: [.regularExpression, .caseInsensitive])?.upperBound,
+              text[site...].range(of: #"^\S+[^/?#\s] (?!.*://).*$"#, options: .regularExpression) != nil else { return nil }
+        // Encoded here: with anything left to encode, URL encodes the % of what's encoded already again.
+        let allowed = CharacterSet.urlQueryAllowed.union(CharacterSet(charactersIn: "%"))
+        let rest = text[site...].split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).map { part in
+            part.replacingOccurrences(of: "%(?![0-9A-Fa-f]{2})", with: "%25", options: .regularExpression)
+                .addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        }
+        return URL(string: text[..<site] + rest.joined(separator: "#")).map { Destination(url: $0, mayBeWords: true) }
     }
 
     /// Strips surrounding quotes, brackets and punctuation. A parenthesis stays if its pair is inside

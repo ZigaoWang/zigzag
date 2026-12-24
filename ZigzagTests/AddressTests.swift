@@ -64,7 +64,9 @@ struct AddressTests {
             ("https://example.com?q=two words", "https://example.com?q=two%20words"),
             // Encoded in part already, or not at all.
             ("https://example.com/caf%C3%A9 menu.pdf", "https://example.com/caf%C3%A9%20menu.pdf"),
-            ("https://example.com/Our Café.pdf", "https://example.com/Our%20Caf%C3%A9.pdf")
+            ("https://example.com/Our Café.pdf", "https://example.com/Our%20Caf%C3%A9.pdf"),
+            ("https://example.com/caf%C3%A9 menü.pdf", "https://example.com/caf%C3%A9%20men%C3%BC.pdf"),
+            ("https://example.com/a%20b [1] 100%.pdf#b c#d", "https://example.com/a%20b%20%5B1%5D%20100%25.pdf#b%20c%23d")
         ] {
             let destination = CommandRanker.destination(from: text)
             #expect(destination?.url.absoluteString == address && destination?.mayBeWords == true, "\(text)")
