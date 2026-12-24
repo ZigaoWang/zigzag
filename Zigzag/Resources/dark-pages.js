@@ -342,6 +342,9 @@
       const bg = ownBackground(el, style);
       return bg && bg.a * layer.opacity >= 0.9 ? bg : null;
     };
+    // With nothing on the root, the body's background is drawn over the whole window, past a short body's end too.
+    const rootBack = rgba(rootStyle.backgroundColor);
+    const canvas = rootBack && rootBack.a === 0 && rootStyle.backgroundImage === 'none' ? document.body : null;
     const done = new Set();
     const stacks = [];
     for (let y = Math.floor(stepY / 2); y < h; y += stepY) {
@@ -351,14 +354,15 @@
         if (!el || done.has(el) || el.tagName.toLowerCase() === 'img') continue;
         done.add(el);
         stacks.push(stack);
-        let surface = null;
+        let surface = null, picture = false;
         for (const under of stack) {
           const style = under === document.documentElement ? rootStyle : getComputedStyle(under);
           surface = solid(under, style);
           if (surface) break;
           // A picture or gradient in the page: judged by the text over it, as Dark Reader does.
-          if (style.backgroundImage !== 'none' && !layerOf(under).over) break;
+          if (style.backgroundImage !== 'none' && !layerOf(under).over) { picture = true; break; }
         }
+        if (!surface && !picture && canvas && !stack.includes(canvas)) surface = solid(canvas, getComputedStyle(canvas));
         if (surface) {
           if (lightness(surface) > 0.6) return false;
         } else {

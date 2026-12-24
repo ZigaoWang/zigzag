@@ -188,6 +188,8 @@
   Test: DarkPagesTests.aPageYouGoBackToSaysItsLookAgain
 - Dark pages at work on a site seen dark on its own before → the bar above the page has the site's own dark from the moment its page starts, never Zigzag's gray first.
   Test: DarkPagesSeenTests.aSiteSeenDarkSaysItsOwnDarkFromTheStart
+- A page shorter than the window whose body is dark → counts as dark on its own: its background is drawn over the whole window.
+  Test: DarkPagesTests.aShortPagesBackgroundCountsForTheWholeWindow
 - Reduce motion while the Mac's own Reduce motion is on → shown on, can't be turned off, with a line saying the Mac's setting is on; Zigzag's own choice is kept for when the Mac's is off.
   Test: SettingsLayoutTests.reduceMotionShowsTheMacsSettingOn
 - Dock icon follows the space, off by default → Zigzag's icon in the Dock and ⌘Tab stays as it is. The choice is kept, and travels with Settings in iCloud sync and backups.

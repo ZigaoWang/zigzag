@@ -309,6 +309,14 @@ struct DarkPagesTests {
         }
     }
 
+    /// A body shorter than the window, its background drawn over all of it: dark is dark, light is darkened.
+    @Test func aShortPagesBackgroundCountsForTheWholeWindow() async throws {
+        let dark = try await state(of: "<html><body style='background:#101418;color:#eee'><p>Dark</p></body></html>")
+        #expect(dark["darkened"] as? Bool == false && dark["native"] as? Bool == true)
+        let light = try await state(of: "<html><body style='background:#fff;color:#222'><p>Light</p></body></html>")
+        #expect(light["darkened"] as? Bool == true)
+    }
+
     // MARK: What a page says
 
     private final class Heard: NSObject, WKScriptMessageHandler {
