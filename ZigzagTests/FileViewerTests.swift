@@ -155,7 +155,12 @@ struct FileViewerTests {
         func there(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
         let copies = DocumentCopies(folder: folder.appendingPathComponent("Any", isDirectory: true), privateFolder: folder.appendingPathComponent("Private", isDirectory: true))
         let bytes = Data("words".utf8)
+        func age(_ copy: URL) throws {
+            try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-2 * 86_400)], ofItemAtPath: copy.deletingLastPathComponent().path)
+        }
         let shown = try #require(copies.write(bytes, named: "a.docx", isPrivate: false))
+        // Open for two days, it stays as other documents come and go.
+        try age(shown)
         let secret = try #require(copies.write(bytes, named: "b.docx", isPrivate: true))
         let left = try #require(copies.write(bytes, named: "c.docx", isPrivate: true))
         #expect(shown.path.hasPrefix(copies.folder.path) && secret.path.hasPrefix(copies.privateFolder.path))
@@ -171,7 +176,7 @@ struct FileViewerTests {
         let fresh = try #require(crashed.write(bytes, named: "d.docx", isPrivate: false))
         let old = try #require(crashed.write(bytes, named: "e.docx", isPrivate: false))
         let hidden = try #require(crashed.write(bytes, named: "f.docx", isPrivate: true))
-        try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-2 * 86_400)], ofItemAtPath: old.deletingLastPathComponent().path)
+        try age(old)
         copies.cleanUpAtLaunch()
         #expect(there(fresh) && !there(old) && !there(hidden))
 

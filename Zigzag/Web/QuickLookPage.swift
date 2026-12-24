@@ -184,7 +184,10 @@ nonisolated struct DocumentCopies: Sendable {
     private func removeOld() {
         let manager = FileManager.default
         guard let old = try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey]) else { return }
-        for own in old where ((try? own.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast) < Date().addingTimeInterval(-86_400) {
+        // By name: the listing can spell their path another way.
+        let shown = kept.withLock { Set($0.map(\.lastPathComponent)) }
+        for own in old where !shown.contains(own.lastPathComponent)
+            && ((try? own.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast) < Date().addingTimeInterval(-86_400) {
             try? manager.removeItem(at: own)
         }
     }

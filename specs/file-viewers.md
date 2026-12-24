@@ -152,6 +152,8 @@
   Test: FileViewerTests.aWebDocumentDownloadsThenPreviews
 - Quit while such a document shows → its copy goes too. One a private window showed when Zigzag stopped without quitting goes at the next launch, any other a day later.
   Test: FileViewerTests.webDocumentsLeaveNoCopyBehind
+- Leave such a document open for days → its copy stays, so Download still saves it.
+  Test: FileViewerTests.webDocumentsLeaveNoCopyBehind
 - Download on such a document → saves the copy's bytes as they came; the tab holds the document on disk, not in memory too.
   Test: FileViewerTests.aWebDocumentDownloadsThenPreviews
 - A document sent as an attachment, a form's reply, an error, or one past 200 MB → downloads as it would without the viewer.
