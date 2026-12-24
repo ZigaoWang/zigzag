@@ -1484,8 +1484,12 @@ final class PageCardView: NSView {
     private(set) var aiStripRoom: CGFloat = 0 {
         didSet { if aiStripRoom != oldValue { onTopRoom?(stripSlide, Tokens.Motion.Role.drawer.timing) } }
     }
-    /// The room a file's bar takes at the page's top; none under Reader, which covers it.
-    var fileBarRoom: CGFloat { overlay == nil ? (webView as? BrowserWebView)?.owner?.fileBarHeight ?? 0 : 0 }
+    /// The room a file's bar takes at the page's top, a split pane's strip over it counted in; 0 with no such bar, and
+    /// under Reader, which covers it.
+    var fileBarRoom: CGFloat {
+        guard overlay == nil, let bar = (webView as? BrowserWebView)?.owner?.fileBarHeight, bar > 0 else { return 0 }
+        return (headerOnCard ? PaneHeaderView.height : 0) + bar
+    }
     private var toldFileBarRoom: CGFloat = 0
     /// Told when the strip's or a file bar's room changes, with the slide it changes over (nil: at once), for what
     /// sits under them.

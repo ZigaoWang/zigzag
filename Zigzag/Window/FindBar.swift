@@ -124,7 +124,11 @@ extension FindBarHost {
 }
 
 extension BrowserWindowController: FindBarHost {
-    var findBarHeaderHeight: CGFloat { (root.card.showsHeader ? PaneHeaderView.height : 0) + promptTopRoom(for: nil) }
+    var findBarHeaderHeight: CGFloat {
+        // A file's bar counts the pane's strip in.
+        let overFile = (root.paneCards.first { $0.isFocusedPane } ?? root.card).fileBarRoom > 0
+        return (root.card.showsHeader && !overFile ? PaneHeaderView.height : 0) + promptTopRoom(for: nil)
+    }
     var findBarOverlay: NSView { root.overlay }
     var findBarIsCovered: Bool { commandBar.isVisible }
     var findablePDF: PDFViewerView? { selectedTab?.pdfViewer }
@@ -1253,7 +1257,7 @@ enum Toast {
         let reserved = AgentControl.shared.reservedHeight(in: controller)
         // Under a split's pane strips and a file's bar, clear of their buttons, as the find bar is.
         let strip = controller.root.card.showsHeader && !controller.root.card.liftsHeader ? PaneHeaderView.height : 0
-        let top = reserved + strip + controller.root.fileBarRoom
+        let top = reserved + max(strip, controller.root.fileBarRoom)
         page.origin.y += top
         page.size.height -= top
         // Below any page question or top update note, never over them.

@@ -104,8 +104,9 @@
   Test: FileViewerTests.bigFilesRenderQuicklyAndOffTheMainThread
 - One bar at the top of every viewer, the same in each → the file's icon and name; Open in its app and Show in Finder for a file on your Mac; Wrap for text and code; Preview and Raw (Source for Markdown). The page or document takes the room under it.
   Test: FileViewerShots.everyFormatHasOneBarAndFillsTheTab
-- A message, a site's question or the find bar over a file → under the file's bar, clear of its buttons.
+- A message, a site's question or the find bar over a file → under the file's bar, clear of its buttons; in a split, under its pane's strip too.
   Test: FileViewerShots.aToastAndTheFindBarSitUnderTheFilesBar
+  Test: FileViewerShots.inASplitTheySitUnderTheStripAndTheFilesBar
   Test: MiniPDFTests.aPDFOnYourMacInZigzagMini
   Test: FileViewerShots.translatingAFileInZigzagMiniSpeaksUnderItsBar
   Test: MiniPDFTests.aMessageInAnInstalledAppMovesUnderAFilesBar

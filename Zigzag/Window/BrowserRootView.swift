@@ -773,9 +773,14 @@ final class BrowserRootView: SpaceFrameView {
         return painter
     }()
 
-    /// The room a file's bar takes along the top of the page area, in whichever of a split's panes there has one.
+    /// How far down the page area a file's bar reaches, in whichever of a split's panes along its top has one, or in the
+    /// pane enlarged over them; 0 with none.
     var fileBarRoom: CGFloat {
         let top = cardFrame.minY
+        if let zoomed = zoomedPane, paneCards.indices.contains(zoomed) {
+            let room = paneCards[zoomed].fileBarRoom
+            return room > 0 ? zoomFrame.minY - top + room : 0
+        }
         return zip(tileFrames, paneCards).reduce(0) { room, pane in pane.0.minY > top ? room : max(room, pane.1.fileBarRoom) }
     }
 

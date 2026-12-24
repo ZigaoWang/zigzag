@@ -496,6 +496,41 @@ struct FileViewerShots {
         #expect(controller.findBarHeaderHeight == 0)
     }
 
+    /// In a split the file's bar is under its pane's strip: a toast, a question and the find bar are under both, and a
+    /// toast stays under them with the pane enlarged.
+    @Test func inASplitTheySitUnderTheStripAndTheFilesBar() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let code = folder.appendingPathComponent("Greeting.swift")
+        try Data("let greeting = \"Hello\"\n".utf8).write(to: code)
+        let (controller, tab, manager) = try await window(dark: false)
+        defer { controller.window?.close(); manager.invalidate() }
+        tab.load(code)
+        _ = try await shown(in: tab, file: code)
+        let bar = try #require(tab.fileHeader), root = controller.root, overlay = root.overlay
+        manager.makeSplit(tab, with: manager.newTab(url: URL(string: "about:blank"), select: false))
+        manager.select(tab)
+        root.layoutSubtreeIfNeeded()
+        #expect(root.tiles != nil)
+        Toast.show("Copied", duration: 30, in: controller)
+        defer { Toast.hide(in: controller) }
+        let toast = try #require(overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing })
+        func barEnd() -> CGFloat { bar.convert(bar.bounds, to: overlay).maxY }
+        func gap() -> CGFloat { toast.frame.minY - barEnd() }
+        #expect(abs(gap() - Tokens.Space.x3) < 0.5, "\(toast.frame) \(barEnd())")
+        let room = barEnd() - controller.focusedPaneFrame.minY
+        #expect(abs(controller.promptTopRoom(for: tab) - room) < 0.5)
+        #expect(abs(controller.findBarHeaderHeight - room) < 0.5)
+
+        controller.toggleZoom(tab)
+        let zoomed = try #require(root.zoomedPane), card = root.paneCards[zoomed]
+        for _ in 0..<60 where card.frame != root.zoomFrame || abs(gap() - Tokens.Space.x3) > 0.5 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(card.frame == root.zoomFrame)
+        #expect(abs(gap() - Tokens.Space.x3) < 0.5, "\(toast.frame) \(barEnd())")
+    }
+
     /// What Translate Page says over a file in Zigzag Mini, which can stay up a while, is under the file's bar too.
     @Test func translatingAFileInZigzagMiniSpeaksUnderItsBar() async throws {
         let folder = try Self.scratch()
