@@ -1713,25 +1713,16 @@ final class SidebarListView: NSView {
                 }
                 if let bookmark = Library.shared.bookmark(opening) { self.delegate?.listOpenBookmark(bookmark) }
             }
-            // A pinned split's or group's row unloads all its pages, the one you're on last.
-            let unload = { [weak self, weak row] in
-                guard let self, let row else { return }
-                let selected = self.manager?.selectedTab
-                for tab in ([row.partner, row.tab] + row.extraPages).compactMap({ $0 }).sorted(by: { $1 === selected && $0 !== selected }) {
-                    self.delegate?.listClose(tab)
-                }
-            }
             // Away from its page, the button says "Back to Pinned Page", and does that. Otherwise the × unloads the page,
             // in a split the part's alone, as a middle-click there does.
             row.onClose = { [weak self, weak row] in
-                if let manager = self?.manager, manager.isAway(id) { manager.resetBookmarkTab(id); return }
-                guard let row, row.closesPart else { unload(); return }
-                if let page = row.closingPage { self?.delegate?.listClose(page) }
+                guard let self, let page = row?.closingPage else { return }
+                if let pin = page.bookmarkID, let manager = self.manager, manager.isAway(pin) { manager.resetBookmarkTab(pin); return }
+                self.delegate?.listClose(page)
             }
             row.onMiddleClick = { [weak self, weak row] in
-                guard let row else { return }
-                guard row.isSplit else { unload(); return }
-                if let page = Self.pointer(in: row).flatMap(row.partPage(at:)) { self?.delegate?.listClose(page) }
+                guard let row, let page = row.isSplit ? Self.pointer(in: row).flatMap(row.partPage(at:)) : row.tab else { return }
+                self?.delegate?.listClose(page)
             }
             row.onRightClick = { [weak self, weak row] event in self?.menu(for: item, row: row, event: event) }
             row.onDragStart = { [weak self, weak row] event in
@@ -1825,9 +1816,9 @@ final class SidebarListView: NSView {
             // Split beside a tab, it carries that tab too: the page shows once, in its own place.
             let beside = riders.isEmpty ? tab.flatMap(manager.partner(of:)) : nil
             let parts = riders.map {
-                TabRowView.Part(page: manager.bookmarkTab(for: $0.id), name: $0.title, icon: $0.displayIcon, bookmarkID: $0.id)
+                TabRowView.Part(page: manager.bookmarkTab(for: $0.id), name: $0.title, icon: $0.displayIcon, bookmarkID: $0.id, isAway: manager.isAway($0.id))
             }
-                + [beside].compactMap { $0.map { TabRowView.Part(page: $0, bookmarkID: $0.bookmarkID) } }
+                + [beside].compactMap { $0.map { TabRowView.Part(page: $0, bookmarkID: $0.bookmarkID, isAway: $0.bookmarkID.map(manager.isAway) ?? false) } }
             configureGroup(row, own: tab, parts: parts,
                            partnerLeads: beside != nil && tab.flatMap(manager.split(for:))?.left == beside?.id, selected: selected)
             row.setAccessibilityDisclosureLevel(rowDepth[item] ?? 0)

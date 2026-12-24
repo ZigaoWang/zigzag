@@ -545,11 +545,10 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         return label
     }()
 
-    /// A pinned tab showing a different page from its pinned one: the close button takes it back instead.
+    /// The row's own page shows a different one from its pinned page: its × takes it back instead.
     var isAway = false {
         didSet {
             guard oldValue != isAway else { return }
-            closeButton.symbol = isAway ? "arrow.uturn.backward" : "xmark"
             awayMark.isHidden = !isAway
             pinLabel.isHidden = !isAway
             refreshAccessories()
@@ -605,6 +604,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         var icon: NSImage? = nil
         /// The pinned page this part stands for while its page isn't running; nil for a tab's part.
         var bookmarkID: UUID? = nil
+        /// Its page moved on from its pinned one (`isAway`).
+        var isAway = false
     }
     /// The pinned page of this row, while it shows as a pinned row or split.
     var pinnedBookmarkID: UUID?
@@ -812,7 +813,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     private var segmentCount: Int { isSplit ? 2 + extraCount : 1 }
 
     /// A row of several pages, tabs or pinned, whose × closes one page (#404): the part pointed at, else the one you're in.
-    var closesPart: Bool { isSplit && !isAway }
+    var closesPart: Bool { isSplit }
     /// The part under the pointer, in `half(at:)`'s numbering; nil while it's elsewhere.
     private var pointedPart: Int? { didSet { if oldValue != pointedPart { stateDidChange(animated: false); needsLayout = true } } }
     /// Whether the × sits in one part of the row, which it closes: the part under the pointer, or the one you're in.
@@ -859,6 +860,10 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let pages = [tab, partner] + extraPages
         return pages.indices.contains(closePart) ? pages[closePart] : nil
     }
+    /// Whether each page is away from its pinned one, in `half(at:)`'s order.
+    var awayParts: [Bool] { [isAway] + parts.map(\.isAway) }
+    /// Whether the × is on a page away from its pinned one, and so is Back to Pinned Page.
+    var closingAway: Bool { awayParts.indices.contains(closePart) && awayParts[closePart] }
     /// Whether the part's page has a × of its own: a tab always, a pinned page while it's loaded, as on its own row.
     private func partCloses(_ page: Tab?) -> Bool {
         guard let page else { return false }
@@ -1090,7 +1095,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     func configure(parts new: [Part]) {
         let new = Array(new.prefix(3))
         let samePages = new.count == parts.count && zip(new, parts).allSatisfy { $0.page === $1.page }
-        guard !samePages || zip(new, parts).contains(where: { $0.name != $1.name || $0.icon !== $1.icon }) else { return }
+        guard !samePages || zip(new, parts).contains(where: { $0.name != $1.name || $0.icon !== $1.icon || $0.isAway != $1.isAway }) else { return }
         parts = new
         if !samePages {
             partTokens = new.enumerated().compactMap { i, part in
@@ -1192,14 +1197,17 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// The part VoiceOver's close action is for, while it runs.
     private var voicedPart: Int?
 
-    /// VoiceOver closes each page of a split with its own action, as its part's × does.
+    /// VoiceOver closes each page of a split, or takes it back to its pinned page, with its own action, as its part's × does.
     private func refreshCloseActions() {
         guard closesPart else { setAccessibilityCustomActions(nil); return }
         let pages = [tab, partner] + extraPages
-        let names = partTitles.map(\.stringValue)
+        let names = partTitles.map(\.stringValue), away = awayParts
         let actions = pages.indices.compactMap { i -> NSAccessibilityCustomAction? in
             guard partCloses(pages[i]), names.indices.contains(i) else { return nil }
-            let name = pages[i]?.bookmarkID != nil
+            let pin = i == 0 ? pinName ?? names[i] : names[i]
+            let name = away[i]
+                ? String(localized: "\(pin): Back to Pinned Page", comment: "VoiceOver action on a split view's row in the sidebar, for one pinned page of it that moved on to another page: goes back to its pinned one. The name is the pinned page's.")
+                : pages[i]?.bookmarkID != nil
                 ? String(localized: "Unload \(names[i])", comment: "VoiceOver action on a split view's row in the sidebar: unloads one pinned page of it. The name is that page's title.")
                 : String(localized: "Close \(names[i])", comment: "VoiceOver action on a split view's row in the sidebar: closes one page of it. The name is that page's title.")
             return NSAccessibilityCustomAction(name: name) { [weak self] in
@@ -1469,7 +1477,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         shownMarks = aiMarks
         showAccessories()
         let closesPinned = closesInPart ? closingPage?.bookmarkID != nil : isBookmark
-        closeButton.toolTip = isAway ? String(localized: "Back to Pinned Page", comment: "Tooltip of a button on a tab's row in the sidebar. The pinned tab wandered off; this goes back to its page.")
+        let goesBack = closingAway
+        closeButton.symbol = goesBack ? "arrow.uturn.backward" : "xmark"
+        closeButton.toolTip = goesBack ? String(localized: "Back to Pinned Page", comment: "Tooltip of a button on a tab's row in the sidebar. The pinned tab wandered off; this goes back to its page.")
             : closesPinned ? String(localized: "Unload Page", comment: "Tooltip of a button on a tab's row in the sidebar. Unloads a pinned tab's page; the pin stays.")
             : String(localized: "Close Tab", comment: "Tooltip of a button on a tab's row in the sidebar.")
         audioButton.isHidden = !showsAudio || renameField != nil

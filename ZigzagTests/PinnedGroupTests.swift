@@ -872,6 +872,55 @@ import Testing
         }
     }
 
+    /// The window's tabs at addresses of this Mac no page answers, pinned as a split, and `wandered` of them gone on to
+    /// another page, all loaded.
+    private func pinSplit(_ manager: TabManager, _ tabs: [Tab], in space: UUID, wandered: Set<Int>) throws -> [UUID] {
+        for (i, tab) in tabs.enumerated() { tab.moveUnloaded(to: URL(string: "http://127.0.0.1:9/pinned/\(i)")!, title: tab.title) }
+        manager.makeGroup(tabs, shape: Self.shapes[tabs.count == 2 ? 0 : tabs.count == 3 ? 2 : 4])
+        manager.bookmarkTab(tabs[0], in: space)
+        let marks = tabs.compactMap(\.bookmarkID)
+        try #require(marks.count == tabs.count)
+        for i in wandered { tabs[i].moveUnloaded(to: URL(string: "http://127.0.0.1:9/elsewhere/\(i)")!, title: "Elsewhere") }
+        tabs.forEach { _ = $0.ensureWebView() }
+        return marks
+    }
+
+    /// One page of a pinned split away from its pinned page: only its own part has Back to Pinned Page, and every other
+    /// part keeps its ×, for VoiceOver too, whichever page it is.
+    @Test(arguments: [2, 4], [0, 1]) func onlyAWanderedPagesPartGoesBack(count: Int, wandered: Int) throws {
+        let names = Array(["Mail", "Calendar", "Notes", "Tasks"].prefix(count))
+        try inWindow(names) { controller, tabs, space in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            let marks = try pinSplit(manager, tabs, in: space, wandered: [wandered])
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            let row = try #require(list.row(forBookmark: marks[0]) as? TabRowView)
+            row.isHovered = true
+            for part in 0..<count {
+                row.debugPoint(atPart: part)
+                row.layoutSubtreeIfNeeded()
+                #expect(!row.closeButton.isHidden)
+                #expect(row.closeButton.toolTip == (part == wandered ? "Back to Pinned Page" : "Unload Page"))
+                #expect(row.closeButton.symbol == (part == wandered ? "arrow.uturn.backward" : "xmark"))
+                #expect(row.half(at: NSPoint(x: row.closeButton.frame.midX, y: row.closeButton.frame.midY)) == part, "on its own part")
+            }
+            let actions = (row.accessibilityCustomActions() ?? []).map(\.name)
+            for (part, name) in names.enumerated() {
+                #expect(actions.contains(part == wandered ? "\(name): Back to Pinned Page" : "Unload \(name)"), "\(actions)")
+            }
+            // It goes back, still open, and nothing else changes.
+            row.debugPoint(atPart: wandered)
+            row.onClose?()
+            #expect(tabs[wandered].url?.path == "/pinned/\(wandered)")
+            #expect(marks.indices.allSatisfy { manager.bookmarkTab(for: marks[$0]) === tabs[$0] })
+            // Another part's × unloads its own page.
+            row.debugPoint(atPart: 1 - wandered)
+            row.onClose?()
+            #expect(manager.bookmarkTab(for: marks[1 - wandered]) == nil)
+            #expect(marks.indices.allSatisfy { $0 == 1 - wandered || manager.bookmarkTab(for: marks[$0]) === tabs[$0] })
+        }
+    }
+
     /// Unloading the top-left page of a pinned split of four on screen, by its part's × or a middle-click there: the
     /// other three stay side by side, you stay on one of them, and the pin opens all four again.
     @Test(arguments: [false, true], [0, 3]) func unloadingOnePinnedPageKeepsTheRestOnScreen(middleClick: Bool, selected: Int) throws {
