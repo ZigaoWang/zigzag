@@ -336,5 +336,7 @@
   Test: DragTargetTests.theFirstFavoritesPlaceOpensAboveTheTiles
 - Let go anywhere in the sidebar → it's kept where the mark was: a favorite, a tile, a pinned row or a tab.
   Test: DragTargetTests.itLandsWhereTheMarkIs
+- Let go on a folder deleted meanwhile, on another Mac or in another window → what's carried stays where it was.
+  Test: FolderSelectionTests.aDropIntoADeletedFolderIsRefused
 - A pinned split → a tile or a row as one, whichever page's menu set it.
   Test: AppearanceSwitchesTests.aPinnedSplitIsATileOrARowAsOne

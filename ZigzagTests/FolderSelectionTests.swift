@@ -152,6 +152,19 @@ struct FolderSelectionTests {
         #expect(place == tree.place)
     }
 
+    /// A folder or a page dropped into a folder deleted meanwhile stays where it was.
+    @Test func aDropIntoADeletedFolderIsRefused() throws {
+        var tree = PinnedDropFixture()
+        let a = tree.page("A"), b = tree.page("B")
+        let folder = tree.folder("Folder", holding: [a])
+        let gone = UUID()
+        let drop = SidebarDrop(section: .bookmarks, index: 0, folder: gone, place: .onto(.folder(gone)))
+        for item in [SidebarItem.folder(folder), .bookmark(a), .bookmark(b)] {
+            #expect(tree.place.moved(item, to: drop) == nil)
+        }
+        #expect(tree.place.moved([.folder(folder), .bookmark(b)], around: .bookmark(b), to: drop) == nil)
+    }
+
     /// A picked folder whose destination is inside it is skipped, and the rest of the selection still moves.
     @Test func aFolderIntoItsSubfolderIsSkippedAndTheRestMoves() throws {
         var tree = PinnedDropFixture()

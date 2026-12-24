@@ -168,6 +168,8 @@ struct PinnedPlace: Equatable {
         default:
             return nil
         }
+        // A folder deleted meanwhile takes nothing: what's in a folder that isn't there never shows.
+        if let destination = drop.folder, line.folder(destination) == nil { return nil }
         // Nothing may land in the folder being carried, nor in a folder inside it.
         if let movingFolder, let destination = drop.folder,
            destination == movingFolder || folders.descendants(of: movingFolder).contains(destination) {
