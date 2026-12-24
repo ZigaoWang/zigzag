@@ -600,7 +600,7 @@ import WebKit
             try await inWindow(["/slowplain", "/draft"]) { controller, tabs in
                 try await use(tabs, in: controller.tabManager)
                 let dialogs = "setTimeout(() => { alert('one'); confirm('two'); prompt('three') })"
-                func title() -> String? { PageDialogSheet.debugState().first?["title"] as? String }
+                @MainActor func title() -> String? { PageDialogSheet.debugState().first?["title"] as? String }
                 tabs[0].webView?.evaluateJavaScript(dialogs, completionHandler: nil)
                 #expect(await until { asking(controller) })
                 controller.closeTab(nil)
