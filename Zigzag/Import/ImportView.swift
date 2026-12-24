@@ -16,11 +16,19 @@ final class ImportView: NSView {
     private(set) var stage = Stage.choose {
         didSet {
             guard oldValue != stage else { return }
-            // A row's Try Again waits while anything is importing.
-            rows.forEach { $0.fixesEnabled = stage != .importing }
+            holdFixes()
             onStageChange?(stage)
         }
     }
+    /// A backup is being read, to know what it holds: nothing else starts meanwhile.
+    private var isReading = false {
+        didSet {
+            holdFixes()
+            if stage == .choose { choicesChanged() }
+        }
+    }
+    /// A row's Try Again waits while anything is importing.
+    private func holdFixes() { rows.forEach { $0.fixesEnabled = stage != .importing && !isReading } }
     /// The welcome window follows along, retitling its brand panel at each step.
     var onStageChange: ((Stage) -> Void)?
     private let showPasswords = PillButton(title: String(localized: "Show Passwords", comment: "Button in the Import window after passwords came over."), style: .plain)
@@ -240,9 +248,11 @@ final class ImportView: NSView {
         emptyState.isHidden = !choosesFileFirst
         if stage == .choose {
             chooseFile.isHidden = choosesFileFirst
-            primary.title = choosesFileFirst ? chooseFile.title : String(localized: "Import", comment: "Main button in the Import window.")
+            chooseFile.isEnabled = !isReading
+            primary.title = isReading ? String(localized: "Reading the Backup…", comment: "Main button in the Import window, off while a chosen Zigzag backup is read.")
+                : choosesFileFirst ? chooseFile.title : String(localized: "Import", comment: "Main button in the Import window.")
         }
-        primary.isEnabled = stage != .choose || choosesFileFirst || (rows.contains(where: \.isChosen) && !chosenData.isEmpty)
+        primary.isEnabled = stage != .choose || (!isReading && (choosesFileFirst || (rows.contains(where: \.isChosen) && !chosenData.isEmpty)))
         needsLayout = true
         // Grow for choices that add lines (Chrome's Extensions, the Sign-ins note) while the screen allows; never
         // shrink, so toggling doesn't bounce the window.
@@ -722,6 +732,8 @@ final class ImportView: NSView {
         brought(summary, by: row, data)
         finish()
     }
+    /// For the tests: a file as chosen in Choose File…'s panel.
+    func debugPick(_ url: URL) { importPicked(url) }
     func debugAskToStop() { askToStop() }
     func debugImportEnded() { importEnded() }
     func debugFinishStopped(_ report: ImportUndo.Report? = nil) { finishStopped(report: report) }
@@ -793,18 +805,22 @@ final class ImportView: NSView {
         panel.message = String(localized: "Choose a password export (a .csv file), a bookmarks export (an .html file), Safari’s browsing data export (a .zip file) or a Zigzag backup.", comment: "Message of the open panel from the Import window's Choose File… button.")
         panel.prompt = String(localized: "Import", comment: "Main button in the Import window.")
         let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
-            guard response == .OK, let url = panel.url, let self else { return }
-            guard !ZigzagBackup.isBackup(url) else {
-                self.askAboutSettings(in: url) { [weak self] settings in
-                    self?.importFile(url, data: settings ? [.bookmarks, .history, .tabs, .openTabs, .settings] : [.bookmarks, .history, .tabs, .openTabs])
-                }
-                return
-            }
-            // A file you picked brings everything in it, whatever was ticked (and the ticks are hidden after an
-            // import, so reading them would bring nothing).
-            self.importFile(url, data: [.passwords, .bookmarks, .history])
+            guard response == .OK, let url = panel.url else { return }
+            self?.importPicked(url)
         }
         if let window { panel.beginSheetModal(for: window, completionHandler: handle) } else { handle(panel.runModal()) }
+    }
+
+    private func importPicked(_ url: URL) {
+        guard !ZigzagBackup.isBackup(url) else {
+            askAboutSettings(in: url) { [weak self] settings in
+                self?.importFile(url, data: settings ? [.bookmarks, .history, .tabs, .openTabs, .settings] : [.bookmarks, .history, .tabs, .openTabs])
+            }
+            return
+        }
+        // A file you picked brings everything in it, whatever was ticked (and the ticks are hidden after an
+        // import, so reading them would bring nothing).
+        importFile(url, data: [.passwords, .bookmarks, .history])
     }
 
     /// A backup opened from Finder: asked about first, always. With settings that differ, the same question as
@@ -812,7 +828,9 @@ final class ImportView: NSView {
     func offerBackup(_ url: URL) async {
         guard stage == .choose, window?.contentView != nil else { return }
         let everything: ImportCoordinator.Choice = [.bookmarks, .history, .tabs, .openTabs]
+        isReading = true
         let read = await ZigzagBackup.load(url)
+        isReading = false
         // The window may have moved on while the file was read.
         guard stage == .choose, let host = window?.contentView else { return }
         guard case .success(let decoded) = read else { importFile(url, data: everything); return }
@@ -828,6 +846,8 @@ final class ImportView: NSView {
     }
 
     private func importFile(_ url: URL, data: ImportCoordinator.Choice) {
+        // One import at a time: a second would end the first's, and Stop and Undo It would reach only one of them.
+        guard stage != .importing else { return }
         let row = SourceRow(source: ImportCoordinator.fileSource(url))
         row.isChosen = true
         rowList.addSubview(row)
@@ -838,8 +858,11 @@ final class ImportView: NSView {
 
     /// A backup whose settings differ from these asks first whether to use them; Cancel imports nothing.
     private func askAboutSettings(in url: URL, then go: @escaping (Bool) -> Void) {
+        isReading = true
         Task { [weak self] in
-            guard case .success(let decoded) = await ZigzagBackup.load(url) else { go(false); return }
+            let read = await ZigzagBackup.load(url)
+            self?.isReading = false
+            guard case .success(let decoded) = read else { go(false); return }
             self?.askAboutSettings(decoded.backup, then: go)
         }
     }
@@ -1014,7 +1037,7 @@ private final class SourceRow: InteractiveView, ImportListItem {
     private let countsExtensions: Bool
     var onToggle: (() -> Void)?
     var onFix: ((ImportProblem.Fix, String) -> Void)?
-    /// Off while an import runs: the fixes that import again wait for it.
+    /// Off while an import runs: the fixes that import again, or import a file, wait for it.
     var fixesEnabled = true { didSet { fixViews.forEach { ($0 as? PillButton)?.isEnabled = fixesEnabled || !importsAgain($0) } } }
     private var importButtons: [ObjectIdentifier] = []
     private func importsAgain(_ view: NSView) -> Bool { importButtons.contains(ObjectIdentifier(view)) }
@@ -1183,12 +1206,13 @@ private final class SourceRow: InteractiveView, ImportListItem {
             passwordField = field
         }
         let button = PillButton(title: title, style: .plain)
-        if fix == .retry || fix == .primaryPassword {
+        let importsAgain = [.retry, .primaryPassword, .exportFromApplePasswords].contains(fix)
+        if importsAgain {
             importButtons.append(ObjectIdentifier(button))
             button.isEnabled = fixesEnabled
         }
         button.onClick = { [weak self] _ in
-            guard let self, self.fixesEnabled || !(fix == .retry || fix == .primaryPassword) else { return }
+            guard let self, self.fixesEnabled || !importsAgain else { return }
             self.onFix?(fix, self.passwordField?.stringValue ?? "")
             self.passwordField?.stringValue = ""
         }

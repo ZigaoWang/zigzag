@@ -1156,6 +1156,41 @@ struct ImportRetryTests {
     }
 }
 
+/// Choose File… in the Import window.
+@MainActor
+struct ImportFileTests {
+    private static func missing(_ kind: String) -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-file-\(UUID().uuidString).\(kind)")
+    }
+
+    private func button(_ title: String, in view: ImportView) -> PillButton? {
+        view.selfAndDescendants(of: PillButton.self).first { $0.title == title && !$0.isHidden }
+    }
+
+    /// A backup takes a moment to read: the window says so, and nothing else can be started meanwhile.
+    @Test func aBackupBeingReadHoldsTheButtons() async throws {
+        let view = ImportView(presentation: .window, detect: { ImportLayoutTests.files(1) })
+        view.debugPick(Self.missing("zigzagbackup"))
+        #expect(view.debugStage == .choose)
+        #expect(try #require(button("Reading the Backup…", in: view)).isEnabled == false)
+        #expect(try #require(button("Choose File…", in: view)).isEnabled == false)
+        ImportLayoutTests.expectNothingPiled(ImportLayoutTests.laidOut(view))
+        // There is no such file, so it ends without restoring anything.
+        for _ in 0..<500 where view.debugStage != .done { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(view.debugStage == .done)
+        #expect(view.debugPrimaryTitle == "Done")
+    }
+
+    /// A file chosen while an import runs doesn't start another beside it.
+    @Test func aFileDuringAnImportStartsNothing() {
+        let view = ImportView(presentation: .window, detect: { [] })
+        view.debugBeginImporting()
+        view.debugPick(Self.missing("csv"))
+        #expect(view.debugListedSources.isEmpty)
+        #expect(view.debugStage == .importing)
+    }
+}
+
 /// The Import window laid out with no browser, with some, and going from one to the other: everything it shows has
 /// a place of its own. With none found, its choices once drew piled in the top-left corner (#212).
 @MainActor

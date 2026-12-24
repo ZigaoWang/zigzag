@@ -64,6 +64,12 @@
 - A Bitwarden login with several websites → a login for each of them; addresses of one site, where one login fills on all, share it.
   Test: CSVImportTests.eachOfABitwardenLoginsWebsitesComesOver
 
+## Choosing a file
+- A Zigzag backup chosen or opened from Finder → until it's read the main button says Reading the Backup…, and neither it nor Choose File… can be pressed.
+  Test: ImportFileTests.aBackupBeingReadHoldsTheButtons
+- A file chosen while an import runs → nothing starts beside it.
+  Test: ImportFileTests.aFileDuringAnImportStartsNothing
+
 ## Trying again
 - Try Again on a browser's row → the window shows the import as the first time: Bringing it over…, Importing… and Stop, without Show Passwords.
   Test: ImportRetryTests.tryAgainLooksLikeImporting
