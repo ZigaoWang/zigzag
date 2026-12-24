@@ -246,7 +246,7 @@ struct SiteSignInTests {
         let sheet = try #require((page.subviews + over).last { $0 is PageDialogSheet })
         for (field, value) in zip(sheet.selfAndDescendants(of: FilledField.self), values) { field.stringValue = value }
         // A certificate to choose takes no click in its first half second on screen.
-        sheet.shownAt = .distantPast
+        (sheet as? PageDialogSheet)?.shownAt = .distantPast
         try #require(sheet.selfAndDescendants(of: PillButton.self).first { $0.title == button }).onClick?(NSEvent())
     }
 
