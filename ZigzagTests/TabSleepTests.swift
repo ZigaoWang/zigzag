@@ -184,6 +184,15 @@ struct TabSleepTests {
         #expect(!EnergyWatch.staysAwake(extensionPage: false, playing: false, inUse: false, notifies: false, favorite: false, keptAwake: false, typed: false))
         #expect(EnergyWatch.staysAwake(extensionPage: false, playing: false, inUse: false, notifies: false, favorite: false, keptAwake: true, typed: false))
         #expect(EnergyWatch.staysAwake(extensionPage: false, playing: false, inUse: false, notifies: false, favorite: true, keptAwake: false, typed: false))
+        #expect(EnergyWatch.staysAwake(extensionPage: false, playing: false, inUse: false, notifies: false, favorite: false, keptAwake: false, typed: false, chosenFile: true))
+    }
+
+    /// Work done for a page you can see, in a window, a Mini or an app's own, is never blamed on a tab beside it.
+    @Test func workYouCanSeeIsNobodysFault() {
+        #expect(!EnergyWatch.excuses(seen: false, playing: false, inUse: false))
+        #expect(EnergyWatch.excuses(seen: true, playing: false, inUse: false))
+        #expect(EnergyWatch.excuses(seen: false, playing: true, inUse: false))
+        #expect(EnergyWatch.excuses(seen: false, playing: false, inUse: true))
     }
 
     // MARK: From when a tab counts as unseen (#1057)

@@ -786,6 +786,10 @@
   Test: LeavePageTests.aSleepingTabNeverAsks
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
   Test: SidebarRowMenuTests.theTabYoureOnGoesOutOfSightAsItSleeps
+- A busy tab holding a file you picked → only pointed out, never said to be asleep while it isn't.
+  Test: TabSleepTests.aBusyTabKeptAwakeIsOnlyPointedOut
+- A tab out of sight that shares its process with a page you can see in a Zigzag Mini or an installed app's window → not blamed for that page's work, nor put to sleep for it.
+  Test: TabSleepTests.workYouCanSeeIsNobodysFault
 - Suspend Page on one that stays awake → a toast says what for: a call, your screen, Picture in Picture, the mini player when its video is there, sound, text you typed or a file you picked. One you just paused sleeps.
   Test: UnloadedTabTests.aPageInTheMiniPlayerStaysAwakeAndSaysWhy
   Test: UnloadedTabTests.aPageKeptForItsSoundIsntCalledTheMiniPlayers

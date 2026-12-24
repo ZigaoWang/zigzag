@@ -75,8 +75,14 @@ final class EnergyWatch {
         for controller in WindowManager.shared.everyController {
             for tab in controller.tabManager.allTabs {
                 guard let webView = tab.webView, let pid = Self.processID(of: webView) else { continue }
-                if Self.isOnScreen(tab, in: controller) || tab.isPlayingAudio || tab.isInUse || tab.isInMiniPlayer { excused.insert(pid) }
+                if Self.excuses(seen: Self.isOnScreen(tab, in: controller), playing: tab.isPlayingAudio, inUse: tab.isInUse) { excused.insert(pid) }
             }
+        }
+        // A page out in a Mini, the edge preview or an installed app's window may run in its opener's process. (A pop-up
+        // keeps its opener in use.)
+        let outside = MiniWindowController.all.filter { !$0.startedWithoutPage }.map { ($0.window, $0.tab) } + WebAppWindowController.all.map { ($0.window, $0.tab) }
+        for (window, tab) in outside where Self.excuses(seen: Self.isSeen(window), playing: tab.isPlayingAudio, inUse: tab.isInUse) {
+            if let pid = tab.webView.flatMap(Self.processID) { excused.insert(pid) }
         }
         for controller in WindowManager.shared.everyController {
             for tab in controller.tabManager.allTabs {
@@ -114,9 +120,16 @@ final class EnergyWatch {
         pending = pending.filter { seen.contains($0.key) }
     }
 
+    /// Whether a page's work is its own business: you can see it, hear it, or it's in a call.
+    nonisolated static func excuses(seen: Bool, playing: Bool, inUse: Bool) -> Bool { seen || playing || inUse }
+
+    private static func isSeen(_ window: NSWindow?) -> Bool {
+        window?.isVisible == true && window?.occlusionState.contains(.visible) == true
+    }
+
     /// In front in its window, either side of a split counted.
     private static func isOnScreen(_ tab: Tab, in controller: BrowserWindowController) -> Bool {
-        guard controller.window?.isVisible == true, controller.window?.occlusionState.contains(.visible) == true else { return false }
+        guard isSeen(controller.window) else { return false }
         let manager = controller.tabManager
         guard let front = manager.selectedTab else { return false }
         return manager.panes(of: front).contains { $0 === tab }
@@ -169,10 +182,11 @@ final class EnergyWatch {
     private static func window(holding tab: Tab) -> BrowserWindowController? { WindowManager.shared.window(of: tab) }
 
     /// Whether a busy background tab is only pointed out, not put to sleep: an extension's own page, one playing or in
-    /// a call, a site that notifies, a favorite, a site kept awake in its site controls, or one with something typed.
+    /// a call, a site that notifies, a favorite, a site kept awake in its site controls, or one with something typed or
+    /// a file you picked.
     nonisolated static func staysAwake(extensionPage: Bool, playing: Bool, inUse: Bool, notifies: Bool, favorite: Bool,
-                                       keptAwake: Bool, typed: Bool) -> Bool {
-        extensionPage || playing || inUse || notifies || favorite || keptAwake || typed
+                                       keptAwake: Bool, typed: Bool, chosenFile: Bool = false) -> Bool {
+        extensionPage || playing || inUse || notifies || favorite || keptAwake || typed || chosenFile
     }
 
     /// A busy process's background tabs: those that may sleep, those that must stay awake, and whether one was only
@@ -190,7 +204,9 @@ final class EnergyWatch {
                 let mustStay = spared.contains(tab.id)
                     || Self.staysAwake(extensionPage: ExtensionOrigin.isExtensionURL(url), playing: tab.isPlayingAudio, inUse: tab.isInUse,
                                        notifies: tab.notifiesUser, favorite: tab.isFavorite, keptAwake: KeepAwake.isOn(for: tab.url),
-                                       typed: tab.pageState?.hasTypedText == true)
+                                       typed: tab.pageState?.hasTypedText == true,
+                                       // As `Tab.sleep` keeps it: never against memory running short.
+                                       chosenFile: MemoryPressure.shared.level == .normal && tab.holdsChosenFile)
                 if mustStay { awake.append(tab) } else if now.timeIntervalSince(tab.lastActivated) <= Self.recentlySeen { soon = true } else { sleepers.append(tab) }
             }
         }
