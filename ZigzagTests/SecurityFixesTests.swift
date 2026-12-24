@@ -323,15 +323,18 @@ struct SecurityFixesTests {
     @Test func aPageChangingItsAddressKeepsTheNextOneWaiting() async throws {
         try await onAPage { tab, webView, site, asked in
             let port = try #require(site.port)
-            _ = try await webView.evaluateJavaScript("""
-                location = 'http://localhost:\(port)/held';
-                let n = 0;
-                const timer = setInterval(() => { history.replaceState(null, '', '/page?' + ++n); if (n === 90) clearInterval(timer); }, 1);
-                ''
-                """)
+            _ = try await webView.evaluateJavaScript("location = 'http://localhost:\(port)/held'; ''")
+            // From here: WebKit slows the timers of a page out of sight. It refuses a page's changes past 100.
+            let changes = Task {
+                for n in 1...90 where !Task.isCancelled {
+                    _ = try? await webView.evaluateJavaScript("history.replaceState(null, '', '/page?\(n)'); ''")
+                    try? await Task.sleep(for: .milliseconds(5))
+                }
+            }
             #expect(try await asked("/held"))
+            changes.cancel()
             try await Task.sleep(for: .milliseconds(300))
-            #expect(tab.url?.host() == "127.0.0.1" && tab.url?.path() == "/page")
+            #expect(tab.url?.host() == "127.0.0.1" && tab.url?.path() == "/page" && tab.url?.query() != nil)
         }
     }
 
