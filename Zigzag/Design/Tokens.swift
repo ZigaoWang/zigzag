@@ -718,7 +718,8 @@ enum Tokens {
             let key = "\(name) \(size)"
             // Looked up once: each caller gets its own copy, so one changing its image changes no one else's.
             if let made = made.object(forKey: key as NSString) { return made.copy() as? NSImage ?? made }
-            let config = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
+            // One color: a device's symbol (iphone, ipad, laptopcomputer) fills its screen with gray by default.
+            let config = NSImage.SymbolConfiguration(pointSize: size, weight: weight).applying(.preferringMonochrome())
             guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config) else { return NSImage() }
             made.setObject(image, forKey: key as NSString)
             return image.copy() as? NSImage ?? image
