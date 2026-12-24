@@ -1167,6 +1167,9 @@ extension PageTranslatorTests {
     }
 
     private func showsUndo(_ controller: BrowserWindowController) -> Bool { toast(in: controller)?.label.stringValue == "Closed" }
+    // Waits of their own: beside one inside #expect in the same test, the compiler can take the one's closure for the other's.
+    private func staysUntranslated(_ tab: Tab) async -> Bool { !(await waitFor(1) { tab.isTranslated }) }
+    private func staysQuiet(_ controller: BrowserWindowController) async -> Bool { !(await waitFor(0.5) { toast(in: controller) != nil }) }
     private func undoStays(in controller: BrowserWindowController) async -> Bool { !(await waitFor(0.5) { !showsUndo(controller) }) }
     private func toastStays(_ symbol: String, in controller: BrowserWindowController) async -> Bool {
         !(await waitFor(0.5) { toast(in: controller)?.symbol != symbol })
@@ -1222,8 +1225,7 @@ extension PageTranslatorTests {
             manager.select(front)
             #expect(toast(in: controller) == nil)
             manager.select(tab)
-            let again = await waitFor(0.5) { toast(in: controller) != nil }
-            #expect(!again)
+            #expect(await staysQuiet(controller))
             manager.select(front)
             tab.reload()
             #expect(await waitFor(10) { tab.translationOffer == .due })
@@ -1295,8 +1297,7 @@ extension PageTranslatorTests {
             #expect(!tab.isTranslated)
             manager.select(front)
             manager.select(tab)
-            let again = await waitFor(1) { tab.isTranslated }
-            #expect(!again)
+            #expect(await staysUntranslated(tab))
         }
     }
 
@@ -1309,8 +1310,7 @@ extension PageTranslatorTests {
             let webView = try #require(tab.webView)
             controller.translatePage(tab: tab)
             tab.webView(webView, didCommit: nil)
-            let taken = await waitFor(1) { tab.isTranslated }
-            #expect(!taken)
+            #expect(await staysUntranslated(tab))
             manager.select(tab)
             tab.reload()
             #expect(await waitFor(10) { tab.isTranslated })
