@@ -7,6 +7,13 @@ enum CardOverThePage {
     static let maxWidth: CGFloat = 720
     static let pad: CGFloat = 16
     static let iconSide = Tokens.Dialog.iconSide
+    /// The column a symbol stands in, from `pad`; an app's own icon takes `iconSide`.
+    static let symbolSide = Tokens.Space.x5
+
+    /// A symbol's frame, centered in its column on `midY`: as large as an icon's, so a wide symbol isn't cut.
+    static func symbolFrame(midY: CGFloat) -> NSRect {
+        NSRect(x: pad + (symbolSide - iconSide) / 2, y: midY - iconSide / 2, width: iconSide, height: iconSide)
+    }
 
     /// Fits its content, capped by the pane.
     static func width(measured: CGFloat, in area: NSRect) -> CGFloat {
@@ -222,7 +229,7 @@ final class NoticeCard: FloatingPanelView {
         line.stringValue = notice.detail ?? ""
         line.isHidden = notice.detail == nil
         if notice.state == .running {
-            spinner.frame = NSRect(x: 0, y: 0, width: CardOverThePage.iconSide, height: CardOverThePage.iconSide)
+            spinner.frame = NSRect(x: 0, y: 0, width: CardOverThePage.symbolSide, height: CardOverThePage.symbolSide)
             spinner.startAnimation(nil)
             picture.isHidden = true
         } else {
@@ -246,7 +253,7 @@ final class NoticeCard: FloatingPanelView {
         }
     }
 
-    private var textX: CGFloat { CardOverThePage.pad + CardOverThePage.iconSide + Tokens.Space.x3 }
+    private var textX: CGFloat { CardOverThePage.pad + CardOverThePage.symbolSide + Tokens.Space.x3 }
 
     /// Space for the ×.
     private var closeRoom: CGFloat { Tokens.Metric.iconButton }
@@ -283,12 +290,12 @@ final class NoticeCard: FloatingPanelView {
 
     private func layoutContent() {
         let pad = CardOverThePage.pad, w = bounds.width
-        let iconSide = CardOverThePage.iconSide
+        let side = CardOverThePage.symbolSide
         let textWidth = w - textX - pad - closeRoom
         let th = textHeight(for: textWidth)
-        let header = max(iconSide, th)
-        picture.frame = NSRect(x: pad, y: pad + (header - iconSide) / 2, width: iconSide, height: iconSide)
-        spinner.frame = picture.frame
+        let header = max(CardOverThePage.iconSide, th)
+        picture.frame = CardOverThePage.symbolFrame(midY: pad + header / 2)
+        spinner.frame = NSRect(x: pad, y: pad + (header - side) / 2, width: side, height: side)
         let top = pad + (header - th) / 2
         heading.frame = NSRect(x: textX - Label.inset, y: top, width: textWidth + Label.inset * 2, height: headingHeight(for: textWidth))
         line.frame = NSRect(x: textX - Label.inset, y: heading.frame.maxY + 2, width: textWidth + Label.inset * 2, height: line.lineHeight)

@@ -107,10 +107,23 @@ struct SmallSurfaceShots {
         }
     }
 
+    /// The symbol on a card over the page: its ink starts at the card's margin, and `words` a step after it.
+    private func expectSymbolOnMargin(_ card: NSView, _ symbol: String, _ words: String) throws {
+        card.layoutSubtreeIfNeeded()
+        let picture = try #require(card.subviews.compactMap { $0 as? NSImageView }.first { !$0.isHidden }, "no symbol: \(words)")
+        let label = try #require(card.subviews.compactMap { $0 as? Label }.first { $0.stringValue == words }, "no words: \(words)")
+        let size = Tokens.TypeSize.heading, ink = Tokens.Symbol.inkSize(symbol, size: size)
+        let left = picture.frame.midX + Tokens.Symbol.inkOffset(symbol, size: size).width - ink.width / 2
+        let gap = label.frame.minX + Label.inset - left - ink.width
+        #expect(abs(left - CardOverThePage.pad) <= Tokens.Space.x1, "\(words): the symbol starts \(left) in")
+        #expect(abs(gap - Tokens.Space.x3) <= Tokens.Space.x1, "\(words): \(gap) from the symbol to the words")
+    }
+
     @Test func notices() throws {
         try shoot("script-running") { controller, tab, _ in _ = NoticeCard.show(ScriptNotice(script: "resize-photos.sh", state: .running), tab: tab, in: controller) }
         try shoot("script-failed") { controller, tab, _ in
-            _ = NoticeCard.show(ScriptNotice(script: "resize-photos.sh", state: .failed("convert: unable to open image 'IMG_2041.HEIC'")), tab: tab, in: controller)
+            let notice = ScriptNotice(script: "resize-photos.sh", state: .failed("convert: unable to open image 'IMG_2041.HEIC'"))
+            try expectSymbolOnMargin(NoticeCard.show(notice, tab: tab, in: controller), notice.symbol, notice.title)
         }
         try shoot("updated-note") { controller, _, _ in WhatsNewOffer.show(in: controller) }
         try shoot("web-store-offer") { controller, _, _ in WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller) }
@@ -195,6 +208,8 @@ struct SmallSurfaceShots {
             try await Task.sleep(for: .milliseconds(900))
             pump(0.3)
             try PanelPolishShots.savePNG(try PanelPolishShots.render(host), "surface-permission-\(dark ? "dark" : "light")")
+            let card = try #require(PanelPolishShots.all(host).compactMap { $0 as? PermissionPrompt }.first)
+            try expectSymbolOnMargin(card, "video", "Use your camera?")
             cancel.cancel()
             _ = await asking.value
         }
@@ -214,6 +229,12 @@ struct SmallSurfaceShots {
             host.addSubview(card)
             pump(0.2)
             try PanelPolishShots.save(host, "sign-in-card", dark: dark)
+            try expectSymbolOnMargin(card, "person.badge.key", card.debugQuestion)
+            // On the question's line, by its caps.
+            let picture = try #require(card.subviews.compactMap { $0 as? NSImageView }.first)
+            let question = try #require(card.subviews.compactMap { $0 as? Label }.first)
+            let caps = question.capsSpan
+            #expect(abs(picture.frame.midY - question.frame.minY - (caps.top + caps.bottom) / 2) <= 0.5)
         }
     }
 

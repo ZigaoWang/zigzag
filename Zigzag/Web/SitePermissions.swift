@@ -1028,9 +1028,9 @@ final class QuestionCancellation {
 /// window. It belongs to the tab that asked: it steps aside while another tab is in front and comes back with that
 /// tab.
 final class PermissionPrompt: FloatingPanelView {
-    /// The app's own icon when it's an app that would open, else the request's symbol on a soft circle.
+    /// The app's own icon when it's an app that would open, else the request's symbol.
     private let picture = NSImageView()
-    private let badge = ColorView(color: .clear)
+    private var hasAppIcon = false
     private let request = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
     private let asker = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     /// Keeps the answer for the site; hidden where nothing can be kept.
@@ -1232,7 +1232,7 @@ final class PermissionPrompt: FloatingPanelView {
             prompt.askingOrigin = origin
             if let icon {
                 prompt.picture.image = icon
-                prompt.badge.isHidden = true
+                prompt.hasAppIcon = true
             } else {
                 // A thin line drawing of what's asked for, in the text's own ink, with nothing behind it: the same
                 // glyphs as the rest of the app, not a filled badge.
@@ -1240,7 +1240,6 @@ final class PermissionPrompt: FloatingPanelView {
                 prompt.picture.image = Tokens.Symbol.image(line, size: Tokens.TypeSize.heading)
                 prompt.picture.imageScaling = .scaleNone
                 prompt.picture.contentTintColor = Tokens.Color.textPrimary
-                prompt.badge.color = .clear
             }
             prompt.remembers = canRemember && durations == nil
             prompt.remember.isHidden = !prompt.remembers
@@ -1430,8 +1429,6 @@ final class PermissionPrompt: FloatingPanelView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        badge.wantsLayer = true
-        badge.layer?.cornerRadius = Self.iconSide / 2
         // A long host loses its middle, not its end: the part that says whose site it is stays.
         asker.lineBreakMode = .byTruncatingMiddle
         request.lineBreakMode = .byWordWrapping
@@ -1442,7 +1439,7 @@ final class PermissionPrompt: FloatingPanelView {
         duration.menuTakesOwnLook = true
         answerMenu.menuTakesOwnLook = true
         answerSplit.menuTakesOwnLook = true
-        [badge, picture, request, asker, closeButton, remember, duration].forEach { addSubview($0) }
+        [picture, request, asker, closeButton, remember, duration].forEach { addSubview($0) }
         onLayout = { [weak self] in self?.layoutContent() }
     }
 
@@ -1634,7 +1631,7 @@ final class PermissionPrompt: FloatingPanelView {
     /// What's above to the answers.
     private static let answersGap = Tokens.Space.x4
 
-    private var textX: CGFloat { Self.pad + Self.iconSide + Tokens.Space.x3 }
+    private var textX: CGFloat { Self.pad + (hasAppIcon ? Self.iconSide : CardOverThePage.symbolSide) + Tokens.Space.x3 }
     /// Room kept at the right of the text for the close button; none when Cancel stands in for it.
     private var closeRoom: CGFloat { closeButton.isHidden ? 0 : Tokens.Metric.iconButton }
     private func textWidth(for width: CGFloat) -> CGFloat { width - textX - Self.pad - closeRoom }
@@ -1732,8 +1729,8 @@ final class PermissionPrompt: FloatingPanelView {
         let cs = closeButton.frame.size
         closeButton.frame.origin = NSPoint(x: w - Tokens.Space.x2 - cs.width, y: Tokens.Space.x2)
         let header = max(Self.iconSide, th)
-        badge.frame = NSRect(x: pad, y: pad + (header - Self.iconSide) / 2, width: Self.iconSide, height: Self.iconSide)
-        picture.frame = badge.frame
+        picture.frame = hasAppIcon ? NSRect(x: pad, y: pad + (header - Self.iconSide) / 2, width: Self.iconSide, height: Self.iconSide)
+            : CardOverThePage.symbolFrame(midY: pad + header / 2)
         let top = pad + (header - th) / 2
         request.frame = NSRect(x: textX - Label.inset, y: top, width: textWidth + Label.inset * 2, height: wrappedHeight(request, width: textWidth))
         asker.frame = NSRect(x: textX - Label.inset, y: request.frame.maxY + 2, width: textWidth + Label.inset * 2, height: wrappedHeight(asker, width: textWidth))

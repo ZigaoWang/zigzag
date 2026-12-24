@@ -243,7 +243,7 @@ final class SignInCard: FloatingPanelView {
 
     private static let pad = CardOverThePage.pad
     private static let width: CGFloat = 460
-    private var textX: CGFloat { Self.pad + CardOverThePage.iconSide + Tokens.Space.x3 }
+    private var textX: CGFloat { Self.pad + CardOverThePage.symbolSide + Tokens.Space.x3 }
     private func textWidth(_ width: CGFloat) -> CGFloat { width - textX - Self.pad }
 
     private func wrapped(_ label: Label, _ width: CGFloat) -> CGFloat {
@@ -275,7 +275,9 @@ final class SignInCard: FloatingPanelView {
 
     private func layoutContent() {
         let text = textWidth(bounds.width)
-        picture.frame = NSRect(x: Self.pad, y: Self.pad, width: CardOverThePage.iconSide, height: CardOverThePage.iconSide)
+        // On the question's first line, by its caps.
+        let caps = questionLabel.capsSpan
+        picture.frame = CardOverThePage.symbolFrame(midY: (Self.pad + (caps.top + caps.bottom) / 2).rounded())
         var y = Self.pad
         for (label, gap) in lines where !label.isHidden {
             y += gap
