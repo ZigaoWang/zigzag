@@ -586,7 +586,7 @@ struct ZigzagBackup {
     ]
 
     /// Per-profile choices a backup carries.
-    static let profileSettingKeys: Set<ProfileKey> = [.extensionsOffSites, .sitePermissions, .sitePermissionActions, .offersToSavePasswords, .fillsPasswords, .keptCookieSites, .clearsCookiesOnQuit]
+    static let profileSettingKeys: Set<ProfileKey> = [.extensionsOffSites, .sitePermissions, .sitePermissionActions, .offersToSavePasswords, .fillsPasswords, .keptCookieSites, .crossSiteCookieSites, .clearsCookiesOnQuit]
 
     /// Whether `key` is a setting a backup carries, and whose: nil for Zigzag's own, a profile's ID for a profile's.
     static func settingOwner(_ key: String) -> (carried: Bool, profile: UUID?) {

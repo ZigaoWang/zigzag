@@ -1,0 +1,433 @@
+import Foundation
+import WebKit
+
+/// Third-party cookies for one site, per profile (#801). WebKit's tracking prevention stays on: every site starts
+/// blocking third-party cookies until you've used it, then WebKit's tracker list decides. A site here can instead
+/// let embedded sign-in frames use cookies as Chrome does (`allowSignIn`), or block every third-party cookie,
+/// including ones from sites never classified as trackers (`blockThirdParty`). Chosen in Site Controls and listed
+/// in Settings › Privacy › Sites; private windows follow no profile's choices.
+@MainActor
+enum SiteCookiePolicy {
+    enum Choice: String, CaseIterable, Sendable {
+        /// Logs the site's user interaction and lets WebKit's per-site policy decide.
+        case allowSignIn
+        /// Blocks third-party cookies on the site, including script-written cookies in third-party frames.
+        case blockThirdParty
+
+        var stored: String { rawValue }
+
+        /// What the page script sees: Block's content rule and script speak the same word.
+        var scriptChoice: String {
+            switch self {
+            case .allowSignIn: "allow"
+            case .blockThirdParty: "block"
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .allowSignIn:
+                String(localized: "Allow embedded sign-in", comment: "Choice for Third-party cookies for one site in Site Controls and Settings › Privacy › Sites: embedded sign-in frames may use their cookies on this site.")
+            case .blockThirdParty:
+                String(localized: "Block all", comment: "Choice for Third-party cookies for one site in Site Controls and Settings › Privacy › Sites: every third-party cookie is blocked on this site.")
+            }
+        }
+
+        var detail: String {
+            switch self {
+            case .allowSignIn:
+                String(localized: "Embedded sign-in frames can use their cookies on this site.", comment: "Under Third-party cookies for one site in Settings › Privacy › Sites: embedded sign-in frames can use their cookies.")
+            case .blockThirdParty:
+                String(localized: "All third-party cookies are blocked on this site.", comment: "Under Third-party cookies for one site in Settings › Privacy › Sites: every third-party cookie is blocked.")
+            }
+        }
+    }
+
+    /// Tests use their own.
+    static var defaults: UserDefaults = .standard
+    /// Tests use their own rule store.
+    static var ruleStore: WKContentRuleListStore? = .default()
+    /// Where a log of user interaction reaches this profile's existing store; tests use their own.
+    static var storeIfMade: (UUID) -> WKWebsiteDataStore? = { Profiles.shared.listed($0)?.storeIfMade }
+    /// Where clearing an old allow exception reaches the profile's store, making one if needed; tests use their own.
+    static var storeForRevoke: (UUID) -> WKWebsiteDataStore? = { id in
+        guard let profile = Profiles.shared.listed(id) else { return nil }
+        return profile.storeIfMade ?? profile.store
+    }
+    /// What logs a site as used, calling `completion` once applied; tests use their own.
+    static var logInteraction: (URL, WKWebsiteDataStore, @escaping () -> Void) -> Void = { url, store, done in
+        WebKitPrivateAPI.logUserInteraction(for: url, in: store, completion: done)
+    }
+    /// Clears tracking statistics before remaining exceptions are told again; tests use their own.
+    static var clearStatistics: (WKWebsiteDataStore) async -> Void = { store in
+        await WebKitPrivateAPI.clearResourceLoadStatistics(in: store)
+    }
+    /// Pages open in the profile, whose top sites are told again after statistics are cleared; tests use their own.
+    static var openTopSites: (UUID) -> [URL] = { profile in
+        WindowManager.shared.everyOpenTab.filter { !$0.isPrivate && $0.profile.id == profile }.compactMap(\.url)
+    }
+
+    /// A profile's choices changed, from Site Controls or Settings.
+    static let changed = Signal<UUID>()
+    /// A profile's compiled strict rules were replaced; open pages apply them.
+    static let rulesChanged = Signal<UUID>()
+
+    // MARK: Choices
+
+    /// The site key: a host without "www.", as other per-site choices store it.
+    nonisolated static func cleaned(_ site: String) -> String? {
+        SiteIdentity(host: site)?.displayHost
+    }
+
+    private static func key(in profile: UUID) -> String {
+        ProfileKey.crossSiteCookieSites.name(in: profile)
+    }
+
+    /// Every site with its own choice, keyed as stored.
+    static func all(in profile: UUID) -> [String: Choice] {
+        (defaults.dictionary(forKey: key(in: profile)) as? [String: String] ?? [:]).compactMapValues(Choice.init(rawValue:))
+    }
+
+    private static func save(_ choices: [String: Choice], in profile: UUID) {
+        if choices.isEmpty { defaults.removeObject(forKey: key(in: profile)) }
+        else { defaults.set(choices.mapValues(\.stored), forKey: key(in: profile)) }
+    }
+
+    static var sites: Set<String> { Set(all(in: Profile.defaultID).keys) }
+    static func sites(in profile: UUID) -> Set<String> { Set(all(in: profile).keys) }
+
+    static func allowSites(in profile: UUID) -> Set<String> {
+        Set(all(in: profile).filter { $0.value == .allowSignIn }.keys)
+    }
+
+    static func strictSites(in profile: UUID) -> Set<String> {
+        Set(all(in: profile).filter { $0.value == .blockThirdParty }.keys)
+    }
+
+    /// Only the choice under this exact name, for Settings › Privacy › Sites.
+    static func choice(forSite site: String) -> Choice? { all(in: Profile.defaultID)[site] }
+    static func choice(forSite site: String, in profile: UUID) -> Choice? { all(in: profile)[site] }
+
+    /// The most specific choice covering a site, parent domains included.
+    static func inherited(forSite site: String, in profile: UUID = Profile.defaultID) -> Choice? {
+        let choices = all(in: profile)
+        return choices.keys.filter { site == $0 || site.hasSuffix("." + $0) }.max { $0.count < $1.count }.flatMap { choices[$0] }
+    }
+
+    static func choice(for url: URL?, in profile: UUID = Profile.defaultID) -> Choice? {
+        guard let site = ContentBlocker.site(of: url) else { return nil }
+        return inherited(forSite: site, in: profile)
+    }
+
+    static func title(for choice: Choice?) -> String {
+        choice?.title ?? String(localized: "Default", comment: "Choice for Third-party cookies for one site in Site Controls and Settings › Privacy › Sites: follows tracking prevention, blocking third-party cookies until the site has been used.")
+    }
+
+    static func detail(for choice: Choice?) -> String {
+        choice?.detail ?? String(localized: "Third-party cookies are blocked until you've used this site; after that, known trackers are blocked.", comment: "Under Third-party cookies for one site in Settings › Privacy › Sites when it follows the default: third-party cookies are blocked until the site has been used, then tracking prevention's own list decides.")
+    }
+
+    /// The menu's choices, Default first.
+    static let choices: [Choice?] = [nil] + Choice.allCases.map(Optional.some)
+
+    /// Stores a site's choice; nil follows the parent site or the default. Logs a new sign-in exception, revokes one
+    /// that's removed, and refreshes this profile's strict rules.
+    @discardableResult
+    static func set(_ choice: Choice?, forSite rawSite: String, in profile: UUID = Profile.defaultID) -> Bool {
+        guard let site = cleaned(rawSite) else { return false }
+        var choices = all(in: profile)
+        let old = choices[site]
+        if old == choice { return false }
+        if let choice { choices[site] = choice } else { choices.removeValue(forKey: site) }
+        save(choices, in: profile)
+        if old == .allowSignIn, choice != .allowSignIn {
+            revokeAllowance(in: profile)
+        } else if old != .allowSignIn, choice == .allowSignIn, let store = storeIfMade(profile),
+                  let url = URL(string: "https://\(site)") {
+            enqueueEffect(profile) { await waitForLog(url, in: store) }
+        }
+        changed.send(profile)
+        refreshRules(for: profile)
+        return true
+    }
+
+    @discardableResult
+    static func clear(forSite site: String, in profile: UUID = Profile.defaultID) -> Bool {
+        set(nil, forSite: site, in: profile)
+    }
+
+    /// Settings › Privacy › Sites › Reset All. Clears the profile's choices, revoking an allow exception if there
+    /// was one, and refreshes its rules.
+    static func forgetAll(in profile: UUID = Profile.defaultID) {
+        let choices = all(in: profile)
+        guard !choices.isEmpty else { return }
+        let hadAllow = choices.values.contains(.allowSignIn)
+        defaults.removeObject(forKey: key(in: profile))
+        if hadAllow { revokeAllowance(in: profile) }
+        changed.send(profile)
+        refreshRules(for: profile)
+    }
+
+    // MARK: WebKit side effects
+
+    /// Tells the store about sites whose sign-in exception is on. Called when a profile's store is first made.
+    static func applyAllowances(to store: WKWebsiteDataStore, in profile: UUID) {
+        for site in allowSites(in: profile).sorted() { logSite(site, in: store) }
+        refreshRules(for: profile)
+    }
+
+    private static func logSite(_ site: String, in store: WKWebsiteDataStore) {
+        guard let url = URL(string: "https://\(site)") else { return }
+        logInteraction(url, store) {}
+    }
+
+    private static func waitForLog(_ url: URL, in store: WKWebsiteDataStore) async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            logInteraction(url, store) { done.resume() }
+        }
+    }
+
+    private static var effectTasks: [UUID: Task<Void, Never>] = [:]
+    private static var effectGenerations: [UUID: Int] = [:]
+
+    /// Queues an effect after the previous one for the profile, so a log, a clear and the logs after it stay in order.
+    private static func enqueueEffect(_ profile: UUID, _ effect: @escaping @MainActor () async -> Void) {
+        let generation = (effectGenerations[profile] ?? 0) + 1
+        effectGenerations[profile] = generation
+        let previous = effectTasks[profile]
+        effectTasks[profile] = Task { @MainActor in
+            await previous?.value
+            await effect()
+            if effectGenerations[profile] == generation { effectTasks[profile] = nil }
+        }
+    }
+
+    /// WebKit keeps user interaction in its tracking statistics and has no per-domain clear. Removing an exception
+    /// therefore clears those statistics and tells WebKit again about the profile's remaining exceptions and the
+    /// sites open in it, so other sites' tracking prevention goes on uninterrupted.
+    private static func revokeAllowance(in profile: UUID) {
+        guard let store = storeForRevoke(profile) else { return }
+        let remaining = allowSites(in: profile).sorted()
+        let open = openTopSites(profile)
+        enqueueEffect(profile) {
+            await clearStatistics(store)
+            refreshRules(for: profile)
+            for site in remaining {
+                if let url = URL(string: "https://\(site)") { await waitForLog(url, in: store) }
+            }
+            for url in open { await waitForLog(url, in: store) }
+        }
+    }
+
+    /// Waits for queued interaction logging, strict-rule compilation and allow-exception revocation for the profile.
+    static func waitUntilApplied(profile: UUID) async {
+        let effects = effectTasks[profile], rules = ruleTasks[profile]
+        await effects?.value
+        await rules?.value
+    }
+
+    /// Runs `action` once this profile's latest interaction log, rules and revocation are in place, or at once when
+    /// none is pending. Site Controls reloads the page through this so choices apply to that load.
+    static func whenApplied(profile: UUID, _ action: @escaping @MainActor () -> Void) {
+        let effects = effectTasks[profile], rules = ruleTasks[profile]
+        guard effects != nil || rules != nil else { action(); return }
+        Task { @MainActor in
+            await effects?.value
+            await rules?.value
+            action()
+        }
+    }
+
+    // MARK: Strict rules and script
+
+    /// JSON for the content blocker's cookie rules: third-party cookies are blocked under each strict site except
+    /// where a more specific allow exception sits beneath it. Nil when no site is strict.
+    static func rulesJSON(for choices: [String: Choice]) -> String? {
+        let strict = choices.filter { $0.value == .blockThirdParty }.keys.sorted()
+        guard !strict.isEmpty else { return nil }
+        var rules: [[String: Any]] = []
+        for site in strict {
+            guard let top = PageImages.topURL(for: site) else { continue }
+            var trigger: [String: Any] = ["url-filter": ".*", "load-type": ["third-party"], "if-top-url": [top]]
+            let allowedBelow = choices.compactMap { name, choice -> String? in
+                guard choice == .allowSignIn, name.hasSuffix("." + site) else { return nil }
+                return PageImages.topURL(for: name)
+            }.sorted()
+            if !allowedBelow.isEmpty { trigger["unless-top-url"] = allowedBelow }
+            rules.append(["trigger": trigger, "action": ["type": "block-cookies"]])
+        }
+        guard !rules.isEmpty, let data = try? JSONSerialization.data(withJSONObject: rules, options: [.sortedKeys]) else { return nil }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private static func rulesJSON(for profile: UUID) -> String? {
+        rulesJSON(for: all(in: profile))
+    }
+
+    /// The source of the page script that takes `document.cookie` away from third-party frames under a strict
+    /// site. WebKit's content blocker blocks the HTTP side; this closes the script side. The top origin comes from
+    /// `location.ancestorOrigins`, whose last entry is the top-level page. Nil without a strict site.
+    static func scriptSource(for choices: [String: Choice]) -> String? {
+        guard choices.values.contains(.blockThirdParty) else { return nil }
+        let entries: [[String: String]] = choices.sorted { $0.key < $1.key }.compactMap { site, choice in
+            guard let identity = SiteIdentity(host: site) else { return nil }
+            return ["site": identity.host, "scope": identity.site, "choice": choice.scriptChoice]
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: entries, options: [.sortedKeys]) else { return nil }
+        let list = String(decoding: data, as: UTF8.self)
+        return """
+        \(scriptMarker)
+        (() => {
+          const policies = \(list);
+          const ancestors = location.ancestorOrigins;
+          if (!ancestors || !ancestors.length) return;
+          let topHost;
+          try {
+            const top = new URL(ancestors[ancestors.length - 1]);
+            if (top.protocol !== 'http:' && top.protocol !== 'https:') return;
+            topHost = top.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+          } catch (e) { return; }
+          if (!topHost) return;
+          const covers = (host, site) => host === site || host.endsWith('.' + site);
+          let active = null;
+          for (const policy of policies) {
+            if (!covers(topHost, policy.site)) continue;
+            if (!active || policy.site.length > active.site.length) active = policy;
+          }
+          if (!active || active.choice !== 'block') return;
+          const ownHost = location.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+          if (covers(ownHost, active.scope)) return;
+          const noCookie = { configurable: true, enumerable: true, get() { return ''; }, set(value) {} };
+          try { Object.defineProperty(Document.prototype, 'cookie', noCookie); }
+          catch (e) { try { Object.defineProperty(document, 'cookie', noCookie); } catch (e2) {} }
+        })();
+        """
+    }
+
+    static let scriptMarker = "/* zigzag-cross-site-cookies */"
+
+    private static func scriptSource(for profile: UUID) -> String? {
+        scriptSource(for: all(in: profile))
+    }
+
+    private struct Compiled {
+        let rules: String
+        let list: WKContentRuleList
+    }
+
+    private static var compiled: [UUID: Compiled] = [:]
+    private static var ruleTasks: [UUID: Task<Void, Never>] = [:]
+    private static var compilingRules: [UUID: String] = [:]
+    private static var wantedRules: [UUID: String] = [:]
+    private static let installed = NSMapTable<WKUserContentController, WKContentRuleList>.weakToStrongObjects()
+
+    private static func identifier(for rules: String, profile: UUID) -> String {
+        "zigzag-site-cookies-\(profile.uuidString)-\(String(Data(rules.utf8).hashValueStable, radix: 36))"
+    }
+
+    /// Starts compiling or looking up the strict rule list for a profile, if its choices changed. Cached lists are
+    /// reused on the next page.
+    static func refreshRules(for profile: UUID) {
+        let rules = rulesJSON(for: profile)
+        wantedRules[profile] = rules
+        guard let rules else {
+            compilingRules[profile] = nil
+            ruleTasks[profile] = nil
+            if compiled[profile] != nil { compiled[profile] = nil; rulesChanged.send(profile) }
+            return
+        }
+        if compiled[profile]?.rules == rules {
+            compilingRules[profile] = nil
+            ruleTasks[profile] = nil
+            return
+        }
+        guard compilingRules[profile] != rules, let store = ruleStore else { return }
+        compilingRules[profile] = rules
+        let id = identifier(for: rules, profile: profile)
+        let task = Task { @MainActor in
+            let list: WKContentRuleList?
+            if let found = try? await store.contentRuleList(forIdentifier: id) {
+                list = found
+            } else {
+                list = try? await store.compileContentRuleList(forIdentifier: id, encodedContentRuleList: rules)
+            }
+            guard !Task.isCancelled, wantedRules[profile] == rules, compilingRules[profile] == rules else { return }
+            compilingRules[profile] = nil
+            compiled[profile] = list.map { Compiled(rules: rules, list: $0) }
+            ruleTasks[profile] = nil
+            rulesChanged.send(profile)
+            guard list != nil else { return }
+            let prefix = "zigzag-site-cookies-\(profile.uuidString)-"
+            store.getAvailableContentRuleListIdentifiers { identifiers in
+                MainActor.assumeIsolated {
+                    for old in identifiers ?? [] where old.hasPrefix(prefix) && old != id {
+                        store.removeContentRuleList(forIdentifier: old) { _ in }
+                    }
+                }
+            }
+        }
+        ruleTasks[profile] = task
+    }
+
+    /// Starts compiling rules for every profile with choices, at launch.
+    static func prepare() {
+        var ids = Set(Profiles.shared.all.map(\.id))
+        ids.insert(Profile.defaultID)
+        for id in ids.sorted(by: { $0.uuidString < $1.uuidString }) where !all(in: id).isEmpty {
+            refreshRules(for: id)
+        }
+    }
+
+    // MARK: Applying to pages
+
+    /// Adds this profile's strict rules and cookie script to a new page's configuration. Called from
+    /// `WebKitSetup.configure`.
+    static func attach(to configuration: WKWebViewConfiguration, profile: UUID) {
+        let controller = configuration.userContentController
+        attachScript(to: controller, profile: profile)
+        syncRules(on: controller, profile: profile)
+        refreshRules(for: profile)
+    }
+
+    private static func attachScript(to controller: WKUserContentController, profile: UUID) {
+        OwnScripts.remove(from: controller) { $0.source.hasPrefix(scriptMarker) }
+        guard let source = scriptSource(for: profile) else { return }
+        controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart,
+                                              forMainFrameOnly: false, in: .page))
+    }
+
+    private static func syncRules(on controller: WKUserContentController, profile: UUID) {
+        let want: WKContentRuleList? = compiled[profile].flatMap { $0.rules == wantedRules[profile] ? $0.list : nil }
+        let have = installed.object(forKey: controller)
+        guard have !== want else { return }
+        if let have { controller.remove(have) }
+        if let want { controller.add(want); installed.setObject(want, forKey: controller) }
+        else { installed.removeObject(forKey: controller) }
+    }
+
+    /// Brings an open page's controller up to date with this profile's strict rules and cookie script. WebKit runs
+    /// new user scripts on the page's next load; a page already loaded picks them up on reload.
+    static func apply(to webView: WKWebView, profile: UUID) {
+        let controller = webView.configuration.userContentController
+        attachScript(to: controller, profile: profile)
+        syncRules(on: controller, profile: profile)
+    }
+
+    /// Readies an open page's strict rules before a navigation starts. Unlike the blocklist's bundled lists, they may
+    /// still be compiling the first time a choice is used; the load waits so a strict site's first frame is blocked.
+    static func prepareRules(in webView: WKWebView, profile: UUID) async {
+        refreshRules(for: profile)
+        await ruleTasks[profile]?.value
+        syncRules(on: webView.configuration.userContentController, profile: profile)
+    }
+
+    /// Takes Zigzag's strict rules and cookie script out of a private page's controller. Private windows keep their
+    /// own store and follow no profile's per-site choices.
+    static func detach(from controller: WKUserContentController) {
+        OwnScripts.remove(from: controller) { $0.source.hasPrefix(scriptMarker) }
+        if let have = installed.object(forKey: controller) {
+            controller.remove(have)
+            installed.removeObject(forKey: controller)
+        }
+    }
+}

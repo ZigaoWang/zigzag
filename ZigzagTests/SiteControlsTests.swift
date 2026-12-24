@@ -650,8 +650,8 @@ struct SitePanelRowsTests {
 
     @Test func anOrdinaryPage() {
         #expect(SitePanelRows.everyday(Context()) == [.zoom, .adBlocking, .darkPage])
-        #expect(SitePanelRows.more(Context()) == [.keepAwake, .userAgent, .compatibility])
-        #expect(SitePanelRows.rows(Context()) == [.zoom, .adBlocking, .darkPage, .keepAwake, .userAgent, .compatibility])
+        #expect(SitePanelRows.more(Context()) == [.keepAwake, .userAgent, .crossSiteCookies, .compatibility])
+        #expect(SitePanelRows.rows(Context()) == [.zoom, .adBlocking, .darkPage, .keepAwake, .userAgent, .crossSiteCookies, .compatibility])
         // The connection is a row under the site's name (#221), not a row into a page.
         #expect(SitePanelRows.links(Context()).isEmpty)
     }
@@ -667,7 +667,7 @@ struct SitePanelRowsTests {
         c.localApps = true
         c.manySpaces = true
         #expect(SitePanelRows.everyday(c) == [.zoom, .adBlocking, .cookieBanners, .darkPage, .keepCookies, .alwaysTranslate])
-        #expect(SitePanelRows.more(c) == [.keepAwake, .userAgent, .fullScreenFills, .localApps, .openIn, .compatibility])
+        #expect(SitePanelRows.more(c) == [.keepAwake, .userAgent, .crossSiteCookies, .fullScreenFills, .localApps, .openIn, .compatibility])
         // Every row is in one place or the other, never both.
         #expect(Set(SitePanelRows.everyday(c).map { "\($0)" }).isDisjoint(with: SitePanelRows.more(c).map { "\($0)" }))
         // Every web page's Permissions page has JavaScript, so it's always reachable; More once it has rows.
@@ -761,7 +761,7 @@ struct SitePanelRowsTests {
         var c = Context()
         c.fullScreen = true
         c.foreignLanguage = true
-        #expect(SitePanelRows.rows(c) == [.zoom, .adBlocking, .darkPage, .alwaysTranslate, .keepAwake, .userAgent, .fullScreenFills, .compatibility])
+        #expect(SitePanelRows.rows(c) == [.zoom, .adBlocking, .darkPage, .alwaysTranslate, .keepAwake, .userAgent, .crossSiteCookies, .fullScreenFills, .compatibility])
     }
 
     /// Cookie banners (#175): there once a pop-up was found or a choice kept, under Ad blocking; never in a private
@@ -787,7 +787,7 @@ struct SitePanelRowsTests {
         var c = Context()
         c.fullScreen = true
         c.foreignLanguage = true
-        #expect(SitePanelRows.rows(c) == [.zoom, .adBlocking, .darkPage, .alwaysTranslate, .keepAwake, .userAgent, .fullScreenFills, .compatibility])
+        #expect(SitePanelRows.rows(c) == [.zoom, .adBlocking, .darkPage, .alwaysTranslate, .keepAwake, .userAgent, .crossSiteCookies, .fullScreenFills, .compatibility])
     }
 
     @Test func noZoomOverReaderOrAPDF() {

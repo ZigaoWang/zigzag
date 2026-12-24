@@ -236,6 +236,29 @@ nonisolated enum WebKitPrivateAPI {
         unsafeBitCast(connection.method(for: selector), to: Call.self)(connection, selector, uuid as NSUUID)
         return uuid
     }
+
+    // MARK: Tracking prevention
+
+    /// Tells WebKit a site was used as the first party, as clicking in its pages does. Its tracking prevention then
+    /// lets third-party cookies through on that site as its own list decides. A no-op where WebKit doesn't answer the
+    /// selector; `completion` runs once WebKit has applied it.
+    static func logUserInteraction(for url: URL, in store: WKWebsiteDataStore, completion: @escaping () -> Void = {}) {
+        guard answers(store, "_logUserInteraction:completionHandler:") else { completion(); return }
+        let selector = NSSelectorFromString("_logUserInteraction:completionHandler:")
+        typealias Log = @convention(c) (AnyObject, Selector, NSURL, @escaping @convention(block) () -> Void) -> Void
+        unsafeBitCast(store.method(for: selector), to: Log.self)(store, selector, url as NSURL, completion)
+    }
+
+    /// Clears tracking prevention's statistics, including recorded user interactions. Runs when an allow exception
+    /// is removed; the caller tells WebKit again about the sites that should still count. A no-op without the selector.
+    static func clearResourceLoadStatistics(in store: WKWebsiteDataStore) async {
+        guard answers(store, "_clearResourceLoadStatistics:") else { return }
+        let selector = NSSelectorFromString("_clearResourceLoadStatistics:")
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            typealias Clear = @convention(c) (AnyObject, Selector, @escaping @convention(block) () -> Void) -> Void
+            unsafeBitCast(store.method(for: selector), to: Clear.self)(store, selector) { done.resume() }
+        }
+    }
 }
 
 // MARK: Link Look Up (macOS)

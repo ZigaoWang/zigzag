@@ -29,6 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingExtensionFiles: [URL] = []
     private var launched = false
     private var blockerToken: SignalToken?
+    private var cookiePolicyToken: SignalToken?
+    private var cookieRulesToken: SignalToken?
     private var extensionsToken: SignalToken?
     private var developerToken: SignalToken?
 
@@ -162,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // place.
         DispatchQueue.global(qos: .userInitiated).async { _ = PublicSuffix.isLoaded }
         ContentBlocker.prepare()
+        SiteCookiePolicy.prepare()
         // A page stuck working hard (an extension in a loop, usually) gets named, with a way out.
         EnergyWatch.shared.start()
         // macOS saying memory is short: background tabs sleep sooner, Zigzag's pick rather than macOS's.
@@ -180,6 +183,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         blockerToken = ContentBlocker.changed.observe {
             for tab in WindowManager.shared.everyOpenTab {
                 if let webView = tab.webView, !Tab.isExtensionPage(tab.url) { ContentBlocker.apply(to: webView, for: tab.url) }
+            }
+        }
+        // Strict third-party cookie rules and the cookie script reach open pages of the profile that changed.
+        cookiePolicyToken = SiteCookiePolicy.changed.observe { profile in
+            for tab in WindowManager.shared.everyOpenTab where !tab.isPrivate && tab.profile.id == profile {
+                if let webView = tab.webView, !Tab.isExtensionPage(tab.url) { SiteCookiePolicy.apply(to: webView, profile: profile) }
+            }
+        }
+        cookieRulesToken = SiteCookiePolicy.rulesChanged.observe { profile in
+            for tab in WindowManager.shared.everyOpenTab where !tab.isPrivate && tab.profile.id == profile {
+                if let webView = tab.webView, !Tab.isExtensionPage(tab.url) { SiteCookiePolicy.apply(to: webView, profile: profile) }
             }
         }
         // Developer tools turned on or off, or a site put on its list or taken off: open tabs are told at once.

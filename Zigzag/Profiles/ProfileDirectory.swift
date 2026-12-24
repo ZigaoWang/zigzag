@@ -270,6 +270,8 @@ nonisolated enum ProfileKey: String, CaseIterable {
     case keptCookieSites = "CookiesKeptSites"
     /// Every other site's cookies are cleared as Zigzag quits.
     case clearsCookiesOnQuit = "CookiesClearOnQuit"
+    /// Per-site third-party cookie choices, per profile. Stays on this Mac.
+    case crossSiteCookieSites = "CrossSiteCookieSites"
     /// A site's kept permission answers, per profile (#802).
     case sitePermissions = "SitePermissions"
     /// The answers that aren't yes or no: a pop-up's destination, a handoff's choice, a screen picker's (#802).

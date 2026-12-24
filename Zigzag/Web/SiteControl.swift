@@ -7,7 +7,7 @@ import WebKit
 /// either reaches open pages the same way, and private windows are refused consistently.
 @MainActor
 enum SiteControl: String, CaseIterable {
-    case darkPage, keepAwake, fullScreenFills, userAgent, adBlocking, cookieBanners, compatibility
+    case darkPage, keepAwake, fullScreenFills, userAgent, crossSiteCookies, adBlocking, cookieBanners, compatibility
 
     /// What a control is set to for a site: a menu's choice or a switch's state.
     enum Value: Equatable {
@@ -15,6 +15,7 @@ enum SiteControl: String, CaseIterable {
         case keepAwake(Bool)
         case fullScreenFills(PageFullScreen.Fill)
         case userAgent(SiteUserAgents.Choice?)
+        case crossSiteCookies(SiteCookiePolicy.Choice?)
         case adBlocking(Bool)
         case cookieBanners(Bool)
         case compatibility(Bool)
@@ -63,6 +64,8 @@ enum SiteControl: String, CaseIterable {
             String(localized: "Keep full screen in the window", comment: "Row in the site panel's This Site group and in Settings › Privacy › Sites: a video's full screen on this site fills the page's area in the window instead of the whole screen.")
         case .userAgent:
             String(localized: "site.user-agent", defaultValue: "User agent", comment: "Row in the site panel's This Site group and in Settings › Privacy › Sites: the browser this site's pages are told they're in.")
+        case .crossSiteCookies:
+            String(localized: "Third-party cookies", comment: "Row in the site panel's More for This Site group and in Settings › Privacy › Sites: third-party cookies on this site, including embedded sign-in frames.")
         case .adBlocking:
             String(localized: "Ad blocking", comment: "Row in the site panel's This Site group.")
         case .cookieBanners:
@@ -85,6 +88,8 @@ enum SiteControl: String, CaseIterable {
                 return page.fullScreen
             case .userAgent:
                 return page.siteChoices && page.isWeb && page.userAgent
+            case .crossSiteCookies:
+                return page.isWeb && !page.isPrivate
             case .adBlocking:
                 return page.isWeb && page.adBlocking && !page.isPrivate
             case .cookieBanners:
@@ -109,6 +114,9 @@ enum SiteControl: String, CaseIterable {
                 let builtIn = SiteUserAgents.builtIn(for: url)
                 return SiteUserAgents.choice(forSite: site) != nil
                     || (builtIn?.site == site && SiteUserAgents.sent(for: url) == builtIn.map { .builtIn($0) })
+            case .crossSiteCookies:
+                guard context.url != nil else { return false }
+                return SiteCookiePolicy.choice(forSite: site, in: context.profileID) != nil
             case .adBlocking:
                 guard context.url != nil else { return false }
                 return ContentBlocker.allowedSites.contains(site)
@@ -132,6 +140,8 @@ enum SiteControl: String, CaseIterable {
             .fullScreenFills(fullScreenFill(in: context))
         case .userAgent:
             .userAgent(userAgentChoice(in: context))
+        case .crossSiteCookies:
+            .crossSiteCookies(crossSiteCookieChoice(in: context))
         case .adBlocking:
             .adBlocking(isOn(in: context))
         case .cookieBanners:
@@ -172,6 +182,12 @@ enum SiteControl: String, CaseIterable {
         SiteUserAgents.choice(for: context.url) ?? SiteUserAgents.choice(forSite: context.site)
     }
 
+    /// The third-party cookie choice covering the context's site, nil for tracking prevention's default.
+    func crossSiteCookieChoice(in context: Context) -> SiteCookiePolicy.Choice? {
+        if let choice = SiteCookiePolicy.choice(for: context.url, in: context.profileID) { return choice }
+        return SiteCookiePolicy.inherited(forSite: context.site, in: context.profileID)
+    }
+
     /// The one write path for this control: keeps `value` for the site and performs the side effects every caller
     /// gets. Private windows are refused consistently, whether the caller or the tab is private.
     func write(_ value: Value, in context: Context, tab: Tab? = nil) {
@@ -186,6 +202,11 @@ enum SiteControl: String, CaseIterable {
             PageFullScreen.setChoice(fill == .page ? .page : .screen, for: url)
         case (.userAgent, .userAgent(let choice)):
             writeUserAgent(choice, site: site, in: context, tab: tab)
+        case (.crossSiteCookies, .crossSiteCookies(let choice)):
+            SiteCookiePolicy.set(choice, forSite: site, in: context.profileID)
+            for target in reloadTargets(tab: tab) {
+                SiteCookiePolicy.whenApplied(profile: context.profileID) { SiteControl.reload(target) }
+            }
         case (.adBlocking, .adBlocking(let blocked)):
             ContentBlocker.setAllowed(!blocked, on: url)
             for target in reloadTargets(tab: tab) {
@@ -226,6 +247,12 @@ enum SiteControl: String, CaseIterable {
             PageFullScreen.setChoice(nil, for: url)
         case .userAgent:
             clearUserAgent(site: site, in: context, tab: tab)
+        case .crossSiteCookies:
+            guard SiteCookiePolicy.choice(forSite: site, in: context.profileID) != nil else { return }
+            SiteCookiePolicy.clear(forSite: site, in: context.profileID)
+            for target in reloadTargets(tab: tab) {
+                SiteCookiePolicy.whenApplied(profile: context.profileID) { SiteControl.reload(target) }
+            }
         case .adBlocking:
             var allowed = ContentBlocker.allowedSites
             guard allowed.remove(site) != nil else { return }

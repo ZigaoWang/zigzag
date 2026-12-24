@@ -184,6 +184,9 @@ enum WebKitSetup {
            !configuration.userContentController.userScripts.contains(BridgeTabCapture.routesScript) {
             configuration.userContentController.addUserScript(BridgeTabCapture.routesScript)
         }
+        // Per-site third-party cookie choices: strict rules and the script that takes document.cookie away from
+        // third-party frames where all cookies are blocked. After Zigzag's own scripts, which are only added once.
+        SiteCookiePolicy.attach(to: configuration, profile: profile.id)
     }
 
     /// WebKit's tracking prevention keeps cookies from any site embedded in another, as Safari does by default. That
@@ -195,7 +198,8 @@ enum WebKitSetup {
     /// site loads in a frame says the browser isn't supported. The trade-off is that on a site you've used, a
     /// third-party frame not yet classified can set a cookie even if its site was never opened on its own. The
     /// content blocker still stops trackers loading at all. Each store has its own setting, so each profile's is told
-    /// once, when the profile is made. Private windows keep their own store, untouched.
+    /// once, when the profile is made. A site can override this in Site Controls or Settings › Privacy › Sites
+    /// (`SiteCookiePolicy`); private windows keep their own store, untouched.
     static func scopeCrossSiteCookies(in store: WKWebsiteDataStore) {
         // Not public API, but how Safari's own "Prevent cross-site tracking" switch is made. On, as WebKit starts
         // it: the blocking below is only applied while statistics are on.

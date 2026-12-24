@@ -17,9 +17,20 @@ struct SiteControlTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         let pages = DarkPages.defaults, awake = KeepAwake.defaults, fullScreen = PageFullScreen.defaults
         let agents = SiteUserAgents.defaults, banners = CookieBanners.defaults, boosts = SiteBoosts.defaults
+        let policyDefaults = SiteCookiePolicy.defaults, ruleStore = SiteCookiePolicy.ruleStore
+        let storeIfMade = SiteCookiePolicy.storeIfMade, storeForRevoke = SiteCookiePolicy.storeForRevoke
+        let logInteraction = SiteCookiePolicy.logInteraction, clearStatistics = SiteCookiePolicy.clearStatistics
+        let openTopSites = SiteCookiePolicy.openTopSites
         let blocking = ContentBlocker.isEnabled, allowed = ContentBlocker.allowedSites
         let tabs = SiteControl.openTabs, reload = SiteControl.reload
         DarkPages.defaults = defaults
+        SiteCookiePolicy.defaults = defaults
+        SiteCookiePolicy.ruleStore = nil
+        SiteCookiePolicy.storeIfMade = { _ in nil }
+        SiteCookiePolicy.storeForRevoke = { _ in nil }
+        SiteCookiePolicy.logInteraction = { _, _, done in done() }
+        SiteCookiePolicy.clearStatistics = { _ in }
+        SiteCookiePolicy.openTopSites = { _ in [] }
         KeepAwake.defaults = defaults
         PageFullScreen.defaults = defaults
         SiteUserAgents.defaults = defaults
@@ -38,6 +49,13 @@ struct SiteControlTests {
             SiteUserAgents.defaults = agents
             CookieBanners.defaults = banners
             SiteBoosts.defaults = boosts
+            SiteCookiePolicy.defaults = policyDefaults
+            SiteCookiePolicy.ruleStore = ruleStore
+            SiteCookiePolicy.storeIfMade = storeIfMade
+            SiteCookiePolicy.storeForRevoke = storeForRevoke
+            SiteCookiePolicy.logInteraction = logInteraction
+            SiteCookiePolicy.clearStatistics = clearStatistics
+            SiteCookiePolicy.openTopSites = openTopSites
             ContentBlocker.isEnabled = blocking
             ContentBlocker.allowedSites = allowed
             defaults.removeScratchSuite(suite)
@@ -71,6 +89,7 @@ struct SiteControlTests {
                 #expect(SiteControl.keepAwake.isAvailable(in: context) == rows.contains(.keepAwake))
                 #expect(SiteControl.fullScreenFills.isAvailable(in: context) == rows.contains(.fullScreenFills))
                 #expect(SiteControl.userAgent.isAvailable(in: context) == rows.contains(.userAgent))
+                #expect(SiteControl.crossSiteCookies.isAvailable(in: context) == rows.contains(.crossSiteCookies))
                 #expect(SiteControl.adBlocking.isAvailable(in: context) == rows.contains(.adBlocking))
                 #expect(SiteControl.cookieBanners.isAvailable(in: context) == rows.contains(.cookieBanners))
                 #expect(SiteControl.compatibility.isAvailable(in: context) == rows.contains(.compatibility))
@@ -103,6 +122,7 @@ struct SiteControlTests {
             PageFullScreen.fill = .screen
             PageFullScreen.setChoice(.page, for: url)
             SiteUserAgents.keep(.chrome, forSite: site)
+            SiteCookiePolicy.set(.blockThirdParty, forSite: site)
             ContentBlocker.setAllowed(true, on: url)
             CookieBanners.setChoice(false, for: url)
             SiteCompatibility.set(true, for: url)
@@ -155,6 +175,16 @@ struct SiteControlTests {
                 agent.clear(in: context)
                 #expect(SiteUserAgents.choice(for: url) == nil)
                 #expect(!agent.isAvailable(in: settingsContext()), "\(surface)")
+
+                let policy = SiteControl.crossSiteCookies
+                #expect(policy.currentValue(in: context) == .crossSiteCookies(nil))
+                policy.write(.crossSiteCookies(.blockThirdParty), in: context)
+                #expect(SiteCookiePolicy.choice(forSite: site) == .blockThirdParty)
+                #expect(policy.currentValue(in: context) == .crossSiteCookies(.blockThirdParty))
+                #expect(policy.isAvailable(in: settingsContext()), "\(surface)")
+                policy.clear(in: context)
+                #expect(SiteCookiePolicy.choice(forSite: site) == nil)
+                #expect(!policy.isAvailable(in: settingsContext()), "\(surface)")
 
                 let ads = SiteControl.adBlocking
                 #expect(ads.isOn(in: context))
@@ -216,6 +246,7 @@ struct SiteControlTests {
                 (.cookieBanners, .cookieBanners(false)),
                 (.compatibility, .compatibility(true)),
                 (.userAgent, .userAgent(.chrome)),
+                (.crossSiteCookies, .crossSiteCookies(.blockThirdParty)),
             ]
             for (control, value) in writes {
                 let reaches = control == .userAgent ? expected : []
@@ -256,6 +287,7 @@ struct SiteControlTests {
             SiteControl.keepAwake.write(.keepAwake(true), in: privateContext)
             SiteControl.fullScreenFills.write(.fullScreenFills(.page), in: privateContext)
             SiteControl.userAgent.write(.userAgent(.chrome), in: privateContext)
+            SiteControl.crossSiteCookies.write(.crossSiteCookies(.blockThirdParty), in: privateContext)
             SiteControl.adBlocking.write(.adBlocking(false), in: privateContext)
             SiteControl.cookieBanners.write(.cookieBanners(false), in: privateContext)
             SiteControl.compatibility.write(.compatibility(true), in: privateContext)
@@ -263,6 +295,7 @@ struct SiteControlTests {
             #expect(KeepAwake.sites.isEmpty)
             #expect(PageFullScreen.pageSites.isEmpty && PageFullScreen.screenSites.isEmpty)
             #expect(SiteUserAgents.all.isEmpty)
+            #expect(SiteCookiePolicy.choice(forSite: site) == nil)
             #expect(!ContentBlocker.isAllowed(on: url))
             #expect(CookieBanners.sitesHandled.isEmpty && CookieBanners.sitesLeft.isEmpty)
             #expect(!SiteCompatibility.isOn(for: url))
@@ -277,6 +310,7 @@ struct SiteControlTests {
             SiteControl.keepAwake.write(.keepAwake(true), in: publicContext)
             SiteControl.fullScreenFills.write(.fullScreenFills(.page), in: publicContext)
             SiteControl.userAgent.write(.userAgent(.chrome), in: publicContext)
+            SiteControl.crossSiteCookies.write(.crossSiteCookies(.blockThirdParty), in: publicContext)
             SiteControl.adBlocking.write(.adBlocking(false), in: publicContext)
             SiteControl.cookieBanners.write(.cookieBanners(false), in: publicContext)
             SiteControl.compatibility.write(.compatibility(true), in: publicContext)
@@ -286,6 +320,7 @@ struct SiteControlTests {
             #expect(KeepAwake.isOn(for: url))
             #expect(PageFullScreen.choice(for: url) == .page)
             #expect(SiteUserAgents.choice(for: url) == .chrome)
+            #expect(SiteCookiePolicy.choice(forSite: site) == .blockThirdParty)
             #expect(ContentBlocker.isAllowed(on: url))
             #expect(CookieBanners.choice(for: url) == false)
             #expect(SiteCompatibility.isOn(for: url))
@@ -322,6 +357,7 @@ struct SiteControlTests {
             PageFullScreen.fill = .screen
             PageFullScreen.setChoice(.page, for: url)
             SiteUserAgents.keep(.chrome, forSite: site)
+            SiteCookiePolicy.set(.blockThirdParty, forSite: site)
             ContentBlocker.setAllowed(true, on: url)
             CookieBanners.setChoice(false, for: url)
             SiteCompatibility.set(true, for: url)
@@ -345,6 +381,8 @@ struct SiteControlTests {
             #expect((controlView(.darkPage) as? DropdownButton)?.selectedIndex == darkChoices.firstIndex(of: .off))
             let agent = try #require(controlView(.userAgent) as? DropdownButton)
             #expect(agent.options[agent.selectedIndex].title == SiteUserAgents.Choice.chrome.title)
+            let cookieChoice = try #require(controlView(.crossSiteCookies) as? DropdownButton)
+            #expect(cookieChoice.options[cookieChoice.selectedIndex].title == SiteCookiePolicy.title(for: .blockThirdParty))
 
             // A toggle in Settings writes through the shared control and reloads the rows.
             let ads = try #require(controlView(.adBlocking) as? Toggle)
@@ -354,6 +392,8 @@ struct SiteControlTests {
             // So does a menu.
             settings.debugChooseSitePermission(SiteControl.darkPage.title, SitePanel.title(of: .on))
             #expect(DarkPages.siteChoice(for: url) == .on)
+            settings.debugChooseSitePermission(SiteControl.crossSiteCookies.title, SiteCookiePolicy.title(for: .allowSignIn))
+            #expect(SiteCookiePolicy.choice(forSite: site) == .allowSignIn)
         }
     }
 }

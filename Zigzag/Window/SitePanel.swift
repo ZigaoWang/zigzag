@@ -1309,6 +1309,16 @@ final class SitePanel: FloatingPanelView {
                 rows.append(row)
             case .userAgent:
                 rows.append(userAgentRow(controls: context))
+            case .crossSiteCookies:
+                let control = SiteControl.crossSiteCookies
+                let choices = SiteCookiePolicy.choices
+                let selected = choices.firstIndex(of: control.crossSiteCookieChoice(in: context)) ?? 0
+                rows.append(PanelRow.choice(control.title,
+                                            options: choices.map { SiteCookiePolicy.title(for: $0) },
+                                            selected: selected,
+                                            status: { index in SiteCookiePolicy.detail(for: choices[index]) }) { index in
+                    control.write(.crossSiteCookies(choices[index]), in: context)
+                })
             case .fullScreenFills:
                 // Full screen in the page's own area instead of the whole screen (#168), for this site alone.
                 let control = SiteControl.fullScreenFills
@@ -2940,7 +2950,7 @@ enum SitePanelSizing {
 enum SitePanelRows {
     /// The site's switches and menus. What the site asked for (the camera, location, notifications) is on the
     /// Permissions page.
-    enum Row: Equatable { case compatibility, zoom, adBlocking, cookieBanners, darkPage, keepAwake, keepCookies, userAgent, fullScreenFills, alwaysTranslate, localApps, openIn }
+    enum Row: Equatable { case compatibility, zoom, adBlocking, cookieBanners, darkPage, keepAwake, keepCookies, userAgent, crossSiteCookies, fullScreenFills, alwaysTranslate, localApps, openIn }
     /// Rows linking to subpages. Permissions, JavaScript and extensions share one (#311, #313); the connection is a
     /// row under the site name (#221).
     enum Link: Equatable { case permissions, zapped, style, more }
@@ -3006,6 +3016,7 @@ enum SitePanelRows {
         var rows: [Row] = []
         if SiteControl.keepAwake.isAvailable(in: controls) { rows.append(.keepAwake) }
         if SiteControl.userAgent.isAvailable(in: controls) { rows.append(.userAgent) }
+        if SiteControl.crossSiteCookies.isAvailable(in: controls) { rows.append(.crossSiteCookies) }
         if SiteControl.fullScreenFills.isAvailable(in: controls) { rows.append(.fullScreenFills) }
         // Only while Settings allows websites to reach apps on this Mac: before that there is nothing the switch could
         // do, and the place to turn it on is named there.
