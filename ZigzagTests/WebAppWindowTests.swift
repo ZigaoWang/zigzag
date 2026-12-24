@@ -266,6 +266,31 @@ struct WebAppWindowTests {
     }
 
     /// ⌘0 undoes a pinch too, as in a tab, a pop-up and Zigzag Mini.
+    /// Its page is a tab in a window of its own to its profile's extensions, told as it opens and as it closes: one that
+    /// asked for its tab (SponsorBlock) had no window for it.
+    @Test func extensionsSeeAnAppAsAWindowWithOneActiveTab() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data(#"{"manifest_version":3,"name":"Probe","version":"1.0"}"#.utf8).write(to: folder.appendingPathComponent("manifest.json"))
+        let context = WKWebExtensionContext(for: try await WKWebExtension(resourceBaseURL: folder))
+        let app = try openApp()
+        let page = app.tab
+        let host = try #require(page.extensionHost)
+        #expect(page.toldTo === host)
+        #expect(page.window(for: context) === app)
+        #expect(page.isSelected(for: context))
+        #expect(app.tabs(for: context).count == 1 && app.activeTab(for: context) === page)
+        #expect(host.webExtensionController(host.controller, openWindowsFor: context).contains { $0 === app })
+        let other = Profile(id: UUID())
+        defer { try? FileManager.default.removeItem(at: other.folder) }
+        #expect(!other.extensions.webExtensionController(other.extensions.controller, openWindowsFor: context).contains { $0 === app })
+        await other.extensions.shutDown()
+        app.window?.close()
+        #expect(page.toldTo == nil)
+        #expect(!host.webExtensionController(host.controller, openWindowsFor: context).contains { $0 === app })
+    }
+
     @Test func actualSizeUndoesAPinch() async throws {
         let server = try LocalPageServer { _, _ in .html("<!doctype html><title>page</title><p>page") }
         let site = try await server.start()

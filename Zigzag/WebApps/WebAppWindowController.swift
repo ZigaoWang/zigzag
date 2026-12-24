@@ -74,6 +74,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         if isLeftover(sender: sender, closing: closedLaunchers[app.id] ?? [], closedAt: closedAt[app.id]) { return }
         let controller = WebAppWindowController(app: app)
         all.append(controller)
+        ExtensionCenter.pageWindowOpened(controller, inFront: false)
         Diagnostics.note("Web app opened", site: app.url.host())
         controller.bringForward()
         if let webView = controller.tab.webView { controller.window?.makeFirstResponder(webView) }
@@ -250,6 +251,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     func windowDidBecomeKey(_ notification: Notification) {
         // You went to the window itself: the pop-ups no longer go over it.
         returnedPopups = nil
+        ExtensionCenter.pageWindowFocused(self)
         // Became key: show a held question.
         promptFrontChanged.send()
     }
@@ -452,8 +454,9 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         linkStatus.hide()
         Autofill.shared.forget(windowOf: window)
         tokens.removeAll()
-        if #available(macOS 15.4, *) { ExtensionCenter.tabClosed(tab, windowClosing: true) }
+        ExtensionCenter.tabClosed(tab, windowClosing: true)
         tab.close()
+        ExtensionCenter.pageWindowClosed(self)
         Self.all.removeAll { $0 === self }
         // The small app goes with its window, so its Dock icon does too.
         WebAppStore.runningLauncher(of: app.id).forEach { $0.terminate() }
@@ -490,10 +493,38 @@ extension WebAppWindowController {
         let controller = WebAppWindowController(app: app, saved: saved)
         controller.launcherAsksAsItStarts = true
         all.append(controller)
+        ExtensionCenter.pageWindowOpened(controller, inFront: false)
         controller.showWindow(nil)
         if let webView = controller.tab.webView { controller.window?.makeFirstResponder(webView) }
         WebAppInstaller.relaunch(for: controller)
         return controller
+    }
+}
+
+// MARK: - As extensions see it
+
+/// An installed app, for extensions: a popup-type window holding its one tab, as Zigzag Mini is.
+extension WebAppWindowController: PageWindow {
+    func tabs(for context: WKWebExtensionContext) -> [any WKWebExtensionTab] { [tab] }
+    func activeTab(for context: WKWebExtensionContext) -> (any WKWebExtensionTab)? { tab }
+    func windowType(for context: WKWebExtensionContext) -> WKWebExtension.WindowType { .popup }
+    func windowState(for context: WKWebExtensionContext) -> WKWebExtension.WindowState {
+        guard let window else { return .normal }
+        if window.isMiniaturized { return .minimized }
+        return window.styleMask.contains(.fullScreen) ? .fullscreen : .normal
+    }
+    func isPrivate(for context: WKWebExtensionContext) -> Bool { false }
+    func frame(for context: WKWebExtensionContext) -> CGRect { window?.frame ?? .null }
+    func screenFrame(for context: WKWebExtensionContext) -> CGRect { window?.screen?.frame ?? .null }
+
+    func focus(for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
+        window?.makeKeyAndOrderFront(nil)
+        completionHandler(nil)
+    }
+
+    func close(for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
+        window?.performClose(nil)
+        completionHandler(nil)
     }
 }
 

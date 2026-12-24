@@ -1692,17 +1692,17 @@ final class ExtensionHost: NSObject {
         controller.didCloseTab(popup.tab, windowIsClosing: true)
         controller.didCloseWindow(popup)
     }
-    // Zigzag Mini windows: a window with its one tab, like a sign-in popup. Its tab is a real one, so its changes are told
-    // as any tab's are.
-    func miniOpened(_ mini: MiniWindowController) {
-        guard tells(mini.tab) else { return }
-        controller.didOpenWindow(mini)
-        controller.didOpenTab(mini.tab)
-        controller.didFocusWindow(mini)
-        controller.didActivateTab(mini.tab, previousActiveTab: nil)
+    // Zigzag Mini and installed apps' windows: a window with its one tab, like a sign-in popup. Its tab is a real one, so
+    // its changes are told as any tab's are.
+    func pageWindowOpened(_ window: any PageWindow, inFront: Bool) {
+        guard tells(window.tab) else { return }
+        controller.didOpenWindow(window)
+        controller.didOpenTab(window.tab)
+        if inFront { controller.didFocusWindow(window) }
+        controller.didActivateTab(window.tab, previousActiveTab: nil)
     }
-    func miniFocused(_ mini: MiniWindowController) { if tells(mini.tab) { controller.didFocusWindow(mini) } }
-    func miniClosed(_ mini: MiniWindowController) { if tells(mini.tab) { controller.didCloseWindow(mini) } }
+    func pageWindowFocused(_ window: any PageWindow) { if tells(window.tab) { controller.didFocusWindow(window) } }
+    func pageWindowClosed(_ window: any PageWindow) { if tells(window.tab) { controller.didCloseWindow(window) } }
     func windowClosed(_ window: BrowserWindowController) {
         guard !window.tabManager.isPrivate || runsInPrivate else { return }
         controller.didCloseWindow(window)
@@ -1925,16 +1925,17 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
     func webExtensionController(_ controller: WKWebExtensionController, openWindowsFor extensionContext: WKWebExtensionContext) -> [any WKWebExtensionWindow] {
         // The focused window first, as extensions expect; sign-in popups count too.
         // A browser window shows spaces of several profiles, so every profile's extensions have it, each seeing
-        // their own tabs there. A sign-in popup or a Zigzag Mini is one page: only its own profile's have it.
-        let popups: [any WKWebExtensionWindow] = PopupWindowController.all.filter(isOurs) + MiniWindowController.all.filter(isOurs)
+        // their own tabs there. A sign-in popup, a Zigzag Mini or an installed app is one page: only its own profile's
+        // have it.
+        let popups: [any WKWebExtensionWindow] = PopupWindowController.all.filter(isOurs) + Self.pageWindows.filter(isOurs)
         let windows: [any WKWebExtensionWindow] = openWindows(for: extensionContext)
-        let key: (any WKWebExtensionWindow)? = PopupWindowController.key.flatMap { isOurs($0) ? $0 : nil } ?? MiniWindowController.key.flatMap { isOurs($0) ? $0 : nil }
+        let key: (any WKWebExtensionWindow)? = PopupWindowController.key.flatMap { isOurs($0) ? $0 : nil } ?? Self.keyPageWindow.flatMap { isOurs($0) ? $0 : nil }
         return key.map { key in [key] + windows + popups.filter { $0 !== key } } ?? windows + popups
     }
 
     func webExtensionController(_ controller: WKWebExtensionController, focusedWindowFor extensionContext: WKWebExtensionContext) -> (any WKWebExtensionWindow)? {
         if let popup = PopupWindowController.key { return isOurs(popup) ? popup : nil }
-        if let mini = MiniWindowController.key, mini.isExtensionWindow { return isOurs(mini) ? mini : nil }
+        if let window = Self.keyPageWindow { return isOurs(window) ? window : nil }
         return WindowManager.shared.keyController.flatMap { PrivateAccess.sees(isPrivate: $0.tabManager.isPrivate, allowed: extensionContext.hasAccessToPrivateData) ? $0 : nil }
     }
 
@@ -1942,8 +1943,13 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         !popup.isPrivate && popup.webView.configuration.websiteDataStore === store
     }
 
-    /// A Mini of this profile's. The edge preview's page is a browser tab already, so its Mini is no window of theirs.
-    private func isOurs(_ mini: MiniWindowController) -> Bool { mini.isExtensionWindow && mini.tab.extensionHost === self }
+    /// The edge preview's page is a browser tab already, so its Mini is no window of theirs.
+    private static var pageWindows: [any PageWindow] {
+        MiniWindowController.all.filter(\.isExtensionWindow) + WebAppWindowController.all
+    }
+    private static var keyPageWindow: (any PageWindow)? { pageWindows.first { $0.window?.isKeyWindow == true } }
+
+    private func isOurs(_ window: any PageWindow) -> Bool { window.tab.extensionHost === self }
 
     /// Whether the side panel a window shows is this profile's copy of an extension's, not another profile's copy
     /// of the same one.
@@ -2348,10 +2354,10 @@ extension Tab: WKWebExtensionTab {
         PrivateAccess.sees(isPrivate: isPrivate, allowed: context.hasAccessToPrivateData) && context.webExtensionController === profile.startedExtensions?.controller
     }
 
-    /// The Zigzag Mini it's the page of, while it is.
-    private var miniWindow: MiniWindowController? { (host as? MiniWindowController).flatMap { $0.tab === self ? $0 : nil } }
+    /// The Zigzag Mini or installed app's window it's the page of, while it is.
+    private var pageWindow: (any PageWindow)? { (host as? any PageWindow).flatMap { $0.tab === self ? $0 : nil } }
 
-    func window(for context: WKWebExtensionContext) -> (any WKWebExtensionWindow)? { miniWindow ?? windowController }
+    func window(for context: WKWebExtensionContext) -> (any WKWebExtensionWindow)? { pageWindow ?? windowController }
     func indexInWindow(for context: WKWebExtensionContext) -> Int {
         // Counted among `tabs(for:)`.
         guard let window = windowController else { return 0 }
@@ -2377,7 +2383,7 @@ extension Tab: WKWebExtensionTab {
     }
     func isLoadingComplete(for context: WKWebExtensionContext) -> Bool { !isLoading }
     func isSelected(for context: WKWebExtensionContext) -> Bool {
-        if miniWindow != nil { return true }
+        if pageWindow != nil { return true }
         guard let window = windowController else { return false }
         if window.tabManager.selectedTab === self { return true }
         // With none of its tabs in the space in front, the one `activeTab(for:)` gives, so a query finds it too.
@@ -2393,8 +2399,8 @@ extension Tab: WKWebExtensionTab {
     }
 
     func activate(for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
-        miniWindow?.window?.makeKeyAndOrderFront(nil)
-        if miniWindow == nil { windowController?.tabManager.select(self) }
+        pageWindow?.window?.makeKeyAndOrderFront(nil)
+        if pageWindow == nil { windowController?.tabManager.select(self) }
         completionHandler(nil)
     }
 
@@ -2412,7 +2418,7 @@ extension Tab: WKWebExtensionTab {
     }
 
     func close(for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
-        if let window = miniWindow?.window {
+        if let window = pageWindow?.window {
             window.performClose(nil)
             completionHandler(nil)
         } else {
@@ -2437,6 +2443,12 @@ extension Tab: WKWebExtensionTab {
     func setMuted(_ muted: Bool, for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
         setMuted(muted); completionHandler(nil)
     }
+}
+
+/// A window that's one page, for extensions: a Zigzag Mini or an installed app's.
+@available(macOS 15.4, *)
+protocol PageWindow: NSWindowController, WKWebExtensionWindow {
+    var tab: Tab { get }
 }
 
 @available(macOS 15.4, *)

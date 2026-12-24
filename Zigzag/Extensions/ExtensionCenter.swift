@@ -94,13 +94,13 @@ enum ExtensionCenter {
     static func popupFocused(_ popup: PopupWindowController) { host(of: popup)?.popupFocused(popup) }
     static func popupClosed(_ popup: PopupWindowController) { host(of: popup)?.popupClosed(popup) }
 
-    static func miniOpened(_ mini: MiniWindowController) {
-        guard let host = mini.tab.extensionHost else { return }
-        mini.tab.toldTo = host
-        host.miniOpened(mini)
+    static func pageWindowOpened(_ window: any PageWindow, inFront: Bool = true) {
+        guard let host = window.tab.extensionHost else { return }
+        window.tab.toldTo = host
+        host.pageWindowOpened(window, inFront: inFront)
     }
-    static func miniFocused(_ mini: MiniWindowController) { mini.tab.extensionHost?.miniFocused(mini) }
-    static func miniClosed(_ mini: MiniWindowController) { mini.tab.extensionHost?.miniClosed(mini) }
+    static func pageWindowFocused(_ window: any PageWindow) { window.tab.extensionHost?.pageWindowFocused(window) }
+    static func pageWindowClosed(_ window: any PageWindow) { window.tab.extensionHost?.pageWindowClosed(window) }
 
     private static func host(of popup: PopupWindowController) -> ExtensionHost? {
         Profiles.shared.profile(of: popup.webView)?.extensions

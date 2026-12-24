@@ -577,7 +577,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         if let host {
             controller.attachDocked(in: host, quiet: quiet, reveal: reveal)
             if controller.isDockedInPage {
-                if notifiesExtensions, #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
+                if notifiesExtensions, #available(macOS 15.4, *) { ExtensionCenter.pageWindowOpened(controller) }
                 return controller
             }
             // No host window to be a child of after all: carry on as the standalone Mini, as if it had never docked.
@@ -589,7 +589,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             controller.window?.makeFirstResponder(webView)
         }
         controller.appear(from: origin)
-        if notifiesExtensions, #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
+        if notifiesExtensions, #available(macOS 15.4, *) { ExtensionCenter.pageWindowOpened(controller) }
         if focusesPage, !focusBeforeAppear, let webView = controller.tab.webView {
             controller.window?.makeFirstResponder(webView)
         }
@@ -944,7 +944,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         tab.host = self
         tab.isOutsideTabList = true
         sourceTab = nil
-        if #available(macOS 15.4, *) { ExtensionCenter.miniOpened(self) }
+        if #available(macOS 15.4, *) { ExtensionCenter.pageWindowOpened(self) }
         return true
     }
 
@@ -955,7 +955,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             startedWithoutPage = false
             showPage()
         }
-        if #available(macOS 15.4, *) { ExtensionCenter.miniOpened(self) }
+        if #available(macOS 15.4, *) { ExtensionCenter.pageWindowOpened(self) }
     }
 
     // MARK: The docked page's slide
@@ -1802,9 +1802,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     /// that profile's extensions' to know, not the one it left: it closes for one set and opens for the other.
     private func move(to target: Profile, _ change: () -> Void) {
         let crossing = target !== tab.profile
-        if #available(macOS 15.4, *), crossing { ExtensionCenter.miniClosed(self) }
+        if #available(macOS 15.4, *), crossing { ExtensionCenter.pageWindowClosed(self) }
         change()
-        if #available(macOS 15.4, *), crossing { ExtensionCenter.miniOpened(self) }
+        if #available(macOS 15.4, *), crossing { ExtensionCenter.pageWindowOpened(self) }
     }
 
     // MARK: Coming and going
@@ -3147,7 +3147,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             tab.close()
         }
         if wasBorrowed || bookmarkPreview { tokens.removeAll() }
-        if #available(macOS 15.4, *), !wasBorrowed, !bookmarkPreview { ExtensionCenter.miniClosed(self) }
+        if #available(macOS 15.4, *), !wasBorrowed, !bookmarkPreview { ExtensionCenter.pageWindowClosed(self) }
         // Getting started's ⇧-click step is done once a Mini from a page closes or moves into a tab. The edge
         // preview borrows a tab that was never a ⇧-click Mini, so closing it is not that step.
         if fromPage, !openedAsPreview, !wasBorrowed, !bookmarkPreview { Tutorial.complete("peek") }
@@ -3159,7 +3159,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     func windowDidBecomeKey(_ notification: Notification) {
         hadKeyboard = true
         // A borrowed page is the browser's tab, not a Mini the extensions know: only a Mini of its own tells them.
-        if #available(macOS 15.4, *), !isBorrowingPage, previewBookmark == nil { ExtensionCenter.miniFocused(self) }
+        if #available(macOS 15.4, *), !isBorrowingPage, previewBookmark == nil { ExtensionCenter.pageWindowFocused(self) }
         // Became key: show a held question.
         promptFrontChanged.send()
     }
@@ -4482,7 +4482,7 @@ final class MiniOpenButton: InteractiveView {
 
 /// Zigzag Mini, for extensions: a popup-type window holding its one tab, as a sign-in popup is.
 @available(macOS 15.4, *)
-extension MiniWindowController: WKWebExtensionWindow {
+extension MiniWindowController: PageWindow {
     // A private page is listed only to an extension allowed in private windows.
     private func hides(from context: WKWebExtensionContext) -> Bool { movedOut || !PrivateAccess.sees(isPrivate: isPrivate, allowed: context.hasAccessToPrivateData) }
     func tabs(for context: WKWebExtensionContext) -> [any WKWebExtensionTab] { hides(from: context) ? [] : [tab] }
