@@ -3390,12 +3390,13 @@ extension Tab: WKNavigationDelegate {
             DispatchQueue.main.async { [weak self] in self?.load(viewer, by: .zigzag) }
             return (.cancel, preferences)
         }
-        if isMainFrame {
+        // For the page about to load here: a link opening a new tab is decided again in that tab, for its own page.
+        if decidesMainFrame {
             pdfFreshLoad = navigationAction.navigationType != .backForward
             pdfNewVisit = ![.backForward, .reload].contains(navigationAction.navigationType)
             loadIsGet = (navigationAction.request.httpMethod ?? "GET").uppercased() == "GET"
             // The page's ad blocking follows where it's going: allowed sites load without it. Only now, once it's
-            // going there: a link opened elsewhere leaves this page's blocking as it was.
+            // going there.
             if !showsExtensionPage { ContentBlocker.apply(to: webView, for: url) }
             // The site's zapped elements, hidden from document start (`PageBoosts`).
             PageBoosts.prepare(webView, for: showsExtensionPage ? nil : url, privateStore: privateStore,
@@ -3403,15 +3404,13 @@ extension Tab: WKNavigationDelegate {
             // Set WebRTC for the destination before its page is created (`WebRTCProtection`).
             WebRTCProtection.apply(to: webView, for: url, in: self)
             // Only back/forward and own loads show the address before commit. Reloads wait too: a redirect that never
-            // commits mustn't show its name. A new window's load isn't this page's.
-            if decidesMainFrame {
-                let waits = openedByPage || (!ownLoad && navigationAction.navigationType != .backForward)
-                awaitedLoad = waits ? AwaitedLoad(navigation: WebKitPrivateAPI.mainFrameNavigation(of: navigationAction), url: url) : nil
-            }
+            // commits mustn't show its name.
+            let waits = openedByPage || (!ownLoad && navigationAction.navigationType != .backForward)
+            awaitedLoad = waits ? AwaitedLoad(navigation: WebKitPrivateAPI.mainFrameNavigation(of: navigationAction), url: url) : nil
         }
         // The community lists' scriptlets for the document's site, in place before it starts (a frame's follow the
         // page it's in, as the blocklist does).
-        if !showsExtensionPage { await ContentBlocker.prepareFilters(in: webView, for: url, mainFrame: isMainFrame) }
+        if !showsExtensionPage, navigationAction.targetFrame != nil { await ContentBlocker.prepareFilters(in: webView, for: url, mainFrame: isMainFrame) }
         // The loopback door belongs to the page that is about to start, not to the tab. Put in or taken out here, it is
         // in place before that page's own code runs; a page without its switch keeps WebKit's own networking.
         if decidesMainFrame {

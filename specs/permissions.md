@@ -102,6 +102,8 @@
   Test: LivePermissionsTests.anEmbeddedFramesNoLeavesTheSitesAllow
 - A kept Block for WebRTC → it wins over any tab's own answer, which goes.
   Test: LiveBlockTests.aKeptBlockBeatsATabsOwnWebRTCAnswer
+- Click a link that opens a new tab, to a site with another WebRTC answer → the page you clicked it in keeps its own.
+  Test: ClickedLinkTests.aLinkForANewTabLeavesThisPagesSettingsAlone
 - On the open page, the refusal is the page's own guard and best effort against a page set on getting around it; the kept Block holds from the page's next load. Best effort; nothing on `window`: what it wraps reads as native, with its own name and length, though another frame's `toString` or an error's stack can still tell. A page hooking the built-ins it uses can't stop a Block or watch it.
   Test: LiveBlockTests.theGuardsAddNothingToWindow
   Test: LiveBlockTests.theGuardedFunctionsReadAsNative

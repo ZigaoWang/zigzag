@@ -641,6 +641,91 @@ struct PinLinkTests {
     }
 }
 
+/// A link clicked in a real page: where it opens, and what it leaves alone (#1057).
+@MainActor
+@Suite(.serialized)
+struct ClickedLinkTests {
+    private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    nonisolated private static func reply(_ path: String, _ redirects: [String: String], title: String, body: String = "") -> LocalPageServer.Reply {
+        guard let target = redirects[path] else { return .html("<!doctype html><title>\(title)</title>\(body)") }
+        return LocalPageServer.Reply(status: "302 Found", headers: ["Location": target])
+    }
+
+    /// A tab on a page of 127.0.0.1 holding `links`, by id; `elsewhere` is another site's address on this Mac.
+    private func onAPage(links: @escaping @Sendable (_ elsewhere: String) -> [String: String],
+                         redirects: @escaping @Sendable (_ elsewhere: String) -> [String: String] = { _ in [:] },
+                         _ body: (_ tab: Tab, _ page: WKWebView, _ host: LinkRecordingHost, _ elsewhere: String) async throws -> Void) async throws {
+        let other = try LocalPageServer { _, path in Self.reply(path, redirects(""), title: "elsewhere") }
+        let its = try await other.start()
+        defer { other.stop() }
+        let elsewhere = "http://localhost:\(try #require(its.port))"
+        let anchors = links(elsewhere).map { "<a id='\($0.key)' \($0.value)>\($0.key)</a>" }.joined()
+        let server = try LocalPageServer { _, path in Self.reply(path, redirects(elsewhere), title: "page", body: anchors) }
+        let site = try await server.start()
+        defer { server.stop() }
+        let host = LinkRecordingHost()
+        let tab = Tab(url: site, spaceID: Library.shared.spaces[0].id)
+        tab.host = host
+        defer { tab.close() }
+        let page = tab.ensureWebView()
+        #expect(await until { page.title == "page" && !page.isLoading })
+        try await body(tab, page, host, elsewhere)
+    }
+
+    private func click(_ id: String, in page: WKWebView) async throws {
+        _ = try await page.evaluateJavaScript("document.getElementById('\(id)').click(); 1")
+    }
+
+    /// A link that opens a new tab for a site allowed WebRTC: the page that stays doesn't get it.
+    @Test func aLinkForANewTabLeavesThisPagesSettingsAlone() async throws {
+        guard WebRTCProtection.isAvailable else { return }
+        let suite = "ClickedLinkTests-\(UUID().uuidString)"
+        let saved = SitePermissions.defaults
+        SitePermissions.defaults = try #require(UserDefaults(suiteName: suite))
+        defer {
+            SitePermissions.defaults.removeScratchSuite(suite)
+            SitePermissions.defaults = saved
+        }
+        WebRTCProtection.isOn = true
+        try await onAPage(links: { ["call": "target='_blank' href='\($0)/call'"] }) { tab, page, host, elsewhere in
+            @MainActor func hasWebRTC() -> Bool? { page.configuration.preferences.value(forKey: "peerConnectionEnabled") as? Bool }
+            SitePermissions.setChoice(.allow, for: .webRTC, origin: elsewhere, profile: tab.profile.id)
+            #expect(WebRTCProtection.allows(URL(string: elsewhere), in: tab))
+            #expect(hasWebRTC() == false)
+            try await click("call", in: page)
+            #expect(await until { !host.windows.isEmpty })
+            #expect(host.windows.map(\.path) == ["/call"])
+            #expect(hasWebRTC() == false)
+        }
+    }
+}
+
+/// A tab host that notes where links open.
+@MainActor
+private final class LinkRecordingHost: TabHost {
+    var opened: [(url: URL, disposition: OpenDisposition)] = []
+    /// New windows the page asked for; none is made.
+    var windows: [URL] = []
+    var hostWindow: NSWindow? { nil }
+    func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender) { opened.append((url, disposition)) }
+    func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction,
+             features: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url { windows.append(url) }
+        return nil
+    }
+    func tabDidRequestClose(_ tab: Tab) {}
+    func tabWantsToReturnToOpener(_ tab: Tab) {}
+    func tab(_ tab: Tab, hoveringLink url: URL?) {}
+    func tabWantsToBeShown(_ tab: Tab) {}
+}
+
 /// A tab host that records the configuration its in-page Mini was offered.
 @MainActor
 private final class InPageMiniRecordingHost: TabHost {
