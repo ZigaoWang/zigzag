@@ -14,6 +14,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 更改
 - 广告拦截改用 12 月 24 日的 EasyList、EasyPrivacy 和 EasyList China。之前的是 11 月 8 日的。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 发送到服务的下载规则，表单现在会说明令牌怎样放进参数：{secret} 就是“令牌”栏里的内容。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ### 修复
 - 在“要离开此页面吗？”中选“留下”，现在无论 Mac 有多忙，页面都会保持打开；反应慢的页面在关闭前也会先询问。以前这两种情况下页面都可能直接关闭，你输入的内容也会丢失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
@@ -384,6 +385,29 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “设置 › 外观”里的“网页缩放”现在会像在标签页里一样，立即改变已安装 App 的窗口和 Zigzag Mini 里打开的网页。以前它们要到下一个网页才会变。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “查找设置”展开折叠的方框时，箭头现在会显示它已展开，点一下就能折叠。清除搜索后，每个方框都和你之前留下的一样。以前点了好像没反应，之后方框还可能一直展开着。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 使用“查找设置”时，不匹配的行不会再盖在结果上。以前打开“与 iCloud 同步”，或刚打开设置就搜索时，可能会出现这种情况。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 下载规则的 App 或脚本已不在，或者连不上它的服务，因而无法转交下载时，Zigzag 会告诉你，并且现在会自己保存文件。以前文件就丢了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 对来自其他服务器的文件，下载规则现在会以你所在网站的名义询问，你在那里的回答也会算数。如果你曾在文件服务器的名下选过“在此网站上始终允许”，它会再问一次。网页自行从其他服务器开始下载的文件，转交时不带那个服务器的 Cookie。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 对在新标签页中打开的链接，下载规则现在只询问一次。选“在浏览器中打开”后，它打开的文件会直接保存，不再问同样的问题；连点两次也只转交一次。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 设为在 Zigzag Mini 中打开的下载规则，现在对弹出窗口里的链接和放在边栏里的 magnet 链接也有效。以前点了没有任何反应。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 如果你选了始终转交，而规则还要询问在哪里打开，那么在弹出窗口或后台标签页里，或者前面是其他 App 时，链接和下载现在会直接在 Zigzag 中继续。以前它会一直等一个你看不到的问题。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 设为“临时文件”的打开规则，如果文件不会再自动打开（比如下载到一半时退出了 Zigzag），现在会保存到“下载”文件夹。以前它会留在 macOS 会清理的临时文件夹里。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 发送到服务的下载规则，如果地址没有 http:// 或 https://，或者参数不是 JSON 数组，现在不能保存：表单会标出那一栏并说明需要什么。以前能保存，但它匹配的每个下载都会失败。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在“打开网址”下载规则的表单中，把指针移到“打开位置”上，现在会有提示说明“询问”的作用。以前它从不出现。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 从你选择信任其证书的服务器下载文件，现在可以正常完成；需要名称和密码的文件，也会向你询问。以前前一种会直接失败，后一种存下来的是网站的错误页面，而不是文件。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 继续一个下载后，如果在收到更多内容之前又暂停，现在会从已经下好的部分接着下载。以前文件可能看起来下载完了，其实缺了一截。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在“设置 › 隐私”里忘记网站某一部分（比如 news.example.com）的选择，现在不会再动你为 example.com 做的选择。以前，整个网站的“深色网页”“Cookie 弹窗”和全屏选择可能会一起消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在无痕浏览窗口里为某个网站打开或关闭 JavaScript，现在也会包括它的子域名，和普通窗口一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 Zigzag 刚替你拒绝过的网站上关掉“Cookie 弹窗”，“网站设置”现在会告诉你：清除这个网站的 Cookie 后，它会再次询问。以前没有任何地方说明弹窗为什么不再出现。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在证书警告里点按“仍然访问此网站”，现在会原样打开你要去的地址。以前地址里的 %2B 会变成加号，分享链接可能因此失效。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 清除一个网站的 Cookie 和缓存，现在会清掉它存储的所有内容，它不会再留在“设置 › 隐私”的列表里。以前要求 https、现在不再要求的服务器，清除它的 Cookie 后也能重新打开。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 上次的标签页还没恢复时，如果你在 Zigzag Mini 里清除了某个网站的 Cookie，之后恢复的标签页不会再把清掉的登录状态带回来。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 粘贴或输入中间带空格的完整链接，比如 https://files.example.com/Shared Documents/Plan.pdf，现在会直接打开，网页搜索在下一行。以前会拿去网上搜索。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 输入网络中某台设备的短名称，后面带上端口或斜杠，比如 nas:5000 或 router/，现在会直接打开，网页搜索在下一行。以前不在前面加 http:// 就会拿去网上搜索。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在命令栏里输入端口的开头，比如 localhost:5，现在会补全为你用过的服务器，比如 localhost:5173。以前只会补全最常用的那个，输入其他服务器的端口什么都不会出现。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用全角空格隔开的词，现在也能在命令栏里找到打开的标签页、收藏、已固定标签页、历史记录和命令。以前只能找到书签。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网上的 Markdown、文本、JSON、CSV 和 Word 文件，现在和 PDF 一样，可以按文件自己的网址加入书签，也可以在 Zigzag Mini 中打开。以前“将页面添加到书签…”不可用，也没有“在 Zigzag Mini 中打开”。Mac 上的这类文件和文件夹列表，现在也可以在 Zigzag Mini 中打开。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用“粘贴并匹配样式”把多个链接粘贴到命令栏时，现在和“粘贴”一样，第一行可以在标签页中打开全部链接。以前会拿去网上搜索。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 和菜单里一样，没有设置网页尺寸时，命令栏不再列出“旋转网页”；停用样式时，也不再列出“显示打印样式”和“给每个元素加轮廓”。以前选了它们什么都不会发生。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -11,6 +11,7 @@
 
 ### 變更
 - 廣告阻擋改用 12 月 24 日的 EasyList、EasyPrivacy 和 EasyList China。之前的是 11 月 8 日的。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 傳送到服務的下載規則，表單現在會說明權杖怎樣放進引數：{secret} 就是「權杖」欄位裡的內容。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ### 修正
 - 在「要離開此頁面嗎？」中選「留下」，現在無論 Mac 有多忙，頁面都會保持開啟；反應慢的頁面在關閉前也會先詢問。以前這兩種情況下頁面都可能直接關閉，你輸入的內容也會遺失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
@@ -381,6 +382,29 @@
 - 「設定 › 外觀」裡的「網頁縮放」現在會像在分頁裡一樣，立即改變已安裝 App 的視窗和 Zigzag Mini 裡開啟的網頁。以前它們要到下一個網頁才會變。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 「搜尋設定」展開收合的方框時，箭頭現在會顯示它已展開，按一下就能收合。清除搜尋後，每個方框都和你之前留下的一樣。以前按了好像沒反應，之後方框還可能一直展開著。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 使用「搜尋設定」時，不符合的列不會再蓋在結果上。以前開啟「與 iCloud 同步」，或剛開啟設定就搜尋時，可能會出現這種情況。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 下載規則的 App 或腳本已不在，或者連不上它的服務，因而無法轉交下載項目時，Zigzag 會告訴你，並且現在會自己儲存檔案。以前檔案就遺失了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 對來自其他伺服器的檔案，下載規則現在會以你所在網站的名義詢問，你在那裡的回答也會算數。如果你曾在檔案伺服器的名下選過「在此網站上一律允許」，它會再問一次。網頁自行從其他伺服器開始下載的檔案，轉交時不帶那個伺服器的 Cookie。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 對在新分頁中開啟的連結，下載規則現在只詢問一次。選「在瀏覽器中開啟」後，它開啟的檔案會直接儲存，不再問同樣的問題；連按兩次也只轉交一次。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 設為在 Zigzag Mini 中開啟的下載規則，現在對彈出式視窗裡的連結和放在側邊欄裡的 magnet 連結也有效。以前按了沒有任何反應。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 如果你選了一律轉交，而規則還要詢問在哪裡開啟，那麼在彈出式視窗或背景分頁裡，或者前面是其他 App 時，連結和下載項目現在會直接在 Zigzag 中繼續。以前它會一直等一個你看不到的問題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 設為「暫存檔案」的開啟規則，如果檔案不會再自動開啟（例如下載到一半時結束了 Zigzag），現在會儲存到「下載項目」資料夾。以前它會留在 macOS 會清理的暫存資料夾裡。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 傳送到服務的下載規則，如果位址沒有 http:// 或 https://，或者引數不是 JSON 陣列，現在不能儲存：表單會標出那個欄位並說明需要什麼。以前能儲存，但它符合的每個下載項目都會失敗。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在「開啟網址」下載規則的表單中，把指標移到「開啟位置」上，現在會有提示說明「詢問」的作用。以前它從不出現。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 從你選擇信任其憑證的伺服器下載檔案，現在可以正常完成；需要名稱和密碼的檔案，也會向你詢問。以前前一種會直接失敗，後一種存下來的是網站的錯誤頁面，而不是檔案。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 繼續一個下載後，如果在收到更多內容之前又暫停，現在會從已經下載好的部分接著下載。以前檔案可能看起來下載完了，其實缺了一截。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在「設定 › 隱私」裡忘記網站某一部分（例如 news.example.com）的選擇，現在不會再動到你為 example.com 做的選擇。以前，整個網站的「深色網頁」「Cookie 彈出式視窗」和全螢幕選擇可能會一起消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在私密視窗裡為某個網站開啟或關閉 JavaScript，現在也會包含它的子網域，和一般視窗一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 Zigzag 剛替你拒絕過的網站上關掉「Cookie 彈出式視窗」，「網站設定」現在會告訴你：清除這個網站的 Cookie 後，它會再次詢問。以前沒有任何地方說明彈出式視窗為什麼不再出現。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在憑證警告裡按「仍要造訪此網站」，現在會原樣開啟你要去的位址。以前位址裡的 %2B 會變成加號，分享連結可能因此失效。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 清除一個網站的 Cookie 和快取，現在會清掉它儲存的所有內容，它不會再留在「設定 › 隱私」的列表裡。以前要求 https、現在不再要求的伺服器，清除它的 Cookie 後也能重新開啟。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 上次的分頁還沒恢復時，如果你在 Zigzag Mini 裡清除了某個網站的 Cookie，之後恢復的分頁不會再把清掉的登入狀態帶回來。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 貼上或輸入中間帶空格的完整連結，例如 https://files.example.com/Shared Documents/Plan.pdf，現在會直接開啟，網頁搜尋在下一列。以前會拿去網路上搜尋。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 輸入網路中某台裝置的短名稱，後面帶上連接埠或斜線，例如 nas:5000 或 router/，現在會直接開啟，網頁搜尋在下一列。以前不在前面加 http:// 就會拿去網路上搜尋。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在指令列裡輸入連接埠的開頭，例如 localhost:5，現在會自動完成為你用過的伺服器，例如 localhost:5173。以前只會自動完成最常用的那個，輸入其他伺服器的連接埠什麼都不會出現。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用全形空格隔開的詞，現在也能在指令列裡找到開啟的分頁、收藏、已釘選分頁、瀏覽記錄和指令。以前只能找到書籤。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網路上的 Markdown、文字、JSON、CSV 和 Word 檔案，現在和 PDF 一樣，可以用檔案自己的網址加入書籤，也可以在 Zigzag Mini 中開啟。以前「將頁面加入書籤…」無法使用，也沒有「在 Zigzag Mini 中開啟」。Mac 上的這類檔案和資料夾列表，現在也可以在 Zigzag Mini 中開啟。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用「貼上並符合樣式」把多個連結貼到指令列時，現在和「貼上」一樣，第一列可以在分頁中開啟全部連結。以前會拿去網路上搜尋。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 和選單裡一樣，沒有設定網頁尺寸時，指令列不再列出「旋轉網頁」；停用樣式時，也不再列出「顯示列印樣式」和「給每個元素加輪廓」。以前選了它們什麼都不會發生。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
