@@ -92,21 +92,21 @@ extension ExtensionScriptTests {
         #expect(context.evaluateScript("window.__zigzagTap === undefined")?.toBool() == true)
     }
 
-    /// Web Audio takes an element once and for good, and hears only silence from a streamed one: paused or still empty
-    /// when the capture begins, it's left to play where it does.
-    @Test func aPausedStreamedVideoIsNeverRouted() throws {
+    /// tab-capture.js begun on a page with `elements`, made with `media(name, address)`. `__routed` names what went
+    /// through Web Audio; `__files` holds the blob: addresses that can be read.
+    private func capture(of elements: String) throws -> JSContext {
         let url = try #require(Bundle.main.url(forResource: "tab-capture", withExtension: "js"))
         let source = try String(contentsOf: url, encoding: .utf8)
         let context = JSContext()!
         context.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
         context.evaluateScript("""
         var HTMLMediaElement = class { constructor(name, address) { this.name = name; this.paused = true; this.currentSrc = address; } };
-        var __streamed = new HTMLMediaElement('streamed', 'blob:https://example.com/media');
-        var __empty = new HTMLMediaElement('empty', ''), __later = new HTMLMediaElement('later', '');
-        var __file = new HTMLMediaElement('file', 'data:audio/wav;base64,AAAA');
-        var __routed = [], __onPlay = null, __answer = '';
-        var window = {};
-        var document = { documentElement: {}, querySelectorAll: () => [__streamed, __empty, __later, __file],
+        const media = (name, address) => new HTMLMediaElement(name, address);
+        var __files = new Set(), __routed = [], __onPlay = null, __answer = '';
+        var AbortController = class { abort() {} };
+        var fetch = async (address) => { if (!__files.has(address)) throw new TypeError('Load failed'); };
+        var window = {}, __elements = \(elements);
+        var document = { documentElement: {}, querySelectorAll: () => Object.values(__elements),
                          addEventListener: (name, listener) => { __onPlay = listener; }, removeEventListener: () => {} };
         var MutationObserver = class { observe() {} disconnect() {} };
         const node = () => ({ connect: () => {}, disconnect: () => {} });
@@ -117,17 +117,45 @@ extension ExtensionScriptTests {
           createMediaElementSource(element) { __routed.push(element.name); return node(); }
         };
         const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-        new AsyncFunction('tap', 'stop', \(Self.quoted(source)))('test', false)
-          .then((answer) => { __answer = JSON.stringify(answer); }, (e) => { __answer = 'failed: ' + e.message; });
+        const __run = new AsyncFunction('tap', 'stop', \(Self.quoted(source)));
+        __run('test', false).then((answer) => { __answer = JSON.stringify(answer); }, (e) => { __answer = 'failed: ' + e.message; });
+        """)
+        return context
+    }
+
+    /// Web Audio takes an element once and for good, and hears only silence from a streamed one: paused or still empty
+    /// when the capture begins, it's left to play where it does.
+    @Test func aPausedStreamedVideoIsNeverRouted() throws {
+        let context = try capture(of: """
+        { streamed: media('streamed', 'blob:https://example.com/media'), empty: media('empty', ''), later: media('later', ''),
+          file: media('file', 'data:audio/wav;base64,AAAA') }
         """)
         #expect(context.objectForKeyedSubscript("__answer")?.toString() == "{\"tapped\":1,\"streamed\":false}")
         #expect(context.evaluateScript("__routed.join()")?.toString() == "file")
         // Played: the streamed one, and an empty one that turned out streamed, still aren't touched.
-        context.evaluateScript("__onPlay({ target: __streamed }); __empty.currentSrc = 'blob:https://example.com/next'; __onPlay({ target: __empty });")
+        context.evaluateScript("""
+        __onPlay({ target: __elements.streamed });
+        __elements.empty.currentSrc = 'blob:https://example.com/next';
+        __onPlay({ target: __elements.empty });
+        """)
         #expect(context.evaluateScript("__routed.join()")?.toString() == "file")
         // An empty one that turned out to be a file is.
-        context.evaluateScript("__later.currentSrc = 'data:audio/wav;base64,AAAA'; __onPlay({ target: __later });")
+        context.evaluateScript("__elements.later.currentSrc = 'data:audio/wav;base64,AAAA'; __onPlay({ target: __elements.later });")
         #expect(context.evaluateScript("__routed.join()")?.toString() == "file,later")
+    }
+
+    /// A blob: address is as often a file the page has, like a voice message, which Web Audio hears well.
+    @Test func aSoundFileAtABlobAddressIsRouted() throws {
+        let context = try capture(of: "(__files.add('blob:voice').add('blob:next').add('blob:last'), { voice: media('voice', 'blob:voice'), next: media('next', ''), last: media('last', '') })")
+        #expect(context.evaluateScript("__routed.join()")?.toString() == "voice")
+        context.evaluateScript("__elements.next.currentSrc = 'blob:next'; __onPlay({ target: __elements.next });")
+        #expect(context.evaluateScript("__routed.join()")?.toString() == "voice,next")
+        // Given a stream while its file was being looked at.
+        context.evaluateScript("__elements.last.currentSrc = 'blob:last'; __onPlay({ target: __elements.last }); __elements.last.currentSrc = 'blob:stream';")
+        #expect(context.evaluateScript("__routed.join()")?.toString() == "voice,next")
+        // The capture ended meanwhile.
+        context.evaluateScript("__elements.last.currentSrc = 'blob:last'; __onPlay({ target: __elements.last }); __run('test', true);")
+        #expect(context.evaluateScript("__routed.join()")?.toString() == "voice,next")
     }
 
     /// The messages a page sent, which a capture waits for: kept only for an extension that captures tabs, for as long

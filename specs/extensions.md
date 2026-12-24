@@ -247,6 +247,8 @@
 ## Hearing a tab
 - A streamed video (YouTube) paused while an extension starts hearing its tab → has its sound when you play it, during the capture and after.
   Test: ExtensionScriptTests.aPausedStreamedVideoIsNeverRouted
+- A sound file the page has at a blob: address (a voice message in a web chat), played after an extension starts hearing its tab → the extension hears it, like the tab's other sound.
+  Test: ExtensionScriptTests.aSoundFileAtABlobAddressIsRouted
 - An extension hearing a streamed tab while macOS's audio service doesn't answer (crashed or stuck) → Zigzag never waits on it and stays responsive; after 3 seconds the capture ends, the extension's stream ends with `tabCapture.onStatusChanged` saying error, a note says it can't hear the tab, and the tab plays as usual.
   Test: SharedSoundGateTests.aTapThatNeverStartsNeverHoldsTheMainThreadAndIsGivenUp
   Test: SharedSoundGateTests.twoCapturesBehindAStuckDaemonBothGiveUp

@@ -43,14 +43,27 @@ const sameSite = (element) => {
   if (!src || src.startsWith('blob:') || src.startsWith('data:')) return true;
   try { return new URL(src, location.href).origin === location.origin || !!element.crossOrigin; } catch (e) { return false; }
 };
-const attach = (element) => {
+// Whether a blob: address is a file, which can be read. A streamed one can't, nor one the page has revoked, which is
+// silent in Web Audio too.
+const isFile = async (address) => {
+  const stop = new AbortController();
+  try { await fetch(address, { signal: stop.signal }); } catch (e) { return false; }
+  stop.abort();
+  return true;
+};
+const attach = async (element) => {
   if (!(element instanceof HTMLMediaElement)) return;
   let source = state.sources.get(element);
   if (!source) {
     if (!sameSite(element)) return;
-    // Streamed (above), or with nothing to play yet, which may turn out streamed: looked at again once it plays.
     const address = element.currentSrc || element.src || '';
-    if (address.startsWith('blob:') || (!address && !element.srcObject)) return;
+    // Nothing to play yet, which may turn out streamed: looked at again once it plays.
+    if (!address && !element.srcObject) return;
+    if (address.startsWith('blob:')) {
+      if (!await isFile(address)) return;
+      // The capture ended, or the element was given something else meanwhile.
+      if (!state.taps.has(tap) || (element.currentSrc || element.src) !== address) return;
+    }
     // Already taken by the page's own Web Audio (it can only be taken once): the page-world half hears it there.
     try { source = ctx.createMediaElementSource(element); } catch (e) { return; }
     source.connect(ctx.destination);
