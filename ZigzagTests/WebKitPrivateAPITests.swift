@@ -188,6 +188,19 @@ struct WebKitPrivateAPITests {
         }
     }
 
+    /// Without `_isRedirect`, a redirect is treated as the click it began with instead of raising.
+    @Test func aMissingRedirectSelectorReportsNil() async throws {
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 200, height: 200), configuration: Self.ephemeralConfiguration())
+        let catcher = ActionCatcher()
+        webView.navigationDelegate = catcher
+        await catcher.capture(from: webView)
+        let action = try #require(catcher.action)
+        #expect(WebKitPrivateAPI.isRedirect(action) == false)
+        await withUnavailable(["_isRedirect"]) {
+            #expect(WebKitPrivateAPI.isRedirect(action) == nil)
+        }
+    }
+
     // MARK: Web process and site data
 
     /// Without `_webProcessIdentifier`, callers see no process instead of guessing one.

@@ -1584,6 +1584,8 @@ final class Tab: NSObject {
     private var pendingLoadWaits = false
     /// The address stays the page's, whatever WebKit names.
     private var addressWaits: Bool { awaitedLoad != nil || pendingLoadWaits }
+    /// The host the navigation under way asked to sign you in: it may redirect to pages of its own (`redirectsToSignIn`).
+    private var signInHost: String?
     /// A click on AMO's file link, from the click until its response.
     private var addonsClick: ExtensionStore.AddonsClick?
     /// That file, checked against AMO's API, until it becomes a download.
@@ -3258,9 +3260,11 @@ extension Tab: WKNavigationDelegate {
             }
         }
 
-        // A link rule may take the click before anything loads (YouTube to mpv, magnet to rTorrent). Redirects,
+        // A clicked link's redirect is still that click to WebKit. One that signs you in stays here.
+        let signsIn = decidesMainFrame && redirectsToSignIn(navigationAction, to: url)
+        // A link rule may take the click before anything loads (YouTube to mpv, magnet to rTorrent). Sign-in redirects,
         // reloads, history and scripted navigation are skipped.
-        if userInitiated, navigationAction.navigationType == .linkActivated, navigationAction.targetFrame?.isMainFrame ?? true,
+        if userInitiated, !signsIn, navigationAction.navigationType == .linkActivated, navigationAction.targetFrame?.isMainFrame ?? true,
            await handOffIfWanted(url, request: navigationAction.request, appliesToLinks: true, webView: webView,
                                  wasClicked: true,
                                  pageOrigin: askingOrigin(navigationAction, webView: webView)) {
@@ -3361,7 +3365,7 @@ extension Tab: WKNavigationDelegate {
                                                  followed: followed)
             // Site routes (#286) apply to clicks and new-tab links; not Zigzag Mini (⇧), download (⌥) or page-initiated.
             let opensTab = activation.isNewTab
-            if followed == nil, userInitiated, opensTab || flags.isDisjoint(with: [.shift, .option]),
+            if followed == nil, userInitiated, !signsIn, opensTab || flags.isDisjoint(with: [.shift, .option]),
                host?.tab(self, routesLink: url, arrival: opensTab ? .linkNewTab : .linkClick, inBackground: opensTab && !flags.contains(.shift)) == true {
                 return (.cancel, preferences)
             }
@@ -3378,7 +3382,7 @@ extension Tab: WKNavigationDelegate {
             // A pinned tab or favorite keeps its site: a link that leaves it opens beside it, in a new tab, so the
             // pinned Gmail is still Gmail when you come back. A site installed as an app sends it to the browser.
             // Signing in still happens right here.
-            if bookmarkID != nil || isFavorite || keepsSite, let here = self.url, Self.leavesSite(from: here, to: url) {
+            if !signsIn, bookmarkID != nil || isFavorite || keepsSite, let here = self.url, Self.leavesSite(from: here, to: url) {
                 host?.tab(self, openURL: url, disposition: .foregroundTab)
                 return (.cancel, preferences)
             }
@@ -3560,6 +3564,15 @@ extension Tab: WKNavigationDelegate {
     /// in stays.
     nonisolated static func leavesSite(from here: URL, to url: URL) -> Bool {
         site(of: here) != site(of: url) && NavigationKind.of(url) != .signIn
+    }
+
+    /// Whether a redirect takes the page to sign you in: to a sign-in page, to any site with a request for one, or on
+    /// from there under the same host.
+    private func redirectsToSignIn(_ action: WKNavigationAction, to url: URL) -> Bool {
+        let isRedirect = WebKitPrivateAPI.isRedirect(action) == true
+        let host = url.host()?.lowercased()
+        if NavigationKind.isSignInRequest(url) { signInHost = host } else if !isRedirect { signInHost = nil }
+        return isRedirect && (NavigationKind.of(url) == .signIn || (host != nil && host == signInHost))
     }
 
     /// Pages that sign you in to the site you're on, which have to stay in its tab to work. Kept as a predicate for

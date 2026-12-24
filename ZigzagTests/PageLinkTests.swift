@@ -683,6 +683,39 @@ struct ClickedLinkTests {
         _ = try await page.evaluateJavaScript("document.getElementById('\(id)').click(); 1")
     }
 
+    /// Log In on the page's own site, which redirects to the company's sign-in at an address no list knows, and that
+    /// one to a page of its own; Out leaves by a redirect too.
+    private func onAPageWithSignIn(_ body: (_ tab: Tab, _ page: WKWebView, _ host: LinkRecordingHost, _ elsewhere: String) async throws -> Void) async throws {
+        try await onAPage(links: { _ in ["login": "href='/start'", "out": "href='/out'"] },
+                          redirects: { ["/start": "\($0)/adfs/ls/?SAMLRequest=fZJNT", "/adfs/ls/?SAMLRequest=fZJNT": "/adfs/form", "/out": "\($0)/article"] },
+                          body)
+    }
+
+    /// A pinned page, a favorite or an installed app keeps its site, and signs in on it all the same.
+    @Test func aRedirectToASignInStaysInAPageThatKeepsItsSite() async throws {
+        try await onAPageWithSignIn { tab, page, host, elsewhere in
+            tab.keepsSite = true
+            // A redirect anywhere else opens beside it, as a link there does.
+            try await click("out", in: page)
+            #expect(await until { !host.opened.isEmpty })
+            #expect(host.opened.map(\.url.absoluteString) == ["\(elsewhere)/article"] && page.title == "page")
+            try await click("login", in: page)
+            #expect(await until { page.title == "elsewhere" && !page.isLoading })
+            #expect(page.url?.absoluteString == "\(elsewhere)/adfs/form")
+            #expect(host.opened.count == 1)
+        }
+    }
+
+    @Test func aRedirectToASignInIsNeverRoutedToASpace() async throws {
+        try await onAPageWithSignIn { _, page, host, elsewhere in
+            host.routes = { $0.absoluteString.hasPrefix(elsewhere) }
+            try await click("login", in: page)
+            #expect(await until { page.title == "elsewhere" && !page.isLoading })
+            #expect(page.url?.absoluteString == "\(elsewhere)/adfs/form")
+            #expect(host.routed.isEmpty)
+        }
+    }
+
     /// A link that opens a new tab for a site allowed WebRTC: the page that stays doesn't get it.
     @Test func aLinkForANewTabLeavesThisPagesSettingsAlone() async throws {
         guard WebRTCProtection.isAvailable else { return }
@@ -713,8 +746,16 @@ final class LinkRecordingHost: TabHost {
     var opened: [(url: URL, disposition: OpenDisposition, sender: Tab.LoadSender)] = []
     /// New windows the page asked for; none is made.
     var windows: [URL] = []
+    /// The addresses a rule sends to another space, and the links it took.
+    var routes: (URL) -> Bool = { _ in false }
+    var routed: [URL] = []
     var hostWindow: NSWindow? { nil }
     func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender) { opened.append((url, disposition, sender)) }
+    func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool) -> Bool {
+        guard routes(url) else { return false }
+        routed.append(url)
+        return true
+    }
     func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction,
              features: WKWindowFeatures) -> WKWebView? {
         if let url = action.request.url { windows.append(url) }

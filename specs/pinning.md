@@ -209,6 +209,8 @@
 - Double-click the × of a pinned tab or favorite → its page unloads, once: the pinned tab's name isn't opened for typing and the favorite's page doesn't open again.
   Test: EverydayFlowsTests.aDoubleClickOnAPinsCloseButtonOnlyUnloadsIt
   Test: FavoriteGroupTileTests.aDoubleClickOnTheCloseButtonDoesntOpenItAgain
+- A link on a pinned page or a favorite, or in an installed app, that redirects to a sign-in on another site → signs in right there; one that redirects anywhere else on another site opens beside it, or in the browser from an app.
+  Test: ClickedLinkTests.aRedirectToASignInStaysInAPageThatKeepsItsSite
 - A pinned tab, pinned tile or favorite whose page is loaded → its row or tile has the same soft wash, with no edge, wherever the sidebar draws it: plain to see beside a closed one on any space's color or glass, by day and at night, a step stronger under the pointer, and always nearer to a closed one than to the page you're on. Only the page you're on has the selected card. Not loaded, it sits flat with no mark on its icon, in the sidebar, the floating sidebar and the sidebar from the screen edge. Icons and names are at full strength either way.
   Test: PinnedGroupTests.onlyALoadedPinsRowHasTheOpenCard
   Test: FavoriteTileStateTests.aTileHasTheOpenCardOnlyWhileItsPageIsLoaded

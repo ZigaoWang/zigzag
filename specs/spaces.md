@@ -107,6 +107,9 @@
   Test: SiteRoutesTests.whatThePageDoesOnItsOwnIsNot
 - A link to a sign-in page → stays in the tab that sent you; typed, it still goes to its space.
   Test: SiteRoutesTests.aSignInALinkSendsYouToStaysPut
+- A clicked link that redirects to a sign-in, at whatever address (a company's own, by SAML or OpenID Connect) → signs in in that tab, whatever rule covers the sign-in's site.
+  Test: ClickedLinkTests.aRedirectToASignInIsNeverRoutedToASpace
+  Test: NavigationKindTests.aSignInRequestIsKnownByItsQuery
 - A site's Indonesian edition at id. (id.wikipedia.org) → never taken for a sign-in page: a link to it follows its rule or opens beside a pinned page, and it's in the History menu.
   Test: NavigationKindTests.anIndonesianEditionIsNoSignIn
 - Click a link that opens a new tab or window in an embed from another site (Watch on YouTube) → it opens in its rule's space.

@@ -87,6 +87,13 @@ nonisolated enum WebKitPrivateAPI {
         return action.value(forKey: "_isUserInitiated") as? Bool
     }
 
+    /// Whether a server's redirect sent a navigation on, which keeps the type and the click it began with
+    /// (`_isRedirect`). Nil where WebKit no longer answers it: it's treated as the click itself then.
+    static func isRedirect(_ action: WKNavigationAction) -> Bool? {
+        guard answers(action, "_isRedirect") else { return nil }
+        return action.value(forKey: "_isRedirect") as? Bool
+    }
+
     // MARK: Web process and site data
 
     /// The web content process showing a page, or 0 when it has none. Nil where WebKit no longer answers

@@ -56,9 +56,16 @@ nonisolated enum NavigationKind: String, Sendable, Equatable, CaseIterable {
     }
 
     private static let returnURLQueryNames: Set<String> = ["redirect_uri", "client_id"]
+    /// What a site sends you to a sign-in service with: OpenID Connect's, SAML's and WS-Federation's requests.
+    private static let signInRequestQueryNames: Set<String> = ["redirect_uri", "request_uri", "samlrequest", "wtrealm"]
 
-    private static func hasReturnURLQuery(_ url: URL) -> Bool {
+    private static func hasReturnURLQuery(_ url: URL) -> Bool { hasQuery(url, named: returnURLQueryNames) }
+
+    /// Whether a site that redirects to `url` asks another to sign you in for it, whatever that one's address.
+    static func isSignInRequest(_ url: URL) -> Bool { hasQuery(url, named: signInRequestQueryNames) }
+
+    private static func hasQuery(_ url: URL, named wanted: Set<String>) -> Bool {
         let names = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map { $0.name.lowercased() } ?? []
-        return names.contains { returnURLQueryNames.contains($0) }
+        return names.contains { wanted.contains($0) }
     }
 }

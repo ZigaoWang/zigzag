@@ -136,6 +136,21 @@ struct NavigationKindTests {
         #expect(!SiteRoutes.isSignIn(url("https://example.com/page?client_id_extra=1")))
     }
 
+    /// What a site redirects to for signing in says so in its query, at whatever address the service has (#1057).
+    @Test func aSignInRequestIsKnownByItsQuery() {
+        for text in [
+            "https://acme.okta.com/app/acme_portal_1/exk1/sso/saml?SAMLRequest=fZJNT&RelayState=x",
+            "https://adfs.company.com/adfs/ls/?SAMLRequest=fZJNT",
+            "https://adfs.company.com/adfs/ls/?wa=wsignin1.0&wtrealm=https%3A%2F%2Fintranet.company.com",
+            "https://tenant.auth0.com/authorize?response_type=code&redirect_uri=https%3A%2F%2Fapp.example%2Fcallback",
+        ] {
+            #expect(NavigationKind.isSignInRequest(url(text)), "\(text)")
+        }
+        for text in ["https://www.google.com/url?q=https://a.example/", "https://shop.example/?client_id=7", "https://example.com/saml"] {
+            #expect(!NavigationKind.isSignInRequest(url(text)), "\(text)")
+        }
+    }
+
     /// A site opened directly at `/login` has not landed somewhere else, so it keeps its own icons.
     @Test func faviconKeepsTheLandedElsewhereCheck() {
         let site = url("https://example.com/")
