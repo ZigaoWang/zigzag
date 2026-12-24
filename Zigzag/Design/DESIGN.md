@@ -632,7 +632,7 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   Element (the chosen one the soft card), a hairline, Full Page and Visible, Capture (the one prominent pill, once an
   area is drawn) and ×, with a hairline before the × while Capture isn't there, names dropped for icons alone in a
   narrow pane; keys in the tooltips (A, E, F, V, Return, Esc). Capture comes in when the drag ends, fading in as the bar
-  opens around it, and the bar closes the same way. After it, the picture floats as a floating panel of its own in the
+  opens around it, and the bar closes the same way. Once taken, the picture is a floating panel of its own in the
   bottom right of the page it took, inside the page card a toast's `Space.x3` from its right and bottom edges, above the
   getting-started card when that sits under it (`PageCapture.previewFrame`), growing out of that corner and going back
   into it as the other floating cards do (`present(arrival: .pop)`): the picture fills the panel,
