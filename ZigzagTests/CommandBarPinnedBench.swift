@@ -15,7 +15,7 @@ struct CommandBarPinnedReference {
     }
 
     static func words(_ query: String) -> [String] {
-        query.lowercased().split(separator: " ").map(String.init)
+        query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
     }
 
     static func matches(_ words: [String], title: String, url: URL) -> Bool {

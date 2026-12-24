@@ -424,8 +424,9 @@ final class HistoryStore {
         SiteIdentity(url: url)?.exactHost.withoutWWW ?? ""
     }
 
+    /// The words typed, split at any space (a full-width one too).
     nonisolated static func words(_ query: String) -> [String] {
-        query.lowercased().split(separator: " ").map(String.init).filter { !$0.isEmpty }
+        query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
     }
 
     /// Ranked matches: every word must appear in the URL or title.
@@ -529,7 +530,7 @@ final class HistoryStore {
     /// Pages for an extension's `history.search`: the text in the address or title (every word, or anything when
     /// empty), last visited in the range, newest first, each with its row's number as a stable ID.
     func items(matching text: String, from start: Date?, to end: Date?, limit: Int) -> [(id: Int64, entry: HistoryEntry)] {
-        let words = text.lowercased().split(separator: " ").map(String.init).filter { !$0.isEmpty }
+        let words = Self.words(text)
         var clauses = ["last_visit >= ?1", "last_visit <= ?2"]
         clauses += words.indices.map { "(url LIKE ?\($0 + 3) ESCAPE '\\' OR title LIKE ?\($0 + 3) ESCAPE '\\')" }
         let sql = "SELECT rowid, url, title, visit_count, last_visit FROM visits WHERE \(clauses.joined(separator: " AND ")) ORDER BY last_visit DESC LIMIT \(max(1, min(limit, 10_000)))"

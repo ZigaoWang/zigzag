@@ -196,6 +196,8 @@
   Test: MiniSwitchTests.openTabsOffHidesMinis
 - History off skips HistoryLookup pages and completion sites. Archived tabs off skips the archive search. Commands off skips the page context.
   Test: CommandBarSourcesTests.inlineCompletionHonorsEachSourceFlag
+- Words with a full-width space between them (東京　天気), as a Japanese or Chinese input method types it → each word is looked for, in every source, as with any other space.
+  Test: CommandBarSearchIndexTests.aFullWidthSpaceSeparatesWords
 - With every local source off, the bar still opens typed addresses and searches the web.
   Test: CommandBarSourcesTests.eachSourceFlagHidesOnlyItsOwnRows
 - Search History, opened from the command bar, still searches history with History off.

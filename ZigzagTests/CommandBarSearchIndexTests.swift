@@ -146,7 +146,7 @@ struct CommandBarSearchIndexTests {
         var queries = ["g", "git", "github", "GitHub", "git hub", "git hub favorite", "news", "zz", "zqzx", "qzxvnone",
                        "github issue", "a", "会议", "東京", "🚀", "café", "cafe", "—", "?", "!!!", "  git  ", " git",
                        "git ", "git  hub", "github.com", "issues", "example.com/会议", "書籤", "🚀 favorite",
-                       "docs notes", "archive docs notes", "zz rare", "   ", ""]
+                       "docs notes", "archive docs notes", "zz rare", "git\u{3000}favorite", "   ", ""]
         let words = ["git", "github", "hub", "news", "search", "会议", "東京", "🚀", "café", "archive", "notes",
                      "docs", "a", "zz", "issue", "pull", "request", "favorite", "http", "example", "com", "/", "?",
                      "—", "書籤", "cafe", "rare", "tracker"]
@@ -172,6 +172,37 @@ struct CommandBarSearchIndexTests {
                 .map { CommandBarPinnedReference.Row(id: $0.id, title: $0.title, url: $0.url, isFavorite: $0.isFavorite) }
             #expect(actual == expected, "\(query.debugDescription)")
         }
+    }
+
+    /// The full-width space a Japanese or Chinese input method types separates words in every source.
+    @Test func aFullWidthSpaceSeparatesWords() async throws {
+        let before = library.snapshot
+        let info = library.addProfile(name: "Search index full-width space")
+        defer { cleanup([info], before: before) }
+        let profile = Profiles.shared.profile(info.id)
+        let space = library.addSpace(name: "Search index full-width space", profile: profile.id)
+        let pinned = library.appendBookmarks([(URL(string: "https://pinned.example/weather")!, "天気 東京")], to: space.id)
+        _ = try await waitForIndex(profile: profile)
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        let tab = Tab(url: URL(string: "https://open.example/weather")!, title: "東京の天気", spaceID: space.id)
+        manager.adopt([tab], in: space.id)
+        let query = "東京\u{3000}天気"
+        let kinds = CommandRanker.results(for: query, manager: manager, profile: profile, suggestions: [], history: [],
+                                          editingCurrent: false, historyOnly: false).map(\.kind)
+        #expect(kinds.first == .search(query))
+        #expect(kinds.contains(.switchTo(tab.id)) && kinds.contains(.bookmark(pinned[0].id)))
+
+        let history = HistoryStore(path: ":memory:")
+        history.recordVisit(url: URL(string: "https://visited.example/weather")!, title: "今日の天気 東京", at: Date(), count: 1)
+        #expect(history.search(query).count == 1)
+        #expect(history.items(matching: query, from: nil, to: nil, limit: 10).count == 1)
+
+        // Commands too, and a space with one in its name is still found by it.
+        #expect(CommandRanker.settingsPane(for: "settings\u{3000}privacy") == .privacy)
+        var context = CommandRanker.Context()
+        context.spaces = [.init(id: UUID(), name: "仕事\u{3000}個人")]
+        #expect(CommandRanker.commands(for: "仕事\u{3000}個人", context: context).contains { $0.id.hasPrefix("space:") })
     }
 
     @Test func decomposedTextAndPartialCharactersMatchAsTheScanDoes() async throws {

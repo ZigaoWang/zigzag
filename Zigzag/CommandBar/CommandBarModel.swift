@@ -377,7 +377,7 @@ enum CommandRanker {
 
     /// The Settings pane a word typed for Settings… names ("privacy", "engine"); nil for General.
     static func settingsPane(for query: String) -> SettingsPane? {
-        for word in query.lowercased().split(separator: " ").map(String.init) where word.count >= 3 {
+        for word in query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init) where word.count >= 3 {
             if "engine".hasPrefix(word) { return .search }
             let named = SettingsPane.allCases.filter {
                 $0 != .general && $0 != .websiteData && ($0.rawValue.hasPrefix(word) || $0.title.lowercased().hasPrefix(word))
@@ -489,7 +489,7 @@ enum CommandRanker {
         if c.developerTools.contains(.sizeCustom) {
             list += c.pageSizes.enumerated().map { i, size in
                 Action(id: PageSizes.commandID(i), title: PageSizes.commandTitle(size),
-                       keywords: ["page", "size", "device", "responsive", "developer"] + size.name.lowercased().split(separator: " ").map(String.init),
+                       keywords: ["page", "size", "device", "responsive", "developer"] + size.name.lowercased().split(whereSeparator: \.isWhitespace).map(String.init),
                        symbol: DeveloperBarTools.symbol(forSize: size.size))
             }
         }
@@ -510,7 +510,7 @@ enum CommandRanker {
             list.append(Action(id: "show-headless", title: Headless.showTitle, keywords: ["show", "headless", "background", "ai", "agent", "window"], symbol: Headless.spaceSymbol))
         }
         for space in c.spaces where space.id != c.currentSpaceID {
-            let name = space.name.lowercased().split(separator: " ").map(String.init)
+            let name = space.name.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
             list.append(Action(id: "space:\(space.id.uuidString)", title: String(localized: "Switch to \(space.name)", comment: "A command in the command bar: goes to another space. The name is the space's."),
                                keywords: ["switch", "go", "space"] + name, symbol: "square.on.square"))
             if c.canMove {
@@ -535,7 +535,7 @@ enum CommandRanker {
     /// The commands every word you typed starts a keyword of. The ones about this page and window (Pin Tab, Close
     /// Other Tabs) wait for three letters, so a site's first letter and Return never pins or closes anything.
     static func commands(for query: String, context: Context) -> [Action] {
-        let words = query.lowercased().split(separator: " ").map(String.init)
+        let words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
         guard !words.isEmpty else { return [] }
         let pageCommands = contextActions(context)
         let candidates = (isEnough(query, for: (pageCommands + actions).map(\.title)) ? pageCommands : []) + actions
@@ -664,7 +664,7 @@ enum CommandRanker {
             return results
         }
 
-        let words = query.lowercased().split(separator: " ").map(String.init)
+        let words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
         let engine = Library.shared.searchEngine
 
         // What you typed always comes first, as a search or the address it names, so Return never does something

@@ -223,7 +223,7 @@ nonisolated struct CommandBarSearchIndex: Sendable {
     /// Matching entry indices in row order, capped at `limit` when given.
     func matchingIndices(query: String, limit: Int?, includeFavorites: Bool = true, includePinned: Bool = true) -> [Int] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let words = trimmed.lowercased().split(separator: " ").map(String.init)
+        let words = trimmed.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
         guard !words.isEmpty, !rows.isEmpty, includeFavorites || includePinned else { return [] }
 
         var needles: [UInt8] = []
