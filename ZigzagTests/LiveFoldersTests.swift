@@ -175,8 +175,8 @@ struct LiveFoldersTests {
         let feed = URL(string: "https://example.com/count.xml")!
         try await withFolder(.feed(feed, found: feed), limit: 10) { live, folder, _ in
             Server.answer(feed.absoluteString, .init(headers: ["ETag": "\"c\""], body: Self.rss((1...60).map { ("\($0)", "P\($0)") })))
-            func shown() -> Int { Library.shared.allBookmarkIDs(inFolder: folder.id).count }
-            func edit(_ limit: Int) { Library.shared.updateLiveFolder(folder.id, name: "Feed", namedByFeed: false, source: .feed(feed, found: feed), limit: limit) }
+            @MainActor func shown() -> Int { Library.shared.allBookmarkIDs(inFolder: folder.id).count }
+            @MainActor func edit(_ limit: Int) { Library.shared.updateLiveFolder(folder.id, name: "Feed", namedByFeed: false, source: .feed(feed, found: feed), limit: limit) }
             await live.refresh(folder.id)
             #expect(shown() == 10)
             edit(50)
@@ -330,7 +330,7 @@ struct LiveFoldersTests {
         try await withFolder(.feed(old), limit: 10) { live, folder, _ in
             let clock = Date(timeIntervalSince1970: 5_000_000)
             live.now = { clock }
-            func edit(_ source: LiveSource) { Library.shared.updateLiveFolder(folder.id, name: "Feed", namedByFeed: false, source: source, limit: 10) }
+            @MainActor func edit(_ source: LiveSource) { Library.shared.updateLiveFolder(folder.id, name: "Feed", namedByFeed: false, source: source, limit: 10) }
             Server.answer(old.absoluteString, .init(headers: ["ETag": "\"old\"", "Last-Modified": "Mon, 02 Nov 2026 08:46:40 GMT"], body: Self.rss([("1", "Old")])))
             await live.refresh(folder.id)
             #expect(live.state(folder.id).checked == clock)

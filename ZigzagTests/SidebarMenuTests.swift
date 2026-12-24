@@ -1370,7 +1370,7 @@ struct SidebarRowMenuTests {
             let folder = try liveFolder(in: space)
             let own = try #require(pins(["own"], in: space).first)
             let picked = Library.shared.allBookmarkIDs(inFolder: folder).prefix(2).map { SidebarItem.bookmark($0) }
-            func order() -> [UUID] { Library.shared.bookmarks(in: space).map(\.id) }
+            @MainActor func order() -> [UUID] { Library.shared.bookmarks(in: space).map(\.id) }
             let before = order()
             #expect(!titles(SidebarMenus.markedMenu(for: picked, controller: controller)).contains { $0.hasPrefix("Remove") })
             controller.listRemove(picked)
@@ -1538,6 +1538,10 @@ struct SidebarRowMenuTests {
                 #expect(Library.shared.folder(made.id)?.parentID == home.id)
                 #expect(pageTitles(made.id) == ["One", "Two"])
             }
+            undo.undo()
+            let later = try #require(pins(["later"], in: space).first)
+            undo.redo()
+            #expect(pageTitles(made.id) == ["One", "Two"] && Library.shared.bookmark(later.id) != nil)
         }
     }
 
@@ -1550,7 +1554,7 @@ struct SidebarRowMenuTests {
             let live = LiveFolders.shared, undo = controller.sidebarUndo
             answerFeed(old, ["One", "Two"])
             answerFeed(new, ["Other"])
-            func address() -> String? { Library.shared.folder(folder.id)?.live?.source.address?.absoluteString }
+            @MainActor func address() -> String? { Library.shared.folder(folder.id)?.live?.source.address?.absoluteString }
             live.refreshNow(folder.id)
             try await waitForPages(["One", "Two"], in: folder.id)
             live.markRead(bookmark: try #require(Library.shared.allBookmarkIDs(inFolder: folder.id).first))
