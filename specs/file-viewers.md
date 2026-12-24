@@ -168,6 +168,8 @@
 - Reload a document, or open it again in its tab → it's read from disk again, or fetched again from the web, and shows from its top at the zoom it had.
   Test: FileViewerTests.aReloadShowsADocumentAsItIsNow
   Test: FileViewerTests.aReloadFetchesAWebDocumentAgain
+- Reload a web document when its site sends its sign-in page or an error instead, or can't be reached → the tab shows that, as reloading a page does.
+  Test: FileViewerTests.aReloadShowsWhatTheSiteSendsInPlaceOfADocument
 - A document's scroll bars → thin and shown while scrolling, unless System Settings shows scroll bars always.
   Test: FileViewerShots.richTextZoomsInItsOwnViewWithThinScrollBars
 - A document Quick Look draws in a process of its own → its own pinch zooms it; ⌘+, ⌘− and ⌘0 are off.

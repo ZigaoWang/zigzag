@@ -1930,11 +1930,10 @@ final class Tab: NSObject {
         // A reload isn't asked for again (`asksAgain`), so a user agent chosen since goes on first.
         applyUserAgent()
         if webView.url == nil, let url { loadOwn(url, in: webView) } else if quickLookViewer == nil { webView.reload() }
-        // The page under a document is blank: the document is read again instead.
-        if quickLookViewer != nil { refreshQuickLook(fresh: true) }
+        if quickLookViewer != nil { reloadDocument() }
     }
     func reloadFromOrigin() {
-        if quickLookViewer != nil { refreshQuickLook(fresh: true) } else { webView?.reloadFromOrigin() }
+        if quickLookViewer != nil { reloadDocument() } else { webView?.reloadFromOrigin() }
     }
     func stopLoading() {
         webView?.stopLoading()
@@ -4803,6 +4802,18 @@ extension Tab {
         }
         setQuickLookViewer(viewer)
         viewer.load(from: webView)
+    }
+
+    /// The page under a document is blank: the document is read again instead. If its site no longer sends it, the
+    /// tab goes to its address and shows what comes, such as the sign-in page.
+    fileprivate func reloadDocument() {
+        refreshQuickLook(fresh: true)
+        guard let viewer = quickLookViewer, !viewer.source.isFileURL else { return }
+        // Not on a first open: a site that sends WebKit the document and the viewer a page would loop.
+        viewer.onFetchFailed = { [weak self, weak viewer] in
+            guard let self, let viewer, self.quickLookViewer === viewer else { return }
+            self.load(viewer.source, by: .zigzag)
+        }
     }
 
     fileprivate func setQuickLookViewer(_ viewer: QuickLookViewerView?) {

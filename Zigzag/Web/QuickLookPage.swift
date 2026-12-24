@@ -93,6 +93,11 @@ enum QuickLookPage {
         return genericMimeTypes.contains(mime) ? named : nil
     }
 
+    /// Whether the viewer's own fetch got a web page, such as the site's sign-in, and not the document.
+    nonisolated static func isWebPage(type: String?) -> Bool {
+        ["text/html", "application/xhtml+xml"].contains((type ?? "").lowercased())
+    }
+
     // MARK: Serving
 
     /// The page under the viewer: the file's name as its title, the viewer's color, nothing else.
@@ -207,6 +212,8 @@ final class QuickLookViewerView: NSView {
 
     /// Download for a web file with no bytes in hand (its fetch failed): the tab downloads it from its page.
     var onDownloadFromPage: (() -> Void)?
+    /// The site sent an error or a web page in place of the document, or couldn't be reached.
+    var onFetchFailed: (() -> Void)?
 
     static let headerHeight = FileHeaderView.height
 
@@ -278,7 +285,10 @@ final class QuickLookViewerView: NSView {
             if source.isFileURL {
                 // Quick Look shows only an icon for a symbolic link.
                 shown = await Task.detached { FileManager.default.isReadableFile(atPath: source.path) ? FolderPage.target(of: source) : nil }.value
-            } else if let webView, let bytes = await PDFViewerView.fetch(source, from: webView, userAgent: userAgent, limit: QuickLookPage.maxBytes) {
+            } else if let webView,
+                      let reply = await PDFViewerView.fetchNamingEncoding(source, from: webView, userAgent: userAgent, limit: QuickLookPage.maxBytes),
+                      !QuickLookPage.isWebPage(type: reply.type) {
+                let bytes = reply.data
                 shown = await Task.detached { DocumentCopies.shared.write(bytes, named: name, isPrivate: isPrivate) }.value
                 // The copy on disk is what Download saves; the bytes stay in memory only without one.
                 if shown == nil { self?.data = bytes }
@@ -290,6 +300,8 @@ final class QuickLookViewerView: NSView {
                 return
             }
             self.show(shown)
+            // Last: the tab may leave the document and close this.
+            if shown == nil, self.data == nil { self.onFetchFailed?() }
         }
     }
 
