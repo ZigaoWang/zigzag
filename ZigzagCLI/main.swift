@@ -112,9 +112,8 @@ guard let answer else {
 
 var picturePath: String?
 if let picture = CLIOutput.picture(in: answer) {
-    let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
     let url = invocation.output.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
-        ?? FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-screenshot-\(stamp).png")
+        ?? FileManager.default.temporaryDirectory.appendingPathComponent(CLIOutput.pictureName())
     do { try picture.write(to: url) } catch { fail("Couldn't save the picture to \(url.path): \(error.localizedDescription)", .failed) }
     picturePath = url.standardizedFileURL.path
 }

@@ -192,6 +192,24 @@ struct CLITests {
         #expect(own.stdout == "Stopped.\n")
     }
 
+    /// What a page asked and was dismissed comes after the answer's data, not as the data again.
+    @Test func aDismissedDialogIsSaidOnceAfterTheAnswer() {
+        let clicked = MCPToolResult.data(["clicked": "button Delete"])
+        let told = MCPBrowser.telling(clicked, of: [(kind: "confirm", message: "Delete it?", page: "https://a.dev/")])
+        let out = CLIOutput.outcome(answer(told), tool: "click", json: false).stdout
+        #expect(out.components(separatedBy: "clicked: button Delete").count == 2)
+        #expect(out.components(separatedBy: "No one was there to answer").count == 2)
+        #expect(out.components(separatedBy: "\n<page-content-t4g>\n").count == 3 && out.hasSuffix("</page-content-t4g>\n"))
+    }
+
+    /// Several pictures taken in one second are several files.
+    @Test func picturesTakenAtOnceHaveNamesOfTheirOwn() {
+        let now = Date(timeIntervalSince1970: 1_798_000_000)
+        let names = (0..<20).map { _ in CLIOutput.pictureName(at: now) }
+        #expect(Set(names).count == 20)
+        #expect(names.allSatisfy { $0.hasPrefix("zigzag-screenshot-2026-12-") && $0.hasSuffix(".png") && !$0.contains(":") })
+    }
+
     @Test func jsonIsTheWholeAnswer() {
         let result = MCPToolResult.data(["closed": true])
         let out = CLIOutput.outcome(answer(result), tool: "close_tab", json: true)

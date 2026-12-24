@@ -32,6 +32,13 @@ nonisolated enum CLIOutput {
         return nil
     }
 
+    /// A new file for a picture no path was given for. The time has whole seconds, so a few characters keep two taken
+    /// in the same one apart.
+    static func pictureName(at date: Date = Date()) -> String {
+        let stamp = ISO8601DateFormatter().string(from: date).replacingOccurrences(of: ":", with: "-")
+        return "zigzag-screenshot-\(stamp)-\(UUID().uuidString.prefix(8).lowercased()).png"
+    }
+
     /// What to print and the exit code. `picturePath` is where the screenshot was saved.
     static func outcome(_ answer: CLIWire.Answer, tool: String, json: Bool, picturePath: String? = nil) -> CLIOutcome {
         let error = answer.body?["error"]
@@ -77,6 +84,7 @@ nonisolated enum CLIOutput {
     /// page-content lines Zigzag put around it.
     static func text(_ result: [String: JSON], tool: String) -> String {
         var parts: [String] = []
+        var printedData = false
         for item in result["content"]?.array ?? [] {
             if item["type"] == "image" {
                 parts.append(item["file"]?.string.map { "Saved the picture to \($0)" } ?? "Got a picture.")
@@ -84,11 +92,13 @@ nonisolated enum CLIOutput {
             }
             guard item["type"] == "text", let text = item["text"]?.string else { continue }
             // Page content's data is under pageContent, beside Zigzag's note (MCPToolResult.markedAsPageContent).
+            // It's the first text's; a later one, like what a page asked and was dismissed, prints as written.
             let data = result["structuredContent"]
-            guard tool != "snapshot", let structured = data?["pageContent"] ?? data else {
+            guard tool != "snapshot", !printedData, let structured = data?["pageContent"] ?? data else {
                 parts.append(text)
                 continue
             }
+            printedData = true
             let lines = tool == "list_tabs" ? tabLines(structured) : pretty(structured)
             if let fence = fence(of: text) {
                 parts.append(fence.note + "\n<page-content-\(fence.tag)>\n" + lines + "\n</page-content-\(fence.tag)>")

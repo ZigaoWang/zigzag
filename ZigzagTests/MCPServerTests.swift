@@ -150,6 +150,15 @@ struct MCPServerTests {
 
     // MARK: JSON-RPC, versions before 2026-07-28
 
+    /// What a tool with no id does is said as it is for the tabs the app has.
+    @Test func anAppIsToldWhatNoIDMeansForItsTabs() {
+        #expect(MCPEndpoint.instructions(for: .allTabs).contains("no id acts on the tab in front of the person."))
+        #expect(MCPEndpoint.instructions(for: .givenTabs).contains("no id acts on the only tab you have"))
+        #expect(!MCPEndpoint.instructions(for: .givenTabs).contains("in front"))
+        #expect(MCPEndpoint.instructions(for: .ownWindow).contains("in front in your own window."))
+        #expect(!MCPEndpoint.instructions(for: .ownWindow).contains("  "))
+    }
+
     @Test func initializeAgreesOnAVersionAndStartsASession() async throws {
         let endpoint = endpoint()
         let response = await endpoint.handle(post(Self.initialize))

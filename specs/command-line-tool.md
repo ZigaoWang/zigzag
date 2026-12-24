@@ -49,9 +49,13 @@ own.
   Test: CLITests.snapshotsPrintAsWritten
 - Other answers → as lines, with what pages wrote still between the page-content lines.
   Test: CLITests.dataPrintsAsLinesInsideTheFence
+- An answer after a page's dialog was dismissed → the answer once, then what was asked and dismissed.
+  Test: CLITests.aDismissedDialogIsSaidOnceAfterTheAnswer
 - --json → Zigzag's whole answer as JSON.
   Test: CLITests.jsonIsTheWholeAnswer
 - screenshot → the picture saved to a file, its path printed.
   Test: CLITests.picturesGoToAFile
+- Several screenshots in the same second → a file each.
+  Test: CLITests.picturesTakenAtOnceHaveNamesOfTheirOwn
 - Exit codes → 0 done, 1 the command didn't work on the page, 2 wrong usage, 3 Zigzag not open or AI apps off, 4 refused, 5 anything else; errors on stderr.
   Test: CLITests.exitCodesMeanOneThingEach
