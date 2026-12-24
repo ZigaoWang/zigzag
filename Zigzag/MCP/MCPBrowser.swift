@@ -227,7 +227,7 @@ enum MCPBrowser {
     /// upload_file: the files checked, the page's file input or drop zone found, the person asked (once per site
     /// if they say so), and only then the files read and handed to the page.
     private static func upload(_ paths: [String], to target: MCPTarget?, in found: Found, client: MCPClient, since generation: Int) async -> MCPToolResult {
-        let tab = found.tab
+        let tab = found.tab, start = Date()
         let files: [MCPUploadFiles.File]
         switch await Task.detached(priority: .userInitiated, operation: { MCPUploadFiles.check(paths) }).value {
         case .failure(let error): return .error(error.message)
@@ -246,14 +246,15 @@ enum MCPBrowser {
                 return .error("That page has no site to upload to.")
             }
             let site = host.withoutWWW
-            let answer = await MCPUpload.ask(client: client, origin: origin, site: site, files: files, tab: tab, in: found.controller) {
+            let wait = MCPUploadFiles.answerTime(since: start)
+            let answer = await MCPUpload.ask(client: client, origin: origin, site: site, files: files, tab: tab, in: found.controller, wait: wait) {
                 refusal(for: tab, webView: webView, since: generation) == nil
             }
             // Answered after a wait: still allowed, on a page a tool may use?
             if let refusal = refusal(for: tab, webView: webView, since: generation) { return .error(MCPSafety.message(refusal)) }
             switch answer {
             case .declined: return .error(MCPUploadText.declined(site: site))
-            case .unanswered: return .error(MCPUploadText.unanswered(site: site))
+            case .unanswered: return .error(MCPUploadText.unanswered(site: site, after: wait))
             case .allowed: break
             }
             switch await MCPUploadFiles.read(files) {

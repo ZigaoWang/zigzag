@@ -313,7 +313,7 @@ struct MCPUploadTests {
                 MCPUpload.testAnswer = { _, _ in answer }
                 let result = await MCPBrowser.run(.upload(Scripting.id(for: tab.id), .selector("#one"), paths: [path]), client: app)
                 #expect(result.isError)
-                #expect(said(result) == (answer == .declined ? MCPUploadText.declined(site: "127.0.0.1") : MCPUploadText.unanswered(site: "127.0.0.1")))
+                #expect(said(result) == (answer == .declined ? MCPUploadText.declined(site: "127.0.0.1") : MCPUploadText.unanswered(site: "127.0.0.1", after: 50)))
             }
             let seen = try await tab.webView?.evaluateJavaScript("seen") as? [String]
             #expect(seen == [])
@@ -427,6 +427,29 @@ struct MCPUploadTests {
             PermissionPrompt.debugAnswer(nil, in: controller)
             let results = [await first.value, await second.value]
             #expect(results.allSatisfy { !$0.isError }, "\(results.map(said))")
+        }
+    }
+
+    /// The question waits 50 seconds, or what a slow page left of the call, and says how long it was.
+    @Test func theQuestionNeverOutlastsTheCall() async throws {
+        let now = Date()
+        #expect(MCPUploadFiles.answerTime(since: now, now: now) == 50)
+        #expect(MCPUploadFiles.answerTime(since: now.addingTimeInterval(-20), now: now) == 35)
+        #expect(MCPUploadFiles.answerTime(since: now.addingTimeInterval(-45), now: now) == 10)
+        #expect(MCPUploadFiles.answerTime(since: now.addingTimeInterval(-90), now: now) == 0)
+        #expect(MCPUploadText.unanswered(site: "example.com", after: 34.8).contains("in 35 seconds"))
+        let server = try PageServer(MCPUploadPageTests.form)
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager, folder in
+            let tab = await front(base, in: manager)
+            let file = MCPUploadFiles.File(url: folder.appendingPathComponent("notes.txt"), name: "notes.txt", size: 5, type: "text/plain")
+            let origin = try #require(SiteOrigin.of(base))
+            let asked = Task { await MCPUpload.ask(client: app, origin: origin, site: "127.0.0.1", files: [file], tab: tab, in: controller, wait: 0.5) { true } }
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            #expect(await until { !PermissionPrompt.isShowing(in: controller) })
+            PermissionPrompt.debugAnswer(nil, in: controller)
+            #expect(await asked.value == .unanswered)
         }
     }
 

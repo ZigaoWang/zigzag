@@ -75,6 +75,8 @@ In every choice but their own window, in the background.
   Test: MCPUploadTests.onlyTheSameUploadSharesAQuestion
 - Don't Allow, Escape, or no answer in 50 seconds → nothing is read or uploaded, and the app is told in plain words.
   Test: MCPUploadTests.deniedUploadSendsNothing
+- A page that was slow to load → the question waits what's left of the app's own minute, never past it, and the app is told how long that was.
+  Test: MCPUploadTests.theQuestionNeverOutlastsTheCall
 - Stop, Take Back or AI apps off while the question waits → it goes at once, nothing is uploaded, and nothing pressed on it is kept.
   Test: MCPUploadTests.theQuestionGoesWithStopAndTakeBack
 - Don't ask again for this site until Zigzag quits, checked → that app uploads to that site without asking until its session ends, Stop, Reset Key, AI apps off or quitting.
