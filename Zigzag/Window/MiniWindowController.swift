@@ -1583,6 +1583,12 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         window.setAccessibilityTitle(Self.name)
         // The traffic lights come and go with the strip.
         root.onChromeRevealedChange = { [weak self] in self?.refreshTrafficLightsHidden() }
+        // What was opened from the strip isn't left hanging without it (#1057). ⋯ opens the system's menu in a small window.
+        root.holdsChrome = { [weak self] in
+            guard let self else { return false }
+            return SitePanel.isOpen(in: self.window) || MenuPanel.current?.anchor?.isDescendant(of: self.strip) == true
+                || RunLoop.current.currentMode == .eventTracking
+        }
         // A file's bar coming or going moves what hangs from the page's top with it.
         root.card.onTopRoom = { [weak self] _, _ in
             guard let self else { return }
@@ -3650,6 +3656,8 @@ final class MiniRootView: SpaceFrameView {
         }
     }
 
+    /// Whether something opened from the strip is still out: it stays down for it, but doesn't come down for it.
+    var holdsChrome: (() -> Bool)?
     /// The last press here went down on the strip.
     private var pressIsOnChrome = false
     /// The pointer in this view and whether the left button is down, as the system has them now.
@@ -3715,6 +3723,7 @@ final class MiniRootView: SpaceFrameView {
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.chromeOverlay, self.chromeRevealed else { return }
+                if self.holdsChrome?() == true { self.scheduleChromeHide(); return }
                 if self.pressIsOnChrome {
                     let now = self.heldPointer()
                     if now.leftDown { self.scheduleChromeHide(); return }

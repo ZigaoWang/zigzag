@@ -634,6 +634,42 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// What opens from a hiding toolbar keeps it: with the space menu or Site Controls open and the pointer on it, below
+    /// the toolbar, the toolbar stays, and goes once that's closed. A menu on the page never brings it down (#1057).
+    @Test func aHidingToolbarStaysForWhatOpensFromIt() async throws {
+        try await withToolbarOverThePage { mini, window, _ in
+            let root = mini.root, strip = root.strip
+            let onStrip = NSPoint(x: root.bounds.midX, y: 4), away = NSPoint(x: root.bounds.midX, y: root.bounds.midY)
+            root.heldPointer = { (away, false) }
+            defer { MenuPanel.current?.close(animated: false); SitePanel.closeCurrent() }
+
+            strip.spaceChip.onClick?(try mouse(.leftMouseDown, at: middle(of: strip.spaceChip), in: window))
+            #expect(MenuPanel.current?.anchor === strip.spaceChip)
+            mini.debugPointerMoved(away)
+            try await Task.sleep(for: .milliseconds(900))
+            #expect(root.chromeRevealed)
+            MenuPanel.current?.close(animated: false)
+            #expect(await until { !root.chromeRevealed })
+
+            mini.debugPointerMoved(onStrip)
+            mini.showSiteControls()
+            #expect(SitePanel.isOpen(in: window))
+            mini.debugPointerMoved(away)
+            try await Task.sleep(for: .milliseconds(900))
+            #expect(root.chromeRevealed)
+            SitePanel.closeCurrent()
+            #expect(await until { !root.chromeRevealed })
+
+            mini.debugPointerMoved(onStrip)
+            MenuPanel.show([.item(.init(title: "Page") {})], from: root.card)
+            mini.debugPointerMoved(away)
+            #expect(await until { !root.chromeRevealed })
+            #expect(MenuPanel.current != nil)
+            mini.debugPointerMoved(away)
+            #expect(!root.chromeRevealed)
+        }
+    }
+
     /// Over a page it's docked in, the Mini stays where it is, and the page under its toolbar still hears nothing.
     @Test func theEmptyPartOfADockedToolbarMovesNothing() throws {
         try inWindow { browser, tab in

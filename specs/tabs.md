@@ -305,6 +305,8 @@
   Test: InPageMiniHostTests.theSiteAndButtonsOfAHidingToolbarMoveTheMini
 - Press on a toolbar that hides and hold, dragging the window or not → the toolbar stays while the button is down, wherever the pointer goes. Let go with the pointer on it and it stays; elsewhere, it goes back up a moment later as usual.
   Test: InPageMiniHostTests.aHidingToolbarStaysWhileItIsHeld
+- Open the space menu, ⋯, Back's pages or Site Controls from a toolbar that hides, in a window or over a page → the toolbar stays while it's open, the pointer on it or not, and goes back up once it's closed. A menu on the page never brings the toolbar down (#1057).
+  Test: InPageMiniHostTests.aHidingToolbarStaysForWhatOpensFromIt
 - Esc, a click on the dimmed page, ⌘W, the page's `window.close()` or switching tabs → the Mini over the page closes.
   Test: InPageMiniHostTests.escClosesTheDockedMini
   Test: InPageMiniHostTests.aClickOnTheDimClosesTheDockedMini
