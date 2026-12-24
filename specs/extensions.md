@@ -302,7 +302,7 @@
   Test: ExtensionTabStateTests.theTabsPermissionTellsAddressesAndNothingElseDoes
 - An installed app's window, or a Zigzag Mini → to its profile's extensions a small window with one tab, the tab in front while you're in it, so an extension at work in the page finds its tab.
   Test: WebAppWindowTests.extensionsSeeAnAppAsAWindowWithOneActiveTab
-  Test: MiniWindowTests.extensionsSeeTheMiniAsAWindowWithOneActiveTab
+  Test: MiniFromPageTests.extensionsSeeTheMiniAsAWindowWithOneActiveTab
 - Drag a tab to another place in its space, or pin or unpin it → extensions hear that it moved, with the tabs under it, or that it's pinned or not.
   Test: ExtensionTabStateTests.anExtensionHearsTabsMoveAndArePinned
 - An extension puts a tab to sleep → its own listeners for tab changes hear so, and hear when the tab loads again. Tabs Zigzag puts to sleep itself aren't announced.
