@@ -107,8 +107,8 @@ final class Tab: NSObject {
     }
     /// Set when this tab is the live page behind a favorite tile.
     var isFavorite = false { didSet { if isFavorite != oldValue { settleProfile() } } }
-    /// Opened by an AI app while you give them tabs (#607): its page stays in the AI Apps profile, whatever space
-    /// it's in, so it's signed in to nothing of yours.
+    /// Opened by an AI app while you give them tabs (#607), or by a page on the AI Apps profile: its page stays in that
+    /// profile, whatever space it's in, so it's signed in to nothing of yours.
     var keepsToAIApps = false { didSet { if keepsToAIApps != oldValue { settleProfile() } } }
     /// The tab this one sits under in the list (nested tabs); nil at the top level. Pinned pages and favorites never
     /// have one. TabManager keeps it right (see TabTree).
@@ -332,9 +332,13 @@ final class Tab: NSObject {
     /// The profile its page belongs in: its space's, or for a favorite, the profile the favorite is kept in,
     /// whichever of that profile's spaces it was last opened from.
     var homeProfile: Profile {
-        if keepsToAIApps { return Profiles.shared.profile(Library.shared.profileID(ofSpace: Library.shared.headlessSpace().id)) }
+        if keepsToAIApps { return Self.aiAppsProfile }
         let favorite = isFavorite ? bookmarkID.flatMap { Library.shared.isFavorite($0) ? $0 : nil } : nil
         return Profiles.shared.profile(Library.shared.directory.profileID(ofPageIn: spaceID, favorite: favorite))
+    }
+
+    private static var aiAppsProfile: Profile {
+        Profiles.shared.profile(Library.shared.profileID(ofSpace: Library.shared.headlessSpace().id))
     }
 
     /// Rebuilds the page in another profile: that profile's sign-ins and extensions, the same back and forward
@@ -553,7 +557,7 @@ final class Tab: NSObject {
     private let videosReported = Coalescer()
 
     init(id: UUID = UUID(), url: URL?, title: String? = nil, spaceID: UUID, configuration: WKWebViewConfiguration? = nil,
-         interactionState: Data? = nil, lastActivated: Date = Date(), createdAt: Date = Date()) {
+         interactionState: Data? = nil, lastActivated: Date = Date(), createdAt: Date = Date(), keepsToAIApps: Bool = false) {
         self.id = id
         // A web view WebKit made for a page's new window shows no address until its first page arrives: the page
         // that opened it can write into it while a load that never finishes would name another site over it.
@@ -561,8 +565,11 @@ final class Tab: NSObject {
         self.title = title ?? (SettingsPage.isSettings(self.url) ? String(localized: "Settings", comment: "The name of the tab showing Zigzag's Settings.") : self.url?.host() ?? String(localized: "New Tab", comment: "The name of a tab with no page yet."))
         self.spaceID = spaceID
         // A page WebKit made for another page's new window is in that page's profile, whatever space it lands in.
-        let profile = configuration.flatMap { Profiles.shared.profile(ofStore: $0.websiteDataStore) } ?? Profiles.shared.profile(forSpace: spaceID)
+        let made = configuration.flatMap { Profiles.shared.profile(ofStore: $0.websiteDataStore) }
+        let profile = made ?? (keepsToAIApps ? Self.aiAppsProfile : Profiles.shared.profile(forSpace: spaceID))
         self.profile = profile
+        // One of AI Apps' pages in a space of yours stays on their profile, never moved into yours.
+        self.keepsToAIApps = keepsToAIApps || (made?.isHeadless == true && !Library.shared.isAIAppsSpace(spaceID))
         // AI apps' tabs start muted, each page with them (`ensureWebView`).
         self.isMuted = profile.isHeadless
         self.pendingConfiguration = configuration

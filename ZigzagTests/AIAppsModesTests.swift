@@ -429,6 +429,25 @@ struct GivenTabsTests {
         }
     }
 
+    /// A pop-up's page and one in Zigzag Mini name no tab theirs came from: the profile WebKit made it in decides.
+    @Test func aPagesTabStaysOnTheAIAppsProfile() async throws {
+        try await withWindow { controller, manager in
+            let yours = try #require(manager.selectedTab?.webView), here = manager.currentSpaceID
+            let own = manager.newTab(url: nil, select: false)
+            own.keepsToAIApps = true
+            let page = own.ensureWebView()
+            let child = manager.newTab(url: nil, configuration: page.configuration)
+            let mini = Tab(url: nil, spaceID: here, configuration: page.configuration)
+            defer { mini.close() }
+            for tab in [child, mini] {
+                // As after any change in the library.
+                tab.settleProfile()
+                #expect(tab.spaceID == here && tab.keepsToAIApps && tab.profile.isHeadless)
+            }
+            #expect(!manager.newTab(url: nil, configuration: yours.configuration).keepsToAIApps)
+        }
+    }
+
     /// At most 10 new tabs a minute for all apps together, on top of 10 open at once.
     @Test func newTabsPerMinute() async throws {
         var rate = AgentControl.OpenRate()

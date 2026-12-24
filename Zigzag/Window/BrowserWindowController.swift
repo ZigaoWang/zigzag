@@ -4243,7 +4243,7 @@ extension BrowserWindowController: TabHost {
         var disposition = disposition
         if disposition != .currentTab, AgentControl.shared.opensBehind(tab) {
             if tab.keepsToAIApps {
-                openForApp(url, from: tab)?.load(url, by: sender)
+                openForApp(url, from: tab, by: sender)
                 return
             }
             disposition = .backgroundTab
@@ -4271,13 +4271,13 @@ extension BrowserWindowController: TabHost {
 
     /// A new tab an AI app's click opens from a tab of its own: the app's too, on the same profile and within the same
     /// limits. Nil past them. `configuration`: WebKit's, for a window the page opens.
-    private func openForApp(_ url: URL?, configuration: WKWebViewConfiguration? = nil, from tab: Tab) -> Tab? {
+    @discardableResult
+    private func openForApp(_ url: URL?, configuration: WKWebViewConfiguration? = nil, from tab: Tab, by sender: Tab.LoadSender = .zigzag) -> Tab? {
         if let refusal = AgentControl.shared.countNewTab() {
             AgentControl.shared.noteRefusedTab(tab.id, refusal)
             return nil
         }
-        let newTab = tabManager.newTab(url: nil, select: false, configuration: configuration, opener: tab, site: url)
-        if configuration == nil { newTab.keepsToAIApps = true }
+        let newTab = tabManager.newTab(url: url, select: false, configuration: configuration, opener: tab, by: sender, keepsToAIApps: true)
         AgentControl.shared.noteOpened(newTab)
         return newTab
     }

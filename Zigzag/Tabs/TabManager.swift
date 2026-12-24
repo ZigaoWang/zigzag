@@ -527,11 +527,11 @@ final class TabManager {
     private struct PlacedBeside { weak var anchor: Tab?; weak var last: Tab? }
 
     /// `httpFallback`: `url` is https for a scheme-less address; retried over http if unreachable
-    /// (`CommandRanker.Destination`).
+    /// (`CommandRanker.Destination`). `keepsToAIApps`: on the AI Apps profile from the start, never yours.
     @discardableResult
     func newTab(url: URL?, spaceID: UUID? = nil, select: Bool = true, configuration: WKWebViewConfiguration? = nil,
                 opener: Tab? = nil, title: String? = nil, site: URL? = nil, by sender: Tab.LoadSender = .zigzag,
-                httpFallback: Bool = false) -> Tab {
+                httpFallback: Bool = false, keepsToAIApps: Bool = false) -> Tab {
         // A page another page opened stays with it: WebKit made it in that page's profile.
         // One WebKit made for a page with no tab of its own here (a Zigzag Mini's, a sign-in window's) goes to a
         // space on that page's profile, not to whichever space this window happens to show.
@@ -539,11 +539,9 @@ final class TabManager {
         let asked = spaceID ?? (configuration != nil ? opener?.spaceID : nil) ?? made.flatMap { self.space(for: $0) } ?? currentSpaceID
         // A window that keeps to a profile makes its tabs in that profile's spaces, as it moves them (`moveTabToSpace`).
         let space = keepsTo(asked) ? asked : currentSpaceID
-        let tab = Tab(url: url, title: title, spaceID: space, configuration: configuration)
+        let tab = Tab(url: url, title: title, spaceID: space, configuration: configuration, keepsToAIApps: keepsToAIApps)
         // Whoever gave the address loads it: a page's link in a new tab is the page's doing, a typed one yours.
         tab.firstLoad = Tab.FirstLoad(sender: sender, httpFallback: httpFallback)
-        // WebKit made it in the profile of an AI app's own tab: it stays there, never moved into yours.
-        if configuration != nil, let opener, opener.keepsToAIApps, opener.profile === tab.profile { tab.keepsToAIApps = true }
         tab.host = host
         watch(tab)
         tab.opener = opener
