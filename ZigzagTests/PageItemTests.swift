@@ -461,6 +461,40 @@ import Testing
         }
     }
 
+    /// A tab beside a pinned page is only shown with it: Add to Favorites on either takes that page alone, and one ⌘Z
+    /// puts both back side by side.
+    @Test(arguments: [true, false]) func addToFavoritesOnATabBesideAPinnedPageTakesThatPageAlone(onTheTab: Bool) throws {
+        try inWindow { controller, space in
+            let manager = controller.tabManager
+            let pinnedURL = URL(string: "http://127.0.0.1:9/beside/pinned")!, tabURL = URL(string: "http://127.0.0.1:9/beside/tab")!
+            let mark = try #require(Library.shared.addBookmark(url: pinnedURL, title: "Pinned", to: space))
+            let tab = Tab(url: tabURL, title: "Tab", spaceID: space)
+            manager.adopt([tab], in: space)
+            manager.openBookmark(mark)
+            let pinned = try #require(manager.bookmarkTab(for: mark.id))
+            manager.makeSplit(pinned, with: tab)
+            #expect(manager.panes(of: tab).count == 2)
+            let before = Library.shared.snapshot
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+            controller.move(onTheTab ? .tab(tab.id) : .pinned(mark.id), to: .favorites)
+            undo.endUndoGrouping()
+            let favorites = Library.shared.favorites(in: Library.shared.profileID(ofSpace: space)).map(\.url)
+            #expect(favorites.contains(onTheTab ? tabURL : pinnedURL) && !favorites.contains(onTheTab ? pinnedURL : tabURL))
+            if onTheTab {
+                #expect(Library.shared.spaceID(ofBookmark: mark.id) == space, "still pinned")
+                #expect(manager.panes(of: tab).count == 1 && manager.panes(of: pinned).count == 1)
+            } else {
+                #expect(tab.bookmarkID == nil && manager.tabs(in: space).contains { $0 === tab }, "still a tab")
+                #expect(manager.panes(of: tab).count == 2, "and still beside it")
+            }
+            undo.undo()
+            #expect(Library.shared.snapshot == before)
+            #expect(tab.bookmarkID == nil && manager.panes(of: tab).map(\.id) == [pinned.id, tab.id])
+        }
+    }
+
     /// A right-click on a part of a favorite's tile, and on a part of a pinned split's row, opens that page's menu:
     /// the page its Remove from Split View takes out is the one under the pointer.
     @Test func aPartsMenuIsItsOwnOnATileAndOnARow() throws {

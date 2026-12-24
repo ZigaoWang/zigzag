@@ -960,7 +960,10 @@ final class TabManager {
         // Half of a split brings the other half, and a page of a tile group the rest of it (#203): they become one
         // favorite, side by side as they are. A page with nothing to keep can't come along, so the split ends (or
         // the group closes up around this page's place) and the tab goes on its own.
-        if let pair = split(for: tab) {
+        // A tab and a kept page are only shown together: each goes alone, the tab leaving the kept page's side.
+        if let guest = partner(of: tab), (guest.bookmarkID == nil) != (tab.bookmarkID == nil) {
+            if tab.bookmarkID == nil { unsplit(tab, notify: false) }
+        } else if let pair = split(for: tab) {
             if favoriteSplit(pair, at: index) { return }
             if pair.isGroup { leaveGroup(tab, notify: false) } else { unsplit(tab, notify: false) }
         }
