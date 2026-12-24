@@ -687,7 +687,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         guard Tab.mayOpenInNewWebView(navigationAction.request.url) else { return nil }
         // Unclicked pop-ups open only via a kept destination, or ask.
-        if !PopupNotice.isClicked(navigationAction, in: webView, isPrivate: isPrivate) {
+        let isClicked = PopupNotice.isClicked(navigationAction, in: webView, isPrivate: isPrivate)
+        if !isClicked {
             // Any kind of window: a page in Zigzag Mini or an installed app also asks there. Looking up only browser
             // windows dropped those pop-ups silently.
             let parent = WindowManager.shared.promptHost(for: parentWindow) ?? (opener?.host as? PromptHost)
@@ -761,12 +762,20 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         // A plain link (a help page, the terms) opens as a tab in the browser window, brought forward, as a
         // browser would; only another sized window.open() is a popup of its own.
         let sized = windowFeatures.width != nil || windowFeatures.height != nil || windowFeatures.toolbarsVisibility?.boolValue == false
+        let made: WKWebView
         if !sized, let controller = WindowManager.shared.controller(for: parentWindow) {
             let tab = controller.tabManager.newTab(url: nil, configuration: configuration, site: navigationAction.request.url)
             controller.window?.makeKeyAndOrderFront(nil)
-            return tab.ensureWebView()
+            made = tab.ensureWebView()
+        } else {
+            made = PopupWindowController.open(configuration: configuration, features: windowFeatures, parent: window, opener: opener)
         }
-        return opened(PopupWindowController.open(configuration: configuration, features: windowFeatures, parent: window, opener: opener))
+        // As in a tab: a file it opens counts as clicked.
+        if isClicked, let url = navigationAction.request.url {
+            let site = SiteOrigin.of(navigationAction.sourceFrame.securityOrigin) ?? SiteOrigin.of(webView.url)
+            DownloadCoordinator.expect(PageLink(site: site, wasClicked: true), to: url, in: made)
+        }
+        return opened(made)
     }
 
     /// The window this one's page opened goes without ad blocking where this one does.

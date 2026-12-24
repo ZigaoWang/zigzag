@@ -4577,7 +4577,12 @@ extension Tab: WKUIDelegate {
                                asker: navigationAction.sourceFrame.securityOrigin, inNewWindow: true)
             return nil
         }
-        return host?.tab(self, createWebViewWith: configuration, for: navigationAction, features: windowFeatures)
+        let made = host?.tab(self, createWebViewWith: configuration, for: navigationAction, features: windowFeatures)
+        // Only your click or your menu choice gets this far, so a file it opens counts as clicked.
+        if let made, let url = navigationAction.request.url {
+            DownloadCoordinator.expect(PageLink(site: askingOrigin(navigationAction, webView: webView), wasClicked: true), to: url, in: made)
+        }
+        return made
     }
 
     /// Rule caught a new-window link; the handoff is async, so no window is created.

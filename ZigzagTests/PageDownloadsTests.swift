@@ -77,6 +77,11 @@ struct PageDownloadsTests {
         a.href = '/attachment/window.docx'; a.target = '_blank';
         document.body.append(a); a.click();
       },
+      newWindowElsewhere(origin) {
+        const a = document.createElement('a');
+        a.href = origin + '/attachment/elsewhere.docx'; a.target = '_blank';
+        document.body.append(a); a.click();
+      },
       goesToAttachment(origin) {
         location.href = origin + '/attachment/sent.docx';
       },
@@ -604,6 +609,29 @@ struct PageDownloadsTests {
                 try await setup.click("attachmentLink", in: pinnedTab())
                 #expect(try await setup.saved("linked.docx") == "attachment linked.docx")
                 #expect(handedOff().isEmpty)
+            }
+        }
+    }
+
+    /// A clicked link that opens a new tab, to a file on another server: the click goes with it, from a pop-up too.
+    @Test func aNewTabLinksFileIsHandedOffAsClicked() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        let page = try #require(SiteOrigin.of(setup.site))
+        try await with(attachmentRule(setup), in: setup) { handedOff in
+            try await setup.click("newWindowElsewhere", in: setup.tab())
+            let request = try await theHandoff(handedOff)
+            #expect(setup.host.tabs.count == 2)
+            #expect(request?.pageOrigin == page)
+            #expect(request.map { DownloadHandoff.maySendCookies($0) } == true)
+        }
+        try await with(attachmentRule(setup), in: setup) { handedOff in
+            try await withPopup(setup) { _, popup in
+                _ = try await popup.callAsyncJavaScript("cases.newWindowElsewhere(origin)", arguments: ["origin": setup.otherSite.absoluteString],
+                                                        contentWorld: .page)
+                let request = try await theHandoff(handedOff)
+                #expect(request?.pageOrigin == page)
+                #expect(request.map { DownloadHandoff.maySendCookies($0) } == true)
             }
         }
     }
