@@ -19,8 +19,10 @@ struct PasswordMenuTests {
         var kinds: [String] = []
         var focuses: [[String: Any]] = []
         var moves: [[String: Any]] = []
+        var frame: WKFrameInfo?
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
+            frame = message.frameInfo
             kinds.append(kind)
             if kind == "focus" { focuses.append(body) }
             if kind == "move" { moves.append(body) }
@@ -348,6 +350,42 @@ struct PasswordMenuTests {
             #expect(Autofill.isInFront(webView))
             try await clickDetails(webView)
             #expect(await until { menuIsUp(in: app) })
+        }
+    }
+
+    /// The page's own frame, as its messages name it.
+    private func mainFrame(of webView: WKWebView) async throws -> WKFrameInfo {
+        let heard = Heard()
+        webView.configuration.userContentController.add(heard, contentWorld: .defaultClient, name: "passwordMenuTests")
+        _ = try await webView.callAsyncJavaScript("webkit.messageHandlers.passwordMenuTests.postMessage({ kind: 'frame' }); return 1", arguments: [:],
+                                                  in: nil, contentWorld: .defaultClient)
+        #expect(await until { heard.frame != nil })
+        return try #require(heard.frame)
+    }
+
+    private func toast(in host: PromptHost) -> String? {
+        host.promptOverlay.subviews.lazy.compactMap { $0 as? ToastView }.first { !$0.dismissing }?.label.stringValue
+    }
+
+    /// Zigzag Mini and installed apps only beeped, or said nothing of a strong password that wasn't saved.
+    @Test func whatAFillHasToSayShowsInZigzagMiniAndInstalledApps() async throws {
+        try await withPage("<form><input id='u' name='email' autocomplete='username'><input id='p' type='password'></form>") { url in
+            let app = try openApp(url)
+            defer { app.window?.close() }
+            let mini = MiniWindowController.open(url: url)
+            defer { mini.window?.close() }
+            let windows: [(PromptHost, Tab)] = [(app, app.tab), (mini, mini.tab)]
+            for (host, tab) in windows {
+                let webView = try await loaded(tab)
+                let frame = try await mainFrame(of: webView)
+                let here = try #require(Origin(webView.url)), elsewhere = try #require(Origin(URL(string: "https://other.example")))
+                Autofill.shared.fillFromSystem(username: SecretString("sam"), password: SecretString("fake-pass"), into: (webView, frame, elsewhere))
+                #expect(toast(in: host) == "This page changed before Zigzag could fill it. Click the field again.")
+                Autofill.shared.fillFromSystem(username: SecretString(""), password: SecretString("fake-pass"), into: (webView, frame, here))
+                #expect(await until { toast(in: host) == "Only the password was filled. Type your username." })
+                Autofill.tellGenerated(saved: false, on: here, in: webView)
+                #expect(toast(in: host) == "Couldn’t save the new password. Copy it before you leave this page.")
+            }
         }
     }
 

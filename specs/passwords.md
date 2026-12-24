@@ -27,6 +27,8 @@
   Test: PasswordMenuTests.aPasswordFillsUnderItsPlaceholder
 - The page went to another site before the fill → nothing is filled, and a note says the page changed.
   Test: PasswordMenuTests.aPageThatMovedOnSaysSo
+- A fill that didn't happen, a strong password saved or not → a note over the page, in a browser window, Zigzag Mini or an installed app.
+  Test: PasswordMenuTests.whatAFillHasToSayShowsInZigzagMiniAndInstalledApps
 
 ## Passwords… (the Mac's list)
 - Passwords… → the Mac's own AutoFill list, opened on the field the menu was for.

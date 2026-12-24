@@ -516,10 +516,20 @@ final class Autofill: NSObject, WKScriptMessageHandler {
 
     /// A short word in the page's window about a fill that didn't happen, so a pick never just does nothing.
     private static func tell(_ text: String, about webView: WKWebView) {
-        if let controller = WindowManager.shared.controller(for: webView.window) {
-            Toast.show(text, symbol: "exclamationmark.triangle", duration: 4, in: controller)
+        if let host = WindowManager.shared.promptHost(for: webView.window) {
+            host.promptToast(text, symbol: "exclamationmark.triangle", duration: 4)
         } else {
             AlertSound.beep()
+        }
+    }
+
+    /// Says whether the strong password just filled was saved, in its tab's window even if you've switched tabs since.
+    static func tellGenerated(saved: Bool, on origin: Origin, in webView: BrowserWebView) {
+        let host = WindowManager.shared.promptHost(for: webView.window) ?? webView.owner.flatMap { WindowManager.shared.promptHost(holding: $0) }
+        if saved {
+            host?.promptToast(String(localized: "Strong password saved for \(origin.displayName)", comment: "Toast after a strong password was filled and saved. The placeholder is a site, like github.com."), symbol: "key", duration: 2)
+        } else {
+            host?.promptToast(String(localized: "Couldn’t save the new password. Copy it before you leave this page.", comment: "Toast when a strong password was filled but couldn't be saved."), symbol: "exclamationmark.triangle", duration: 4)
         }
     }
 
@@ -553,7 +563,6 @@ final class Autofill: NSObject, WKScriptMessageHandler {
             // Checked again right before filling: the page may have moved on while the menu was open.
             guard Origin(webView.url) == origin, Self.isInFront(webView) else { Self.tell(Self.pageMovedOn, about: webView); return }
             let result = try? await webView.callAsyncJavaScript(Self.generatedFiller, arguments: arguments, in: target.frame, contentWorld: .defaultClient) as? [String: Any]
-            let controller = WindowManager.shared.controller(for: webView.window)
             guard let index = result?["index"] as? Int, candidates.indices.contains(index) else {
                 if result?["moved"] as? Bool == true {
                     Self.tell(Self.pageMovedOn, about: webView)
@@ -572,9 +581,9 @@ final class Autofill: NSObject, WKScriptMessageHandler {
                 // form replaces it (`PasswordCapture.filledGenerated`).
                 try await PasswordCapture.shared.filledGenerated(password, origin: origin, username: username,
                                                                  sameForm: result?["sameForm"] as? Bool == true, in: webView.owner)
-                if let controller { Toast.show(String(localized: "Strong password saved for \(origin.displayName)", comment: "Toast after a strong password was filled and saved. The placeholder is a site, like github.com."), symbol: "key", duration: 2, in: controller) }
+                Self.tellGenerated(saved: true, on: origin, in: webView)
             } catch {
-                if let controller { Toast.show(String(localized: "Couldn’t save the new password. Copy it before you leave this page.", comment: "Toast when a strong password was filled but couldn't be saved."), symbol: "exclamationmark.triangle", duration: 4, in: controller) }
+                Self.tellGenerated(saved: false, on: origin, in: webView)
             }
         }
     }
@@ -592,10 +601,9 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         guard stillThere() else { return }
         Task {
             guard let values = await ContactCard.values() else {
-                if let controller = WindowManager.shared.controller(for: target.webView.window) {
-                    Toast.show(String(localized: "Zigzag can’t read your card. Allow it in System Settings › Privacy › Contacts, and set My Card in Contacts.", comment: "Toast when filling a form from Contacts isn't allowed. System Settings › Privacy › Contacts and My Card are names macOS uses; match them."),
-                               symbol: "person.crop.circle.badge.exclamationmark", duration: 5, in: controller)
-                }
+                WindowManager.shared.promptHost(for: target.webView.window)?
+                    .promptToast(String(localized: "Zigzag can’t read your card. Allow it in System Settings › Privacy › Contacts, and set My Card in Contacts.", comment: "Toast when filling a form from Contacts isn't allowed. System Settings › Privacy › Contacts and My Card are names macOS uses; match them."),
+                                 symbol: "person.crop.circle.badge.exclamationmark", duration: 5)
                 return
             }
             guard stillThere() else { return }
@@ -696,9 +704,10 @@ final class Autofill: NSObject, WKScriptMessageHandler {
             guard let filled, filled["moved"] as? Bool != true else { Self.tell(Self.pageMovedOn, about: webView); return }
             guard filled["password"] as? Bool == true || filled["username"] as? Bool == true else { Self.tell(Self.noPasswordField, about: webView); return }
             // Only a password came back, and the username field is still empty: say so, or it looks like a slip.
-            if username.isEmpty, filled["usernameEmpty"] as? Bool == true, let controller = WindowManager.shared.controller(for: webView.window) {
-                Toast.show(String(localized: "Only the password was filled. Type your username.", comment: "Toast after a login picked from the Mac's list of passwords came back without a username."),
-                           symbol: "key", duration: 3, in: controller)
+            if username.isEmpty, filled["usernameEmpty"] as? Bool == true {
+                WindowManager.shared.promptHost(for: webView.window)?
+                    .promptToast(String(localized: "Only the password was filled. Type your username.", comment: "Toast after a login picked from the Mac's list of passwords came back without a username."),
+                                 symbol: "key", duration: 3)
             }
         }
     }
@@ -724,9 +733,8 @@ final class Autofill: NSObject, WKScriptMessageHandler {
               Self.isInFront(target.webView) else { Self.tell(Self.pageMovedOn, about: target.webView); return }
         Task {
             guard let password = try? await PasswordStore.shared.password(for: login.id) else {
-                if let controller = WindowManager.shared.controller(for: target.webView.window) {
-                    Toast.show(String(localized: "Couldn’t open that password. Try again from the Passwords window.", comment: "Toast when a saved password couldn't be read to fill a form."), symbol: "exclamationmark.triangle", duration: 3, in: controller)
-                }
+                WindowManager.shared.promptHost(for: target.webView.window)?
+                    .promptToast(String(localized: "Couldn’t open that password. Try again from the Passwords window.", comment: "Toast when a saved password couldn't be read to fill a form."), symbol: "exclamationmark.triangle", duration: 3)
                 return
             }
             // Passed as an argument, never pasted into the script's source, and held only for the call.
