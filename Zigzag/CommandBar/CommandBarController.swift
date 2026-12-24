@@ -105,7 +105,9 @@ final class CommandRowView: InteractiveView {
         }
         let x = Self.titleX - Label.inset
         let available = right - x
-        let titleWidth = min(title.textWidth, detail.stringValue.isEmpty ? available : available * 0.62)
+        // A long title takes the room a short detail leaves, and the larger share beside a long one.
+        let titleRoom = detail.stringValue.isEmpty ? available : max(available * 0.62, available - Tokens.Space.x2 - detail.textWidth)
+        let titleWidth = min(title.textWidth, titleRoom)
         title.frame = NSRect(x: x, y: title.centeredY(in: bounds.height), width: max(0, titleWidth), height: title.lineHeight)
         // On the title's baseline, though a size smaller.
         let lift = (title.font?.ascender ?? 0) - (detail.font?.ascender ?? 0)

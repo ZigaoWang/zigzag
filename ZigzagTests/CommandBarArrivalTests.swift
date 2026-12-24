@@ -101,4 +101,20 @@ import Testing
         bar.step(1)
         #expect(saysSo() == [false, true, true, true] && showsKey() == [false, true, false, false])
     }
+
+    /// A long title takes the room a short address leaves, the address still whole; a long address leaves the title its
+    /// share (#1057).
+    @Test func aLongTitleTakesTheRoomAShortAddressLeaves() {
+        func labels(address: String) -> (title: Label, address: Label) {
+            let row = CommandRowView(frame: NSRect(x: 0, y: 0, width: Tokens.Metric.commandBarWidth, height: Tokens.Metric.commandBarRowHeight))
+            row.configure(CommandResult(kind: .history(URL(string: "https://example.com")!), title: String(repeating: "Planning ", count: 20), detail: address))
+            row.layoutSubtreeIfNeeded()
+            let labels = row.subviews.compactMap { $0 as? Label }
+            return (labels[0], labels[1])
+        }
+        let short = labels(address: "example.com"), long = labels(address: "example.com/" + String(repeating: "planning/", count: 20))
+        #expect(short.title.frame.width > long.title.frame.width)
+        #expect(abs(short.address.frame.width - short.address.textWidth) <= 0.5, "whole, with nothing left over")
+        #expect(long.title.frame.width > long.address.frame.width && long.address.frame.width > 0)
+    }
 }
