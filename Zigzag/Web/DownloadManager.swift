@@ -647,6 +647,11 @@ final class DownloadManager: NSObject {
             && ["http", "https"].contains(item.sourceURL?.scheme?.lowercased() ?? "")
     }
 
+    /// Whether a download can go on where it stopped: a paused one, or a failed one with resume data.
+    func canResume(_ item: DownloadItem) -> Bool {
+        item.state == .paused || (item.state == .failed && item.resumeData != nil)
+    }
+
     /// Stops a download where it is, keeping what's arrived so far when the server lets it go on from there.
     func pause(_ item: DownloadItem) {
         guard canPause(item), let download = item.download else { return }

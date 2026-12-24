@@ -303,3 +303,5 @@
   Test: ExtensionDownloadListTests.searchGoesByEachFilterGiven
 - A filter Zigzag has nothing to go by (when a download ended, its type) or can't read → the search or erase fails and names it, and nothing leaves the list.
   Test: ExtensionDownloadListTests.aFilterZigzagCantApplyErasesNothing
+- An extension's resume → goes on with a paused download, or a failed one that can pick up where it stopped, in the same row; `canResume` is true only for those.
+  Test: ExtensionDownloadsTests.resumeGoesOnWithAFailedDownload

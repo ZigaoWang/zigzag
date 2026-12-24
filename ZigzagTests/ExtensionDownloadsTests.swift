@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import WebKit
+import os
 @testable import Zigzag
 
 /// An extension saving a file it made, as SingleFile does (#623): a blob: from its offscreen page or a data: address,
@@ -225,6 +226,54 @@ struct ExtensionDownloadsTests {
         #expect(first.first?.error == nil)
         #expect(first.first?.state == "complete")
         #expect(try Data(contentsOf: work.downloads.appendingPathComponent("first.html")) == Self.expected(1000))
+    }
+
+    /// A download whose connection drops partway says it can resume, and its resume finishes it in the same row.
+    @Test func resumeGoesOnWithAFailedDownload() async throws {
+        let whole = Self.expected(200_000)
+        let asked = OSAllocatedUnfairLock(initialState: 0)
+        let server = try LocalPageServer { _, _ in
+            let first = asked.withLock { $0 += 1; return $0 == 1 }
+            var headers = ["Content-Type": "application/octet-stream", "ETag": "\"one\"", "Accept-Ranges": "bytes"]
+            headers["Content-Length"] = first ? "200000" : "100000"
+            if !first { headers["Content-Range"] = "bytes 100000-199999/200000" }
+            // The first answer closes halfway through what it said it would send.
+            return LocalPageServer.Reply(status: first ? "200 OK" : "206 Partial Content", headers: headers,
+                                         body: first ? whole.prefix(100_000) : whole.suffix(100_000), length: .untold)
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let bridge = BridgeDownloads(host: work.profile.extensions)
+        func call(_ fn: String, _ argument: Any) async throws -> Any? {
+            try await bridge.call(fn, args: [argument], extensionID: "saver@example.com")
+        }
+        func told() async throws -> [String: Any] { try #require(try await call("search", [String: Any]()) as? [[String: Any]]).first ?? [:] }
+        func wait(for state: String) async throws {
+            for _ in 0..<200 {
+                if try await told()["state"] as? String == state { return }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+        }
+
+        let number = try #require(try await call("download", ["url": site.appendingPathComponent("big.bin").absoluteString, "filename": "big.bin"]) as? Int)
+        try await wait(for: "interrupted")
+        #expect(try await told()["canResume"] as? Bool == true)
+        _ = try await call("resume", number)
+        try await wait(for: "complete")
+        let done = try await told()
+        #expect(done["id"] as? Int == number)
+        #expect(done["state"] as? String == "complete")
+        #expect(try Data(contentsOf: work.downloads.appendingPathComponent("big.bin")) == whole)
+        #expect(asked.withLock { $0 } == 2)
+
+        // One with nothing to pick up from doesn't say it can.
+        let failed = DownloadItem(filename: "lost.bin", sourceURL: site.appendingPathComponent("lost.bin"), isPrivate: false, profile: work.profile.id)
+        DownloadManager.shared.debugSetState(.failed, of: failed)
+        DownloadManager.shared.debugInsert(failed)
+        #expect(try await told()["filename"] as? String == "lost.bin")
+        #expect(try await told()["canResume"] as? Bool == false)
     }
 }
 

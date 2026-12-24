@@ -56,7 +56,7 @@ final class BridgeDownloads: BridgeNamespace {
             guard let item = item(Int(saturating: args.number(0) ?? -1), for: extensionID) else { throw BridgeError("Invalid download id") }
             switch fn {
             case "pause": guard manager.canPause(item) else { throw BridgeError("Download can't be paused") }; manager.pause(item)
-            case "resume": manager.resume(item)
+            case "resume": if item.state == .failed, manager.canResume(item) { manager.retry(item) } else { manager.resume(item) }
             default: manager.cancel(item)
             }
             return nil
@@ -399,7 +399,7 @@ final class BridgeDownloads: BridgeNamespace {
             "filename": Self.path(item),
             "state": Self.state(item),
             "paused": item.state == .paused,
-            "canResume": item.state == .paused || (item.state == .failed && manager.canRetry(item)),
+            "canResume": manager.canResume(item),
             "bytesReceived": item.completedBytes,
             "totalBytes": Self.totalBytes(item),
             "fileSize": Self.fileSize(item),
