@@ -10,6 +10,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Gewijzigd
 - Terug aan het begin van de geschiedenis van een Mini in de pagina sluit nu de Mini, ook een die je met ⇧-klik op een link hebt geopend. De knop Terug, de toetscombinatie ervan en een veeg doen dat allemaal. Eerder deed Terug daar niets. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
+### Opgelost
+- Haal je de aanwijzer van de zijbalk vanaf de schermrand nadat je in de pagina ernaast hebt geklikt, dan blijft het browservenster waar het was in plaats van naar voren te komen als de pagina verdwijnt. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Verdwijnt de minispeler, vanzelf of omdat je hem sluit of minimaliseert, dan blijft een Zigzag-venster op een ander bureaublad of in het Dock daar in plaats van weer tevoorschijn te komen. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

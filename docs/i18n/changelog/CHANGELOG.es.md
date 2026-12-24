@@ -10,6 +10,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Cambios
 - Atrás al principio del historial de un Mini en la página ahora cierra el Mini, también uno que abriste con ⇧-clic en un enlace. Lo hacen el botón Atrás, su atajo y un deslizamiento. Antes, Atrás no hacía nada ahí. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
+### Correcciones
+- Al apartar el puntero de la barra lateral desde el borde de la pantalla después de hacer clic en la página de al lado, la ventana del navegador se queda donde estaba en vez de pasar al frente cuando la página se va. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Cuando el minirreproductor desaparece, por sí solo o porque lo cerraste o minimizaste, una ventana de Zigzag en otro escritorio o en el Dock se queda allí en vez de volver a aparecer. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

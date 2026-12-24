@@ -15,6 +15,10 @@
 ### 變更
 - 在頁面內 Mini 的瀏覽記錄開頭回上一頁，現在會關閉這個 Mini，按住 ⇧ 按連結打開的 Mini 也一樣。上一頁按鈕、它的快速鍵和輕掃都可以。以前在這裡回上一頁沒有任何反應。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
+### 修正
+- 點按從螢幕邊緣拉出的側邊欄旁的網頁後，把指標移開，網頁收起時瀏覽器視窗會留在原處，不再跑到最前。 ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- 迷你播放器自己消失，或被你關閉、縮到最小時，在其他桌面或 Dock 裡的 Zigzag 視窗會留在那裡，不再跟著冒出來。 ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+
 ## [1.1.0] - 2026-12-18
 
 ### 新功能

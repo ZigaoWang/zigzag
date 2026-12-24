@@ -10,6 +10,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Modifiche
 - Indietro all’inizio della cronologia di un Mini nella pagina ora chiude il Mini, anche uno aperto con ⇧-clic su un link. Lo fanno il pulsante Indietro, la sua abbreviazione e uno scorrimento. Prima, lì Indietro non faceva nulla. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
+### Correzioni
+- Spostando il puntatore fuori dalla barra laterale dal bordo dello schermo dopo aver fatto clic nella pagina accanto, la finestra del browser resta dov'era invece di venire in primo piano quando la pagina se ne va. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Quando il mini player scompare, da solo o perché lo hai chiuso o ridotto a icona, una finestra di Zigzag su un'altra scrivania o nel Dock resta lì invece di ricomparire. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

@@ -10,6 +10,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Zmieniono
 - Wstecz na początku historii Mini na stronie teraz zamyka to Mini, także otwarte przez ⇧-kliknięcie linku. Działa tak przycisk Wstecz, jego skrót i przesunięcie. Wcześniej Wstecz nic tam nie robiło. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
+### Naprawiono
+- Gdy po kliknięciu strony obok panelu bocznego z krawędzi ekranu odsuniesz wskaźnik, okno przeglądarki zostaje tam, gdzie było, zamiast wychodzić na wierzch, kiedy strona znika. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Gdy miniodtwarzacz znika, sam albo dlatego, że go zamkniesz lub zminimalizujesz, okno Zigzag na innym biurku lub w Docku tam zostaje, zamiast się znowu pojawiać. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

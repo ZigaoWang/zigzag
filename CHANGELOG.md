@@ -11,6 +11,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Changed
 - Back at the start of an in-page Mini’s history now closes the Mini, also one you opened by ⇧-clicking a link. The Back button, its shortcut and a swipe all do it. Before, Back did nothing there. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
+### Fixed
+- Move the pointer off the sidebar from the screen edge after clicking into the page beside it, and the browser window stays where it was instead of coming forward as the page goes. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- When the mini player goes, by itself or because you closed or minimized it, a Zigzag window on another desktop or in the Dock stays there instead of coming back up. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

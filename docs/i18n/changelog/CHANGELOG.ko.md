@@ -10,6 +10,10 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 변경 사항
 - 페이지 안 Mini의 방문 기록 처음에서 뒤로 가면 이제 Mini가 닫힙니다. 링크를 ⇧-클릭해 연 Mini도 마찬가지입니다. 뒤로 버튼, 단축키, 쓸어넘기기 모두 됩니다. 전에는 아무 일도 일어나지 않았습니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
+### 수정 사항
+- 화면 가장자리에서 나오는 사이드바 옆의 페이지를 클릭한 뒤 포인터를 치워도, 페이지가 사라질 때 브라우저 창이 앞으로 나오지 않고 제자리에 있습니다. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- 미니 플레이어가 저절로 사라지거나 직접 닫거나 최소화했을 때, 다른 데스크탑이나 Dock에 있는 Zigzag 창이 다시 나타나지 않고 그대로 있습니다. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+
 ## [1.1.0] - 2026-12-18
 
 ### 새로운 기능

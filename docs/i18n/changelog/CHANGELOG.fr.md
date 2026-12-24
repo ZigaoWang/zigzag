@@ -10,6 +10,10 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Modifications
 - Précédent au début de l’historique d’un Mini dans la page ferme désormais le Mini, y compris s’il a été ouvert par ⇧-clic sur un lien. Le bouton Précédent, son raccourci et un balayage le font tous. Avant, Précédent n’y faisait rien. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
+### Corrections
+- Quand le pointeur quitte la barre latérale depuis le bord de l'écran après un clic dans la page à côté, la fenêtre du navigateur reste où elle était au lieu de passer au premier plan quand la page s'en va. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Quand le mini-lecteur disparaît, de lui-même ou parce que vous l'avez fermé ou réduit, une fenêtre de Zigzag sur un autre bureau ou dans le Dock y reste au lieu de réapparaître. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

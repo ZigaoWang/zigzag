@@ -10,6 +10,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Değişiklikler
 - Sayfa içindeki bir Mini’nin geçmişinin başında Geri artık Mini’yi kapatıyor; bir bağlantıyı ⇧ ile tıklayarak açtığınız Mini’yi de. Geri düğmesi, kestirmesi ve kaydırma aynı işi yapıyor. Önceden Geri orada hiçbir şey yapmıyordu. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
+### Düzeltmeler
+- Ekran kenarından gelen kenar çubuğunun yanındaki sayfaya tıkladıktan sonra imleci çekince, sayfa giderken tarayıcı penceresi öne gelmiyor, olduğu yerde kalıyor. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Mini oynatıcı kendiliğinden ya da siz kapattığınız veya küçülttüğünüz için gittiğinde, başka bir masaüstündeki veya Dock’taki Zigzag penceresi yeniden ortaya çıkmıyor, orada kalıyor. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

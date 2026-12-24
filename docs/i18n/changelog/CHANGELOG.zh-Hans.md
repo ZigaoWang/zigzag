@@ -18,6 +18,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 更改
 - 在页面内 Mini 的历史记录开头后退，现在会关闭这个 Mini，按住 ⇧ 点按链接打开的 Mini 也一样。后退按钮、它的快捷键和轻扫都可以。以前在这里后退没有任何反应。感谢 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
+### 修复
+- 点按从屏幕边缘拉出的边栏旁的页面后，把指针移开，页面收起时浏览器窗口会留在原处，不再跑到最前。 ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- 迷你播放器自己消失，或被你关闭、最小化时，在其他桌面或程序坞里的 Zigzag 窗口会留在那里，不再跟着冒出来。 ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
