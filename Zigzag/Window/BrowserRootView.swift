@@ -362,6 +362,8 @@ final class ResizeHandle: NSView {
     private var grab: CGFloat = 0
     /// Where the press landed, in window coordinates.
     private(set) var pressedAt: NSPoint = .zero
+    /// Pressed twice, the line has gone where that puts it: a slip of the pointer before the release doesn't move it.
+    private var isSettled = false
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: dragsBothWays ? .frameResize(position: .topLeft, directions: .all)
@@ -376,10 +378,12 @@ final class ResizeHandle: NSView {
         grab = (isVertical ? point.y : point.x) - line
         pressedAt = event.locationInWindow
         onBegin?()
-        if onDoubleClick != nil, TouchDoubleTap.clickCount(for: event, on: self) == 2 { onDoubleClick?() }
+        isSettled = onDoubleClick != nil && TouchDoubleTap.clickCount(for: event, on: self) == 2
+        if isSettled { onDoubleClick?() }
     }
 
     override func mouseDragged(with event: NSEvent) {
+        guard !isSettled else { return }
         let shift = event.modifierFlags.contains(.shift)
         if let onDragPoint {
             onDragPoint(event.locationInWindow, shift)
@@ -1402,6 +1406,8 @@ final class BrowserRootView: SpaceFrameView {
         let before = tiles?.regions.count ?? 1, after = shape?.regions.count ?? 1
         let old = paneCards.map(\.frame)
         tiles = shape
+        // One that was on its way out and is back stays.
+        paneCards.prefix(after).forEach { leavingCards.remove(ObjectIdentifier($0)) }
         // A new group starts with every bar there.
         barOffset = 0
         paneBarOffsets = Array(repeating: 0, count: after)
@@ -1410,6 +1416,11 @@ final class BrowserRootView: SpaceFrameView {
         // show through the seam between the picture's panes.
         guard animated, !Tokens.Motion.reduceMotion, window != nil, !pagesMoving else {
             needsLayout = true
+            // Nothing fades here: one still going is gone.
+            if !leavingCards.isEmpty {
+                leavingCards = []
+                paneCards.forEach { $0.alphaValue = pagesHidden ? 0 : 1 }
+            }
             // In place now, the new panes showing, for the landing to carry them with the picture.
             if pagesMoving { layoutSubtreeIfNeeded() }
             return
@@ -1419,7 +1430,8 @@ final class BrowserRootView: SpaceFrameView {
         let leaving = after < before ? Array(cards[after..<before]) : []
         leavingCards.formUnion(leaving.map(ObjectIdentifier.init))
         layoutSubtreeIfNeeded()
-        let frames = tileFrames.indices.map { cardViewFrame(tileFrames[$0], at: $0) }
+        // One enlarged over the rest stays so while the lines under it move.
+        let frames = tileFrames.indices.map { $0 == zoomedPane ? zoomFrame : cardViewFrame(tileFrames[$0], at: $0) }
         for i in 0..<min(before, after) { cards[i].frame = old[i] }
         for i in before..<max(before, after) {
             let target = frames[i], region = shape?.regions[i]
@@ -3061,16 +3073,18 @@ final class BrowserRootView: SpaceFrameView {
         handle.onDrag = { [weak self] value, shift in
             guard let self, let segment = self.draggedSegment, var shape = self.tiles else { return }
             let area = self.cardFrame
+            // Shares are of what the gap leaves (`TileShape.frames`), and a hair over, as they're rounded down there.
+            let width = max(1, area.width - self.paneGap), height = max(1, area.height - self.paneGap), hair: CGFloat = 0.01
             let whole = !(self.dragStart?.movesAlone(segment.axis, shift: shift) ?? false)
             var snapColumn: CGFloat?, snapRow: CGFloat?
             if segment.axis == .column {
-                shape.moveColumnLine(in: segment.row, to: (value - area.minX) / area.width,
+                shape.moveColumnLine(in: segment.row, to: (value - area.minX + hair) / width,
                                      length: area.width, minimum: Self.minimumPaneWidth, whole: whole)
                 if !whole && !shift { snapColumn = shape.columnSnapShare(in: segment.row, whole: whole, length: area.width) }
             } else {
                 // Window y runs bottom-up; this view is flipped.
                 let y = self.convert(NSPoint(x: 0, y: value), from: nil).y
-                shape.moveRowLine(in: segment.column, to: (y - area.minY) / area.height,
+                shape.moveRowLine(in: segment.column, to: (y - area.minY + hair) / height,
                                   length: area.height, minimum: Self.minimumPaneHeight, whole: whole)
                 if !whole && !shift { snapRow = shape.rowSnapShare(in: segment.column, whole: whole, length: area.height) }
             }
@@ -4570,6 +4584,8 @@ final class BrowserRootView: SpaceFrameView {
     private var debugPointer: NSPoint?
     /// Testing builds: the testing pointer has its button down.
     var debugButtonDown = false
+    var debugDividers: [ResizeHandle] { dividerHandles.values.filter { !$0.isHidden } }
+    var debugPaneCards: [PageCardView] { paneCards }
 
     /// Testing builds: the pointer moves to `point` (nil: back to the real one), as the edge sees it.
     func debugEdgePointer(_ point: NSPoint?) {

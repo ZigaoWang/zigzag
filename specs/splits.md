@@ -138,8 +138,10 @@
   Test: DragZoneTests.aNearEvenLineSnapsOnReleaseUnlessShiftHoldsIt
 - Release a segment near the other segment of its line → it snaps there instead, whichever is nearer.
   Test: TileLayoutTests.aSegmentSnapsToTheOtherColumnsLineAndTheMiddle
-- Double-click a line → that line goes to the middle; lines the other way stay put.
+- Double-click a line → that line goes to the middle; lines the other way stay put. A slip of the pointer before the
+  second release doesn't take it back.
   Test: DragZoneTests.aPlainDragOutsideAPartedGridIsTheDragItAlwaysWas
+  Test: DragZoneTests.aDoubleClickOnALineOutlastsASlip
 - Drag a corner where lines meet → both lines move together, keeping the grab offset.
   Test: DragZoneTests.aCornerIsEasyToCatchAndNeverJumps
 - Reset Tile Layout on the pane strip (only when a line is parted) → every line back to the middle.

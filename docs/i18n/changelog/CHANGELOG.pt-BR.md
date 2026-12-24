@@ -26,6 +26,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com a barra lateral recolhida em ícones, a primeira aba em que você para o ponteiro agora mostra o cartão da página, e uma pasta fechada mostra o que tem dentro. Ao fechar abas uma após a outra sem mover o ponteiro, uma Split View que sobe até ele também tem o seu ×. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Clicar com o botão do meio no × ou no alto-falante de uma aba na barra lateral agora fecha a aba, como em qualquer outro ponto da linha. Antes, nada acontecia. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Com a barra lateral recolhida em ícones, todos os ícones têm o mesmo tamanho, os botões de baixo ficam espaçados como as suas abas, e o endereço e as linhas finas não pulam mais quando ela se recolhe. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- A linha entre duas páginas no Split View não pula mais quando você a segura, e o clique duplo que as iguala continua valendo mesmo se o ponteiro escorregar. Ao sair de um Split View e voltar em seguida, não fica mais um cartão vazio sobre a página. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Com a barra lateral recolhida em ícones e a barra de endereço acima da página, os botões da janela ficam dentro da barra em vez de atravessar o canto da página. Em “Ocultar automaticamente”, eles saem com a barra em vez de cair sobre os seus primeiros ícones. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18

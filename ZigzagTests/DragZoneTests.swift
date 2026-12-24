@@ -421,6 +421,82 @@ struct DragZoneTests {
         #expect(third.root.sidebarWidth == Tokens.Metric.sidebarWidth)
     }
 
+    /// Two pages side by side in a window, the first the one you're in.
+    private func withSplit(_ body: (BrowserWindowController, TabManager, [Tab]) throws -> Void) throws {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate(); Library.shared.restore(before) }
+        let tabs = (0..<3).map { _ in Tab(url: nil, title: "Page", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.makeSplit(tabs[0], with: tabs[1])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        manager.select(tabs[0])
+        controller.window?.orderFrontRegardless()
+        controller.window?.layoutIfNeeded()
+        try body(controller, manager, tabs)
+    }
+
+    private func press(_ handle: ResizeHandle, by moves: [CGFloat], clicks: Int = 1) throws {
+        let start = handle.convert(NSPoint(x: handle.bounds.midX, y: handle.bounds.midY), to: nil)
+        func event(_ type: NSEvent.EventType, _ x: CGFloat) throws -> NSEvent {
+            try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: start.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                            windowNumber: handle.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1))
+        }
+        handle.mouseDown(with: try event(.leftMouseDown, start.x))
+        for move in moves { handle.mouseDragged(with: try event(.leftMouseDragged, start.x + move)) }
+        handle.mouseUp(with: try event(.leftMouseUp, start.x + (moves.last ?? 0)))
+    }
+
+    /// Pressed and moved, a split's line goes as far as the pointer does, wherever it was, with no jump at the start.
+    @Test func aLineGoesAsFarAsThePointer() throws {
+        try withSplit { controller, manager, tabs in
+            let root = controller.root
+            for share: CGFloat in [0.5, 0.4, 0.6] {
+                var shape = try #require(root.tiles)
+                shape.moveColumnLine(in: 0, to: share, length: 700, minimum: 100, whole: true)
+                root.setTiles(shape, animated: false)
+                root.layoutSubtreeIfNeeded()
+                let handle = try #require(root.debugDividers.first), line = root.tileFrames[0].maxX
+                try press(handle, by: [0])
+                #expect(root.tileFrames[0].maxX == line, "pressed at \(share)")
+                try press(handle, by: [1, 10, 23])
+                #expect(root.tileFrames[0].maxX == line + 23, "from \(share)")
+            }
+        }
+    }
+
+    /// Pressed twice, a line goes to the middle and stays, though the pointer slips before the second release.
+    @Test func aDoubleClickOnALineOutlastsASlip() throws {
+        try withSplit { controller, manager, tabs in
+            let root = controller.root
+            var shape = try #require(root.tiles)
+            shape.moveColumnLine(in: 0, to: 0.35, length: 700, minimum: 100, whole: true)
+            root.setTiles(shape, animated: false)
+            root.layoutSubtreeIfNeeded()
+            try press(try #require(root.debugDividers.first), by: [1, 3], clicks: 2)
+            #expect(root.tiles?.columnShares == [0.5, 0.5])
+        }
+    }
+
+    /// Off to one page and back before the split has faded out, then off again as a space's landing does it: no empty
+    /// card stays over the page.
+    @Test func aSplitLeftAndBackLeavesNoEmptyCard() throws {
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false }
+        try withSplit { controller, manager, tabs in
+            let root = controller.root, shape = try #require(root.tiles)
+            root.setTiles(nil, animated: true)
+            root.setTiles(shape, animated: true)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.8))
+            root.setTiles(nil, animated: false)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.debugPaneCards.dropFirst().allSatisfy { $0.isHidden })
+            #expect(root.debugPaneCards.allSatisfy { $0.alphaValue == 1 })
+        }
+    }
+
     /// ⌘Z puts a group's lines back after a change, and redo moves them forward again (#435).
     @Test func undoPutsTheTileLinesBack() throws {
         let space = Library.shared.spaces[0].id
