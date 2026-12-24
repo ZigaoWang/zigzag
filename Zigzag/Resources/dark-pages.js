@@ -516,7 +516,8 @@
   // The page's color as it's drawn now, for the bar above it.
   const colorOf = () => {
     const body = document.body;
-    let c = body ? backgroundOf(body) : null;
+    // Before there's a body, the root has the ground the page starts on (`prepaint`).
+    let c = backgroundOf(body || document.documentElement);
     // Nothing painted under a natively dark page: use its dark, not Dark Reader's.
     if (!c && native === true && !darkened) c = quietDark();
     if (!c) c = darkened || native === true ? rgba(theme().darkSchemeBackgroundColor) : { r: 255, g: 255, b: 255, a: 1 };

@@ -182,6 +182,8 @@
   Test: DarkReaderTests.theBarEndsOnTheColorAFadedPropertyEndsOn
 - Back or Forward to a page whose light or dark differs from the page you were on → the bar above the page takes the color of the page you're back on, a picture opened on its own too.
   Test: DarkPagesTests.aPageYouGoBackToSaysItsLookAgain
+- Dark pages at work on a site seen dark on its own before → the bar above the page has the site's own dark from the moment its page starts, never Zigzag's gray first.
+  Test: DarkPagesSeenTests.aSiteSeenDarkSaysItsOwnDarkFromTheStart
 - Reduce motion while the Mac's own Reduce motion is on → shown on, can't be turned off, with a line saying the Mac's setting is on; Zigzag's own choice is kept for when the Mac's is off.
   Test: SettingsLayoutTests.reduceMotionShowsTheMacsSettingOn
 - Dock icon follows the space, off by default → Zigzag's icon in the Dock and ⌘Tab stays as it is. The choice is kept, and travels with Settings in iCloud sync and backups.

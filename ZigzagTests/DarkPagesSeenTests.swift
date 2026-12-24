@@ -248,12 +248,14 @@ struct DarkPagesSeenTests {
     }
 
     /// `in window`: drawn, off screen, so the page gets its frames (a web view in no window gets none).
-    private func page(_ html: String, at origin: String, in window: NSWindow? = nil) async -> WKWebView {
+    /// `for tab`: the tab that hears of the page.
+    private func page(_ html: String, at origin: String, in window: NSWindow? = nil, for tab: Tab? = nil) async -> WKWebView {
         DarkPages.mode = .always
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
         configuration.preferences.inactiveSchedulingPolicy = .none
-        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
+        let webView = BrowserWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
+        webView.owner = tab
         if let window {
             // Off screen it counts as hidden, and gets no frames, unless WebKit is told not to look.
             let occlusion = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
@@ -265,13 +267,17 @@ struct DarkPagesSeenTests {
             window.orderFrontRegardless()
         }
         DarkPages.attach(to: webView)
+        await load(html, at: origin, in: webView)
+        return webView
+    }
+
+    private func load(_ html: String, at origin: String, in webView: WKWebView) async {
         let loading = Loading()
         webView.navigationDelegate = loading
         await withCheckedContinuation { done in
             loading.done = done
             webView.loadHTMLString(html, baseURL: URL(string: origin + "/"))
         }
-        return webView
     }
 
     private func until(_ seconds: Double = 10, _ condition: () async throws -> Bool) async rethrows -> Bool {
@@ -301,6 +307,31 @@ struct DarkPagesSeenTests {
             let html = "<html><head>\(Self.early)<style>body { background: #0d1117; color: #eee }</style></head><body><p>Dark.</p></body></html>"
             let webView = await page(html, at: "https://" + name)
             #expect(try await js(webView, "return window.early.ground") as? String == "rgb(13, 17, 23)")
+        }
+    }
+
+    /// And says so from its first message, so the bar above it doesn't turn Zigzag's gray while the page loads, and
+    /// that gray isn't kept as the site's own (#1057).
+    @Test func aSiteSeenDarkSaysItsOwnDarkFromTheStart() async throws {
+        try await withDefaults { () async throws in
+            let name = site()
+            DarkPages.learn(DarkPages.State(darkened: false, native: true, color: Self.navy, site: name), in: "default")
+            defer { DarkSeen.forget(scope: "default", site: name) }
+            let kept = DarkSeen.site(name, in: "default")
+            let tab = Tab(url: URL(string: "https://\(name)/"), spaceID: UUID())
+            tab.isOutsideTabList = true
+            defer { tab.close() }
+            var said: [String?] = []
+            let token = tab.changed.observe { [unowned tab] change in
+                if case .darkPage = change { said.append(tab.darkPage?.color.map(DarkPages.hex)) }
+            }
+            defer { token.cancel() }
+            let html = "<html><head><style>body { background: #0d1117; color: #eee }</style></head><body><p>Dark.</p></body></html>"
+            _ = await page(html, at: "https://" + name, for: tab)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!said.isEmpty)
+            #expect(said.allSatisfy { $0 == "#0d1117" }, "\(said)")
+            #expect(DarkSeen.site(name, in: "default") == kept)
         }
     }
 
