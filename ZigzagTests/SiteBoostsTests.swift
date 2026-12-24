@@ -447,10 +447,11 @@ struct SiteBoostsTests {
     }
 
     /// WebKit gives a frame the clicks over it: the picker covers the one the pointer is on, so the click zaps it and
-    /// never reaches it (#1057).
-    @Test func aFrameIsZappedRatherThanClicked() async throws {
+    /// never reaches it (#1057). On a page whose policy blocks inline styles too.
+    @Test(arguments: ["", #"<meta http-equiv="Content-Security-Policy" content="style-src 'self'">"#])
+    func aFrameIsZappedRatherThanClicked(policy: String) async throws {
         try await withPicker(on: """
-        <!doctype html><html><body>
+        <!doctype html><html><head>\(policy)</head><body>
         <p id="text">Text</p>
         \(Self.frame(#"id="ad" title="Advertisement" width="300" height="140""#))
         </body></html>

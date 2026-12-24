@@ -644,12 +644,15 @@ enum PageBoosts {
           const host = document.createElement('zigzag-zap');
           host.style.cssText = 'all: initial; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647;';
           const root = host.attachShadow({ mode: 'closed' });
-          root.innerHTML = '<style>' +
+          root.innerHTML = '<div class="box"></div><div class="tag"></div><div class="cover" title=""></div>';
+          // A page's Content-Security-Policy can block a <style>, not this.
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(
             '.box { position: fixed; box-sizing: border-box; border: 1px solid ' + accent + '; border-radius: 3px; pointer-events: none; display: none; }' +
             '.tag { position: fixed; font: 500 11px/16px -apple-system, system-ui, sans-serif; color: #fff; background: rgba(28, 28, 30, 0.88);' +
             ' padding: 1px 6px; border-radius: 4px; pointer-events: none; display: none; white-space: nowrap; font-variant-numeric: tabular-nums; }' +
-            '.cover { position: fixed; pointer-events: auto; cursor: crosshair; display: none; }' +
-            '</style><div class="box"></div><div class="tag"></div><div class="cover" title=""></div>';
+            '.cover { position: fixed; pointer-events: auto; cursor: crosshair; display: none; }');
+          root.adoptedStyleSheets = [sheet];
           const box = root.querySelector('.box'), tag = root.querySelector('.tag'), cover = root.querySelector('.cover');
           let target = null;
           let moved = false;
