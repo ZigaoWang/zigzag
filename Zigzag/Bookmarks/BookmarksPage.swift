@@ -157,9 +157,26 @@ enum BookmarksPage {
             "SEARCH": PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search bookmarks", comment: "Placeholder of the search field on the Bookmarks page."))),
             "MARK": WordmarkView.svg(class: "mark", label: nil),
             "GLOBE": HistoryPage.globe?.base64EncodedString() ?? "",
+            "FOLDER": folderIcon?.base64EncodedString() ?? "",
             "HANDLER": Bridge.messageName,
         ])
     }
+
+    /// The bookmarks bar's folder symbol, drawn at 2x in a favicon's slot and set in the page as a mask, as the globe is.
+    private static let folderIcon: Data? = {
+        let symbol = Tokens.Symbol.image("folder", size: Tokens.Sidebar.glyph), side = Tokens.Metric.favicon, scale: CGFloat = 2
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(side * scale), pixelsHigh: Int(side * scale), bitsPerSample: 8,
+                                         samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                         bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        // At its size in points, so the symbol meets the pixels as it does on a 2x screen.
+        rep.size = NSSize(width: side, height: side)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        let size = symbol.size
+        symbol.draw(in: NSRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])
+    }()
 
     /// What the page's script says, in Zigzag's language; {n} and {query} stand for what it fills in.
     private static var words: String {
@@ -233,6 +250,7 @@ nav { position: sticky; top: var(--header, 56px); max-height: calc(100vh - var(-
 .row img, .row .dot, .row .glyph { width: var(--favicon); height: var(--favicon); border-radius: var(--radius-small); }
 .row .dot { background: var(--muted); -webkit-mask: url(data:image/png;base64,%GLOBE%) center / 17px no-repeat; }
 .row .glyph { color: var(--icon); }
+.glyph.folder-icon { background: currentColor; -webkit-mask: url(data:image/png;base64,%FOLDER%) center / var(--favicon) no-repeat; }
 .row .title { font-size: var(--row-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .title.nameless { color: var(--muted); }
 .row .where, .row .folder { color: var(--muted); font-size: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -292,8 +310,7 @@ const moreMenu = document.getElementById('moreMenu');
 const importButton = document.getElementById('importButton');
 importButton.textContent = words.importButton;
 const svg = (path, cls) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); s.innerHTML = path; return s; };
-const folderPath = '<path d="M1.8 4.2c0-.8.6-1.4 1.4-1.4h3l1.4 1.6h5.2c.8 0 1.4.6 1.4 1.4v6.2c0 .8-.6 1.4-1.4 1.4H3.2c-.8 0-1.4-.6-1.4-1.4z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>';
-const barPath = '<path d="M2 3.2h12M4.6 7.2h6.8M4.6 10.2h6.8M2.6 5.6v7.2c0 .4.3.6.6.6h9.6c.3 0 .6-.2.6-.6V5.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>';
+const barPath = '<path d="M2 3.2h12M4.6 7.2h6.8M4.6 10.2h6.8M2.6 5.6v7.2c0 .4.3.6.6.6h9.6c.3 0 .6-.2.6-.6V5.6" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>';
 const chevronPath = '<path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const icon = (url) => {
@@ -346,7 +363,7 @@ function drawPlaces() {
     const open = !closed.has(f.id);
     const fold = svg(chevronPath, 'fold' + (f.inner ? (open ? ' open' : '') : ' none'));
     fold.onclick = (e) => { e.stopPropagation(); if (open) closed.add(f.id); else closed.delete(f.id); drawPlaces(); };
-    b.append(fold, svg(f.depth === 0 && f.id === state.bar ? barPath : folderPath, 'glyph'), el('span', 'name', f.name));
+    b.append(fold, f.depth === 0 && f.id === state.bar ? svg(barPath, 'glyph') : el('span', 'glyph folder-icon'), el('span', 'name', f.name));
     b.onclick = () => go(f.id);
     if (!open) hidden.add(f.id);
     places.append(b);
@@ -359,7 +376,7 @@ function row(item) {
   r.dataset.id = item.id;
   r.draggable = true;
   if (item.folder) {
-    r.append(svg(folderPath, 'glyph'), el('span', 'title', item.title), el('span', 'where', counted(item.count)));
+    r.append(el('span', 'glyph folder-icon'), el('span', 'title', item.title), el('span', 'where', counted(item.count)));
     r.onclick = (e) => { if (!e.shiftKey) go(item.id); };
   } else {
     r.href = item.url; r.title = item.url;
