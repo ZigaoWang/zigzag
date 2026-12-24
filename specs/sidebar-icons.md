@@ -104,6 +104,7 @@ the update card, the tab numbers) treats the column as without it.
   The lights start inside the bar, never across the column's edge and the page's corner, the toggle right after them.
   Test: SidebarIconsTests.withTheBarAboveThePageTheBarKeepsTheLightsAndButtons
   Test: TopBarTests.theLightsGoWithAnAutohideBar
+  Test: SidebarIconsTests.widenedWithAnAutohideBarAwayTheColumnHasTheLights
   Test: SidebarIconsTests.widenedUnderTheBarNothingOfItShowsThrough
 - With a bar above the page for a page's tools alone (Developer Mode's) → the column keeps its lights, and widened its
   buttons and address, as the whole sidebar does; the bar has the tools and no toggle or lights.

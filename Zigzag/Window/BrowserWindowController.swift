@@ -3651,9 +3651,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Folded to icons, one above the other down the column's middle (#737).
         let stacked = columnKeepsControls && !inBar && !fullScreen
         window.trafficLightsColumn = stacked ? (x: dockedMinX, width: root.dockedWidth) : nil
-        // The bar starts where the folded column ends.
+        // The bar starts where the folded column ends; widened, the column starts at its container's edge.
         let x = inBar ? root.topBarFrame.minX + barLightsX : stacked ? dockedMinX + round((root.dockedWidth - lightHeight) / 2)
-            : (atDock ? dockedMinX : container.minX) + metrics.lightsX
+            : (atDock && !(folded && floating) ? dockedMinX : container.minX) + metrics.lightsX
         // In the bar, on its middle line, wherever the bar starts or Autohide has it: not the sidebar's line, which is
         // still the docked one while it slides away.
         let center = inBar ? root.barTop + Tokens.Sidebar.lightsCenter : (atDock ? 0 : container.minY) + sidebar.trafficLightCenterY

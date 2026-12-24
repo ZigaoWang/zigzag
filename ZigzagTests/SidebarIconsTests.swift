@@ -985,6 +985,34 @@ struct SidebarIconsTests {
         }
     }
 
+    /// An Autohide bar away took the lights with it: the widened column has them in its top row on either side, whole and
+    /// clear of its first tile.
+    @Test(arguments: [false, true])
+    func widenedWithAnAutohideBarAwayTheColumnHasTheLights(_ onRight: Bool) throws {
+        try with(["addressBarPlace": "autohide", "sidebarOnRight": onRight]) {
+            try window(onRight: onRight) { controller, tabs in
+                controller.placeAddress()
+                fold(controller)
+                let root = controller.root, sidebar = controller.sidebar, window = controller.browserWindow
+                try #require(root.autohidesBar)
+                root.setBarOffset(root.autohideTravel(at: 0), animated: false)
+                settle(controller)
+                try #require(!root.barOnScreen && window.trafficLightsHidden)
+                defer { root.debugEdgePointer(nil) }
+                rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+                try #require(root.isSidebarFloatingVisible)
+                settle(controller)
+                let origin = try #require(window.trafficLightOrigin), metrics = window.chromeMetrics
+                let lights = NSRect(x: origin.x, y: origin.y, width: metrics.trafficLightsWidth, height: metrics.trafficLightHeight)
+                let column = root.sidebarContainer.frame
+                let first = try #require(sidebar.favorites.subviews.compactMap { $0 as? FavoriteTile }.filter { $0.frame.width > 0 }.map { root.convert($0.bounds, from: $0) }.min { $0.minY < $1.minY })
+                #expect(!window.trafficLightsHidden && window.trafficLightsColumn == nil)
+                #expect(column.contains(lights), "\(lights) in \(column)")
+                #expect(!lights.intersects(first), "\(lights) on the first tile \(first)")
+            }
+        }
+    }
+
     /// Widened, a split is one row with a line a page: each page's own title beside its icon, and on the line pointed
     /// at that page's own × at the row's end, where a row's is; never one name or one × for the lot.
     @Test(arguments: [false, true])
