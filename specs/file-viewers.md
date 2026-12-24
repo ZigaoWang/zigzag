@@ -80,7 +80,7 @@
   Test: FileViewerTests.jsonAndCSVFromALocalServerOpenInTheirViewers
 - Quoted fields → may hold commas, line breaks and `""` for a quote, as spreadsheets write them; a file separated by semicolons or tabs is read by them.
   Test: FileViewerTests.csvFieldsAreReadAsSpreadsheetsWriteThem
-- Scroll down → the header stays at the top; columns of figures line up on the right.
+- Scroll down → the header stays at the top; columns of figures line up on the right, their headings too.
   Test: FileViewerTests.jsonAndCSVFromALocalServerOpenInTheirViewers
   Test: FileViewerTests.csvFieldsAreReadAsSpreadsheetsWriteThem
 - A file of more than 10,000 rows → the table shows the first 10,000 and says so; Raw has them all.

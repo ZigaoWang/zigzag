@@ -543,11 +543,13 @@ struct FileViewerTests {
 
         let table = CSVHTML.render("city,people\nOslo,709000\n\"Zürich\",\"1,234\"\nshort\n", tabs: false)
         #expect(table.rows == 3 && table.shown == 3)
-        #expect(table.table.contains(#"<thead><tr><th class="r"></th><th>city</th><th>people</th></tr></thead>"#))
+        #expect(table.table.contains(#"<thead><tr><th class="r"></th><th>city</th><th class="n">people</th></tr></thead>"#))
         #expect(table.table.contains(#"<tr><td class="r">1</td><td>Oslo</td><td class="n">709000</td></tr>"#))
         #expect(table.table.contains(#"<td>Zürich</td><td class="n">1,234</td>"#))
         // A short row is filled out to the header's width.
         #expect(table.table.contains(#"<tr><td class="r">3</td><td>short</td><td></td></tr>"#))
+        // A heading goes right only over nothing but numbers.
+        #expect(CSVHTML.render("size,note\n12,\nlarge,\n", tabs: false).table.contains("<th>size</th><th>note</th>"))
         for figure in ["12", "-3.5", "1,234.50", "40%", "$9.99", "+1"] { #expect(CSVHTML.isNumber(figure), "\(figure)") }
         for word in ["2024-01-02", "v2", "", "-", "%", "1-2"] { #expect(!CSVHTML.isNumber(word), "\(word)") }
     }

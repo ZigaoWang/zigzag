@@ -80,18 +80,25 @@ nonisolated enum CSVHTML {
     }
 
     /// The table: the header's row stays at the top as you scroll, each row has its number, and a column of numbers
-    /// lines up on the right.
+    /// lines up on the right, its heading with it.
     static func render(_ text: String, tabs: Bool, maxRows: Int = maxRows) -> Rendered {
         let (rows, total) = Self.rows(text, separator: separator(for: text, tabs: tabs), limit: maxRows + 1)
         guard let header = rows.first else { return Rendered(table: "", rows: 0, shown: 0, columns: 0, shownColumns: 0) }
         let body = rows.dropFirst()
         let widest = rows.reduce(0) { max($0, $1.count) }
         let columns = min(widest, maxColumns)
+        // Which columns hold only numbers, blanks aside; nil for one with nothing in it.
+        var numbers = [Bool?](repeating: nil, count: columns)
+        for row in body {
+            for (column, field) in row.prefix(columns).enumerated() where !field.isEmpty && numbers[column] != false {
+                numbers[column] = isNumber(field)
+            }
+        }
         var out = ""
         out.reserveCapacity(text.utf8.count * 2)
         out += "<table class=\"grid\">\n<thead><tr><th class=\"r\"></th>"
         for column in 0..<columns {
-            out += "<th>"
+            out += numbers[column] == true ? "<th class=\"n\">" : "<th>"
             if column < header.count { MarkdownHTML.escape(header[column], into: &out) }
             out += "</th>"
         }
