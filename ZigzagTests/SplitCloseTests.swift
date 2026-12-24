@@ -483,6 +483,31 @@ import Testing
         }
     }
 
+    /// ⌘Z takes a swap back, and then the resize and the turn before it.
+    @Test func undoTakesASwapBackAndWhatCameBeforeIt() throws {
+        try inWindow(["A", "B"]) { controller, tabs in
+            let manager = controller.tabManager, undo = controller.sidebarUndo, grouped = undo.groupsByEvent
+            undo.groupsByEvent = false
+            defer { undo.groupsByEvent = grouped }
+            func step(_ change: () -> Void) { undo.beginUndoGrouping(); change(); undo.endUndoGrouping() }
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[0])
+            let start = try #require(manager.split(for: tabs[0]))
+            step { controller.toggleSplitOrientationWithUndo(tabs[0]) }
+            let stacked = try #require(manager.split(for: tabs[0]))
+            step { controller.swapSplitWithUndo(tabs[0]) }
+            let swapped = try #require(manager.split(for: tabs[0]))
+            #expect(swapped.ids == [tabs[1].id, tabs[0].id] && undo.undoActionName == PaneHeaderView.swapTitle(vertical: true))
+            undo.undo()
+            #expect(manager.split(for: tabs[0]) == stacked)
+            undo.undo()
+            #expect(manager.split(for: tabs[0]) == start)
+            undo.redo()
+            undo.redo()
+            #expect(manager.split(for: tabs[0]) == swapped)
+        }
+    }
+
     /// Back, Forward and Reload on a pane's strip go to that pane's page, the other pane left where it is.
     @Test func aStripsButtonsActOnItsOwnPane() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("strip-\(UUID().uuidString)", isDirectory: true)

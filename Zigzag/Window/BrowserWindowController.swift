@@ -2022,7 +2022,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 let page = pages[i]
                 card.header.resetLayout.onClick = { [weak self] _ in self?.resetTileLayout(nil) }
                 card.header.orientation.onClick = { [weak self] _ in self?.toggleSplitOrientationWithUndo(first) }
-                card.header.swap.onClick = { [weak self] _ in self?.tabManager.swapSplit(for: first) }
+                card.header.swap.onClick = { [weak self] _ in self?.swapSplitWithUndo(first) }
                 // A page another sharing window shows stays there; the card says so (#162).
                 if tabManager.mayShow(page) {
                     card.show(pageView(of: page))

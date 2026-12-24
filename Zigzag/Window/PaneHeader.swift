@@ -11,7 +11,7 @@ final class PaneHeaderView: NSView {
     let forward = PaneHeaderView.button("chevron.right", toolTip: String(localized: "Forward", comment: "Tooltip of a button in the strip on top of each page of a split view: goes forward."))
     let reload = PaneHeaderView.button("arrow.clockwise", toolTip: String(localized: "Reload", comment: "Tooltip of a button in the strip on top of each page of a split view: reloads the page."))
     let orientation = PaneHeaderView.button("rectangle.split.1x2", toolTip: String(localized: "Stack Vertically", comment: "Tooltip of a button in the strip on top of each page of a split view: stacks the two pages one above the other."))
-    let swap = PaneHeaderView.button("arrow.left.arrow.right", toolTip: String(localized: "Swap Sides", comment: "Tooltip of a button in the strip on top of each page of a split view: swaps the two pages."))
+    let swap = PaneHeaderView.button("arrow.left.arrow.right", toolTip: PaneHeaderView.swapTitle(vertical: false))
     /// Puts every line between the tiles back in the middle, the standard even grid. Shown only while a grid's line is
     /// parted, beside the split's own buttons (#316).
     let resetLayout = PaneHeaderView.button("square.grid.2x2", toolTip: String(localized: "Reset Tile Layout", comment: "Tooltip of a button in the strip on top of a tiled page: puts every line between the tiles back in the middle, making the standard even grid."))
@@ -263,13 +263,18 @@ final class PaneHeaderView: NSView {
         [sidebarButton, back, forward, reload, zoom, swap, orientation, resetLayout, close, more, closeTab, address.siteControls].forEach { $0.isOnPage = onPage; $0.ground = ground }
     }
 
+    /// The Swap button's name, and the change's in Edit › Undo.
+    static func swapTitle(vertical: Bool) -> String {
+        vertical ? String(localized: "Swap Top and Bottom", comment: "Tooltip of a button in the strip on top of each page of a split view: swaps the two stacked pages.")
+            : String(localized: "Swap Sides", comment: "Tooltip of a button in the strip on top of each page of a split view: swaps the two pages.")
+    }
+
     func setVertical(_ vertical: Bool) {
         orientation.symbol = vertical ? "rectangle.split.2x1" : "rectangle.split.1x2"
         orientation.toolTip = vertical ? String(localized: "Side by Side", comment: "Tooltip of a button in the strip on top of each page of a split view: lays the two pages side by side.")
                                      : String(localized: "Stack Vertically", comment: "Tooltip of a button in the strip on top of each page of a split view: stacks the two pages one above the other.")
         swap.symbol = vertical ? "arrow.up.arrow.down" : "arrow.left.arrow.right"
-        swap.toolTip = vertical ? String(localized: "Swap Top and Bottom", comment: "Tooltip of a button in the strip on top of each page of a split view: swaps the two stacked pages.")
-                              : String(localized: "Swap Sides", comment: "Tooltip of a button in the strip on top of each page of a split view: swaps the two pages.")
+        swap.toolTip = Self.swapTitle(vertical: vertical)
         // The whole split's, not this page's: with its shortcut, as the window's own buttons say theirs.
         close.toolTip = Shortcuts.tooltip(String(localized: "Separate Tabs", comment: "Tooltip of a button in the strip on top of each page of a split view: ends the split view, keeping both tabs."),
                                           for: #selector(BrowserWindowController.closeSplitView(_:)))

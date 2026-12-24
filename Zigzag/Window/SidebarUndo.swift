@@ -230,6 +230,14 @@ extension BrowserWindowController {
         registerRearrangeUndo(from: after, to: before, name: Self.orientationTitle(vertical: before.vertical))
     }
 
+    /// The two pages of `tab`'s split trade places; one ⌘Z puts them back, and the steps before it still find the split.
+    func swapSplitWithUndo(_ tab: Tab) {
+        guard let before = tabManager.split(for: tab) else { return }
+        tabManager.swapSplit(for: tab)
+        guard let after = tabManager.split(for: tab), after != before else { return }
+        registerRearrangeUndo(from: after, to: before, name: PaneHeaderView.swapTitle(vertical: before.vertical))
+    }
+
     /// What turning a split of two does next: the menu bar's item, and the change's name in Edit › Undo.
     static func orientationTitle(vertical: Bool) -> String {
         vertical ? String(localized: "Side by Side", comment: "Menu bar item: lays the split view's two pages side by side.")
