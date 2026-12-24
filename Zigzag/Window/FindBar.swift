@@ -198,7 +198,8 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
         guard let window else { return .zero }
         let card = window.focusedPaneFrame
         let height = Tokens.Metric.findBarHeight
-        let width = Tokens.Metric.findBarWidth
+        // Never wider than the page it's over, in a narrow half of a split.
+        let width = min(Tokens.Metric.findBarWidth, card.width - Tokens.Space.x3 * 2)
         // Below a split pane's header or a file's bar, as far into the page as without one, clear of their buttons.
         let header = window.findBarHeaderHeight
         return NSRect(x: card.maxX - width - Tokens.Space.x3, y: card.minY + header + Tokens.Space.x3, width: width, height: height)
