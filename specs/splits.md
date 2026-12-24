@@ -132,6 +132,9 @@
 ## Resizing
 - Plain drag on a line → the whole line moves; in a grid of four, ⇧-drag on either line moves only the segment between two pages.
   Test: DragZoneTests.aPlainDragMovesTheWholeLineAndShiftMovesOneSegment
+  It goes as far as the pointer, from where it was; the press alone moves nothing and leaves you in the page you're in.
+  Test: DragZoneTests.aLineGoesAsFarAsThePointer
+  Test: DragZoneTests.aPressOnTheLineKeepsThePageYoureIn
 - In a grid of four, one line is parted at a time → a parted line's segments drag on their own; the other line moves whole, even with ⇧.
   Test: TileLayoutTests.onlyShiftOrAPartedLineMovesASegmentAlone
 - Release a segment near the middle of a parted grid → it snaps to the middle, unless ⇧ is held.

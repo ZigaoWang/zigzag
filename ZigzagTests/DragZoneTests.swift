@@ -497,6 +497,20 @@ struct DragZoneTests {
         }
     }
 
+    /// A press on the line between two pages is the line's: the page you're in stays the one you're in.
+    @Test func aPressOnTheLineKeepsThePageYoureIn() throws {
+        try withSplit { controller, manager, tabs in
+            let root = controller.root, second = root.tileFrames[1]
+            let handle = try #require(root.debugDividers.first)
+            let edge = root.convert(NSPoint(x: second.minX + 1, y: second.midY), to: nil)
+            try #require(handle.bounds.contains(handle.convert(edge, from: nil)), "the strip reaches into the page")
+            controller.focusPane(at: edge)
+            #expect(manager.selectedTab === tabs[0])
+            controller.focusPane(at: root.convert(NSPoint(x: second.midX, y: second.midY), to: nil))
+            #expect(manager.selectedTab === tabs[1])
+        }
+    }
+
     /// ⌘Z puts a group's lines back after a change, and redo moves them forward again (#435).
     @Test func undoPutsTheTileLinesBack() throws {
         let space = Library.shared.spaces[0].id

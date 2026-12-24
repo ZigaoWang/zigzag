@@ -1394,6 +1394,30 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Out over a split, the sidebar's clicks are its own: the page under it doesn't become the one you're in.
+    @Test(arguments: [BrowserRootView.SidebarForm.folded, .hidden])
+    func aClickInItOverASplitLeavesThePageYoureIn(_ form: BrowserRootView.SidebarForm) async throws {
+        try await withFolded { controller, tabs in
+            let root = controller.root, sidebar = controller.sidebar, manager = controller.tabManager
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[1])
+            root.setSidebarForm(form, animated: false)
+            settle(controller)
+            defer { releasePointer(in: controller) }
+            root.holdReveal = true
+            defer { root.holdReveal = false }
+            root.reveal(true)
+            settle(controller)
+            try #require(root.isSidebarFloatingVisible)
+            let row = middle(try #require(sidebar.list.row(for: tabs[2])))
+            try #require(root.tileFrames[0].contains(root.convert(row, from: nil)), "over the first page")
+            controller.focusPane(at: row)
+            #expect(manager.selectedTab === tabs[1])
+            controller.focusPane(at: root.convert(NSPoint(x: root.tileFrames[0].maxX - 40, y: root.tileFrames[0].midY), to: nil))
+            #expect(manager.selectedTab === tabs[0], "a click on the page itself still goes there")
+        }
+    }
+
     /// A middle click closes a tab wherever on its row it lands, on its × and its speaker too.
     @Test(arguments: ["close", "sound"])
     func aMiddleClickOnARowsButtonClosesTheTab(_ on: String) async throws {

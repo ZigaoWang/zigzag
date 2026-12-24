@@ -2222,6 +2222,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let point = root.convert(windowPoint, from: nil)
         // Clicks on what floats over the page (find, the command bar, a prompt) are for it, not the pane below.
         if let base = root.overlay.superview, root.overlay.hitTest(base.convert(windowPoint, from: nil)) != nil { return }
+        // Nor are those on the sidebar out over a page, or on the line between two, which reaches a little into both.
+        let hit = root.hitTest(root.superview.map { $0.convert(windowPoint, from: nil) } ?? windowPoint)
+        if hit is ResizeHandle || Self.isInSidebar(hit, root.sidebarContainer) { return }
         guard let clickedID = Self.pane(at: point, frames: panes, ids: pair.ids, current: tab.id),
               let clicked = tabManager.tab(with: clickedID) else { return }
         tabManager.select(clicked)
