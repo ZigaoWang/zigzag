@@ -372,6 +372,59 @@ struct FileViewerTests {
         controller.tab(list, openURL: FolderPage.address(for: sub), disposition: .backgroundTab, by: .zigzag)
         #expect(controller.newTabNote.isShowing)
         #expect(manager.selectedTab === list)
+
+    /// A link to a folder or file elsewhere shows as what it points to, under its own name, and opens as that does.
+    @Test func linksInAFolderOpenWhatTheyPointTo() async throws {
+        let folder = try scratch(), elsewhere = try scratch()
+        defer { for made in [folder, elsewhere] { try? FileManager.default.removeItem(at: made) } }
+        let notes = elsewhere.appendingPathComponent("notes.txt")
+        try Data("shared notes".utf8).write(to: notes)
+        let deeper = elsewhere.appendingPathComponent("Deeper", isDirectory: true)
+        try FileManager.default.createDirectory(at: deeper, withIntermediateDirectories: false)
+        try Data("# In deeper".utf8).write(to: deeper.appendingPathComponent("inner.md"))
+        let project = folder.appendingPathComponent("Project"), shared = folder.appendingPathComponent("Shared")
+        try FileManager.default.createSymbolicLink(at: project, withDestinationURL: elsewhere)
+        try FileManager.default.createSymbolicLink(at: shared, withDestinationURL: notes)
+        try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("Gone"), withDestinationURL: elsewhere.appendingPathComponent("nothing"))
+
+        let real = try #require(FolderPage.entries(of: elsewhere, hidden: false))
+        let entries = try #require(FolderPage.entries(of: folder, hidden: false))
+        func entry(_ name: String, in list: [FolderPage.Entry]) throws -> FolderPage.Entry { try #require(list.first { $0.name == name }) }
+        let linkedFolder = try entry("Project", in: entries), linkedFile = try entry("Shared", in: entries), gone = try entry("Gone", in: entries)
+        let realFolder = try entry("Deeper", in: real), realFile = try entry("notes.txt", in: real)
+        #expect(linkedFolder.isFolder && linkedFolder.size == nil && linkedFolder.kind == realFolder.kind)
+        #expect(linkedFile.kind == realFile.kind && linkedFile.size == 12 && linkedFile.opensInTab && !linkedFile.isFolder)
+        #expect(linkedFile.url.standardizedFileURL.path == shared.standardizedFileURL.path)
+        #expect(!gone.isFolder && !gone.opensInTab)
+        #expect(FolderPage.lists(project) && !FolderPage.lists(shared) && !FolderPage.lists(gone.url))
+        // The startup disk's own links.
+        #expect(FolderPage.lists(URL(fileURLWithPath: "/tmp", isDirectory: false)))
+        #expect(FolderPage.entries(of: URL(fileURLWithPath: "/etc", isDirectory: true), hidden: false)?.contains { $0.url.path == "/etc/hosts" } == true)
+
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        func click(_ name: String, on page: WKWebView) async throws {
+            _ = try await ask(page, "[...document.querySelectorAll('.row')].find(r => r.textContent.includes('\(name)')).click()")
+        }
+        tab.load(folder)
+        let page = try await listing(in: tab, folder: folder)
+        try await click("Project", on: page)
+        _ = try await listing(in: tab, folder: project)
+        #expect(try await names(page) == ["Deeper", "notes.txt"])
+        // A folder and a file past the link open too, at the address you came by.
+        try await click("Deeper", on: page)
+        _ = try await listing(in: tab, folder: project.appendingPathComponent("Deeper", isDirectory: true))
+        #expect(try await names(page) == ["inner.md"])
+        tab.goBack()
+        _ = try await listing(in: tab, folder: project)
+        try await click("notes.txt", on: page)
+        #expect(try await body(of: tab, contains: "shared notes"))
+        #expect(tab.shownURL?.standardizedFileURL.path == project.appendingPathComponent("notes.txt").standardizedFileURL.path)
+        tab.load(folder)
+        _ = try await listing(in: tab, folder: folder)
+        try await click("Shared", on: page)
+        #expect(try await body(of: tab, contains: "shared notes"))
+        #expect(tab.shownURL?.standardizedFileURL.path == notes.standardizedFileURL.path)
     }
 
     /// A request for an icon, keeping what it's answered.
@@ -400,6 +453,22 @@ struct FileViewerTests {
         #expect(!request.failed && !request.data.isEmpty)
         #expect(FolderPage.icons["public.plain-text"] == request.data)
         #expect(FolderPage.icons.count == 401)
+    }
+
+    @Test func anAppBehindALinkHasItsIcon() throws {
+        let kept = FolderPage.icons
+        defer { FolderPage.icons = kept }
+        let folder = try scratch(), elsewhere = try scratch()
+        defer { for made in [folder, elsewhere] { try? FileManager.default.removeItem(at: made) } }
+        let app = elsewhere.appendingPathComponent("Notes.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: app.appendingPathComponent("Contents", isDirectory: true), withIntermediateDirectories: true)
+        try Data().write(to: app.appendingPathComponent("Contents/Info.plist"))
+        try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("Notes.app"), withDestinationURL: app)
+        let entry = try #require(FolderPage.entries(of: folder, hidden: false)?.first)
+        #expect(entry.isApp && !entry.isFolder)
+        let request = IconRequest(URL(string: "\(FilePage.scheme)://\(FolderPage.iconHost)?app=\(entry.url.absoluteString)")!, page: FolderPage.address(for: folder))
+        FolderPage.serveIcon(request)
+        #expect(!request.failed && !request.data.isEmpty)
     }
 
     @Test func anIconCacheForgetsTheLeastRecentlyServedAndAnAppsOldIcon() throws {

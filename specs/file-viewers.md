@@ -185,6 +185,9 @@
   Test: FileViewerTests.aCommandClickInAFolderOpensATab
 - One opened behind with the sidebar hidden → its row slides out for a moment, as a link's does.
   Test: FileViewerTests.aFolderOpenedBehindShowsItsRowWithTheSidebarHidden
+- A symbolic link to a folder or file → listed under its own name, with the kind and size of what it points to, and a click opens that; /tmp, /var and /etc open as lists too.
+  Test: FileViewerTests.linksInAFolderOpenWhatTheyPointTo
+  Test: FileViewerTests.anAppBehindALinkHasItsIcon
 - The list runs no scripts: sorting and hidden files are links to the same list, and it can send the tab only to itself or to Quick Look for a file in it.
   Test: FileViewerTests.aFolderPageSendsItsTabOnlyToItselfOrItsFiles
 

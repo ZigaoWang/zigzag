@@ -52,11 +52,21 @@ enum FolderPage {
         url.hasDirectoryPath ? url : URL(fileURLWithPath: url.path, isDirectory: true)
     }
 
-    /// Whether a local address is a folder to list: a directory that isn't a document Quick Look shows (a Pages
-    /// file can be a package).
+    /// Whether a local address is a folder to list, or a link to one: a directory that isn't a document Quick Look
+    /// shows (a Pages file can be a package).
     nonisolated static func lists(_ url: URL) -> Bool {
         guard url.isFileURL, !QuickLookPage.showsFile(url) else { return false }
-        return (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        let target = target(of: url)
+        return !QuickLookPage.showsFile(target) && (try? target.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+    }
+
+    /// What a symbolic link points to; any other file, or a link to nothing, is itself. `resolvingSymlinksInPath`
+    /// leaves /tmp, /var and /etc as the links they are.
+    nonisolated static func target(of url: URL) -> URL {
+        guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true,
+              let path = realpath(url.path, nil) else { return url }
+        defer { free(path) }
+        return URL(fileURLWithPath: String(cString: path))
     }
 
     /// A list may send its tab only to itself in another order or opening a file in it, to the list of a folder in
@@ -94,7 +104,7 @@ enum FolderPage {
     /// file's Quick Look page. Nil for the list itself in another order.
     nonisolated static func opensApart(_ link: URL, from page: URL?) -> URL? {
         guard let folder = source(of: page)?.standardizedFileURL else { return nil }
-        if let file = opening(link) { return file }
+        if let file = opening(link) { return target(of: file) }
         if let other = source(of: link)?.standardizedFileURL { return other == folder ? nil : link }
         return QuickLookPage.source(of: link) == nil ? nil : link
     }
@@ -124,17 +134,22 @@ enum FolderPage {
 
     nonisolated static func entries(of folder: URL, hidden: Bool) -> [Entry]? {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .fileSizeKey, .contentModificationDateKey,
-                                      .localizedTypeDescriptionKey, .contentTypeKey, .localizedNameKey]
-        guard let urls = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys,
-                                                                      options: hidden ? [] : [.skipsHiddenFiles]) else { return nil }
-        return urls.map { url in
-            let values = try? url.resourceValues(forKeys: Set(keys))
+                                      .localizedTypeDescriptionKey, .contentTypeKey, .localizedNameKey, .isSymbolicLinkKey]
+        // A link to a folder can't be listed itself.
+        guard let items = try? FileManager.default.contentsOfDirectory(at: target(of: folder), includingPropertiesForKeys: keys,
+                                                                       options: hidden ? [] : [.skipsHiddenFiles]) else { return nil }
+        return items.map { item in
+            // Each is in the folder as it's shown: past a link, macOS names them where they really are.
+            let url = folder.appendingPathComponent(item.lastPathComponent, isDirectory: item.hasDirectoryPath)
+            // A link has its own name, and the kind and size of what it points to.
+            let target = target(of: item)
+            let values = try? target.resourceValues(forKeys: Set(keys))
             let type = values?.contentType ?? (values?.isDirectory == true ? .folder : .data)
             let isFolder = values?.isDirectory == true && values?.isPackage != true
             return Entry(url: url, name: url.lastPathComponent, kind: values?.localizedTypeDescription ?? "",
                          type: type.identifier, isFolder: isFolder, isApp: type.conforms(to: .application),
                          size: isFolder ? nil : (values?.fileSize).map(Int64.init), date: values?.contentModificationDate,
-                         opensInTab: isFolder || opensInTab(type) || FilePage.kind(ofName: url) != nil)
+                         opensInTab: isFolder || opensInTab(type) || FilePage.kind(ofName: target) != nil)
         }
     }
 
@@ -266,7 +281,7 @@ enum FolderPage {
         let image: NSImage
         let key: String
         if let text = query.first(where: { $0.name == "app" })?.value, let app = URL(string: text), app.isFileURL,
-           asFolder(app.deletingLastPathComponent()).standardizedFileURL == folder,
+           asFolder(app.deletingLastPathComponent()).standardizedFileURL == folder, case let app = target(of: app),
            (try? app.resourceValues(forKeys: [.contentTypeKey]))?.contentType?.conforms(to: .application) == true {
             key = appIconKey(app)
             image = NSWorkspace.shared.icon(forFile: app.path)

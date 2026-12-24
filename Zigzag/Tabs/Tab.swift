@@ -3312,9 +3312,10 @@ extension Tab: WKNavigationDelegate {
             host?.tab(self, openURL: target, disposition: inFront ? .foregroundTab : .backgroundTab, by: target.isFileURL ? .page : .zigzag)
             return (.cancel, preferences)
         }
-        // A folder's list opening a file in it: the tab goes to the file, as a local page's link would.
+        // A folder's list opening a file in it: the tab goes to the file, as a local page's link would. WebKit opens
+        // no symbolic link, so one goes to the file it points to.
         if navigationAction.targetFrame?.isMainFrame ?? true, let file = FolderPage.opening(url) {
-            DispatchQueue.main.async { [weak self] in self?.load(file, by: .page) }
+            DispatchQueue.main.async { [weak self] in self?.load(FolderPage.target(of: file), by: .page) }
             return (.cancel, preferences)
         }
         // Chrome's address for the page of an extension at WebKit's address here: opened from Zigzag or that
