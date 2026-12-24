@@ -2061,6 +2061,23 @@ struct EdgeSidebarTests {
         editor.close()
     }
 
+    /// In the panel too, a second click on the space's dot puts its editor away (#1057).
+    @Test func theSpacesDotClosesItsEditorInThePanel() async throws {
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let (panel, host) = try panelParts()
+        _ = Library.shared.addSpace(name: "Second", color: .sky)
+        let bar = try #require(controller.edgeSidebar), space = manager.currentSpaceID
+        try #require(await until { bar.dot(for: space) != nil })
+        host.layoutSubtreeIfNeeded()
+        let dot = try #require(bar.dot(for: space))
+        try SpaceEditorTests.click(dot)
+        #expect(SpaceEditorPanel.current?.window === panel)
+        try SpaceEditorTests.click(dot)
+        #expect(SpaceEditorPanel.current == nil)
+        #expect(EdgeSidebar.shared.isShowing)
+    }
+
     /// Picks `title` in `dropdown`'s menu with the keys.
     private func pick(_ title: String, in dropdown: DropdownButton) throws {
         dropdown.openMenu()

@@ -2473,7 +2473,12 @@ final class SidebarView: NSView {
                     // Clicking the space you're in edits it; clicking another switches to it.
                     if dot.isSelected { self.onEditSpace?(space.id) } else { self.delegate?.sidebarSwitchSpace(space.id) }
                 }
-                dot.onDoubleClick = { [weak self] in self?.onEditSpace?(space.id) }
+                dot.onDoubleClick = { [weak self] in
+                    guard let self else { return }
+                    // The first click may have opened it: asked for again, it would close.
+                    if let open = SpaceEditorPanel.current, open.spaceID == space.id, open.window === self.window { return }
+                    self.onEditSpace?(space.id)
+                }
                 dot.onRightClick = { [weak self] _ in self?.delegate?.sidebarSpaceMenu(for: space.id) }
                 dot.onDragStart = { [weak self, weak dot] event in
                     guard let self, let dot else { return false }
@@ -2585,6 +2590,7 @@ final class SidebarView: NSView {
 
     private func beginSpaceDrag(_ dot: SpaceDotView, at screenPoint: NSPoint) -> Bool {
         guard spaceDrag == nil, !isPrivate, dots.count > 1, let from = dots.firstIndex(where: { $0 === dot }) else { return false }
+        if let editor = SpaceEditorPanel.current, editor.window === window { editor.close() }
         let copy = CarriedCopy(of: dot, picture: CarriedCopy.picture(of: dot), grabbedAt: screenPoint,
                                ground: Tokens.Color.panelBackground, radius: Tokens.Radius.control)
         dot.isHovered = false

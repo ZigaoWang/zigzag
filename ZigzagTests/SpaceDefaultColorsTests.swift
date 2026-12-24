@@ -615,6 +615,109 @@ struct SpaceEditorPlacementTests {
     }
 }
 
+/// The space editor open in a window: what closes it, the name typed in it, and what ⌘Z takes back.
+@MainActor
+struct SpaceEditorTests {
+    /// A window on a space of its own called Work, off screen and out of the pointer's way.
+    private func inWindow(_ body: (BrowserWindowController, UUID) async throws -> Void) async throws {
+        let before = Library.shared.snapshot
+        let space = Library.shared.addSpace(name: "Work", color: .slate).id
+        let manager = TabManager(spaceID: space)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 780))
+        defer {
+            SpaceEditorPanel.current?.close()
+            controller.window?.close()
+            manager.invalidate()
+            Library.shared.restore(before)
+        }
+        let window = try #require(controller.window)
+        window.orderBack(nil)
+        window.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        try #require(await until { controller.sidebar.dot(for: space) != nil })
+        window.layoutIfNeeded()
+        try await body(controller, space)
+    }
+
+    private func until(_ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(8)
+        while Date() < end {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+        return condition()
+    }
+
+    /// A click in the middle of `view`: the open editor hears the press first, as its monitor does, then the window.
+    static func click(_ view: NSView, count: Int = 1) throws {
+        let window = try #require(view.window)
+        let point = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1))
+            if type == .leftMouseDown { _ = SpaceEditorPanel.current?.handle(event) }
+            window.sendEvent(event)
+        }
+    }
+
+    /// A second click on the dot puts the editor away, and a double-click leaves it open (#1057).
+    @Test func itsSpacesDotClosesIt() async throws {
+        try await inWindow { controller, space in
+            let dot = try #require(controller.sidebar.dot(for: space))
+            try Self.click(dot)
+            #expect(SpaceEditorPanel.current?.spaceID == space)
+            try Self.click(dot)
+            #expect(SpaceEditorPanel.current == nil)
+            for _ in 0..<2 {
+                try Self.click(dot)
+                try Self.click(dot, count: 2)
+                #expect(SpaceEditorPanel.current?.spaceID == space)
+            }
+        }
+    }
+
+    /// Only the dot of the space you're in: another's closes the editor and goes there, and carrying a dot closes it.
+    @Test func anotherSpacesDotClosesItAndGoesThere() async throws {
+        try await inWindow { controller, space in
+            let other = Library.shared.addSpace(name: "Play").id, sidebar = controller.sidebar
+            try #require(await until { sidebar.dot(for: other) != nil })
+            controller.window?.layoutIfNeeded()
+            try Self.click(try #require(sidebar.dot(for: space)))
+            #expect(SpaceEditorPanel.current != nil)
+            let place = try #require(Library.shared.yourSpaces.firstIndex { $0.id == space })
+            sidebar.debugSpaceDrag("begin \(place)")
+            #expect(SpaceEditorPanel.current == nil)
+            sidebar.debugSpaceDrag("cancel")
+            try Self.click(try #require(sidebar.dot(for: space)))
+            #expect(SpaceEditorPanel.current != nil)
+            try Self.click(try #require(sidebar.dot(for: other)))
+            #expect(SpaceEditorPanel.current == nil)
+            #expect(controller.tabManager.currentSpaceID == other)
+        }
+    }
+
+    /// The row in Settings › Spaces that opened it closes it (#1057).
+    @Test func itsRowInSettingsClosesIt() throws {
+        let before = Library.shared.snapshot
+        let space = Library.shared.addSpace(name: "Work")
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 500, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer {
+            SpaceEditorPanel.current?.close()
+            window.close()
+            Library.shared.restore(before)
+        }
+        let row = SpaceSettingsRow(space: space)
+        row.frame = NSRect(x: 40, y: 800, width: 420, height: 56)
+        window.contentView?.addSubview(row)
+        window.orderBack(nil)
+        window.layoutIfNeeded()
+        try Self.click(row)
+        #expect(SpaceEditorPanel.current?.spaceID == space.id)
+        try Self.click(row)
+        #expect(SpaceEditorPanel.current == nil)
+    }
+}
+
 /// A space with a palette color is still readable by a Zigzag from before the palette, which knows only the older colors.
 @MainActor struct SpaceColorCompatibilityTests {
     /// What 0.9.3 knew: its colors, and a space made of them.

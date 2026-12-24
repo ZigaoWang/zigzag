@@ -2116,22 +2116,38 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     private func startMonitoring() {
         monitor = TouchPress.addMonitor(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
             guard let self else { return event }
-            // The Profile menu, and a question asked from it, sit outside the panel: a click or key there is theirs.
-            if MenuPanel.current != nil || self.isAsking { return event }
-            if event.type == .keyDown {
-                // Esc in another window (Settings, a second browser window) is that window's; mid-word in a
-                // Chinese or Japanese input method, it belongs to the input method.
-                if event.keyCode == 53, event.window === self.window,
-                   (self.window?.firstResponder as? NSTextView)?.hasMarkedText() != true {
-                    // A search for an emoji goes first (#163).
-                    if self.iconGrid?.endSearch() != true { self.cancel() }
-                    return nil
-                }
-                return event
+            return self.handle(event)
+        }
+    }
+
+    /// A click or key while it's open: Esc closes it, and so does a click outside it, but for one on what opened it.
+    func handle(_ event: NSEvent) -> NSEvent? {
+        // The Profile menu, and a question asked from it, sit outside the panel: a click or key there is theirs.
+        if MenuPanel.current != nil || isAsking { return event }
+        if event.type == .keyDown {
+            // Esc in another window (Settings, a second browser window) is that window's; mid-word in a
+            // Chinese or Japanese input method, it belongs to the input method.
+            if event.keyCode == 53, event.window === window,
+               (window?.firstResponder as? NSTextView)?.hasMarkedText() != true {
+                // A search for an emoji goes first (#163).
+                if iconGrid?.endSearch() != true { cancel() }
+                return nil
             }
-            if event.window === self.window, !self.bounds.contains(self.convert(event.locationInWindow, from: nil)) { self.close() }
             return event
         }
+        if event.window === window, !bounds.contains(convert(event.locationInWindow, from: nil)), !isOnOpener(event) { close() }
+        return event
+    }
+
+    /// Whether a press is on what closes the editor itself as it lifts: the dot of the space you're in, or in Settings
+    /// the space's row.
+    private func isOnOpener(_ event: NSEvent) -> Bool {
+        guard event.type == .leftMouseDown, !event.modifierFlags.contains(.control), let frame = window?.contentView?.superview else { return false }
+        var hit = frame.hitTest(frame.convert(event.locationInWindow, from: nil))
+        while let view = hit, !(view is InteractiveView) { hit = view.superview }
+        guard let controller else { return (hit as? SpaceSettingsRow)?.spaceID == spaceID }
+        guard let dot = hit as? SpaceDotView, dot.isSelected else { return false }
+        return dot === (hostedInPanel ? controller.edgeSidebar : controller.sidebar)?.dot(for: spaceID)
     }
 
     // MARK: Profile

@@ -8,6 +8,12 @@
 - A palette color you picked for a space counts as used → the next new space gets another, and New Profile takes the color the space shows.
   Test: SpaceDefaultColorsTests.aNewSpaceDoesntRepeatAColorYouPicked
   Test: SpaceDefaultColorsTests.aSpacesOwnProfileTakesTheColorItShows
+- Click the dot of the space you're in, in the sidebar or the screen edge's → its editor opens; again → it closes. A double-click leaves it open. A space's row in Settings › Spaces opens and closes it the same way.
+  Test: SpaceEditorTests.itsSpacesDotClosesIt
+  Test: SpaceEditorTests.itsRowInSettingsClosesIt
+  Test: EdgeSidebarTests.theSpacesDotClosesItsEditorInThePanel
+- Click another space's dot with an editor open → it closes, keeping what you did, and you go to that space; dragging a dot closes it too.
+  Test: SpaceEditorTests.anotherSpacesDotClosesItAndGoesThere
 - ⌃1–⌃9 → that space; a number with no space does nothing.
   Test: NumberHintsTests.spaceNumbersGoToTheirOwnSpaceAndNinthIsTheNinth
   Test: EverydayFlowsTests.switchingSpacesByKeysShowsThatSpacesTabsAndSelection
