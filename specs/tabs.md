@@ -1308,6 +1308,7 @@
 - A very long title in a menu (a bookmark's, a page's) → it ends in "…" and shows whole under the pointer; the menu stays inside the window, and a submenu opens beside it where there's room.
   Test: SidebarMenuTests.aLongTitleIsCutShortAndSubmenusStayBesideIt
   Test: SidebarMenuTests.aMenuIsNeverWiderThanItsWindow
+  Test: BackHoldEventTests.aPagesLongTitleInTheListShowsWholeUnderThePointer
 - A menu in a window that hangs off the screen or goes behind the Dock → it slides up or sideways to stay in sight, its submenus and later items too; opened beside the Dock, it stays by the pointer or its button.
   Test: SidebarMenuTests.aMenuStaysOnTheScreenWhenItsWindowDoesnt
   Test: SidebarMenuTests.besideTheDockAMenuStaysByItsButton

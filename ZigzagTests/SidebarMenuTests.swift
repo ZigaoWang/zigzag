@@ -225,7 +225,7 @@ struct SidebarMenuTests {
     @Test func aLongTitleIsCutShortAndSubmenusStayBesideIt() throws {
         let (window, anchor) = host(width: 1200)
         let inside: [MenuPanel.Entry] = [.item(MenuPanel.Item(title: longTitle, symbol: "globe") {})]
-        // As long as the menus that cut their titles at 60 letters have them.
+        // Sixty letters still fit.
         let sixty = "The quick brown fox jumps over the lazy dog and runs away on"
         let menu = try #require(MenuPanel.show([.item(MenuPanel.Item(title: sixty, symbol: "globe") {}),
                                                 .item(MenuPanel.Item(title: longTitle, symbol: "folder", submenu: inside) {})], from: anchor))
@@ -1919,6 +1919,21 @@ struct BackHoldEventTests {
                 try await pressDragRelease(button, in: window)
                 #expect(await until { tab.webView?.url == urls[0] && tab.webView?.isLoading == false })
                 #expect(MenuPanel.current == nil)
+            }
+        }
+    }
+
+    @Test func aPagesLongTitleInTheListShowsWholeUnderThePointer() async throws {
+        let long = String(repeating: "long-title-", count: 12)
+        try await pages([long, "two"]) { urls in
+            try await inWindow(urls) { controller, tab in
+                #expect(await until { tab.webView?.backForwardList.backItem?.title == long })
+                #expect(controller.sidebar.backButton.showContextMenu())
+                let menu = try #require(MenuPanel.current)
+                defer { menu.close(animated: false) }
+                #expect(menu.itemTitles == [long])
+                #expect(menu.frame.width < Tokens.Metric.menuTitleWidth + 100)
+                #expect((menu.accessibilityChildren()?.first as? NSView)?.toolTip == long)
             }
         }
     }
