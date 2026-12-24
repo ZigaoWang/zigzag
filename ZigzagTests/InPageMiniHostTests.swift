@@ -1645,6 +1645,26 @@ extension InPageMiniHostTests {
         }
     }
 
+    /// Full screen that didn't start, or didn't end, brings a link's preview back as it does a docked Mini.
+    @Test func aFailedFullScreenTransitionBringsTheLinkPreviewBack() throws {
+        try inWindow { browser, tab in
+            let page = try #require(tab.webView)
+            let host = LinkPreviewHost(page: page, anchor: NSRect(x: 30, y: 100, width: 60, height: 20))
+            let mini = MiniWindowController.openLinkPopup(URL(string: "about:blank")!, from: tab, in: browser, host: host)
+            defer { mini.window?.close() }
+            let window = try #require(browser.window)
+            #expect(browser.linkPreview === host)
+            NotificationCenter.default.post(name: NSWindow.willEnterFullScreenNotification, object: window)
+            #expect(mini.isWaitingForParentFullScreen)
+            browser.windowDidFailToEnterFullScreen(window)
+            #expect(!mini.isWaitingForParentFullScreen)
+            NotificationCenter.default.post(name: NSWindow.willExitFullScreenNotification, object: window)
+            #expect(mini.isWaitingForParentFullScreen)
+            browser.windowDidFailToExitFullScreen(window)
+            #expect(!mini.isWaitingForParentFullScreen)
+        }
+    }
+
     @Test func popupDetachesWithoutLosingItsPageOrKeepingTheClickPolicy() throws {
         try inWindow { browser, tab in
             let page = try #require(tab.webView)

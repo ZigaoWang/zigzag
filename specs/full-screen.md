@@ -45,6 +45,8 @@ page is the one hand-off to WebKit's own full screen.
 - The page goes into a split → it keeps its fill in its pane and the Space is given back.
   Test: WholeScreenLayoutTests.theWholeScreenEndsWhenThePageIsNoLongerAlone
   Test: WholeScreenLayoutTests.aVideoThatGoesIntoASplitKeepsItsFill
+- New Split View on that page, with an address, a search or a page from History or Bookmarks → the same.
+  Test: WholeScreenLayoutTests.newSplitViewBesideAVideoKeepsItsFill
 - With tabs shared between windows, choose the tab in another window → the page goes there, and the window it left gives
   the Space back, its sidebar and bar around Show Here.
   Test: WholeScreenLayoutTests.aVideoTakenByAnotherWindowEndsTheWholeScreenHere

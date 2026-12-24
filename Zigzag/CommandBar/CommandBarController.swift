@@ -1703,9 +1703,13 @@ extension CommandBarController {
     private func openBeside(_ current: Tab, _ kind: CommandResult.Kind, in controller: BrowserWindowController, searchedSite: SiteSearch?) {
         let manager = controller.tabManager
         func page(_ url: URL?, search: Bool = false, httpFallback: Bool = false) {
-            let tab = manager.newTab(url: url, by: .you, httpFallback: httpFallback)
+            // Beside a page with the whole screen it opens behind first: in front alone, even for a moment, it would end
+            // that page's full screen.
+            let quiet = controller.hasWholeScreen(current)
+            let tab = manager.newTab(url: url, select: !quiet, by: .you, httpFallback: httpFallback)
             tab.isSearchTab = search
             controller.openBeside(.tab(tab.id), current, growing: true)
+            if quiet, manager.selectedTab !== tab { manager.select(tab) }
         }
         switch kind {
         case .open(let url, let httpFallback):

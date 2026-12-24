@@ -4065,6 +4065,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         endWholeScreen()
         fullScreenChanged(.didFailToEnter)
         inPageMini.fullScreenTransitionFailed()
+        linkPreview?.controller?.parentFullScreenTransitionFailed()
         // The browser's space never came: the page can still go to WebKit's own full screen.
         if let tab = pageFullScreenNativeAfterSpace {
             pageFullScreenNativeAfterSpace = nil
@@ -4096,6 +4097,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         pageFullScreenNativeAfterSpace = nil
         fullScreenChanged(.didFailToExit)
         inPageMini.fullScreenTransitionFailed()
+        linkPreview?.controller?.parentFullScreenTransitionFailed()
     }
 
     /// One place for the title bar through full screen: what each phase wants, and the buttons laid out once AppKit

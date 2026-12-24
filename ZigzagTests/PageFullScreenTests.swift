@@ -920,6 +920,23 @@ struct WholeScreenLayoutTests {
         }
     }
 
+    /// New Split View beside a full-screen video, with an address typed: the same, the new page on the right.
+    @Test func newSplitViewBesideAVideoKeepsItsFill() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let video = try page("video")
+        try withWholeScreen(manager, [video]) { controller in
+            controller.newSplitView(nil)
+            controller.commandBar.debugType("https://page.invalid/typed")
+            controller.commandBar.debugEnter()
+            #expect(manager.split(for: video)?.ids.first == video.id)
+            #expect(manager.selectedTab?.url?.path == "/typed")
+            #expect(video.isInPageFullScreen)
+            #expect(!controller.hasWholeScreen(video))
+            #expect(!controller.root.isImmersive)
+        }
+    }
+
     /// Another tab instead: the video leaves its full screen as it leaves the screen.
     @Test func aVideoYouLeaveLeavesItsFullScreen() throws {
         let manager = TabManager(spaceID: Library.shared.spaces[0].id)
