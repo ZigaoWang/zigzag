@@ -164,10 +164,7 @@ struct WokenPageTests {
         }
         #expect(await until { tab.webView?.isLoading == false && tab.pageShows })
         try await scroll(tab, to: 3000)
-        if typing {
-            _ = try await tab.webView?.evaluateJavaScript("const note = document.getElementById('note'); note.value = 'half written'; window.__zigzagTyped.add(note); true",
-                                                          in: nil, contentWorld: .defaultClient)
-        }
+        if typing { try await type("half written", in: tab) }
         manager.select(other)
         let state = await read(tab)
         let typed = typing ? Self.typed : []
@@ -185,6 +182,24 @@ struct WokenPageTests {
             try await Task.sleep(for: .milliseconds(30))
         }
         Issue.record("the page never scrolled to \(y)")
+    }
+
+    /// The comment field holds `text`, as if you'd typed it, or cleared it.
+    private func type(_ text: String, in tab: Tab) async throws {
+        for _ in 0..<200 {
+            let typed = try await tab.webView?.evaluateJavaScript("""
+                (() => { const note = document.getElementById('note'); if (!note) return false;
+                  note.value = '\(text)'; window.__zigzagTyped.add(note); return true; })()
+                """, in: nil, contentWorld: .defaultClient) as? Bool
+            if typed == true { return }
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        Issue.record("the page has no comment field")
+    }
+
+    /// What's in the comment field.
+    private func note(_ tab: Tab) async -> String? {
+        try? await tab.webView?.evaluateJavaScript("document.getElementById('note').value") as? String
     }
 
     /// What's read of the page now, as it's left.
@@ -229,7 +244,7 @@ struct WokenPageTests {
             var y: Double?, text: String?
             for _ in 0..<500 {
                 y = try? await tab.webView?.evaluateJavaScript("scrollY") as? Double
-                text = try? await tab.webView?.evaluateJavaScript("document.getElementById('note').value") as? String
+                text = await note(tab)
                 if tab.pageShows, y == 3000, text == written { break }
                 try await Task.sleep(for: .milliseconds(20))
             }
@@ -256,6 +271,68 @@ struct WokenPageTests {
             #expect(state?.scroll.y == (scrolled ? 500 : 3000), "\(String(describing: state))")
             #expect(tab.place?.y == (scrolled ? 500 : 3000))
             #expect(state?.fields == Self.typed)
+        }
+    }
+
+    /// A comment you write and send while its page is still loading back isn't kept, nor put back as the page finishes,
+    /// whether or not you've left the tab again since (#1057).
+    @Test(arguments: [false, true])
+    func whatYouSentWhileItLoadsStaysGone(leftAgain: Bool) async throws {
+        let html = Self.longPage
+        try await leaving(typing: true, page: { turn in .html(turn == 1 ? html : html + "<img src='/held.png'>") }) { manager, tab, other in
+            try await stop(tab)
+            let commits = tab.documentCommits
+            manager.select(tab)
+            #expect(await until { tab.documentCommits > commits && tab.pageShows })
+            try await type("written since", in: tab)
+            manager.select(other)
+            let written = await read(tab)
+            #expect(written?.fields == [PageState.Field(selector: "#note", value: "written since")])
+            manager.select(tab)
+            // The site empties its field once the comment is sent.
+            try await type("", in: tab)
+            if leftAgain {
+                manager.select(other)
+                let state = await read(tab)
+                #expect(state?.fields == [] && tab.pageState?.hasTypedText == false, "\(String(describing: state))")
+            }
+            let page = try #require(tab.webView)
+            #expect(page.isLoading, "it finished too soon to say")
+            // As when the image it waits for comes.
+            tab.webView(page, didFinish: nil)
+            try await Task.sleep(for: .milliseconds(600))
+            let text = await note(tab)
+            #expect(text == "", "brought back: \(text ?? "nothing")")
+        }
+    }
+
+    /// Typed into the page as WebKit kept it, then left and come back to: it's in the page asked for in its place.
+    @Test func whatYouTypeInAKeptPageGoesIntoTheOneAskedFor() async throws {
+        let html = Self.longPage
+        try await leaving(typing: false, page: { turn in
+            var reply = LocalPageServer.Reply.html(html)
+            reply.delay = turn > 2 ? 2 : 0
+            return reply
+        }) { manager, tab, other in
+            tab.suspend(because: "test", chosen: true)
+            #expect(await until { tab.isAsleep })
+            let commits = tab.documentCommits
+            manager.select(tab)
+            #expect(await until { tab.documentCommits > commits })
+            try await type("half written", in: tab)
+            manager.select(other)
+            let state = await read(tab)
+            #expect(tab.documentCommits == commits + 1, "the page came too soon to say")
+            #expect(state?.fields == Self.typed)
+            manager.select(tab)
+            #expect(await until { tab.documentCommits == commits + 2 && tab.webView?.isLoading == false })
+            var text: String?
+            for _ in 0..<200 {
+                text = await note(tab)
+                if text == "half written" { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(text == "half written", "holding \(text ?? "nothing")")
         }
     }
 

@@ -479,7 +479,10 @@ final class Tab: NSObject {
     /// The origin `sessionScript` puts its sessionStorage back on.
     private var sessionScriptOrigin: String?
     /// The page is loading again after it slept or stopped: once it's here, `pageState` puts it back.
-    private var restoresPageState = false
+    private var restoresPageState: Bool { keptState != nil }
+    /// What was kept for that page from before the document now in its web view, less what was read of that one since:
+    /// a field that had your text there and is empty again is one you sent or cleared.
+    private var keptState: PageState?
     /// Its history was just restored, so WebKit's cached copy of its page is loaded again once it commits.
     private enum RestoredPage { case waiting, reloads }
     private var restoredPage: RestoredPage?
@@ -898,7 +901,7 @@ final class Tab: NSObject {
             restoreState(state, in: webView)
             pendingInteractionState = nil
             takeKeptPlace()
-            restoresPageState = pageState?.belongs(to: webView.url ?? url) == true
+            keptState = pageState?.belongs(to: webView.url ?? url) == true ? pageState : nil
             // Interaction state restores history but may not start a load on its own.
             if webView.url == nil, let url { loadOwn(url, in: webView) }
         } else if let url, !fromWebKit {
@@ -1067,8 +1070,10 @@ final class Tab: NSObject {
             // The sessionStorage goes only to the caller: a tab that then stays awake keeps none of it.
             if case .success(let value) = result, var state = PageState(value, url: webView.url) {
                 // Its page is still loading back: what was kept for it may not be in it yet.
-                if self.restoresPageState, let kept = self.pageState, kept.belongs(to: state.url) {
-                    state = state.adding(kept, inPlace: self.isInPlace(at: state.scroll))
+                if let kept = self.keptState, kept.belongs(to: state.url) {
+                    let missing = kept.missing(from: state, inPlace: self.isInPlace(at: state.scroll))
+                    self.keptState = missing
+                    state = state.adding(missing)
                 }
                 self.pageState = state.withoutSession
                 self.place = PagePlace(state)
@@ -1164,10 +1169,11 @@ final class Tab: NSObject {
 
     private func restorePageState(in webView: WKWebView) {
         // WebKit's copy of the page, about to be asked for again: what's kept is for the page that comes.
-        guard restoresPageState, !awaitsReload else { return }
-        restoresPageState = false
+        guard let kept = keptState, !awaitsReload else { return }
+        keptState = nil
         defer { pageState = nil }
-        guard var state = pageState, state.belongs(to: webView.url) else { return }
+        // On screen, what was read of this document as you left it is in it still, or you've sent or cleared it.
+        guard var state = webView.window == nil ? pageState : kept, state.belongs(to: webView.url) else { return }
         if placedCommit == documentCommits || !keepsPlace { state = state.withoutScroll }
         webView.callAsyncJavaScript(PageState.restorer, arguments: state.restoreArguments, in: nil, in: .defaultClient) { _ in }
     }
@@ -1286,6 +1292,7 @@ final class Tab: NSObject {
         // Given to AI apps (#607): the grant ends with the tab.
         AgentControl.shared.forget(id)
         pageState = nil
+        keptState = nil
         for tab in openedHere.allObjects where !tab.canGoBack { tab.changed.send(.navigation) }
         // Sound stops the moment it closes, whatever may still hold the page for a moment.
         webView?.pauseAllMediaPlayback(completionHandler: nil)
@@ -3683,6 +3690,8 @@ extension Tab: WKNavigationDelegate {
         let isErrorPage = ErrorPage.committed(navigation, in: webView)
         if webView === self.webView {
             asksAboutError = false
+            // In place of WebKit's copy of it: what you typed into that is kept for this one.
+            if restoresPageState, awaitsReload { keptState = pageState }
             awaitsReload = restoredPage == .reloads
             // Loaded again since it stopped: only an error page is still asked for again as the tab is shown.
             if !isErrorPage { reloadWhenShown = false }
@@ -4018,7 +4027,7 @@ extension Tab: WKNavigationDelegate {
         placingCommit = nil
         placedCommit = nil
         keepsPlace = true
-        restoresPageState = pageState?.belongs(to: webView.url ?? url) == true
+        keptState = pageState?.belongs(to: webView.url ?? url) == true ? pageState : nil
         // Out of sight, it waits until it's next shown: memory pressure doesn't reload every background tab at once.
         guard webView.window != nil else {
             reloadWhenShown = true
@@ -4033,7 +4042,7 @@ extension Tab: WKNavigationDelegate {
         // Twice in a minute: say so, rather than crash and reload forever.
         if crashes.count >= 2 {
             stoppedFor = nil
-            restoresPageState = false
+            keptState = nil
             ErrorPage.show(error: NSError(domain: ErrorPage.crashDomain, code: 1), url: url ?? webView.url, in: webView)
             return
         }
