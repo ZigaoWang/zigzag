@@ -3407,6 +3407,8 @@ extension Tab: WKNavigationDelegate {
     /// A web link clicked in a PDF: ⌘, ⇧ and the middle button open it where they do on a page; any other click opens
     /// it in this tab.
     func openPDFLink(_ url: URL, click: NSEvent) {
+        // Your own click, though the page's web view never hears it.
+        if let webView { PageInput.notePress(in: webView) }
         let activation = Self.linkActivation(type: .linkActivated, isMainFrame: true, modifiers: click.modifierFlags,
                                              buttonNumber: click.buttonNumber == 2 ? 4 : 0)
         switch activation {
