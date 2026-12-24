@@ -1126,9 +1126,15 @@ final class DeskController {
             }
             card.onRightClick = { [weak self, weak tab] _ in
                 guard let self, let tab else { return nil }
-                if !self.selection.contains(tab.id) { self.selection = [tab.id]; self.updateSelection() }
+                // For the picked cards, or for this one alone: a menu put away leaves nothing picked.
+                let ids = self.selection.contains(tab.id) ? self.selection : [tab.id]
+                if self.selection != ids {
+                    self.selection = []
+                    self.updateSelection()
+                    self.setFocus(tab.id, scroll: false)
+                }
                 let menu = NSMenu()
-                menu.addItem(SidebarMenus.Item(String(localized: "Close \(self.selection.count) Tabs", comment: "In the tab overview (all spaces' tabs as cards), an item in a card's context menu: closes the picked tabs.")) { self.closeSelected() })
+                menu.addItem(SidebarMenus.Item(String(localized: "Close \(ids.count) Tabs", comment: "In the tab overview (all spaces' tabs as cards), an item in a card's context menu: closes the picked tabs.")) { self.close(ids) })
                 return menu
             }
             cards[tab.id] = card

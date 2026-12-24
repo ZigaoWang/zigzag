@@ -960,6 +960,8 @@
   Test: EverydayFlowsTests.switchingSpacesLetsGoOfPickedRows
 
 ## Cards in the tab overview
+- Right-click a card that isn't picked → its menu is for that card alone: picked cards let go, the arrow keys are on it, and the menu put away leaves nothing picked. On a picked card the menu is for all the picked ones.
+  Test: TabSwitcherGridTests.aRightClickLeavesNoCardPicked
 - Esc while a card is carried → it goes back to its place, nothing moves and the overview stays up; let go, it moves there.
   Test: TabSwitcherGridTests.escWhileCarryingACardPutsItBack
 

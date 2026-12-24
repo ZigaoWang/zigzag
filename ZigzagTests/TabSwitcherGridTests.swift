@@ -255,6 +255,36 @@ extension TabSwitcherGridTests {
         }
     }
 
+    /// A right-click on a card that isn't picked is for that card alone, and its menu put away leaves nothing picked: a
+    /// plain click still opens a card. On a picked card it's for all of them.
+    @Test func aRightClickLeavesNoCardPicked() async throws {
+        try await inOverview(["one", "two", "three", "four"]) { controller, tabs in
+            let cards = try tabs.map { try cardView($0, in: controller) }
+            @MainActor func rightClick(_ card: TabThumbnailView) throws -> NSMenuItem {
+                let press = try mouse(.rightMouseDown, at: .zero, in: controller)
+                return try #require(card.onRightClick?(press)?.items.first)
+            }
+            @MainActor func choose(_ item: NSMenuItem) throws { NSApp.sendAction(try #require(item.action), to: item.target, from: item) }
+
+            try click(cards[0], flags: .command, in: controller)
+            let alone = try rightClick(cards[1])
+            #expect(cards.allSatisfy { !$0.isSelected } && cards[1].isFocused)
+            try choose(alone)
+            #expect(tabs.map(\.isClosed) == [false, true, false, false])
+
+            try click(cards[0], flags: .command, in: controller)
+            try click(cards[2], flags: .command, in: controller)
+            let picked = try rightClick(cards[2])
+            #expect(cards[0].isSelected && cards[2].isSelected)
+            try choose(picked)
+            #expect(tabs.map(\.isClosed) == [true, true, true, false])
+
+            _ = try rightClick(cards[3])
+            try click(cards[3], in: controller)
+            #expect(!controller.desk.isVisible, "a plain click opens the card")
+        }
+    }
+
     /// A plain click on a split's card opens the page under it.
     @Test func aPlainClickOnASplitsCardOpensTheHalfClicked() async throws {
         try await inOverview(["first", "left", "right"], split: true) { controller, tabs in
