@@ -463,7 +463,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let label = partTitles[renamingPart]
         renamingPage = renamingPart == 0 ? tab : pages.indices.contains(renamingPart) ? pages[renamingPart] : nil
         let field = PlainTextField(font: label.font ?? Tokens.Font.body(), placeholder: String(localized: "Name", comment: "Placeholder of the field that renames a tab, in its sidebar row."))
-        field.stringValue = label.stringValue
+        // Away from its page, the pin's own name, not the title of the page it's on.
+        field.stringValue = renamingPart == 0 ? pinName ?? label.stringValue : label.stringValue
         // The row's ink, so the name doesn't change color as you edit it.
         field.textColor = Brand.Theme.for(self).rowInk
         field.delegate = self
@@ -1492,8 +1493,10 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let height = ceil(field.intrinsicContentSize.height)
         // On the title's line, so the name doesn't move as editing starts.
         let y = title.frame.midY - height / 2
+        // Away from its page, the row's name starts with the pin's.
+        let ownStart = isAway && renamingPart == 0 ? pinLabel.frame.minX : title.frame.minX
         guard isSplit else {
-            let x = title.frame.minX
+            let x = ownStart
             field.frame = NSRect(x: x, y: y, width: max(0, bounds.width - x - Self.inset), height: height)
             return
         }
@@ -1503,10 +1506,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         // The part as laid out: from where its title starts to the end of its span, short of the next part.
         let spans = partSpans
         let span = spans.first { $0.start <= icon.frame.midX && icon.frame.midX < $0.end } ?? (0, bounds.width)
-        let roomy = label.frame.width > 0 && span.end - label.frame.minX >= 48
+        let start = renamingPart == 0 ? ownStart : label.frame.minX
+        let roomy = label.frame.width > 0 && span.end - start >= 48
         if roomy {
             let end = span.end >= bounds.width - 1 ? bounds.width - Self.inset : span.end - Self.buttonEdge / 2
-            field.frame = NSRect(x: label.frame.minX, y: y, width: max(0, end - label.frame.minX), height: height)
+            field.frame = NSRect(x: start, y: y, width: max(0, end - start), height: height)
             return
         }
         // Too narrow for a name: for now the row is this page's alone, its icon where a tab's is, the field after it.
@@ -1550,13 +1554,16 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             let nameWidth = pinName == nil ? 0 : min(pinLabel.inkWidth, floor(room * 0.4))
             pinLabel.frame = NSRect(x: title.frame.minX, y: title.frame.minY, width: nameWidth + Label.inset * 2, height: title.frame.height)
             pinLabel.frame.origin.x -= Label.inset
-            pinLabel.isHidden = nameWidth == 0
+            // While the pin's name is typed, the field has its place, the mark's and the title's.
+            let renaming = renameField != nil && renamingPart == 0
+            pinLabel.isHidden = nameWidth == 0 || renaming
             let shift = nameWidth > 0 ? nameWidth + Tokens.Space.x1 : 0
             title.frame.origin.x += shift
             title.frame.size.width = max(0, title.frame.width - shift)
             let x = title.frame.minX
             let h: CGFloat = 11
             Tokens.Motion.withoutAnimation {
+                awayMark.isHidden = renaming
                 awayMark.frame = CGRect(x: x, y: (bounds.height - h) / 2, width: 6, height: h)
                 let path = CGMutablePath()
                 path.move(to: CGPoint(x: 5, y: isFlipped ? 1 : h - 1))

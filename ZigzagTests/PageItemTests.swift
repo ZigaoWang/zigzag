@@ -467,6 +467,36 @@ import Testing
         }
     }
 
+    /// Rename on a pinned page that went elsewhere edits the pin's name, in its place in the row, never the title of the
+    /// page it's on.
+    @Test func renameOnAPinThatWentElsewhereEditsThePinsName() throws {
+        try inWindow { controller, space in
+            let manager = controller.tabManager
+            let pin = try make(1, at: .pinned, named: "away", in: controller, space)[0].id
+            Library.shared.showAsTile(false, [pin])
+            manager.adoptBookmarkTab(Tab(url: address("elsewhere", 0), title: "Elsewhere", spaceID: space), bookmarkID: pin)
+            #expect(manager.isAway(pin))
+            let list = laidOutList(controller, space)
+            let row = try #require(list.row(forBookmark: pin) as? TabRowView)
+            @MainActor func shownNames() -> Set<String> {
+                row.layoutSubtreeIfNeeded()
+                return Set(row.subviews.compactMap { $0 as? Label }.filter { !$0.isHidden && $0.frame.width > 0 }.map(\.stringValue))
+            }
+            #expect(shownNames() == ["Elsewhere", "away0"])
+            #expect(list.beginRenaming(bookmark: pin))
+            let field = try typing(in: row).field
+            #expect(field.stringValue == "away0")
+            #expect(shownNames().isEmpty)
+            #expect(field.frame.minX < row.title.frame.minX && field.frame.minX >= row.icon.frame.maxX)
+            try finish(row)
+            #expect(Library.shared.bookmark(pin)?.title == "away0")
+            #expect(shownNames() == ["Elsewhere", "away0"])
+            #expect(list.beginRenaming(bookmark: pin))
+            try finish(row, typing: "Mine")
+            #expect(Library.shared.bookmark(pin)?.title == "Mine")
+        }
+    }
+
     /// Remove from Split View takes out the page whose menu it is, in Pinned and in Favorites, and ⌘Z puts it back.
     @Test(arguments: [Place.pinned, .folder, .favorites], [0, 1, 2]) func removeFromSplitViewTakesOutThePageClicked(place: Place, part: Int) throws {
         try inWindow { controller, space in
