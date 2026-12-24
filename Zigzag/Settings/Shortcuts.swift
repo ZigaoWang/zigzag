@@ -433,7 +433,7 @@ enum VimKeys {
     /// A Vim key pressed while the setting is on: its move, and the menu item that has those keys.
     private static func pressed(_ event: NSEvent, menu: NSMenu?) -> (Move, NSMenuItem?)? {
         guard isOn, event.modifierFlags.intersection([.command, .shift, .option, .control]) == .control,
-              let key = event.charactersIgnoringModifiers?.lowercased(), let move = moves[key] else { return nil }
+              let key = Shortcuts.latinKey(of: event), let move = moves[key] else { return nil }
         let combo = Shortcuts.Combo(key: key, modifiers: NSEvent.ModifierFlags.control.rawValue)
         return (move, Shortcuts.item(for: combo, in: menu))
     }

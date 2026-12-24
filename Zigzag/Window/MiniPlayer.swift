@@ -2446,7 +2446,7 @@ final class MiniPlayerView: NSView {
     /// ⌘W in its own panel, which the menu bar may not reach while another app is in front.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
-        if window?.firstResponder === self, flags == .command, event.charactersIgnoringModifiers == "w" { onClose?(); return true }
+        if window?.firstResponder === self, flags == .command, Shortcuts.latinKey(of: event) == "w" { onClose?(); return true }
         // ⌘← and ⌘→ go to the page's previous and next, as in Music, when it has them.
         let arrows: [UInt16: MediaSessionActions.Action] = [123: .previous, 124: .next]
         if window?.firstResponder === self, flags == .command, let action = arrows[event.keyCode], tracks.contains(action) {

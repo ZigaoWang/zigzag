@@ -134,7 +134,7 @@ final class BrowserWindow: NSWindow {
            controller.handleVimKey(move) {
             return true
         }
-        if event.charactersIgnoringModifiers?.lowercased() == "z", mods == .command || mods == [.command, .shift] {
+        if Shortcuts.latinKey(of: event) == "z", mods == .command || mods == [.command, .shift] {
             // On a page, the page hears it first, as in Safari and Chrome: web apps (Sheets, Docs, Figma) undo their own
             // document on ⌘Z. One that lets it pass gets it back from WebKit, and then it's Zigzag's: the sidebar's
             // undo if that was the last thing done, else the menu's Undo for what you typed.
@@ -223,14 +223,17 @@ final class BrowserWindow: NSWindow {
             if key.count == 1, key.lowercased() != key { key = key.lowercased(); flags.insert(.shift) }
             return Shortcuts.Combo(key: key, modifiers: flags.rawValue)
         }
-        func walk(_ menu: NSMenu) -> NSMenuItem? {
+        func walk(_ menu: NSMenu, for pressed: [Shortcuts.Combo]) -> NSMenuItem? {
             for item in menu.items {
-                if let sub = item.submenu, let found = walk(sub) { return found }
+                if let sub = item.submenu, let found = walk(sub, for: pressed) { return found }
                 if let combo = combo(of: item), pressed.contains(combo) { return item }
             }
             return nil
         }
-        return walk(menu)
+        if let found = walk(menu, for: pressed) { return found }
+        // A layout without Latin letters types its own there; the menu takes the key as a Latin one, so this does.
+        guard let latin = Shortcuts.latinKey(of: event), let typed = pressed.first, latin != typed.key else { return nil }
+        return walk(menu, for: [Shortcuts.Combo(key: latin, modifiers: typed.modifiers)])
     }
 
     /// A text field or editor becoming first responder takes ⌘A back from the sidebar.

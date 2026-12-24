@@ -67,6 +67,28 @@ import WebKit
         #expect(BrowserWindow.browserKeeps(key("q"), in: MainMenu.build()))
     }
 
+    /// On a keyboard without Latin letters (Russian, Greek, Hebrew) the key at T types its own letter, and it's still
+    /// New Tab; the page's own keys (⌘A) are still the page's; a shortcut recorded in the layout's letter wins.
+    @Test func theBrowsersOwnKeysStayItsOwnOnAnyLayout() throws {
+        func press(_ typed: String, _ code: UInt16, _ mods: NSEvent.ModifierFlags = .command) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: mods, timestamp: 0, windowNumber: 0, context: nil,
+                                          characters: typed, charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
+        }
+        let menu = MainMenu.build()
+        for (typed, code) in [("е", 17), ("ц", 13), ("д", 37), ("к", 15), ("τ", 17), ("ς", 13), ("א", 17)] as [(String, UInt16)] {
+            let event = try press(typed, code)
+            #expect(BrowserWindow.browserKeeps(event, in: menu), "\(typed)")
+        }
+        #expect(try BrowserWindow.browserKeeps(press("Е", 17, [.command, .shift]), in: menu), "Reopen Closed Tab")
+        #expect(try !BrowserWindow.browserKeeps(press("ф", 0), in: menu), "⌘A is the page's first")
+        // An item given ⌘Е in Settings, typed on that layout, before New Tab.
+        let own = NSMenuItem(title: "", action: #selector(Target.goBack(_:)), keyEquivalent: "е")
+        let first = self.menu()
+        try #require(first.items.first?.submenu).addItem(own)
+        #expect(try BrowserWindow.menuItem(for: press("е", 17), in: first) === own)
+        #expect(try BrowserWindow.menuItem(for: press("t", 17), in: first)?.action == #selector(Target.newTab(_:)))
+    }
+
     /// ⇧⌘\ is Show All Tabs on a page that uses it too: with ⇧ a U.S. keyboard types "|" there.
     @Test func showAllTabsStaysTheBrowsers() throws {
         let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0,

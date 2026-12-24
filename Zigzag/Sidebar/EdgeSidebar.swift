@@ -1323,7 +1323,7 @@ final class EdgeSidebarPanel: NSPanel {
         if EdgeSidebar.shared.newTabBar?.handleVimKey(event) == true { return true }
         // What was last done in the sidebar, as in the window. A name being typed keeps its own undo.
         let mods = event.modifierFlags.intersection([.command, .shift, .option, .control])
-        if event.charactersIgnoringModifiers?.lowercased() == "z", mods == .command || mods == [.command, .shift],
+        if Shortcuts.latinKey(of: event) == "z", mods == .command || mods == [.command, .shift],
            !(firstResponder is NSText), EdgeSidebar.shared.undo(redo: mods.contains(.shift)) { return true }
         // A nonactivating panel gets no key equivalents from the menu bar by itself: the rest are routed here.
         if EdgeSidebar.shared.performKeyEquivalent(event, own: EdgeSidebar.responders(of: self, viewsOnly: true)) { return true }
