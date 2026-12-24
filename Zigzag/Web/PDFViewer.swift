@@ -66,6 +66,8 @@ final class PDFViewerView: NSView {
     /// Links in the PDF open like links on a page: web links here, with their click; other apps' through `onExternalLink`.
     var onOpenLink: ((URL, NSEvent) -> Void)?
     var onExternalLink: ((URL) -> Void)?
+    /// The PDF is here, its pages placed and its text ready to be asked for.
+    var onShown: (() -> Void)?
     /// The helper failed on this PDF after it showed: WebKit's viewer takes over.
     var onFail: (() -> Void)?
     /// Swipes to go back or forward, handed to the page underneath with which way the pages can still scroll.
@@ -191,6 +193,7 @@ final class PDFViewerView: NSView {
             }
         }
         bar.present(arrival: .pop)
+        onShown?()
     }
 
     override var isFlipped: Bool { true }

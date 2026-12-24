@@ -350,6 +350,17 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
             searched = window?.findableWebView
             searchedPDF = pdf
             pdfSearch?.cancel()
+            // Still on its way: nothing is said until it's here to search.
+            guard pdf.document != nil else {
+                pdf.onShown = { [weak self, weak pdf] in
+                    guard let self, let pdf, self.searchedPDF === pdf, !self.query.isEmpty else { return }
+                    self.search(backwards: false, fromStart: true)
+                }
+                showCount("")
+                nothingFound = false
+                layoutPanel()
+                return
+            }
             let query = query
             let work = DispatchWorkItem { [weak self, weak pdf] in
                 // The helper has the PDF's text: the count comes once it's answered, unless you've typed on since.

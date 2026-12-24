@@ -101,7 +101,7 @@ struct FindCountTests {
         var findBarHeaderHeight: CGFloat { 0 }
         var findBarIsCovered: Bool { false }
         var findableWebView: WKWebView? { webView }
-        var findablePDF: PDFViewerView? { nil }
+        var findablePDF: PDFViewerView?
     }
 
     /// ⌘G with the bar closed goes one match on, not two.
@@ -117,5 +117,24 @@ struct FindCountTests {
         bar.next(backwards: false)
         try await Task.sleep(for: .milliseconds(800))
         #expect(bar.place == 0)
+    }
+
+    /// A PDF still on its way: the bar says nothing, then finds in it by itself once it's here.
+    @Test func findingInAPDFStillLoadingWaitsForIt() async throws {
+        let viewer = PDFViewerView(url: try #require(URL(string: "https://example.com/paper.pdf")), isPrivate: true)
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = viewer
+        defer { window.close() }
+        let host = Host(window: window, webView: WKWebView(frame: viewer.bounds))
+        host.findablePDF = viewer
+        let bar = FindBarController(window: host)
+        bar.show(query: "hello", focus: false, animated: false)
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(bar.debugCount.isEmpty && bar.debugArrowsEnabled)
+        let (document, info) = try #require(await PDFViewerView.open(SafePDFTests.pdf(pages: 3)))
+        viewer.show(document, info: info)
+        for _ in 0..<100 where bar.debugCount.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(bar.debugCount.contains("1") && bar.debugCount.contains("3"), "\(bar.debugCount)")
     }
 }
