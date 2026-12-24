@@ -321,7 +321,7 @@ struct SmallSurfaceShots {
                 }
                 let host = try #require(controller.window?.contentView)
                 let asking = Task { await MCPUpload.ask(client: MCPClient(key: "shots", name: "Notes Helper"), origin: "https://example.com",
-                                                        site: "example.com", files: files, tab: tab, in: controller) }
+                                                        site: "example.com", files: files, tab: tab, in: controller) { true } }
                 try await Task.sleep(for: .milliseconds(900))
                 pump(0.3)
                 try PanelPolishShots.savePNG(try PanelPolishShots.render(host), "surface-upload\(narrow ? "-narrow" : "")-\(dark ? "dark" : "light")")

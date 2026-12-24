@@ -246,13 +246,16 @@ enum MCPBrowser {
                 return .error("That page has no site to upload to.")
             }
             let site = host.withoutWWW
-            switch await MCPUpload.ask(client: client, origin: origin, site: site, files: files, tab: tab, in: found.controller) {
+            let answer = await MCPUpload.ask(client: client, origin: origin, site: site, files: files, tab: tab, in: found.controller) {
+                refusal(for: tab, webView: webView, since: generation) == nil
+            }
+            // Answered after a wait: still allowed, on a page a tool may use?
+            if let refusal = refusal(for: tab, webView: webView, since: generation) { return .error(MCPSafety.message(refusal)) }
+            switch answer {
             case .declined: return .error(MCPUploadText.declined(site: site))
             case .unanswered: return .error(MCPUploadText.unanswered(site: site))
             case .allowed: break
             }
-            // Answered after a wait: still allowed, on a page a tool may use?
-            if let refusal = refusal(for: tab, webView: webView, since: generation) { return .error(MCPSafety.message(refusal)) }
             switch await MCPUploadFiles.read(files) {
             case .failure(let error): return .error(error.message)
             case .success(let data):

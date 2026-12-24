@@ -269,6 +269,8 @@ struct MCPUploadTests {
         })
     }
 
+    private final class Access { var isOn = true }
+
     private func said(_ result: MCPToolResult) -> String {
         result.content.compactMap { $0["text"]?.string }.joined() + (result.structured?.text ?? "")
     }
@@ -370,7 +372,7 @@ struct MCPUploadTests {
             for names in [ten, [long]] {
                 let files = names.map { MCPUploadFiles.File(url: folder.appendingPathComponent($0), name: $0, size: 5, type: "application/pdf") }
                 let app = MCPClient(key: "upload-test", name: "An App With Quite a Long Name")
-                let asked = Task { await MCPUpload.ask(client: app, origin: origin, site: "uploads.example.com", files: files, tab: tab, in: controller) }
+                let asked = Task { await MCPUpload.ask(client: app, origin: origin, site: "uploads.example.com", files: files, tab: tab, in: controller) { true } }
                 #expect(await until { PermissionPrompt.isShowing(in: controller) })
                 let card = try #require(controller.promptOverlay.subviews.compactMap { $0 as? PermissionPrompt }.first { !$0.isHidden && !$0.dismissing })
                 card.layoutSubtreeIfNeeded()
@@ -425,6 +427,41 @@ struct MCPUploadTests {
             PermissionPrompt.debugAnswer(nil, in: controller)
             let results = [await first.value, await second.value]
             #expect(results.allSatisfy { !$0.isError }, "\(results.map(said))")
+        }
+    }
+
+    /// AI apps turned off, or the tab taken back, while the question is up: it goes, and nothing is uploaded or kept.
+    @Test func theQuestionGoesWithStopAndTakeBack() async throws {
+        let server = try PageServer(MCPUploadPageTests.form)
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager, folder in
+            let tab = await front(base, in: manager)
+            let id = Scripting.id(for: tab.id), origin = try #require(SiteOrigin.of(base))
+            let path = folder.appendingPathComponent("notes.txt").path
+            let control = AgentControl.shared
+            let ends: [() -> Void] = [{ control.takeBack(tab.id) }, { control.reset() }]
+            for end in ends {
+                control.give(tab, isPrivate: false)
+                let upload = Task { await MCPBrowser.run(.upload(id, .selector("#one"), paths: [path]), client: app) }
+                #expect(await until { PermissionPrompt.isShowing(in: controller) })
+                end()
+                #expect(!PermissionPrompt.isShowing(in: controller))
+                PermissionPrompt.debugAnswer(nil, in: controller)
+                let result = await upload.value
+                #expect(result.isError && said(result) == MCPSafety.message(.notGiven), "\(said(result))")
+            }
+            // Allow, pressed just as the app loses the tab, keeps nothing for later.
+            let access = Access()
+            let file = MCPUploadFiles.File(url: URL(fileURLWithPath: path), name: "notes.txt", size: 5, type: "text/plain")
+            let asked = Task { await MCPUpload.ask(client: app, origin: origin, site: "127.0.0.1", files: [file], tab: tab, in: controller) { access.isOn } }
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            access.isOn = false
+            await allow(remember: true, in: controller)
+            #expect(await asked.value == .declined)
+            #expect(!control.mayUpload(app, to: origin))
+            let seen = try await tab.webView?.evaluateJavaScript("seen") as? [String]
+            #expect(seen == [])
         }
     }
 
