@@ -314,13 +314,18 @@ struct FirefoxDecryptionTests {
         #expect(FirefoxImporter.decryptField(field, keys: [key])?.matches(SecretString("zigzag\ttab-test")) == true)
     }
 
-    /// CCCrypt would read past the end of a short IV.
-    @Test func aFieldWithAShortIVIsRefused() throws {
-        // (key id, (3DES, a 4-byte IV), 8 bytes).
-        let field = Data([0x30, 0x1F, 0x04, 0x01, 0x01, 0x30, 0x10, 0x06, 0x08, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x03, 0x07,
-                          0x04, 0x04, 0, 0, 0, 0, 0x04, 0x08, 0, 0, 0, 0, 0, 0, 0, 0])
+    /// CCCrypt isn't told the IV's length and would read past the end of a short one. This one is too long and starts with
+    /// the right bytes, so only the length check refuses it.
+    @Test func aFieldWhoseIVHasTheWrongLengthIsRefused() throws {
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.fixtures.appendingPathComponent("firefox-profile/logins.json"))) as? [String: Any]
+        let base64 = try #require((json?["logins"] as? [[String: Any]])?.first?["encryptedPassword"] as? String)
         let key = FirefoxImporter.Key(id: Data([1]), value: Data(100..<124))
-        #expect(NSSDER.parse(field)?.children.count == 3)
+        #expect(FirefoxImporter.decryptField(base64, keys: [key])?.matches(SecretString("zigzag-firefox-test")) == true)
+        // The lengths of the whole field, its cipher and its IV, then the IV itself: 8 bytes at 34.
+        var field = try #require(Data(base64Encoded: base64))
+        for length in [1, 21, 33] { field[length] += 8 }
+        field.insert(contentsOf: Data(count: 8), at: 42)
+        #expect(NSSDER.parse(field)?.children[1].children[1].bytes?.count == 16)
         #expect(FirefoxImporter.decryptField(field.base64EncodedString(), keys: [key]) == nil)
     }
 }
