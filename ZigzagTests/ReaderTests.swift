@@ -373,6 +373,12 @@ struct ReaderToggleTests {
         #expect(reader.optionsButton.button.isSelected && reader.presence.panelOpen)
         #expect(ReaderOptions.debugCurrent?.debugRowCount == 4)
         #expect(ReaderOptions.debugCurrent?.debugThemes == Reader.Preferences.Theme.allCases)
+        // It stays in a window made narrower.
+        let panel = try #require(ReaderOptions.debugCurrent), window = try #require(controller.window)
+        let room = controller.root.overlay.bounds.width - panel.frame.maxX
+        window.setFrame(NSRect(x: 0, y: 0, width: 760, height: 600), display: false)
+        window.layoutIfNeeded()
+        #expect(abs(controller.root.overlay.bounds.width - panel.frame.maxX - room) < 1)
         // A second click on the address's button: Reader goes, its panel with it, never the panel alone.
         button.onClick?(NSEvent())
         #expect(!controller.isReaderOnHere)

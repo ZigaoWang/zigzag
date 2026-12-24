@@ -87,6 +87,13 @@ import Testing
         #expect(SitePanel.isOpen(in: controller.window))
         #expect(SitePanel.shown?.describes(here) == true)
         #expect(manager.selectedTab === here)
+
+        // Made shorter and narrower under it, the window keeps all of it in reach.
+        let panel = try #require(SitePanel.shown), window = try #require(controller.window)
+        window.setFrame(NSRect(x: 100, y: 100, width: 700, height: 420), display: false)
+        window.layoutIfNeeded()
+        let room = controller.root.overlay.bounds
+        #expect(panel.frame.maxX <= room.maxX && panel.frame.maxY <= room.maxY, "\(panel.frame) in \(room)")
     }
 
     private func until(_ condition: () -> Bool) async -> Bool {

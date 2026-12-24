@@ -213,6 +213,7 @@ final class SitePanel: FloatingPanelView {
         let origin = SiteOrigin.of(url)
         self.origin = origin
         super.init(frame: .zero)
+        autoresizingMask = Self.hearsResizes
         // Everything scrolls in one sheet when the window is too short for the whole panel.
         scroll.drawsBackground = false
         scroll.useSlimScroller()

@@ -1123,6 +1123,7 @@ final class ReaderOptions: FloatingPanelView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        autoresizingMask = Self.hearsResizes
         setAccessibilityLabel(String(localized: "Reader Text and Colors", comment: "View menu item: opens Reader's text size, typeface, column width and color choices."))
         let typeface = String(localized: "Typeface", comment: "VoiceOver label of the typeface choice in Reader's text and color choices.")
         let width = String(localized: "Column Width", comment: "VoiceOver label of the column width choice in Reader's text and color choices.")

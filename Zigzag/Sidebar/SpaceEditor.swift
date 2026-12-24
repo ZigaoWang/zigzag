@@ -1866,6 +1866,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         savedName = space.name
         editor = SpaceLookEditor(space: space, defaultColor: Library.shared.defaultColor(ofSpace: spaceID) ?? space.color, dark: dark)
         super.init(frame: .zero)
+        autoresizingMask = Self.hearsResizes
         radius = Tokens.Radius.panel
         nameField.stringValue = space.name
         nameField.delegate = self
