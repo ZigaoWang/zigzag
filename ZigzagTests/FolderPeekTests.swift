@@ -288,6 +288,60 @@ struct FolderPeekTests {
         }
     }
 
+    /// Rename chosen in a menu over another row: that row lights under the still pointer, and neither its card nor its
+    /// panel comes out while the name is typed. The pointer coming onto it opens them, as ever.
+    @Test(arguments: ["tab", "folder"])
+    func aRowLitAsAMenuClosesOpensNothingUntilThePointerComesOntoIt(_ kind: String) async throws {
+        try await inWindow { controller, folder, _ in
+            let window = try #require(controller.window), list = controller.sidebar.list
+            let named = try #require(controller.tabManager.selectedTab)
+            let other = Tab(url: URL(string: "about:blank#other"), title: "Other", spaceID: space)
+            controller.tabManager.adopt([other], in: space)
+            let folderRow = try row(controller, folder.id)
+            let row = try #require((kind == "tab" ? list.row(for: other) : folderRow) as? InteractiveView)
+            window.orderFrontRegardless()
+            var pointer = NSPoint(x: -100, y: -100)
+            let active = SidebarView.appIsActive, landed = TouchPress.landedAt
+            InteractiveView.debugPointerInWindow = { pointer }
+            InteractiveView.heldButtons = { 0 }
+            SidebarView.appIsActive = { true }
+            TouchPress.landedAt = nil
+            controller.previews.debugRow = row
+            defer {
+                MenuPanel.current?.close(animated: false)
+                HoverHold.release()
+                InteractiveView.debugPointerInWindow = nil
+                InteractiveView.heldButtons = { NSEvent.pressedMouseButtons }
+                SidebarView.appIsActive = active
+                TouchPress.landedAt = landed
+                controller.previews.hide()
+                controller.previews.debugRow = nil
+                window.makeFirstResponder(window.contentView)
+            }
+            let middle = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+            let menu = try #require(MenuPanel.show(menu: SidebarMenus.itemMenu(for: .tab(named.id), controller: controller), from: row,
+                                                   placement: .at(NSPoint(x: middle.x - 20, y: middle.y + 20))))
+            pointer = middle
+            try await Task.sleep(for: .milliseconds(50))
+            try #require(menu.bounds.contains(menu.convert(pointer, from: nil)) && !row.isHovered, "the menu covers the row")
+            for (code, characters) in [(UInt16(15), "ren"), (36, "\r")] {
+                let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                                        context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
+                #expect(menu.handleKey(key))
+            }
+            let opensAfter = Duration.seconds(Tokens.Motion.previewDelay + 0.3)
+            try await Task.sleep(for: opensAfter)
+            #expect((list.row(for: named) as? TabRowView)?.isRenaming == true)
+            #expect(row.isHovered)
+            #expect(!controller.previews.isShowing && !controller.folderPeek.isOpen)
+            // Off the row and back.
+            row.isHovered = false
+            row.isHovered = true
+            try await Task.sleep(for: opensAfter)
+            #expect(kind == "tab" ? controller.previews.isShowing : controller.folderPeek.isOpen)
+        }
+    }
+
     @Test func aNarrowWindowKeepsThePanelInside() async throws {
         for onRight in [false, true] {
             let was = BrowserRootView.sidebarOnRight

@@ -4657,6 +4657,8 @@ extension BrowserWindowController: SidebarDelegate {
         }), duration: Toast.undoDuration, in: self)
     }
     func listHover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?) {
+        // Lit as a menu or panel over it closed: its card waits for the pointer to come onto it.
+        if row != nil, HoverHold.isStill { return }
         // The edge panel's rows preview the page beside the panel; the window's card would show behind another app.
         if let row, EdgeSidebar.shared.isPanel(row.window) {
             EdgeSidebar.shared.rowHovered(tab, bookmark: bookmark, in: self)
@@ -4668,7 +4670,7 @@ extension BrowserWindowController: SidebarDelegate {
     }
     func listHoverFolder(_ id: UUID?, row: NSView?) {
         // The window's own sidebar only: the screen edge's panel has no page to open it over.
-        guard row == nil || row?.window === window else { return }
+        guard row == nil || row?.window === window, id == nil || !HoverHold.isStill else { return }
         folderPeek.hover(id, row: row)
     }
     func listFolderClicked(_ id: UUID, byMouse: Bool) { folderPeek.clicked(id, byMouse: byMouse) }

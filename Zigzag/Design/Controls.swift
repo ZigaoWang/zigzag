@@ -182,6 +182,8 @@ enum HoverHold {
     private static weak var waiting: NSView?
     private static var monitor: Any?
     private static var settled: () -> Bool = { true }
+    /// While what a pointer that hasn't moved is on lights up: no row's card or folder's panel opens with that.
+    private(set) static var isStill = false
 
     /// Whether hover is held for `view`: it's in the area that's switching.
     static func holds(_ view: NSView) -> Bool { holder.map { view.isDescendant(of: $0) } ?? false }
@@ -204,12 +206,13 @@ enum HoverHold {
     /// A click lets go at once; a move does once the switch has finished.
     static func pointer(_ event: NSEvent) {
         guard let area = holder ?? waiting else { release(); return }
+        let moved = event.type == .mouseMoved && (event.deltaX != 0 || event.deltaY != 0)
         if holder != nil {
             let isPress = event.type == .leftMouseDown || event.type == .rightMouseDown
-            guard isPress || (event.type == .mouseMoved && settled() && (event.deltaX != 0 || event.deltaY != 0)) else { return }
+            guard isPress || (moved && settled()) else { return }
             holder = nil
         }
-        refresh(in: area)
+        refresh(in: area, moved: moved)
     }
 
     static func release() {
@@ -225,8 +228,8 @@ enum HoverHold {
 
     /// Lights what's under the pointer in `area` after something else moved or went (a space switch, a menu, a panel):
     /// the pointer is inside it already, so no tracking event comes. A held button lights nothing, so it waits for that
-    /// to lift; a finger never hovers.
-    static func refresh(in area: NSView) {
+    /// to lift; a finger never hovers. Unless the pointer `moved`, nothing opens with it (`isStill`).
+    static func refresh(in area: NSView, moved: Bool = false) {
         guard InteractiveView.heldButtons() == 0 else {
             waiting = area
             watch()
@@ -236,6 +239,8 @@ enum HoverHold {
         if holder == nil { stopWatching() }
         guard let window = area.window, window.isVisible, InteractiveView.isPointerOn(window),
               !TouchPress.isTouchScroll(at: ProcessInfo.processInfo.systemUptime) else { return }
+        isStill = !moved
+        defer { isStill = false }
         area.refreshHover(under: InteractiveView.pointer(in: window))
     }
 }

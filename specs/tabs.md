@@ -1293,6 +1293,8 @@
   Test: SidebarMenuTests.theRowUnderAClosedMenuIsHovered
   Test: SidebarMenuTests.theRowUnderAMenuClosedByAClickIsHoveredOnceItLifts
   Test: SidebarMenuTests.theRowUnderASecondPanelWaitsForIt
+- The same, the pointer still → nothing opens beside that row, also while you type a name from the menu's Rename: its hover card, a shut folder's panel, or its page at the screen edge comes once the pointer comes onto a row.
+  Test: FolderPeekTests.aRowLitAsAMenuClosesOpensNothingUntilThePointerComesOntoIt
 - A menu a finger opens → the finger's slide and lift, as under Touch, not the mouse's.
   Test: MenuPressTests.aMenuAFingerOpensDoesntFollowAPress
 
