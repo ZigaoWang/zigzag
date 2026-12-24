@@ -1298,10 +1298,10 @@ struct SettingsFoldingTests {
             let origin = "https://apps.example"
             SitePermissions.setLocalReceivers(true, origin: origin, profile: Profile.defaultID)
             let settings = privacy()
-            func toggle() throws -> Toggle {
-                let box = try box("apps.example", in: settings)
-                #expect(box.rows.map(\.debugTitle) == [SitePanel.localAppsTitle])
-                return try #require(box.rows.first?.control.selfAndDescendants(of: Toggle.self).first)
+            @MainActor func toggle() throws -> Toggle {
+                let site = try box("apps.example", in: settings)
+                #expect(site.rows.map { $0.debugTitle } == [SitePanel.localAppsTitle])
+                return try #require(site.rows.first?.control.selfAndDescendants(of: Toggle.self).first)
             }
             #expect(try toggle().isOn)
             try toggle().onChange?(false)

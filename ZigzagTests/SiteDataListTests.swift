@@ -246,7 +246,7 @@ struct SiteDataListTests {
         row.show(SiteDataEntry(site: "b.example", kinds: kinds, size: nil, names: ["b.example"]), words: [], icon: nil, open: false)
         row.layoutSubtreeIfNeeded()
         #expect(!(row.accessibilityChildren() ?? []).contains { $0 is PillButton })
-        #expect(row.selfAndDescendants(of: PillButton.self).allSatisfy(\.isHiddenOrHasHiddenAncestor))
+        #expect(row.selfAndDescendants(of: PillButton.self).allSatisfy { $0.isHiddenOrHasHiddenAncestor })
     }
 
     @Test func filteringNarrowsWhatsShownAndFindASettingAddsItsWords() async {
