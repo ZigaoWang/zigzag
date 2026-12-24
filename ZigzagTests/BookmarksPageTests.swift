@@ -203,6 +203,28 @@ struct BookmarksPageTests {
         withExtendedLifetime(window) {}
     }
 
+    /// Return before the search typed is drawn opens its first match, never a row of the list shown before (#1057).
+    @Test func returnRightAfterTypingOpensTheMatch() async throws {
+        await BookmarkStoreTests.loaded()
+        let (tree, done) = Self.seed()
+        defer { done() }
+        let (webView, window, browser) = try await load()
+        // At once, then with the search asked for and not answered yet.
+        for (title, wait) in [("Wiki", 0), ("Recipes", 120)] {
+            _ = try await run(webView, """
+                const q = document.getElementById('query');
+                q.focus(); q.value = '\(title)'; q.dispatchEvent(new Event('input'));
+                if (\(wait)) await new Promise((r) => setTimeout(r, \(wait)));
+                q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+                """)
+            try await settle()
+            let match = try #require(tree.allPages.first { $0.title == title })
+            #expect(browser.asked("open").last?["ids"] as? [String] == [match.id.uuidString])
+        }
+        #expect(browser.asked("open").count == 2)
+        withExtendedLifetime(window) {}
+    }
+
     @Test func openingFollowsTheModifier() async throws {
         func event(_ flags: NSEvent.ModifierFlags, _ type: NSEvent.EventType = .leftMouseUp) -> NSEvent? {
             NSEvent.mouseEvent(with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)

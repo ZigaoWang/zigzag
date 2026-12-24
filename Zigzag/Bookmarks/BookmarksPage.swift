@@ -468,12 +468,13 @@ function render() {
   drawPlaces();
 }
 
-let generation = 0;
+// `shown` is the search the rows drawn answer: '' in a folder.
+let generation = 0, shown = '';
 async function load() {
-  const mine = ++generation;
-  const answer = await ask({ action: 'list', folder, query: searching });
+  const mine = ++generation, asked = searching;
+  const answer = await ask({ action: 'list', folder, query: asked });
   if (mine !== generation || !answer) return;
-  state = answer; folder = answer.folder;
+  state = answer; folder = answer.folder; shown = asked;
   marks = searching ? foldWords(searching) : [];
   const keep = new Set(state.items.map((i) => i.id));
   for (const id of [...selected]) if (!keep.has(id)) selected.delete(id);
@@ -495,12 +496,16 @@ window.zigzagSelectAll = () => {
 };
 
 let timer;
-query.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { searching = query.value.trim(); selected.clear(); load(); }, 120); });
-query.addEventListener('keydown', (e) => {
+// Typing waits a moment before the search; Return runs it at once.
+const search = () => { clearTimeout(timer); searching = query.value.trim(); selected.clear(); return load(); };
+query.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 120); });
+query.addEventListener('keydown', async (e) => {
   if (e.isComposing || e.keyCode === 229) return;
   if (e.key === 'Enter') {
     e.preventDefault();
-    const first = rowsBox.querySelector('a.row');
+    // Until the search typed is the one drawn, the first row is another list's.
+    if (query.value.trim() !== shown) await search();
+    const first = query.value.trim() === shown && rowsBox.querySelector('a.row');
     if (first) ask({ action: 'open', ids: [first.dataset.id], how: e.metaKey ? 'behind' : 'here' });
   }
   if (e.key === 'Escape' && query.value) { query.value = ''; query.dispatchEvent(new Event('input')); e.preventDefault(); }

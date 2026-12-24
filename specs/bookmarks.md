@@ -37,6 +37,8 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.aNarrowPageKeepsItsWayBetweenFolders
 - Words typed in its search → bookmarks from every folder with every word in the name or address, in any order, ignoring case, accents and full-width letters, each saying the folder it's in.
   Test: BookmarksPageTests.searchFindsEveryWordInEveryFolder
+- Return in its search → the first bookmark found opens in this tab, also when it's pressed before the search has shown; ⌘Return opens it in a tab behind.
+  Test: BookmarksPageTests.returnRightAfterTypingOpensTheMatch
 - A click on a bookmark → it opens in this tab; ⌘-click, a middle-click or ⌘Return → in tabs behind; a click on a folder shows it in the list.
   Test: BookmarksPageTests.openingFollowsTheModifier
 - ↑ and ↓ → choose the next or previous row, ⇧ and ⇧-click add the rows between, ⌘A chooses every row shown, Esc lets go.
