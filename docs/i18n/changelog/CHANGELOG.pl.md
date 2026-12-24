@@ -4,9 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Zmieniono
-- Po najechaniu wskaźnikiem na pasek boczny zwinięty do ikon przycisk paska bocznego, Wstecz, Dalej, Wczytaj ponownie i adres są teraz tam, gdzie ma je otwarty pasek boczny: przycisk paska bocznego zaraz za przyciskami okna, a pozostałe trzy na drugim końcu. Także na pełnym ekranie. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -59,6 +56,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy pasek boczny jest zwinięty do ikon, ulubione i karty zaczynają się teraz tuż pod przyciskami okna. Po najechaniu na niego wskaźnikiem Wstecz, Dalej, Wczytaj ponownie i przycisk paska bocznego pojawiają się obok przycisków okna, a pod nimi adres, i nic innego się nie przesuwa. Menu klawisza przestrzeni pokazuje przestrzeń, w której jesteś, z ikoną i nazwą w kolorze akcentu zamiast znacznika, więc wszystkie pozycje są wyrównane. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Przycisk paska bocznego i ⌃S otwierają teraz zwinięty pasek boczny zamiast go ukrywać, a otwarty zamykają tak, jak wybierzesz w Ustawieniach › Wygląd › Gdy pasek boczny jest zamknięty: Ukryj go, jak dotąd, albo Zwiń go do ikon. Wybranie Zwinięty lub Ukryty w Widok › Pasek boczny albo przeciągnięcie paska, aż się zwinie lub ukryje, też to wybiera. Jeśli pasek boczny był zwinięty, ustawienie zaczyna od Zwiń go do ikon, więc dla Ciebie nic się nie zmienia. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Pasek boczny zwinięty do ikon jest spokojniejszy: jego kafelki i strony Split View są teraz 4 punkty od siebie, więc każda ikona jest tak daleko od następnej jak wiersze otwartego paska bocznego, zwiniętego czy poszerzonego. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Po najechaniu wskaźnikiem na pasek boczny zwinięty do ikon przycisk paska bocznego, Wstecz, Dalej, Wczytaj ponownie i adres są teraz tam, gdzie ma je otwarty pasek boczny: przycisk paska bocznego zaraz za przyciskami okna, a pozostałe trzy na drugim końcu. Także na pełnym ekranie. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ### Naprawiono
 - Na pasku bocznym z krawędzi ekranu wskaźnik zatrzymany na kafelku przypiętej karty lub ulubionej strony wysuwa teraz jej stronę obok paska, tak jak na wierszu karty. Na kafelku Split View lub grupy kafelków wysuwa się strona części pod wskaźnikiem. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))

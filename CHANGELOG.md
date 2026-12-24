@@ -8,9 +8,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### New
 - Use the macOS Look Up gesture on a web link to preview it beside the link, in an in-page Mini or in a Mini window. In Settings › Zigzag Mini, choose whether clicking opens a tab or interacts with the preview.
 
-### Changed
-- With the sidebar folded to icons, pointing at it now shows the sidebar button, Back, Forward, Reload and the address where the open sidebar has them: the sidebar button right after the window buttons, the other three at the far end. In full screen too. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
-
 ### Fixed
 - A trackpad swipe to go back or forward gives one tap when you can lift your fingers. Pausing after a flick keeps it ready, and pulling back cancels it.
 
@@ -66,6 +63,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With the sidebar folded to icons, your favorites and tabs now start right under the window buttons. Point at it, and Back, Forward, Reload and the sidebar button appear beside the window buttons, with the address under them, while everything else stays where it was. The space key's menu shows the space you're in with its icon and name in your accent color instead of a check, so every item lines up. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - The sidebar button and ⌃S now open a folded sidebar instead of hiding it, and close an open one the way you pick in Settings › Appearance › When the sidebar is closed: Hide it, as before, or Fold it to icons. Choosing Folded or Hidden in View › Sidebar, or dragging the sidebar narrower until it folds or hides, picks it too. If your sidebar was folded, it starts at Fold it to icons, so nothing changes for you. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - The sidebar folded to icons is calmer: its tiles, and the pages of a split, are now 4 points apart, so every icon sits as far from the next as rows do in the open sidebar, folded or widened. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- With the sidebar folded to icons, pointing at it now shows the sidebar button, Back, Forward, Reload and the address where the open sidebar has them: the sidebar button right after the window buttons, the other three at the far end. In full screen too. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ### Fixed
 - In the sidebar from the screen edge, resting the pointer on a pinned tab's tile or a favorite's tile now brings its page out beside the sidebar, as resting on a tab row does. On a split's or tile group's tile, the part under the pointer is the page that comes out. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))

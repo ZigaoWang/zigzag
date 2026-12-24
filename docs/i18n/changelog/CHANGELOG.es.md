@@ -4,9 +4,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Cambios
-- Al llevar el puntero a la barra lateral plegada en iconos, el botón de la barra lateral, Atrás, Adelante, Recargar y la dirección aparecen ahora donde los tiene la barra lateral abierta: el botón de la barra lateral justo después de los botones de la ventana y los otros tres en el otro extremo. También en pantalla completa. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo
@@ -59,6 +56,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con la barra lateral plegada en iconos, tus favoritos y pestañas empiezan ahora justo debajo de los botones de la ventana. Al llevar el puntero a ella, Atrás, Adelante, Recargar y el botón de la barra lateral aparecen junto a los botones de la ventana, con la dirección debajo, y todo lo demás se queda donde estaba. El menú de la tecla del espacio muestra el espacio en el que estás con su icono y su nombre en tu color de acento en lugar de con una marca, así que todos los elementos quedan alineados. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - El botón de la barra lateral y ⌃S ahora abren una barra lateral plegada en lugar de ocultarla, y cierran una abierta como elijas en Ajustes › Apariencia › Al cerrar la barra lateral: Ocultarla, como hasta ahora, o Plegarla en iconos. Elegir Plegada u Oculta en Visualización › Barra lateral, o arrastrar la barra lateral hasta que se pliegue o se oculte, también lo elige. Si tenías la barra lateral plegada, empieza en Plegarla en iconos, así que nada cambia para ti. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - La barra lateral plegada en iconos se ve más tranquila: sus mosaicos y las páginas de una Split View están ahora a 4 puntos entre sí, así que cada icono queda tan lejos del siguiente como las filas de la barra lateral abierta, plegada o ensanchada. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Al llevar el puntero a la barra lateral plegada en iconos, el botón de la barra lateral, Atrás, Adelante, Recargar y la dirección aparecen ahora donde los tiene la barra lateral abierta: el botón de la barra lateral justo después de los botones de la ventana y los otros tres en el otro extremo. También en pantalla completa. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ### Correcciones
 - En la barra lateral desde el borde de la pantalla, dejar el puntero sobre el mosaico de una pestaña fijada o de un favorito ahora saca su página junto a la barra lateral, como al dejarlo sobre la fila de una pestaña. En el mosaico de un Split View o de un grupo de mosaicos sale la página de la parte bajo el puntero. Gracias a [Lakeland97](https://github.com/Lakeland97) por avisarnos. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
