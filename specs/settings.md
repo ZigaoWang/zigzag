@@ -6,6 +6,8 @@
   Test: EverydayFlowsTests.settingsOpensOnEachPane
 - ⌘F on Settings → its Find a setting field, wherever the keyboard was, not the find bar.
   Test: MenuShortcutsTests.commandFOnSettingsFindsASetting
+- Settings in front → Print…, Export as PDF… and the zoom items are gray: there's no page to take them.
+  Test: MenuShortcutsTests.itemsWithNothingToTakeAreGray
 - Settings… in the command bar found by a pane's name (privacy, shortcuts, extensions; engine for Search) → Settings opens on that pane; by any other word, on General.
   Test: CommandBarSettingsPaneTests.aWordForAPaneOpensThatPane
 - On launch, Install updates automatically, Beta updates, Show Favorites and pinned tabs in private windows, Ask before a site downloads files, Fill forms from My Card, Translate pages into or the custom search address changed in another window's Settings, or by iCloud where it's synced → an open Settings shows it once its window is in front again.

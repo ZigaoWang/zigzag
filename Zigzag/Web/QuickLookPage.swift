@@ -459,6 +459,15 @@ final class QuickLookViewerView: NSView {
         }
     }
 
+    /// What draws the document here, a page or a text: what prints. Nil for one Quick Look draws out of process.
+    var printedView: NSView? {
+        findZoomTarget()
+        return zoomWeb ?? zoomScroll?.documentView
+    }
+
+    /// The document as a page Find can search: Word and Excel. Rich text is a text view, which it can't.
+    var searchedPage: WKWebView? { printedView as? WKWebView }
+
     @discardableResult
     private func findZoomTarget() -> Bool {
         guard let preview else { return false }

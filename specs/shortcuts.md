@@ -153,6 +153,8 @@
   No test yet.
 - ⌘P, or File › Print…, in an installed app's window → prints its page.
   Test: WebAppWindowTests.theAppsMenuBarPrintsItsPage
+- An empty tab in front → Copy Link, Copy Link as Markdown, Print…, Export as PDF…, Use Selection for Find and Jump to Selection are gray.
+  Test: MenuShortcutsTests.itemsWithNothingToTakeAreGray
 - ⌘S → Save Page As: a web archive, or the file itself for a PDF, image or text.
   No test yet.
 - ⌘O → pick a file; it opens in a new tab. Every kind of file a tab can show can be picked: JSON, CSV, code, Word, Excel and PowerPoint files too.

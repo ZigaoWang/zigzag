@@ -534,7 +534,7 @@ extension WebAppWindowController: NSMenuItemValidation {
         case #selector(goBack(_:)): return tab.canGoBack
         case #selector(goForward(_:)): return tab.canGoForward
         case #selector(stopLoading(_:)): return tab.isLoading
-        case #selector(printPage(_:)): return tab.webView != nil
+        case #selector(printPage(_:)): return PagePrinting.canPrint(tab)
         case #selector(copyPageURL(_:)), #selector(openInBrowser(_:)): return tab.url != nil
         case #selector(toggleToolbar(_:)):
             item.title = Self.toolbarTitle(showing: current.showsToolbar)

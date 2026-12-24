@@ -854,6 +854,30 @@ import Testing
         }
     }
 
+    /// With no page to print, zoom or copy, on an empty tab or on Settings, the items are gray.
+    @Test func itemsWithNothingToTakeAreGray() async throws {
+        typealias C = BrowserWindowController
+        try await inWindow([nil]) { controller, _ in
+            func lit(_ action: Selector) -> Bool { controller.validateMenuItem(NSMenuItem(title: "", action: action, keyEquivalent: "")) }
+            for action in [#selector(C.copyPageURL(_:)), #selector(C.copyPageURLAsMarkdown(_:)), #selector(C.printPage(_:)), #selector(C.exportAsPDF(_:)),
+                           #selector(C.useSelectionForFind(_:)), #selector(C.jumpToSelection(_:))] {
+                #expect(!lit(action), "\(action) on an empty tab")
+            }
+            #expect(lit(#selector(C.duplicateTab(_:))))
+            SettingsPage.open(in: controller)
+            #expect(await until { controller.tabManager.selectedTab?.settingsView?.window != nil })
+            let tab = try #require(controller.tabManager.selectedTab)
+            for action in [#selector(C.printPage(_:)), #selector(C.exportAsPDF(_:)), #selector(C.zoomIn(_:)), #selector(C.zoomOut(_:)), #selector(C.actualSize(_:))] {
+                #expect(!lit(action), "\(action) on Settings")
+            }
+            #expect(lit(#selector(C.copyPageURL(_:))))
+            let zoom = tab.webView?.pageZoom
+            controller.zoomIn(nil)
+            #expect(tab.webView?.pageZoom == zoom)
+            #expect(tab.url.map(ZoomLevels.hasOwnZoom) == false)
+        }
+    }
+
     /// ⌘D pins the page at the end of the space's pinned pages, with no question.
     @Test func commandDPinsAtTheEndOfPinnedWithoutAsking() async throws {
         #expect(keys(#selector(BrowserWindowController.toggleBookmark(_:))) == ["⌘d"])

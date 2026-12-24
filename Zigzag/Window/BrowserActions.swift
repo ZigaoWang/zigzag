@@ -121,22 +121,22 @@ extension BrowserWindowController: NSMenuItemValidation {
     }
 
     @objc func exportAsPDF(_ sender: Any?) {
-        guard let webView = printableWebView, let window, let tab = selectedTab else { return }
+        guard let webView = printableWebView, let window, let tab = selectedTab, webView !== selectedWebView || PagePrinting.canPrint(tab) else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
         let title = webView === selectedWebView ? tab.displayTitle : (webView.title ?? tab.displayTitle)
         panel.nameFieldStringValue = title.replacingOccurrences(of: "/", with: "-") + ".pdf"
         panel.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .OK, let url = panel.url else { return }
-            // Paged like a printout (Letter or A4, whichever this Mac uses), not one endless strip.
-            let info = NSPrintInfo.shared.copy() as! NSPrintInfo
-            info.jobDisposition = .save
-            info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = url
-            info.horizontalPagination = .fit
-            info.verticalPagination = .automatic
-            info.isHorizontallyCentered = false
-            let operation = webView.printOperation(with: info)
-            operation.view?.frame = webView.bounds
+            let info = PagePrinting.savingInfo(to: url)
+            let operation: NSPrintOperation
+            if webView === selectedWebView, tab === selectedTab {
+                guard let page = PagePrinting.operation(for: tab, info: info) else { return }
+                operation = page
+            } else {
+                operation = webView.printOperation(with: info)
+                operation.view?.frame = webView.bounds
+            }
             operation.showsPrintPanel = false
             operation.showsProgressPanel = false
             operation.runModal(for: window, delegate: self, didRun: #selector(self.exported(_:success:contextInfo:)), contextInfo: nil)
@@ -225,6 +225,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         if let webView = selectedWebView, BookmarksPage.isBookmarks(webView.url) { BookmarksPage.focusSearch(in: webView); return }
         if let webView = selectedWebView, ArchivePage.isArchive(webView.url) { ArchivePage.focusSearch(in: webView); return }
         if let settings = selectedTab?.settingsView { settings.showFindBar(sender); return }
+        guard findsText else { return }
         // A window of its own, it would cover the bar.
         linkPreview?.dismiss()
         findBar.toggle()
@@ -302,12 +303,17 @@ extension BrowserWindowController: NSMenuItemValidation {
         if zoomReader(0) { return }
         if selectedTab?.zoomPDF(0) == true { return }
         if selectedTab?.quickLookViewer != nil { setZoom(1); return }
+        guard shownZoom != nil else { return }
         setZoom(ZoomLevels.defaultZoom)
         selectedWebView?.magnification = 1
     }
 
+    /// Whether Find has anything to search: not in a document drawn as rich text or out of process.
+    private var findsText: Bool { selectedTab?.quickLookViewer.map { $0.searchedPage != nil } ?? true }
+
     /// The zoom ⌘+ and ⌘− step from: a Quick Look document's, else the page's; nil when nothing zooms.
     private var shownZoom: CGFloat? {
+        if selectedTab?.settingsView != nil { return nil }
         if let document = selectedTab?.quickLookViewer { return document.zooms ? document.zoom : nil }
         return selectedWebView?.pageZoom
     }
@@ -1056,17 +1062,22 @@ extension BrowserWindowController: NSMenuItemValidation {
         case #selector(goBack(_:)): return tab?.canGoBackOrReturn ?? false
         case #selector(goForward(_:)): return tab?.canGoForward ?? false
         case #selector(takePageScreenshot(_:)): return capture.isActive || capture.canBegin
-        case #selector(reloadPage(_:)), #selector(reloadPageFromOrigin(_:)), #selector(copyPageURL(_:)), #selector(copyPageURLAsMarkdown(_:)),
-             #selector(printPage(_:)), #selector(exportAsPDF(_:)), #selector(showFindBar(_:)), #selector(showWebInspector(_:)), #selector(showJavaScriptConsole(_:)), #selector(inspectElement(_:)),
-             #selector(viewSource(_:)), #selector(duplicateTab(_:)),
-             #selector(useSelectionForFind(_:)), #selector(jumpToSelection(_:)):
+        case #selector(copyPageURL(_:)), #selector(copyPageURLAsMarkdown(_:)), #selector(useSelectionForFind(_:)), #selector(jumpToSelection(_:)):
+            // Not on an empty tab, with no page to take them.
+            return tab?.url != nil
+        case #selector(printPage(_:)), #selector(exportAsPDF(_:)):
+            // Reader's article prints whatever is under it.
+            return tab.map { printableWebView !== selectedWebView || PagePrinting.canPrint($0) } ?? false
+        case #selector(showFindBar(_:)): return tab != nil && findsText
+        case #selector(reloadPage(_:)), #selector(reloadPageFromOrigin(_:)), #selector(showWebInspector(_:)), #selector(showJavaScriptConsole(_:)), #selector(inspectElement(_:)),
+             #selector(viewSource(_:)), #selector(duplicateTab(_:)):
             return tab != nil
         case #selector(zoomIn(_:)), #selector(zoomOut(_:)), #selector(actualSize(_:)):
-            // A document Quick Look draws out of process zooms only by its own pinch.
-            return tab != nil && tab?.quickLookViewer?.zooms != false
+            // A document Quick Look draws out of process zooms only by its own pinch, and Settings not at all.
+            return tab != nil && tab?.settingsView == nil && tab?.quickLookViewer?.zooms != false
         case #selector(findNextMatch(_:)), #selector(findPreviousMatch(_:)):
             // Settings finds in its own field.
-            return tab != nil && findBar.hasQuery && tab?.settingsView == nil
+            return tab != nil && findBar.hasQuery && tab?.settingsView == nil && findsText
         case #selector(stopLoading(_:)): return tab?.isLoading ?? false
         case #selector(suspendPage(_:)): return tab.map(tabManager.maySuspend) ?? false
         case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(tabManager.takesNewSplit) == true

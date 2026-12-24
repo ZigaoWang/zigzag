@@ -2580,7 +2580,13 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         PagePrinting.print(tab, in: window)
     }
 
-    @objc func showFindBar(_ sender: Any?) { findBar.toggle() }
+    @objc func showFindBar(_ sender: Any?) {
+        guard findsText else { return }
+        findBar.toggle()
+    }
+
+    /// Whether Find has anything to search: not in a document drawn as rich text or out of process.
+    private var findsText: Bool { tab.quickLookViewer.map { $0.searchedPage != nil } ?? true }
 
     /// Its page still shows here: not moved into a browser window, not closing.
     var holdsPage: Bool { !movedOut && !isClosing && !startedWithoutPage }
@@ -3357,8 +3363,9 @@ extension MiniWindowController: NSMenuItemValidation {
         case #selector(goForward(_:)): return tab.canGoForward
         case #selector(stopLoading(_:)): return tab.isLoading
         case #selector(showSiteControls(_:)): return BrowserWindowController.isWebPage(tab.url) && !movedOut && !isLeaving
-        case #selector(printPage(_:)): return tab.webView != nil && !movedOut && !isLeaving
-        case #selector(findNextMatch(_:)), #selector(findPreviousMatch(_:)): return !isLeaving && madeFindBar?.hasQuery == true
+        case #selector(showFindBar(_:)): return !isLeaving && findsText
+        case #selector(printPage(_:)): return PagePrinting.canPrint(tab) && !movedOut && !isLeaving
+        case #selector(findNextMatch(_:)), #selector(findPreviousMatch(_:)): return !isLeaving && madeFindBar?.hasQuery == true && findsText
         case #selector(translatePage(_:)):
             item.title = tab.isTranslated ? String(localized: "Show Original", comment: "Menu bar item: shows the translated page as it was.")
                                           : String(localized: "Translate Page", comment: "Menu bar item: translates the page.")
@@ -3378,7 +3385,11 @@ extension MiniWindowController: FindBarHost {
     var findBarHeaderHeight: CGFloat { promptTopRoom(for: nil) }
     var findBarOverlay: NSView { overlay }
     var findBarIsCovered: Bool { commandBar.isVisible || SitePanel.isOpen(in: window) || MenuPanel.isOpen(in: window) }
-    var findableWebView: WKWebView? { movedOut ? nil : tab.webView }
+    var findableWebView: WKWebView? {
+        if movedOut { return nil }
+        if let viewer = tab.quickLookViewer { return viewer.searchedPage }
+        return tab.webView
+    }
     var findablePDF: PDFViewerView? { movedOut ? nil : tab.pdfViewer }
 }
 

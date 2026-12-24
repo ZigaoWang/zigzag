@@ -122,6 +122,9 @@
   Test: FileViewerShots.aFileTabWearsItsFilesIcon
 - Pinch, ⌘+ or ⌘− on a Markdown, text, code, JSON or CSV file → it zooms as a page does, in the same steps, kept for the viewer as a site's zoom is; ⌘0 → back to the default page zoom.
   Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
+- Print…, Export as PDF… or ⌘F on a Word or Excel document → the document prints, is saved and is searched as it shows; a rich text file prints and is saved, and Find is gray. A document Quick Look draws in a process of its own (PowerPoint) → all three are gray.
+  Test: FileViewerShots.aDocumentPrintsAndIsSearchedAsItShows
+  Test: FileViewerShots.aPresentationShowsInQuickLooksOwnProcess
 - ⌘0 on a PDF → its pages fit the width again, as it opened; Actual Size in its right-click menu shows them at their printed size.
   Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
 - A PDF scrolled anywhere and left still, at any window size or zoom → what's on screen is drawn sharp and stays so, with nothing redrawn while it rests.

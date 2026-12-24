@@ -3209,6 +3209,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// What Find searches: the article while Reader covers the page you're on, otherwise the page.
     var findableWebView: WKWebView? {
         if let reader, readerTab === tabManager.selectedTab { return reader.webView }
+        // The document Quick Look draws, not the empty page under it.
+        if let viewer = selectedTab?.quickLookViewer { return viewer.searchedPage }
         return selectedWebView
     }
 
