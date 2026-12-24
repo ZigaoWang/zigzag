@@ -761,9 +761,11 @@ struct MiniPlayerDockTests {
                 // Back to the page you were on first, then the video's.
                 #expect(manager.recentTabs.map(\.id) == [first.id, other.id, session.tab.id], "\(docked)")
                 let there = target.miniPlayer
-                try await wait("\(docked): the video goes along") { there.holds(session.tab) && there.debugShowsLive && !there.debugCardHidden }
+                try await wait("\(docked): the video goes along") {
+                    there.holds(session.tab) && there.debugShowsLive && !there.debugCardHidden && there.isDocked == docked
+                }
                 let plays = (try? await session.webView.callAsyncJavaScript("return !document.getElementById('v').paused", contentWorld: .page)) as? Bool
-                #expect(plays == true && !player.isShowing && there.isDocked == docked, "\(docked)")
+                #expect(plays == true && !player.isShowing, "\(docked)")
             }
         }
     }

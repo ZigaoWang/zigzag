@@ -135,7 +135,8 @@ struct SidebarPostTestFixTests {
         defer { controller.window?.close() }
         let tabs = try (0..<24).map { i in Tab(url: try #require(URL(string: "http://127.0.0.1:9/sent/\(i)")), title: "Sent \(i)", spaceID: space) }
         manager.adopt(tabs, in: space)
-        let mark = try #require(Library.shared.addBookmark(url: try #require(URL(string: "http://127.0.0.1:9/sent/pinned")), title: "Pinned", to: space))
+        let address = try #require(URL(string: "http://127.0.0.1:9/sent/pinned"))
+        let mark = try #require(Library.shared.addBookmark(url: address, title: "Pinned", to: space))
         let pinned = Tab(url: mark.url, title: mark.title, spaceID: space)
         manager.adoptBookmarkTab(pinned, bookmarkID: mark.id)
         manager.select(tabs[12])
