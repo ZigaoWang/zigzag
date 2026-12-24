@@ -53,6 +53,51 @@ import Testing
         bar.dismiss(restoringFocus: false)
     }
 
+    /// ⌘L edits one tab's address: the bar closes as another tab comes forward, where Return would load it. ⌘T's stays,
+    /// with what was typed (#1057).
+    @Test func anotherTabClosesTheBarEditingAnAddress() {
+        let tabs = (0..<2).map { Tab(url: URL(string: "https://example.com/\($0)")!, spaceID: Library.shared.spaces[0].id) }
+        defer { tabs.forEach { $0.close() } }
+        let host = Host()
+        let bar = CommandBarController(host: host)
+        bar.debugFetcher.debugAnswer = { _ in [] }
+        defer { bar.dismiss(restoringFocus: false) }
+        // From a tab, and from a window with no page yet.
+        for from in [tabs[0], nil] {
+            host.tab = from
+            bar.show(mode: .editCurrent)
+            host.tab = tabs[1]
+            bar.pageArrived()
+            #expect(!bar.isVisible)
+        }
+        host.tab = tabs[0]
+        bar.show(mode: .newTab)
+        bar.debugType("planning")
+        host.tab = tabs[1]
+        bar.pageArrived()
+        #expect(bar.isVisible && bar.debugState["typed"] as? String == "planning")
+    }
+
+    /// The same in a window, going to the other tab as the sidebar and ⌘2 do.
+    @Test func aWindowsBarEditingAnAddressGoesWithItsTab() {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = ["A", "B"].map { Tab(url: nil, title: $0, spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.openLocation(nil)
+        manager.select(tabs[0])
+        #expect(controller.commandBar.isVisible && controller.commandBar.mode == .editCurrent)
+        manager.select(tabs[1])
+        #expect(!controller.commandBar.isVisible)
+        controller.newTab(nil)
+        manager.select(tabs[0])
+        #expect(controller.commandBar.isVisible)
+    }
+
     /// A split pane's address opens at its own size, in its strip's light or dark, never past its pane.
     @Test func aPanesAddressOpensInItsStrip() throws {
         let host = Host()

@@ -245,6 +245,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private(set) var mode: Mode = .newTab
     /// The page New Split View opens beside, taken when its bar opens.
     private weak var splitTab: Tab?
+    /// The tab whose address ⌘L edits, taken when its bar opens.
+    private weak var editedTab: Tab?
     private var suggestions: [String] = []
     private let fetcher = SuggestionFetcher()
     /// History's pages and sites for what's typed, read off the main thread; they join the list as they arrive.
@@ -400,6 +402,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         if !isVisible || mode != self.mode { isForEmptyWindow = mode == .newTab && host.commandBarTab == nil }
         if mode != .split { splitTab = nil } else if mode != self.mode || !isVisible { splitTab = host.commandBarTab }
+        editedTab = mode == .editCurrent ? host.commandBarTab : nil
         self.mode = mode
         fetcher.isPrivate = host.commandBarIsPrivate
         fetcher.profile = host.commandBarProfile.id
@@ -502,9 +505,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if restoringFocus { host.commandBarRestoreFocus() }
     }
 
-    /// A page arrived another way (from Zigzag Mini, dragged in): close the empty window's bar.
+    /// A page came to the front another way (from Zigzag Mini, dragged in, another tab chosen): the empty window's bar
+    /// closes, and so does one editing another tab's address, which Return would load here.
     func pageArrived() {
-        if isVisible, isForEmptyWindow { dismiss(restoringFocus: false) }
+        guard isVisible, isForEmptyWindow || (mode == .editCurrent && host?.commandBarTab !== editedTab) else { return }
+        dismiss(restoringFocus: false)
     }
 
     func reposition() {
