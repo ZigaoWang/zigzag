@@ -890,8 +890,10 @@ final class ImportView: NSView {
             // Hide unplaced views so they don't draw at stale positions.
             title.isHidden = title.stringValue.isEmpty
             subtitle.isHidden = subtitle.stringValue.isEmpty
-            if !title.isHidden { place(title, height: titleHeight, gap: Tokens.Space.x2) }
-            if !subtitle.isHidden { place(subtitle, height: subtitleHeight, gap: Tokens.Space.x6) }
+            // A stopped import can leave only the words; the buttons then sit as close as they do under the list.
+            let textGap = visibleRows.isEmpty && stage != .choose ? Tokens.Space.x2 : Tokens.Space.x6
+            if !title.isHidden { place(title, height: titleHeight, gap: subtitle.isHidden ? textGap : Tokens.Space.x2) }
+            if !subtitle.isHidden { place(subtitle, height: subtitleHeight, gap: textGap) }
             emptyState.isHidden = emptyHeight == 0
             if emptyHeight > 0 { place(emptyState, height: emptyHeight - Tokens.Space.x4, gap: Tokens.Space.x4) }
             rowScroll.isHidden = visibleRows.isEmpty
