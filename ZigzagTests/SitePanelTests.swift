@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// How Site Controls lays out its actions: one row when the names fit, even rows otherwise, never one alone.
@@ -262,6 +263,166 @@ struct SitePanelLayoutTests {
             let clicked = try panel()
             defer { clicked.close() }
             #expect(PanelLinkRow.height == Tokens.Page.rowHeight)
+        }
+    }
+
+    private func panel(for tab: Tab) throws -> SitePanel {
+        let panel = try #require(SitePanel.forTesting(tab: tab))
+        panel.frame = NSRect(x: 0, y: 0, width: SitePanel.width, height: 900)
+        panel.layoutSubtreeIfNeeded()
+        return panel
+    }
+
+    @Test func aOneDayGrantShowsExpiryAndRevokesToAsk() async throws {
+        try await withIsolatedSitePermissions {
+            try withStores {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                let origin = try #require(SiteOrigin.of(url))
+                SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: false, profile: Profile.defaultID)
+                SitePermissions.setRowChoice(.oneDay, for: .notifications, origin: origin, profile: Profile.defaultID)
+                var ended: [(SitePermission, String, UUID)] = []
+                let token = SitePermissions.temporaryEnded.observe { signal in ended.append((signal.0, signal.1, signal.2)) }
+                defer { token.cancel() }
+                let panel = try panel()
+                defer { panel.close() }
+                panel.debugPage("permissions")
+                let rows = panel.debugState["permissions"] as? [String] ?? []
+                let expected = "\(SitePermission.notifications.title): For One Day (\(SitePermissions.expiryText(start.addingTimeInterval(SitePermissions.temporaryLifetime))))"
+                #expect(rows.contains(expected))
+                #expect(!rows.contains { $0.contains("For One Day (For One Day") })
+                #expect(panel.debugPermissionOptions(SitePermission.notifications.title).contains(PermissionRowChoice.oneDay.title))
+                #expect(panel.debugPermissionActions(SitePermission.notifications.title) == [SitePanel.revokeOneDayTitle])
+                panel.debugPermissionRevoke(SitePermission.notifications.title)
+                #expect(SitePermissions.temporaryGrant(for: .notifications, origin: origin, profile: Profile.defaultID) == nil)
+                #expect(SitePermissions.choice(.notifications, origin: origin, profile: Profile.defaultID) == .ask)
+                #expect(ended.map(\.1) == [origin])
+                let after = panel.debugState["permissions"] as? [String] ?? []
+                #expect(after.contains("\(SitePermission.notifications.title): Ask"))
+                #expect(!after.contains { $0.contains("Allowed until") })
+            }
+        }
+    }
+
+    @Test func aOneDayGrantExpiryRemovesRowWhenNotAsked() async throws {
+        try await withIsolatedSitePermissions {
+            try withStores {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                let origin = try #require(SiteOrigin.of(url))
+                SitePermissions.setRowChoice(.oneDay, for: .notifications, origin: origin, profile: Profile.defaultID)
+                let panel = try panel()
+                defer { panel.close() }
+                panel.debugPage("permissions")
+                #expect((panel.debugState["permissions"] as? [String] ?? []).contains { $0.hasPrefix(SitePermission.notifications.title + ":") })
+                SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+                SitePermissions.expireTemporaryGrants()
+                let rows = panel.debugState["permissions"] as? [String] ?? []
+                #expect(!rows.contains { $0.hasPrefix(SitePermission.notifications.title + ":") })
+                #expect(!rows.contains { $0.contains("Allowed until") })
+                #expect(panel.debugState["permissionsValue"] as? String == "")
+            }
+        }
+    }
+
+    @Test func aOneDayGrantExpiryRefreshesOpenPanelToAskWhenAsked() async throws {
+        try await withIsolatedSitePermissions {
+            try withStores {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                let origin = try #require(SiteOrigin.of(url))
+                SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: false, profile: Profile.defaultID)
+                SitePermissions.setRowChoice(.oneDay, for: .notifications, origin: origin, profile: Profile.defaultID)
+                let panel = try panel()
+                defer { panel.close() }
+                panel.debugPage("permissions")
+                SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+                SitePermissions.expireTemporaryGrants()
+                let rows = panel.debugState["permissions"] as? [String] ?? []
+                #expect(rows.contains("\(SitePermission.notifications.title): Ask"))
+                #expect(!rows.contains { $0.contains("Allowed until") })
+            }
+        }
+    }
+
+    @Test func aOneDayGrantIsNotOfferedInAPrivateWindow() async throws {
+        try await withIsolatedSitePermissions {
+            try withStores {
+                let origin = try #require(SiteOrigin.of(url))
+                SitePermissions.setChoice(.allow, for: .camera, origin: origin, profile: Profile.defaultID)
+                let privateTab = Tab(url: url, title: "Example", spaceID: UUID())
+                privateTab.privateStore = WKWebsiteDataStore.nonPersistent()
+                let panel = try panel(for: privateTab)
+                defer { panel.close() }
+                panel.debugPage("permissions")
+                #expect(panel.debugPermissionOptions(SitePermission.camera.title) == ["Ask", "Allow", "Block"])
+                panel.debugPermissionRow("0 oneday")
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) == nil)
+            }
+        }
+    }
+
+    @Test func aPrivateWindowRowFollowsProfileTempUntilExpiry() async throws {
+        try await withIsolatedSitePermissions {
+            try withStores {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                let origin = try #require(SiteOrigin.of(url))
+                SitePermissions.setRowChoice(.oneDay, for: .camera, origin: origin, profile: Profile.defaultID)
+                let privateTab = Tab(url: url, title: "Example", spaceID: UUID())
+                privateTab.privateStore = WKWebsiteDataStore.nonPersistent()
+                let panel = try panel(for: privateTab)
+                defer { panel.close() }
+                panel.debugPage("permissions")
+                let title = SitePermission.camera.title
+                let expected = "\(title): Allow (\(SitePermissions.expiryText(start.addingTimeInterval(SitePermissions.temporaryLifetime))))"
+                #expect((panel.debugState["permissions"] as? [String] ?? []).contains(expected))
+                #expect(panel.debugPermissionOptions(title) == ["Ask", "Allow", "Block"])
+                #expect(!panel.debugPermissionEnabled(title))
+                #expect(panel.debugPermissionActions(title).isEmpty)
+                for arg in ["0 ask", "0 allow", "0 block", "0 oneday", "0 revoke"] {
+                    panel.debugPermissionRow(arg)
+                    #expect((panel.debugState["permissions"] as? [String] ?? []).contains(expected))
+                    #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) != nil)
+                }
+                SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+                SitePermissions.expireTemporaryGrants()
+                let rows = panel.debugState["permissions"] as? [String] ?? []
+                #expect(!rows.contains { $0.hasPrefix(title + ":") })
+            }
+        }
+    }
+
+    @Test func aEmbeddedTempGrantShowsInHostRowAndRevokes() async throws {
+        try await withIsolatedSitePermissions {
+            try withStores {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                let host = "https://meet.example", embed = "\(host)|embed:https://call.example"
+                SitePermissions.noteAsked(.camera, origin: host, isPrivate: false, profile: Profile.defaultID)
+                #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: embed, profile: Profile.defaultID))
+                #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: host, profile: Profile.defaultID,
+                                                           now: start.addingTimeInterval(1200)))
+                let earliest = try #require(SitePermissions.temporaryGrant(for: .camera, origin: host, profile: Profile.defaultID))
+                let tab = Tab(url: URL(string: host + "/page"), title: "Meet", spaceID: UUID())
+                let panel = try panel(for: tab)
+                defer { panel.close() }
+                panel.debugPage("permissions")
+                var ended: [(SitePermission, String, UUID)] = []
+                let token = SitePermissions.temporaryEnded.observe { signal in ended.append((signal.0, signal.1, signal.2)) }
+                defer { token.cancel() }
+                let title = SitePermission.camera.title
+                let expected = "\(title): For One Day (\(SitePermissions.expiryText(earliest.expiresAt)))"
+                #expect((panel.debugState["permissions"] as? [String] ?? []).contains(expected))
+                #expect(panel.debugPermissionActions(title) == [SitePanel.revokeOneDayTitle])
+                #expect(panel.debugState["permissionsValue"] as? String == PermissionChoice.summary([.allow]))
+                panel.debugPermissionRevoke(title)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: host, profile: Profile.defaultID) == nil)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: embed, profile: Profile.defaultID) == nil)
+                #expect(Set(ended.map(\.1)) == Set([host, embed]))
+                #expect((panel.debugState["permissions"] as? [String] ?? []).contains("\(title): Ask"))
+                #expect(!(panel.debugState["permissions"] as? [String] ?? []).contains { $0.contains("Allowed until") })
+            }
         }
     }
 }

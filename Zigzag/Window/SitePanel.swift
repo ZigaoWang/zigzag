@@ -54,6 +54,11 @@ final class SitePanel: FloatingPanelView {
     private var pageToken: SignalToken?
     /// Clear cookies when Zigzag quits, which shows or hides Keep cookies while the panel is open (#383).
     private var clearingToken: SignalToken?
+    /// Permissions changing anywhere (a question, Site Controls, Settings, or a one-day grant lapsing): the open rows follow.
+    private var permissionsToken: SignalToken?
+    /// Suppresses the changed observer during this panel's own permission write, which rebuilds once itself.
+    private var writingPermissions = false
+    static let revokeOneDayTitle = String(localized: "Revoke One-Day Grant", comment: "Action in a permission row's menu in Site Controls and Settings: ends a one-day grant for the site.")
     /// Whether this panel describes the page in this tab.
     func describes(_ other: Tab?) -> Bool { other === tab || other == nil && isBlank }
     /// Opened from a split pane's strip, under its address: it belongs to where that strip is.
@@ -277,6 +282,10 @@ final class SitePanel: FloatingPanelView {
                   SitePanelRows.rows(self.rowContext).contains(.keepCookies) != (self.rows + self.moreRows).contains(where: { $0 === self.keepCookiesRow }) else { return }
             self.rebuildRows()
         }
+        permissionsToken = SitePermissions.changed.observe { [weak self] in
+            guard let self, !self.writingPermissions else { return }
+            self.rebuildRows()
+        }
         // Its menu opens as the press goes down, as a pop-up button's does.
         moreButton.clicksOnMouseDown = true
         moreButton.onClick = { [weak self] _ in self?.showMoreMenu() }
@@ -428,6 +437,7 @@ final class SitePanel: FloatingPanelView {
     func close() {
         pageToken = nil
         clearingToken = nil
+        permissionsToken = nil
         if let scrollToken { NotificationCenter.default.removeObserver(scrollToken) }
         scrollToken = nil
         extensionsToken = nil
@@ -899,8 +909,8 @@ final class SitePanel: FloatingPanelView {
     /// sitezoom in|out|reset: the Zoom row's buttons.
     func debugZoom(_ arg: String) { zoomStepper?.debugPress(arg) }
 
-    /// sitepermrow <row> <ask|allow|block>: chooses in that permission row's dropdown; sitepermrow reset presses
-    /// Reset Permissions.
+    /// sitepermrow <row> <ask|oneday|allow|block|revoke>: chooses in that permission row's dropdown or runs its revoke
+    /// action; sitepermrow reset presses Reset Permissions.
     func debugPermissionRow(_ arg: String) {
         let f = arg.split(separator: " ").map(String.init)
         if f.first == "reset" {
@@ -908,10 +918,59 @@ final class SitePanel: FloatingPanelView {
                                               eventNumber: 0, clickCount: 1, pressure: 0) { resetPermissions?.onClick?(click) }
             return
         }
-        guard f.count == 2, let row = Int(f[0]), permissionsGroup.rows.indices.contains(row), permissionKinds.indices.contains(row),
-              let wanted = ["ask": PermissionChoice.ask, "allow": .allow, "block": .block][f[1]],
-              let choice = permissionKinds[row].choices.firstIndex(of: wanted) else { return }
-        permissionsGroup.rows[row].debugChoose(choice)
+        guard f.count == 2, let rowIndex = Int(f[0]), permissionsGroup.rows.indices.contains(rowIndex),
+              permissionKinds.indices.contains(rowIndex), let origin else { return }
+        let permission = permissionKinds[rowIndex]
+        let row = permissionsGroup.rows[rowIndex]
+        let isPrivateRow = isPrivate || tab.isPrivate
+        let current = SitePermissions.rowChoice(permission, origin: origin, profile: tab.profile.id)
+        if isPrivateRow && current == .oneDay {
+            if let dropdown = row.debugDropdown, let allowed = permission.rowChoices(isPrivate: true).firstIndex(of: .allow) {
+                dropdown.selectedIndex = allowed
+            }
+            return
+        }
+        if f[1] == "revoke" {
+            if isPrivateRow { return }
+            debugPermissionRevoke(permission.title)
+            return
+        }
+        let wanted: PermissionRowChoice
+        switch f[1] {
+        case "ask": wanted = .ask
+        case "oneday": wanted = .oneDay
+        case "allow": wanted = .allow
+        case "block": wanted = .block
+        default: return
+        }
+        if isPrivateRow && wanted == .oneDay { return }
+        guard let dropdown = row.debugDropdown, dropdown.isEnabled,
+              let index = dropdown.options.firstIndex(where: { $0.title == wanted.title }) else { return }
+        row.debugChoose(index)
+    }
+
+    /// <row title>: runs the row's revoke action, as its menu does.
+    func debugPermissionRevoke(_ title: String) {
+        guard let row = permissionsGroup.rows.first(where: { $0.debugTitle.hasPrefix(title + ":") }),
+              let dropdown = row.debugDropdown, dropdown.isEnabled,
+              let action = dropdown.actions.first(where: { $0.title == Self.revokeOneDayTitle }) else { return }
+        MenuPanel.current?.close(animated: false)
+        action.run()
+    }
+
+    /// <row title>: the titles of the row dropdown's options.
+    func debugPermissionOptions(_ title: String) -> [String] {
+        permissionsGroup.rows.first { $0.debugTitle.hasPrefix(title + ":") }?.debugDropdown?.options.map(\.title) ?? []
+    }
+
+    /// <row title>: whether the row dropdown is enabled.
+    func debugPermissionEnabled(_ title: String) -> Bool {
+        permissionsGroup.rows.first { $0.debugTitle.hasPrefix(title + ":") }?.debugDropdown?.isEnabled ?? false
+    }
+
+    /// <row title>: the titles of the row dropdown's actions.
+    func debugPermissionActions(_ title: String) -> [String] {
+        permissionsGroup.rows.first { $0.debugTitle.hasPrefix(title + ":") }?.debugDropdown?.actions.map(\.title) ?? []
     }
 
     /// <index> <row title>: picks that choice in the named row's menu or switch, on This Site or More for This Site
@@ -1206,22 +1265,55 @@ final class SitePanel: FloatingPanelView {
         buildBoostRows()
     }
 
-    /// A permission's row, Ask, Allow or Block, wherever it shows: a choice in one is shown in the other at once.
+    /// A permission row: ask, one day, allow or block. A one-day grant shows its expiry and can be revoked; a private
+    /// row follows an active profile grant as Allow with the same expiry but is read-only and offers no revoke.
     private func permissionRow(_ permission: SitePermission, origin: String) -> PanelRow {
         let tab = tab
-        let choices = permission == .webRTC ? WebRTCProtection.choices(origin: origin, in: tab) : permission.choices
-        let now = choice(permission, origin: origin)
+        let isPrivateRow = isPrivate || tab.isPrivate
+        let options: [PermissionRowChoice]
+        let rowChoice: PermissionRowChoice
+        if permission == .webRTC {
+            options = WebRTCProtection.choices(origin: origin, in: tab).map(PermissionRowChoice.init(choice:))
+            rowChoice = PermissionRowChoice(choice: WebRTCProtection.choice(origin: origin, in: tab, profile: tab.profile.id))
+        } else {
+            options = permission.rowChoices(isPrivate: isPrivateRow)
+            rowChoice = SitePermissions.rowChoice(permission, origin: origin, profile: tab.profile.id)
+        }
+        let temporary = rowChoice == .oneDay ? SitePermissions.temporaryGrant(for: permission, origin: origin, profile: tab.profile.id) : nil
+        let displayChoice: PermissionRowChoice = isPrivateRow && rowChoice == .oneDay ? .allow : rowChoice
+        let selected = options.firstIndex(of: displayChoice) ?? 0
+        let readOnly = isPrivateRow && rowChoice == .oneDay
+        let status = temporary.map { SitePermissions.expiryText($0.expiresAt) }
+        let actions: [DropdownButton.Action] = temporary != nil && !readOnly
+            ? [DropdownButton.Action(title: Self.revokeOneDayTitle, symbol: "xmark") { [weak self] in
+                guard let self else { return }
+                self.writingPermissions = true
+                SitePermissions.revokeTemporaryGrant(for: permission, origin: origin, profile: tab.profile.id)
+                self.writingPermissions = false
+                self.rebuildRows()
+            }]
+            : []
         // A change reaches the page that is open now (`LivePermissions`); WebRTC's Allow waits for a load
         // (`WebRTCProtection.choose`), and private windows keep it per tab.
-        return .choice(permission.title, options: choices.map(\.title), selected: choices.firstIndex(of: now) ?? 0) { [weak self] index in
-            if permission == .webRTC, choices[index] == .ask {
-                WebRTCProtection.ask(origin: origin, in: tab)
-            } else if permission == .webRTC {
-                WebRTCProtection.choose(choices[index] == .allow, origin: origin, in: tab, profile: tab.profile.id)
+        return PanelRow.choice(permission.title, options: options.map(\.title), selected: selected, actions: actions,
+                               isEnabled: !readOnly, status: { _ in status }) { [weak self] index in
+            guard let self else { return }
+            if readOnly { return }
+            if permission == .webRTC {
+                let chosen = options[index].permissionChoice ?? .ask
+                if chosen == .ask {
+                    WebRTCProtection.ask(origin: origin, in: tab)
+                } else {
+                    WebRTCProtection.choose(chosen == .allow, origin: origin, in: tab, profile: tab.profile.id)
+                }
+                self.rebuildRows()
             } else {
-                SitePermissions.setChoice(choices[index], for: permission, origin: origin, profile: tab.profile.id)
+                self.writingPermissions = true
+                SitePermissions.setRowChoice(options[index], for: permission, origin: origin, profile: tab.profile.id,
+                                             isPrivate: isPrivateRow)
+                self.writingPermissions = false
+                self.rebuildRows()
             }
-            self?.rebuildRows()
         }
     }
 
@@ -1427,7 +1519,9 @@ final class SitePanel: FloatingPanelView {
                 guard let self else { return }
                 // First, since the reset tells the open page what's left.
                 tab.permissionAnswers.forget()
+                self.writingPermissions = true
                 SitePermissions.reset(origin: origin, profile: tab.profile.id)
+                self.writingPermissions = false
                 PopupNotice.forgetAnswers(origin: origin)
                 tab.webRTCHere[origin] = nil
                 rebuildRows()
@@ -2208,12 +2302,15 @@ final class PanelRow: NSView {
 
     /// A name and a dropdown of choices: a permission's Ask, Allow or Block. With `status`, what the choice means
     /// right now sits under the name, read again once a choice has been made (Dark page's "On, following Settings").
-    static func choice(_ title: String, options: [String], selected: Int, actions: [DropdownButton.Action] = [], status: ((Int) -> String?)? = nil,
+    static func choice(_ title: String, options: [String], selected: Int, actions: [DropdownButton.Action] = [],
+                       isEnabled: Bool = true, status: ((Int) -> String?)? = nil,
                        chose: @escaping (Int) -> Void) -> PanelRow {
-        choice(title, options: options.map { DropdownButton.Option(title: $0) }, selected: selected, actions: actions, status: status, chose: chose)
+        choice(title, options: options.map { DropdownButton.Option(title: $0) }, selected: selected, actions: actions,
+               isEnabled: isEnabled, status: status, chose: chose)
     }
 
-    static func choice(_ title: String, options: [DropdownButton.Option], selected: Int, actions: [DropdownButton.Action] = [], status: ((Int) -> String?)? = nil,
+    static func choice(_ title: String, options: [DropdownButton.Option], selected: Int, actions: [DropdownButton.Action] = [],
+                       isEnabled: Bool = true, status: ((Int) -> String?)? = nil,
                        chose: @escaping (Int) -> Void) -> PanelRow {
         let dropdown = DropdownButton()
         // Quiet, so a choice weighs what a switch does beside it.
@@ -2221,10 +2318,16 @@ final class PanelRow: NSView {
         dropdown.options = options
         dropdown.actions = actions
         dropdown.selectedIndex = selected
+        dropdown.isEnabled = isEnabled
         dropdown.setAccessibilityLabel(title)
         let row = PanelRow(title, control: dropdown, value: status.map { $0(selected) ?? "" })
         row.value?.isHidden = row.value?.stringValue.isEmpty ?? true
-        dropdown.onSelect = { [weak row] index in
+        dropdown.onSelect = { [weak row, weak dropdown] index in
+            guard let dropdown else { return }
+            guard dropdown.isEnabled else {
+                dropdown.selectedIndex = selected
+                return
+            }
             chose(index)
             guard let row, let status, let value = row.value else { return }
             value.stringValue = status(index) ?? ""
@@ -2298,7 +2401,7 @@ final class PanelRow: NSView {
             toggle.onChange?(toggle.isOn)
             return
         }
-        guard let dropdown = control as? DropdownButton, dropdown.options.indices.contains(index) else { return }
+        guard let dropdown = control as? DropdownButton, dropdown.isEnabled, dropdown.options.indices.contains(index) else { return }
         dropdown.selectedIndex = index
         dropdown.onSelect?(index)
     }
