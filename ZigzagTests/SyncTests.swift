@@ -2606,15 +2606,18 @@ extension SyncTests {
         let folder = BookmarkFolder(name: "F", bookmarkIDs: [page.id])
         let inner = BookmarkFolder(name: "Inner", bookmarkIDs: [deep.id], parentID: folder.id)
         let (_, a, b) = twoMacs(oneAndTwo([folder, inner], [page, deep]))
-        // A moves the folder; before that arrives, B pins a page in it and one in the folder inside it.
+        // A moves the folder; before that arrives, B pins a page in it, one in the folder inside it, and makes another there.
         a.edit { $0.moveFolder("F", from: "One", to: "Two") }
         b.edit { $0.pin(Sample.page("new"), inFolder: "F", of: "One") }
         b.edit { $0.pin(Sample.page("deeper"), inFolder: "Inner", of: "One") }
+        b.edit { $0.editSpace("One") { $0.folders?.append(BookmarkFolder(name: "Made", parentID: folder.id)) } }
+        b.edit { $0.pin(Sample.page("made"), inFolder: "Made", of: "One") }
         b.sync(); a.sync(); b.sync(); a.sync()
         for (n, mac) in [("a", a), ("b", b)] {
             #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
-            #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f", "i", "new", "deeper"], "\(n)")
+            #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f", "i", "new", "deeper", "made"], "\(n)")
             #expect(mac.library.titles(inFolder: "Inner", of: "Two") == ["i", "deeper"], "\(n)")
+            #expect(mac.library.titles(inFolder: "Made", of: "Two") == ["made"], "\(n)")
         }
         // And that's the end of it: neither has more to send.
         let sent = a.sent + b.sent
@@ -2646,18 +2649,34 @@ extension SyncTests {
         }
     }
 
-    @Test func aPageLeftHiddenByItsFoldersMoveComesBackInIt() throws {
+    /// Two Macs with a folder in Two, and its page as an earlier Zigzag left it in iCloud: in One, where the folder was.
+    private func twoMacsWithAPageLeftBehind() throws -> (FakeMac, FakeMac) {
         let page = Sample.page("f"), name = SyncName.page(page.id)
         let (cloud, a, b) = twoMacs(oneAndTwo([BookmarkFolder(name: "F", bookmarkIDs: [page.id])], [page]))
         let one = try #require(a.library.space(named: "One")?.id)
         a.edit { $0.moveFolder("F", from: "One", to: "Two") }
         a.sync(); b.sync()
-        // As an earlier Zigzag left it in iCloud: the page still in the space its folder was in.
         let stored = try #require(cloud.remote(name))
-        guard case .page(var left) = SyncBody.decode(type: stored.type, payload: stored.payload) else { Issue.record("not a page"); return }
-        left.space = one
-        let hidden = SyncItem(.page(left), modified: stored.modified)
-        cloud.save(SyncUpload(name: name, type: hidden.type, payload: hidden.payload, modified: hidden.modified, systemFields: stored.systemFields))
+        if case .page(var left) = SyncBody.decode(type: stored.type, payload: stored.payload) {
+            left.space = one
+            cloud.save(SyncUpload(name: name, type: stored.type, payload: SyncItem(.page(left), modified: stored.modified).payload, modified: stored.modified,
+                                  systemFields: stored.systemFields))
+        } else {
+            Issue.record("not a page")
+        }
+        return (a, b)
+    }
+
+    @Test func aMacWithSpacesOffLeavesAPageItsFolderLeftBehind() throws {
+        let (_, b) = try twoMacsWithAPageLeftBehind()
+        b.library.choices.spaces = false
+        let sent = b.sent
+        for _ in 0..<3 { b.sync() }
+        #expect(b.sent == sent)
+    }
+
+    @Test func aPageLeftHiddenByItsFoldersMoveComesBackInIt() throws {
+        let (a, b) = try twoMacsWithAPageLeftBehind()
         // The rest of a move may still be on its way: nothing is sent after one fetch.
         let sent = a.sent
         a.sync()

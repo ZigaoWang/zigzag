@@ -346,6 +346,7 @@
   Test: SyncTests.aPagePinnedInAFolderWhileAnotherMacMovesItGoesWithIt
   Test: SyncTests.aPageLeftHiddenByItsFoldersMoveComesBackInIt
   Test: SyncTests.aPagesOwnMoveWinsOverFollowingItsFolder
+  Test: SyncTests.aMacWithSpacesOffLeavesAPageItsFolderLeftBehind
 - A page waits for its folder, and that folder is moved back or removed on this Mac → the page shows in the folder, or at the top of its space. It isn't taken for removed.
   Test: SyncTests.aPageWaitingForAFolderThatIsMovedBackOrRemovedStays
 - A folder folded or renamed later than another Mac moved it to another space → the later change wins, as for any item, and what's in the folder stays in it.
