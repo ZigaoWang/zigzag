@@ -1111,6 +1111,8 @@ final class SitePanel: FloatingPanelView {
         }
     }
 
+    static let localAppsTitle = String(localized: "Apps on this Mac", comment: "Row in the site panel's This Site group: lets this site's own scripts talk to a program listening on this Mac.")
+
     /// The JavaScript row's choices (#282).
     static let javaScriptAllowed = String(localized: "javascript.allowed", defaultValue: "Allow", comment: "A choice in the JavaScript dropdown, in the site panel and in Settings › Privacy: pages run their scripts.")
     static let javaScriptNotAllowed = String(localized: "javascript.not-allowed", defaultValue: "Block", comment: "A choice in the JavaScript dropdown, in the site panel and in Settings › Privacy: pages don't run their scripts.")
@@ -1336,7 +1338,7 @@ final class SitePanel: FloatingPanelView {
                 // a question the page can raise. Off until it is turned on here.
                 guard let origin else { break }
                 let profile = tab.profile.id
-                rows.append(.toggle(String(localized: "Apps on this Mac", comment: "Row in the site panel's This Site group: lets this site's own scripts talk to a program listening on this Mac."),
+                rows.append(.toggle(Self.localAppsTitle,
                                     on: SitePermissions.localReceivers(origin: origin, profile: profile)) { on in
                     SitePermissions.setLocalReceivers(on, origin: origin, profile: profile)
                 })

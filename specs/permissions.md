@@ -195,6 +195,9 @@
   Test: SettingsFoldingTests.aFoldIsKeptWhileSettingsStaysOpen
 - Find a setting matching a choice → that site's box opens to the rows that match.
   Test: SettingsFoldingTests.findASettingOpensTheBoxAMatchIsIn
+- A site turned on under Apps on this Mac → listed too, with a switch, also while Settings › Privacy's own switch for it is off.
+  Test: SettingsFoldingTests.aSiteThatReachesAppsOnThisMacIsListed
+- Custom style's or Zapped elements' ×, Forget or Reset All… → the site's open pages lose the style and show what was hidden at once.
 - Eight or more sites → a search beside the heading narrows the list to the sites that match.
   Test: SettingsFoldingTests.manySitesGetASearchOfTheirOwn
 - A permission's name or its choice in that search or Find a setting (camera, notifications, block) → every site with a matching choice, each under its own name, its box opened to the rows that match.

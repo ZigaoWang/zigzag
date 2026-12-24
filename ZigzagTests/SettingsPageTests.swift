@@ -1247,6 +1247,72 @@ struct SettingsFoldingTests {
         }
     }
 
+    /// The boxes Find a setting leaves showing.
+    private func shown(_ settings: SettingsView) -> [String] {
+        settings.debugSiteBoxes.filter { !$0.isHidden }.map(\.headerRow.debugTitle)
+    }
+
+    /// A list shows its first 30 sites; Find a setting looks through every one of them, by name and by choice.
+    @Test func findASettingFindsSitesPastTheFirstThirty() throws {
+        try withSites(40) { sites in
+            let settings = privacy()
+            #expect(shown(settings).count == 30)
+            // By name fold-9.example sorts last.
+            settings.debugFind(sites[9])
+            #expect(shown(settings) == [sites[9]])
+            settings.debugFind("camera fold-")
+            #expect(Set(shown(settings)).isSuperset(of: sites))
+            settings.debugFind("")
+            #expect(shown(settings).count == 30)
+        }
+    }
+
+    /// The list's own search stops counting once its field is gone, as when a site was forgotten and few are left.
+    @Test func aListTooShortForItsSearchShowsWhole() throws {
+        try withSites(FoldStyle.searchFrom) { sites in
+            let settings = privacy()
+            settings.debugSearchSites(sites[2])
+            #expect(shown(settings) == [sites[2]])
+            for site in sites[3...6] { SitePermissions.forgetEverything(origin: "https://\(site)", profile: Profile.defaultID) }
+            #expect(!settings.debugSitesSearchShows)
+            #expect(Set(shown(settings)).isSuperset(of: [sites[0], sites[1], sites[2], sites[7]]))
+        }
+    }
+
+    /// Found from another section, a change shows at once, as it does in Privacy.
+    @Test func aChangeShowsAmongWhatFindASettingFound() throws {
+        try withSites(5) { sites in
+            let settings = SettingsView(pane: .general)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.debugFind("camera")
+            settings.debugReadNow()
+            #expect(shown(settings).contains(sites[1]))
+            SitePermissions.setChoice(.ask, for: .camera, origin: "https://\(sites[1])", profile: Profile.defaultID)
+            #expect(!settings.debugSiteBoxes.map(\.headerRow.debugTitle).contains(sites[1]))
+        }
+    }
+
+    /// A site that may reach apps on this Mac is listed with a switch, and turned off keeps its row to turn on again.
+    @Test func aSiteThatReachesAppsOnThisMacIsListed() throws {
+        try withSites(2) { sites in
+            let origin = "https://apps.example"
+            SitePermissions.setLocalReceivers(true, origin: origin, profile: Profile.defaultID)
+            let settings = privacy()
+            func toggle() throws -> Toggle {
+                let box = try box("apps.example", in: settings)
+                #expect(box.rows.map(\.debugTitle) == [SitePanel.localAppsTitle])
+                return try #require(box.rows.first?.control.selfAndDescendants(of: Toggle.self).first)
+            }
+            #expect(try toggle().isOn)
+            try toggle().onChange?(false)
+            #expect(!SitePermissions.localReceivers(origin: origin, profile: Profile.defaultID))
+            #expect(try !toggle().isOn)
+            let clear = try #require(box("apps.example", in: settings).rows.first?.control.selfAndDescendants(of: IconButton.self).first)
+            clear.onClick?(NSEvent())
+            #expect(!settings.debugSiteBoxes.map(\.headerRow.debugTitle).contains("apps.example"))
+        }
+    }
+
     @available(macOS 15.4, *)
     private func fixture(_ name: String) async throws -> WKWebExtension {
         let folder = try FileManager.default.scratchFolder("fold")

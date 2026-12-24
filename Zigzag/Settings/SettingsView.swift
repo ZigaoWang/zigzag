@@ -1913,6 +1913,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var extensionsTools = HeadingTools()
     /// How many sites have boxes, shown or not, and how many extensions are installed.
     private var sitesListed = 0
+    /// The list has every site, not only the first 30.
+    private var sitesListedAll = false
     private var extensionCount = 0
     /// Permissions changed here while Settings is open ("origin|permission"): set back to Ask, a row stays, so the
     /// choice you just made doesn't vanish under the pointer.
@@ -3726,8 +3728,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if isBuilt(.developer), certificatesProfile != id { reloadTrustedCertificates() }
     }
 
-    /// Whether the section shown has what websites keep, which is read when it's looked at.
-    private var showsWebsiteData: Bool { pane == .privacy || pane == .websiteData }
+    /// Whether what websites keep shows, which is read when it's looked at: in its section, or found by Find a setting.
+    private var showsWebsiteData: Bool { pane == .privacy || pane == .websiteData || isSearching }
 
     /// The browser window it's in, for what it opens there (History, the Chrome Web Store).
     private var browser: BrowserWindowController? {
@@ -3810,7 +3812,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         extensionCount = installed.count
         for (id, ext) in installed { extensionsGroup.add(extensionFold(id: id, ext: ext, in: installed.count)) }
-        extensionsGroup.boxFilter = FoldStyle.words(extensionsSearch.stringValue)
         // What your other profiles have that this one doesn't, to add without another trip to the store. Read from
         // each package, not from the other profile's running extensions: looking here starts none of them.
         let here = profile, has = Set(here.installs.installedIDs)
@@ -4323,7 +4324,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let more = PillButton(title: String(localized: "What This Allows…",
                                             comment: "Button on the apps-on-this-Mac setting in Settings › Privacy: reopens the briefing."))
         more.onClick = { [weak self] _ in if let self { self.explainLocalReceivers(reason: nil) } }
-        toggle.onChange = { [weak self] on in
+        toggle.onChange = { [weak self, weak toggle] on in
             guard let self else { return }
             guard on else {
                 LocalReceivers.isEnabled = false
@@ -4332,10 +4333,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 return
             }
             // The knob has already moved; the setting follows only the acknowledgement.
-            toggle.isOn = LocalReceivers.isEnabled
-            self.explainLocalReceivers(reason: { [weak self] in
+            toggle?.isOn = LocalReceivers.isEnabled
+            self.explainLocalReceivers(reason: { [weak self, weak toggle] in
                 LocalReceivers.isEnabled = true
-                toggle.isOn = true
+                toggle?.isOn = true
                 self?.reloadExtensions()
             })
         }
@@ -4797,22 +4798,22 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if (obj.object as? NSTextField) === settingSearch.field { searchChanged() }
         if (obj.object as? NSTextField) === flagSearch.field { layoutDocument() }
         if (obj.object as? NSTextField) === sitesSearch.field { sitesSearchChanged() }
-        if (obj.object as? NSTextField) === extensionsSearch.field { extensionsSearchChanged() }
+        if (obj.object as? NSTextField) === extensionsSearch.field { layoutDocument() }
         if (obj.object as? NSTextField) === siteDataToolbar.search.field { siteDataList.model?.query = siteDataToolbar.search.stringValue }
         if (obj.object as? NSTextField) === downloadRuleTest.field { updateDownloadRuleTest() }
     }
 
     /// Site Permissions' own search: its boxes narrow to the sites that match, past the first 30.
     private func sitesSearchChanged() {
-        // The sites past the first 30 are listed only while it's searched.
-        if !sitesShowAll, sitesListed > 30 { reloadPrivacy() }
-        sitesGroup.boxFilter = FoldStyle.words(sitesSearch.stringValue)
+        relistSites()
         layoutDocument()
     }
 
-    private func extensionsSearchChanged() {
-        extensionsGroup.boxFilter = FoldStyle.words(extensionsSearch.stringValue)
-        layoutDocument()
+    /// The sites past the first 30 are listed once asked for, and while a search looks through them.
+    private var listsEverySite: Bool { sitesShowAll || isSearching || !FoldStyle.words(sitesSearch.stringValue).isEmpty }
+
+    private func relistSites() {
+        if sitesListed > 30, listsEverySite != sitesListedAll { reloadPrivacy() }
     }
 
     // MARK: Finding a setting
@@ -4829,6 +4830,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             if isSearching { buildIfNeeded(SettingsPane.allCases) }
             readShortcuts()
             if isSearching { readSoon(SettingsPane.allCases) }
+            relistSites()
             // "Find a setting" finds sites by name too: the list is read if no pane with it has been shown yet.
             if isSearching, siteDataList.model == nil || siteDataList.model?.state == .idle { reloadSiteData() }
             layoutDocument()
@@ -4850,7 +4852,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         if control === extensionsSearch.field, selector == #selector(cancelOperation(_:)), !extensionsSearch.stringValue.isEmpty {
             extensionsSearch.stringValue = ""
-            extensionsSearchChanged()
+            layoutDocument()
             return true
         }
         if control === siteDataToolbar.search.field, selector == #selector(cancelOperation(_:)), !siteDataToolbar.search.stringValue.isEmpty {
@@ -4953,7 +4955,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }
     func debugSearchExtensions(_ text: String) {
         extensionsSearch.stringValue = text
-        extensionsSearchChanged()
+        layoutDocument()
     }
     /// open <name>: the box headed by that name opened, as a click does. top <heading>: the page scrolled to it.
     func debugFold(_ arg: String) {
@@ -5366,6 +5368,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
         // A search: what matches, from every section, under the section's name.
         let words = searchWords
+        // A list's own search counts only while its field shows.
+        func ownSearch(_ field: FilledField, of count: Int) -> [String] {
+            !isSearching && count >= FoldStyle.searchFrom ? FoldStyle.words(field.stringValue) : []
+        }
+        extensionsGroup.boxFilter = ownSearch(extensionsSearch, of: extensionCount)
+        sitesGroup.boxFilter = ownSearch(sitesSearch, of: sitesListed)
         for pane in SettingsPane.allCases {
             for (title, group) in groups(of: pane) { group.filter(words, names: [pane.title, pane.keywords, title ?? ""]) }
         }
@@ -6646,7 +6654,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 SiteJavaScript.forgetAll()
                 ClientCertificates.forgetAll(profile: profile.id)
                 ClientCertificates.forgetAllSessions(in: profile.storeIfMade)
+                let boosted = SiteBoosts.sites
                 SiteBoosts.forgetAll()
+                boosted.forEach { PageBoosts.refreshOpenTabs(site: $0) }
                 SiteIcons.forgetAll()
                 SiteUserAgents.forgetAll()
                 KeptCookies.setSites([], in: profile.id)
@@ -6676,8 +6686,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             self?.reloadPrivacy()
             self?.layoutDocument()
         }
-        // Searching its own list, every match shows, past the first 30.
-        let showsAll = sitesShowAll || !FoldStyle.words(sitesSearch.stringValue).isEmpty
+        let showsAll = listsEverySite
         for site in sites.sorted() {
             let origin = origins[site]
             let url = URL(string: origin ?? "https://\(site)")
@@ -6743,6 +6752,23 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                             self?.permissionsChangedHere.remove("\(origin)|\(permission.rawValue)")
                         }]
                     }
+                }
+            }
+
+            // The same switch as Site Controls. Off keeps nothing, so its row stays until Settings closes, as one set to Ask.
+            let localApps = "\(origin ?? "")|\(PermissionSubject.localReceivers)"
+            if let origin, SitePermissions.localReceivers(origin: origin, profile: profile.id) || permissionsChangedHere.contains(localApps) {
+                add(SitePanel.localAppsTitle) { [weak self] in
+                    let toggle = Toggle(isOn: SitePermissions.localReceivers(origin: origin, profile: profile.id))
+                    toggle.onChange = { [weak self] on in
+                        self?.permissionsChangedHere.insert(localApps)
+                        SitePermissions.setLocalReceivers(on, origin: origin, profile: profile.id)
+                        reload()
+                    }
+                    return [makeRow(SitePanel.localAppsTitle, control: toggle) { [weak self] in
+                        self?.permissionsChangedHere.remove(localApps)
+                        SitePermissions.setLocalReceivers(false, origin: origin, profile: profile.id)
+                    }]
                 }
             }
 
@@ -6916,6 +6942,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                         guard var boost = SiteBoosts.all[site] else { return }
                         boost.style = ""
                         SiteBoosts.set(boost, forSite: site)
+                        PageBoosts.refreshOpenTabs(site: site)
                     }]
                 }
             }
@@ -6978,6 +7005,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 ClientCertificates.forget(site: site, profile: profile.id)
                 ClientCertificates.forgetSessions(site: site, in: profile.storeIfMade)
                 SiteBoosts.forget(site: site)
+                PageBoosts.refreshOpenTabs(site: site)
                 SiteIcons.forget(site: site)
                 KeptCookies.remove(site, in: profile.id)
                 self?.reloadPrivacy()
@@ -6992,8 +7020,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             items.append((site, header, rows.map(\.words).joined(separator: " "), { makers.flatMap { $0() } }))
         }
         sitesListed = listed + more
+        sitesListedAll = showsAll
         for item in items { sitesGroup.add(fold("site \(item.site)", header: item.header, contents: item.contents, in: sitesListed, build: item.build)) }
-        sitesGroup.boxFilter = FoldStyle.words(sitesSearch.stringValue)
         if more > 0 {
             let all = PillButton(title: String(localized: "Show All", comment: "Button under the first 30 sites in Settings › Privacy."))
             all.onClick = { [weak self] _ in
