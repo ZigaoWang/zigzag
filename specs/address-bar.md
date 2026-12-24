@@ -69,6 +69,9 @@
   Test: AddressOptionsTests.theOtherButtonsStayPutAsTheStarComes
 - The same in the bar above the page, whose address keeps its width.
   Test: AddressOptionsTests.theBarsAddressKeepsItsWidthAsTheStarComes
+- In the bar above the page, with the star there or not → the site is in the middle of its field while it's clear of
+  the star; a longer address gives way to it.
+  Test: AddressOptionsTests.theBarsAddressIsInItsMiddleBesideTheStar
 
 ## Pasting a list of links
 - Several links, one a line, pasted into ⌘T or ⌘L → the first row is Open 5 Links in Tabs, with the search the words

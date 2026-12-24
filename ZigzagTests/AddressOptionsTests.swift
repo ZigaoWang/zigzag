@@ -337,6 +337,23 @@ struct AddressOptionsTests {
         }
     }
 
+    /// The star always there: the site is in the field's middle all the same, where it is with the star on hover (#1057).
+    @Test func theBarsAddressIsInItsMiddleBesideTheStar() {
+        func site() -> CGFloat {
+            let star = PaneHeaderView.button("star", toolTip: "Pin Page")
+            let bar = bar(Self.topic, star: star), pill = bar.pill
+            bar.isOverPage = true
+            bar.layoutSubtreeIfNeeded()
+            pill.layoutSubtreeIfNeeded()
+            #expect(pill.frame.width == PaneHeaderView.addressMaxWidth)
+            #expect(abs(label(in: pill).frame.midX - pill.bounds.midX) <= 0.5)
+            #expect(label(in: pill).frame.maxX - Label.inset <= star.frame.minX, "clear of the star")
+            return label(in: pill).frame.midX - pill.bounds.midX
+        }
+        let always = site()
+        Self.with(Self.hover) { #expect(site() == always) }
+    }
+
     // MARK: Kept
 
     @Test func theChoicesTravelAndStartAsTheyWere() {

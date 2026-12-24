@@ -703,8 +703,8 @@ final class PaneAddressView: InteractiveView {
         label.frame = NSRect(x: Self.padding + markRoom - Label.inset, y: label.centeredY(in: bounds.height),
                              width: max(0, bounds.width - Self.padding * 2 - markRoom - (trailing ? Self.buttonRoom : 0) + Label.inset * 2), height: h)
         let text = full?.whole ?? self.text
-        if pinWaits {
-            // In the field's middle while it's clear of the star's place there; longer, it gives way as the star comes.
+        if pinWaits || trailing {
+            // In the field's middle while it's clear of the button's place there; longer, it gives way to the button.
             let middle = label.frame.minX + Self.buttonRoom, room = bounds.width - Self.padding - Self.buttonRoom + Label.inset - middle
             if room - Label.inset * 2 >= fullTextWidth { label.frame = NSRect(x: middle, y: label.frame.minY, width: room, height: h) }
         }
