@@ -58,6 +58,8 @@ page is the one hand-off to WebKit's own full screen.
   Test: WholeScreenLayoutTests.aPageOffScreenGoesToWebKit
 - A page in a web app window or Zigzag Mini asks → WebKit's own full screen.
   No test yet.
+- A page in a pop-up's window (a pop-out player) asks → WebKit's own full screen; with The Page, it fills the window.
+  Test: PageFullScreenTests.aPopUpsFullScreenIsWebKits
 
 ## Both
 - The setting or a site's choice changes → the window hears it; a page with The Whole Screen set to The Page gives
@@ -104,6 +106,8 @@ page is the one hand-off to WebKit's own full screen.
   Test: PageFullScreenTests.aFrameInAWebComponentFillsThePage
 - A request without a click, or from a frame without allowfullscreen → nothing fills.
   Test: PageFullScreenTests.fillingThePageNeedsAClick
+- A page puts its own object where the script's messages go → it hears nothing, so it can't ask in the script's place.
+  Test: PageFullScreenTests.aPageCantReadHowItsFullScreenIsTold
   Test: PageFullScreenTests.aFrameWithoutAllowFullscreenCantFillThePage
 - A second request from the same click or key, or one after Esc or the page's own exit with no new click or key →
   nothing fills, and it isn't handed to WebKit either; the next click or key gives one more, as in Chrome and Safari.

@@ -187,6 +187,10 @@ enum PageFullScreen {
     static func expand(_ tab: Tab) {
         guard tab.isInPageFullScreen, let webView = tab.webView else { return }
         tab.isInPageFullScreen = false
+        expand(webView)
+    }
+
+    private static func expand(_ webView: WKWebView) {
         webView.evaluateJavaScript(expandCall, in: nil, in: .page) { _ in }
     }
 
@@ -199,9 +203,13 @@ enum PageFullScreen {
         static let shared = Messages()
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard message.frameInfo.isMainFrame, let on = message.body as? Bool,
-                  let tab = (message.webView as? BrowserWebView)?.owner else { return }
-            tab.isInPageFullScreen = on
+            guard message.frameInfo.isMainFrame, let on = message.body as? Bool, let webView = message.webView else { return }
+            if let tab = (webView as? BrowserWebView)?.owner {
+                tab.isInPageFullScreen = on
+            } else if on, PopupWindowController.showing(webView) != nil, fills(for: webView.url) == .screen {
+                // A pop-up's window has no space of its own for the page: The Whole Screen is WebKit's, as in Mini.
+                DispatchQueue.main.async { [weak webView] in webView.map(expand) }
+            }
         }
     }
 }

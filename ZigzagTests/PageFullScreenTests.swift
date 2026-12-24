@@ -691,6 +691,56 @@ struct PageFullScreenTests {
         #expect(values[2] as? Int == 0)
     }
 
+    /// What the script says goes to Zigzag past the page's own stand-in, which never learns where.
+    @Test func aPageCantReadHowItsFullScreenIsTold() async throws {
+        let heard = Heard()
+        let webView = await load(Self.page, heard: heard)
+        let read = try await page("""
+        const read = [];
+        const spy = new Proxy({}, { get: (_, name) => { read.push(String(name)); return { postMessage: () => {} }; } });
+        Object.defineProperty(window, 'webkit', { value: { messageHandlers: spy }, configurable: true });
+        const handler = window.UserMessageHandler && UserMessageHandler.prototype;
+        if (handler) handler.postMessage = function () { read.push('postMessage'); };
+        await document.getElementById('player').requestFullscreen();
+        return read;
+        """, in: webView) as? [String]
+        #expect(read == [])
+        for _ in 0..<200 where heard.said.last != true { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(heard.said.last == true)
+    }
+
+    /// A pop-up's window has no space of its own: The Whole Screen is WebKit's there, and The Page fills the window.
+    @Test(arguments: [PageFullScreen.Fill.screen, .page]) func aPopUpsFullScreenIsWebKits(fill: PageFullScreen.Fill) async throws {
+        let name = "PageFullScreenTests-\(UUID().uuidString)"
+        let saved = PageFullScreen.defaults
+        PageFullScreen.defaults = UserDefaults(suiteName: name)!
+        defer {
+            PageFullScreen.defaults.removeScratchSuite(name)
+            PageFullScreen.defaults = saved
+        }
+        PageFullScreen.fill = fill
+        let configuration = WKWebViewConfiguration()
+        configuration.preferences.isElementFullscreenEnabled = true
+        configuration.userContentController.addUserScript(WKUserScript(source: Self.nativeProbe, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
+        // As the page that opened it, whose scripts and messages a pop-up shares.
+        PageFullScreen.attach(to: WKWebView(frame: .zero, configuration: configuration))
+        let popup = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: nil, opener: nil)
+        defer { popup.close() }
+        let webView = popup.webView
+        webView.loadHTMLString(Self.page, baseURL: URL(string: "https://videos.test/watch"))
+        for _ in 0..<300 {
+            if try await page("return document.readyState === 'complete' && !!document.getElementById('player')", in: webView) as? Bool == true { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try await page("await document.getElementById('player').requestFullscreen()", in: webView)
+        for _ in 0..<(fill == .screen ? 200 : 30) {
+            if try await page("return window.__nativeFullScreenRequests", in: webView) as? Int == 1 { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(try await page("return window.__nativeFullScreenRequests", in: webView) as? Int == (fill == .screen ? 1 : 0))
+        #expect(try await page("return document.getElementById('player').hasAttribute('data-zigzag-fullscreen')", in: webView) as? Bool == (fill == .page))
+    }
+
     /// The one place WebKit gets the page: the expand button. The script leaves its fill first, then hands the same
     /// element to WebKit's own full screen.
     @Test func theExpandButtonHandsTheElementToWebKitsFullScreen() async throws {

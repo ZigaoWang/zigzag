@@ -28,6 +28,9 @@
   const showPopover = H && H.showPopover, hidePopover = H && H.hidePopover;
   const Watcher = window.MutationObserver;
   const scrollBox = Element.prototype.scrollTo;
+  // Taken before the page can put its own in their place: a page that read the handler's name could post to it itself.
+  const handlers = window.webkit && window.webkit.messageHandlers;
+  const send = handlers && handlers.__HANDLER__ && handlers.__HANDLER__.postMessage;
 
   // A recent user gesture, which WebKit full screen requires.
   const activated = () => {
@@ -257,8 +260,8 @@
     try { window.dispatchEvent(new Event('resize')); } catch (e) {}
   };
   const report = () => {
-    if (!isTop) return;
-    try { window.webkit.messageHandlers.__HANDLER__.postMessage(!!current); } catch (e) {}
+    if (!isTop || !send) return;
+    try { call(send, handlers.__HANDLER__, !!current); } catch (e) {}
   };
   // The frame a message came from, in the page or in a shadow tree of it.
   const frameFor = (source, root = document) => {
