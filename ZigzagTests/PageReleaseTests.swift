@@ -176,4 +176,36 @@ import WebKit
         popUp = Tab(url: nil, spaceID: space)
         #expect(await until { scripts == nil }, "the pop-up's page scripts are still held")
     }
+
+    /// A pop-up window's page goes as a closed tab's does, shown or only asked about, after its opener or with none:
+    /// closed first, then let go, its scripts with it.
+    @Test(arguments: ["shown", "asked about", "an extension's"]) func aClosedPopUpWindowLetsGoOfItsPageAndScripts(_ kind: String) async throws {
+        let opener = Tab(url: nil, title: "Opener", spaceID: Library.shared.spaces[0].id)
+        weak var page: WKWebView?
+        weak var scripts: WKUserContentController?
+        try autoreleasepool {
+            let configuration = opener.ensureWebView().configuration, features = WKWindowFeatures()
+            var popup: PopupWindowController?
+            switch kind {
+            case "shown":
+                let shown = PopupWindowController.open(configuration: configuration, features: features, parent: nil, opener: opener)
+                popup = PopupWindowController.showing(shown)
+            case "asked about":
+                popup = PopupWindowController.asking(configuration: configuration, features: features, parent: nil, opener: opener)
+            default:
+                popup = PopupWindowController.openForExtension(url: URL(string: "about:blank")!, configuration: nil, profile: Profiles.shared.default,
+                                                               frame: CGRect(x: 0, y: 0, width: 300, height: 300), parent: nil)
+            }
+            let window = try #require(popup)
+            page = window.webView
+            scripts = window.webView.configuration.userContentController
+            #expect((scripts === configuration.userContentController) == (kind != "an extension's"))
+            opener.close()
+            if kind == "asked about" { window.discardHeldPage() } else { window.close() }
+            // Never freed in the call that closes it, which may be WebKit's own.
+            #expect(page != nil && window.webView.navigationDelegate == nil)
+        }
+        #expect(await until { page == nil }, "the pop-up's page is still held")
+        #expect(await until { scripts == nil }, "the pop-up's scripts are still held")
+    }
 }

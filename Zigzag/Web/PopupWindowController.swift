@@ -176,9 +176,21 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         heldRequest = nil
         onClose = nil
         close()
-        // A never-shown window may not report closing, so release it here.
-        PageHandlers.letGo(webView)
+        // A never-shown window may not report closing, so its page goes here.
+        retirePage()
         Self.open.remove(self)
+    }
+
+    private var isRetired = false
+
+    /// The page goes as a closed tab's does: its passkey request ends first (#348), and WebKit is done with it before
+    /// it's freed (#305).
+    private func retirePage() {
+        guard !isRetired else { return }
+        isRetired = true
+        webView.navigationDelegate = nil
+        webView.uiDelegate = nil
+        PageRetirement.retire(webView)
     }
 
     /// What a reveal is checked against.
@@ -208,14 +220,16 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     }
 
     /// An extension's own small window (`chrome.windows.create({ type: "popup" })`): a volume control, a recorder.
+    /// `configuration` is the extension's, for a page of its own; nil shows a web address, signed in as `profile` is.
     /// `frame` is where it asked for, in screen coordinates; any part it left out (NaN) is up to Zigzag.
     @available(macOS 15.4, *)
-    static func openForExtension(url: URL, configuration: WKWebViewConfiguration, frame: CGRect, parent: NSWindow?) -> PopupWindowController {
+    static func openForExtension(url: URL, configuration: WKWebViewConfiguration?, profile: Profile, frame: CGRect, parent: NSWindow?) -> PopupWindowController {
         // Chrome's size is the whole window's, its title bar included.
         let size = NSSize(width: frame.width.isFinite && frame.width > 0 ? frame.width : Tokens.Metric.popupDefaultSize.width,
                           height: frame.height.isFinite && frame.height > 0 ? frame.height - headerHeight : Tokens.Metric.popupDefaultSize.height)
         let origin = frame.origin.x.isFinite && frame.origin.y.isFinite ? frame.origin : nil
-        let controller = PopupWindowController(configuration: configuration, pageSize: size, origin: origin, parent: parent)
+        let controller = PopupWindowController(configuration: configuration ?? WebKitSetup.makeConfiguration(for: profile),
+                                               ownsScripts: configuration == nil, pageSize: size, origin: origin, parent: parent)
         Self.open.insert(controller)
         controller.webView.load(URLRequest(url: url))
         controller.showWindow(nil)
@@ -240,12 +254,13 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     /// Set while showing a page a download rule opened, so the rule doesn't catch it again.
     private var openedByRule = false
 
-    private init(configuration: WKWebViewConfiguration, pageSize: NSSize, origin: NSPoint?, parent: NSWindow?, opener: Tab? = nil) {
+    /// `ownsScripts`: the configuration was made for this window alone, not shared with an opener.
+    private init(configuration: WKWebViewConfiguration, ownsScripts: Bool = false, pageSize: NSSize, origin: NSPoint?, parent: NSWindow?, opener: Tab? = nil) {
         // Own preferences, since WebRTC is set per page.
         WebKitSetup.separatePreferences(of: configuration)
         webView = WKWebView(frame: .zero, configuration: configuration)
         // The scripts it shares with its opener stay until it closes too.
-        PageHandlers.use(webView, owned: false)
+        PageHandlers.use(webView, owned: ownsScripts)
         webView.bouncesSidewaysOnlyWhenWide()
         self.opener = opener
         openerWebRTCChoices = opener?.webRTCHere ?? [:]
@@ -585,7 +600,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         observations.forEach { $0.invalidate() }
         webView.stopLoading()
         PageDialogs.pageGone(webView)
-        PageHandlers.letGo(webView)
+        retirePage()
         if let parentObserver { NotificationCenter.default.removeObserver(parentObserver) }
         parentObserver = nil
         keepOnTopToken.map(NotificationCenter.default.removeObserver)
@@ -962,6 +977,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             guard let self, !self.isClosed else { return }
             ErrorPage.show(error: NSError(domain: ErrorPage.formDomain, code: 1), url: target, in: self.webView)
         }
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        // As in a tab: ended while the page is still in its process (#348).
+        if Passkeys.available { Passkeys.endRequests(in: webView) {} }
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {

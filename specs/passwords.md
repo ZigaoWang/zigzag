@@ -161,6 +161,9 @@
 ## Passkeys
 - A site asks for a passkey while its page is waiting on one → the waiting request ends first, so the new one goes through.
   Test: PasskeyRequestsTests.aSecondRequestEndsTheWaitingOneFirst
+- Close a page that waits for a passkey, a tab's or a sign-in window's, or go to another page in it → its request ends first, so passkeys go on working everywhere.
+  Test: PasskeyRequestsTests.aRetiredPageEndsItsWaitingRequestFirst
+  Test: PageReleaseTests.aClosedPopUpWindowLetsGoOfItsPageAndScripts
 - Click a field the site marks for passkeys (autocomplete "webauthn") while its page waits for one → the fill menu lists the passkeys saved on this Mac for that site, by name, before your logins; with Fill saved passwords off, the passkeys alone.
   Test: PasskeySuggestionsTests.passkeysComeFirstThenLoginsThenPasswords
 - Which passkeys → only those for the page's own site or the parent domain it names, and only those the request allows; never another site's or a public suffix's, never in a frame, a new-password field, a page not served securely, or AI apps' profile.
