@@ -1260,7 +1260,10 @@ final class TabManager {
         splits.removeAll { pair in
             guard let left = tab(with: pair.left), let right = tab(with: pair.right) else { return false }
             if pair.isGroup { return !groupFits(pair.ids.compactMap { tab(with: $0) }) }
-            return !canSplit(left, with: right) || left.spaceID != right.spaceID
+            guard canSplit(left, with: right) else { return true }
+            // A favorite is in every space of its profile; each says only the one it was last used in.
+            guard let favorite = [left, right].first(where: \.isFavorite) else { return left.spaceID != right.spaceID }
+            return [left, right].contains { !$0.isFavorite && Profiles.shared.profile(forSpace: $0.spaceID) !== favorite.homeProfile }
         }
         if !spaceIDs.contains(currentSpaceID) || !keepsTo(currentSpaceID) {
             currentSpaceID = Self.firstSpace(keepingTo: keepsToProfile)

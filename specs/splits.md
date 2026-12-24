@@ -111,6 +111,8 @@
   Test: TabCloseSelectionTests.movingTheTabBesideAPinnedPageKeepsThatPageOnScreen
 - A favorite beside a tab, and you go to another space where that favorite is the page you were on → it shows there alone, as when you click it there; the tab stays in its own space.
   Test: TabCloseSelectionTests.aFavoriteBesideATabComesAloneToAnotherSpace
+- A favorite split open in one space, opened in another → it shows whole there, and pinning or moving something doesn't end it.
+  Test: TabCloseSelectionTests.aSplitFavoriteStaysWholeInAnotherSpace
 - That pair takes no third page. A tab dropped in its tab's middle on the page, or a kept page in its kept page's, takes that page's place.
   Test: SplitDropTests.thePairOnScreenOnlyTakesNoThird
 - A page dropped on the page beside a pinned or favorite split → it joins as on the split's row, kept there, up to four; in a page's middle it takes that page's place, and the page that was there stays kept on its own. A kept page dropped on the page beside another kept page → the two are a split kept where the one on screen is.

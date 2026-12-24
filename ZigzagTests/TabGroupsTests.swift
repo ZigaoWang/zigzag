@@ -661,6 +661,25 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// A split kept in Favorites, opened in another space than it was open in, stays side by side there when the library
+    /// changes.
+    @Test func aSplitFavoriteStaysWholeInAnotherSpace() throws {
+        try inWindow(["A"]) { controller, _ in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            let marks = ["left", "right"].map { Bookmark(url: URL(string: "http://127.0.0.1:9/two/split/\($0)")!, title: $0) }
+            Library.shared.addFavoriteSplit(marks, as: PinnedSplit(left: marks[0].id, right: marks[1].id), in: Library.shared.profileID(ofSpace: space))
+            manager.openBookmark(marks[0])
+            let page = try #require(manager.bookmarkTab(for: marks[0].id))
+            let pair = manager.panes(of: page).map(\.id)
+            #expect(pair.count == 2)
+            manager.switchToSpace(other)
+            manager.openBookmark(marks[0])
+            Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/two/pinned")!, title: "Pinned", to: other)
+            #expect(manager.selectedTab === page && manager.panes(of: page).map(\.id) == pair)
+        }
+    }
+
     /// A favorite shown beside a tab of one space comes alone to another space it's chosen in, as when it's clicked
     /// there: the tab stays where it is.
     @Test func aFavoriteBesideATabComesAloneToAnotherSpace() throws {
