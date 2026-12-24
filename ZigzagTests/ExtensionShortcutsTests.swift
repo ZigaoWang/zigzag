@@ -109,7 +109,8 @@ struct ExtensionShortcutsTests {
             let work = try ExtensionFolderTests.Workspace(["action": ["default_popup": "popup.html"],
                                                            "background": ["service_worker": "background.js"],
                                                            "commands": ["_execute_action": ["suggested_key": ["default": "Alt+Shift+Y"]] as [String: Any],
-                                                                        "toggle": ["suggested_key": ["default": "Alt+Shift+K"], "description": "Toggle it"] as [String: Any]]],
+                                                                        "toggle": ["suggested_key": ["default": "Alt+Shift+K"], "description": "Toggle it"] as [String: Any],
+                                                                        "read": ["suggested_key": ["default": "Alt+Shift+R"], "description": "Read it"] as [String: Any]]],
                                                           files: ["popup.html": "<p>popup</p>", "background.js": "browser.commands.onCommand.addListener(() => {});"])
             defer { work.cleanUp() }
             let profile = await work.addProfile()
@@ -127,7 +128,51 @@ struct ExtensionShortcutsTests {
             #expect(ExtensionCenter.performCommand(for: toggle))
             #expect(!ExtensionCenter.performCommand(for: try key("Y", 16)))
             #expect(!ExtensionCenter.performCommand(for: try key("J", 38)))
+            // A function key alone, as its event comes from a keyboard; one no extension has stays the page's, as typing does.
+            func alone(_ character: Int, _ code: UInt16, _ flags: NSEvent.ModifierFlags = .function) throws -> NSEvent {
+                let typed = String(try #require(UnicodeScalar(character)))
+                return try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber,
+                                                     context: nil, characters: typed, charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
+            }
+            // Given to it in Settings, and Zigzag's to run: WebKit holds no F key alone.
+            let f8 = Shortcuts.Combo(key: String(try #require(UnicodeScalar(NSF8FunctionKey))), modifiers: 0)
+            let contexts = ExtensionShortcuts.contexts(in: [profile.extensions])
+            let read = try #require(contexts.first?.context.commands.first { $0.id == "read" })
+            try ExtensionShortcuts.set(f8, for: "read", of: work.id, in: contexts, menu: nil)
+            #expect(ExtensionShortcuts.combo(of: read) == f8 && ExtensionShortcuts.isCustom(commandID: "read", of: work.id))
+            #expect(ExtensionCenter.performCommand(for: try alone(NSF8FunctionKey, 100)))
+            #expect(!ExtensionCenter.performCommand(for: try alone(NSF8FunctionKey, 100, [.function, .shift])))
+            #expect(throws: ExtensionShortcuts.Refusal.otherExtension(contexts[0].name)) {
+                try ExtensionShortcuts.set(f8, for: "toggle", of: work.id, in: contexts, menu: nil)
+            }
+            #expect(throws: ExtensionShortcuts.Refusal.needsModifier) {
+                try ExtensionShortcuts.set(Shortcuts.Combo(key: String(UnicodeScalar(UInt8(107))), modifiers: NSEvent.ModifierFlags.shift.rawValue),
+                                           for: "toggle", of: work.id, in: contexts, menu: nil)
+            }
+            #expect(ExtensionCenter.performCommand(for: toggle), "a refusal leaves the keys it had")
+            #expect(!ExtensionCenter.performCommand(for: try alone(NSF9FunctionKey, 101)))
+            #expect(!ExtensionCenter.mayBeCommand(try alone(NSUpArrowFunctionKey, 126)))
+            #expect(!ExtensionCenter.mayBeCommand(try alone(107, 40, [])))
+            ExtensionShortcuts.reset("read", of: work.id, in: contexts, menu: nil)
+            #expect(!ExtensionCenter.performCommand(for: try alone(NSF8FunctionKey, 100)))
+            #expect(ExtensionCenter.performCommand(for: try key("R", 15)), "its own keys again")
         }
+    }
+
+    /// An extension's question still up as its window closes is answered no, once: nothing goes on waiting for it.
+    @Test func aQuestionInAWindowThatClosesIsANo() {
+        let content = ExtensionSheet.Content(icon: nil, title: "Allow more?", subtitle: "", heading: "It will be able to",
+                                             report: ExtensionReport(requesting: ["tabs"], patterns: [], id: "keys-question"), confirm: "Allow", cancel: "Cancel")
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 600, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = FlippedView(frame: NSRect(x: 0, y: 0, width: 600, height: 500))
+        var answers: [Bool] = []
+        ExtensionSheet.present(content, over: window.contentView!, onConfirm: { answers.append(true) }, onCancel: { answers.append(false) })
+        #expect(ExtensionSheet.isShowing)
+        window.close()
+        #expect(answers == [false] && !ExtensionSheet.isShowing)
+        window.close()
+        #expect(answers == [false])
     }
 
     @Test func deletingTheLastProfileThatHasItForgetsItsKeys() async throws {

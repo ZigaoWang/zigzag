@@ -1596,7 +1596,6 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             if self.linksNote?.takes(event) == true { return true }
             if self.handlePreviewClick(event) || self.noteEscape(event) { return true }
             // Extensions' shortcuts, before the page gets the keys, as in a browser window.
-            guard event.type == .keyDown, !event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
             return ExtensionCenter.performCommand(for: event)
         }
         window.setAccessibilityTitle(Self.name)

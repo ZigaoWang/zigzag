@@ -65,6 +65,7 @@ final class ExtensionSheet: FloatingPanelView {
     private let confirmButton: PillButton
     private let cancelButton: PillButton
     private var monitor: Any?
+    private var closeToken: NSObjectProtocol?
     private var onConfirm: () -> Void = {}
     private var onCancel: () -> Void = {}
     private var returnConfirms = true
@@ -179,6 +180,12 @@ final class ExtensionSheet: FloatingPanelView {
             guard let sheet, let window = sheet.window, event.window === window else { return event }
             return sheet.handle(event, in: window)
         }
+        // Its window closed under it is a no: whoever asked is waiting for an answer.
+        if let window = host.window {
+            sheet.closeToken = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak sheet] _ in
+                MainActor.assumeIsolated { sheet?.finish(confirmed: false) }
+            }
+        }
         return sheet
     }
 
@@ -221,6 +228,8 @@ final class ExtensionSheet: FloatingPanelView {
     private func finish(confirmed: Bool) {
         if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
+        closeToken.map(NotificationCenter.default.removeObserver)
+        closeToken = nil
         if Self.current === self { Self.current = nil }
         dismiss()
         confirmed ? onConfirm() : onCancel()

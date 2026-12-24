@@ -168,6 +168,8 @@
   Test: PageBrowserGlobalTests.onlyAListedSiteGetsChromesMessagingAndContentScriptsKeepTheirs
 - An extension asking for a site its site access doesn't cover (`permissions.request`) right after you used it → the more-access sheet asks; Allow grants it, Don't Allow or no recent use answers false.
   Test: ExtensionPermissionRequestTests.sitesOutsideAccessAreAskedAbout
+- That sheet still up as its window closes → the extension is told no, and never left waiting.
+  Test: ExtensionShortcutsTests.aQuestionInAWindowThatClosesIsANo
 - That question → comes up in the window you're in, a private one where the extension is allowed there; Allow and Return do nothing for its first half second, so a double-click on the extension's page can't answer it.
   Test: ExtensionPermissionRequestTests.itAsksInTheWindowYoureIn
   Test: ExtensionPermissionRequestTests.aClickMeantForThePageDoesntAllow
@@ -464,6 +466,10 @@
 - A Firefox add-on's `commands.update` and `commands.reset` → change or put back its own command's keys as Settings does, Firefox's shortcut strings read the Mac way (Ctrl and Command are ⌘, MacCtrl is ⌃); keys it can't have are refused with the reason.
   Test: ExtensionShortcutsTests.firefoxShortcutStringsAreRead
 - A command's keys in Zigzag Mini → it runs there, on the Mini's page and in its profile; one that opens the extension's popup leaves the keys to the page.
+  Test: ExtensionShortcutsTests.aCommandAnswersInZigzagMini
+- F1 to F12 alone, or with ⇧, given to an extension's command in Settings › Shortcuts → pressing it runs the command; an F key no extension has goes to the page.
+  Test: ExtensionShortcutsTests.aCommandAnswersInZigzagMini
+- An arrow, Home or another such key without ⌘, ⌥ or ⌃, given to an extension's command → refused with “Add ⌘, ⌥ or ⌃”, and the command keeps the keys it had.
   Test: ExtensionShortcutsTests.aCommandAnswersInZigzagMini
 - Shortcuts work in Zigzag's windows only, as before; Reset All in Settings › Shortcuts puts extensions' keys back too.
   Test: ExtensionShortcutsTests.keysGivenAreKeptAndPutBackWhenItLoadsAgain

@@ -293,8 +293,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         window.delegate = self
         // Extensions' shortcuts (1Password's fill) work here too, before the page gets the keys.
         window.commandHandler = { [weak self] event in
-            guard #available(macOS 15.4, *), let self, !self.isPrivate,
-                  !event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
+            guard #available(macOS 15.4, *), let self, !self.isPrivate else { return false }
             return ExtensionCenter.performCommand(for: event)
         }
         // A private window's popup shares its private session: it ends with that window, never outliving it.

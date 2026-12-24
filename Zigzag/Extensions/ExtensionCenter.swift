@@ -108,8 +108,18 @@ enum ExtensionCenter {
 
     // MARK: Keys and popups
 
+    /// Whether a key can be an extension's shortcut: one pressed with ⌘, ⌃ or ⌥, or F1 to F12 alone or with ⇧. Anything
+    /// else is typing.
+    static func mayBeCommand(_ event: NSEvent) -> Bool {
+        guard event.type == .keyDown else { return false }
+        if !event.modifierFlags.intersection([.command, .control, .option]).isEmpty { return true }
+        guard let key = event.charactersIgnoringModifiers?.unicodeScalars.first else { return false }
+        return (NSF1FunctionKey...NSF12FunctionKey).contains(Int(key.value))
+    }
+
     /// A shortcut an extension declared, for the extensions of the page you're on.
     static func performCommand(for event: NSEvent) -> Bool {
+        guard mayBeCommand(event) else { return false }
         let host: ExtensionHost?
         switch event.window?.windowController {
         case let window as BrowserWindowController: host = window.tabManager.selectedTab?.extensionHost

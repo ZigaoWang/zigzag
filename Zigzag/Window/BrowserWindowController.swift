@@ -4336,8 +4336,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             sidebar.list.externalScrolled(event)
             if handled { return true }
         }
-        if event.type == .keyDown, #available(macOS 15.4, *), !event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
-           ExtensionCenter.performCommand(for: event) {
+        if #available(macOS 15.4, *), ExtensionCenter.performCommand(for: event) {
             return true
         }
         return false

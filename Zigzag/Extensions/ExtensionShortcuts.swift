@@ -38,6 +38,26 @@ enum ExtensionShortcuts {
 
     /// A command's keys as Zigzag reads them: the key as a menu item's, ⇧ written as a modifier.
     static func combo(of command: WKWebExtension.Command) -> Shortcuts.Combo {
+        let held = heldCombo(of: command)
+        guard held == .none, let id = command.webExtensionContext?.uniqueIdentifier, let kept = saved[key(id, command.id)],
+              isFunctionKeyAlone(kept) else { return held }
+        return kept
+    }
+
+    /// F1 to F12 with no modifier. WebKit keeps no such key for a command, so Zigzag does and runs the command itself.
+    static func isFunctionKeyAlone(_ combo: Shortcuts.Combo) -> Bool {
+        guard combo.modifiers == 0, let key = combo.key.unicodeScalars.first else { return false }
+        return (NSF1FunctionKey...NSF12FunctionKey).contains(Int(key.value))
+    }
+
+    /// The command a press of F1 to F12 alone runs, among one extension's.
+    static func command(forFunctionKeyAlone event: NSEvent, in context: WKWebExtensionContext) -> WKWebExtension.Command? {
+        guard event.type == .keyDown, !event.isARepeat, let combo = combo(from: event), isFunctionKeyAlone(combo) else { return nil }
+        return context.commands.first { Self.combo(of: $0) == combo }
+    }
+
+    /// The keys WebKit has for a command.
+    private static func heldCombo(of command: WKWebExtension.Command) -> Shortcuts.Combo {
         guard let key = command.activationKey, !key.isEmpty else { return .none }
         let flags = command.modifierFlags.intersection([.command, .option, .control, .shift])
         return Shortcuts.Combo(key: key.lowercased(), modifiers: flags.rawValue)
@@ -64,7 +84,7 @@ enum ExtensionShortcuts {
         let id = context.uniqueIdentifier, kept = saved
         for command in context.commands {
             let name = key(id, command.id)
-            if shipped[name] == nil { shipped[name] = combo(of: command) }
+            if shipped[name] == nil { shipped[name] = heldCombo(of: command) }
             if let combo = kept[name] { write(combo, to: command) }
         }
     }
@@ -118,6 +138,9 @@ enum ExtensionShortcuts {
                     in contexts: [(name: String, context: WKWebExtensionContext)], menu: NSMenu? = NSApp.mainMenu) throws(Refusal) {
         let mine = contexts.filter { $0.context.uniqueIdentifier == extensionID }
         guard let command = mine.lazy.compactMap({ $0.context.commands.first { $0.id == commandID } }).first else { return }
+        // An arrow or Home alone, or with ⇧, moves the cursor or the page: no press of it reaches an extension.
+        guard combo.key.isEmpty || !combo.flags.isDisjoint(with: [.command, .option, .control])
+                || isFunctionKeyAlone(Shortcuts.Combo(key: combo.key, modifiers: 0)) else { throw .needsModifier }
         for keys in [combo] + others {
             if let refusal = owner(of: keys, besides: command, of: extensionID, in: contexts, menu: menu) { throw refusal }
         }

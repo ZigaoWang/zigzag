@@ -1749,10 +1749,11 @@ final class ExtensionHost: NSObject {
         let mini = event.window?.windowController as? MiniWindowController
         let inPrivate = window?.tabManager.isPrivate ?? mini?.isPrivate ?? false
         for context in contexts where PrivateAccess.sees(isPrivate: inPrivate, allowed: context.hasAccessToPrivateData) {
+            let alone = ExtensionShortcuts.command(forFunctionKeyAlone: event, in: context)
             // Its popup has nowhere to open in a Mini, and would come up over a window behind.
-            if let mini, let command = context.command(for: event), ExtensionShortcuts.opensButton(command.id),
+            if let mini, let command = alone ?? context.command(for: event), ExtensionShortcuts.opensButton(command.id),
                context.action(for: mini.tab)?.presentsPopup != false { continue }
-            guard context.performCommand(for: event) else { continue }
+            if let alone { context.performCommand(alone) } else if !context.performCommand(for: event) { continue }
             noteInvocation(context.uniqueIdentifier, tab: window?.tabManager.selectedTab ?? mini?.tab)
             return true
         }
