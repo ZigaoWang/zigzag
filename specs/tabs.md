@@ -523,6 +523,8 @@
   Test: MiniSectionTests.thePickerOutlinesAFrameThePointerComesOnto
   Test: MiniSectionTests.thePickerFindsAnEntryDeepInsideASidebar
   Test: MiniWindowTests.pickerIgnoresAppUIOverThePage
+- While picking, for Zigzag Mini or with Zap Element, the page rewrites its address after the # as it scrolls → picking goes on; another page, or Esc → it ends, and its hint goes with it.
+  Test: MiniSectionTests.pickingEndsWithItsPageAndItsHintWithIt
 - The picked section opens in a Zigzag Mini window on top, in a window of its own rather than docked in the page, locked to its element's aspect ratio: an element that fits opens at natural 1:1 scale (grown only to the minimum readable width when that still fits), while an element larger than the screen's usable room scales down uniformly to fit, even far below the zoom-button range, rather than distorting or becoming a scroller. Its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, and Show the Whole Page returns to the whole page.
   Test: MiniFromPageTests.aPickedSectionOpensAMiniWindowOnTop
   Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
@@ -570,6 +572,8 @@
   Test: MiniSectionPlacementTests.theFirstFrameShownIsInPlace
   Test: MiniSectionPlacementTests.aResizeSettlesOnce
   Test: MiniSectionPlacementTests.draggingTheEdgeDrawsThePageOnce
+- The page behind a see-through section changes color, by the Mac's light and dark or its own theme → the section's ground changes with it, and the rest of the page stays hidden.
+  Test: MiniSectionTests.theGroundFollowsThePagesColors
 - A picked element with no solid background of its own → inside its box it stands on what its page has behind it, a color or a picture.
   Test: MiniSectionPlacementTests.aSeeThroughSectionKeepsItsPagesBackground
 - Scrolling is owned by the section: wheel, touch and scroll keys scroll a scrollable element or descendant inside the picked box, stop at its edges instead of chaining to the page, and leave the document and its ancestors in place; the document scrollbar is hidden and stays in reserve, and programmatic page scrolls are re-pinned. With no inner scroller, wheel, touch and scroll keys are prevented and neither move the page nor scroll any crop: the aspect-fitted element always fills the room. A focused video, button or editable field keeps its own keys, including media playback controls. Repeated keys reuse the found inner scroller instead of restyling every descendant, and newly added scrollable descendants are still found. Resizing after an inner scroll still reframes without turning following off.
@@ -580,6 +584,8 @@
   Test: MiniFromPageTests.aSectionFollowsThePageWhenItMovesOrScrollsItself
   Test: MiniSectionTests.theIsolationKeepsKeyboardControlsAndScopesScrolling
   Test: MiniSectionTests.touchMovesRouteBetweenTheSectionAndItsOwnScrollers
+- A field or a list inside a web component in the section → the field keeps its space and arrow keys, and the list scrolls.
+  Test: MiniSectionTests.webComponentsInASectionKeepTheirKeysAndScrolling
 - Placement scrolls all scrollable ancestors instantly (a page's smooth-scroll CSS never animates it), puts a scrollable target's own scroll at its top-left initially, and measures its viewport box in one step; a section near the page's bottom or at the viewport's side fills the room from its measured box even when placement clamps, since the capped holder covers the whole clip.
   Test: MiniSectionTests.placementScrollsInstantlyAndMeasuresInOneStep
   Test: MiniFromPageTests.aSectionNearThePageBottomFillsTheRoomWhenScrollClamps

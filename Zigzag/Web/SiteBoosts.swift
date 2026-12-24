@@ -837,6 +837,20 @@ final class ZapPicker: NSObject, WKScriptMessageHandler {
     private let site: String
     private var monitor: Any?
     private var tabToken: SignalToken?
+    /// The page's address as picking began.
+    private let pageAtStart: URL?
+
+    /// Whether a change in the tab ends picking on its page: another page, not one that rewrites its own address after
+    /// the # as it scrolls.
+    static func isAnotherPage(_ change: Tab.Change, in tab: Tab?, from start: URL?) -> Bool {
+        switch change {
+        case .document, .webView: return true
+        case .url:
+            guard let start, let now = tab?.url else { return true }
+            return !MiniWindowController.samePage(start, now)
+        default: return false
+        }
+    }
 
     static func canZap(_ tab: Tab) -> Bool {
         guard let webView = tab.webView, SiteBoosts.site(of: webView.url ?? tab.url) != nil else { return false }
@@ -848,6 +862,7 @@ final class ZapPicker: NSObject, WKScriptMessageHandler {
         self.webView = webView
         self.site = site
         self.controller = controller
+        pageAtStart = tab.url
     }
 
     static func start(in tab: Tab, controller: BrowserWindowController) {
@@ -868,9 +883,10 @@ final class ZapPicker: NSObject, WKScriptMessageHandler {
             return picker.handle(event)
         }
         picker.tabToken = tab.changed.observe { [weak picker] change in
-            if change == .url || change == .navigation || change == .webView { picker?.stop() }
+            guard let picker, isAnotherPage(change, in: picker.tab, from: picker.pageAtStart) else { return }
+            picker.stop()
         }
-        Toast.show(hint, symbol: "scope", duration: 4, in: controller)
+        Toast.show(hint, symbol: "scope", duration: 4, in: controller, owner: picker)
     }
 
     static let hint = String(localized: "Click what to zap. Press Esc when you’re done.", comment: "Toast while picking elements to hide on a page with Zap Element from Site Controls.")
@@ -896,6 +912,7 @@ final class ZapPicker: NSObject, WKScriptMessageHandler {
             webView.runOwnScript(PageBoosts.stopSource, world: PageBoosts.world)
             webView.configuration.userContentController.removeScriptMessageHandler(forName: Self.messageName, contentWorld: PageBoosts.world)
         }
+        if let controller { Toast.hide(for: self, in: controller) }
         if Self.current === self { Self.current = nil }
     }
 

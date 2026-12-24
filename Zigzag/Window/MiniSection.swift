@@ -305,6 +305,8 @@ struct MiniSection: Equatable {
           var attr = 'data-zzs-' + Math.random().toString(36).slice(2, 10);
           var groundAttr = attr + '-ground';
           var styleId = 'zigzag-section-isolation';
+          var groundStyle = null, themeWatch = null, soonTimer = 0, lateTimer = 0;
+          var scheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
           var capturedGutters = \(gutters.map { "[\($0.width), \($0.height)]" } ?? "null");
           var target = null, style = null, mutation = null, started = false, stopped = false, applying = false;
           var gutterX = capturedGutters ? Math.max(0, Math.round(capturedGutters[0])) : 0;
@@ -325,8 +327,35 @@ struct MiniSection: Equatable {
             var cs = getComputedStyle(el);
             return canScrollOverflow(cs.overflowX) && el.scrollWidth > el.clientWidth + 1;
           };
+          // One step out, as the page is laid out: through the slot an element is shown in, and out of a web component.
+          var outward = function (node) {
+            if (node.assignedSlot) { return node.assignedSlot; }
+            if (node.parentElement) { return node.parentElement; }
+            var root = node.getRootNode ? node.getRootNode() : null;
+            return root && root.host || null;
+          };
           var within = function (node) {
-            return !!(target && node && node.nodeType === 1 && (node === target || target.contains(node)));
+            if (!target || !node || node.nodeType !== 1) { return false; }
+            for (var at = node; at; at = outward(at)) { if (at === target) { return true; } }
+            return false;
+          };
+          // The element an event began on, and the one with the keyboard, inside a web component too.
+          var source = function (event) {
+            var path = event.composedPath ? event.composedPath() : [];
+            return path[0] || event.target;
+          };
+          var focusedElement = function () {
+            var el = document.activeElement;
+            while (el && el.shadowRoot && el.shadowRoot.activeElement) { el = el.shadowRoot.activeElement; }
+            return el;
+          };
+          var isInside = function (el, selector) {
+            for (var at = el; at; ) {
+              if (at.closest && at.closest(selector)) { return true; }
+              var root = at.getRootNode ? at.getRootNode() : null;
+              at = root && root.host || null;
+            }
+            return false;
           };
           var mediaWithin = function (el) {
             if (!target || !el) { return false; }
@@ -416,7 +445,7 @@ struct MiniSection: Equatable {
             while (node && within(node)) {
               if (vertical ? canScrollY(node) : canScrollX(node)) { return node; }
               if (node === target) { break; }
-              node = node.parentElement;
+              node = outward(node);
             }
             return null;
           };
@@ -463,11 +492,39 @@ struct MiniSection: Equatable {
             }
             return 'html:root { ' + rule + ' }';
           };
-          var css = function () {
+          // The page's ground in a style of its own, read again as the page changes its colors: emptied, read and
+          // filled in one go, so nothing is drawn in between and the rest of the page never shows.
+          var paintGround = function () {
+            if (stopped || !target || !target.isConnected) { return; }
+            var grounds = document.querySelectorAll('[' + groundAttr + ']');
+            for (var g = 0; g < grounds.length; g++) { grounds[g].removeAttribute(groundAttr); }
+            if (!groundStyle || !groundStyle.parentNode) {
+              groundStyle = document.createElement('style');
+              groundStyle.id = styleId + '-ground';
+              (document.head || document.documentElement).appendChild(groundStyle);
+            }
+            groundStyle.textContent = '';
             var behind = ground();
-            var lines = [
-              'html, body { visibility: hidden !important; background: transparent !important; background-color: transparent !important; background-image: none !important; }'
-            ];
+            groundStyle.textContent = 'html, body { background: transparent !important; background-color: transparent !important; background-image: none !important; }'
+              + (behind ? '\\n' + behind : '');
+          };
+          // The page's theme changed: soon, and once more when its colors have settled.
+          var repaintGround = function () {
+            if (stopped) { return; }
+            if (!soonTimer) { soonTimer = setTimeout(function () { soonTimer = 0; paintGround(); }, 60); }
+            if (lateTimer) { clearTimeout(lateTimer); }
+            lateTimer = setTimeout(function () { lateTimer = 0; paintGround(); }, 500);
+          };
+          var watchTheme = function () {
+            if (stopped) { return; }
+            if (themeWatch) { themeWatch.disconnect(); } else { themeWatch = new MutationObserver(repaintGround); }
+            themeWatch.observe(document.documentElement, { attributes: true });
+            if (document.body) { themeWatch.observe(document.body, { attributes: true }); }
+          };
+          var onLoaded = function () { watchTheme(); repaintGround(); };
+          var css = function () {
+            // No fade on the page's own ground: it would be read halfway.
+            var lines = ['html, body { visibility: hidden !important; transition: none !important; }'];
             if (gutterX > 0 || gutterY > 0) {
               // Keep the picker-captured scrollbar gutter without showing or using its bar, so hiding the scrollbar
               // does not give the layout wider content and reflow it. The widths are source layout CSS pixels, not
@@ -491,7 +548,6 @@ struct MiniSection: Equatable {
               'html body [' + groundAttr + '] { visibility: visible !important; }',
               'html body [' + groundAttr + ']::before, html body [' + groundAttr + ']::after { visibility: hidden !important; }'
             );
-            if (behind) { lines.push(behind); }
             return lines.join('\\n');
           };
           var silenceAdded = function (root) {
@@ -526,9 +582,12 @@ struct MiniSection: Equatable {
                 style.textContent = css();
                 (document.head || document.documentElement).appendChild(style);
               }
-            } else if (style && style.parentNode) {
-              style.parentNode.removeChild(style);
+              paintGround();
+            } else {
+              if (style && style.parentNode) { style.parentNode.removeChild(style); }
+              if (groundStyle && groundStyle.parentNode) { groundStyle.parentNode.removeChild(groundStyle); }
               style = null;
+              groundStyle = null;
             }
             applying = false;
             if (mutation) { mutation.takeRecords(); }
@@ -539,14 +598,14 @@ struct MiniSection: Equatable {
             if (event.deltaMode === 1) { dx *= 16; dy *= 16; }
             else if (event.deltaMode === 2) { dx *= 400; dy *= 400; }
             if (!dx && !dy) { return; }
-            var scroller = nearestScroller(event.target, dx, dy);
+            var scroller = nearestScroller(source(event), dx, dy);
             if (scroller && canConsume(scroller, dx, dy)) { return; }
             event.preventDefault();
           };
           var onTouchStart = function (event) {
             if (stopped) { return; }
             var t = event.touches && event.touches.length === 1 ? event.touches[0] : null;
-            touchLast = t ? { target: event.target, x: t.clientX, y: t.clientY } : null;
+            touchLast = t ? { target: source(event), x: t.clientX, y: t.clientY } : null;
           };
           var onTouchMove = function (event) {
             if (stopped || !touchLast) { return; }
@@ -605,14 +664,14 @@ struct MiniSection: Equatable {
             if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) { return; }
             var intent = keyAxis(event);
             if (!intent) { return; }
-            var active = document.activeElement;
+            var active = focusedElement();
             if (!within(active)) { active = null; }
             if (editable(active)) { return; }
             // Media and sliders own their arrow keys and space bar; let the page or player handle them first.
             if (active) {
               var activeName = (active.localName || '').toLowerCase();
               if (activeName === 'video' || activeName === 'audio' || activeName === 'iframe') { return; }
-              if (active.closest && active.closest('video, audio, iframe, [role="slider"], [role="application"], [contenteditable="true"]')) { return; }
+              if (isInside(active, 'video, audio, iframe, [role="slider"], [role="application"], [contenteditable="true"]')) { return; }
             }
             // Space activates a focused button or summary; leave that to the control.
             if ((event.key === ' ' || event.key === 'Spacebar') && active && within(active)) {
@@ -628,7 +687,7 @@ struct MiniSection: Equatable {
               while (node && within(node)) {
                 if (canScroll(node)) { scroller = node; break; }
                 if (node === target) { break; }
-                node = node.parentElement;
+                node = outward(node);
               }
             }
             if (!scroller) { scroller = keyScroller(axis); }
@@ -660,7 +719,8 @@ struct MiniSection: Equatable {
               if (stopped || applying) { return; }
               // Only re-query the document when the target actually needs isolation again; while it is connected
               // and marked with its style in place, unrelated page mutations stay local to their added nodes.
-              if (!target || !target.isConnected || !target.hasAttribute(attr) || !style || !style.parentNode) {
+              if (!target || !target.isConnected || !target.hasAttribute(attr) || !style || !style.parentNode
+                  || !groundStyle || !groundStyle.parentNode) {
                 apply();
                 return;
               }
@@ -682,6 +742,7 @@ struct MiniSection: Equatable {
             mutation.observe(document.documentElement, { subtree: true, childList: true, attributes: true,
                                                          attributeFilter: [attr] });
             apply();
+            watchTheme();
           };
           window.addEventListener('wheel', onWheel, { capture: true, passive: false });
           window.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
@@ -691,6 +752,9 @@ struct MiniSection: Equatable {
           // Bubble phase: a page's own handlers (video players, editors) get their keys first and can claim them.
           window.addEventListener('keydown', onKeyDown, { passive: false });
           document.addEventListener('play', onPlay, true);
+          document.addEventListener('DOMContentLoaded', onLoaded);
+          window.addEventListener('load', onLoaded);
+          if (scheme) { scheme.addEventListener('change', repaintGround); }
           var restoreMedia = function () {
             for (var w = 0; w < watchedMedia.length; w++) {
               var watched = watchedMedia[w];
@@ -729,8 +793,15 @@ struct MiniSection: Equatable {
               document.removeEventListener('play', onPlay, true);
               restoreMedia();
               document.removeEventListener('DOMContentLoaded', onReady);
+              document.removeEventListener('DOMContentLoaded', onLoaded);
+              window.removeEventListener('load', onLoaded);
+              if (scheme) { scheme.removeEventListener('change', repaintGround); }
+              if (soonTimer) { clearTimeout(soonTimer); }
+              if (lateTimer) { clearTimeout(lateTimer); }
+              if (themeWatch) { themeWatch.disconnect(); themeWatch = null; }
               if (mutation) { mutation.disconnect(); mutation = null; }
               if (style && style.parentNode) { style.parentNode.removeChild(style); style = null; }
+              if (groundStyle && groundStyle.parentNode) { groundStyle.parentNode.removeChild(groundStyle); groundStyle = null; }
               var marked = document.querySelectorAll('[' + attr + ']');
               for (var i = 0; i < marked.length; i++) { marked[i].removeAttribute(attr); }
               var grounds = document.querySelectorAll('[' + groundAttr + ']');
@@ -835,8 +906,11 @@ final class MiniSectionPicker: NSObject, WKScriptMessageHandler {
     private weak var browser: BrowserWindowController?
     private var monitor: Any?
     private var tabToken: SignalToken?
+    /// The page's address as picking began.
+    private let pageAtStart: URL?
 
     private init(tab: Tab, webView: BrowserWebView, browser: BrowserWindowController) {
+        pageAtStart = tab.url
         self.tab = tab
         self.webView = webView
         self.browser = browser
@@ -865,9 +939,10 @@ final class MiniSectionPicker: NSObject, WKScriptMessageHandler {
             return picker.handle(event)
         }
         picker.tabToken = tab.changed.observe { [weak picker] change in
-            if change == .url || change == .navigation || change == .webView { picker?.stop() }
+            guard let picker, ZapPicker.isAnotherPage(change, in: picker.tab, from: picker.pageAtStart) else { return }
+            picker.stop()
         }
-        Toast.show(hint, symbol: "scope", duration: 4, in: browser)
+        Toast.show(hint, symbol: "scope", duration: 4, in: browser, owner: picker)
     }
 
     /// Whether `point` (in window coordinates) is over the page itself rather than app UI floating over it. A click
@@ -916,6 +991,7 @@ final class MiniSectionPicker: NSObject, WKScriptMessageHandler {
             webView.runOwnScript(PageBoosts.stopSource, world: PageBoosts.world)
             webView.configuration.userContentController.removeScriptMessageHandler(forName: Self.messageName, contentWorld: PageBoosts.world)
         }
+        if let browser { Toast.hide(for: self, in: browser) }
         if Self.current === self { Self.current = nil }
     }
 

@@ -548,6 +548,98 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(restored == true)
     }
 
+    /// The section's ground is the page's as it is now: a page that turns dark takes it along, with the style that
+    /// hides the rest of the page left alone.
+    @Test func theGroundFollowsThePagesColors() async throws {
+        let page = try await loadedPage("""
+        <!doctype html><html><head><style>body{margin:0;background:#ffffff;color:#111;transition:background-color .2s}
+        .night body{background:#112233;color:#eee}</style></head><body><p id="part">Words</p><p>More</p></body></html>
+        """)
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#part"))
+        func ground() async throws -> String? {
+            try await page.evaluateJavaScript("getComputedStyle(document.documentElement).backgroundColor") as? String
+        }
+        #expect(try await ground() == "rgb(255, 255, 255)")
+        _ = try await page.evaluateJavaScript("window.kept = document.getElementById('zigzag-section-isolation'); document.documentElement.className = 'night'; 0")
+        for _ in 0..<100 {
+            if try await ground() == "rgb(17, 34, 51)" { break }
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        #expect(try await ground() == "rgb(17, 34, 51)")
+        #expect(try await page.evaluateJavaScript("window.kept !== null && window.kept === document.getElementById('zigzag-section-isolation')") as? Bool == true)
+        _ = try await page.runOwnScript(MiniSection.stopGuardScript)
+        #expect(try await page.evaluateJavaScript("document.querySelectorAll('style').length") as? Int == 1)
+        #expect(try await ground() == "rgba(0, 0, 0, 0)")
+    }
+
+    /// A field inside a web component keeps its space and arrows, and a list inside one scrolls with the wheel.
+    @Test func webComponentsInASectionKeepTheirKeysAndScrolling() async throws {
+        let page = try await loadedPage("""
+        <!doctype html><html><body style="margin:0"><div id="part"><div id="host"></div></div><script>
+        const root = document.getElementById('host').attachShadow({ mode: 'open' });
+        root.innerHTML = '<input id="field"><div id="list" style="height:80px;overflow:auto"><div id="row" style="height:600px">Rows</div></div>';
+        </script></body></html>
+        """)
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#part"))
+        defer { _ = page.runOwnScript(MiniSection.stopGuardScript) }
+        let prevented = try await page.evaluateJavaScript("""
+        (() => {
+          const root = document.getElementById('host').shadowRoot, field = root.getElementById('field');
+          field.focus();
+          const keys = [' ', 'ArrowDown', 'Home'].map((key) => {
+            const event = new KeyboardEvent('keydown', { key: key, bubbles: true, composed: true, cancelable: true });
+            field.dispatchEvent(event);
+            return event.defaultPrevented;
+          });
+          const wheel = (dy) => {
+            const event = new WheelEvent('wheel', { deltaY: dy, bubbles: true, composed: true, cancelable: true });
+            root.getElementById('row').dispatchEvent(event);
+            return event.defaultPrevented;
+          };
+          // Down, the list scrolls; up, it's at its top and the page behind stays put.
+          return keys.concat([wheel(40), wheel(-40)]);
+        })()
+        """) as? [Bool]
+        #expect(prevented == [false, false, false, false, true])
+    }
+
+    /// Picking goes on as a page rewrites its own address after the #; another page or Esc ends it, its hint with it.
+    @Test(arguments: [false, true]) func pickingEndsWithItsPageAndItsHintWithIt(zap: Bool) async throws {
+        let server = try LocalPageServer { _, _ in .html("<!doctype html><body><p id='a'>One</p><p>Two</p></body>") }
+        defer { server.stop() }
+        let start = try await server.start()
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space, isPrivate: true)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let tab = manager.newTab(url: start, spaceID: space)
+        manager.select(tab)
+        controller.window?.orderBack(nil)
+        for _ in 0..<300 where tab.isLoading || tab.webView?.url == nil { try await Task.sleep(for: .milliseconds(20)) }
+        let webView = try #require(tab.webView as? BrowserWebView)
+        func begin() { if zap { ZapPicker.start(in: tab, controller: controller) } else { MiniSectionPicker.start(in: webView, browser: controller) } }
+        func isPicking() -> Bool { zap ? ZapPicker.current != nil : MiniSectionPicker.current != nil }
+        let hint = zap ? ZapPicker.hint : MiniSectionPicker.hint
+        func showsHint() -> Bool { controller.root.overlay.subviews.compactMap { $0 as? ToastView }.contains { $0.label.stringValue == hint && !$0.dismissing } }
+        defer { ZapPicker.current?.stop(); MiniSectionPicker.current?.stop() }
+        begin()
+        try #require(isPicking())
+        #expect(showsHint())
+        _ = try await webView.evaluateJavaScript("history.replaceState(null, '', '#two'); 0")
+        for _ in 0..<100 where tab.url?.fragment != "two" { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(tab.url?.fragment == "two")
+        #expect(isPicking(), "the page only named another part of itself")
+        _ = try await webView.evaluateJavaScript("history.pushState(null, '', '/elsewhere'); 0")
+        for _ in 0..<100 where isPicking() { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(!isPicking())
+        #expect(!showsHint())
+        begin()
+        #expect(showsHint())
+        if zap { ZapPicker.current?.stop() } else { MiniSectionPicker.current?.stop() }
+        #expect(!showsHint())
+    }
+
     /// Media outside the picked part is silenced and paused, while media inside it stays live, keeps its controls and
     /// can play; Show the Whole Page removes the guard and puts every media element's own mute state back.
     @Test func theIsolationSilencesMediaOutsideAndKeepsSelectedMediaLive() async throws {
