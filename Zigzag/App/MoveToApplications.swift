@@ -60,21 +60,39 @@ enum MoveToApplications {
         return SecStaticCodeCheckValidity(copyCode, flags, requirement) == errSecSuccess
     }
 
-    private static func move(from source: URL, in controller: BrowserWindowController) {
+    /// Copies `source` to `destination`. The copy is made apart on the same disk and verified there, so a move that fails
+    /// leaves the Zigzag already in place as it was. Then that one goes to the Trash, and comes back if the copy can't
+    /// take its place.
+    nonisolated static func place(_ source: URL, at destination: URL, verify: (URL) -> Bool,
+                                  trash: (URL) throws -> URL? = moveToTrash) throws {
         let manager = FileManager.default
+        let folder = try manager.url(for: .itemReplacementDirectory, in: .userDomainMask,
+                                     appropriateFor: destination.deletingLastPathComponent(), create: true)
+        defer { try? manager.removeItem(at: folder) }
+        let copy = folder.appendingPathComponent(destination.lastPathComponent, isDirectory: true)
+        try manager.copyItem(at: source, to: copy)
+        guard verify(copy) else { throw PreviousApp.Failure.notSigned }
+        let replaced = try manager.fileExists(atPath: destination.path) ? trash(destination) : nil
         do {
-            // An older Zigzag already there goes to the Trash, where it can still be taken back.
-            if manager.fileExists(atPath: destination.path) { try manager.trashItem(at: destination, resultingItemURL: nil) }
-            try manager.copyItem(at: source, to: destination)
+            try manager.moveItem(at: copy, to: destination)
+        } catch {
+            if let replaced { try? manager.moveItem(at: replaced, to: destination) }
+            throw error
+        }
+    }
+
+    /// Where the app went in the Trash, from where it can still be taken back.
+    nonisolated private static func moveToTrash(_ app: URL) throws -> URL? {
+        var trashed: NSURL?
+        try FileManager.default.trashItem(at: app, resultingItemURL: &trashed)
+        return trashed as URL?
+    }
+
+    private static func move(from source: URL, in controller: BrowserWindowController) {
+        do {
+            try place(source, at: destination) { isSigned(like: Bundle.main.bundleURL, $0) }
         } catch {
             Toast.show(SaveFailure.message(String(localized: "Couldn’t move Zigzag to Applications", comment: "Toast when moving the app into Applications fails."), error), symbol: "exclamationmark.triangle",
-                       duration: 6, in: controller)
-            return
-        }
-        // A copy not signed like this one is deleted; the original stays.
-        guard isSigned(like: Bundle.main.bundleURL, destination) else {
-            try? manager.trashItem(at: destination, resultingItemURL: nil)
-            Toast.show(String(localized: "Couldn’t move Zigzag to Applications", comment: "Toast when moving the app into Applications fails."), symbol: "exclamationmark.triangle",
                        duration: 6, in: controller)
             return
         }
@@ -86,7 +104,7 @@ enum MoveToApplications {
         clear.waitUntilExit()
         // A download, not a disk image: the old copy goes, so there's only one Zigzag.
         if !((try? source.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly ?? true) {
-            try? manager.trashItem(at: source, resultingItemURL: nil)
+            try? FileManager.default.trashItem(at: source, resultingItemURL: nil)
         }
         UpdateBackup.relaunch(at: destination)
     }

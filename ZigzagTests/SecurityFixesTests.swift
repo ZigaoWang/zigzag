@@ -36,6 +36,77 @@ struct MoveToApplicationsTests {
         try Data("#!/bin/sh\n".utf8).write(to: macOS.appendingPathComponent("Fake"))
         #expect(!MoveToApplications.isSigned(like: app, fake))
     }
+
+    /// Stand-ins for Applications with an older Zigzag in it, a disk image with a newer one, and the Trash.
+    private struct Places {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("Move-\(UUID().uuidString)", isDirectory: true)
+        var installed: URL { root.appendingPathComponent("Applications/Zigzag.app", isDirectory: true) }
+        var new: URL { root.appendingPathComponent("Disk/Zigzag.app", isDirectory: true) }
+        var trashed: URL { root.appendingPathComponent("Trash/Zigzag.app", isDirectory: true) }
+
+        init() throws {
+            for (app, version) in [(installed, "old"), (new, "new")] {
+                try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+                try Data(version.utf8).write(to: app.appendingPathComponent("version"))
+            }
+            try FileManager.default.createDirectory(at: trashed.deletingLastPathComponent(), withIntermediateDirectories: true)
+        }
+
+        func version(_ app: URL) -> String? { try? String(contentsOf: app.appendingPathComponent("version"), encoding: .utf8) }
+        func inApplications() throws -> [String] {
+            try FileManager.default.contentsOfDirectory(atPath: installed.deletingLastPathComponent().path)
+        }
+        func trash(_ app: URL) throws -> URL? {
+            try FileManager.default.moveItem(at: app, to: trashed)
+            return trashed
+        }
+        func remove() { try? FileManager.default.removeItem(at: root) }
+    }
+
+    @Test func aMoveReplacesTheZigzagInApplicationsOnceItsCopyIsVerified() throws {
+        let places = try Places()
+        defer { places.remove() }
+        try MoveToApplications.place(places.new, at: places.installed, verify: { copy in
+            places.version(copy) == "new" && places.version(places.installed) == "old"
+        }, trash: places.trash)
+        #expect(places.version(places.installed) == "new")
+        #expect(places.version(places.trashed) == "old")
+        #expect(try places.inApplications() == ["Zigzag.app"])
+        // With none there yet, nothing goes to the Trash.
+        try FileManager.default.removeItem(at: places.installed)
+        try MoveToApplications.place(places.new, at: places.installed, verify: { _ in true }, trash: { _ in throw CocoaError(.fileNoSuchFile) })
+        #expect(places.version(places.installed) == "new")
+    }
+
+    @Test func aMoveWhoseCopyOrCheckFailsLeavesTheInstalledZigzag() throws {
+        let places = try Places()
+        defer { places.remove() }
+        let missing = places.root.appendingPathComponent("Disk/Gone.app", isDirectory: true)
+        #expect(throws: (any Error).self) {
+            try MoveToApplications.place(missing, at: places.installed, verify: { _ in true }, trash: places.trash)
+        }
+        #expect(throws: PreviousApp.Failure.notSigned) {
+            try MoveToApplications.place(places.new, at: places.installed, verify: { _ in false }, trash: places.trash)
+        }
+        #expect(places.version(places.installed) == "old")
+        #expect(try places.inApplications() == ["Zigzag.app"])
+        #expect(places.version(places.trashed) == nil)
+    }
+
+    @Test func aMoveThatCantFinishPutsTheInstalledZigzagBack() throws {
+        let places = try Places()
+        defer { places.remove() }
+        var copy: URL?
+        #expect(throws: (any Error).self) {
+            try MoveToApplications.place(places.new, at: places.installed, verify: { copy = $0; return true }, trash: { app in
+                // The copy is gone by the time it should take its place.
+                if let copy { try FileManager.default.removeItem(at: copy) }
+                return try places.trash(app)
+            })
+        }
+        #expect(places.version(places.installed) == "old")
+        #expect(places.version(places.trashed) == nil)
+    }
 }
 
 /// Rules that keep pages and extensions inside their lines: which native helpers an extension may start, which
