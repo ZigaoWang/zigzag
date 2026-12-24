@@ -3571,6 +3571,41 @@ struct SidebarIconsTests {
         }
     }
 
+    /// The card names the page it shows as its row does: a pinned page by its own name, the page it moved on to by its
+    /// title, and a tab leading a split with it by the tab's.
+    @Test func thePreviewIsNamedForThePageItShows() async throws {
+        try await withPreviews { controller, tabs in
+            let manager = controller.tabManager, space = tabs[0].spaceID
+            func names() -> [String] {
+                let card = controller.root.overlay.subviews.compactMap { $0 as? TabPreviewView }.last
+                return card?.subviews.compactMap { $0 as? Label }.filter { !$0.isHidden }.map(\.stringValue) ?? []
+            }
+            /// A page pinned as "Pin <name>", its tab on `page`.
+            func pinned(_ name: String, on page: String) throws -> (tab: Tab, pin: Bookmark) {
+                let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/\(name)")!, title: "Pin \(name)", to: space))
+                let tab = Tab(url: URL(string: "http://127.0.0.1:9/\(page)")!, title: "Page \(page)", spaceID: space)
+                manager.adoptBookmarkTab(tab, bookmarkID: pin.id)
+                return (tab, pin)
+            }
+            func named(_ page: (tab: Tab, pin: Bookmark)) async throws -> String? {
+                controller.previews.hide()
+                controller.sidebar.list.reload(animated: false)
+                controller.sidebar.layoutSubtreeIfNeeded()
+                let row = try #require(controller.sidebar.list.row(forBookmark: page.pin.id))
+                try await rest(on: row, page.tab, bookmark: page.pin, in: controller)
+                try #require(controller.previews.isShowing)
+                return names().first
+            }
+            let home = try pinned("repo", on: "repo"), moved = try pinned("docs", on: "docs/12")
+            let atHome = try await named(home), away = try await named(moved)
+            #expect(atHome == "Pin repo" && away == "Page docs/12")
+            manager.makeSplit(tabs[0], with: home.tab)
+            manager.select(tabs[1])
+            let led = try await named(home)
+            #expect(led == tabs[0].displayTitle)
+        }
+    }
+
     // MARK: The edge
 
     @Test(arguments: [false, true])

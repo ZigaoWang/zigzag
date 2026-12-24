@@ -242,7 +242,9 @@ final class TabPreviewController {
         let partners = Array(pages.dropFirst())
         let refs = pages.map { WeakPage(tab: $0) }
         self.tab = first
-        panel.show(tab: first, bookmark: bookmark, partners: partners, shape: pages.count > 1 ? pair?.shape : nil)
+        // The name it's pinned under is for that page alone: not one it moved on to, nor a tab that leads its split.
+        let named = first === tab && bookmark.map { manager.isAway($0.id) } != true
+        panel.show(tab: first, bookmark: named ? bookmark : nil, partners: partners, shape: pages.count > 1 ? pair?.shape : nil)
         if watchTimer == nil {
             watchTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.checkStillHovering() }
