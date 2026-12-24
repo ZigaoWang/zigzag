@@ -43,6 +43,9 @@
   Test: SecurityFixesTests.theAddressIsThePagesUntilAnotherArrives
   Test: SecurityFixesTests.theAddressWaitsForALoadDoneForThePage
   Test: SecurityFixesTests.aPageChangingItsAddressKeepsTheNextOneWaiting
+- An article → the Reader button beside the address. It stays when you follow a link to a section of the page, and comes
+  and goes on a site that changes pages without loading them.
+  Test: EverydayFlowsTests.readerIsOfferedOnSectionsAndRoutes
 - Clicking the address, ⌘L and copying it → the whole address, as before, whatever it shows.
   No test yet.
 - Pages in a split → their strips show the full address either way, as the only thing telling two pages of one site

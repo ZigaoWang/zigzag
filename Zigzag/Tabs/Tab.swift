@@ -1551,6 +1551,8 @@ final class Tab: NSObject {
 
     /// The page looks like an article, so Reader is offered.
     private(set) var isArticle = false
+    /// The check waiting for a route to draw; the next route's takes its place.
+    private var articleCheck: Task<Void, Never>?
     /// The page's language, when it isn't the reader's and can be translated.
     private(set) var foreignLanguage: Locale.Language?
     /// The page's Content-Language header, what it's in when the page itself doesn't say.
@@ -1839,7 +1841,7 @@ final class Tab: NSObject {
         // `url` can already be the awaited load's.
         guard let url = addressWaits ? WebKitPrivateAPI.committedURL(of: wv) ?? wv.url : wv.url else { return }
         let siteChanged = FaviconStore.siteKey(for: url) != self.url.flatMap { FaviconStore.siteKey(for: $0) }
-        if url != self.url, self.isArticle { self.isArticle = false; self.changed.send(.reader) }
+        if url != self.url, wv.isLoading { self.setArticle(false) }
         // Not loading: a route of the same page, which a translated page keeps translating.
         leavePage(for: url, sameDocument: !wv.isLoading)
         let changedPage = url != self.url
@@ -1851,6 +1853,8 @@ final class Tab: NSObject {
         if changedPage, !wv.isLoading { self.recordHistory(url, title: wv.title, countsVisit: false) }
         // Its language too, once the new page has drawn: it never finishes loading to be read then (#218).
         if changedPage, !wv.isLoading { self.checkLanguage(of: wv, after: 1.5) }
+        // Whether it's an article as well. Until it's read, Reader stays as it was: it may only be a section of the page.
+        if changedPage, !wv.isLoading { self.checkArticleAgain(in: wv) }
         // Another site: never the last site's icon. Its own if it's known, otherwise none until the page offers one.
         if siteChanged {
             self.favicon = FaviconStore.shared.cachedIcon(for: url)
@@ -4117,11 +4121,29 @@ extension Tab: WKNavigationDelegate {
             // Read ahead only for the page you're looking at: ten links opened in the background shouldn't each be
             // parsed and have their pictures fetched. Reader still opens on any page; it just reads it then.
             if article, webView.window != nil { Reader.prepare(webView); ReaderView.prewarm(for: webView.configuration.websiteDataStore) }
-            guard let self, self.webView === webView, article != self.isArticle else { return }
-            self.isArticle = article
-            self.changed.send(.reader)
+            guard let self, self.webView === webView else { return }
+            self.setArticle(article)
         }
         checkLanguage(of: webView)
+    }
+
+    private func setArticle(_ article: Bool) {
+        guard article != isArticle else { return }
+        isArticle = article
+        changed.send(.reader)
+    }
+
+    /// The page went to another address of its own: read again once it has drawn. Reader isn't prepared ahead here, since
+    /// a page can change its address over and over as you scroll.
+    private func checkArticleAgain(in webView: WKWebView) {
+        articleCheck?.cancel()
+        articleCheck = Task { [weak self, weak webView] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled, let webView else { return }
+            let article = await Reader.isArticle(webView)
+            guard !Task.isCancelled, let self, self.webView === webView else { return }
+            self.setArticle(article)
+        }
     }
 
     /// Reads the page's language. A page that draws its text after it loads (a web app, a feed) has too little to

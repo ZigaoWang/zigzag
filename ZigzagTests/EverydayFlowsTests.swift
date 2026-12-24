@@ -2909,6 +2909,26 @@ import WebKit
         }
     }
 
+    /// address-bar.md: Reader stays offered on a section of an article, and follows a site that changes pages without loading.
+    @Test func readerIsOfferedOnSectionsAndRoutes() async throws {
+        let paragraph = "<p>" + String(repeating: "Reading a long article about rivers and the towns along them, one sentence after another. ", count: 12) + "</p>"
+        let html = "<title>Rivers</title><article><h1>Rivers</h1>" + String(repeating: paragraph, count: 3) + "<h2 id='towns'>Towns</h2></article>"
+        let server = try LocalPageServer { _, _ in .html(html) }
+        let base = try await server.start()
+        defer { server.stop() }
+        try await pageWindow(base.appendingPathComponent("rivers")) { _, tab in
+            #expect(await until(10) { tab.isArticle })
+            let page = try #require(tab.webView)
+            _ = try await page.evaluateJavaScript("location.hash = 'towns'; ''")
+            #expect(await until { tab.url?.fragment() == "towns" })
+            #expect(tab.isArticle, "still the article")
+            _ = try await page.evaluateJavaScript("window.kept = document.querySelector('article'); kept.remove(); history.pushState(null, '', '/list'); ''")
+            #expect(await until { !tab.isArticle }, "a list isn't one")
+            _ = try await page.evaluateJavaScript("document.body.append(kept); history.pushState(null, '', '/lakes'); ''")
+            #expect(await until { tab.isArticle }, "the next article")
+        }
+    }
+
     /// shortcuts.md: "⌘L → the command bar opens over the address"; an address typed there and Return loads in the
     /// tab you're on, with no new tab.
     @Test func typingAnAddressAndReturnLoadsItInTheTab() async throws {
