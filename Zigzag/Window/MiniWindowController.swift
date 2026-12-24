@@ -4406,7 +4406,7 @@ final class MiniLinksNote: FloatingPanelView {
             : String(localized: "Glance, then get back to what you were doing. To keep the page, use this button or press \(keys).", comment: "Text of the note shown once in Zigzag Mini, the first time a link from another app opens there. The note points at the Open in button, which (like its keys, such as ⌘O) moves the page into a tab of a browser window.")
     }
     private let buttons = DialogButtons()
-    private let useTabs = PillButton(title: String(localized: "Use Tabs Instead", comment: "Button on the note shown the first time a link from another app opens in Zigzag Mini: links from other apps open as tabs from now on, and this page moves into a tab."), style: .quiet)
+    private let useTabs = PillButton(title: String(localized: "Use Tabs Instead", comment: "Button on the note shown the first time a link from another app opens in Zigzag Mini: links from other apps open as tabs from now on, and this page moves into a tab."), style: .plain)
     private let gotIt = PillButton(title: String(localized: "Got It", comment: "Button on the note shown the first time a link from another app opens in Zigzag Mini: puts the note away and keeps using Zigzag Mini."), style: .prominent)
     /// True for Use Tabs Instead.
     var onAnswer: ((Bool) -> Void)?
@@ -4418,7 +4418,8 @@ final class MiniLinksNote: FloatingPanelView {
     private var frameToken: NSObjectProtocol?
 
     private static let pad = CardOverThePage.pad
-    private static let width: CGFloat = 320
+    /// Room for the German answers side by side.
+    private static let width: CGFloat = 328
     /// From the window's edges.
     private static let margin = Tokens.Space.x2
 
