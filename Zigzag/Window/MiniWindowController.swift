@@ -301,7 +301,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private(set) var popupHost: LinkPreviewHost?
     var isLinkPopup: Bool { popupHost != nil }
     /// Nil for ordinary Minis. Even an interactive Look Up preview keeps subsequent queries in this tab.
-    var previewActivation: LinkPreviewActivation?
+    var previewActivation: LinkPreviewActivation? { didSet { if previewActivation != nil { openedAsPreview = true } } }
+    /// Look Up opened it: the guide's ⇧-click step isn't done by one.
+    private(set) var openedAsPreview = false
     private var previewPress: NSPoint?
 
     /// Only click-to-open previews intercept primary clicks on page content.
@@ -681,6 +683,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         mini.sourceTab = opener
         mini.popupHost = host
         mini.previewActivation = LinkPreviewPresentation.popover.activation()
+        Diagnostics.note("Zigzag Mini opened", site: url.host(), "beside a link", isPrivate: tab.isPrivate)
         // Interactive pages need the first drag for selection. A click-to-open preview leaves focus with its source.
         present(mini, dockedIn: host, quiet: mini.previewActivation != .interactive)
         host.watch(mini)
@@ -2999,7 +3002,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         if #available(macOS 15.4, *), !wasBorrowed, !bookmarkPreview { ExtensionCenter.miniClosed(self) }
         // Getting started's ⇧-click step is done once a Mini from a page closes or moves into a tab. The edge
         // preview borrows a tab that was never a ⇧-click Mini, so closing it is not that step.
-        if fromPage, !wasBorrowed, !bookmarkPreview { Tutorial.complete("peek") }
+        if fromPage, !openedAsPreview, !wasBorrowed, !bookmarkPreview { Tutorial.complete("peek") }
         keepOnTopToken.map(NotificationCenter.default.removeObserver)
         keepOnTopToken = nil
         Self.all.removeAll { $0 === self }

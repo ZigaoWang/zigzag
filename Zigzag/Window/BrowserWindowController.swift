@@ -4051,7 +4051,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Whether a Zigzag Mini opened from this window's pages is up, for the getting-started guide.
-    var hasMiniFromPage: Bool { MiniWindowController.all.contains { $0.source === self && $0.holdsPage } }
+    var hasMiniFromPage: Bool { MiniWindowController.all.contains { $0.source === self && $0.holdsPage && !$0.openedAsPreview } }
+
+    /// The link preview beside a link in this window's page, or in the Mini over it.
+    var linkPreview: LinkPreviewHost? {
+        // Not through childWindows: a preview hidden under the sidebar is no longer one.
+        inPageMini.record?.tab.webView?.linkPopup ?? tabManager.shownTabs.lazy.compactMap { $0.webView?.linkPopup }.first
+    }
 
     /// A link in Zigzag Mini over this window (⇧-click, Open Link in Zigzag Mini), in its page's profile and privacy.
     @discardableResult
