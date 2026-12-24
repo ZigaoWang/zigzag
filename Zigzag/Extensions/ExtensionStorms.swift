@@ -268,8 +268,8 @@ nonisolated enum BackgroundWake {
 @MainActor
 final class ExtensionStorms {
     weak var host: ExtensionHost?
-    /// Throttled extensions per tab, for EnergyWatch's busy tab note.
-    private var byTab: [UUID: Set<String>] = [:]
+    /// Throttled extensions per tab and the site each was throttled on, for EnergyWatch's busy tab note.
+    private var byTab: [UUID: [String: String]] = [:]
     /// Extension and site pairs already logged; one line each.
     private var logged: Set<String> = []
     /// Lines logged this launch, capped so one extension can't fill the log.
@@ -278,8 +278,13 @@ final class ExtensionStorms {
 
     init(host: ExtensionHost) { self.host = host }
 
-    /// Throttled extensions in a tab, by ID.
-    func extensions(in tab: Tab) -> Set<String> { byTab[tab.id] ?? [] }
+    /// Throttled extensions in a tab, by ID: those still on, on the site it happened on.
+    func extensions(in tab: Tab) -> Set<String> {
+        let site = Self.site(of: tab)
+        return Set((byTab[tab.id] ?? [:]).filter { $0.value == site && host?.context(for: $0.key) != nil }.keys)
+    }
+
+    private static func site(of tab: Tab) -> String { ContentBlocker.site(of: tab.url) ?? "" }
 
     /// A frame's guard throttled its extension.
     func receive(_ message: WKScriptMessage) {
@@ -290,7 +295,7 @@ final class ExtensionStorms {
             return
         }
         guard let context = host?.context(for: id), let tab = (message.webView as? BrowserWebView)?.owner,
-              byTab[tab.id]?.contains(id) != true else { return }
+              !extensions(in: tab).contains(id) else { return }
         let rate = ((message.body as? [String: Any])?["perSecond"] as? NSNumber)?.intValue ?? 0
         noted(id, name: context.webExtension.displayName ?? id, rate: rate, in: tab)
     }
@@ -320,8 +325,8 @@ final class ExtensionStorms {
     private var wakeLog = BackgroundWake.Log()
 
     func noted(_ id: String, name: String, rate: Int, in tab: Tab) {
-        guard byTab[tab.id]?.contains(id) != true else { return }
-        byTab[tab.id, default: []].insert(id)
+        guard !extensions(in: tab).contains(id) else { return }
+        byTab[tab.id, default: [:]][id] = Self.site(of: tab)
         // Drop closed tabs.
         if byTab.count > 200 {
             let open = Set(WindowManager.shared.everyOpenTab.map(\.id))
