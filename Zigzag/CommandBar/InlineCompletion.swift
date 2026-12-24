@@ -105,6 +105,9 @@ enum InlineCompletion {
         // A host you've been to, typed out in full, is where you mean to go: it isn't stretched to a page there or
         // to a longer host (192.168.1.1 to 192.168.1.10).
         var exact: Site?
+        // A site on its scheme's own port is kept without it: localhost:80 is http://localhost.
+        let ownPort: (host: String, scheme: String)? = bare.hasSuffix(":80") ? (String(bare.dropLast(3)), "http")
+            : bare.hasSuffix(":443") ? (String(bare.dropLast(4)), "https") : nil
         func consider(_ site: Site, _ address: String, whole: Bool) {
             if let current = best {
                 if current.whole && !whole { return }
@@ -126,7 +129,8 @@ enum InlineCompletion {
             } else {
                 host = siteAddress
             }
-            if host == bare, exact.map({ site.score > $0.score }) ?? true { exact = site }
+            if host == bare || (host == ownPort?.host && site.url.scheme?.lowercased() == ownPort?.scheme),
+               exact.map({ site.score > $0.score }) ?? true { exact = site }
             if host.hasPrefix(bare) {
                 consider(site, siteAddress, whole: true)
             } else if let short = shortenedHosts(HistoryStore.normalizedHost(site.url)).last(where: { $0.hasPrefix(bare) }) {

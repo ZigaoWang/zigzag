@@ -517,20 +517,22 @@ import Testing
         }
     }
 
-    /// A server you've been to, typed with its port: it comes first, with the search still the next row.
+    /// A server you've been to, typed with its port: it comes first, once, with the search still the next row.
     @Test func aServerYouHaveBeenToKeepsItsSearch() async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         await addFavorite("https://zqnas:5000/")
+        await addFavorite("http://zqnas/")
         let host = Host()
         let (bar, _, _) = try bar(host)
         defer { bar.dismiss(restoringFocus: false) }
-        bar.debugType("zqnas:5000")
-        await historyAnswered()
-        let server = URL(string: "https://zqnas:5000")!
-        #expect(bar.debugResults.prefix(2).map(\.kind) == [.open(server), .search("zqnas:5000")])
+        for (typed, address) in [("zqnas:5000", "https://zqnas:5000"), ("zqnas:80", "http://zqnas")] {
+            bar.debugType(typed)
+            await historyAnswered()
+            #expect(bar.debugResults.prefix(2).map(\.kind) == [.open(URL(string: address)!), .search(typed)], "\(typed)")
+        }
         bar.debugEnter()
-        #expect(host.opened == [.open(server)])
+        #expect(host.opened == [.open(URL(string: "http://zqnas")!)])
     }
 
     /// Over the address (⌘L), a suggestion fills the same way.

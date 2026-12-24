@@ -95,6 +95,18 @@ struct InlineCompletionTests {
         #expect(InlineCompletion.best(for: "github.com/", among: [site("https://github.com/zigzag/app")]) == nil)
     }
 
+    /// A scheme's own port isn't in a site's address: typed after its host, it's that site, not the start of a longer port.
+    @Test func aSchemesOwnPortIsTheSiteItself() {
+        let sites = [site("http://localhost:8080", 9), site("http://localhost"), site("https://nas:4430", 9), site("https://nas")]
+        #expect(InlineCompletion.best(for: "localhost:80", among: sites) == InlineCompletion.Match(text: "localhost:80", url: URL(string: "http://localhost")!))
+        #expect(InlineCompletion.best(for: "nas:443", among: sites) == InlineCompletion.Match(text: "nas:443", url: URL(string: "https://nas")!))
+        #expect(InlineCompletion.best(for: "localhost:8", among: sites)?.text == "localhost:8080")
+        #expect(InlineCompletion.best(for: "nas:44", among: sites)?.text == "nas:4430")
+        // Only the longer one used, or the port isn't the scheme's: it completes.
+        #expect(InlineCompletion.best(for: "localhost:80", among: [site("http://localhost:8080")])?.text == "localhost:8080")
+        #expect(InlineCompletion.best(for: "nas:80", among: [site("https://nas"), site("http://nas:8000")])?.text == "nas:8000")
+    }
+
     @Test func aPageOnlyWhenItsTheOneYouVisit() {
         let page = URL(string: "https://github.com/zigzag/app")!
         #expect(InlineCompletion.target(page, wholePage: true)?.absoluteString == "https://github.com/zigzag/app")

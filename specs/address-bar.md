@@ -86,6 +86,8 @@
 ## Typing an address
 - A host and the start of its port (localhost:5) → it completes to the server you've used that goes on so (localhost:5173), whether it's pinned, a favorite, open or in History, on the scheme it was used with.
   Test: CommandBarSearchIndexTests.theStartOfAPortCompletes
+- A host with its scheme's own port (localhost:80) → that site when you've been to it, not one whose port goes on from there (localhost:8080).
+  Test: InlineCompletionTests.aSchemesOwnPortIsTheSiteItself
 - A full http, https or file address with a space in it past its site (https://files.example.com/Shared Documents/Plan.pdf), typed, pasted or dropped on an address → it opens with the space as %20, with the web search for it in the next row. What's encoded in it already stays as it is.
   Test: AddressTests.aFullAddressMayHaveSpacesInIt
   Test: AddressDropTests.textThatReadsAsAnAddressLoads

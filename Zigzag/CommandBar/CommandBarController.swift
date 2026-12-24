@@ -952,11 +952,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if let completionURL, !typed.isEmpty {
             let top = CommandResult(kind: .open(completionURL), title: CommandRanker.displayURL(completionURL), detail: "",
                                     icon: SiteIcons.shownIcon(for: completionURL, privateStore: host.commandBarTabs?.privateStore), symbol: "globe")
-            // The search for text that may be words too ("nas:5000") stays under the server it names.
+            // A row for the same address goes; the search for text that may be words too ("nas:5000") stays.
             let mayBeWords = CommandRanker.destination(from: typed)?.mayBeWords == true
             results.removeAll { row in
                 if mayBeWords, row.kind == .search(typed) { return false }
-                return row.kind == .open(completionURL) || row.title == top.title
+                return row.kind == .open(completionURL) || row.title == top.title || row.title == completion?.text
             }
             results.insert(top, at: 0)
             // Already open in another tab? Enter still opens what you typed; switching to that tab is the row under it,
