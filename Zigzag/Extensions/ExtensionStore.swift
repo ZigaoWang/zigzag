@@ -1318,6 +1318,7 @@ enum ExtensionStore {
         guard #available(macOS 15.4, *), let current = package(id) else { return .failed }
         // A package is shared by the profiles that have it: the first one's Secure DNS checks it.
         let profile = profiles(with: id).first?.id
+        if let profile { ProfileProxy.ready(profile) }
         guard let latest = await latestVersion(of: id, current: current.version, profile: profile) else { return .failed }
         guard isVersion(latest, newerThan: current.version) else { return .upToDate }
         guard latest != current.pendingVersion else { return .waitingForApproval }

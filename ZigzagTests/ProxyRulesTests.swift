@@ -727,6 +727,46 @@ struct ProfileProxyTests {
         #expect(http.requests.contains { $0.contains("ext-pdf.zigzag-test.invalid") })
     }
 
+    /// A private window's page didn't go through it, so its PDF fetched again doesn't either.
+    @Test func anExtensionsProxyNeverCarriesAPrivatePDFRefetch() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        try await work.set(port: http.port)
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: work.profile.id, isPrivate: true)
+        let refetch = URLSessionConfiguration.ephemeral
+        refetch.followsProxies(of: store)
+        #expect(refetch.proxyConfigurations.isEmpty)
+        // With a proxy of the profile's own, it goes that way.
+        ProxySettings.set(manual(.socks5, port: 9), for: work.profile.id)
+        refetch.followsProxies(of: store)
+        #expect(refetch.proxyConfigurations.map(\.debugDescription) == store.proxyConfigurations.map(\.debugDescription) && !refetch.proxyConfigurations.isEmpty)
+    }
+
+    /// A live folder refreshes soon after launch, before anything in its profile has opened.
+    @Test func aLiveFolderTakesItsProfilesProxyBeforeAnythingOpensThere() throws {
+        let scratch = Scratch()
+        let info = Library.shared.addProfile(name: "Unopened")
+        defer {
+            scratch.done(info.id)
+            _ = Library.shared.removeProfile(info.id)
+            Library.shared.finishedRemovingProfile(info.id)
+        }
+        let profile = try #require(Profiles.shared.listed(info.id))
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-unopened-live-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let live = LiveFolders(file: file, library: .shared)
+        // On the usual settings it needs no store.
+        #expect(live.fetcher(for: info.id) === live.fetcher && profile.storeIfMade == nil)
+        ProxySettings.set(manual(.socks5, port: 9), for: info.id)
+        #expect(profile.storeIfMade == nil)
+        let route = live.fetcher(for: info.id).session.configuration.proxyConfigurations.map(\.debugDescription)
+        #expect(!route.isEmpty && route == profile.store.proxyConfigurations.map(\.debugDescription))
+    }
+
     @Test func anExtensionsProxyCarriesAProfilesOwnFetches() async throws {
         let http = try await LocalProxy()
         defer { http.stop() }

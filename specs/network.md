@@ -46,8 +46,11 @@
 - A PDF Zigzag fetches again for a page → goes the way the page's store goes: an extension's proxy, Manual, or Direct and Secure DNS; with no proxy set it's unchanged.
   Test: ProfileProxyTests.aPDFRefetchGoesThroughTheProfilesProxy
   Test: ProfileProxyTests.anExtensionsProxyCarriesAPDFRefetch
+  Test: ProfileProxyTests.anExtensionsProxyNeverCarriesAPrivatePDFRefetch
 - Zigzag's own fetches that only know the profile (suggestions, live folders, notification pictures, site search descriptions, extension installs, icons with no page) → take the profile's Manual proxy as they take its Secure DNS.
   Test: ProfileProxyTests.aProfilesOwnFetchesTakeItsManualProxy
+- A live folder, or an extension's update check, in a profile nothing has opened since launch → goes by that profile's proxy or Secure DNS from the first fetch.
+  Test: ProfileProxyTests.aLiveFolderTakesItsProfilesProxyBeforeAnythingOpensThere
 - Those fetches while an extension's proxy is in control of the profile → go through the extension's proxy, ahead of Secure DNS and Manual, so they don't leave by the Mac's own address while its pages go through the proxy. Once the extension is turned off, removed or clears its setting, they go back to the profile's setting.
   Test: ProfileProxyTests.anExtensionsProxyCarriesAProfilesOwnFetches
   Test: ProfileProxyTests.fetchesGoBackToTheProfilesSettingWhenTheExtensionIsOff

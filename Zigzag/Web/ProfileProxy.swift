@@ -224,6 +224,14 @@ enum ProfileProxy {
         apply(store, entry)
     }
 
+    /// A profile nothing has opened since launch has no store, and so no way of its own to fetch by: one with a proxy or
+    /// Secure DNS set gets its store made first.
+    static func ready(_ profile: UUID) {
+        guard ProxySettings.setting(for: profile).mode != .system || ProxySettings.secureDNS(for: profile).mode != .off,
+              let known = Profiles.shared.listed(profile), known.storeIfMade == nil else { return }
+        _ = known.store
+    }
+
     /// What the extension in control of a store's proxy set, or nil once none is. `key` is the same when they are.
     static func extensionSet(_ configurations: [ProxyConfiguration]?, key: String, by name: String?, in store: WKWebsiteDataStore, profile: UUID) {
         let entry = followed.object(forKey: store) ?? {
