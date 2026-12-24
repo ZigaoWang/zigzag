@@ -171,7 +171,7 @@
   Test: ExtensionActionIconTests.onePasswordsIconFollowsTheBarInWebKit
 - An extension's popup → its page is light or dark with the Mac, as its pages in a tab are, whatever the window's space.
   Test: DarkPagesTests.anExtensionsPopupFollowsTheMacNotItsWindow
-- An extension's popup open, then another tab, by a key or a click → the popup closes, as in Chrome.
+- An extension's popup open, then another tab comes forward, by a key, a click or the extension itself → the popup closes, as in Chrome.
   Test: ExtensionTabStateTests.anExtensionsPopupClosesAsAnotherTabComesForward
 - Pinning → any number; a new pin goes to the left of the others.
   Test: AddressTests.anyNumberArePinnedAndThreeShow
