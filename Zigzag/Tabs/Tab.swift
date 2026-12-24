@@ -384,7 +384,8 @@ final class Tab: NSObject {
         // Nor does its sessionStorage go along to the other profile's sign-ins.
         pageState = pageState?.withoutSession
         profile = new
-        if #available(macOS 15.4, *), !isPrivate {
+        // An installed app's page is in no window extensions know, so it's no tab to them.
+        if #available(macOS 15.4, *), !isPrivate, !keepsSite {
             ExtensionCenter.tabOpened(self)
             if (host as? BrowserWindowController)?.tabManager.selectedTab === self { ExtensionCenter.tabActivated(self, previous: nil) }
         }

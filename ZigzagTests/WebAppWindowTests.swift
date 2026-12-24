@@ -197,6 +197,8 @@ struct WebAppWindowTests {
         #expect(moved !== page && moved.configuration.websiteDataStore === Profiles.shared.default.store)
         #expect(app.tab.profile.isDefault && app.tab.spaceID == office)
         #expect(moved.window === app.window)
+        // To extensions it's no tab, as when it was opened.
+        #expect(app.tab.toldTo == nil)
         // Without a click in it.
         #expect(await keysGo(to: moved, in: app.window))
         #expect(await loads(app.tab))
