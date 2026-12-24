@@ -182,7 +182,7 @@ enum WebAppInstaller {
             present(.bundleGone, for: app)
             return
         }
-        if !WebAppStore.runningLauncher(of: app.id).allSatisfy(\.isTerminated), attempt < 20 {
+        if isLauncherRunning(app.id), attempt < 20 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { launch(app, attempt: attempt + 1) }
             return
         }
@@ -190,14 +190,39 @@ enum WebAppInstaller {
         // A test copy kept behind opens the window itself: the small app would come to the front.
         if ZigzagApplication.staysBehind { WebAppWindowController.show(app); return }
         #endif
+        start(bundle, of: app) { present(.launchFailed, for: app) }
+    }
+
+    /// Starts the small app again after it was quit, for `window`, which stays open. It waits for the one that quit to end,
+    /// as `launch` does, and starts behind, as the window is in front already.
+    static func relaunch(for window: WebAppWindowController, attempt: Int = 0) {
+        let app = window.app
+        guard WebAppWindowController.controller(for: app.id) === window else { return }
+        if isLauncherRunning(app.id), attempt < 20 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { relaunch(for: window, attempt: attempt + 1) }
+            return
+        }
+        #if DEBUG
+        // A test copy kept behind runs no small apps, as in `launch`.
+        if ZigzagApplication.staysBehind { return }
+        #endif
+        guard let bundle = WebAppStore.shared.bundle(of: app) else { return }
+        start(bundle, of: app, comesForward: false)
+    }
+
+    /// Whether a small app of `id` is running; tests give their own.
+    static var isLauncherRunning: @MainActor (_ id: String) -> Bool = { !WebAppStore.runningLauncher(of: $0).allSatisfy(\.isTerminated) }
+
+    private static func start(_ bundle: URL, of app: WebApp, comesForward: Bool = true, failed: @escaping @MainActor () -> Void = {}) {
         let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = comesForward
         configuration.addsToRecentItems = false
         configuration.promptsUserIfNeeded = false
         NSWorkspace.shared.openApplication(at: bundle, configuration: configuration) { _, error in
             guard let error else { return }
             DispatchQueue.main.async {
                 Diagnostics.note("Opening an installed app failed", site: app.url.host(), "\(error)")
-                present(.launchFailed, for: app)
+                failed()
             }
         }
     }

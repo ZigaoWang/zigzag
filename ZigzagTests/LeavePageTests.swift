@@ -506,6 +506,51 @@ import WebKit
         }, closing: { controller?.windowShouldClose($0) ?? true }, isGone: { WebAppWindowController.controller(for: app.id) == nil })
     }
 
+    /// Quit from its Dock icon: its small app is gone by the time the page asks, so Stay starts it again.
+    @Test func quittingAnInstalledAppFromItsDockIconAsksAndStayKeepsItOpen() async throws {
+        let space = self.space
+        let app = WebApp(id: "0000000000000575", name: "Draft", url: URL(string: "about:blank")!,
+                         profileID: Library.shared.profileID(ofSpace: space), spaceID: space, bundlePath: "/nonexistent/Draft.app", created: Date())
+        let saved = WebAppInstaller.isLauncherRunning
+        defer { WebAppInstaller.isLauncherRunning = saved }
+        // Starting it again looks first whether the one that quit still runs.
+        var restarts = 0, restartsAtEachQuit: [Int] = []
+        WebAppInstaller.isLauncherRunning = { id in
+            if id == app.id { restarts += 1 }
+            return false
+        }
+        try await expectClosingAsks(open: { url in
+            var draft = app
+            draft.url = url
+            WebAppWindowController.show(draft)
+            let controller = WebAppWindowController.controller(for: app.id)
+            return (controller?.window, { controller?.tab.webView })
+        }, closing: { _ in
+            restartsAtEachQuit.append(restarts)
+            WebAppStore.handle(WebAppLink.make(.close, id: app.id))
+            return WebAppWindowController.controller(for: app.id) == nil
+        }, isGone: { WebAppWindowController.controller(for: app.id) == nil })
+        #expect(restartsAtEachQuit == [0, 1], "Stay starts its small app again")
+        #expect(restarts == 1, "Leave doesn't")
+    }
+
+    @Test func quittingAnInstalledAppWhosePageDoesntAskClosesIt() async throws {
+        let space = self.space
+        let server = try LocalPageServer(Self.respond)
+        let site = try await server.start()
+        defer { server.stop() }
+        let app = WebApp(id: "0000000000000576", name: "Plain", url: try #require(URL(string: site.absoluteString + "/plain")),
+                         profileID: Library.shared.profileID(ofSpace: space), spaceID: space, bundlePath: "/nonexistent/Plain.app", created: Date())
+        WebAppWindowController.show(app)
+        let controller = try #require(WebAppWindowController.controller(for: app.id))
+        defer { if !controller.tab.isClosed { controller.window?.close() } }
+        #expect(await until { controller.tab.webView?.title == "draft" && !controller.tab.isLoading })
+        let questions = PageDialogs.leaveQuestions
+        WebAppStore.handle(WebAppLink.make(.close, id: app.id))
+        #expect(await until { WebAppWindowController.controller(for: app.id) == nil })
+        #expect(PageDialogs.leaveQuestions == questions)
+    }
+
     // MARK: Sending a form again (#1057)
 
     /// A tab in front on what its form led to, the form sent once, and a plain page's tab behind it.

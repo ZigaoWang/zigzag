@@ -41,8 +41,9 @@ final class Launcher: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // Quit from its Dock menu: the window in Zigzag closes too. Not when Zigzag itself asked (its window closed,
-        // the app was removed, or Zigzag is quitting), and never by starting a Zigzag that isn't running.
+        // Quit from its Dock menu: the window in Zigzag closes too, or, if its page asks and you stay, Zigzag starts this
+        // app again. Not when Zigzag itself asked (its window closed, the app was removed, or Zigzag is quitting), and
+        // never by starting a Zigzag that isn't running.
         if let host = runningHost, !isFromHost(NSAppleEventManager.shared().currentAppleEvent) { send(.close, to: host) }
         return .terminateNow
     }

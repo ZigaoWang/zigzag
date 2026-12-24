@@ -53,6 +53,9 @@
   Test: LeavePageTests.commandWAsksAndStayKeepsTheTab
 - Close a window whose tabs close with it → each such page asks the same, one at a time, its tab brought to the front; Stay keeps the window open.
   Test: LeavePageTests.closingTheWindowAsksAndStayKeepsItOpen
+- Quit an installed app from its Dock icon, or with Q in ⌘Tab, while its page would ask → its window comes forward and asks the same; Stay keeps it open and puts its Dock icon back. A page that doesn't ask closes at once.
+  Test: LeavePageTests.quittingAnInstalledAppFromItsDockIconAsksAndStayKeepsItOpen
+  Test: LeavePageTests.quittingAnInstalledAppWhosePageDoesntAskClosesIt
 - Close several tabs at once (picked rows, Clear, Close Split View, Close Other Tabs, Close Tabs Below, Close Group, cards in the tab overview, a tab with tabs folded under it) → each such page asks the same, one at a time, its tab brought to the front; Stay keeps them all. After the last Leave they close as one ⌘Z, and the tab you were on is in front again if it stays, in the window you closed them from.
   Test: LeavePageTests.everyWayToCloseSeveralAsksAndStayKeepsThemAll
   Test: LeavePageTests.afterTheLastLeaveTheyCloseAsOneUndo

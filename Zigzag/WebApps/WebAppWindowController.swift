@@ -333,6 +333,20 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         return false
     }
 
+    /// Its small app was quit and the page is being asked whether it may go.
+    private var isLauncherQuitting = false
+
+    /// The small app was quit (its Dock icon, or Q in ⌘Tab): the window closes, asking first as the red light does. Stay
+    /// starts the small app again, so the window has its Dock icon back.
+    func launcherQuit() {
+        isLauncherQuitting = true
+        tab.askToLeave { [weak self] leaves in
+            guard let self, !isClosing else { return }
+            isLauncherQuitting = false
+            if leaves { window?.close() } else { WebAppInstaller.relaunch(for: self) }
+        }
+    }
+
     func windowWillClose(_ notification: Notification) {
         isClosing = true
         if SitePanel.isOpen(in: window) { SitePanel.closeCurrent() }
@@ -461,7 +475,10 @@ extension WebAppWindowController: TabHost {
         window?.performClose(nil)
     }
     func tabWantsToReturnToOpener(_ tab: Tab) {}
-    func tabWantsToBeShown(_ tab: Tab) { bringForward() }
+    func tabWantsToBeShown(_ tab: Tab) {
+        // Quit from its Dock icon with another app in front: the question comes over that app.
+        if isLauncherQuitting, let window { AppDelegate.bringForwardToAsk(window) } else { bringForward() }
+    }
     func tab(_ tab: Tab, hoveringLink url: URL?) { linkStatus.show(url, in: overlay.bounds, corner: PageCardView.attachedRadius(in: window)) }
 }
 

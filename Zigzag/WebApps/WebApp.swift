@@ -281,7 +281,7 @@ final class WebAppStore {
             guard let app = shared.app(id) ?? shared.recover(id), ["http", "https"].contains(app.url.scheme?.lowercased() ?? "") else { return }
             WebAppWindowController.show(app, from: sender)
         case .close:
-            WebAppWindowController.controller(for: id)?.window?.close()
+            WebAppWindowController.controller(for: id)?.launcherQuit()
         }
     }
 
