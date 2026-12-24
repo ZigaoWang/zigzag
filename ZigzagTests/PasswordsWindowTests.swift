@@ -17,7 +17,7 @@ import Testing
 
     @discardableResult
     private func save(_ host: String, _ username: String = "sam", password: String? = nil, notes: String = "") async throws -> Credential {
-        try await vault.save(origin: site(host), username: username, password: SecretString(password ?? "Long-Password-\(host)"), notes: notes)
+        try await vault.save(origin: site(host), username: username, password: SecretString(password ?? "Correct-Horse-\(host)"), notes: notes)
     }
 
     /// The window with its list open, as after Touch ID.
@@ -394,7 +394,7 @@ import Testing
         view.debugShow("weak")
         view.debugShow("row 1")
         changed.modified = Date()
-        try await vault.update(changed, password: SecretString("Long-Password-b.test"))
+        try await vault.update(changed, password: SecretString("Correct-Horse-b.test"))
         await expect(["a.test, sam", "c.test, sam"], in: view)
         #expect(chosen(in: view) == "c.test, sam")
     }
