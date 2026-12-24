@@ -691,11 +691,20 @@ final class BrowserWebView: WKWebView {
         return pin.shiftHeld
     }
 
-    /// Whether this page's request for a new web view is Pin Link's or Bookmark Link…'s, still to be taken.
-    static func isSavingLink(from webView: WKWebView) -> Bool {
+    /// Whether this page's request for a new web view is a choice in its menu, still to be taken: an Open Link item's,
+    /// Pin Link's or Bookmark Link…'s.
+    static func hasPendingMenuChoice(for webView: WKWebView) -> Bool {
+        if pendingDisposition(for: webView) != nil { return true }
         if let pin = pendingPin, pin.source.value === webView, Date() < pin.until { return true }
         if let mark = pendingBookmark, mark.source.value === webView, Date() < mark.until { return true }
         return false
+    }
+
+    /// The choice led nowhere: the page's next request isn't it.
+    static func forgetMenuChoice(for webView: WKWebView) {
+        _ = takePendingDisposition(for: webView)
+        _ = takePendingPin(for: webView)
+        _ = takePendingBookmark(for: webView)
     }
 
     /// Selected text that's a web address but not a link ("example.com" in a post) gets Open and Open in New Tab at

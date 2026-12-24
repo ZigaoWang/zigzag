@@ -494,6 +494,91 @@ struct AppLinkQuestionTests {
     }
 }
 
+/// Pin Link and Bookmark Link… in the menu of a real page's link, in a window never shown.
+@MainActor
+@Suite(.serialized)
+struct PinLinkTests {
+    /// WebKit's own Open Link in New Window: the page asks for a new web view, which WebKit doesn't count as clicked.
+    private final class NewWindowItem: NSObject {
+        let page: BrowserWebView, link: URL
+        init(page: BrowserWebView, link: URL) {
+            self.page = page
+            self.link = link
+        }
+        @objc func choose() { page.runOwnScript("window.open('\(link.absoluteString)'); 1") }
+    }
+
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// A window with one tab on a local page that links to `link`.
+    private func onAPage(_ body: (_ controller: BrowserWindowController, _ page: BrowserWebView, _ link: URL) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, _ in
+            LocalPageServer.Reply.html("<!doctype html><title>page</title><a href='/notes'>Release notes\n  for <b>1.1</b></a>")
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        WindowManager.shared.debugController = controller
+        defer {
+            BookmarkPanel.current?.close(keeping: true)
+            WindowManager.shared.debugController = nil
+            done()
+        }
+        let tab = controller.tabManager.newTab(url: site, select: true)
+        let page = tab.ensureWebView()
+        #expect(await until { !page.isLoading && page.title == "page" && page.window === controller.window })
+        try await body(controller, page, try #require(URL(string: "/notes", relativeTo: site)?.absoluteURL))
+    }
+
+    /// Chooses the menu item named `identifier` over a link to `link`.
+    private func choose(_ identifier: String, over link: URL, in page: BrowserWebView) throws {
+        let webKit = NewWindowItem(page: page, link: link)
+        let original = NSMenuItem(title: "Open Link in New Window", action: #selector(NewWindowItem.choose), keyEquivalent: "")
+        original.identifier = NSUserInterfaceItemIdentifier("WKMenuItemIdentifierOpenLinkInNewWindow")
+        original.target = webKit
+        let menu = NSMenu()
+        menu.addItem(original)
+        let press = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                                    windowNumber: page.window?.windowNumber ?? 0, context: nil, eventNumber: 0,
+                                                    clickCount: 1, pressure: 1))
+        page.willOpenMenu(menu, with: press)
+        let item = try #require(menu.items.first { $0.identifier?.rawValue == identifier })
+        withExtendedLifetime(webKit) { _ = NSApp.sendAction(item.action!, to: item.target, from: item) }
+    }
+
+    /// The link is pinned though WebKit saw no click: no pop-up question, and no tab.
+    @Test func pinLinkIsNeverStoppedAsAPopUp() async throws {
+        try await onAPage { controller, page, link in
+            let tabs = controller.tabManager.allTabs.count
+            try choose(BrowserWebView.saveToPinsIdentifier, over: link, in: page)
+            let space = controller.tabManager.currentSpaceID
+            #expect(await until { Library.shared.bookmarks(in: space).contains { $0.url == link } })
+            #expect(!PermissionPrompt.isShowing(in: controller))
+            #expect(controller.tabManager.allTabs.count == tabs)
+            // The choice was for that one request.
+            #expect(!BrowserWebView.hasPendingMenuChoice(for: page))
+        }
+    }
+
+    @Test func bookmarkLinkIsNeverStoppedAsAPopUp() async throws {
+        try await onAPage { controller, page, link in
+            let tabs = controller.tabManager.allTabs.count
+            try choose(BrowserWebView.bookmarkLinkIdentifier, over: link, in: page)
+            #expect(await until { !BookmarkStore.shared.bookmarks(of: link, in: controller.bookmarkProfile).isEmpty })
+            #expect(!PermissionPrompt.isShowing(in: controller))
+            #expect(controller.tabManager.allTabs.count == tabs)
+            #expect(!BrowserWebView.hasPendingMenuChoice(for: page))
+        }
+    }
+}
+
 /// A tab host that records the configuration its in-page Mini was offered.
 @MainActor
 private final class InPageMiniRecordingHost: TabHost {

@@ -11,7 +11,7 @@ bookmarks and folders in your order.
   Test: BookmarkEditorTests.bookmarkPageBookmarksAtOnceAndThePanelEditsIt
   Test: BookmarkEditorTests.theRowMenusOfferBookmarkPageAfterPin
 - Bookmark Link… right after Pin Link in a page's right-click menu over a link → the link is bookmarked without opening it, with the same panel.
-  No test yet.
+  Test: PinLinkTests.bookmarkLinkIsNeverStoppedAsAPopUp
 - Bookmark Page… → no keys of its own; Settings › Shortcuts can give it some. ⌘B stays the page's (Bold in Google Docs or Gmail); ⇧⌘B and ⌥⌘B go to a page that uses them first, and to the menu only when it lets them pass.
   Test: BookmarkEditorTests.theBookmarkKeysGoToThePageFirst
   Test: SettingsSearchTests.bookmarkPageCanHaveAShortcut

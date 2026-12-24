@@ -4205,8 +4205,10 @@ extension Tab: WKUIDelegate {
 
     private func newWebView(for webView: WKWebView, configuration: WKWebViewConfiguration, navigationAction: WKNavigationAction,
                             windowFeatures: WKWindowFeatures) -> WKWebView? {
+        // WebKit's request for a menu choice doesn't count as clicked.
+        let isMenuChoice = BrowserWebView.hasPendingMenuChoice(for: webView)
         // An explicit menu choice wins over a click record.
-        if BrowserWebView.pendingDisposition(for: webView) == nil {
+        if !isMenuChoice {
             // A ⇧-click the page handles itself arrives as its own `window.open`, whose request carries no modifiers:
             // the click record is what says Zigzag Mini. Native clicks use the same precedence, so Command-Shift stays
             // a tab.
@@ -4221,8 +4223,9 @@ extension Tab: WKUIDelegate {
                 return nil
             }
         }
-        // Zigzag's own Open in New Tab, New Window or Zigzag Mini always opens; a page's own request needs a click or your say.
-        if BrowserWebView.pendingDisposition(for: webView) == nil, !PopupNotice.isClicked(navigationAction, in: webView, isPrivate: isPrivate) {
+        // Zigzag's own Open in New Tab, New Window or Zigzag Mini always opens, and Pin Link always pins; a page's own
+        // request needs a click or your say.
+        if !isMenuChoice, !PopupNotice.isClicked(navigationAction, in: webView, isPrivate: isPrivate) {
             // Page pop-up: a saved destination for the site opens without asking, else the banner asks and nothing
             // opens yet. Zigzag pages never open this way.
             guard Self.mayOpenInNewWebView(navigationAction.request.url) else { return nil }
@@ -4288,13 +4291,12 @@ extension Tab: WKUIDelegate {
         }
         // Zigzag's own pages never open as a page's new window: Settings would show over it before anything loaded.
         guard Self.mayOpenInNewWebView(navigationAction.request.url) else {
-            _ = BrowserWebView.takePendingDisposition(for: webView)
+            BrowserWebView.forgetMenuChoice(for: webView)
             return nil
         }
         // A link a rule wants goes straight to its app, never a blank window. Zigzag's Open in New Window or Tab still
         // opens.
-        if BrowserWebView.pendingDisposition(for: webView) == nil,
-           let url = navigationAction.request.url, PopupNotice.isUserInitiated(navigationAction),
+        if !isMenuChoice, let url = navigationAction.request.url, PopupNotice.isUserInitiated(navigationAction),
            let rule = DownloadHandoff.firstMatch(url, appliesToLinks: true, isPrivate: isPrivate, in: profile) {
             _ = BrowserWebView.takePendingDisposition(for: webView)
             handOffInNewWindow(rule, url: url, request: navigationAction.request, webView: webView,
@@ -4303,8 +4305,7 @@ extension Tab: WKUIDelegate {
             return nil
         }
         // An app's link asks on this page, never in a new tab that stays behind empty.
-        if BrowserWebView.pendingDisposition(for: webView) == nil, !BrowserWebView.isSavingLink(from: webView),
-           let url = navigationAction.request.url, Self.route(forPageLink: url, from: self.url) == .app {
+        if !isMenuChoice, let url = navigationAction.request.url, Self.route(forPageLink: url, from: self.url) == .app {
             ExternalLinks.open(url, isMainFrame: true, isClick: PopupNotice.isUserInitiated(navigationAction), linkClick: false, from: webView,
                                asker: navigationAction.sourceFrame.securityOrigin, inNewWindow: true)
             return nil
