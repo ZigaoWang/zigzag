@@ -165,6 +165,29 @@ struct TabSwitcherGridTests {
         controller.desk.hide(openingTab: nil)
     }
 
+    /// A page that comes to the front with the overview up isn't left under it: a link from another app, to a new tab or
+    /// one that's open. A link opened behind leaves the overview be.
+    @Test func aPageComingForwardClosesTheOverview() {
+        let space = Library.shared.addSpace(name: "Forward", color: .sky)
+        defer { Library.shared.removeSpace(space.id) }
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        let tabs = (0..<3).map { Tab(url: URL(string: "https://forward-\($0).invalid/docs"), title: "Page \($0)", spaceID: space.id) }
+        manager.adopt(tabs, in: space.id)
+        manager.select(tabs[2])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        controller.desk.show()
+        controller.open(URL(string: "https://behind.invalid/")!, disposition: .backgroundTab)
+        #expect(controller.desk.isVisible && manager.selectedTab === tabs[2])
+        controller.open(URL(string: "https://forward-0.invalid/docs")!)
+        #expect(!controller.desk.isVisible && manager.selectedTab === tabs[0])
+        controller.desk.show()
+        controller.open(URL(string: "https://new.invalid/")!)
+        #expect(!controller.desk.isVisible && manager.selectedTab?.url?.host() == "new.invalid")
+    }
+
     private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
         for _ in 0..<Int(seconds / 0.02) {
             if condition() { return true }

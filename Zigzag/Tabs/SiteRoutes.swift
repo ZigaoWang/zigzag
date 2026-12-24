@@ -374,6 +374,7 @@ extension BrowserWindowController {
             if !inBackground { tabManager.switchToSpace(space) }
             tabManager.newTab(url: url, spaceID: space, select: !inBackground, by: sender, httpFallback: httpFallback)
         }
+        if !inBackground { leaveOverview() }
         toastRouted(to: space)
         return true
     }

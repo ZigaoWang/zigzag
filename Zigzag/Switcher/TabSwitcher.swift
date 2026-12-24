@@ -867,7 +867,10 @@ final class TabSwitcher {
         let target = tabs.indices.contains(index) ? tabs[index] : nil
         finish()
         // Closed while the switcher was up: nothing to switch to.
-        if let target, let manager = controller?.tabManager, manager.tab(with: target.id) === target { manager.select(target) }
+        if let target, let controller, controller.tabManager.tab(with: target.id) === target {
+            controller.tabManager.select(target)
+            controller.leaveOverview()
+        }
     }
 
     private func cancel() { finish() }

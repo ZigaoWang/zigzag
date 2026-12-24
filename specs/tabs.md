@@ -307,6 +307,8 @@
   Test: SiteSearchTests.newTabInTheSidebarKeepsWhatIsInTheBar
 - ⌘T with the tab overview up → the overview makes way and typing goes to the command bar.
   Test: TabSwitcherGridTests.theCommandBarOpenedOverTheOverviewHasTheKeyboard
+- A tab brought forward with the tab overview up, by ⌃Tab or a link from another app → the overview makes way and the page shows. A link opened behind leaves the overview up.
+  Test: TabSwitcherGridTests.aPageComingForwardClosesTheOverview
 - Words typed in the command bar → every open tab among the results says Switch to Tab, and every open Zigzag Mini Switch to Mini; the other results say what Return does once they're chosen. With nothing typed, the list is open tabs alone and only the chosen one says it; so too in New Split View, where an open tab comes beside the page.
   Test: CommandBarArrivalTests.anOpenTabSaysSoAmongOtherResults
 - The first tab after Zigzag opens → it opens and loads without holding the window up for more than a tenth of a second; the site fixes dark pages use were read in the background as Zigzag started.

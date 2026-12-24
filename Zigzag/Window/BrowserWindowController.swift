@@ -4246,6 +4246,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if disposition == .foregroundTab || disposition == .currentTab, commandBar.isVisible { commandBar.dismiss(restoringFocus: false) }
         if allowSwitch, disposition == .foregroundTab, let existing = tabManager.existingTab(for: url, atPart: true) {
             tabManager.select(existing)
+            leaveOverview()
             return
         }
         let space = profile.flatMap { tabManager.space(for: $0) }
@@ -4259,6 +4260,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             }
         case .foregroundTab:
             tabManager.newTab(url: url, spaceID: space, opener: opener, by: sender, httpFallback: httpFallback, keepsToAIApps: keepsToAIApps)
+            leaveOverview()
         case .backgroundTab:
             let tab = tabManager.newTab(url: url, spaceID: space, select: false, opener: opener, by: sender, httpFallback: httpFallback)
             // Background link with the sidebar hidden, on a site or one of Zigzag's own pages: show a note. Not for tabs
@@ -4273,6 +4275,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             WindowManager.shared.newWindow(url: url, showCommandBar: false, isPrivate: true)
         }
     }
+
+    /// A page that has come to the front isn't left under the tab overview, which steps aside as for a card you click.
+    func leaveOverview() { if desk.isVisible { desk.hide(openingTab: nil) } }
 
     /// Whether a Zigzag Mini opened from this window's pages is up, for the getting-started guide.
     var hasMiniFromPage: Bool { MiniWindowController.all.contains { $0.source === self && $0.holdsPage && !$0.openedAsPreview } }
