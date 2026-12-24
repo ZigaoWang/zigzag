@@ -214,6 +214,9 @@ final class ExtensionBridge {
     /// (`isPrivate`), only those allowed in private windows.
     func emit(_ event: String, _ args: [Any], to extensionID: String? = nil, isPrivate: Bool = false) {
         guard let host else { return }
+        #if DEBUG
+        debugEmitted?(event, args)
+        #endif
         let payload: [String: Any] = ["event": event, "args": Self.plain(args) ?? []]
         for entry in ports.values where entry.events.contains(event) && (extensionID == nil || entry.id == extensionID)
             && PrivateAccess.sees(isPrivate: isPrivate, allowed: host.seesPrivate(entry.id)) {
@@ -239,6 +242,8 @@ final class ExtensionBridge {
     /// Tests: every namespace, and each watching as if something listened.
     var debugNamespaces: [any BridgeNamespace] { Array(namespaces.values) }
     func debugStartEvents() { namespaces.values.forEach { $0.startEvents() } }
+    /// Tests: hears each event as it's told.
+    var debugEmitted: ((String, [Any]) -> Void)?
     #endif
 
     // MARK: Values

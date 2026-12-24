@@ -305,3 +305,5 @@
   Test: ExtensionDownloadListTests.aFilterZigzagCantApplyErasesNothing
 - An extension's resume → goes on with a paused download, or a failed one that can pick up where it stopped, in the same row; `canResume` is true only for those.
   Test: ExtensionDownloadsTests.resumeGoesOnWithAFailedDownload
+- A download's progress, with an extension listening → only that download is looked at again; one that joined or left the list with it is told too.
+  Test: ExtensionDownloadListTests.aChangeOfOneDownloadLooksOnlyAtThatOne

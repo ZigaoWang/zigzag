@@ -425,6 +425,40 @@ struct ExtensionDownloadListTests {
         #expect(try await listed.found(["state": "complete", "exists": true]) == ["report.pdf"])
         #expect(try await listed.found(["state": "complete", "startedAfter": started]) == ["gone.zip"])
     }
+
+    /// One download's progress doesn't read the others' files, and a row that joined or left the list with it is told.
+    @Test func aChangeOfOneDownloadLooksOnlyAtThatOne() throws {
+        let listed = try Listed()
+        defer { listed.cleanUp() }
+        let finished = try (1...20).map { try listed.add("finished \($0).png", .finished, bytes: 10, of: 10) }
+        let running = try listed.add("running.png", .downloading, bytes: 10, of: 100)
+        var told: [String] = []
+        listed.profile.extensions.bridge.debugEmitted = { event, args in
+            let about = args.first as? [String: Any]
+            told.append("\(event) \(about?["id"] as? Int ?? args.first as? Int ?? 0)")
+        }
+        listed.bridge.startEvents()
+        let manager = DownloadManager.shared
+        // Numbers go newest first as the watch starts: the running one is 1, the first finished one 21.
+        manager.debugSetProgress(10, of: 200, on: running)
+        let before = DiskWatch.count
+        manager.debugChanged(running)
+        #expect(DiskWatch.count == before)
+        #expect(told == ["downloads.onChanged 1"])
+
+        // A new attempt takes a row's place, and only the new row is named.
+        told = []
+        manager.debugRemove(finished[0])
+        let again = try listed.add("again.png", .downloading)
+        manager.debugChanged(again)
+        #expect(Set(told) == ["downloads.onCreated 22", "downloads.onErased 21"])
+
+        // Handed off: no longer an extension's to see.
+        told = []
+        manager.debugSetState(.handedOff, of: running)
+        manager.debugChanged(running)
+        #expect(told == ["downloads.onErased 1"])
+    }
 }
 
 /// A profile's extensions stop watching downloads once the profile is gone: its host lives on in its namespaces, and

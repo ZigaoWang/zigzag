@@ -419,13 +419,13 @@ final class BridgeDownloads: BridgeNamespace {
     func startEvents() {
         guard watching == nil else { return }
         for item in visible { lastSeen[item.id] = describe(item) }
-        watching = manager.changed.observe { [weak self] _ in self?.announceChanges() }
+        watching = manager.changed.observe { [weak self] item in self?.announceChanges(of: item) }
     }
 
-    private func announceChanges() {
+    private func announceChanges(of item: DownloadItem?) {
         // Once the profile or its extensions are gone, it stops watching.
         guard let host, host.profile != nil else { watching = nil; return }
-        tellChanges(host.bridge)
+        tellChanges(of: item, host.bridge)
     }
 
     func shutDown() {
@@ -439,10 +439,11 @@ final class BridgeDownloads: BridgeNamespace {
         host = nil
     }
 
-    private func tellChanges(_ bridge: ExtensionBridge) {
+    /// `changed` describes only that download and any not told yet: describing a finished one reads the disk. Nil, all.
+    private func tellChanges(of changed: DownloadItem?, _ bridge: ExtensionBridge) {
         let current = visible
         let ids = Set(current.map(\.id))
-        for item in current {
+        for item in current where changed == nil || item === changed || lastSeen[item.id] == nil {
             let now = describe(item)
             guard let was = lastSeen[item.id] else {
                 lastSeen[item.id] = now
