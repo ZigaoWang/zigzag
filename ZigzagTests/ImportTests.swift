@@ -1154,6 +1154,88 @@ struct ImportRetryTests {
         #expect(ended)
         ImportLayoutTests.expectNothingPiled(ImportLayoutTests.laidOut(view))
     }
+
+    /// The passwords come the second time: the bookmarks of the first still count, once, and only what still stands
+    /// in the way is left of the problems.
+    @Test func aLaterRunAddsToTheFirst() {
+        var first = ImportCoordinator.Summary(source: "Chrome")
+        (first.passwords, first.updatedPasswords, first.keptPasswords, first.bookmarks) = (2, 1, 4, 86)
+        (first.history, first.spaces, first.tabs, first.signedInSites, first.extensions) = (300, 3, 5, 9, 2)
+        first.notes = ["Left out."]
+        first.problems = [Self.locked]
+        var second = ImportCoordinator.Summary(source: "Chrome")
+        (second.passwords, second.keptPasswords, second.signedInSites) = (210, 6, 7)
+        second.notes = ["Left out.", "Signed out."]
+        second.add(earlier: first)
+        #expect(second.passwords == 212 && second.updatedPasswords == 1 && second.keptPasswords == 6)
+        #expect(second.bookmarks == 86 && second.history == 300 && second.spaces == 3 && second.tabs == 5)
+        #expect(second.signedInSites == 9 && second.extensions == 2)
+        #expect(second.notes == ["Left out.", "Signed out."])
+        #expect(second.problems.isEmpty)
+    }
+
+    /// Trying again and getting nowhere still says what came the first time.
+    @Test func tryAgainKeepsWhatCameBefore() async throws {
+        let view = finished({ $0.bookmarks = 86; $0.problems = [Self.locked] }, data: [.bookmarks, .history])
+        #expect(try #require(button("Try Again", in: view)).accessibilityPerformPress())
+        let ended = await done(view)
+        #expect(ended)
+        #expect(view.debugTitleText == "Not everything came over yet")
+        #expect(view.selfAndDescendants(of: NSTextField.self).contains { $0.stringValue.contains("86 bookmarks") })
+    }
+}
+
+/// The welcome's steps, each opened on its own with nothing read from this Mac's browsers.
+@MainActor
+struct WelcomeStepTests {
+    private static func open(_ step: OnboardingView.Step, sources: [ImportCoordinator.Source] = []) -> (view: OnboardingView, window: NSWindow) {
+        let detect = OnboardingView.detectSources
+        defer { OnboardingView.detectSources = detect }
+        OnboardingView.detectSources = { sources }
+        let size = NSSize(width: 1000, height: 660)
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 200), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let view = OnboardingView(frame: NSRect(origin: .zero, size: size))
+        window.contentView = view
+        view.show(step, animated: false)
+        view.layoutSubtreeIfNeeded()
+        return (view, window)
+    }
+
+    private static func button(_ title: String, in view: OnboardingView) -> PillButton? {
+        view.selfAndDescendants(of: PillButton.self).first { $0.title == title && !$0.isHidden }
+    }
+
+    private static func says(_ words: String, in view: OnboardingView) -> Bool {
+        view.selfAndDescendants(of: NSTextField.self).contains { $0.stringValue.contains(words) && !$0.isHidden }
+    }
+
+    /// Continue is back once an import ended.
+    private static func ended(_ view: OnboardingView) async -> Bool {
+        for _ in 0..<1000 where button("Continue", in: view)?.isEnabled != true { try? await Task.sleep(for: .milliseconds(10)) }
+        return button("Continue", in: view)?.isEnabled == true
+    }
+
+    private static func missing() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-welcome-\(UUID().uuidString).csv")
+    }
+
+    /// Trying again and getting nowhere doesn't say nothing came over when the first time brought bookmarks.
+    @Test func tryAgainKeepsWhatCameBefore() async throws {
+        let (view, window) = Self.open(.bring)
+        defer { window.close() }
+        let file = Self.missing()
+        var came = ImportCoordinator.Summary(source: file.lastPathComponent)
+        came.bookmarks = 86
+        came.problems = [ImportProblem(message: "It stayed locked.", fix: .retry, retries: ImportCoordinator.Choice.history.rawValue)]
+        view.debugBring(file, summary: came)
+        #expect(Self.says("Not everything came over yet.", in: view))
+        #expect(try #require(Self.button("Try Again", in: view)).accessibilityPerformPress())
+        let ended = await Self.ended(view)
+        #expect(ended)
+        #expect(!Self.says("It stayed locked.", in: view))
+        #expect(Self.says("Not everything came over yet.", in: view))
+    }
 }
 
 /// Choose File… in the Import window.

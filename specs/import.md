@@ -73,6 +73,10 @@
 ## Trying again
 - Try Again on a browser's row → the window shows the import as the first time: Bringing it over…, Importing… and Stop, without Show Passwords.
   Test: ImportRetryTests.tryAgainLooksLikeImporting
+- Trying again brings the rest → its row, the finished screen and the welcome's import step count what came the first time too.
+  Test: ImportRetryTests.aLaterRunAddsToTheFirst
+  Test: ImportRetryTests.tryAgainKeepsWhatCameBefore
+  Test: WelcomeStepTests.tryAgainKeepsWhatCameBefore
 
 ## Passwords from Firefox and Zen
 - A profile with the key Firefox 144 added beside its older one → the passwords saved under either key come over.

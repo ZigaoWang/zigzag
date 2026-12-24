@@ -317,6 +317,21 @@ enum ImportCoordinator {
         /// Something came over: anything counted above.
         var broughtAny: Bool { passwords + updatedPasswords + bookmarks + history + spaces + tabs + signedInSites + extensions > 0 }
 
+        /// Adds what an earlier run from the same browser brought: trying again brings only the rest. Its problems
+        /// are what this run tried again, and passwords kept and sites signed in to can be the same ones twice.
+        mutating func add(earlier: Summary) {
+            passwords += earlier.passwords
+            updatedPasswords += earlier.updatedPasswords
+            keptPasswords = max(keptPasswords, earlier.keptPasswords)
+            bookmarks += earlier.bookmarks
+            history += earlier.history
+            spaces += earlier.spaces
+            tabs += earlier.tabs
+            signedInSites = max(signedInSites, earlier.signedInSites)
+            extensions += earlier.extensions
+            notes = earlier.notes + notes.filter { !earlier.notes.contains($0) }
+        }
+
         /// Adds what brought-over history changed, and says when the import rolled back or left pages out over its cap.
         mutating func addHistory(_ result: HistoryImport) {
             history += result.imported

@@ -720,7 +720,14 @@ private final class BrowserRow: InteractiveView {
     var isLocked = false { didSet { refresh() } }
     var onChange: (() -> Void)?
     var onFix: ((ImportProblem.Fix) -> Void)?
-    var state = State.idle { didSet { refresh() } }
+    var state = State.idle {
+        didSet {
+            if case .done(let summary) = state { came = summary }
+            refresh()
+        }
+    }
+    /// What has come over from it so far, for a Try Again to add to.
+    private(set) var came: ImportCoordinator.Summary?
     /// macOS keeps this browser's files private until you allow Zigzag (macOS 27 does this for Chrome and others).
     private(set) var needsAccess = false
 
@@ -1234,7 +1241,8 @@ private final class BringPicker: StepContent {
                 // Safari's passwords live in the Passwords app, Orion's in its own Keychain, which only they can
                 // read; the row says how to bring them.
                 if isSafari || isOrion { wanted.remove(.passwords) }
-                let summary = await ImportCoordinator.run(row.source, wanted)
+                var summary = await ImportCoordinator.run(row.source, wanted)
+                if let earlier = row.came { summary.add(earlier: earlier) }
                 row.state = .done(summary)
                 if isSafari, choice.contains(.passwords), summary.problems.isEmpty {
                     row.note(String(localized: "Safari’s passwords are in the Passwords app. Export them there, then use Import a password file.", comment: "Under Safari in the welcome window. Passwords is Apple’s app; Import a password file is a link here."))

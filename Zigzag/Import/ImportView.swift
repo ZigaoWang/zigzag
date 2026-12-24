@@ -598,7 +598,7 @@ final class ImportView: NSView {
     private func brought(_ summary: ImportCoordinator.Summary, by row: SourceRow, _ data: ImportCoordinator.Choice) {
         var summary = summary
         // Trying again brings the rest; what came the first time still counts.
-        summary.extensions += summaries.first { $0.source == summary.source }?.extensions ?? 0
+        if let earlier = summaries.first(where: { $0.source == summary.source }) { summary.add(earlier: earlier) }
         summaries.removeAll { $0.source == summary.source }
         summaries.append(summary)
         row.state = .done(summary)
