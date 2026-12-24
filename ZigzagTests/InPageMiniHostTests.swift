@@ -168,7 +168,8 @@ struct InPageMiniHostTests {
         }
     }
 
-    /// A docked Mini's window goes with its page, and a question in it too: only an expanded one asks about quitting (#1057).
+    /// A docked Mini's window goes with its page, and a question in it too: only an expanded one asks about quitting,
+    /// and not once it's closing (#1057).
     @Test func quittingNeverAsksInADockedMini() throws {
         try inWindow { browser, tab in
             let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
@@ -180,6 +181,11 @@ struct InPageMiniHostTests {
             mini.promoteFromPage()
             #expect(!mini.isDockedInPage)
             #expect(AppDelegate.otherWindows.contains(window))
+            // Visible, so closing it starts a fade.
+            window.alphaValue = 1
+            _ = mini.windowShouldClose(window)
+            #expect(mini.isLeavingDock)
+            #expect(!AppDelegate.otherWindows.contains(window))
         }
     }
 

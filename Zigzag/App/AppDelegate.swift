@@ -331,9 +331,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Zigzag Minis, installed apps' windows and pop-ups, the one you're in first. Not a Mini over a page or beside the
-    /// edge sidebar, whose window goes with them.
+    /// edge sidebar, nor one fading away: a question there would go with it.
     static var otherWindows: [NSWindow] {
-        let minis = MiniWindowController.all.filter { !$0.isDockedInPage }
+        let minis = MiniWindowController.all.filter { !$0.isDockedInPage && !$0.isLeavingDock }
         let controllers: [[NSWindowController]] = [minis, WebAppWindowController.all, PopupWindowController.all]
         let windows = controllers.joined().compactMap(\.window)
         return windows.filter(\.isKeyWindow) + windows
