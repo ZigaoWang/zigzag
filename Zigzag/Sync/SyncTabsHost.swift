@@ -35,6 +35,12 @@ final class SyncTabsHost {
     /// still takes closes made elsewhere and sends its own as coming after what it saw. Tests give their own.
     var clock: () -> Date = { Date() }
 
+    /// How far iCloud's clock is from this Mac's. Under a second is the moment between reading the two, no difference.
+    private func shift(at now: Date) -> TimeInterval {
+        let off = now.timeIntervalSince(Date())
+        return abs(off) < 1 ? 0 : off
+    }
+
     /// Only web pages travel: a new tab, a file on this Mac or Zigzag's own pages stay here.
     static func syncs(_ url: URL?) -> Bool {
         guard let url, let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else { return false }
@@ -166,7 +172,7 @@ final class SyncTabsHost {
         guard !stores.isEmpty, !waiting() else { return nil }
         let now = clock()
         // This Mac's own dates (closes, its session) moved onto iCloud's clock.
-        let shift = now.timeIntervalSince(Date())
+        let shift = shift(at: now)
         let directory = contents.directory
         var here = SyncTabsHere()
         for space in contents.spaces where !SyncMapping.isLocalOnly(profile: directory.profileID(ofSpace: space.id), in: directory) {
@@ -259,7 +265,7 @@ final class SyncTabsHost {
             if !closing.isEmpty { manager.close(closing) }
         }
         var closedHere = departed.mapValues(\.at)
-        let shift = clock().timeIntervalSince(Date())
+        let shift = shift(at: clock())
         for manager in stores {
             for closed in manager.closedTabRecords where !closed.leftWithSpace {
                 let at = closed.closedAt.addingTimeInterval(shift)
