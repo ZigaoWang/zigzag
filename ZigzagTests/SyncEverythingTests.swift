@@ -207,6 +207,16 @@ import Testing
         #expect(b.tabs("Work").map(\.title) == ["w", "x"])
     }
 
+    @Test func aTabOnScreenMovedToAnotherSpaceElsewhereKeepsItsPlace() {
+        let (_, a, b) = twoMacs(libraryWithWork(tabs: ["x", "a"]))
+        let shown = b.tabs("Personal")[0].id
+        b.edit { $0.openTabs?.protected = [shown] }
+        a.clock = b.clock + 10
+        a.moveTabs(["x"], to: "Work")
+        a.sync(); b.sync()
+        #expect(b.tabs("Personal").map(\.title) == ["x", "a"])
+    }
+
     @Test func aTabOnScreenMovedThenClosedElsewhereIsntSentBack() {
         let (_, a, b) = twoMacs(libraryWithWork(tabs: ["a", "x"]))
         let shown = b.tabs("Personal")[1].id

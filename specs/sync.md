@@ -113,6 +113,7 @@
   Test: SyncTabsHostTests.aTabOnScreenOrPlayingIsNeverClosedOrMovedFromAnotherMac
   Test: SyncTabsHostTests.whatsOnScreenIsReadAsProtected
   Test: SyncEverythingTests.aTabOnScreenMovedToAnotherSpaceElsewhereIsntSentBack
+  Test: SyncEverythingTests.aTabOnScreenMovedToAnotherSpaceElsewhereKeepsItsPlace
   Test: SyncEverythingTests.aTabOnScreenMovedThenClosedElsewhereIsntSentBack
   Test: SyncEverythingTests.aTabOnScreenThatLeftAndCameBackElsewhereStaysOpenThere
   Test: SyncEverythingTests.tabsMovedWithOneOnScreenElsewhereStayNestedUnderIt

@@ -332,9 +332,9 @@ extension SyncOpenTabs {
             tab.position = ""
             lists[entry.space, default: []].append(tab)
         }
-        var positions: [UUID: String] = [:]
-        for record in records.values { for tab in record.tabs { positions[tab.id] = tab.position } }
         for (space, list) in lists {
+            // From this space's record only: a tab still here on screen has its new place in the space it moved to.
+            let positions = Dictionary((records[space]?.tabs ?? []).map { ($0.id, $0.position) }, uniquingKeysWith: { a, _ in a })
             let byID = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             let recordOrder = SyncOrder.sorted(list.filter { positions[$0.id] != nil }, key: { positions[$0.id] ?? "" }, id: \.id).map(\.id)
             // In the order the records give, what only this Mac has after the tab it follows here.
