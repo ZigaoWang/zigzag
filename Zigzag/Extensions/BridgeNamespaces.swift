@@ -2340,6 +2340,8 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, WKU
     private func end(_ webView: WKWebView, _ result: Result<URL, BridgeError>) {
         guard let flow = flows.removeValue(forKey: ObjectIdentifier(webView)) else { return }
         webView.stopLoading()
+        // The page runs on until `PageRetirement` closes it: what it asks or opens then gets WebKit's own answer.
+        webView.uiDelegate = nil
         flow.window?.delegate = nil
         flow.window?.close()
         PageRetirement.retire(webView)

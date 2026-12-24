@@ -1986,6 +1986,19 @@ struct ExtensionSignInTests {
         }
     }
 
+    /// Closing answers Cancel. With Zigzag's passkeys the page runs on a moment longer, and could ask again.
+    @Test func closedWhileItAsksThePageAsksNothingMore() async throws {
+        weak var gone: WKWebView?
+        try await signIn { _, window, page in
+            gone = page
+            page.evaluateJavaScript("if (!confirm('Use this account?')) alert('Are you sure?')", completionHandler: nil)
+            #expect(await until { PageDialogSheet.isUp(on: page) })
+            window.close()
+            #expect(page.uiDelegate == nil && !PageDialogSheet.isUp(on: page))
+        }
+        #expect(await until { gone == nil }, "the sign-in's page is still held")
+    }
+
     /// Whether Zigzag's message handlers, which hold `scripts` in memory, are still there: WebKit refuses a second one
     /// of the same name.
     private func hasHandlers(_ scripts: WKUserContentController) -> Bool {

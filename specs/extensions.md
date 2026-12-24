@@ -363,6 +363,8 @@
 - The sign-in finishes, or its window closes → its page goes whole, its scripts with it; a pop-up it opened keeps them until it closes too.
   Test: ExtensionSignInTests.aFinishedSignInLetsGoOfItsScripts
   Test: ExtensionSignInTests.itsPopUpKeepsTheScriptsUntilItCloses
+- The same while the page asks something → it hears Cancel, and nothing it asks or opens after that comes up.
+  Test: ExtensionSignInTests.closedWhileItAsksThePageAsksNothingMore
 
 ## Keyboard shortcuts
 - An extension with commands → its own box under Extensions in Settings › Shortcuts, each command with its keys; the one that opens its button is called Open the extension. Its box in Settings › Extensions has Keyboard Shortcuts, whose Change… opens that box.
