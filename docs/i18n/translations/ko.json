@@ -6881,6 +6881,12 @@
         "value": "확장 프로그램과 지갑을 포함해 확장 프로그램에 보관된 모든 항목이 로그인 상태 및 방문 기록과 함께 삭제됩니다. 복구 구문을 갖고 있는지 확인하세요. 이 동작은 실행 취소할 수 없습니다."
       }
     },
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "확장 프로그램과 지갑을 포함해 확장 프로그램에 보관된 모든 항목이 로그인 상태, 방문 기록 및 책갈피와 함께 삭제됩니다. 복구 구문을 갖고 있는지 확인하세요. 이 동작은 실행 취소할 수 없습니다."
+      }
+    },
     "Its files changed and now ask for more. Until you allow it, it runs without it.": {
       "stringUnit": {
         "state": "translated",
@@ -6927,6 +6933,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "로그인 상태, 방문 기록, 즐겨찾기, 확장 프로그램이 지갑을 포함해 확장 프로그램에 보관된 모든 항목과 함께 삭제됩니다."
+      }
+    },
+    "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "로그인 상태, 방문 기록, 즐겨찾기, 책갈피, 확장 프로그램이 지갑을 포함해 확장 프로그램에 보관된 모든 항목과 함께 삭제됩니다."
       }
     },
     "Its spaces move to %@.": {

@@ -244,9 +244,9 @@ final class Profiles {
             guard !FileManager.default.fileExists(atPath: ExtensionStore.websiteData(ofStore: id).deletingLastPathComponent().path) else { return }
         }
         try? FileManager.default.removeItem(at: ExtensionStore.extensionData(ofController: id))
-        // The profile is only finished once every update backup is clean too; if one can't be changed, the
-        // record stays and the next launch tries again.
-        guard UpdateBackup.forget(profile: id) else { return }
+        // The profile is only finished once its bookmarks and every update backup are clean too; if one can't be
+        // changed, the record stays and the next launch tries again.
+        guard await BookmarkStore.shared.forget(id), UpdateBackup.forget(profile: id) else { return }
         Library.shared.finishedRemovingProfile(id)
     }
 }

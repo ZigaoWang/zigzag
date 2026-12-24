@@ -304,7 +304,7 @@ enum ProfileSheets {
         if Profiles.shared.removalBlock(id) == .inUse { tellInUse(); return }
         let typed = FilledField(placeholder: name)
         // What goes, what moves, what stays, and last that it's for good.
-        var message = String(localized: "Its sign-ins, history, favorites and extensions are deleted, with everything the extensions hold, wallets included.",
+        var message = String(localized: "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.",
                              comment: "Message of the sheet that deletes a profile. More sentences may follow.")
         if profile.isHeadless {
             message = Words.sentences(message, String(localized: "Its spaces go with it. Zigzag makes a new AI Apps profile the next time AI apps run in the background.", comment: "Added to the message of the sheet that deletes the profile AI apps use in the background (AI Apps)."))

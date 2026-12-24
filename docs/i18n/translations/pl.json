@@ -7577,6 +7577,12 @@
         "value": "Jego rozszerzenia i wszystko, co przechowują, w tym portfele, zostaną usunięte wraz z logowaniami i historią. Upewnij się, że masz frazy odzyskiwania. Tej czynności nie można cofnąć."
       }
     },
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Jego rozszerzenia i wszystko, co przechowują, w tym portfele, zostaną usunięte wraz z logowaniami, historią i zakładkami. Upewnij się, że masz frazy odzyskiwania. Tej czynności nie można cofnąć."
+      }
+    },
     "Its files changed and now ask for more. Until you allow it, it runs without it.": {
       "stringUnit": {
         "state": "translated",
@@ -7623,6 +7629,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Jego logowania, historia, ulubione i rozszerzenia zostaną usunięte wraz ze wszystkim, co przechowują rozszerzenia, łącznie z portfelami."
+      }
+    },
+    "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Jego logowania, historia, ulubione, zakładki i rozszerzenia zostaną usunięte wraz ze wszystkim, co przechowują rozszerzenia, łącznie z portfelami."
       }
     },
     "Its spaces move to %@.": {

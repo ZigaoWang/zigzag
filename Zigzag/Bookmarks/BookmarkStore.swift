@@ -148,6 +148,18 @@ final class BookmarkStore {
         changed.send(profile)
     }
 
+    /// A removed profile's bookmarks go, and from the file at once. False when the file may still have them.
+    func forget(_ profile: UUID) async -> Bool {
+        await withCheckedContinuation { done in whenLoaded { done.resume() } }
+        guard let tree = trees.removeValue(forKey: profile) else { return fileStatus != .newer }
+        for page in tree.allPages { entries[page.id] = nil }
+        changed.send(profile)
+        let stored = self.stored, file = self.file
+        return await withCheckedContinuation { done in
+            writer.async { done.resume(returning: JSONStore.saveVersioned(stored, to: file)) }
+        }
+    }
+
     func save() {
         saveDebouncer.call { [self] in write(waiting: false) }
     }
@@ -157,14 +169,17 @@ final class BookmarkStore {
         if isLoaded { write(waiting: true) } else { writer.sync {} }
     }
 
+    private var stored: Stored {
+        Stored(profiles: trees.keys.sorted { $0.uuidString < $1.uuidString }.map { Stored.Profile(profile: $0, tree: trees[$0]!) })
+    }
+
     private func write(waiting: Bool) {
         saveDebouncer.cancel()
         guard isLoaded else { return }
         #if DEBUG
         debugWrites += 1
         #endif
-        let stored = Stored(profiles: trees.keys.sorted { $0.uuidString < $1.uuidString }.map { Stored.Profile(profile: $0, tree: trees[$0]!) })
-        let file = self.file
+        let stored = self.stored, file = self.file
         // Encoded on the writer's queue too: ten thousand bookmarks are a few milliseconds the main thread keeps.
         writer.async { _ = JSONStore.saveVersioned(stored, to: file) }
         if waiting { writer.sync {} }

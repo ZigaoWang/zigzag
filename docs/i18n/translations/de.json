@@ -5976,6 +5976,12 @@
         "value": "Seine Erweiterungen und alles, was sie enthalten, einschließlich Wallets, werden gelöscht, ebenso seine Anmeldungen und sein Verlauf. Stelle sicher, dass du deine Wiederherstellungsphrasen hast. Dies kann nicht widerrufen werden."
       }
     },
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Seine Erweiterungen und alles, was sie enthalten, einschließlich Wallets, werden gelöscht, ebenso seine Anmeldungen, sein Verlauf und seine Lesezeichen. Stelle sicher, dass du deine Wiederherstellungsphrasen hast. Dies kann nicht widerrufen werden."
+      }
+    },
     "Its files changed and now ask for more. Until you allow it, it runs without it.": {
       "stringUnit": {
         "state": "translated",
@@ -6028,6 +6034,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Seine Anmeldungen, sein Verlauf, seine Favoriten und Erweiterungen werden gelöscht, mit allem, was die Erweiterungen enthalten, Wallets eingeschlossen."
+      }
+    },
+    "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Seine Anmeldungen, sein Verlauf, seine Favoriten, Lesezeichen und Erweiterungen werden gelöscht, mit allem, was die Erweiterungen enthalten, Wallets eingeschlossen."
       }
     },
     "Its spaces go with it. Zigzag makes a new AI Apps profile the next time AI apps run in the background.": {

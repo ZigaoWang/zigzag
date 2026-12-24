@@ -7109,6 +7109,12 @@
         "value": "De extensies en alles wat ze bevatten, inclusief wallets, worden verwijderd, samen met de aanmeldingen en geschiedenis. Zorg dat je je herstelzinnen hebt. Dit kan niet ongedaan worden gemaakt."
       }
     },
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "De extensies en alles wat ze bevatten, inclusief wallets, worden verwijderd, samen met de aanmeldingen, geschiedenis en bladwijzers. Zorg dat je je herstelzinnen hebt. Dit kan niet ongedaan worden gemaakt."
+      }
+    },
     "Its files changed and now ask for more. Until you allow it, it runs without it.": {
       "stringUnit": {
         "state": "translated",
@@ -7155,6 +7161,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "De aanmeldingen, geschiedenis, favorieten en extensies worden verwijderd, met alles wat de extensies bevatten, inclusief wallets."
+      }
+    },
+    "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "De aanmeldingen, geschiedenis, favorieten, bladwijzers en extensies worden verwijderd, met alles wat de extensies bevatten, inclusief wallets."
       }
     },
     "Its spaces move to %@.": {

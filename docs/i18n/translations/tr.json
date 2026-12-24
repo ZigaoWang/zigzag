@@ -7109,6 +7109,12 @@
         "value": "Genişletmeleri ve içerdiği her şey, cüzdanlar dahil, girişleri ve geçmişiyle birlikte silinir. Kurtarma ifadelerinizin elinizde olduğundan emin olun. Bu işlem geri alınamaz."
       }
     },
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Genişletmeleri ve içerdiği her şey, cüzdanlar dahil, girişleri, geçmişi ve yer işaretleriyle birlikte silinir. Kurtarma ifadelerinizin elinizde olduğundan emin olun. Bu işlem geri alınamaz."
+      }
+    },
     "Its files changed and now ask for more. Until you allow it, it runs without it.": {
       "stringUnit": {
         "state": "translated",
@@ -7155,6 +7161,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Girişleri, geçmişi, favorileri ve genişletmeleri, genişletmelerin sakladığı her şeyle birlikte (cüzdanlar dahil) silinir."
+      }
+    },
+    "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Girişleri, geçmişi, favorileri, yer işaretleri ve genişletmeleri, genişletmelerin sakladığı her şeyle birlikte (cüzdanlar dahil) silinir."
       }
     },
     "Its spaces move to %@.": {

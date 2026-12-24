@@ -124635,85 +124635,85 @@
         }
       }
     },
-    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins and history. Make sure you have your recovery phrases. This can’t be undone." : {
+    "Its extensions and everything they hold, including any wallets, are deleted, along with its sign-ins, history and bookmarks. Make sure you have your recovery phrases. This can’t be undone." : {
       "comment" : "Message of the sheet that asks before deleting data left by a profile that's no longer listed.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seine Erweiterungen und alles, was sie enthalten, einschließlich Wallets, werden gelöscht, ebenso seine Anmeldungen und sein Verlauf. Stelle sicher, dass du deine Wiederherstellungsphrasen hast. Dies kann nicht widerrufen werden."
+            "value" : "Seine Erweiterungen und alles, was sie enthalten, einschließlich Wallets, werden gelöscht, ebenso seine Anmeldungen, sein Verlauf und seine Lesezeichen. Stelle sicher, dass du deine Wiederherstellungsphrasen hast. Dies kann nicht widerrufen werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se eliminan sus extensiones y todo lo que guardan, incluidas las carteras, junto con sus inicios de sesión e historial. Asegúrate de tener tus frases de recuperación. Esta acción no se puede deshacer."
+            "value" : "Se eliminan sus extensiones y todo lo que guardan, incluidas las carteras, junto con sus inicios de sesión, historial y marcadores. Asegúrate de tener tus frases de recuperación. Esta acción no se puede deshacer."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ses extensions et tout ce qu’elles contiennent, y compris les portefeuilles, sont supprimés, ainsi que ses connexions et son historique. Assurez-vous de disposer de vos phrases de récupération. Cette action est irréversible."
+            "value" : "Ses extensions et tout ce qu’elles contiennent, y compris les portefeuilles, sont supprimés, ainsi que ses connexions, son historique et ses signets. Assurez-vous de disposer de vos phrases de récupération. Cette action est irréversible."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le sue estensioni e tutto ciò che contengono, inclusi eventuali wallet, vengono eliminati, insieme ad accessi e cronologia. Assicurati di avere le frasi di recupero. L’operazione non può essere annullata."
+            "value" : "Le sue estensioni e tutto ciò che contengono, inclusi eventuali wallet, vengono eliminati, insieme ad accessi, cronologia e segnalibri. Assicurati di avere le frasi di recupero. L’operazione non può essere annullata."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "機能拡張とそれが保存しているすべてのデータ（ウォレットを含む）が、ログイン状態や履歴とともに削除されます。リカバリーフレーズを控えてあることを確認してください。この操作は取り消せません。"
+            "value" : "機能拡張とそれが保存しているすべてのデータ（ウォレットを含む）が、ログイン状態、履歴、ブックマークとともに削除されます。リカバリーフレーズを控えてあることを確認してください。この操作は取り消せません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "확장 프로그램과 지갑을 포함해 확장 프로그램에 보관된 모든 항목이 로그인 상태 및 방문 기록과 함께 삭제됩니다. 복구 구문을 갖고 있는지 확인하세요. 이 동작은 실행 취소할 수 없습니다."
+            "value" : "확장 프로그램과 지갑을 포함해 확장 프로그램에 보관된 모든 항목이 로그인 상태, 방문 기록 및 책갈피와 함께 삭제됩니다. 복구 구문을 갖고 있는지 확인하세요. 이 동작은 실행 취소할 수 없습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De extensies en alles wat ze bevatten, inclusief wallets, worden verwijderd, samen met de aanmeldingen en geschiedenis. Zorg dat je je herstelzinnen hebt. Dit kan niet ongedaan worden gemaakt."
+            "value" : "De extensies en alles wat ze bevatten, inclusief wallets, worden verwijderd, samen met de aanmeldingen, geschiedenis en bladwijzers. Zorg dat je je herstelzinnen hebt. Dit kan niet ongedaan worden gemaakt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jego rozszerzenia i wszystko, co przechowują, w tym portfele, zostaną usunięte wraz z logowaniami i historią. Upewnij się, że masz frazy odzyskiwania. Tej czynności nie można cofnąć."
+            "value" : "Jego rozszerzenia i wszystko, co przechowują, w tym portfele, zostaną usunięte wraz z logowaniami, historią i zakładkami. Upewnij się, że masz frazy odzyskiwania. Tej czynności nie można cofnąć."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As extensões dele e tudo o que elas guardam, inclusive carteiras, são excluídos, junto com os logins e o histórico. Confirme que você tem suas frases de recuperação. Isto não pode ser desfeito."
+            "value" : "As extensões dele e tudo o que elas guardam, inclusive carteiras, são excluídos, junto com os logins, o histórico e os marcadores. Confirme que você tem suas frases de recuperação. Isto não pode ser desfeito."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Его расширения и всё, что они хранят, включая кошельки, удаляются вместе с входами и историей. Убедитесь, что у вас есть фразы восстановления. Это нельзя отменить."
+            "value" : "Его расширения и всё, что они хранят, включая кошельки, удаляются вместе с входами, историей и закладками. Убедитесь, что у вас есть фразы восстановления. Это нельзя отменить."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Genişletmeleri ve içerdiği her şey, cüzdanlar dahil, girişleri ve geçmişiyle birlikte silinir. Kurtarma ifadelerinizin elinizde olduğundan emin olun. Bu işlem geri alınamaz."
+            "value" : "Genişletmeleri ve içerdiği her şey, cüzdanlar dahil, girişleri, geçmişi ve yer işaretleriyle birlikte silinir. Kurtarma ifadelerinizin elinizde olduğundan emin olun. Bu işlem geri alınamaz."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它的扩展及其保存的所有内容（包括钱包）都会被删除，登录状态和历史记录也会一并删除。请确认你已保存好恢复短语。此操作不可撤销。"
+            "value" : "它的扩展及其保存的所有内容（包括钱包）都会被删除，登录状态、历史记录和书签也会一并删除。请确认你已保存好恢复短语。此操作不可撤销。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它的延伸功能及其儲存的所有內容（包括錢包）都會被刪除，登入狀態和瀏覽記錄也會一併刪除。請確認你已儲存好復原助記詞。此操作不可復原。"
+            "value" : "它的延伸功能及其儲存的所有內容（包括錢包）都會被刪除，登入狀態、瀏覽記錄和書籤也會一併刪除。請確認你已儲存好復原助記詞。此操作不可復原。"
           }
         }
       }
@@ -125299,85 +125299,85 @@
         }
       }
     },
-    "Its sign-ins, history, favorites and extensions are deleted, with everything the extensions hold, wallets included." : {
+    "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included." : {
       "comment" : "Message of the sheet that deletes a profile. More sentences may follow.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seine Anmeldungen, sein Verlauf, seine Favoriten und Erweiterungen werden gelöscht, mit allem, was die Erweiterungen enthalten, Wallets eingeschlossen."
+            "value" : "Seine Anmeldungen, sein Verlauf, seine Favoriten, Lesezeichen und Erweiterungen werden gelöscht, mit allem, was die Erweiterungen enthalten, Wallets eingeschlossen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se eliminan sus inicios de sesión, historial, favoritos y extensiones, con todo lo que guardan las extensiones, carteras incluidas."
+            "value" : "Se eliminan sus inicios de sesión, historial, favoritos, marcadores y extensiones, con todo lo que guardan las extensiones, carteras incluidas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ses connexions, son historique, ses favoris et ses extensions sont supprimés, avec tout ce que contiennent les extensions, portefeuilles compris."
+            "value" : "Ses connexions, son historique, ses favoris, ses signets et ses extensions sont supprimés, avec tout ce que contiennent les extensions, portefeuilles compris."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accessi, cronologia, preferiti ed estensioni vengono eliminati, insieme a tutto ciò che le estensioni contengono, wallet inclusi."
+            "value" : "Accessi, cronologia, preferiti, segnalibri ed estensioni vengono eliminati, insieme a tutto ciò che le estensioni contengono, wallet inclusi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ログイン状態、履歴、お気に入り、機能拡張が削除され、機能拡張が保存しているすべてのデータ（ウォレットを含む）も削除されます。"
+            "value" : "ログイン状態、履歴、お気に入り、ブックマーク、機能拡張が削除され、機能拡張が保存しているすべてのデータ（ウォレットを含む）も削除されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "로그인 상태, 방문 기록, 즐겨찾기, 확장 프로그램이 지갑을 포함해 확장 프로그램에 보관된 모든 항목과 함께 삭제됩니다."
+            "value" : "로그인 상태, 방문 기록, 즐겨찾기, 책갈피, 확장 프로그램이 지갑을 포함해 확장 프로그램에 보관된 모든 항목과 함께 삭제됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De aanmeldingen, geschiedenis, favorieten en extensies worden verwijderd, met alles wat de extensies bevatten, inclusief wallets."
+            "value" : "De aanmeldingen, geschiedenis, favorieten, bladwijzers en extensies worden verwijderd, met alles wat de extensies bevatten, inclusief wallets."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jego logowania, historia, ulubione i rozszerzenia zostaną usunięte wraz ze wszystkim, co przechowują rozszerzenia, łącznie z portfelami."
+            "value" : "Jego logowania, historia, ulubione, zakładki i rozszerzenia zostaną usunięte wraz ze wszystkim, co przechowują rozszerzenia, łącznie z portfelami."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os logins, o histórico, os favoritos e as extensões dele são excluídos, com tudo o que as extensões guardam, inclusive carteiras."
+            "value" : "Os logins, o histórico, os favoritos, os marcadores e as extensões dele são excluídos, com tudo o que as extensões guardam, inclusive carteiras."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Его входы, история, избранное и расширения удаляются вместе со всем, что хранят расширения, включая кошельки."
+            "value" : "Его входы, история, избранное, закладки и расширения удаляются вместе со всем, что хранят расширения, включая кошельки."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Girişleri, geçmişi, favorileri ve genişletmeleri, genişletmelerin sakladığı her şeyle birlikte (cüzdanlar dahil) silinir."
+            "value" : "Girişleri, geçmişi, favorileri, yer işaretleri ve genişletmeleri, genişletmelerin sakladığı her şeyle birlikte (cüzdanlar dahil) silinir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它的登录状态、历史记录、收藏和扩展都会被删除，扩展保存的所有内容（包括钱包）也会一并删除。"
+            "value" : "它的登录状态、历史记录、收藏、书签和扩展都会被删除，扩展保存的所有内容（包括钱包）也会一并删除。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它的登入狀態、瀏覽記錄、收藏和延伸功能都會被刪除，延伸功能儲存的所有內容（包括錢包）也會一併刪除。"
+            "value" : "它的登入狀態、瀏覽記錄、收藏、書籤和延伸功能都會被刪除，延伸功能儲存的所有內容（包括錢包）也會一併刪除。"
           }
         }
       }

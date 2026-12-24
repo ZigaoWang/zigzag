@@ -245,6 +245,37 @@ struct BookmarkStoreTests {
         #expect(store.search("work", in: work).count == 1)
     }
 
+    /// A removed profile's bookmarks go from the file, so no later backup has them, and the others' stay.
+    @Test func aRemovedProfilesBookmarksGo() async throws {
+        await Self.loaded()
+        let store = BookmarkStore.shared, info = Library.shared.addProfile(name: "Removed bookmarks test"), kept = UUID()
+        defer { store.restore(store.snapshot.filter { $0.key != kept }) }
+        for profile in [info.id, kept] { store.update(profile) { tree in tree.add(Self.page("page"), to: tree.bar) } }
+        store.finishWriting()
+        func listed() throws -> Set<UUID> {
+            let stored = try #require(JSONStore.decode(BookmarkStore.Stored.self, from: Data(contentsOf: store.file)))
+            return Set(stored.profiles.map(\.profile))
+        }
+        #expect(try listed().isSuperset(of: [info.id, kept]))
+        #expect(await Profiles.shared.remove(info.id))
+        #expect(store.tree(info.id).allPages.isEmpty)
+        #expect(try !listed().contains(info.id))
+        #expect(try listed().contains(kept))
+    }
+
+    /// A newer Zigzag's file, which isn't written over, may still have them: said, so the removal is tried again.
+    @Test func aRemovalWaitsForANewerFile() async throws {
+        let file = Self.temporaryFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data(#"{"version":2,"profiles":[]}"#.utf8).write(to: file)
+        let store = BookmarkStore(file: file), profile = UUID()
+        #expect(await store.forget(profile) == false)
+        store.update(profile) { tree in tree.add(Self.page("page"), to: tree.bar) }
+        #expect(await store.forget(profile) == false)
+        let own = BookmarkStore(file: Self.temporaryFile(), read: false)
+        #expect(await own.forget(profile))
+    }
+
     /// A file whose folders are twenty thousand deep → opens, lists and saves like any other (#941).
     @Test func aFolderChainTwentyThousandDeepOpensAndSaves() throws {
         let bar = UUID(), other = UUID(), depth = 20_000
