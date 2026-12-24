@@ -3294,6 +3294,13 @@ extension Tab: WKNavigationDelegate {
                                         && FilePages.mayLink(fromHost: navigationAction.sourceFrame.securityOrigin.host, current: webView.url, to: url)) {
             return (.cancel, preferences)
         }
+        // ⌘ or a middle click in a folder's list opens a tab, as on any page. Only Zigzag may open its own pages there.
+        if navigationAction.targetFrame?.isMainFrame ?? true, let target = FolderPage.opensApart(url, from: webView.url),
+           case .newTab(let inFront) = Self.linkActivation(type: navigationAction.navigationType, isMainFrame: true,
+                                                           modifiers: navigationAction.modifierFlags, buttonNumber: navigationAction.buttonNumber) {
+            host?.tab(self, openURL: target, disposition: inFront ? .foregroundTab : .backgroundTab, by: target.isFileURL ? .page : .zigzag)
+            return (.cancel, preferences)
+        }
         // A folder's list opening a file in it: the tab goes to the file, as a local page's link would.
         if navigationAction.targetFrame?.isMainFrame ?? true, let file = FolderPage.opening(url) {
             DispatchQueue.main.async { [weak self] in self?.load(file, by: .page) }

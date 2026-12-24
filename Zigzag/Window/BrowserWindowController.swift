@@ -4146,8 +4146,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             tabManager.newTab(url: url, spaceID: space, opener: opener, by: sender, httpFallback: httpFallback, keepsToAIApps: keepsToAIApps)
         case .backgroundTab:
             let tab = tabManager.newTab(url: url, spaceID: space, select: false, opener: opener, by: sender, httpFallback: httpFallback)
-            // Background link with the sidebar hidden: show a note. Not for tabs Zigzag opened itself (guide, restore).
-            if sender == .page { newTabNote.show(tab) }
+            // Background link with the sidebar hidden, one of Zigzag's own pages' too: show a note. Not for tabs Zigzag
+            // opened itself (guide, restore).
+            if sender == .page || (sender == .zigzag && opener != nil) { newTabNote.show(tab) }
         case .mini:
             openInMini(url, configuration: nil, opener: opener ?? tabManager.selectedTab, by: sender)
         case .newWindow:

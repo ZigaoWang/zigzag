@@ -709,12 +709,12 @@ struct ClickedLinkTests {
 
 /// A tab host that notes where links open.
 @MainActor
-private final class LinkRecordingHost: TabHost {
-    var opened: [(url: URL, disposition: OpenDisposition)] = []
+final class LinkRecordingHost: TabHost {
+    var opened: [(url: URL, disposition: OpenDisposition, sender: Tab.LoadSender)] = []
     /// New windows the page asked for; none is made.
     var windows: [URL] = []
     var hostWindow: NSWindow? { nil }
-    func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender) { opened.append((url, disposition)) }
+    func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender) { opened.append((url, disposition, sender)) }
     func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction,
              features: WKWindowFeatures) -> WKWebView? {
         if let url = action.request.url { windows.append(url) }

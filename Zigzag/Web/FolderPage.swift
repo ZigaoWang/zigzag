@@ -90,6 +90,15 @@ enum FolderPage {
         return file
     }
 
+    /// What a list's link opens in a tab of its own, on ⌘ or a middle click: a file in it, another folder's list or a
+    /// file's Quick Look page. Nil for the list itself in another order.
+    nonisolated static func opensApart(_ link: URL, from page: URL?) -> URL? {
+        guard let folder = source(of: page)?.standardizedFileURL else { return nil }
+        if let file = opening(link) { return file }
+        if let other = source(of: link)?.standardizedFileURL { return other == folder ? nil : link }
+        return QuickLookPage.source(of: link) == nil ? nil : link
+    }
+
     /// Whether a tab shows this kind of file itself (a page, a picture, a PDF, text, a film), so a
     /// click opens it there; anything else opens in Quick Look.
     nonisolated static func opensInTab(_ type: UTType) -> Bool {

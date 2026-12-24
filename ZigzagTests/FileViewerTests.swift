@@ -243,6 +243,57 @@ struct FileViewerTests {
         #expect(archive.source.resolvingSymlinksInPath() == folder.appendingPathComponent("d.zip").resolvingSymlinksInPath())
     }
 
+    /// ⌘-click on a row opens it in a tab of its own: a file by its address, a folder's list and a file nothing in a
+    /// tab shows by Zigzag's. A column's heading still sorts the list (#1057).
+    @Test func aCommandClickInAFolderOpensATab() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data("a".utf8).write(to: folder.appendingPathComponent("a.txt"))
+        try Data([0x50, 0x4B, 0x05, 0x06] + [UInt8](repeating: 0, count: 18)).write(to: folder.appendingPathComponent("d.zip"))
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("Sub", isDirectory: true), withIntermediateDirectories: false)
+        let host = LinkRecordingHost()
+        let tab = Tab(url: nil, spaceID: UUID())
+        tab.host = host
+        defer { tab.close() }
+        tab.load(folder)
+        let page = try await listing(in: tab, folder: folder)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        page.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+        window.contentView?.addSubview(page)
+        for _ in 0..<100 where try await ask(page, "innerWidth") as? Int != 900 { try await Task.sleep(for: .milliseconds(50)) }
+
+        func click(_ element: String, _ flags: NSEvent.ModifierFlags) async throws {
+            let found = try await ask(page, "(() => { const r = \(element).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+            let middle = try #require(found as? [Double])
+            window.makeFirstResponder(page)
+            let point = page.convert(NSPoint(x: middle[0], y: page.isFlipped ? middle[1] : page.bounds.height - middle[1]), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                if type == .leftMouseDown { page.mouseDown(with: event) } else { page.mouseUp(with: event) }
+            }
+        }
+        let rows: [(String, NSEvent.ModifierFlags)] = [("a.txt", .command), ("d.zip", .command), ("Sub", [.command, .shift])]
+        for (row, flags) in rows {
+            let opened = host.opened.count
+            try await click("[...document.querySelectorAll('.row')].find(r => r.textContent.includes('\(row)'))", flags)
+            for _ in 0..<100 where host.opened.count == opened { try await Task.sleep(for: .milliseconds(50)) }
+        }
+        try #require(host.opened.count == 3)
+        #expect(host.opened.map(\.disposition) == [.backgroundTab, .backgroundTab, .foregroundTab])
+        #expect(host.opened.map(\.sender) == [.page, .zigzag, .zigzag])
+        #expect(host.opened[0].url.lastPathComponent == "a.txt" && host.opened[0].url.isFileURL)
+        #expect(QuickLookPage.source(of: host.opened[1].url)?.lastPathComponent == "d.zip")
+        #expect(FolderPage.source(of: host.opened[2].url)?.lastPathComponent == "Sub")
+        // The list stays where it was.
+        #expect(FolderPage.source(of: page.url)?.standardizedFileURL == FolderPage.asFolder(folder).standardizedFileURL && !page.isLoading)
+        try await click("document.querySelector('.head a.size')", .command)
+        try await waitFor(tab) { FolderPage.choice(of: $0).sort == .size }
+        #expect(host.opened.count == 3)
+    }
+
     /// A request for an icon, keeping what it's answered.
     @MainActor private final class IconRequest: NSObject, WKURLSchemeTask {
         let request: URLRequest
@@ -319,6 +370,14 @@ struct FileViewerTests {
         #expect(FolderPage.opening(escaping) == nil)
         #expect(!FilePages.mayLink(fromHost: FolderPage.host, current: page, to: escaping))
         #expect(FolderPage.opening(FolderPage.address(for: folder, opening: URL(fileURLWithPath: "/tmp/notes/sub/deeper.txt"))) == nil)
+        // What ⌘-click opens in a tab: a file, another folder, a Quick Look page; never the list in another order.
+        #expect(FolderPage.opensApart(opening, from: page) == URL(fileURLWithPath: "/tmp/notes/a.txt"))
+        for link in [FolderPage.address(for: URL(fileURLWithPath: "/tmp/notes/sub")), FolderPage.address(for: URL(fileURLWithPath: "/tmp")),
+                     QuickLookPage.address(for: folder.appendingPathComponent("a.zip"))] {
+            #expect(FolderPage.opensApart(link, from: page) == link)
+        }
+        #expect(FolderPage.opensApart(sorted, from: page) == nil)
+        #expect(FolderPage.opensApart(opening, from: HistoryPage.url) == nil)
         #expect(FilePages.mayLink(fromHost: "history", current: HistoryPage.url, to: URL(string: "zigzag://settings")!))
         #expect(AddressView.name(of: page) == "notes")
         #expect(Tab.route(forPageLink: URL(fileURLWithPath: "/tmp/notes/a.txt"), from: page) == .load)
