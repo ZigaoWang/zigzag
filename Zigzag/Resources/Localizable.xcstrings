@@ -142207,89 +142207,6 @@
         }
       }
     },
-    "Now you’re searching on YouTube" : {
-      "comment" : "Under a hint in the getting-started guide, a card in the window, when the command bar offers to search YouTube.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jetzt suchst du auf YouTube"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora estás buscando en YouTube"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous effectuez maintenant une recherche sur YouTube"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ora stai cercando su YouTube"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "YouTubeで検索しています"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이제 YouTube에서 검색하고 있습니다"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nu zoek je op YouTube"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Teraz szukasz w YouTube"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agora você está buscando no YouTube"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Теперь вы ищете на YouTube"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Şimdi YouTube’da arama yapıyorsunuz"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在你正在 YouTube 上搜索"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在你正在 YouTube 上搜尋"
-          }
-        }
-      }
-    },
     "OK" : {
       "comment" : "Button of a sheet that says something didn't work.\nButton that answers a page's JavaScript dialog sheet.",
       "localizations" : {
@@ -198670,6 +198587,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要匯入 Safari 的書籤和瀏覽記錄，請從 Safari 匯出（檔案 › 將瀏覽資料匯出到檔案），然後在這裡選取該檔案。其他內容無需你的許可。"
+          }
+        }
+      }
+    },
+    "To search YouTube from here" : {
+      "comment" : "Under the hint Press Tab in the getting-started guide, a card in the window, when the command bar offers to search YouTube: what pressing Tab is for.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um von hier aus auf YouTube zu suchen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para buscar en YouTube desde aquí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour rechercher sur YouTube depuis ici"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per cercare su YouTube da qui"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "押すと、ここからYouTubeを検索できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그러면 여기에서 YouTube를 검색할 수 있습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om hier op YouTube te zoeken"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby wyszukiwać w YouTube prosto stąd"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para buscar no YouTube daqui"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы искать на YouTube отсюда"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buradan YouTube’da arama yapmak için"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即可从这里搜索 YouTube"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即可從這裡搜尋 YouTube"
           }
         }
       }

@@ -8317,12 +8317,6 @@
         "value": "Speelt nu af: %@"
       }
     },
-    "Now you’re searching on YouTube": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Nu zoek je op YouTube"
-      }
-    },
     "OK": {
       "stringUnit": {
         "state": "translated",
@@ -12303,6 +12297,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Exporteer de bladwijzers en geschiedenis van Safari vanuit Safari (Archief › Exporteer browsegegevens naar bestand) om ze over te nemen en kies dat bestand hier. Verder is geen toestemming nodig."
+      }
+    },
+    "To search YouTube from here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Om hier op YouTube te zoeken"
       }
     },
     "To separate them, press %@": {

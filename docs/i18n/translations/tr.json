@@ -8317,12 +8317,6 @@
         "value": "Şu an çalıyor: %@"
       }
     },
-    "Now you’re searching on YouTube": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Şimdi YouTube’da arama yapıyorsunuz"
-      }
-    },
     "OK": {
       "stringUnit": {
         "state": "translated",
@@ -12303,6 +12297,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Safari’nin yer işaretlerini ve geçmişini aktarmak için bunları Safari’den dışa aktarın (Dosya › Gezinme Verilerini Dosyaya Aktar) ve o dosyayı burada seçin. Başka hiçbir şey için izniniz gerekmez."
+      }
+    },
+    "To search YouTube from here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Buradan YouTube’da arama yapmak için"
       }
     },
     "To separate them, press %@": {

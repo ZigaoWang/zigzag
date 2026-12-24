@@ -7748,12 +7748,6 @@
         "value": "Em reprodução: %@"
       }
     },
-    "Now you’re searching on YouTube": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Agora você está buscando no YouTube"
-      }
-    },
     "OK": {
       "stringUnit": {
         "state": "translated",
@@ -12448,6 +12442,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Para trazer os marcadores e o histórico do Safari, exporte-os do Safari (Arquivo › Exportar dados de navegação para arquivo) e escolha esse arquivo aqui. Nada mais precisa da sua permissão."
+      }
+    },
+    "To search YouTube from here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Para buscar no YouTube daqui"
       }
     },
     "To separate them, press %@": {

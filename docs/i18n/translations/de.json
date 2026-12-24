@@ -7526,12 +7526,6 @@
         "value": "Jetzt läuft: %@"
       }
     },
-    "Now you’re searching on YouTube": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Jetzt suchst du auf YouTube"
-      }
-    },
     "OK": {
       "stringUnit": {
         "state": "translated",
@@ -12202,6 +12196,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Um Lesezeichen und Verlauf von Safari zu übernehmen, exportiere sie aus Safari („Ablage“ › „Browserdaten in Datei exportieren“) und wähle die Datei hier aus. Für alles andere ist keine Erlaubnis nötig."
+      }
+    },
+    "To search YouTube from here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Um von hier aus auf YouTube zu suchen"
       }
     },
     "To separate them, press %@": {

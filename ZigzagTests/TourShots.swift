@@ -313,7 +313,7 @@ struct TourShots {
                     ? [("narrow", { tour.debugShowCard(keys: ["⌘", "D"], title: "Pin this page", note: "It stays at the top of the sidebar", count: "Step 2 of 7") })]
                     : [("note", { tour.debugShowCard(keys: ["⌘", "D"], title: "Pin this page", note: "It stays at the top of the sidebar", count: "Step 2 of 7") }),
                        ("no-note", { tour.debugShowCard(keys: ["⌘", "D"], title: "Pin this page", note: "", count: "Step 2 of 7") }),
-                       ("hint", { tour.debugShowCard(keys: ["Tab"], title: "Press Tab", note: "Now you’re searching on YouTube", count: "Step 1 of 7", hint: true) }),
+                       ("hint", { tour.debugShowCard(keys: ["Tab"], title: "Press Tab", note: "To search YouTube from here", count: "Step 1 of 7", hint: true) }),
                        ("done", { tour.debugShowCard(keys: [], title: "Pinned", note: "It stays at the top of the sidebar", count: "", done: true) })]
                 for (kind, show) in cases {
                     show()

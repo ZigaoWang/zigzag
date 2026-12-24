@@ -427,7 +427,7 @@ final class GuidedTour: NSView {
             }
             if controller.commandBar.isOfferingSiteSearch {
                 return Display(keys: ["Tab"], title: String(localized: "Press Tab", comment: "A hint in the middle of a step in the getting-started guide, a card in the window, when the command bar offers to search YouTube. Tab is the key."),
-                               note: String(localized: "Now you’re searching on YouTube", comment: "Under a hint in the getting-started guide, a card in the window, when the command bar offers to search YouTube."), count: "", isDone: false, isFinal: false, target: "bar")
+                               note: String(localized: "To search YouTube from here", comment: "Under the hint Press Tab in the getting-started guide, a card in the window, when the command bar offers to search YouTube: what pressing Tab is for."), count: "", isDone: false, isFinal: false, target: "bar")
             }
             return Display(keys: [], title: String(localized: "Type “youtube”", comment: "A hint in the middle of a step in the getting-started guide, a card in the window. Keep youtube as it is: it's what to type."),
                            note: String(localized: "Just the word", comment: "Under the hint to type youtube, in the getting-started guide, a card in the window."), count: "", isDone: false, isFinal: false, target: "bar")

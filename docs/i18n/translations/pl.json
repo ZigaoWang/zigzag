@@ -8785,12 +8785,6 @@
         "value": "Teraz odtwarzane: %@"
       }
     },
-    "Now you’re searching on YouTube": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Teraz szukasz w YouTube"
-      }
-    },
     "OK": {
       "stringUnit": {
         "state": "translated",
@@ -12807,6 +12801,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Aby przenieść zakładki i historię z Safari, wyeksportuj je z Safari („Plik” › „Eksportuj dane przeglądania do pliku”) i wybierz ten plik tutaj. Nic więcej nie wymaga twojej zgody."
+      }
+    },
+    "To search YouTube from here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Aby wyszukiwać w YouTube prosto stąd"
       }
     },
     "To separate them, press %@": {

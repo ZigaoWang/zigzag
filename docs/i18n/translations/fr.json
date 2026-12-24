@@ -7526,12 +7526,6 @@
         "value": "En cours de lecture : %@"
       }
     },
-    "Now you’re searching on YouTube": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Vous effectuez maintenant une recherche sur YouTube"
-      }
-    },
     "OK": {
       "stringUnit": {
         "state": "translated",
@@ -12202,6 +12196,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Pour importer les signets et l’historique de Safari, exportez-les depuis Safari (Fichier › Exporter les données de navigation dans un fichier) et choisissez ce fichier ici. Rien d’autre ne nécessite votre autorisation."
+      }
+    },
+    "To search YouTube from here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Pour rechercher sur YouTube depuis ici"
       }
     },
     "To separate them, press %@": {

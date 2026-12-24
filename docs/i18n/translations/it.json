@@ -8323,12 +8323,6 @@
         "value": "In riproduzione: %@"
       }
     },
-    "Now you’re searching on YouTube": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Ora stai cercando su YouTube"
-      }
-    },
     "OK": {
       "stringUnit": {
         "state": "translated",
@@ -12309,6 +12303,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Per importare segnalibri e cronologia di Safari, esportali da Safari (File › Esporta dati di navigazione in un file) e scegli qui quel file. Nient’altro richiede il tuo permesso."
+      }
+    },
+    "To search YouTube from here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Per cercare su YouTube da qui"
       }
     },
     "To separate them, press %@": {

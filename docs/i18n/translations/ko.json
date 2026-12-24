@@ -8089,12 +8089,6 @@
         "value": "지금 재생 중: %@"
       }
     },
-    "Now you’re searching on YouTube": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "이제 YouTube에서 검색하고 있습니다"
-      }
-    },
     "OK": {
       "stringUnit": {
         "state": "translated",
@@ -12057,6 +12051,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Safari의 책갈피와 방문 기록을 가져오려면 Safari에서 내보낸 다음(파일 › 브라우징 데이터를 파일로 내보내기) 여기에서 해당 파일을 선택하세요. 다른 항목은 허락이 필요하지 않습니다."
+      }
+    },
+    "To search YouTube from here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "그러면 여기에서 YouTube를 검색할 수 있습니다"
       }
     },
     "To separate them, press %@": {
