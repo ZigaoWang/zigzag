@@ -59,6 +59,10 @@ enum StayBehind {
         return original
     }
 
+    /// Hears each window asked over the app in front (`orderFrontRegardless`), where it never goes while Zigzag stays
+    /// behind; tests set it.
+    static var onOrderFrontRegardless: ((NSWindow) -> Void)?
+
     /// `orderFrontRegardless` puts a window over another app's: while Zigzag isn't in front, it's `orderFront`, which
     /// keeps it under that app's front window.
     private static func orderFrontUnderTheFrontApp() {
@@ -66,6 +70,7 @@ enum StayBehind {
         nonisolated(unsafe) var original: Plain?
         let block: @convention(block) (NSWindow) -> Void = { window in
             MainActor.assumeIsolated {
+                onOrderFrontRegardless?(window)
                 guard let orderingIn else {
                     if NSApp.isActive { original?(window, selector) } else { window.orderFront(nil) }
                     return

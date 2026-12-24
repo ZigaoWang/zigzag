@@ -407,6 +407,21 @@ struct WebAppWindowTests {
         #expect(small.isVisible && !popup.isClosed)
     }
 
+    /// Activating Zigzag raises only the pop-up in front, so the app's window asks to come over the app you're in too.
+    @Test func aHiddenAppComesBackOverTheAppInFrontWithItsPopUp() throws {
+        let app = try openApp(), popup = try popUp(over: app.window, opener: app.tab)
+        // Another window in sight, so Zigzag itself doesn't hide.
+        let other = try openApp(name: "GitHub")
+        defer { close([popup], [app, other]) }
+        let window = try #require(app.window), small = try #require(popup.window)
+        popup.hideWebApp(nil)
+        var raised: [NSWindow] = []
+        StayBehind.onOrderFrontRegardless = { raised.append($0) }
+        defer { StayBehind.onOrderFrontRegardless = nil }
+        WebAppWindowController.show(app.app)
+        #expect(raised == [window, small])
+    }
+
     /// Of two pop-ups the app's window opened, the one you hid from comes back in front.
     @Test func hiddenPopUpsComeBackInTheirOrder() throws {
         let app = try openApp(), popups = try (0..<2).map { _ in try popUp(over: app.window, opener: app.tab) }

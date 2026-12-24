@@ -210,11 +210,18 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     /// (`NSApp.yieldActivation`), and `NSApp.activate()` is the request that honors that.
     func bringForward() {
         guard let window else { return }
-        if window.isMiniaturized { window.deminiaturize(nil) }
-        showWindow(nil)
-        window.makeKeyAndOrderFront(nil)
-        returningPopups().forEach { $0.window?.makeKeyAndOrderFront(nil) }
+        let popups = returningPopups().compactMap(\.window)
         if !NSApp.isActive { MiniLinkWake.activatingForOneWindow() }
+        if !popups.isEmpty, NSApp.isHidden { NSApp.unhide(nil) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        if let front = popups.last {
+            front.makeKeyAndOrderFront(nil)
+            // Activating raises only the pop-up in front: the windows under it come over the app you're in on their own.
+            ([window] + popups).forEach { $0.orderFrontRegardless() }
+        } else {
+            showWindow(nil)
+            window.makeKeyAndOrderFront(nil)
+        }
         NSApp.activate()
     }
 
