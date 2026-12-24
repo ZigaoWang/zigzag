@@ -511,8 +511,13 @@
     registering.resolve();
     registering = null;
   };
+  // Zigzag wakes a sleeping background for some of the events it listened to (ExtensionBridge.emit).
+  const isBackground = () => {
+    if (!inPage) return true;
+    try { return api.extension.getBackgroundPage() === globalThis; } catch (e) { return false; }
+  };
   const listen = (names) => {
-    try { connect().postMessage({ listen: names }); } catch (e) { return; }
+    try { connect().postMessage({ listen: names, background: isBackground() }); } catch (e) { return; }
     if (!registering) {
       let resolve;
       const promise = new Promise((done) => { resolve = done; });
@@ -565,7 +570,12 @@
   };
   const event = (name) => ({
     addListener(listener) { if (typeof listener === 'function') on(name, listener); },
-    removeListener(listener) { const set = listeners.get(name); if (set) set.delete(listener); },
+    removeListener(listener) {
+      const set = listeners.get(name);
+      if (!set || !set.delete(listener) || set.size) return;
+      listeners.delete(name);
+      if (port && isBackground()) { try { port.postMessage({ forget: [name] }); } catch (e) {} }
+    },
     hasListener(listener) { const set = listeners.get(name); return !!set && set.has(listener); },
     hasListeners() { const set = listeners.get(name); return !!set && set.size > 0; },
   });

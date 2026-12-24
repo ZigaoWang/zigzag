@@ -207,18 +207,14 @@ final class BridgeOmnibox: BridgeNamespace {
     private var inputs: [String: OmniboxInput] = [:]
     private var lastRequest = 0
     /// Events for a background that's asleep, sent once it listens again.
-    private var queued: [String: [(event: String, args: [Any], isPrivate: Bool, at: Date)]] = [:]
-    private var flushWork: DispatchWorkItem?
+    private let missed = MissedEvents()
 
     /// How an event reaches an extension; tests stand in for the bridge's port.
     lazy var send: (String, String, [Any], Bool) -> Void = { [weak self] id, event, args, isPrivate in
         self?.host?.bridge.emit(event, args, to: id, isPrivate: isPrivate)
     }
     lazy var isListening: (String, String) -> Bool = { [weak self] id, event in self?.host?.bridge.isListened(event, by: id) ?? false }
-    lazy var wake: (String) -> Void = { [weak self] id in
-        guard let context = self?.host?.context(for: id), context.webExtension.hasBackgroundContent else { return }
-        Task { try? await context.loadBackgroundContent() }
-    }
+    lazy var wake: (String) -> Void = { [weak self] id in self?.host?.bridge.wake(id) }
 
     /// The keywords of the extensions that are on, in the order they load; in a private window, only those allowed there.
     func keywords(isPrivate: Bool) -> [OmniboxKeyword] {
@@ -297,31 +293,22 @@ final class BridgeOmnibox: BridgeNamespace {
 
     /// An event for the extension now, or once its background, asleep, is woken and listening again.
     private func tell(_ id: String, _ event: String, _ args: [Any], isPrivate: Bool) {
-        if Self.events.contains(where: { isListening(id, $0) }) {
+        if isAwake(id) {
             if isListening(id, event) { send(id, event, args, isPrivate) }
-            return
+        } else if missed.hold(event, args, isPrivate: isPrivate, for: id) {
+            wake(id)
         }
-        let now = Date()
-        let waiting = (queued[id] ?? []).filter { now.timeIntervalSince($0.at) < 15 }.suffix(20)
-        queued[id] = Array(waiting) + [(event, args, isPrivate, now)]
-        if waiting.isEmpty { wake(id) }
     }
+
+    /// Whether the extension listens to any of these events now.
+    private func isAwake(_ id: String) -> Bool { Self.events.contains { isListening(id, $0) } }
 
     /// Something started listening: once a woken background has added its listeners, it gets what it missed.
-    func startEvents() {
-        flushWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.flush() } }
-        flushWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
-    }
+    func startEvents() { missed.flushSoon { [weak self] in self?.flush() } }
 
     func flush(now: Date = Date()) {
-        for (id, events) in queued {
-            let fresh = events.filter { now.timeIntervalSince($0.at) < 15 }
-            guard !fresh.isEmpty else { queued[id] = nil; continue }
-            guard Self.events.contains(where: { isListening(id, $0) }) else { queued[id] = fresh; continue }
-            queued[id] = nil
-            for event in fresh where isListening(id, event.event) { send(id, event.event, event.args, event.isPrivate) }
+        for (id, event) in missed.take(now: now, ready: { id, _ in isAwake(id) }) where isListening(id, event.name) {
+            send(id, event.name, event.args, event.isPrivate)
         }
     }
 
@@ -329,14 +316,12 @@ final class BridgeOmnibox: BridgeNamespace {
         defaults[extensionID] = nil
         inputs[extensionID]?.isOpen = false
         inputs[extensionID] = nil
-        queued[extensionID] = nil
+        missed.forget(extensionID)
     }
 
     func shutDown() {
-        flushWork?.cancel()
-        flushWork = nil
         for id in Array(inputs.keys) { release(id) }
-        queued = [:]
+        missed.forgetAll()
         host = nil
     }
 }

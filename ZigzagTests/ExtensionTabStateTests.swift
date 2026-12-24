@@ -4,39 +4,42 @@ import WebKit
 @testable import Zigzag
 
 /// Tabs asleep as extensions see them, `tabs.discard`, and Firefox's values kept with a tab (#1043); a tab on the page
-/// of an extension that isn't loaded; popups (#1057).
+/// of an extension that isn't loaded; popups, and what a background asleep hears (#1057).
 @MainActor @Suite(.serialized)
 struct ExtensionTabStateTests {
-    private static func manifest(_ permissions: [String], popup: String?, id: String) -> String {
+    private static func manifest(_ permissions: [String], popup: String?, background: Bool, id: String) -> String {
         """
         {"manifest_version":3,"name":"Tab state probe","version":"1.0","permissions":[\(permissions.map { "\"\($0)\"" }.joined(separator: ","))],
          \(popup.map { #""action":{"default_popup":"\#($0)"},"# } ?? "")
+         \(background ? #""background":{"service_worker":"bg.js"},"# : "")
          "browser_specific_settings":{"gecko":{"id":"\(id)@zigzag.test"}}}
         """
     }
 
     /// The extension's files. `counted.html` counts how often it was loaded; `slow.html` too, and takes a while to load.
-    private static func write(_ package: URL, permissions: [String], popup: String?, id: String = "tab-state") throws {
+    private static func write(_ package: URL, permissions: [String], popup: String?, background: String? = nil, id: String = "tab-state") throws {
         try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
         let count = "localStorage.loads = Number(localStorage.loads || 0) + 1;"
-        let files = ["manifest.json": manifest(permissions, popup: popup, id: id),
+        var files = ["manifest.json": manifest(permissions, popup: popup, background: background != nil, id: id),
                      "page.html": "<!doctype html><title>page</title>",
                      "counted.html": "<!doctype html><title>counted</title><script src=count.js></script>",
                      "slow.html": "<!doctype html><title>slow</title><script src=slow.js></script>",
                      "count.js": count,
                      "slow.js": "\(count) const start = performance.now(); while (performance.now() - start < 1500);"]
+        files["bg.js"] = background
         for (name, text) in files { try Data(text.utf8).write(to: package.appendingPathComponent(name)) }
     }
 
-    /// A profile with one extension of `kind`, with a popup or not, a window on it with four loaded tabs, and a page of
-    /// the extension's.
-    private func world(_ kind: ExtensionKind, permissions: [String] = ["tabs", "sessions", "storage"], popup: String? = nil, _ body: (WKWebView, TabManager, [Tab], WKWebExtensionContext, Profile) async throws -> Void) async throws {
+    /// A profile with one extension of `kind`, with a popup and a background or not, a window on it with four loaded
+    /// tabs, and a page of the extension's.
+    private func world(_ kind: ExtensionKind, permissions: [String] = ["tabs", "sessions", "storage"], popup: String? = nil, background: String? = nil,
+                       _ body: (WKWebView, TabManager, [Tab], WKWebExtensionContext, Profile) async throws -> Void) async throws {
         let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title><p>\(path)</p>") }
         let site = try await server.start()
         defer { server.stop() }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-tab-state-\(UUID().uuidString)")
         let package = folder.appendingPathComponent("Probe", isDirectory: true)
-        try Self.write(package, permissions: permissions, popup: popup)
+        try Self.write(package, permissions: permissions, popup: popup, background: background)
         ExtensionStore.rootOverride = folder.appendingPathComponent("Extensions", isDirectory: true)
         ExtensionStore.forgetWhatWasRead()
         let before = Library.shared.snapshot
@@ -345,6 +348,61 @@ struct ExtensionTabStateTests {
         var stuck = PopupWait(press: 1, wasLoading: true), looks = 1
         while stuck.look(isOver: false, isLoading: true) == .lookAgain, looks < 100 { looks += 1 }
         #expect(stuck.waited >= PopupWait.limit && looks < 30)
+    }
+
+    /// A background asleep is started for its notification's click and a download's change, and hears each once, in order.
+    /// It isn't for one it stopped listening to.
+    @Test func aBackgroundAsleepHearsItsNotificationsAndDownloads() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, permissions: ["storage", "notifications", "downloads"], background: """
+            let last = Promise.resolve();
+            const note = (...what) => { last = last.then(async () => {
+              const { heard } = await chrome.storage.local.get({ heard: [] });
+              await chrome.storage.local.set({ heard: [...heard, what] });
+            }); };
+            chrome.notifications.onClicked.addListener((id) => note('clicked', id));
+            chrome.notifications.onClosed.addListener(function once(id, byUser) {
+              chrome.notifications.onClosed.removeListener(once);
+              note('closed', id, byUser);
+            });
+            chrome.downloads.onChanged.addListener((delta) => note('download', delta.id));
+            """) { page, _, _, context, profile in
+            func heard(_ expected: String) async throws -> String {
+                var heard = ""
+                for _ in 0..<300 where heard != expected {
+                    heard = try await run("return (await browser.storage.local.get({ heard: [] })).heard", in: page)
+                    try await Task.sleep(for: .milliseconds(30))
+                }
+                return heard
+            }
+            let bridge = profile.extensions.bridge, id = context.uniqueIdentifier
+            let key = ExtensionNotificationKey(profile: profile.id, extensionID: id, id: "mail").string
+            func listens() -> Bool {
+                ["notifications.onClicked", "notifications.onClosed", "downloads.onChanged"].allSatisfy { bridge.isListened($0, by: id) }
+            }
+            try await context.loadBackgroundContent()
+            #expect(await until { listens() })
+            var woken: [String] = []
+            bridge.wake = { woken.append($0) }
+
+            bridge.debugHangUp(id)
+            BridgeNotifications.answered(key: key, dismissed: false)
+            BridgeNotifications.answered(key: key, dismissed: true)
+            bridge.emit("downloads.onChanged", [["id": 7]])
+            #expect(woken == [id])
+            var expected = #"["clicked","mail"],["closed","mail",true],["download",7]"#
+            #expect(try await heard("[\(expected)]") == "[\(expected)]")
+
+            // Awake, it hears the next at once, and nothing twice.
+            bridge.emit("downloads.onChanged", [["id": 8]])
+            expected += #",["download",8]"#
+            #expect(try await heard("[\(expected)]") == "[\(expected)]")
+            #expect(woken == [id])
+
+            bridge.debugHangUp(id)
+            BridgeNotifications.answered(key: key, dismissed: true)
+            #expect(woken == [id])
+        }
     }
 
     @Test func tabsAreFoundOnlyWhereItsClearWhichTheyAre() {
