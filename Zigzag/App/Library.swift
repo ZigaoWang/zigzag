@@ -2792,12 +2792,26 @@ final class Library {
             guard let done = after.spaces.first(where: { $0.id == old.id }), let s = index(of: old.id) else { continue }
             let doneIDs = Set(done.bookmarks.map(\.id)), doneFolders = Set((done.folders ?? []).map(\.id))
             var folders = spaces[s].folders ?? []
-            let returning = Set(old.bookmarks.map(\.id).filter { !doneIDs.contains($0) && !held.contains($0) })
+            var returning = Set(old.bookmarks.map(\.id).filter { !doneIDs.contains($0) && !held.contains($0) })
             let gone = (old.folders ?? []).filter { folder in !doneFolders.contains(folder.id) && !folders.contains { $0.id == folder.id } }
             guard !returning.isEmpty || !gone.isEmpty else { continue }
             let places = Dictionary((old.folders ?? []).compactMap { f in f.rank.map { (f.id, $0) } }, uniquingKeysWith: { a, _ in a })
-            // Each page just after the one before it that's still there.
             var list = spaces[s].bookmarks
+            // A live folder kept the entry with a page of its own (`keepLive`): the one coming back takes its place.
+            for was in old.folders ?? [] {
+                guard let f = folders.firstIndex(where: { $0.id == was.id }), var live = folders[f].live else { continue }
+                for item in was.live?.items ?? [] where returning.contains(item.bookmarkID) {
+                    guard let i = live.items.firstIndex(where: { $0.key == item.key }),
+                          let at = list.firstIndex(where: { $0.id == live.items[i].bookmarkID }) else { continue }
+                    folders[f].bookmarkIDs = folders[f].bookmarkIDs.map { $0 == list[at].id ? item.bookmarkID : $0 }
+                    list[at].id = item.bookmarkID
+                    live.items[i].bookmarkID = item.bookmarkID
+                    returning.remove(item.bookmarkID)
+                    held.insert(item.bookmarkID)
+                }
+                folders[f].live = live
+            }
+            // Each page just after the one before it that's still there.
             for (i, page) in old.bookmarks.enumerated() where returning.contains(page.id) {
                 let previous = old.bookmarks[..<i].last { p in list.contains { $0.id == p.id } }
                 let at = previous.flatMap { p in list.firstIndex { $0.id == p.id } }.map { $0 + 1 } ?? 0

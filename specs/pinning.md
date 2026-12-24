@@ -308,6 +308,9 @@
   Test: ItemConsistencyTests.aFeedsPageHasTheItemsMenu
   Test: PageItemTests.aDoubleClickNeverRenamesALiveFoldersPage
   Test: SidebarRowMenuTests.aLiveFoldersMenuReadsRefreshesEditsAndDeletes
+- Pages of a live folder among the picked rows → Remove and ⌫ leave them, and count only the others; ⌘Z after unpinning some puts them back in the folder, with no copies beside it.
+  Test: SidebarRowMenuTests.pickedPagesOfALiveFolderArentRemoved
+  Test: SidebarRowMenuTests.unpinnedPagesOfALiveFolderGoBackWithNoCopies
 - A live folder's menu → first a line that can't be clicked saying when it last fetched, like Updated 5 Minutes Ago, or Updating… while it fetches; the last good time stays after a failure and is kept on disk.
   Test: LiveFoldersTests.itSaysWhenItWasLastUpdated
 - Refresh Now in a live folder's menu → it fetches at once, and its menu says Updating… until it's done.

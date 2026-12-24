@@ -225,8 +225,9 @@ enum SidebarMenus {
                 controller.closeManyWithUndoToast(controller.markedTabs(items))
             }, of: #selector(BrowserWindowController.closeTab(_:))))
         }
-        if !pins.isEmpty, !isPrivate {
-            close.append(Item(Self.removePinsTitle(controller.markedPinPages(pins).count), symbol: Symbol.remove) { controller.removePinnedWithUndo(pins) })
+        let removable = controller.removablePins(items)
+        if !removable.isEmpty {
+            close.append(Item(Self.removePinsTitle(controller.markedPinPages(removable).count), symbol: Symbol.remove) { controller.removePinnedWithUndo(removable) })
         }
         return menu([page, organize, close])
     }
@@ -893,6 +894,11 @@ extension BrowserWindowController {
         items.compactMap { item in if case .bookmark(let id) = item { id } else { nil } }
     }
 
+    /// The picked pinned rows that can be removed: a live folder's pages are its feed's, and a private window removes none.
+    func removablePins(_ items: [SidebarItem]) -> [UUID] {
+        tabManager.isPrivate ? [] : markedPinRows(items).filter { !Library.shared.isLivePage($0) }
+    }
+
     /// The folder of each picked folder row.
     func markedFolderRows(_ items: [SidebarItem]) -> [UUID] {
         items.compactMap { item in if case .folder(let id) = item { id } else { nil } }
@@ -1081,7 +1087,7 @@ extension BrowserWindowController {
 
     /// ⌫ on picked rows: their tabs close and their pinned pages come out of the sidebar, as one ⌘Z.
     func listRemove(_ items: [SidebarItem]) {
-        let pins = tabManager.isPrivate ? [] : markedPinRows(items)
+        let pins = removablePins(items)
         let tabs = markedTabs(items)
         // Asked before the first step, so both come in one event and one ⌘Z.
         askToLeave(markedPinPages(pins).compactMap(tabManager.bookmarkTab(for:)) + tabs) { [weak self] in

@@ -1363,6 +1363,61 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// Picked pages of a live folder have no Remove, and ⌫ leaves them, as they're their feed's; with a pinned page of
+    /// your own picked too, only that one goes.
+    @Test func pickedPagesOfALiveFolderArentRemoved() throws {
+        try inWindow(["A"]) { controller, _, space in
+            let folder = try liveFolder(in: space)
+            let own = try #require(pins(["own"], in: space).first)
+            let picked = Library.shared.allBookmarkIDs(inFolder: folder).prefix(2).map { SidebarItem.bookmark($0) }
+            func order() -> [UUID] { Library.shared.bookmarks(in: space).map(\.id) }
+            let before = order()
+            #expect(!titles(SidebarMenus.markedMenu(for: picked, controller: controller)).contains { $0.hasPrefix("Remove") })
+            controller.listRemove(picked)
+            #expect(order() == before && !controller.sidebarUndo.canUndo)
+            let mixed = picked + [.bookmark(own.id)]
+            try run(SidebarMenus.markedMenu(for: mixed, controller: controller).items.first { $0.title == "Remove Pinned Page" })
+            #expect(order() == before.filter { $0 != own.id })
+            controller.sidebarUndo.undo()
+            #expect(order() == before)
+            controller.listRemove(mixed)
+            #expect(order() == before.filter { $0 != own.id })
+            controller.sidebarUndo.undo()
+            #expect(order() == before)
+        }
+    }
+
+    /// Unpinned, a live folder's pages are tabs and the folder keeps its own; ⌘Z takes the tabs back, an open one into
+    /// the folder, and leaves no copies among the pins.
+    @Test func unpinnedPagesOfALiveFolderGoBackWithNoCopies() throws {
+        try inWindow(["A"], local: true) { controller, tabs, space in
+            let manager = controller.tabManager
+            let folder = try liveFolder(in: space)
+            let pages = Library.shared.allBookmarkIDs(inFolder: folder)
+            manager.openBookmark(try #require(Library.shared.bookmark(pages[0])))
+            let open = try #require(manager.bookmarkTab(for: pages[0]))
+            manager.select(tabs[0])
+            for _ in 0..<2 {
+                controller.unpinMarked(Array(pages.prefix(2)))
+                #expect(manager.currentTabs.count == 3 && open.bookmarkID == nil)
+                #expect(Library.shared.bookmarks(in: space).count == 3)
+                controller.sidebarUndo.undo()
+                #expect(manager.currentTabs.map(\.displayTitle) == ["A"])
+                #expect(manager.bookmarkTab(for: pages[0]) === open)
+                #expect(Library.shared.bookmarks(in: space).map(\.id) == pages)
+                #expect(Library.shared.allBookmarkIDs(inFolder: folder) == pages)
+            }
+        }
+    }
+
+    /// A live folder with three pages, the space's only pinned pages.
+    private func liveFolder(in space: UUID) throws -> UUID {
+        Library.shared.removeBookmarks(Library.shared.bookmarks(in: space).map(\.id))
+        let folder = try #require(Library.shared.addLiveFolder(named: "News", source: .feed(URL(string: "https://example.com/menu/picked")!), limit: 25, namedByFeed: false, in: space))
+        Library.shared.setLiveItems((1...3).map { LiveItem(key: "\($0)", url: URL(string: "http://127.0.0.1:9/live/\($0)")!, title: "N\($0)", bookmarkID: UUID()) }, ofFolder: folder.id)
+        return folder.id
+    }
+
     /// A live folder's menu opens with when it was last updated, or Updating… while it fetches, and Refresh Now
     /// fetches it.
     @Test func aLiveFoldersMenuSaysWhenItWasUpdated() async throws {
