@@ -870,7 +870,8 @@ final class TabManager {
         }
     }
 
-    /// The same for the favorite a space already showed when you go there, unless another window has its page.
+    /// The same for the favorite a space already showed when you go there, or ⌘Z put back, unless another window has its
+    /// page.
     private func bringChosenFavorite() {
         guard let tab = selectedTab, !isShownElsewhere(tab) else { return }
         bringFavorite(tab)
@@ -3063,6 +3064,7 @@ final class TabManager {
             + now.splits.filter { $0.ids.contains { since[$0] != nil } }
         for (space, id) in target.selected where alive[id] != nil { selectedBySpace[space] = id }
         selectedBySpace = selectedBySpace.filter { tab(with: $0.value) != nil }
+        bringChosenFavorite()
         structureChanged()
         selectionChanged()
         // A kept page the change closed (Remove from Favorites, Remove Pinned Pages), kept again now: open as it was.

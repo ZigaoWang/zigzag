@@ -661,6 +661,28 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// ⌘Z of a change made in another space leaves the favorite you're on in the space you're in: ⌘W on it stays there.
+    @Test func undoLeavesTheFavoriteYouAreOnInTheSpace() throws {
+        try inWindow(["A", "B"]) { controller, tabs in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            let favorite = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/two/undo")!, title: "Favorite",
+                                                      in: Library.shared.profileID(ofSpace: space))
+            manager.openBookmark(favorite)
+            let page = try #require(manager.bookmarkTab(for: favorite.id))
+            let before = manager.arrangement
+            manager.move(tabs[1], to: 0)
+            let after = manager.arrangement
+            manager.switchToSpace(other)
+            manager.openBookmark(favorite)
+            manager.restore(before, undoing: after)
+            #expect(manager.tabs(in: space).map(\.id) == tabs.map(\.id))
+            #expect(manager.currentSpaceID == other && manager.selectedTab === page)
+            controller.closeTab(nil)
+            #expect(page.isClosed && manager.currentSpaceID == other)
+        }
+    }
+
     /// A split kept in Favorites, opened in another space than it was open in, stays side by side there when the library
     /// changes.
     @Test func aSplitFavoriteStaysWholeInAnotherSpace() throws {
