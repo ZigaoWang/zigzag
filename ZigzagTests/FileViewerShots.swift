@@ -425,11 +425,16 @@ struct FileViewerShots {
         }
         for (a, b) in zip(items, items.dropFirst()) { #expect(b.frame.minX - a.frame.maxX == inset, "\(a.frame) \(b.frame)") }
         #expect(bounds.width - items[items.count - 1].frame.maxX == inset)
+        // The first page opens from the document's top, and stays there as the pages change size.
+        let clip = viewer.pdfView.scrollView.contentView
+        #expect(clip.bounds.minY == 0)
         viewer.debug("dark")
         viewer.debug("twoup")
+        #expect(clip.bounds.minY == 0)
         try await Task.sleep(for: .seconds(0.5))
         try await save(window: try #require(controller.window), page: nil, "pdf-bar-lit-dark")
         viewer.debug("twoup")
+        #expect(clip.bounds.minY == 0)
     }
 
     /// A PDF on your Mac: the file viewers' bar with Open in its app and Show in Finder, no Download; one from the web keeps it.

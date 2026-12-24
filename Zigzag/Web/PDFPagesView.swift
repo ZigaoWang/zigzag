@@ -268,6 +268,8 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     private struct Anchor {
         let page: Int
         let point: CGPoint
+        /// How far above the page it is, in the view's points: the room between pages keeps its size.
+        let above: CGFloat
         let inView: CGPoint
     }
 
@@ -277,7 +279,8 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         let point = CGPoint(x: visible.minX + inView.x, y: visible.minY + inView.y)
         guard let page = pageLayout.page(at: point) else { return nil }
         let frame = pageLayout.frames[page]
-        return Anchor(page: page, point: CGPoint(x: (point.x - frame.minX) / scale, y: (point.y - frame.minY) / scale), inView: inView)
+        return Anchor(page: page, point: CGPoint(x: (point.x - frame.minX) / scale, y: max(0, point.y - frame.minY) / scale),
+                      above: max(0, frame.minY - point.y), inView: inView)
     }
 
     private func topAnchor() -> Anchor? { anchor(at: CGPoint(x: visible.width / 2, y: 0)) }
@@ -295,7 +298,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         canvas.frame = CGRect(origin: .zero, size: CGSize(width: pageLayout.size.width, height: max(pageLayout.size.height, scrollView.contentSize.height)))
         if let anchor, pageLayout.frames.indices.contains(anchor.page) {
             let frame = pageLayout.frames[anchor.page]
-            let point = CGPoint(x: frame.minX + anchor.point.x * scale, y: frame.minY + anchor.point.y * scale)
+            let point = CGPoint(x: frame.minX + anchor.point.x * scale, y: frame.minY + anchor.point.y * scale - anchor.above)
             scroll(to: CGPoint(x: point.x - anchor.inView.x, y: point.y - anchor.inView.y))
         }
         refreshLayers()
@@ -344,7 +347,8 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         let frame = pageLayout.frames[page]
         let target = frame.minY + (y.map { min(max($0, 0), pageSizes[page].height) * scale } ?? 0) - Tokens.Space.x3
         var origin = visible.origin
-        origin.y = target
+        // The first page's top is the document's: its margin shows whole.
+        origin.y = target < PDFLayout.margin ? 0 : target
         if frame.width > visible.width || frame.maxX > visible.maxX || frame.minX < visible.minX { origin.x = frame.midX - visible.width / 2 }
         let clip = scrollView.contentView
         origin.x = min(max(origin.x, 0), max(0, canvas.frame.width - clip.bounds.width))
