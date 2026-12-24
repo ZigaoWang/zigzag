@@ -734,12 +734,13 @@ import WebKit
     // MARK: Picked rows (specs/tabs.md, Picked rows)
 
     /// A press near the bottom of the tab list, below its rows.
-    private func pressBelowTheRows(_ controller: BrowserWindowController, clicks: Int = 1, flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+    private func pressBelowTheRows(_ controller: BrowserWindowController, clicks: Int = 1, flags: NSEvent.ModifierFlags = [],
+                                   at time: TimeInterval = 0) throws -> NSEvent {
         let window = try #require(controller.window)
         let scroll = try #require(controller.sidebar.list.enclosingScrollView)
         let y = scroll.isFlipped ? scroll.bounds.maxY - 20 : scroll.bounds.minY + 20
         let point = scroll.convert(NSPoint(x: scroll.bounds.midX, y: y), to: nil)
-        return try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: flags, timestamp: 0,
+        return try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: flags, timestamp: time,
                                                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1))
     }
 
@@ -807,6 +808,72 @@ import WebKit
             controller.selectSpaceByNumber(spaceItem(home))
             await expectRows(controller, ["A1", "*A2"])
             #expect(list.marked.isEmpty)
+        }
+    }
+
+    // MARK: Double-clicks on a ×
+
+    /// A press and release on `view`, at the middle of `place`: the `count`th click in a row there.
+    private func click(_ view: InteractiveView, over place: NSView, count: Int, at time: TimeInterval) throws {
+        let point = place.convert(NSPoint(x: place.bounds.midX, y: place.bounds.midY), to: nil)
+        func event(_ type: NSEvent.EventType) throws -> NSEvent {
+            try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: time, windowNumber: view.window?.windowNumber ?? 0,
+                                            context: nil, eventNumber: 0, clickCount: count, pressure: type == .leftMouseDown ? 1 : 0))
+        }
+        view.mouseDown(with: try event(.leftMouseDown))
+        view.mouseUp(with: try event(.leftMouseUp))
+    }
+
+    /// pinning.md: "Double-click the × of a pinned tab or favorite → its page unloads, once"; a double-click on the
+    /// row itself still renames it.
+    @Test func aDoubleClickOnAPinsCloseButtonOnlyUnloadsIt() async throws {
+        try await inWindow(["A", "B"], addressed: [0]) { controller, tabs in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            manager.bookmarkTab(tabs[0], in: space)
+            let pin = try #require(tabs[0].bookmarkID)
+            manager.select(tabs[1])
+            _ = tabs[0].ensureWebView()
+            await settle()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let row = try #require(list.row(forBookmark: pin) as? TabRowView)
+            row.isHovered = true
+            row.layoutSubtreeIfNeeded()
+            #expect(!row.closeButton.isHidden)
+            let start = ProcessInfo.processInfo.systemUptime
+            try click(row.closeButton, over: row.closeButton, count: 1, at: start)
+            let unloaded = await until { row.isUnloaded }
+            #expect(unloaded && row.closeButton.isHidden)
+            // The × has gone: the second click lands on the row.
+            try click(row, over: row.closeButton, count: 2, at: start + 0.1)
+            #expect(!row.isRenaming)
+            #expect(manager.bookmarkTab(for: pin) == nil, "it doesn't open again")
+            try click(row, over: row, count: 2, at: start + 60)
+            #expect(row.isRenaming)
+        }
+    }
+
+    /// tabs.md: "Double-click the × of the last tab in the list → only that tab closes"; a double-click that begins on
+    /// the empty space still opens a new tab.
+    @Test func aDoubleClickOnTheLastTabsCloseButtonOnlyClosesIt() async throws {
+        let doubleClick = SidebarView.doubleClickOpensNewTab
+        SidebarView.doubleClickOpensNewTab = true
+        defer { SidebarView.doubleClickOpensNewTab = doubleClick }
+        try await inWindow(["A", "B", "C"]) { controller, tabs in
+            let sidebar = controller.sidebar, manager = controller.tabManager
+            sidebar.layoutSubtreeIfNeeded()
+            let row = try #require(sidebar.list.row(for: tabs[2]) as? TabRowView)
+            row.isHovered = true
+            row.layoutSubtreeIfNeeded()
+            #expect(!row.closeButton.isHidden)
+            let start = ProcessInfo.processInfo.systemUptime
+            try click(row.closeButton, over: row.closeButton, count: 1, at: start)
+            let closed = await until { manager.tabs(in: space).count == 2 }
+            #expect(closed)
+            sidebar.mouseDown(with: try pressBelowTheRows(controller, clicks: 2, at: start + 0.1))
+            #expect(!controller.commandBar.isVisible)
+            sidebar.mouseDown(with: try pressBelowTheRows(controller, clicks: 2, at: start + 60))
+            #expect(controller.commandBar.isVisible && controller.commandBar.mode == .newTab)
+            controller.commandBar.dismiss()
         }
     }
 

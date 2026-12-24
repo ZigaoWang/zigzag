@@ -1722,6 +1722,8 @@ final class SidebarView: NSView {
     override func mouseDown(with event: NSEvent) {
         if event.modifierFlags.contains(.control), showBlankMenu(for: event) { return }
         letGoOfPickedRows(for: event)
+        // The first click was on a × that has gone with its tab.
+        if InteractiveView.continuesButtonPress(event) { return }
         let clicks = TouchDoubleTap.clickCount(for: event)
         if clicks == 2, Self.doubleClickOpensNewTab, isInList(event) {
             delegate?.sidebarDoubleClickedBlank()

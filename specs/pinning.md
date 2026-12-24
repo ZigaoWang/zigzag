@@ -202,6 +202,9 @@
 ## Pinned tabs
 - ⌘W on a pinned tab → it unloads and stays pinned.
   Test: EverydayFlowsTests.aClosedPinnedTabStaysWhereItShows
+- Double-click the × of a pinned tab or favorite → its page unloads, once: the pinned tab's name isn't opened for typing and the favorite's page doesn't open again.
+  Test: EverydayFlowsTests.aDoubleClickOnAPinsCloseButtonOnlyUnloadsIt
+  Test: FavoriteGroupTileTests.aDoubleClickOnTheCloseButtonDoesntOpenItAgain
 - A pinned tab, pinned tile or favorite whose page is loaded → its row or tile has the same soft wash, with no edge, wherever the sidebar draws it: plain to see beside a closed one on any space's color or glass, by day and at night, a step stronger under the pointer, and always nearer to a closed one than to the page you're on. Only the page you're on has the selected card. Not loaded, it sits flat with no mark on its icon, in the sidebar, the floating sidebar and the sidebar from the screen edge. Icons and names are at full strength either way.
   Test: PinnedGroupTests.onlyALoadedPinsRowHasTheOpenCard
   Test: FavoriteTileStateTests.aTileHasTheOpenCardOnlyWhileItsPageIsLoaded

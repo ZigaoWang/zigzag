@@ -1254,6 +1254,29 @@ import Testing
         #expect(!close.intersects(single.pageIcons[0].frame))
     }
 
+    /// A double-click on a favorite's × unloads its page once: the second click, on the tile once the × has gone,
+    /// doesn't open it again. A click after that does.
+    @Test func aDoubleClickOnTheCloseButtonDoesntOpenItAgain() throws {
+        let (tile, _) = tile([.left])
+        var closed = 0, opened = 0
+        tile.onClose = { closed += 1 }
+        tile.onClick = { _ in opened += 1 }
+        func click(_ view: InteractiveView, count: Int, at time: TimeInterval) throws {
+            let point = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: time, windowNumber: 0,
+                                                            context: nil, eventNumber: 0, clickCount: count, pressure: 0))
+                if type == .leftMouseDown { view.mouseDown(with: event) } else { view.mouseUp(with: event) }
+            }
+        }
+        let start = ProcessInfo.processInfo.systemUptime
+        try click(tile.debugCloseButton, count: 1, at: start)
+        try click(tile, count: 2, at: start + 0.1)
+        #expect(closed == 1 && opened == 0)
+        try click(tile, count: 1, at: start + 60)
+        #expect(closed == 1 && opened == 1)
+    }
+
     /// Folded to icons, a split's tile stacks its pages as a folded row does: a square per page in the group's order,
     /// a hairline between, each page's × on its own square, and the part a drop takes the upper or the lower one.
     @Test(arguments: [2, 3, 4]) func foldedASplitsTileStacksASquarePerPage(count: Int) throws {

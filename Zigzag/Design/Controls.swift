@@ -338,6 +338,23 @@ class InteractiveView: NSView, NSViewToolTipOwner {
 
     /// The control the mouse went down on last.
     private static weak var pressTarget: InteractiveView?
+    /// When that was, if the control has no double-click of its own, as a button; nil for any other press.
+    private static var buttonPressedAt: TimeInterval?
+
+    /// Whether a press is the second click, or a later one, of a double-click that began on a button.
+    static func continuesButtonPress(_ event: NSEvent) -> Bool {
+        let began = buttonPressedAt
+        buttonPressedAt = nil
+        guard event.clickCount > 1, let began, (0...NSEvent.doubleClickInterval).contains(event.timestamp - began) else { return false }
+        buttonPressedAt = event.timestamp
+        return true
+    }
+
+    /// The mouse last went down on a control in it.
+    private var holdsLastTarget: Bool {
+        guard let target = Self.pressTarget, target !== self else { return false }
+        return target.isDescendant(of: self)
+    }
 
     /// Pressed now, itself or a control in it, and not carried off.
     private var holdsPress: Bool {
@@ -388,6 +405,8 @@ class InteractiveView: NSView, NSViewToolTipOwner {
             }
             return
         }
+        // The first click was a ×'s that has gone from over it, its own or another row's.
+        if Self.continuesButtonPress(event), onDoubleClick != nil || holdsLastTarget { return }
         // A finger's two taps count too: AppKit's click from each comes as a single click.
         if let onDoubleClick, TouchDoubleTap.clickCount(for: event, on: self) == 2 {
             TouchLog.note("double click on \(type(of: self)) clicks=\(event.clickCount)")
@@ -396,6 +415,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         }
         isPressed = true
         Self.pressTarget = self
+        Self.buttonPressedAt = onDoubleClick == nil ? event.timestamp : nil
         mouseDownEvent = event
         dragging = false
         heldMenu = nil
