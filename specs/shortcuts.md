@@ -141,6 +141,11 @@
 - Find a setting with a shortcut's name → its menu's box opens to it.
   Test: SettingsLazyBuildTests.findASettingOpensTheMenuAShortcutIsIn
 
+## Forms and questions
+- ⌘C, ⌘V, ⌘X, ⌘A or ⌘Z in a form's field → they edit the text, on a keyboard without Latin letters too (Russian, Greek, Hebrew).
+  Test: FormSheetTests.typingAndEditingReachTheField
+  Test: FormSheetTests.editingKeysWorkOnALayoutWithoutLatinLetters
+
 ## Menus
 - Settings or the getting-started guide naming a shortcut (New Tab, Next Tab and Previous Tab, Zigzag Mini's Open in) → the keys it has now; changed in Settings › Shortcuts, the words follow; without keys, the words leave them out.
   Test: SettingsLayoutTests.shortcutsInCopyFollowTheirKeys

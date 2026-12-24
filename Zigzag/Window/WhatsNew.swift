@@ -570,9 +570,9 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
     /// As a confirmation does (`ConfirmSheet`), no key gets past it to the window behind: Return, Esc and ⌘W close it,
     /// the arrows and the page keys scroll the notes, Space scrolls them and closes them at their end, ⌘C copies
     /// what's selected in them, and ⌘Q still quits.
-    private func handle(_ event: NSEvent) -> NSEvent? {
+    func handle(_ event: NSEvent) -> NSEvent? {
         let mods = event.modifierFlags.intersection([.command, .option, .control])
-        let key = event.charactersIgnoringModifiers?.lowercased()
+        let key = Shortcuts.latinKey(of: event)
         if mods == .command, key == "q" { return event }
         if mods == .command, key == "c", window?.firstResponder is NSTextView { return event }
         if mods.isEmpty && [36, 76, 53].contains(event.keyCode) || mods == .command && key == "w" { close(); return nil }

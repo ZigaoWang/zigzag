@@ -258,6 +258,23 @@ struct WhatsNewTests {
         #expect(try headings(nil) == all)
     }
 
+    /// Without Latin letters on the keyboard (Russian), ⌘C, ⌘Q and ⌘W go by their place on a US one.
+    @Test func theSheetsKeysWorkOnALayoutWithoutLatinLetters() throws {
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { WhatsNewSheet.makeRoom(in: controller.window); done() }
+        WhatsNewSheet.present(in: controller, sinceBeta: nil)
+        let window = try #require(controller.window)
+        let sheet = try #require(window.contentView?.subviews.compactMap { $0 as? WhatsNewSheet }.first)
+        window.makeFirstResponder(try #require(sheet.selfAndDescendants(of: NSTextView.self).first))
+        for (code, typed) in [(8, "с"), (12, "й")] as [(UInt16, String)] {
+            let event = try NSEvent.key(code, .command, typed: typed, in: window)
+            #expect(sheet.handle(event) === event, "⌘\(typed)")
+        }
+        let monitors = EventMonitors.counts["WhatsNew", default: 0], close = try NSEvent.key(13, .command, typed: "ц", in: window)
+        #expect(sheet.handle(close) == nil)
+        #expect(EventMonitors.counts["WhatsNew", default: 0] == monitors - 1, "⌘Ц didn't close it")
+    }
+
     /// The sheet's headings from the top down.
     private func headings(_ since: WhatsNew.SinceBeta?) throws -> [String] {
         let (controller, done) = BookmarkStoreTests.window()

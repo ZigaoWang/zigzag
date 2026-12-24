@@ -76,6 +76,29 @@ struct DialogPasswordFixesTests {
         #expect(action(12, .command, characters: "q", destructive: true) == .pass)
     }
 
+    /// A question shown over `host`.
+    private func question(in host: NSView, destructive: Bool = false, answer: @escaping (Bool) -> Void = { _ in }) throws -> ConfirmSheet {
+        ConfirmSheet.show(in: host, title: "Clear history?", message: "Pages are forgotten.", confirmTitle: "Clear", destructive: destructive, completion: answer)
+        return try #require(host.subviews.last as? ConfirmSheet)
+    }
+
+    private func testWindow() -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        return window
+    }
+
+    /// On a Russian layout ⌘Q types ⌘Й: a question lets it through, and ⌘W (⌘Ц) stops there.
+    @Test func theQuitKeyGetsPastTheSheetOnALayoutWithoutLatinLetters() throws {
+        let window = testWindow(), host = try #require(window.contentView)
+        defer { window.close() }
+        let sheet = try question(in: host)
+        defer { sheet.debugCancel() }
+        let quit = try NSEvent.key(12, .command, typed: "й", in: window), close = try NSEvent.key(13, .command, typed: "ц", in: window)
+        #expect(sheet.handle(quit, in: window) === quit)
+        #expect(sheet.handle(close, in: window) == nil)
+    }
+
     // MARK: Page dialogs
 
     /// Waits up to two seconds for `condition`, running the main run loop.

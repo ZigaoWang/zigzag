@@ -158,9 +158,9 @@ final class ConfirmSheet: NSView {
     }
 
     /// Every key while it's up goes through here; ⌘W and other shortcuts don't reach the page behind it.
-    private func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
+    func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
         let focused = (window.firstResponder as? InteractiveView).flatMap { $0.isDescendant(of: panel) && $0.hasKeyboardFocus ? $0 : nil }
-        switch Self.keyAction(keyCode: event.keyCode, modifiers: event.modifierFlags, characters: event.charactersIgnoringModifiers,
+        switch Self.keyAction(keyCode: event.keyCode, modifiers: event.modifierFlags, characters: Shortcuts.latinKey(of: event),
                               destructive: isDestructive, buttonFocused: focused != nil, confirmFocused: focused === confirm) {
         case .confirm: finish(.confirm)
         case .cancel: finish(.cancel)

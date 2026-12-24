@@ -209,7 +209,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         }
     }
 
-    private func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
+    /// Every key while the form is up goes through here.
+    func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
         // A dropdown's menu, open over the form, has the keys while it's up.
         if MenuPanel.current != nil { return event }
         // So does an icon grid opened from its heading.
@@ -221,7 +222,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
            event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
             return event
         }
-        switch Self.keyAction(keyCode: event.keyCode, modifiers: event.modifierFlags, characters: event.charactersIgnoringModifiers,
+        switch Self.keyAction(keyCode: event.keyCode, modifiers: event.modifierFlags, characters: Shortcuts.latinKey(of: event),
                               destructive: isDestructive, canConfirm: canConfirm(), composing: composing) {
         case .confirm: finish(true)
         case .cancel: finish(false)

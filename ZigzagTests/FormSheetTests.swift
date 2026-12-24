@@ -125,6 +125,24 @@ struct FormSheetTests {
         return (window, sheet)
     }
 
+    /// Without Latin letters on the keyboard (Russian: ⌘V types ⌘М), the editing keys go by their place on a US one.
+    @Test func editingKeysWorkOnALayoutWithoutLatinLetters() throws {
+        let (window, sheet) = try shown([FormSheet.Row(label: nil, view: FilledField(placeholder: "Address"))], height: 400)
+        defer { sheet.close(); window.close() }
+        for (code, typed) in [(0, "ф"), (8, "с"), (9, "м"), (7, "ч"), (6, "я"), (12, "й")] as [(UInt16, String)] {
+            let event = try NSEvent.key(code, .command, typed: typed, in: window)
+            #expect(sheet.handle(event, in: window) === event, "⌘\(typed)")
+        }
+        // ⌘W and ⌘T still stop at the form.
+        for (code, typed) in [(13, "ц"), (17, "е")] as [(UInt16, String)] {
+            let event = try NSEvent.key(code, .command, typed: typed, in: window)
+            #expect(sheet.handle(event, in: window) == nil, "⌘\(typed)")
+        }
+        // A Latin layout goes by the letter typed: AZERTY has A in Q's place.
+        let selectAll = try NSEvent.key(12, .command, typed: "a", in: window)
+        #expect(Shortcuts.latinKey(of: selectAll) == "a")
+    }
+
     /// Rows taller than the window scroll under a line over the buttons, and one under the heading once scrolled; a
     /// form that fits has neither.
     @Test func aTallFormShowsThereIsMoreToScroll() throws {
@@ -170,6 +188,14 @@ struct FormSheetTests {
         #expect(window.makeFirstResponder(field.field))
         #expect((field.layer?.borderColor?.alpha ?? 0) > 0)
         #expect(field.layer?.borderWidth == 1.5)
+    }
+}
+
+extension NSEvent {
+    /// A key pressed in `window`: `code` is its place on the keyboard, `typed` what the layout puts there.
+    static func key(_ code: UInt16, _ modifiers: ModifierFlags = [], typed: String = "", in window: NSWindow) throws -> NSEvent {
+        try #require(keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                              context: nil, characters: typed, charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
     }
 }
 
