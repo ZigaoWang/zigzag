@@ -9,6 +9,7 @@ import Testing
         let window: NSWindow? = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: true)
         let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         var tab: Tab?
+        var tabs: TabManager?
         var opened: [CommandResult.Kind] = []
         /// How the last one was opened.
         var modifiers: NSEvent.ModifierFlags = []
@@ -17,8 +18,8 @@ import Testing
         var commandBarOverlay: NSView { overlay }
         var commandBarPageFrame: NSRect { overlay.bounds }
         func commandBarAnchor(asked: NSView?) -> NSView? { asked }
-        var commandBarTabs: TabManager? { nil }
-        var commandBarProfile: Profile { Profiles.shared.default }
+        var commandBarTabs: TabManager? { tabs }
+        var commandBarProfile: Profile { tabs?.profile ?? Profiles.shared.default }
         var commandBarTab: Tab? { tab }
         var commandBarSpace: SpaceInfo? { nil }
         var commandBarIsPrivate: Bool { false }
@@ -320,6 +321,44 @@ import Testing
         pointer.x += 2
         row.mouseMoved(with: try mouse(.mouseMoved, at: pointer, in: window))
         #expect(second.debugState["selected"] as? Int == 0)
+    }
+
+    /// Nor does a row that came under it the last time the same bar was open, still lit as it opens again.
+    @Test func aBarOpenedAgainForgetsTheRowThatCameUnderThePointer() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tabs = (0..<3).map { Tab(url: URL(string: "https://example.com/quillwort/\($0)")!, title: "Quillwort \($0)", spaceID: space) }
+        defer { tabs.forEach { $0.close() }; manager.invalidate() }
+        manager.adopt(tabs, in: space)
+        let host = Host()
+        host.tabs = manager
+        var pointer = NSPoint(x: 5, y: 5)
+        InteractiveView.debugPointerInWindow = { pointer }
+        InteractiveView.heldButtons = { 0 }
+        let (bar, window, _) = try bar(host)
+        window.orderFrontRegardless()
+        defer {
+            InteractiveView.debugPointerInWindow = nil
+            InteractiveView.heldButtons = { NSEvent.pressedMouseButtons }
+            bar.dismiss(restoringFocus: false)
+            window.close()
+        }
+        pointer = middle(try #require(rowViews(bar).last))
+        try type("zqcat", in: window)
+        let row = rowViews(bar)[2]
+        row.refreshHover()
+        #expect(row.isHovered)
+        bar.debugActivate(bar.debugResults[0])
+        #expect(!bar.isVisible)
+
+        // The recent tabs come up in the same rows, the pointer where it was left.
+        bar.show(mode: .newTab)
+        try #require(rowViews(bar).count == 3 && rowViews(bar)[2] === row)
+        row.refreshHover()
+        #expect(row.isHovered)
+        pointer.x += 2
+        row.mouseMoved(with: try mouse(.mouseMoved, at: pointer, in: window))
+        #expect(bar.debugState["selected"] as? Int == 0)
     }
 
     /// Suggestions arriving while a row is pressed wait: letting go opens the row that was pressed.

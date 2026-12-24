@@ -460,6 +460,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         suggestions = []
         refreshResults(animated: false, source: "show")
         pointerAtOpen = pointerAtRest
+        // The rows are the last time's, and the one the pointer was on can still be lit.
+        rowAtRest = nil
         panel.frame = panelFrame()
         // Arrives once; asked again while open (⌘T twice), it simply stays. From a key (⌘T, ⌘L, the thing you do
         // most) it's simply there; clicked open, it grows out of the page's top, or fades in place over the address
