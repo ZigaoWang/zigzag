@@ -306,8 +306,9 @@ the update card, the tab numbers) treats the column as without it.
 - Folding, unfolding or hiding while it's widened → it goes with nothing left over the page, and the new form shows.
   Test: SidebarIconsTests.theSlideOutGoesAsTheFormChangesAndVoiceOverReadsTheTile
 - Rename (in a menu, or a new folder from the space key's menu) → it widens and the name is typed in the item's row,
-  which stays while you type.
+  which stays while you type; a split's page on its own line.
   Test: SidebarIconsTests.renamingFoldedTypesInTheWholeSidebarsRow
+  Test: SidebarIconsTests.renamingASplitsPageFoldedTypesOnItsLine
 - A finger → a tap on a tile acts on it and widens nothing; a hold opens its menu and moves it as on a row (#1004).
   Test: SidebarIconsTests.aFingerNeverBringsItOut
 - Not while a panel is out over the page (Downloads, Site Controls, the command bar and the like), a menu is open, a

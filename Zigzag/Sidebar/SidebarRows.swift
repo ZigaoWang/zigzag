@@ -703,10 +703,16 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                 if closes { closeButton.frame.origin = NSPoint(x: bounds.width - Self.buttonEdge - button.width, y: pixel(top + (side - button.height) / 2)) }
                 let x = piece.icon.frame.maxX + Self.titleOffset
                 let end = closes ? closeButton.frame.minX - Self.buttonGap : bounds.width - Self.inset
-                piece.title.isHidden = false
+                let field = index == renamingPart ? renameField : nil
+                piece.title.isHidden = field != nil
                 piece.title.frame = NSRect(x: x, y: top + piece.title.centeredY(in: side), width: max(0, end - x), height: piece.title.lineHeight)
+                if let field {
+                    // On the title's line, so the name doesn't move as editing starts.
+                    let height = ceil(field.intrinsicContentSize.height)
+                    field.frame = NSRect(x: x, y: piece.title.frame.midY - height / 2, width: max(0, bounds.width - Self.inset - x), height: height)
+                }
                 // Clear of the ×'s place, shown or not, as on a row of one page.
-                placePartGlyph(index, (before: bounds.width - Self.buttonEdge - button.width - Self.buttonGap, end: nil))
+                placePartGlyph(index, field != nil ? nil : (before: bounds.width - Self.buttonEdge - button.width - Self.buttonGap, end: nil))
                 piece.title.fadeTail()
             } else {
                 placePartGlyph(index, nil)

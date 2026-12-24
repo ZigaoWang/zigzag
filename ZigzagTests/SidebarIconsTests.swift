@@ -2157,6 +2157,35 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Renaming a page of a split types on that page's own line in the widened column, where its title was, the other
+    /// page's staying (#1057).
+    @Test(arguments: [false, true])
+    func renamingASplitsPageFoldedTypesOnItsLine(_ onRight: Bool) throws {
+        try with(["addressBarPlace": "off", "sidebarOnRight": onRight]) {
+            try window(onRight: onRight) { controller, tabs in
+                fold(controller)
+                let sidebar = controller.sidebar
+                sidebar.list.beginRenaming(tab: tabs[1].id)
+                let row = try #require(sidebar.list.row(for: tabs[1]) as? TabRowView)
+                try #require(row.isRenaming && row.renamingPage === tabs[1] && row.stacksTitles)
+                pointer(at: NSPoint(x: 500, y: 300), in: controller.root)
+                settle(controller)
+                row.layoutSubtreeIfNeeded()
+                let field = try #require(row.subviews.compactMap { $0 as? PlainTextField }.first)
+                let icon = try #require(row.subviews.compactMap { $0 as? FaviconView }.map(\.frame).first { row.half(at: NSPoint(x: $0.midX, y: $0.midY)) == row.renamingPart })
+                #expect(field.stringValue == tabs[1].displayTitle && !field.isHidden)
+                #expect(field.frame.height > 0 && abs(field.frame.midY - icon.midY) <= 2, "\(field.frame) \(icon)")
+                // From beside its icon to the row's inset at the far end.
+                let near = onRight ? icon.minX - field.frame.maxX : field.frame.minX - icon.maxX
+                let far = onRight ? field.frame.minX : row.bounds.width - field.frame.maxX
+                #expect(abs(near - TabRowView.titleOffset) <= 0.5 && abs(far - TabRowView.inset) <= 0.5, "\(field.frame) \(icon)")
+                let titles = row.subviews.compactMap { $0 as? Label }.filter { !$0.isHidden && !$0.stringValue.isEmpty }.map(\.stringValue)
+                #expect(titles == [tabs[0].displayTitle], "\(titles)")
+                controller.root.debugEdgePointer(nil)
+            }
+        }
+    }
+
     /// `with`, `window` and `fold` for an async body.
     private func withFolded(_ body: (BrowserWindowController, [Tab]) async throws -> Void) async throws {
         let defaults = UserDefaults.standard
