@@ -409,10 +409,25 @@ struct SiteSignInTests {
             try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "waits on a question out of sight")
             try Self.press("Cancel", on: second)
             #expect(await secondAnswer.value == .cancelAuthenticationChallenge)
-            try #require(PageDialogSheet.isUp(on: first), "cancelled without being asked")
+            try #require(PageDialogSheet.isUp(on: first), "canceled without being asked")
             window.contentView?.addSubview(first)
             try Self.press("Sign In", on: first, filling: ["me", "secret"])
             #expect(await firstAnswer.value == .useCredential)
+        }
+    }
+
+    /// Several links opened behind the page you're on, all to the site that asks: whichever tab you go to asks.
+    @Test func tabsAtTheBackEachAskOnceShown() async throws {
+        try await Self.sideBySide { window, tabs in
+            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            for page in [first, second] { page.removeFromSuperview() }
+            let answers = [first, second].map { signIn(on: $0, in: window) }
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            window.contentView?.addSubview(second)
+            try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "waits on a question out of sight")
+            #expect(PageDialogSheet.isShowing(in: window))
+            try Self.press("Sign In", on: second, filling: ["me", "secret"])
+            for answer in answers { #expect(await answer.value == .useCredential) }
         }
     }
 
