@@ -123,6 +123,16 @@ struct MCPSocketTests {
         #expect(FileManager.default.contents(atPath: path) == Data("mine".utf8))
     }
 
+    /// Quitting leaves no socket behind.
+    @Test func quittingRemovesTheSocket() {
+        let path = folder().appendingPathComponent(CLIWire.socketName).path
+        let server = MCPSocketServer(path: path, endpoint: endpoint(), client: Self.command, isTrusted: { _ in true })
+        #expect(server.start())
+        server.removeFile()
+        #expect(!FileManager.default.fileExists(atPath: path))
+        server.stop()
+    }
+
     @Test func theRequirementNamesTheTeamAndTheCommand() {
         #expect(MCPCommandCheck.requirementText(bundleID: "wang.zigao.zigzag", team: "432GL3WKY2")
                 == #"identifier "wang.zigao.zigzag.cli" and anchor apple generic and certificate leaf[subject.OU] = "432GL3WKY2""#)

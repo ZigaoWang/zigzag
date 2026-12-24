@@ -607,6 +607,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DocumentCopies.shared.removeAll()
         // Clears a copied password from the clipboard on quit.
         Clipboard.clearIfStillOurs()
+        MCPService.removeSocket()
         // Password managers' helpers end with Zigzag, so none are left running.
         if #available(macOS 15.4, *) { NativeMessagingHost.terminateAll() }
         // Quit properly: the next launch knows this wasn't a crash.
@@ -1013,7 +1014,8 @@ extension AppDelegate: NSMenuItemValidation {
         // There when a fresh start is the setting, and dimmed once its session is back.
         if menuItem.action == #selector(reopenLastSession(_:)) {
             menuItem.isHidden = LaunchChoice.choice != .fresh
-            return WindowManager.shared.canReopenLastSession
+            // The kept session is read only where its item shows.
+            return !menuItem.isHidden && WindowManager.shared.canReopenLastSession
         }
         // Only while AI apps work in the background.
         if menuItem.action == #selector(showHeadlessWindow(_:)) {

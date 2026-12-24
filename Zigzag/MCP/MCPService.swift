@@ -121,6 +121,9 @@ enum MCPService {
         SHA256.hash(data: Data(token.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Quitting takes the zigzag command's socket with it and leaves the setting be.
+    static func removeSocket() { commandSocket?.removeFile() }
+
     private static func stop() {
         MCPWait.cancelAll(MCPWait.stoppedMessage)
         server?.stop()

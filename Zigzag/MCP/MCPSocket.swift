@@ -80,6 +80,9 @@ nonisolated final class MCPSocketServer: @unchecked Sendable {
         }
     }
 
+    /// As Zigzag quits: its file goes, without waiting on a command under way.
+    func removeFile() { unlink(path) }
+
     private func acceptAll(_ fd: Int32) {
         while true {
             let client = accept(fd, nil, nil)

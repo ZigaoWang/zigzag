@@ -19,6 +19,7 @@ own.
 ## Getting in
 - Let AI apps use Zigzag on → a socket in Zigzag's folder, readable by you alone; off, Stop or quitting → none.
   Test: MCPSocketTests.stoppingRemovesTheSocket
+  Test: MCPSocketTests.quittingRemovesTheSocket
 - Any program but Zigzag's own command, signed by the same team, even one running as you → refused before its request is read.
   Test: MCPSocketTests.otherProgramsAreRefused
   Test: MCPSocketTests.theRequirementNamesTheTeamAndTheCommand
