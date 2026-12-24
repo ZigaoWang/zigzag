@@ -9,6 +9,8 @@ enum PageInput {
     private static let last = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
     /// `last` and the presses it leaves out (a middle click, ⌘↩), kept when the page goes to another.
     private static let pressed = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
+    /// When the page in it came (`forget`).
+    private static let came = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
     /// The last press, while it can open something in front (`PopupNotice.isPlain`).
     private static let plain = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
     /// How long after your click or key a page may ask for something that needs one (a notification, WebRTC), as
@@ -38,6 +40,13 @@ enum PageInput {
     static func forget(in webView: WKWebView) {
         last.removeObject(forKey: webView)
         plain.removeObject(forKey: webView)
+        came.setObject(NSNumber(value: ProcessInfo.processInfo.systemUptime), forKey: webView)
+    }
+
+    /// Whether you've pressed anything in this page: until then it has no changes of yours.
+    static func hasBeenUsed(_ webView: WKWebView) -> Bool {
+        guard let press = pressed.object(forKey: webView)?.doubleValue else { return false }
+        return press > came.object(forKey: webView)?.doubleValue ?? 0
     }
 
     /// Seconds since your last click or key in this page; nil if none.

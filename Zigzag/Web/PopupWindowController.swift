@@ -815,9 +815,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
+        // Asked already, for another site's page.
+        if !leaving.isAsking, leaving.agreedLoad != nil { return completionHandler(true) }
         // Asked as it closes: the window comes to the front, so the question isn't asked out of sight.
         leaving.pageAsks()
-        if leaving.isAsking, !PageDialogs.areBlocked(webView), let window {
+        if leaving.isClosing, !PageDialogs.areBlocked(webView), let window {
             // Its app quit from its Dock icon with another app in front: the question comes over that app.
             if webApp?.isLauncherQuitting == true { AppDelegate.bringForwardToAsk(window) } else { window.makeKeyAndOrderFront(nil) }
         }
@@ -967,6 +969,9 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                                asker: navigationAction.sourceFrame.securityOrigin)
             return .cancel
         }
+        // Left for another site with changes it may lose, it asks as in a tab.
+        if let load = WebKitPrivateAPI.mainFrameNavigation(of: navigationAction), let url = navigationAction.request.url,
+           !ErrorPage.isLoad(navigationAction), await !leaving.agrees(to: load, going: url, on: webView) { return .cancel }
         return .allow
     }
 
@@ -979,6 +984,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        leaving.loadStarted(navigation)
         // As in a tab: ended while the page is still in its process (#348).
         if Passkeys.available { Passkeys.endRequests(in: webView) {} }
     }

@@ -553,6 +553,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con le barre della vista divisa nascoste, quella di una pagina appare anche sopra Lettore e Impostazioni, e Cambia icona… funziona su ogni pagina di una vista divisa fissata. La barra dei comandi si apre libera da Zigzag Mini e dalle icone, e la linea di caricamento mantiene il colore della sua finestra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quando elimini uno spazio, ti viene chiesto prima di chiudere una pagina con modifiche non salvate, e ⌘Z riapre anche le pagine fissate che erano aperte, riportandoti a quella in cui eri. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un preferito, un riquadro fissato o un pannello di un’altra finestra entra nel gruppo di pannelli aperto se lo rilasci subito sotto il suo nome. Tieni una riga sopra lo spazio di un altro profilo e compaiono i preferiti di quel profilo, e una pagina fissata trascinata in una finestra che ce l’ha già aperta chiede conferma prima di perdere modifiche non salvate. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Seguire un link, digitare un indirizzo o tornare indietro a un altro sito ora chiede anche “Uscire da questa pagina?” se la pagina ha modifiche che potrebbe perdere. Prima lo chiedevano solo i link all’interno dello stesso sito, e quello che avevi scritto andava perso. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

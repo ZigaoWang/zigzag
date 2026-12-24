@@ -553,6 +553,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met verborgen Split View-balken komt de balk van een pagina ook over Reader en Instellingen, en ‘Wijzig pictogram…’ werkt bij elke pagina van een vastgezette Split View. De opdrachtbalk opent vrij van een Zigzag Mini of de pictogrammen, en de laadlijn houdt de kleur van zijn eigen venster. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als je een space verwijdert, wordt eerst gevraagd of een pagina met niet-bewaarde wijzigingen weg mag, en ⌘Z opent ook de vastgezette pagina’s die open waren weer, met de pagina voor je waar je was. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Een favoriet, een vastgezette tegel of een tabblad uit een ander venster komt in een open tabgroep als je het vlak onder de naam neerzet. Houd een rij boven de space van een ander profiel en de favorieten van dat profiel verschijnen, en een vastgezette pagina die je naar een venster sleept waar die ook open is, vraagt het eerst als er niet-bewaarde wijzigingen verloren gaan. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als je een link volgt, een adres typt of teruggaat naar een andere website, wordt nu ook “Deze pagina verlaten?” gevraagd als de pagina wijzigingen kan verliezen. Voorheen vroegen alleen links binnen dezelfde website dat, en was wat je had getypt weg. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

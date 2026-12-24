@@ -25,6 +25,7 @@ import WebKit
         switch path {
         case "/next": return LocalPageServer.Reply.html("<!doctype html><title>next</title>next")
         case "/plain": return LocalPageServer.Reply.html(page(asks: false))
+        case "/notes.md": return LocalPageServer.Reply(headers: ["Content-Type": "text/markdown"], body: Data("# Notes".utf8))
         case "/slow": return LocalPageServer.Reply.html(page(asks: true, busy: 400))
         case "/slowplain": return LocalPageServer.Reply.html(page(asks: false, busy: 400))
         case "/form": return LocalPageServer.Reply.html("""
@@ -93,6 +94,8 @@ import WebKit
                                                         windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
             if type == .leftMouseDown { webView.mouseDown(with: event) } else { webView.mouseUp(with: event) }
         }
+        // As the app notes each press on its way in.
+        PageInput.notePress(in: webView)
     }
 
     /// Clicks in each page, so WebKit lets it ask, then goes back to the tab in front.
@@ -255,9 +258,104 @@ import WebKit
         }
     }
 
-    /// A link that a site without ad blocking sends on to a blocked one is loaded again there, and asks once all the
-    /// same: as it starts where it's a link of the page's own site, else as it's loaded again, for WebKit doesn't ask
-    /// for a load that goes to another site.
+    /// The test server's `path` under its other name, another site to WebKit and Zigzag.
+    private func elsewhere(_ path: String, from page: WKWebView) throws -> URL {
+        let port = try #require(page.url?.port)
+        return try #require(URL(string: "http://localhost:\(port)\(path)"))
+    }
+
+    private func goByScript(_ page: WKWebView, to url: URL) async throws {
+        _ = try await page.callAsyncJavaScript("location.href = address", arguments: ["address": url.absoluteString], contentWorld: .page)
+    }
+
+    /// WebKit doesn't ask for a load that goes to another site, so Zigzag does: for a link, an address you type and Back.
+    @Test(arguments: ["link", "address", "back"]) func goingToAnotherSiteAsksAndStayKeepsThePage(by way: String) async throws {
+        try await inWindow(["/draft"]) { controller, tabs in
+            let tab = tabs[0], page = try #require(tab.webView), draft = try #require(page.url)
+            let next = try elsewhere("/next", from: page)
+            if way == "back" {
+                tab.load(next, by: .you)
+                #expect(await until { page.title == "next" && !page.isLoading })
+                tab.load(draft, by: .you)
+                #expect(await until { page.title == "draft" && !page.isLoading && page.backForwardList.backItem?.url == next })
+            }
+            try click(tab, y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            @MainActor func go() async throws {
+                switch way {
+                case "link": try await goByScript(page, to: next)
+                case "address": tab.load(next, by: .you)
+                default: tab.goBack()
+                }
+            }
+            let asked = PageDialogs.leaveQuestions
+            try await go()
+            #expect(await until { asking(controller) })
+            #expect(PageDialogSheet.debugState().first?["title"] as? String == "Leave this page?")
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!asking(controller) && page.title == "draft" && !page.isLoading)
+            #expect(page.backForwardList.currentItem?.url == draft && page.url == draft)
+            #expect(tab.url == draft && tab.title == "draft")
+
+            try await go()
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { page.title == "next" && page.url == next })
+            #expect(PageDialogs.leaveQuestions == asked + 2)
+        }
+    }
+
+    /// The document's viewer is a load of Zigzag's in the link's place: the page has agreed to go already.
+    @Test func aDocumentOnAnotherSiteAsksOnce() async throws {
+        try await inWindow(["/draft"]) { controller, tabs in
+            let tab = tabs[0], page = try #require(tab.webView)
+            try click(tab, y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            let asked = PageDialogs.leaveQuestions, notes = try elsewhere("/notes.md", from: page)
+            try await goByScript(page, to: notes)
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { tab.shownURL == notes && !page.isLoading && !asking(controller) })
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!asking(controller) && PageDialogs.leaveQuestions == asked + 1)
+        }
+    }
+
+    /// Never clicked or typed in, or with nothing to lose, it goes at once.
+    @Test func goingToAnotherSiteAsksOnlyForAUsedPageWithChanges() async throws {
+        try await inWindow(["/draft", "/plain"]) { controller, tabs in
+            let asked = PageDialogs.leaveQuestions
+            let draft = try #require(tabs[0].webView), plain = try #require(tabs[1].webView)
+            tabs[0].load(try elsewhere("/next", from: draft), by: .you)
+            #expect(await until { draft.title == "next" })
+            controller.tabManager.select(tabs[1])
+            #expect(await until { plain.window != nil })
+            try click(tabs[1], y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            try await goByScript(plain, to: try elsewhere("/next", from: plain))
+            #expect(await until { plain.title == "next" })
+            #expect(PageDialogs.leaveQuestions == asked)
+        }
+    }
+
+    /// One answer settles every load that waits on it; a close asked for meanwhile only brings the question forward.
+    @Test func loadsWaitForTheQuestionAlreadyUp() {
+        let page = WKWebView(), leaving = LeaveAsk()
+        var said: [Bool] = [], shown = 0
+        // A link in the page's own site: WebKit asks.
+        leaving.pageAsks()
+        leaving.ask(page, forLoad: true, show: { shown += 1 }) { said.append($0) }
+        leaving.ask(page, forLoad: true, show: { shown += 1 }) { said.append($0) }
+        #expect(said.isEmpty && shown == 0 && leaving.isAsking && !leaving.isClosing)
+        leaving.answered(true)
+        #expect(said == [true, true] && !leaving.isAsking && leaving.hasAgreed(page))
+        // Used since, it would be asked again.
+        PageInput.notePress(in: page)
+        #expect(!leaving.hasAgreed(page))
+    }
+
+    /// A link that a site without ad blocking sends on to a blocked one is loaded again there, and asks once all the same.
     @Test(arguments: [false, true]) func aLinkSentOnAsksOnce(byItsOwnSite: Bool) async throws {
         try await TestLists.using(allowed: [byItsOwnSite ? "127.0.0.1" : "localhost"]) {
             try await inWindow(["/draft"]) { controller, tabs in
@@ -1335,6 +1433,22 @@ import WebKit
     }
 
     /// Open in New Tab loads a pop-up's address again, so its page asks first; no tab opens until Leave.
+    @Test func aPopUpGoingToAnotherSiteAsksAndStayKeepsItsPage() async throws {
+        try await inPopUp("/draft") { popup, window in
+            let page = popup.webView, next = try elsewhere("/next", from: page)
+            try await goByScript(page, to: next)
+            #expect(await until { PageDialogSheet.isShowing(in: window) })
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(page.title == "draft" && page.url?.path == "/draft" && !popup.isClosed)
+            try await goByScript(page, to: next)
+            #expect(await until { PageDialogSheet.isShowing(in: window) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { page.title == "next" && page.url == next })
+            #expect(!popup.isClosed)
+        }
+    }
+
     @Test func openInNewTabFromAPopUpAsksAndStayKeepsIt() async throws {
         try await inWindow(["/plain"]) { controller, tabs in
             WindowManager.shared.debugController = controller

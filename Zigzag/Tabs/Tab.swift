@@ -1612,16 +1612,12 @@ final class Tab: NSObject {
     private var signInRedirects = SignInRedirects()
     /// The last load that started on a site without ad blocking: WebKit leaves the lists out of it to its end.
     private weak var unblockedLoad: WKNavigation?
-    /// Whether the page was asked "Leave this page?" for it. WebKit doesn't ask for a load that goes to another site.
-    private var askedForUnblockedLoad = false
     /// Such a load, refused where it was redirected to a site that's blocked, and the one made there in its place.
     private struct LoadedAgain {
         weak var refused: WKNavigation?
         weak var load: WKNavigation?
         /// Whether a click started it: WebKit doesn't know that of the new load.
         let clicked: Bool
-        /// Whether the page already agreed to go, for the refused load.
-        let hasAsked: Bool
     }
     private var loadedAgain: LoadedAgain?
     /// A click on AMO's file link, from the click until its response.
@@ -3490,8 +3486,17 @@ extension Tab: WKNavigationDelegate {
             DispatchQueue.main.async { [weak self, weak webView] in
                 guard let self, let webView, self.webView === webView else { return }
                 self.pendingLoadWaits = true
-                self.loadedAgain = LoadedAgain(refused: navigation, load: webView.load(request), clicked: userInitiated,
-                                               hasAsked: self.askedForUnblockedLoad)
+                self.loadedAgain = LoadedAgain(refused: navigation, load: webView.load(request), clicked: userInitiated)
+            }
+            return (.cancel, preferences)
+        }
+        // A page with changes it may lose, left for another site: WebKit asks it only for a load in its own process.
+        if let navigation, !isErrorPage, await !leaving.agrees(to: navigation, going: url, on: webView) {
+            // It stays, under its own name.
+            DispatchQueue.main.async { [weak self, weak webView] in
+                guard let self, let webView, self.webView === webView else { return }
+                self.titleWaits = false
+                self.takeTitle(of: webView)
             }
             return (.cancel, preferences)
         }
@@ -3504,7 +3509,6 @@ extension Tab: WKNavigationDelegate {
             // going there.
             if !showsExtensionPage, ContentBlocker.prepare(webView, for: url, preferences: preferences) {
                 unblockedLoad = navigation
-                askedForUnblockedLoad = false
             }
             // The site's zapped elements, hidden from document start (`PageBoosts`).
             PageBoosts.prepare(webView, for: showsExtensionPage ? nil : url, privateStore: privateStore,
@@ -4016,6 +4020,7 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         if let navigation { startedNavigations.add(navigation) }
+        leaving.loadStarted(navigation)
         loadTimings.started(navigation, url: webView.url, isPrivate: isPrivate)
         if webView === self.webView {
             frontStart = webView.url.flatMap { FaviconStore.isFrontPage($0) ? $0 : nil }
@@ -4829,12 +4834,18 @@ extension Tab: WKUIDelegate {
     @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
-        // Asked as the load this one replaces started (`loadedAgain`).
-        if !leaving.isAsking, let again = loadedAgain, again.hasAsked, let load = again.load, !hasStarted(load) { return completionHandler(true) }
+        // Asked already: by Zigzag, for another site, or for the load this one replaces (`loadedAgain`).
+        let replaces = loadedAgain?.load.map { !hasStarted($0) } == true && leaving.hasAgreed(webView)
+        if !leaving.isAsking, replaces || leaving.agreedLoad != nil { return completionHandler(true) }
         // With no one there it leaves, as WebKit did without asking, and the app is told.
         noteUnanswered(.leave, message)
         leaving.pageAsks()
-        guard leaving.isAsking, !PageDialogs.areBlocked(webView) else { askWhetherToLeave(webView, completionHandler); return }
+        guard leaving.isClosing, !PageDialogs.areBlocked(webView) else {
+            // A swipe's picture would lie over the question.
+            (webView as? BrowserWebView)?.swipeNavigator.pageArrived()
+            askWhetherToLeave(webView, completionHandler)
+            return
+        }
         showQuestion { [weak self] cleared in
             // Its page may have stopped while the Mini asked: nothing is left to ask about.
             guard let self, cleared, leaving.isAsking else {
@@ -4847,10 +4858,8 @@ extension Tab: WKUIDelegate {
     }
 
     private func askWhetherToLeave(_ webView: WKWebView, _ completionHandler: @escaping (Bool) -> Void) {
-        let isForClose = leaving.isAsking
         Task { @MainActor in
             let leaves = await PageDialogs.leave(webView, window: promptWindow)
-            if leaves, !isForClose { askedForUnblockedLoad = true }
             completionHandler(leaves)
             leaving.answered(leaves)
         }
@@ -5211,25 +5220,35 @@ final class LeaveAsk {
     private var isForClose = false
     /// WebKit gave up on it: a yes that comes later isn't passed on.
     private var timedOut = false
+    /// Only loads wait on it (`agrees`): its question shows where the page is, and comes to the front for a close alone.
+    private var isForLoad = false
 
     var isAsking: Bool { !answers.isEmpty }
+    var isClosing: Bool { isAsking && !isForLoad }
     private let clock: () -> TimeInterval
     private var now: TimeInterval { clock() }
 
     init(clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) { self.clock = clock }
 
     /// Asks `page` whether it may go, at once when it has no beforeunload handler. With its question up already, `show`
-    /// brings that one to the front and nothing closes. Asked again while it decides, all get the one answer.
-    func ask(_ page: WKWebView, show: () -> Void, done: @escaping (Bool) -> Void) {
+    /// brings that one to the front and nothing closes; a load (`forLoad`) waits for its answer. Asked again while it
+    /// decides, all get the one answer.
+    func ask(_ page: WKWebView, forLoad: Bool = false, show: () -> Void, done: @escaping (Bool) -> Void) {
         if questionShows, !isAsking || PageDialogSheet.isUp(on: page) {
-            show()
-            done(false)
+            if forLoad {
+                if !isAsking { isForLoad = true }
+                answers.append(done)
+            } else {
+                show()
+                done(false)
+            }
             return
         }
         // WebKit's wait starts in `tryClose`.
         let start = now
         guard isAsking || !page.tryClose() else { done(true); return }
         PageDialogs.endScriptDialogs(page)
+        isForLoad = forLoad && (isForLoad || !isAsking)
         ask(from: start, done)
     }
 
@@ -5249,7 +5268,8 @@ final class LeaveAsk {
 
     /// You answered its question. After Leave, WebKit closes the page (`pageCloses`), unless it had given up on it.
     func answered(_ leaves: Bool) {
-        guard !leaves || !isAsking || timedOut else { return }
+        if leaves, !isForClose || isForLoad { agreedAt = now }
+        guard !leaves || !isAsking || !isForClose || timedOut else { return }
         if !leaves, isForClose { stayedAt = now }
         finish(leaves)
     }
@@ -5273,8 +5293,45 @@ final class LeaveAsk {
         return true
     }
 
+    // MARK: A load to another site
+
+    /// How long a page that agreed to go isn't asked again, for what's loaded in its place: a document's viewer, or
+    /// http where https can't be reached.
+    static let agreesFor: TimeInterval = 30
+    private var agreedAt = -TimeInterval.infinity
+    /// The load it agreed to when Zigzag asked, until that starts: WebKit may ask about it as well.
+    private(set) weak var agreedLoad: WKNavigation?
+    private weak var startedLoad: WKNavigation?
+
+    func loadStarted(_ load: WKNavigation?) {
+        startedLoad = load
+        if load === agreedLoad { agreedLoad = nil }
+    }
+
+    /// Whether `page` agreed to go a moment ago, and you haven't used it since.
+    func hasAgreed(_ page: WKWebView) -> Bool {
+        let since = now - agreedAt
+        return since < Self.agreesFor && since < PageInput.sincePress(in: page, now: now) ?? .infinity
+    }
+
+    /// Whether `page` may go for a load of `url`. WebKit asks the page itself only for a load that stays in its process,
+    /// so for another site's Zigzag asks it here, once, before the load starts.
+    func agrees(to load: WKNavigation, going url: URL, on page: WKWebView) async -> Bool {
+        guard load !== startedLoad, PageInput.hasBeenUsed(page), !hasAgreed(page),
+              let here = WebKitPrivateAPI.committedURL(of: page), Tab.site(of: here) != Tab.site(of: url) else { return true }
+        let leaves = await withCheckedContinuation { answer in
+            ask(page, forLoad: true, show: {}) { answer.resume(returning: $0) }
+        }
+        if leaves {
+            agreedAt = now
+            agreedLoad = load
+        }
+        return leaves
+    }
+
     private func finish(_ leaves: Bool) {
         questionShows = false
+        isForLoad = false
         // Emptied first: the first to hear may close the page, which calls the rest off.
         let waiting = answers
         answers = []
