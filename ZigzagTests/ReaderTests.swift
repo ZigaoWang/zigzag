@@ -307,6 +307,34 @@ struct ReaderTests {
         #expect(view.webView.value(forKey: "drawsBackground") as? Bool == true)
     }
 
+    /// Its web process ends: the article comes back where you were in it. Again within a minute, the page shows instead.
+    @Test func theArticleComesBackWhenItsProcessEnds() async throws {
+        let view = ReaderView(store: .nonPersistent())
+        view.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+        view.layoutSubtreeIfNeeded()
+        var closed = false
+        view.onClose = { closed = true }
+        let text = (0..<80).map { "<p>Paragraph \($0)</p>" }.joined()
+        let article = Reader.Article(title: "T", byline: "", site: "S", content: text, length: 1, lang: "en")
+        view.show(article, from: try #require(URL(string: "https://example.com/story")))
+        func shows(at place: Int) async -> Bool {
+            for _ in 0..<500 {
+                if (try? await view.webView.runOwnScript("document.querySelectorAll('article p').length === 80 && scrollY === \(place)")) as? Bool == true { return true }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            return false
+        }
+        #expect(await shows(at: 0))
+        view.scrolled(to: 900)
+        let end = NSSelectorFromString("_killWebContentProcessAndResetState")
+        view.webView.perform(end)
+        #expect(await shows(at: 900))
+        #expect(!closed)
+        view.webView.perform(end)
+        for _ in 0..<200 where !closed { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(closed)
+    }
+
     /// The colors are five plain dots, each named, in the space editor's swatch size.
     @Test func theColorsKeepAllFiveThemes() {
         let row = ReaderSwatches()

@@ -97,6 +97,8 @@
   Test: ReaderReadTests.anArticleReadAfterThePageMovedToAnotherRouteIsNotShown
   Test: ReaderReadTests.anArticleReadAfterANewDocumentAtTheSameAddressIsNotShown
   Test: ReaderReadTests.leavingThePageStopsItsRead
+- Reader's web process ends (memory runs short, a crash) → the article comes back where you were; again within a minute, Reader closes and the page shows.
+  Test: ReaderTests.theArticleComesBackWhenItsProcessEnds
 - ⌘[ / ⌘] (or ⌘← / ⌘→ when nothing is being edited) → back and forward.
   Test: MenuShortcutsTests.commandBracketsGoBackAndForward
   Test: PageShortcutsTests.commandLeftGoesBackOnePage

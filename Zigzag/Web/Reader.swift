@@ -714,6 +714,11 @@ final class ReaderView: NSView {
     private var articleURL: URL?
     private var article: Reader.Article?
     private var icon: String?
+    /// How far down it's scrolled, and where to go back to once it's here again after its web process ended.
+    private var place: CGFloat = 0
+    private var returnsTo: CGFloat?
+    /// When its web process ended, in the last minute.
+    private var stops: [Date] = []
     let optionsButton = ReaderOptionsButton()
     private(set) var presence = Reader.ButtonPresence() { didSet { if presence != oldValue { optionsButton.setShown(presence.isShown) } } }
     private var topArea: NSTrackingArea?
@@ -837,7 +842,11 @@ final class ReaderView: NSView {
     #endif
 
     /// The page scrolled: Aa goes as you read on and comes back on the way up.
-    func scrolled(to y: CGFloat) { presence.scrolled(to: y) }
+    func scrolled(to y: CGFloat) {
+        place = y
+        returnsTo = nil
+        presence.scrolled(to: y)
+    }
 
     /// The panel opened or closed: Aa stays while it's open.
     func optionsShown(_ open: Bool) {
@@ -1321,6 +1330,23 @@ extension ReaderView: WKNavigationDelegate {
     /// The paper is on the page now: drawn clear, the Mac's classic scroll bar had no track and showed what lay behind.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         WebKitPrivateAPI.setDrawsBackground(true, of: webView)
+        guard let returnsTo else { return }
+        self.returnsTo = nil
+        webView.runOwnScript("scrollTo({ top: \(returnsTo), behavior: 'instant' }); 0")
+    }
+
+    /// Its web process ended (memory pressure, a crash): the article again, where you were. Twice in a minute, the page
+    /// itself shows instead.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        let now = Date()
+        stops = stops.filter { now.timeIntervalSince($0) < 60 } + [now]
+        guard stops.count < 2 else {
+            // Not inside WebKit's call: closing lets go of the web view (#305).
+            DispatchQueue.main.async { [weak self] in self?.onClose?() }
+            return
+        }
+        returnsTo = place
+        load()
     }
 
     /// Links in an article open in the page, not inside the reader.
