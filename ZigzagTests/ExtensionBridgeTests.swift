@@ -898,7 +898,7 @@ extension ExtensionBridgeTests {
         }
         for credentials in ["omit", "same-origin"] {
             #expect((try await send("GET", credentials) as? [String: Any])?["fallback"] as? Bool == true)
-            await #expect(throws: BridgeError.self) { try await send("POST", credentials) }
+            await #expect(throws: BridgeError.self) { _ = try await send("POST", credentials) }
         }
         let away = try await requests.crossOrigin(["method": "GET"], url: url, extensionID: "test", store: .nonPersistent()) { _ in true }
         #expect((away as? [String: Any])?["fallback"] as? Bool == true)
