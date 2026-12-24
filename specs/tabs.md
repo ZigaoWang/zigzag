@@ -851,6 +851,8 @@
   Test: RowSpeakerTests.anUnreadPlayingTabKeepsItsDotInTheClosesPlace
 - A split row → each page's speaker one gap before its own part's ×'s place, the same in every state.
   Test: RowSpeakerTests.eachPartOfASplitKeepsItsSpeakerBeforeItsClose
+- A favorite's or pinned tab's tile → the speaker is a badge on the icon of the page that plays or is muted, one for each such page of a split or tile group; clicking it mutes or unmutes that page alone, and VoiceOver says which page after the name.
+  Test: FavoriteTileStateTests.eachPageOfASplitTileHasItsOwnSpeaker
 - A tab's menu, or an open pinned page's or favorite's → Mute Tab or Unmute Tab, even before it plays; it stays muted through a reload and sleep.
   Test: SidebarRowMenuTests.aTabCanBeMutedBeforeItPlays
 - A tab, pinned page or favorite you muted, closed and brought back with ⌘Z or ⇧⌘T → still muted.

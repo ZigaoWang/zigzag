@@ -681,7 +681,10 @@ final class FavoriteTile: InteractiveView {
     var carriedPage: UUID? {
         didSet {
             guard oldValue != carriedPage, let bookmark else { return }
-            for (page, view) in zip([bookmark] + partners, pageIcons) { view.alphaValue = page.id == carriedPage ? CarriedCopy.faint : 1 }
+            for (part, (page, view)) in zip([bookmark] + partners, pageIcons).enumerated() {
+                view.alphaValue = page.id == carriedPage ? CarriedCopy.faint : 1
+                speakers[part]?.alphaValue = view.alphaValue
+            }
         }
     }
     /// Page loaded in the background: shown with a fine edge. Not for sleeping pages or ones not loaded since relaunch,
@@ -980,21 +983,25 @@ final class FavoriteTile: InteractiveView {
     var debugDropFrame: NSRect { dropHalf.frame }
     #endif
 
-    /// While its page plays sound, or is muted: a small speaker badge on the icon's bottom corner (`SpeakerBadge`), as
-    /// a status sits on an avatar. Clicking it mutes the page, or unmutes it.
-    private lazy var audioButton: IconButton = {
+    /// While a page plays sound, or is muted: a small speaker badge on its icon's bottom corner (`SpeakerBadge`), as
+    /// a status sits on an avatar. Clicking it mutes that page, or unmutes it. By the page's part, made when first needed.
+    private var speakers: [Int: IconButton] = [:]
+
+    private func makeSpeaker(forPart part: Int) -> IconButton {
         let button = IconButton(symbol: "speaker.wave.2", size: Self.closeSide, symbolSize: Tokens.Sidebar.favoriteCloseGlyph,
                                 toolTip: String(localized: "Mute Tab", comment: "Tooltip of the speaker on a favorite whose page plays sound."))
         button.tint = Tokens.Color.textSecondary
         SpeakerBadge.style(button)
         button.onClick = { [weak self] _ in
-            guard let tab = self?.tab else { return }
-            tab.setMuted(!tab.isMuted)
+            guard let pages = self?.livePages, pages.indices.contains(part), let page = pages[part] else { return }
+            page.setMuted(!page.isMuted)
         }
         button.isHidden = true
-        addSubview(button)
+        // Under the ×, which takes the click where a narrow tile's part has both in one corner.
+        addSubview(button, positioned: .below, relativeTo: closeBacking ?? closeButton)
+        speakers[part] = button
         return button
-    }()
+    }
 
     /// Developer Mode (#141): the icon of a favorite whose open page is in it has the chip a tab's row has
     /// (`FaviconView.developerBadge`), and its tooltip says so, with the host.
@@ -1006,15 +1013,20 @@ final class FavoriteTile: InteractiveView {
     }
 
     private func refreshAudio() {
-        let shows = tab.map { $0.isPlayingAudio || $0.isMuted } ?? false
-        guard shows || !audioButton.isHidden else { return }
-        audioButton.isHidden = !shows
-        if !shows { icon.speakerCut = nil }
-        let muted = tab?.isMuted == true
-        SpeakerBadge.show(audioButton, muted: muted)
-        audioButton.toolTip = muted ? String(localized: "Unmute Tab", comment: "Tooltip of the speaker on a favorite whose page is muted.")
-            : String(localized: "Mute Tab", comment: "Tooltip of the speaker on a favorite whose page plays sound.")
-        needsLayout = true
+        var sounds = false
+        for (part, page) in livePages.enumerated() {
+            let shows = page.map { $0.isPlayingAudio || $0.isMuted } ?? false
+            guard shows || speakers[part]?.isHidden == false else { continue }
+            sounds = true
+            let button = speakers[part] ?? makeSpeaker(forPart: part)
+            if button.isHidden == shows { button.isHidden = !shows; needsLayout = true }
+            if !shows { pageIcons[part].speakerCut = nil }
+            let muted = page?.isMuted == true
+            SpeakerBadge.show(button, muted: muted)
+            button.toolTip = muted ? String(localized: "Unmute Tab", comment: "Tooltip of the speaker on a favorite whose page is muted.")
+                : String(localized: "Mute Tab", comment: "Tooltip of the speaker on a favorite whose page plays sound.")
+        }
+        if sounds { refreshSpokenState() }
     }
 
     /// While ⌘ is held: the number that opens it with ⌘, in the corner its × uses (the × steps aside meanwhile).
@@ -1145,10 +1157,11 @@ final class FavoriteTile: InteractiveView {
             partnerTokens = partners.compactMap { $0 }.map { page in
                 page.changed.observe { [weak self] change in
                     if change == .webView || change == .url || change == .title || change == .favicon || change == .loading { self?.refreshLoading() }
+                    if change == .audio || change == .webView { self?.refreshAudio() }
                 }
             }
         }
-        guard tab !== self.tab else { refreshLoading(); return }
+        guard tab !== self.tab else { refreshLoading(); refreshAudio(); return }
         self.tab = tab
         tabToken = tab?.changed.observe { [weak self] change in
             if change == .loading || change == .favicon || change == .webView || change == .url || change == .title { self?.refreshLoading() }
@@ -1293,7 +1306,8 @@ final class FavoriteTile: InteractiveView {
         closeButton.frame = closeFrame(forPart: closingPart)
         rowClose?.frame = closeButton.frame
         closeBacking?.frame = closeButton.frame
-        if !audioButton.isHidden { layoutSpeaker() }
+        // Each on its icon's bottom corner, its button centered on it.
+        for (part, button) in speakers where !button.isHidden { SpeakerBadge.place(button, on: pageIcons[part]) }
         layoutNumber()
         layoutName()
     }
@@ -1376,9 +1390,6 @@ final class FavoriteTile: InteractiveView {
         }
     }
 
-    /// The speaker badge on the icon's bottom corner, its button centered on it.
-    private func layoutSpeaker() { SpeakerBadge.place(audioButton, on: icon) }
-
     /// The number tucked into the top-right corner: the digit alone, one mark as the × is, so it
     /// stays clear of the icon however narrow the tile.
     private func layoutNumber() {
@@ -1388,13 +1399,18 @@ final class FavoriteTile: InteractiveView {
         hint.frame = NSRect(x: bounds.width - edge - hint.width, y: isFlipped ? edge : bounds.height - height - edge, width: hint.width, height: height)
     }
 
-    override func stateDidChange(animated: Bool) {
-        // VoiceOver says which favorite you're on and which are open, as it does for tab rows.
+    /// VoiceOver says which favorite you're on, which are open and which of its pages play sound, as it does for tab rows.
+    private func refreshSpokenState() {
         let state = isSelected ? String(localized: "current tab", comment: "Spoken by VoiceOver after a tab row's name: it's the tab you're on.") : isOpen ? String(localized: "open", comment: "Spoken by VoiceOver after a favorite's name: its page is loaded.") : nil
         let mode = inDeveloperMode ? DeveloperTool.modeName : nil
-        let value = [state, mode].compactMap { $0 }.joined(separator: String(localized: "accessibility.state-separator", defaultValue: ", ", comment: "Separates the states VoiceOver reads after a tab row's name, like “current tab, playing audio”."))
+        let sounds = zip([bookmark].compactMap { $0 } + partners, livePages).map { TabRowView.soundWords(for: $1, page: partners.isEmpty ? nil : $0.title) }
+        let value = ([state, mode] + sounds).compactMap { $0 }.joined(separator: String(localized: "accessibility.state-separator", defaultValue: ", ", comment: "Separates the states VoiceOver reads after a tab row's name, like “current tab, playing audio”."))
         setAccessibilityValue(value.isEmpty ? nil : value)
         setAccessibilitySelected(isSelected)
+    }
+
+    override func stateDidChange(animated: Bool) {
+        refreshSpokenState()
         // In the space's color, so it follows the space as the tile's own fill does.
         icon.developerBadge = inDeveloperMode ? Brand.Theme.for(self).badge : nil
         if isPlaceholder {
@@ -1416,7 +1432,7 @@ final class FavoriteTile: InteractiveView {
             layer?.borderColor = cgColor(Tokens.Chrome.cardEdge)
             setCardShadow(isSelected)
         }
-        if !audioButton.isHidden { SpeakerBadge.refreshColor(audioButton) }
+        for button in speakers.values where !button.isHidden { SpeakerBadge.refreshColor(button) }
         setCardRim(isSelected)
     }
 

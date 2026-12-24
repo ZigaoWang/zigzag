@@ -1173,15 +1173,6 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let names = [title.stringValue, partnerTitle.stringValue] + extraTitles
         setAccessibilityLabel(!isSplit ? title.stringValue : String(localized: "Split view: \(Words.list(names))", comment: "Accessibility label of a split view's row in the sidebar: its pages' titles, as a list (“Split view: Wikipedia, Example and Google”)."))
         // What VoiceOver says after the name: the tab you're on, and whether either page is playing or muted.
-        func sound(_ tab: Tab?, _ name: String?) -> String? {
-            if tab?.isMuted == true {
-                return name.map { String(localized: "\($0) muted", comment: "Spoken by VoiceOver after a tab row's name, for one page of a split: that page's title, then that it's muted.") }
-                    ?? String(localized: "muted", comment: "Spoken by VoiceOver after a tab row's name: the tab is muted.")
-            }
-            guard tab?.isPlayingAudio == true else { return nil }
-            return name.map { String(localized: "\($0) playing audio", comment: "Spoken by VoiceOver after a tab row's name, for one page of a split: that page's title, then that it plays sound.") }
-                ?? String(localized: "playing audio", comment: "Spoken by VoiceOver after a tab row's name: the tab plays sound.")
-        }
         let split = isSplit
         let development = showsDeveloperMode ? DeveloperTool.modeName : nil
         // Its page isn't running.
@@ -1195,12 +1186,23 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         // Which page an AI app is in, or was given: in a split by its title.
         let marks: [String] = zip(aiMarks, names).compactMap { mark, name in mark.map { Self.words(for: $0, page: split ? name : nil) } }
         let given: String? = marks.isEmpty ? nil : marks.joined(separator: separator)
-        let state = ([isSelected ? String(localized: "current tab", comment: "Spoken by VoiceOver after a tab row's name: it's the tab you're on.") : nil, unread, unloaded, development, waiting, capture, given, sound(tab, split ? title.stringValue : nil), sound(partner, partnerTitle.stringValue)]
-            + zip(extraPages, extraTitles).map { sound($0, $1) })
+        let state = ([isSelected ? String(localized: "current tab", comment: "Spoken by VoiceOver after a tab row's name: it's the tab you're on.") : nil, unread, unloaded, development, waiting, capture, given, Self.soundWords(for: tab, page: split ? title.stringValue : nil), Self.soundWords(for: partner, page: partnerTitle.stringValue)]
+            + zip(extraPages, extraTitles).map { Self.soundWords(for: $0, page: $1) })
             .compactMap { $0 }.joined(separator: separator)
         setAccessibilityValue(state.isEmpty ? nil : state)
         setAccessibilitySelected(isSelected)
         refreshPageActions()
+    }
+
+    /// What VoiceOver says of a page playing sound or muted, nil when it's neither; `page`: its title, in a split.
+    static func soundWords(for tab: Tab?, page: String?) -> String? {
+        if tab?.isMuted == true {
+            return page.map { String(localized: "\($0) muted", comment: "Spoken by VoiceOver after a tab row's name, for one page of a split: that page's title, then that it's muted.") }
+                ?? String(localized: "muted", comment: "Spoken by VoiceOver after a tab row's name: the tab is muted.")
+        }
+        guard tab?.isPlayingAudio == true else { return nil }
+        return page.map { String(localized: "\($0) playing audio", comment: "Spoken by VoiceOver after a tab row's name, for one page of a split: that page's title, then that it plays sound.") }
+            ?? String(localized: "playing audio", comment: "Spoken by VoiceOver after a tab row's name: the tab plays sound.")
     }
 
     /// What VoiceOver says of a page with an AI mark; `page`: its title, in a split.
