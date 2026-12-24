@@ -547,7 +547,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private(set) var handoff: NSUserActivity?
 
     private func spaceChanged() {
-        inPageMini.closeShown()
+        inPageMini.hostTabLeft()
         let spaces = tabManager.listedSpaces
         let old = lastSpaceID
         let oldIndex = old.flatMap { id in spaces.firstIndex { $0.id == id } } ?? 0

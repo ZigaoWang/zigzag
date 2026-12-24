@@ -134,7 +134,30 @@ final class InPageMiniHost {
 
     func willSelect(_ tab: Tab?) {
         guard let record, tab?.id != record.hostTabID else { return }
-        closeShown()
+        hostTabLeft()
+    }
+
+    /// The Mini asked as you left the tab it's over, until it closes or that tab is back in front.
+    private weak var asked: MiniWindowController?
+
+    /// You went to another tab or space: the Mini closes. A page with changes it may lose asks first, still in sight
+    /// over where you went; Stay goes back to the tab it's over.
+    func hostTabLeft() {
+        guard let record, asked !== record.controller else { return }
+        let controller = record.controller
+        asked = controller
+        controller.askToClosePage { [weak self, weak controller] leaves in
+            guard let self, let controller, self.record?.controller === controller else { return }
+            if leaves { closeShown(); return }
+            // A page that was asking already says so at once, while the other tab is still coming to the front.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                defer { asked = nil }
+                guard let host = self.record?.hostTab, let tabs = browser?.tabManager, tabs.selectedTab !== host,
+                      tabs.tab(with: host.id) === host else { return }
+                tabs.select(host)
+            }
+        }
     }
 
     func tabsChanged() {

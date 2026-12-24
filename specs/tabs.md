@@ -265,6 +265,9 @@
   Test: InPageMiniHostTests.closeWindowStaysOnForADockedMini
   Test: InPageMiniHostTests.aPagesWindowCloseClosesTheDockedMini
   Test: InPageMiniHostTests.aTabSwitchClosesTheDockedMini
+- Go to another tab or space while the Mini over a page has changes it may lose → it asks “Leave this page?” over where you went; Leave closes it there, Stay goes back to the tab it's over, the Mini as it was. One already asking, after Esc or a click on the dimmed page, brings you back to its question.
+  Test: LeavePageTests.leavingTheTabAMiniIsOverAsksAndStayGoesBackToIt
+  Test: LeavePageTests.leavingTheTabOfAMiniThatIsAskingComesBackToTheQuestion
 - Esc closes the Mini only while the page has the keys: rows picked in the sidebar, its fields and the command bar keep Esc for themselves.
   Test: InPageMiniHostTests.theDockedMiniTakesEscFromThePageButNotFromPickedRows
 - ⌘T from the Mini over a page → the browser's new tab bar opens, with the Mini out of its way.

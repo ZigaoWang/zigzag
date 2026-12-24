@@ -468,7 +468,7 @@ import WebKit
     private func asking(_ mini: MiniWindowController) -> Bool { PageDialogSheet.isShowing(in: mini.window) }
 
     /// A Zigzag Mini on the test server's draft page, used: over `tab`'s page, or in a window of its own.
-    private func mini(from tab: Tab, in controller: BrowserWindowController, overPage: Bool = true) async throws -> MiniWindowController {
+    private func openMini(from tab: Tab, in controller: BrowserWindowController, overPage: Bool = true) async throws -> MiniWindowController {
         let url = try #require(URL(string: "/draft", relativeTo: tab.webView?.url)?.absoluteURL)
         let mini = MiniWindowController.open(fromPage: url, configuration: nil, opener: tab, in: controller, by: .page, dockedIn: overPage ? controller : nil)
         if overPage { controller.inPageMini.debugAdopt(mini, from: tab) }
@@ -480,7 +480,7 @@ import WebKit
 
     @Test func commandTInAMiniOverThePageAsksAndStayKeepsIt() async throws {
         try await inWindow(["/plain"]) { controller, tabs in
-            let mini = try await mini(from: tabs[0], in: controller)
+            let mini = try await openMini(from: tabs[0], in: controller)
             mini.newTab(nil)
             #expect(await until { asking(mini) })
             PageDialogSheet.debugCancel()
@@ -494,6 +494,53 @@ import WebKit
             #expect(await until { mini.tab.isClosed && controller.commandBar.isVisible })
             #expect(controller.commandBar.mode == .newTab)
             #expect(controller.inPageMini.record == nil)
+        }
+    }
+
+    /// The Mini stays over where you went until you answer; Stay takes you back to the tab it's over.
+    @Test func leavingTheTabAMiniIsOverAsksAndStayGoesBackToIt() async throws {
+        try await inWindow(["/plain", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager
+            let elsewhere = Library.shared.addSpace(name: "Elsewhere", profile: Library.shared.profileID(ofSpace: space)).id
+            let mini = try await openMini(from: tabs[0], in: controller)
+            let ways: [(way: String, go: () -> Void)] = [
+                ("another tab", { manager.select(tabs[1]) }),
+                ("another space", { manager.switchToSpace(elsewhere) }),
+                ("another tab, then another space", { manager.select(tabs[1]); manager.switchToSpace(elsewhere) }),
+            ]
+            for (way, go) in ways {
+                go()
+                #expect(await until { asking(mini) }, "\(way) asks")
+                #expect(manager.selectedTab !== tabs[0], "\(way) shows meanwhile")
+                PageDialogSheet.debugCancel()
+                #expect(await until { manager.selectedTab === tabs[0] }, "\(way): Stay goes back")
+                try await Task.sleep(for: .milliseconds(300))
+                #expect(!asking(mini), "\(way): asked once")
+                #expect(mini.isDockedInPage && !mini.tab.isClosed, "\(way): Stay keeps it")
+            }
+
+            manager.select(tabs[1])
+            #expect(await until { asking(mini) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { mini.tab.isClosed })
+            #expect(controller.inPageMini.record == nil)
+            #expect(manager.selectedTab === tabs[1])
+        }
+    }
+
+    /// Asked already, by Esc or a click on the dim: the question stays in front, over the tab it's about.
+    @Test func leavingTheTabOfAMiniThatIsAskingComesBackToTheQuestion() async throws {
+        try await inWindow(["/plain", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager
+            let mini = try await openMini(from: tabs[0], in: controller)
+            mini.closeInPage(asking: true)
+            #expect(await until { asking(mini) })
+            manager.select(tabs[1])
+            #expect(await until { manager.selectedTab === tabs[0] })
+            #expect(asking(mini) && !mini.tab.isClosed)
+            PageDialogSheet.debugConfirm()
+            #expect(await until { mini.tab.isClosed })
+            #expect(manager.selectedTab === tabs[0])
         }
     }
 
