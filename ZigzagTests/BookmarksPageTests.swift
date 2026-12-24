@@ -305,10 +305,10 @@ struct BookmarksPageTests {
         withExtendedLifetime(window) {}
     }
 
-    /// ⌘A from the search field or a button: Esc, ⌘Return and Delete act on every row it chose (#1057).
-    @Test func afterSelectAllTheKeysActOnEveryRow() async throws {
+    /// ⌘A from the search field or a button: Esc and Delete act on every row it chose (#1057).
+    @Test func afterSelectAllDeleteAndEscActOnEveryRow() async throws {
         await BookmarkStoreTests.loaded()
-        let (_, done) = Self.seed()
+        let (tree, done) = Self.seed()
         defer { done() }
         let (webView, window, browser) = try await load()
         for start in ["window.zigzagFocusSearch()", "document.getElementById('moreButton').focus()"] {
@@ -318,12 +318,22 @@ struct BookmarksPageTests {
             #expect(try await rows(webView) == ["Docs", "Work", "Café news"])
         }
         _ = try await run(webView, "window.zigzagFocusSearch(); window.zigzagSelectAll();")
+        // Esc that closes the ⋯ menu leaves them chosen.
+        _ = try await run(webView, "document.getElementById('moreButton').click();")
+        try await press(webView, "Escape")
+        #expect(try await rows(webView) == ["Docs*", "Work*", "Café news*"])
+        // Return opens nothing, as no row has the keyboard.
+        _ = try await run(webView, "document.activeElement.blur();")
+        try await press(webView, "Enter")
         try await press(webView, "Enter", meta: true)
-        #expect((browser.asked("open").last?["ids"] as? [String])?.count == 2)
+        #expect(browser.asked("open").isEmpty)
+        // A bookmark that comes in after ⌘A isn't one of them.
+        BookmarkStore.shared.update(Self.profile) { $0.add(.page(URL(string: "https://new.example.com/")!, title: "New"), to: tree.bar) }
+        _ = try await run(webView, "await window.zigzagRefresh();")
         try await press(webView, "Backspace")
         try await settle()
         #expect((browser.asked("delete").last?["ids"] as? [String])?.count == 3)
-        #expect(try await rows(webView).isEmpty)
+        #expect(try await rows(webView) == ["New*"])
         withExtendedLifetime(window) {}
     }
 
@@ -388,6 +398,25 @@ struct BookmarksPageTests {
         _ = try await run(webView, "await window.zigzagRefresh();")
         try await press(webView, "ArrowUp")
         #expect(try await rows(webView) == ["New*", "Docs", "Work"])
+        withExtendedLifetime(window) {}
+    }
+
+    /// The mouse down on a row, as a drag starts, chooses it without giving it the keyboard: Delete does nothing (#1057).
+    @Test func aRowPressedWithTheMouseLeavesDeleteAlone() async throws {
+        await BookmarkStoreTests.loaded()
+        let (_, done) = Self.seed()
+        defer { done() }
+        let (webView, window, browser) = try await load()
+        let down = "document.activeElement.blur(); document.querySelectorAll('#rows .row')[2].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));"
+        _ = try await run(webView, down)
+        #expect(try await rows(webView) == ["Docs", "Work", "Café news*"])
+        try await press(webView, "Backspace")
+        // The same when another row had the keyboard as the list was drawn again.
+        try await press(webView, "ArrowDown")
+        _ = try await run(webView, "await window.zigzagRefresh(); \(down)")
+        #expect(try await rows(webView) == ["Docs", "Work", "Café news*"])
+        try await press(webView, "Backspace")
+        #expect(browser.asked("delete").isEmpty)
         withExtendedLifetime(window) {}
     }
 

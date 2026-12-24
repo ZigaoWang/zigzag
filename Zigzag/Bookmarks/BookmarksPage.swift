@@ -430,8 +430,10 @@ const rowsNow = () => [...rowsBox.querySelectorAll('.row')];
 // The row that had the keyboard before the list was drawn again: it answers the keys while nothing on the page has focus.
 // focus() here would take the keyboard from the page beside this one, or from a panel.
 let keyed = null;
+// True while the rows chosen are the ones ⌘A chose.
+let allChosen = false;
 const currentRow = () => (document.activeElement === document.body ? rowsNow().find((x) => x.dataset.id === keyed) : document.activeElement?.closest?.('#rows .row')) || null;
-function paint() { keyed = null; for (const r of rowsNow()) { const on = selected.has(r.dataset.id); r.classList.toggle('selected', on); r.setAttribute('aria-selected', on); } }
+function paint() { keyed = null; allChosen = false; for (const r of rowsNow()) { const on = selected.has(r.dataset.id); r.classList.toggle('selected', on); r.setAttribute('aria-selected', on); } }
 function choose(r, extend) {
   if (!r) return;
   const rows = rowsNow(), a = rows.findIndex((x) => x.dataset.id === anchor);
@@ -499,10 +501,9 @@ window.zigzagShowFolder = go;
 window.zigzagFocusSearch = () => { query.focus(); query.select(); };
 window.zigzagSelectAll = () => {
   if ((document.activeElement === query && query.value) || !rowsBox.querySelector('.row')) return false;
-  // The keys are the list's from here, not the search field's or a button's.
-  if (!document.activeElement?.closest('#rows, .menu')) document.activeElement?.blur();
+  if (document.activeElement === query) query.blur();
   draw(state.items.length);
-  selected.clear(); for (const i of state.items) selected.add(i.id); paint();
+  selected.clear(); for (const i of state.items) selected.add(i.id); paint(); allChosen = true;
   return true;
 };
 
@@ -541,8 +542,8 @@ document.addEventListener('keydown', (e) => {
     choose(next[Math.max(0, Math.min(next.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))], e.shiftKey);
     return;
   }
-  // After ⌘A no row has the keyboard: the first one chosen stands in for it.
-  if (!r && document.activeElement === document.body) r = rows.find((x) => selected.has(x.dataset.id));
+  // After ⌘A, Delete and Esc act on every row it chose with no row focused, unless that Esc closed the ⋯ menu.
+  if (!r && allChosen && !e.defaultPrevented && ['Backspace', 'Delete', 'Escape'].includes(e.key)) r = rows.find((x) => selected.has(x.dataset.id));
   if (inQuery || !r) return;
   if (e.key === 'Enter') {
     e.preventDefault();
