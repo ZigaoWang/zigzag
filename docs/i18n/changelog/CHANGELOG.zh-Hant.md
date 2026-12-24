@@ -307,6 +307,18 @@
 - 在瀏覽記錄或封存裡輸入搜尋詞後馬上按 Return，現在會打開第一個符合的頁面。以前可能會打開你剛才所在列表裡的頁面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在瀏覽記錄裡點一下疊起來的一組後，方向鍵現在會從這一組繼續，Delete 和 Esc 也對它起作用。以前方向鍵會跳到列表頂部，Delete 沒有反應。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在瀏覽記錄裡搜尋時，用 ⌘Z 還原移除後，列表現在會停在你捲動到的位置，選取的也還是同一列。以前會跳回第一個符合的結果。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 為網站關掉廣告阻擋或開啟相容模式後，它的頁面在新分頁開啟別的網站，或者你下載檔案時，現在都會保持原本的設定。以前廣告阻擋可能又在頁面裡生效，頁面可能要重新載入才能正常使用。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 彈出式視窗現在和分頁一樣，只要你在網站設定裡為它自己的網站關掉了「廣告阻擋」或開啟了「相容模式」，就不會阻擋廣告。以前它只看是哪個頁面開啟的，所以即使你為付款頁面關掉了阻擋，它還是可能用不了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 更新帶來新的廣告阻擋清單後，在新清單準備好之前，分頁現在會先用上一版的清單載入。以前這段時間只有一份很短的清單，頁面可能會顯示廣告，直到你重新載入。開啟中的 Zigzag Mini 和已安裝的 App 現在也會用上新清單。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 第一次開啟 Zigzag 時，如果阻擋 YouTube 廣告的清單下載不了（例如沒有網路），現在會很快再試，一恢復連線就馬上下載。以前 YouTube 可能要過最多一小時才沒有廣告。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 剛下載完較新的廣告阻擋清單就結束 Zigzag，下次啟動時恢復的分頁現在從一開始就會阻擋 YouTube 的廣告。以前可能要重新載入才沒有廣告。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- YouTube 等網站不能再透過 Zigzag 的網站過濾規則留在頁面裡的名稱，看出你在阻擋廣告。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在廣告阻擋延伸功能被關掉或不允許執行的網站上，現在會由 Zigzag 自己的網站過濾規則接手，它們會隱藏的廣告在那裡也看不到了。以前兩邊都不起作用。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 已取消的下載，以及私密瀏覽視窗裡沒下載完的下載，不再留下半截檔案：結束 Zigzag 時會清掉，私密瀏覽視窗的則在關閉最後一個私密瀏覽視窗時清掉。以前，下載資料夾裡可能會留下 .download 檔案。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 把已取消或失敗的下載從列表中移除，或再試一次時，現在只會刪掉它自己沒下載完的檔案。以前，後來用了同一個暫時名稱的其他檔案，或取消那一刻剛好下載完整的檔案，也可能被一起刪掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 關閉最後一個私密瀏覽視窗時還在進行的下載，不會再出現在之後新開的私密瀏覽視窗裡。它仍會下載完，檔案也會存好。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 開著多個視窗時，按「再試一次」或「重新下載」，新的下載現在會顯示在你點按的那個視窗裡；如果你設定了每次詢問儲存位置，也會在那個視窗裡問。以前可能會跑到另一個視窗。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 按「再試一次」從停下的地方接著下載後，下載完成或再次失敗時，Zigzag 現在都會告訴你。以前只會提示第一次失敗。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

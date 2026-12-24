@@ -310,6 +310,18 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在历史记录或归档里输入搜索词后马上按 Return，现在会打开第一个匹配的页面。以前可能会打开你刚才所在列表里的页面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在历史记录里点按叠起来的一组后，方向键现在会从这一组继续，Delete 和 Esc 也对它起作用。以前方向键会跳到列表顶部，Delete 没有反应。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在历史记录里搜索时，用 ⌘Z 撤销移除后，列表现在会停在你滚动到的位置，选中的也还是同一行。以前会跳回第一个匹配的结果。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 为网站关掉广告拦截或打开兼容模式后，它的页面在新标签页打开别的网站，或者你下载文件时，现在都会保持原来的设置。以前广告拦截可能又在页面里生效，页面可能要重新载入才能正常使用。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 弹出式窗口现在和标签页一样，只要你在网站设置里为它自己的网站关掉了“广告拦截”或打开了“兼容模式”，就不会拦截广告。以前它只看是哪个页面打开的，所以即使你为付款页面关掉了拦截，它还是可能用不了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 更新带来新的广告拦截列表后，在新列表准备好之前，标签页现在会先用上一版的列表载入。以前这段时间只有一份很短的列表，页面可能会显示广告，直到你重新载入。打开着的 Zigzag Mini 和已安装的 App 现在也会用上新列表。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 第一次打开 Zigzag 时，如果拦截 YouTube 广告的列表下载不了（比如没有网络），现在会很快再试，一恢复联网就马上下载。以前 YouTube 可能要过最多一小时才没有广告。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 刚下载完较新的广告拦截列表就退出 Zigzag，下次启动时恢复的标签页现在从一开始就会拦截 YouTube 的广告。以前可能要重新载入才没有广告。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- YouTube 等网站不能再通过 Zigzag 的网站过滤规则留在页面里的名称，看出你在拦截广告。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在广告拦截扩展被关掉或不允许运行的网站上，现在会由 Zigzag 自己的网站过滤规则接手，它们会隐藏的广告在那里也看不到了。以前两边都不起作用。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 已取消的下载，以及无痕浏览窗口里没下完的下载，不再留下半截文件：退出 Zigzag 时会清掉，无痕浏览窗口的则在关闭最后一个无痕浏览窗口时清掉。以前，下载文件夹里可能会留下 .download 文件。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 把已取消或失败的下载从列表中移除，或者再试一次时，现在只会删掉它自己没下完的文件。以前，后来用了同一个临时名字的其他文件，或者取消那一刻刚好下载完整的文件，也可能被一起删掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 关闭最后一个无痕浏览窗口时还在进行的下载，不会再出现在之后新开的无痕浏览窗口里。它仍会下载完，文件也会存好。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 开着多个窗口时，点“再试一次”或“重新下载”，新的下载现在会显示在你点按的那个窗口里；如果你设置了每次询问存储位置，也会在那个窗口里问。以前可能会跑到另一个窗口。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 点“再试一次”从停下的地方接着下载后，下载完成或再次失败时，Zigzag 现在都会告诉你。以前只会提示第一次失败。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
