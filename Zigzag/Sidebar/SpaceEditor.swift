@@ -1865,9 +1865,14 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         nameBackground.layer?.cornerCurve = .continuous
         nameBackground.layer?.cornerRadius = Tokens.Radius.row
         [nameBackground, nameField, editor, iconButton, profileLine, profileLabel, profileButton].forEach { addSubview($0) }
-        // Explains profiles inline (#201).
-        profileLabel.toolTip = ProfileChoice.spaceNote
-        profileButton.toolTip = ProfileChoice.spaceNote
+        // The AI Apps space stays on their profile: there's nothing to choose.
+        if Library.shared.isAIAppsSpace(spaceID) {
+            profileButton.isEnabled = false
+        } else {
+            // Explains profiles inline (#201).
+            profileLabel.toolTip = ProfileChoice.spaceNote
+            profileButton.toolTip = ProfileChoice.spaceNote
+        }
         profileButton.setAccessibilityLabel(profileLabel.stringValue)
         refreshProfiles()
         refreshBackground()
@@ -2160,7 +2165,8 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     private var profileIDs: [UUID] = []
 
     private func refreshProfiles() {
-        profileIDs = ProfileChoice.fill(profileButton, selected: Library.shared.profileID(ofSpace: spaceID), withAIApps: false)
+        profileIDs = ProfileChoice.fill(profileButton, selected: Library.shared.profileID(ofSpace: spaceID),
+                                        withAIApps: Library.shared.isAIAppsSpace(spaceID))
         needsLayout = true
     }
 

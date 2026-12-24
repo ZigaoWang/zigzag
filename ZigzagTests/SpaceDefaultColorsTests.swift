@@ -781,6 +781,27 @@ struct SpaceEditorTests {
         }
     }
 
+    /// The AI Apps space shows its own profile, which isn't one to change: on another, it would turn up among yours (#1057).
+    @Test func theAIAppsSpaceStaysOnItsProfile() throws {
+        let library = Library.shared
+        let before = library.snapshot
+        let theirs = library.headlessSpace().id
+        let profile = try #require(library.directory.headless)
+        defer {
+            _ = library.removeProfile(profile.id)
+            library.finishedRemovingProfile(profile.id)
+            library.restore(before)
+        }
+        func menu(_ space: UUID) throws -> DropdownButton {
+            try #require(SpaceEditorPanel(spaceID: space, controller: nil).subviews.compactMap { $0 as? DropdownButton }.first)
+        }
+        let locked = try menu(theirs)
+        #expect(!locked.isEnabled && locked.options[locked.selectedIndex].title == profile.displayName)
+        let yours = library.yourSpaces[0].id, open = try menu(yours)
+        #expect(open.isEnabled && !open.options.contains { $0.title == profile.displayName })
+        #expect(open.options[open.selectedIndex].title == library.directory.profile(library.profileID(ofSpace: yours))?.displayName)
+    }
+
     /// What another window, a live folder or iCloud did while the editor was open stays (#1057).
     @Test func undoTakesBackOnlyWhatWasDoneInTheEditor() async throws {
         try await inWindow { controller, space in
