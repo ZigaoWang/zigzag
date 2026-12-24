@@ -787,7 +787,7 @@ struct EdgeSidebarTests {
     }
 
     /// A tab you use only from the panel, days after its window last showed it: never archived while its page is out,
-    /// and seen until it was put away (#1057).
+    /// and used until it was put away (#1057).
     @Test func aPageOutInThePanelIsntArchivedAndCountsAsSeen() async throws {
         let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/chat"])
         defer { done() }
@@ -803,10 +803,32 @@ struct EdgeSidebarTests {
         let mini = try #require(EdgeSidebar.shared.pagePreview)
         look()
         #expect(!tabs[1].isClosed && EdgeSidebar.shared.pagePreview === mini)
+        // A click into it: no window has the keyboard in a test.
+        mini.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification, object: mini.window))
         #expect(EdgeSidebar.shared.dismissPreview())
         #expect(await until(3) { tabs[1].host === controller })
         look()
         #expect(!tabs[1].isClosed && TabSleep.uptime - tabs[1].lastSeen < 60)
+        #expect(Date().timeIntervalSince(tabs[1].lastActivated) < 60)
+    }
+
+    /// A page the pointer brought out on its way down the rows counts as seen, for sleep, but not as used, for the
+    /// Archive, Clear and its row's fading (#1057).
+    @Test func aPageThePointerOnlyPassedIsntUsed() throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/second"])
+        defer { done() }
+        let left = Date().addingTimeInterval(-3 * 3600)
+        tabs[1].lastActivated = left
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.asleepCardTitle == nil)
+        // Without the fold, so it's out for no longer than this takes.
+        #expect(mini.closeInPage(focusBack: false, animated: false))
+        #expect(tabs[1].host === controller)
+        #expect(tabs[1].lastActivated == left && TabSleep.uptime - tabs[1].lastSeen < 60)
+        #expect(!EdgePreviewHoverPolicy.wasUsed(out: 1, hadKeyboard: false))
+        #expect(EdgePreviewHoverPolicy.wasUsed(out: 1, hadKeyboard: true))
+        #expect(EdgePreviewHoverPolicy.wasUsed(out: 6, hadKeyboard: false))
     }
 
     /// A sleeping tab's card shows none of its page: resting on it leaves when you last saw the tab as it was (#1057).

@@ -415,8 +415,12 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         var originFrame: NSRect
         weak var card: PageCardView?
         weak var browser: BrowserWindowController?
+        /// When it came out, by `TabSleep.uptime`.
+        let since = TabSleep.uptime
     }
     private var borrowed: BorrowedPage? { didSet { Self.noteSwitchable() } }
+    /// You clicked into it, or it had the keyboard.
+    private var hadKeyboard = false
     /// The pinned page this preview stands for while its live tab isn't open. The Mini owns its unloaded card; Open in
     /// brings the saved page up in the browser, as the pinned row does.
     private(set) var previewBookmark: Bookmark?
@@ -905,8 +909,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         page.isOutsideTabList = borrowed.wasOutsideTabList
         // Behind its card the page never left its host, or another preview has it by now.
         if page.host == nil || page.host === self { page.host = borrowed.host }
-        // Seen here until now, unless only its card was out.
-        if !startedWithoutPage, !page.isClosed { page.markActivated() }
+        // Seen here until now, unless only its card was out. One the pointer only passed wasn't used.
+        guard !startedWithoutPage, !page.isClosed else { return }
+        page.lastSeen = TabSleep.uptime
+        if EdgePreviewHoverPolicy.wasUsed(out: TabSleep.uptime - borrowed.since, hadKeyboard: hadKeyboard) { page.markActivated() }
     }
 
     /// The page card a tab's holder is in, whichever pane of a split it is.
@@ -3148,6 +3154,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
+        hadKeyboard = true
         // A borrowed page is the browser's tab, not a Mini the extensions know: only a Mini of its own tells them.
         if #available(macOS 15.4, *), !isBorrowingPage, previewBookmark == nil { ExtensionCenter.miniFocused(self) }
         // Became key: show a held question.

@@ -96,10 +96,15 @@ enum EdgePreviewHoverPolicy {
     static let movement: CGFloat = 2
     /// Off the panel this long, the page folds back.
     static let leave: TimeInterval = 0.18
+    /// Out this long, a page was looked at, not passed on the way to another row.
+    static let look: TimeInterval = 5
 
     static func rests(now: TimeInterval, since: TimeInterval, moved: Bool) -> Bool {
         !moved && now - since >= dwell
     }
+
+    /// Whether a page put away counts as used there, for the Archive, Clear and its row's fading.
+    static func wasUsed(out: TimeInterval, hadKeyboard: Bool) -> Bool { hadKeyboard || out >= look }
 }
 
 /// Where and when the screen's edge brings the sidebar out over other apps (#363).
