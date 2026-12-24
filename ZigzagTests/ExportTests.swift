@@ -825,14 +825,15 @@ import Testing
 
     /// Docs with two addresses that differ only after the #, the first without a name, and an empty folder; News on the
     /// bar, and Later in Other Bookmarks.
-    private func bookmarks() throws -> BookmarkTree {
+    private func bookmarks() -> BookmarkTree {
         var tree = BookmarkTree()
-        let docs = try #require(tree.add(.folder("Docs"), to: tree.bar))
+        let docs = BookmarkItem.folder("Docs")
+        tree.add(docs, to: tree.bar)
         var inbox = BookmarkStoreTests.page("app#inbox", "")
         inbox.added = Date(timeIntervalSince1970: 1_600_000_000)
-        tree.add(inbox, to: docs)
-        tree.add(BookmarkStoreTests.page("app#sent", "Sent"), to: docs)
-        tree.add(.folder("Empty"), to: docs)
+        tree.add(inbox, to: docs.id)
+        tree.add(BookmarkStoreTests.page("app#sent", "Sent"), to: docs.id)
+        tree.add(.folder("Empty"), to: docs.id)
         tree.add(BookmarkStoreTests.page("news", "News"), to: tree.bar)
         tree.add(BookmarkStoreTests.page("later", "Later"), to: tree.other)
         return tree
@@ -856,7 +857,7 @@ import Testing
         let work = library.addProfile(name: "Bookmarks from a backup")
         var backup = ZigzagBackup()
         backup.profiles = [ProfileInfo(id: Profile.defaultID), work]
-        let tree = try bookmarks()
+        let tree = bookmarks()
         backup.bookmarks = [BookmarkStore.Stored.Profile(profile: work.id, tree: tree)]
         let file = folder.appendingPathComponent("Bookmarks.zigzagbackup")
         try backup.encoded().write(to: file)
@@ -877,7 +878,7 @@ import Testing
             store.restore(before)
             for profile in [work, none] { library.removeProfile(profile.id); library.finishedRemovingProfile(profile.id) }
         }
-        let tree = try bookmarks()
+        let tree = bookmarks()
         store.set(tree, for: work.id)
         let made = try await DataExport.files(DataExport.Choice(bookmarks: false, backup: true), managers: [])
         let data = try #require(made.backup)
@@ -889,7 +890,7 @@ import Testing
     /// One bookmark that can't be read is skipped and counted, and the rest of the folders still come.
     @Test func aDamagedBookmarkIsLeftOutOfABackup() throws {
         var backup = ZigzagBackup()
-        backup.bookmarks = [BookmarkStore.Stored.Profile(profile: Profile.defaultID, tree: try bookmarks())]
+        backup.bookmarks = [BookmarkStore.Stored.Profile(profile: Profile.defaultID, tree: bookmarks())]
         #expect(try ZigzagBackup.decodeReporting(try backup.encoded()).get().skippedEntries == 0)
         var object = try #require(try JSONSerialization.jsonObject(with: backup.encoded()) as? [String: Any])
         var profiles = try #require(object["bookmarks"] as? [[String: Any]])
@@ -946,16 +947,17 @@ import Testing
     /// On a new Mac no ID matches: a folder goes into the one of its name in the same place, and an ID in use for
     /// something else is replaced.
     @Test func aBackupsFolderGoesIntoTheOneOfItsName() throws {
-        let tree = try bookmarks()
+        let tree = bookmarks()
         var here = BookmarkTree()
-        let docs = try #require(here.add(.folder("Docs"), to: here.bar))
-        here.add(BookmarkStoreTests.page("app#sent", "Sent here"), to: docs)
+        let docs = BookmarkItem.folder("Docs")
+        here.add(docs, to: here.bar)
+        here.add(BookmarkStoreTests.page("app#sent", "Sent here"), to: docs.id)
         let news = try #require(tree.allPages.first { $0.title == "News" })
         here.add(BookmarkItem(id: news.id, title: "Mine", children: []), to: here.other)
         let added = BookmarkExchange.mergeAdded(tree, into: &here)
         #expect(added.pages.count == 3 && added.folders.count == 1)
         #expect(BookmarkImportTests.titles(here, in: here.bar) == ["Docs", "News"])
-        #expect(BookmarkImportTests.titles(here, in: docs) == ["Sent here", "", "Empty"])
+        #expect(BookmarkImportTests.titles(here, in: docs.id) == ["Sent here", "", "Empty"])
         #expect(BookmarkImportTests.titles(here, in: here.other) == ["Mine", "Later"])
         #expect(here[news.id]?.isFolder == true)
     }

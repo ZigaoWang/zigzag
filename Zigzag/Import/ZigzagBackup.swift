@@ -137,8 +137,8 @@ struct ZigzagBackup {
         return before - pageIcons.count - backgrounds.count
     }
 
-    /// Whether a pinned page, favorite or bookmark can have this address: a web page, or what else a tab shows (Zigzag's own
-    /// pages, an empty tab, a file), never a relative address or a script.
+    /// Whether a pinned page, favorite or bookmark can have this address: a web page, or what else a tab shows
+    /// (Zigzag's own pages, an empty tab, a file), never a relative address or a script.
     nonisolated private static func canPin(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased() else { return false }
         return BookmarkAddress.canBookmark(url) || !["http", "https", "javascript"].contains(scheme)

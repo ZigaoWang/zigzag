@@ -1370,8 +1370,9 @@ struct UpdateBackupTests {
     @Test func aRestoreAddsBackMissingBookmarks() throws {
         let work = UUID()
         var then = BookmarkTree(), other = BookmarkTree()
-        let docs = try #require(then.add(.folder("Docs"), to: then.bar))
-        let guide = try #require(then.add(BookmarkStoreTests.page("guide", "Guide"), to: docs))
+        let docs = BookmarkItem.folder("Docs"), guide = BookmarkStoreTests.page("guide", "Guide")
+        then.add(docs, to: then.bar)
+        then.add(guide, to: docs.id)
         then.add(BookmarkStoreTests.page("news", "News"), to: then.bar)
         other.add(BookmarkStoreTests.page("work", "Work"), to: other.bar)
         let root = try makeRoot(bookmarks: [Profile.defaultID: then, work: other])
@@ -1380,14 +1381,14 @@ struct UpdateBackupTests {
         #expect(try bookmarks(in: backup) == [Profile.defaultID: then, work: other])
 
         var now = then
-        now.remove([guide])
+        now.remove([guide.id])
         now.add(BookmarkStoreTests.page("new", "New"), to: now.bar)
         write([Profile.defaultID: now], in: root)
         #expect(restore(backup, in: root) == .restored)
 
         let after = try bookmarks(in: root), tree = try #require(after[Profile.defaultID])
         #expect(tree.children(of: tree.bar).map(\.title) == ["Docs", "News", "New"])
-        #expect(tree.children(of: docs).map(\.title) == ["Guide"])
+        #expect(tree.children(of: docs.id).map(\.title) == ["Guide"])
         #expect(after[work] == other)
     }
 
