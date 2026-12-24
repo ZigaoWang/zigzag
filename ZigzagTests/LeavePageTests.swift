@@ -185,6 +185,22 @@ import WebKit
         }
     }
 
+    /// ⌫ again on a card before its page has asked is for the same card, not the next one.
+    @Test func closingACardAgainBeforeItsPageAsksClosesNothingElse() async throws {
+        try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager
+            try await use([tabs[1]], in: manager)
+            controller.desk.show()
+            controller.desk.debugKey("right")
+            for _ in 0..<2 { controller.desk.debugKey("delete") }
+            #expect(tabs.allSatisfy { !$0.isClosed })
+            #expect(await until { asking(controller) && manager.selectedTab === tabs[1] })
+            PageDialogSheet.debugCancel()
+            #expect(await until { !asking(controller) })
+            #expect(tabs.allSatisfy { !$0.isClosed })
+        }
+    }
+
     /// Every way to close several tabs asks the page among them that may lose changes; Stay keeps them all.
     @Test func everyWayToCloseSeveralAsksAndStayKeepsThemAll() async throws {
         try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in

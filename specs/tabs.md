@@ -67,6 +67,9 @@
   Test: LeavePageTests.removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt
 - A page that asks as it closes with the tab overview up → the overview goes and the page shows, with its question.
   Test: LeavePageTests.aPageThatAsksUnderTheOverviewShows
+- ⌫ or ⌘W on a card in the tab overview → its tab closes and the arrow keys go on to the next card, or the one before at the end. Pressed again before its page has asked → no other tab closes.
+  Test: TabSwitcherGridTests.closingACardMovesTheArrowKeysOn
+  Test: LeavePageTests.closingACardAgainBeforeItsPageAsksClosesNothingElse
 - Quit → each such page in any window asks the same; Stay calls the quit off, and after Leave the Quit key's own “Quit Zigzag?” isn't asked too, unless files are downloading. Never when the Mac logs out, restarts or shuts down, nor for an update's restart.
   Test: LeavePageTests.leavingAPageToQuitIsTheAnswerToQuitting
 - Press the Quit key with Ask before quitting on and pages open that go without asking (a beforeunload handler on a page you haven't used) → “Quit Zigzag?” is asked.

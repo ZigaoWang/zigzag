@@ -1340,20 +1340,13 @@ final class DeskController {
         }
     }
 
-    private func closeSelected() {
-        guard !selection.isEmpty else { return }
-        let ids = selection
-        selection = []
-        close(ids)
-    }
+    private func closeSelected() { close(selection) }
 
     /// ⌫ or ⌘W on the desk: the selected cards if there are any, otherwise the one the arrow keys are on.
     func closeFocused() {
         if !selection.isEmpty { closeSelected() } else if let focused { close([focused]) }
     }
 
-    /// Closes the tabs behind these cards, a split's two pages together. ⌘Z brings them back, like closing them
-    /// from the sidebar. The arrow keys move on to the next card, or the one before at the end.
     // MARK: Duplicates
 
     /// Tabs in a space showing a page another tab there already shows: all but the one used last (or the one
@@ -1387,25 +1380,28 @@ final class DeskController {
         reload(animated: true)
     }
 
+    /// Closes the tabs behind these cards, a split's two pages together. ⌘Z brings them back, like closing them
+    /// from the sidebar. The arrow keys move on to the next card, or the one before at the end.
     private func close(_ ids: Set<UUID>) {
-        guard let manager else { return }
-        let tabs = ids.compactMap { id in cards[id]?.tab ?? manager.tab(with: id) }
+        guard let controller else { return }
+        let tabs = ids.compactMap { id in cards[id]?.tab ?? controller.tabManager.tab(with: id) }
         // A pinned page sharing a card stays pinned, and open: only the tabs on the card close.
         let pages = tabs + tabs.flatMap { partners(of: $0).filter { $0.bookmarkID == nil } }
         guard !pages.isEmpty else { return }
+        var next: UUID?
         if let focused, ids.contains(focused) {
             let order = orderedCardIDs
             let index = order.firstIndex(of: focused) ?? 0
-            let after = order[index...].first { !ids.contains($0) } ?? order[..<index].last { !ids.contains($0) }
-            setFocus(after, scroll: false)
+            next = order[index...].first { !ids.contains($0) } ?? order[..<index].last { !ids.contains($0) }
         }
-        // Several cards at once say how many, with Undo, as closing several from the sidebar does; one goes quietly.
-        if let controller {
-            if ids.count > 1 { controller.closeManyWithUndoToast(pages) } else { controller.closeManyWithUndo(pages) }
-        } else {
-            manager.close(pages)
+        // Only once they've closed: pressed again while a page decides whether to ask, it's still these cards.
+        controller.closeManyWithUndo(pages) { [weak self, weak controller] in
+            // Several cards at once say how many, with Undo, as closing several from the sidebar does; one goes quietly.
+            if ids.count > 1 { controller?.showClosedToast(pages.count) }
+            guard let self, isVisible else { return }
+            reload(animated: true)
+            if focused == nil { setFocus(next, scroll: false) }
         }
-        reload(animated: true)
     }
 
     // MARK: Keyboard focus

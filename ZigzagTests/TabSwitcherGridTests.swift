@@ -193,6 +193,18 @@ extension TabSwitcherGridTests {
         }
     }
 
+    /// ⌫ closes the card the arrow keys are on, and they move on to the next one, or the one before at the end.
+    @Test func closingACardMovesTheArrowKeysOn() async throws {
+        try await inOverview(["one", "two", "three"]) { controller, tabs in
+            let second = try cardView(tabs[1], in: controller)
+            controller.desk.debugKey("delete")
+            #expect(tabs[0].isClosed && second.isFocused)
+            controller.desk.debugKey("right")
+            controller.desk.debugKey("delete")
+            #expect(tabs[2].isClosed && second.isFocused && !tabs[1].isClosed)
+        }
+    }
+
     /// A plain click on a split's card opens the page under it.
     @Test func aPlainClickOnASplitsCardOpensTheHalfClicked() async throws {
         try await inOverview(["first", "left", "right"], split: true) { controller, tabs in
