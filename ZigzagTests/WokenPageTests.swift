@@ -306,6 +306,46 @@ struct WokenPageTests {
         }
     }
 
+    /// A form sent as you leave its tab: once the next page is here, what you typed and picked no longer keeps the tab
+    /// awake (#1057). With an error page there instead it does, as Back may still have it.
+    @Test(arguments: [false, true])
+    func whatYouSentAsYouLeftNoLongerKeepsTheTabAwake(fails: Bool) async throws {
+        let html = Self.longPage
+        try await leaving(typing: true, page: { turn in fails && turn == 2 ? .init(status: "502 Bad Gateway") : .html(html) }) { _, tab, _ in
+            _ = try await tab.webView?.evaluateJavaScript("window.__zigzagFileAt = Date.now(); true", in: nil, contentWorld: .defaultClient)
+            _ = await read(tab)
+            try #require(tab.pageState?.hasTypedText == true && tab.holdsChosenFile)
+            let commits = tab.documentCommits
+            tab.webView?.evaluateJavaScript("""
+                const form = document.createElement('form'); form.method = 'post'; form.action = '/page'; document.body.append(form); form.submit()
+                """, completionHandler: nil)
+            #expect(await until { tab.documentCommits > commits && tab.webView?.isLoading == false })
+            #expect(tab.showsErrorDocument == fails)
+            #expect((tab.pageState?.hasTypedText == true) == fails && tab.holdsChosenFile == fails)
+        }
+    }
+
+    /// A page too busy to answer before one from another site has come: its late answer isn't taken for that page's.
+    @Test func aLateAnswerIsntTakenForTheNextPages() async throws {
+        let html = Self.longPage
+        try await leaving(typing: true, page: { turn in
+            var reply = LocalPageServer.Reply.html(html)
+            reply.delay = turn > 1 ? 0.6 : 0
+            return reply
+        }) { _, tab, _ in
+            let page = try #require(tab.webView), port = try #require(page.url?.port)
+            let commits = tab.documentCommits
+            // Another host has a page process of its own, which the busy one doesn't hold up.
+            tab.load(try #require(URL(string: "http://localhost:\(port)/page")))
+            try await Task.sleep(for: .milliseconds(200))
+            page.evaluateJavaScript("for (const t = Date.now(); Date.now() - t < 2000;) {}", completionHandler: nil)
+            let state = await read(tab)
+            try #require(tab.documentCommits > commits, "the page came too late to say")
+            #expect(state?.url.host() == "localhost" && state?.hasTypedText == false, "\(String(describing: state))")
+            #expect(tab.pageState?.hasTypedText != true)
+        }
+    }
+
     /// Typed into the page as WebKit kept it, then left and come back to: it's in the page asked for in its place.
     @Test func whatYouTypeInAKeptPageGoesIntoTheOneAskedFor() async throws {
         let html = Self.longPage

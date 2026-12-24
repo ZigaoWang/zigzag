@@ -1078,8 +1078,11 @@ final class Tab: NSObject {
     /// `includingSession`: its sessionStorage too, for a tab going to sleep.
     func readPageState(includingSession: Bool = false, _ completion: ((PageState?) -> Void)? = nil) {
         guard let webView, hasLoadedOnce, !Self.isExtensionPage(url), pdfViewer == nil, quickLookViewer == nil, settingsView == nil else { completion?(pageState); return }
+        let commit = documentCommits
         webView.evaluateJavaScript(includingSession ? PageState.sleepReader : PageState.reader, in: nil, in: .defaultClient) { [weak self, weak webView] result in
             guard let self, let webView, self.webView === webView else { completion?(nil); return }
+            // Another page came meanwhile: the answer may be the last one's.
+            guard commit == self.documentCommits else { self.readPageState(includingSession: includingSession, completion); return }
             // A page that won't say (still loading, or its process gone) keeps what was read before.
             // The sessionStorage goes only to the caller: a tab that then stays awake keeps none of it.
             if case .success(let value) = result, var state = PageState(value, url: webView.url) {
@@ -3828,7 +3831,14 @@ extension Tab: WKNavigationDelegate {
             if !isErrorPage { reloadWhenShown = false }
             revealAsked = false
             if !awaitsReload { if isErrorPage { placingCommit = nil } else { putBackPlace(in: webView) } }
-            if !restoresPageState { place = nil }
+            if !restoresPageState {
+                place = nil
+                // What was read of the page before went with it. Not under an error page: Back may still have what you typed.
+                if !isErrorPage {
+                    pageState = nil
+                    chosenFileAt = nil
+                }
+            }
         }
         // An error page come back to is known a moment later.
         var asked = false

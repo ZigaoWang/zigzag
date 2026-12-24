@@ -628,6 +628,10 @@
   Test: WokenPageTests.aPageThatCouldntLoadComesBackWhereYouWere
 - Send or clear what you typed in a page still loading back → it stays gone: not kept as you leave the tab again, and not put back once the page has loaded.
   Test: WokenPageTests.whatYouSentWhileItLoadsStaysGone
+- Send a form and leave its tab before the next page is here → once it is, what you typed and picked in the page before no longer keeps the tab awake; an error page in its place still does.
+  Test: WokenPageTests.whatYouSentAsYouLeftNoLongerKeepsTheTabAwake
+- A page too busy to answer as you leave it, with a page of another site here before it does → the answer isn't taken for that page's.
+  Test: WokenPageTests.aLateAnswerIsntTakenForTheNextPages
 - Go to a tab whose page stopped out of sight and has been loaded again since (Reload Page) → its page is there as it is, not loaded once more; one still on its way comes with that load.
   Test: WokenPageTests.aStoppedPageLoadedAgainIsntReloadedAsYouGoToIt
   Test: WokenPageTests.aStoppedPageOnItsWayAgainIsAskedForOnce
