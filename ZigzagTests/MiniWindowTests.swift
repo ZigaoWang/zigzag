@@ -679,6 +679,42 @@ struct MiniFromPageTests {
         }
     }
 
+    /// Site Controls' Zoom in a Mini showing part of a page does what ⌘+, ⌘− and ⌘0 do there: it sizes the part, says
+    /// that size, and never changes the site's own zoom.
+    @Test func theZoomRowSizesPartOfAPage() async throws {
+        let server = try LocalPageServer { _, _ in
+            .html("<title>Part</title><style>body{margin:0}#section{width:300px;height:200px;background:#eee}</style><div id='section'>Section</div>")
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let section = MiniSection(selector: "#section", size: CGSize(width: 300, height: 200), viewport: CGSize(width: 800, height: 600))
+        let saved = ZoomLevels.count
+        try await inWindow { controller, source in
+            try await loadSourcePage(site, in: controller, source: source)
+            let mini = MiniWindowController.open(section: section, from: site, in: controller, opener: source)
+            defer {
+                if let window = mini.window { KeepOnTop.set(false, for: window) }
+                mini.window?.close()
+            }
+            try await waitForSection(mini)
+            #expect(try await waitUntil { mini.root.card.sectionCrop != nil })
+            let panel = try #require(SitePanel.forTesting(tab: mini.tab, pageHost: mini))
+            defer { panel.close() }
+            let opened = try #require(mini.partZoom)
+            #expect(panel.debugState["zoom"] as? String == ZoomLevels.percent(opened))
+            panel.debugZoom("out")
+            let smaller = try #require(mini.partZoom)
+            #expect(smaller < opened)
+            #expect(panel.debugState["zoom"] as? String == ZoomLevels.percent(smaller))
+            mini.zoomIn(nil)
+            #expect(try #require(mini.partZoom) > smaller)
+            #expect(panel.debugState["zoom"] as? String == ZoomLevels.percent(try #require(mini.partZoom)))
+            panel.debugZoom("reset")
+            #expect(abs(try #require(mini.partZoom) - opened) < 0.01)
+            #expect(!ZoomLevels.hasOwnZoom(site) && ZoomLevels.count == saved)
+        }
+    }
+
     /// An Open Section Mini lays its page out at the section's render scale; when the section ends, the whole page
     /// gets back the zoom it had. A private window restores its unsaved page zoom and keeps it across same-site
     /// pages, while a normal Mini returns to the site's saved zoom rather than the source tab's transient zoom.

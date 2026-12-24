@@ -3411,6 +3411,8 @@ extension MiniWindowController: SideButtonHistory {
 
 extension MiniWindowController: SitePanelPageHost {
     var listsExtensions: Bool { false }
+    var partZoom: CGFloat? { section == nil ? nil : sectionCurrentScale }
+    func setPartZoom(_ zoom: CGFloat) { setSectionMagnification(zoom) }
 }
 
 // MARK: - Its menu items

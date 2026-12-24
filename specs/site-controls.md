@@ -5,6 +5,14 @@
   Test: SitePanelLayoutTests.theFirstPageReadsTopDown
 - This Site → Zoom, Ad blocking, Cookie banners, Dark page, Keep cookies and Always translate where they apply, then Compatibility mode last while it's on for the site.
   Test: SitePanelRowsTests.everydaySwitchesFirstAndTheRestOnMore
+- ⌘+, ⌘− or ⌘0 with the panel open → its Zoom row says the new zoom, and + and − go on from there.
+  Test: SitePanelLayoutTests.theZoomRowFollowsThePage
+- Zoom in a Mini showing part of a page → sizes that part, as ⌘+, ⌘− and ⌘0 do there; the site's own zoom stays as it is.
+  Test: MiniFromPageTests.theZoomRowSizesPartOfAPage
+- Esc while typing a zoom → drops the number and leaves the panel open.
+  Test: ZoomStepperTests.escDropsATypedPercentage
+- The panel closes → the page has the keyboard again, unless you put it somewhere else since.
+  Test: SitePanelLayoutTests.closingGivesThePageTheKeyboard
 - Cookie banners turned off on a site Zigzag already said no to → the line under it says to clear the site's cookies to be asked again, since the site remembers the answer; turned on again, it says Rejected on this site as before.
   Test: CookieBannersTests.turnedOffAfterANoTheRowSaysHowToBeAskedAgain
 - A permission the site asked for → its row on the Permissions page, and the Permissions line's summary counts it.

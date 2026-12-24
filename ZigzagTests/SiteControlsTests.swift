@@ -516,6 +516,17 @@ struct ZoomStepperTests {
         #expect(changes == [1.3, 3, 0.5, 1.3])
     }
 
+    /// Esc drops the number being typed and nothing else; the next Esc is the panel's.
+    @Test func escDropsATypedPercentage() {
+        let stepper = ZoomStepper()
+        var changes = 0
+        stepper.onChange = { _ in changes += 1 }
+        stepper.debugType("130", finishes: false)
+        #expect(stepper.cancelTyping())
+        #expect(stepper.zoom == 1 && changes == 0)
+        #expect(!stepper.cancelTyping())
+    }
+
     @Test func percentageResetsTo100() {
         let stepper = ZoomStepper()
         var changes: [CGFloat] = []

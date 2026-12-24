@@ -11,6 +11,15 @@ import WebKit
     var listsExtensions: Bool { get }
     func copyPageURL(_ sender: Any?)
     func confirmClear(_ kind: WebsiteData.Kind, of tab: Tab)
+    /// The size part of a page is shown at, in a Mini that shows only that: its own, never the site's zoom. Nil for a
+    /// whole page.
+    var partZoom: CGFloat? { get }
+    func setPartZoom(_ zoom: CGFloat)
+}
+
+extension SitePanelPageHost {
+    var partZoom: CGFloat? { nil }
+    func setPartZoom(_ zoom: CGFloat) {}
 }
 
 /// Everything about the page you're on, behind one button by the address (#174). Its first page reads top down: the
@@ -143,6 +152,7 @@ final class SitePanel: FloatingPanelView {
     /// A hairline under a page's header while the page has scrolled under it, as a built-in page's header has.
     private let headerEdge = ColorView(color: Tokens.Color.separator)
     private var zoomStepper: ZoomStepper?
+    private var zoomTokens: [NSKeyValueObservation] = []
 
     /// The panel's pages: the site at a glance, and one each for what's behind its rows.
     /// "more" is the ⋯ menu to `sitepage`, so More for This Site goes by "morepage".
@@ -201,9 +211,9 @@ final class SitePanel: FloatingPanelView {
 
     #if DEBUG
     /// A panel for `tab` outside any window, for tests; with `controller`, its actions and extensions too.
-    static func forTesting(tab: Tab, controller: BrowserWindowController? = nil, touch: Bool = false) -> SitePanel? {
+    static func forTesting(tab: Tab, controller: BrowserWindowController? = nil, pageHost: SitePanelPageHost? = nil, touch: Bool = false) -> SitePanel? {
         touchSized = touch
-        return SitePanel(controller: controller, tab: tab)
+        return SitePanel(controller: controller, pageHost: pageHost, tab: tab)
     }
     #endif
 
@@ -422,6 +432,9 @@ final class SitePanel: FloatingPanelView {
         guard event.window === window, MenuPanel.current == nil else { return event }
         if event.type == .keyDown {
             if event.keyCode == 53, !ConfirmSheet.isUp(over: self) {
+                // A zoom being typed goes first.
+                if (window?.firstResponder as? NSTextView)?.hasMarkedText() == true { return event }
+                if zoomStepper?.cancelTyping() == true { return nil }
                 if showsSubpage { show(.main) } else { close() }
                 return nil
             }
@@ -452,9 +465,20 @@ final class SitePanel: FloatingPanelView {
         opener?.isSelected = false
         if let monitor { TouchPress.removeMonitor(monitor) }
         monitor = nil
+        zoomTokens = []
         if Self.current === self { Self.current = nil }
+        giveKeyboardBack()
         dismiss()
         Self.closed.send()
+    }
+
+    /// Typing goes to the page again, unless you've put it somewhere else since.
+    private func giveKeyboardBack() {
+        let reader = controller?.tabManager.selectedTab === tab ? controller?.findableWebView : nil
+        guard let window, window.isVisible, tab.pdfViewer == nil, let webView = reader ?? tab.webView, webView.window === window else { return }
+        let focus = window.firstResponder
+        let mine = ((focus as? NSTextView)?.delegate as? NSView ?? focus as? NSView)?.isDescendant(of: self) == true
+        if focus === window || mine { window.makeFirstResponder(webView) }
     }
 
     // MARK: Content
@@ -1299,6 +1323,19 @@ final class SitePanel: FloatingPanelView {
         }
     }
 
+    private var zoomNow: CGFloat { pageHost?.partZoom ?? tab.webView?.pageZoom ?? ZoomLevels.zoom(for: url) }
+
+    /// ⌘+, ⌘− and ⌘0 work with the panel open: the row says where they left the page.
+    private func followZoom() {
+        guard let webView = tab.webView else { zoomTokens = []; return }
+        let follow: () -> Void = { [weak self] in
+            guard let self, let stepper = self.zoomStepper, abs(stepper.zoom - self.zoomNow) > 0.0001 else { return }
+            stepper.zoom = self.zoomNow
+        }
+        zoomTokens = [webView.observe(\.pageZoom) { _, _ in MainActor.assumeIsolated(follow) },
+                      webView.observe(\.magnification) { _, _ in MainActor.assumeIsolated(follow) }]
+    }
+
     /// The rows for these kinds, top to bottom: none for one that doesn't apply after all, a row per permission asked.
     private func makeRows(_ kinds: [SitePanelRows.Row], controls context: SiteControl.Context) -> [PanelRow] {
         var rows: [PanelRow] = []
@@ -1308,13 +1345,29 @@ final class SitePanel: FloatingPanelView {
             case .zoom:
                 // The page's zoom as it is: in a private window that's its own, which isn't saved for the site.
                 let stepper = ZoomStepper()
-                stepper.zoom = tab.webView?.pageZoom ?? ZoomLevels.zoom(for: url)
+                stepper.zoom = zoomNow
                 stepper.onChange = { [weak self] zoom in
                     guard let self else { return }
+                    if let host = self.pageHost, host.partZoom != nil {
+                        host.setPartZoom(zoom)
+                        self.zoomStepper?.zoom = self.zoomNow
+                        return
+                    }
                     self.tab.webView?.pageZoom = zoom
                     if !self.tab.isPrivate && !self.isPrivate { ZoomLevels.set(zoom, for: self.url) }
                 }
+                // Part of a page can be shown smaller or larger than a page's own steps go.
+                stepper.nextStep = { [weak self] zoom, direction in
+                    self?.pageHost?.partZoom == nil ? nil : MiniSection.zoomStep(from: zoom, by: direction)
+                }
+                stepper.onReset = { [weak self] in
+                    guard let self, let host = self.pageHost, host.partZoom != nil else { return false }
+                    (host as? MiniWindowController)?.actualSize(nil)
+                    self.zoomStepper?.zoom = self.zoomNow
+                    return true
+                }
                 zoomStepper = stepper
+                followZoom()
                 rows.append(.custom(String(localized: "Zoom", comment: "Row in the site panel's This Site group."), control: stepper))
             case .adBlocking:
                 let control = SiteControl.adBlocking
@@ -2551,6 +2604,10 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
     /// The zoom now, as the page has it.
     var zoom: CGFloat = 1 { didSet { refresh() } }
     var onChange: ((CGFloat) -> Void)?
+    /// The next step that way where it isn't one of `steps`; nil goes by them.
+    var nextStep: ((CGFloat, Int) -> CGFloat?)? { didSet { refresh() } }
+    /// Puts it back in a way of its own; false goes by `reset`.
+    var onReset: (() -> Bool)?
 
     /// Wide enough for the widest step ("300%"), so the buttons around it never move.
     private var percentWidth: CGFloat {
@@ -2576,7 +2633,7 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
             guard let self else { return }
             // Shift-click asks for a percentage instead of resetting (#395).
             if event.modifierFlags.contains(.shift) { self.beginTyping(); return }
-            self.set(self.reset())
+            self.putBack()
         }
         typedField.isHidden = true
         typedField.alignment = .center
@@ -2622,22 +2679,30 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
         switch which {
         case "in": go(1)
         case "out": go(-1)
-        default: set(reset())
+        default: putBack()
         }
     }
 
-    func debugType(_ text: String) {
+    func debugType(_ text: String, finishes: Bool = true) {
         beginTyping()
         typedField.stringValue = text
-        endTyping(commit: true)
+        if finishes { endTyping(commit: true) }
     }
 
     var debugPercentToolTip: String? { percent.toolTip }
     #endif
 
     private func go(_ direction: Int) {
-        guard ZoomLevels.canStep(zoom, by: direction, in: steps) else { return }
-        set(ZoomLevels.step(zoom, by: direction, in: steps))
+        guard canStep(direction) else { return }
+        set(nextStep?(zoom, direction) ?? ZoomLevels.step(zoom, by: direction, in: steps))
+    }
+
+    private func canStep(_ direction: Int) -> Bool {
+        nextStep?(zoom, direction).map { abs($0 - zoom) > 0.001 } ?? ZoomLevels.canStep(zoom, by: direction, in: steps)
+    }
+
+    private func putBack() {
+        if onReset?() != true { set(reset()) }
     }
 
     // MARK: Holding a button (#395)
@@ -2673,7 +2738,7 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
     /// One step of a hold, or the end of it at the stepper's end.
     @discardableResult
     private func stepWhileHolding(_ direction: Int) -> Bool {
-        guard ZoomLevels.canStep(zoom, by: direction, in: steps) else { stopHolding(); return false }
+        guard canStep(direction) else { stopHolding(); return false }
         go(direction)
         return true
     }
@@ -2741,6 +2806,13 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
         }
     }
 
+    /// Esc while typing: the zoom stays as it was. False when nothing is being typed.
+    func cancelTyping() -> Bool {
+        guard !typedField.isHidden else { return false }
+        endTyping(commit: false)
+        return true
+    }
+
     private var outsideClick: Any?
 
     /// A click anywhere but the field finishes it, as leaving a field does; the click itself still goes where it
@@ -2785,8 +2857,8 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
         percent.toolTip = [resetTip, typingTip].compactMap { $0 }.joined(separator: "\n")
         percent.title = ZoomLevels.percent(zoom)
         percent.setAccessibilityLabel(String(format: percentName, ZoomLevels.percent(zoom)))
-        minus.isEnabled = ZoomLevels.canStep(zoom, by: -1, in: steps)
-        plus.isEnabled = ZoomLevels.canStep(zoom, by: 1, in: steps)
+        minus.isEnabled = canStep(-1)
+        plus.isEnabled = canStep(1)
     }
 
     override func layout() {

@@ -261,6 +261,54 @@ struct SitePanelLayoutTests {
         }
     }
 
+    /// ⌘+ and ⌘− work with the panel open: its Zoom row says where they left the page, and steps on from there.
+    @Test func theZoomRowFollowsThePage() throws {
+        try withStores {
+            let tab = Tab(url: url, title: "Example", spaceID: UUID())
+            defer { tab.close(); ZoomLevels.forget(host: "layout-384.example.com") }
+            let page = tab.ensureWebView()
+            page.pageZoom = 1
+            let panel = try #require(SitePanel.forTesting(tab: tab))
+            defer { panel.close() }
+            #expect(panel.debugState["zoom"] as? String == "100%")
+            page.pageZoom = 1.25
+            #expect(panel.debugState["zoom"] as? String == "125%")
+            panel.debugZoom("in")
+            #expect(page.pageZoom == 1.5)
+        }
+    }
+
+    /// Closed after a zoom was typed, or anything else was pressed in it, the page has the keyboard again.
+    @Test func closingGivesThePageTheKeyboard() throws {
+        try withStores {
+            let tab = Tab(url: url, title: "Example", spaceID: UUID())
+            defer { tab.close() }
+            let page = tab.ensureWebView()
+            let window = NSWindow(contentRect: NSRect(x: -5000, y: 200, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            let content = try #require(window.contentView)
+            page.frame = content.bounds
+            content.addSubview(page)
+            window.orderBack(nil)
+            let other = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 22))
+            content.addSubview(other)
+
+            let first = try #require(SitePanel.forTesting(tab: tab))
+            content.addSubview(first)
+            window.makeFirstResponder(nil)
+            first.close()
+            #expect(window.firstResponder === page)
+
+            // A field you went to since keeps it.
+            let second = try #require(SitePanel.forTesting(tab: tab))
+            content.addSubview(second)
+            window.makeFirstResponder(other)
+            second.close()
+            #expect(window.firstResponder !== page && window.firstResponder !== window)
+        }
+    }
+
     /// Reset Permissions acts on every row over it, so it stands apart from them.
     @Test func resetStandsApartFromThePermissions() throws {
         try withStores {
