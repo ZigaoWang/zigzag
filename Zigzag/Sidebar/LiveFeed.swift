@@ -162,6 +162,8 @@ nonisolated enum LiveFeedParser {
                 } else {
                     switch name {
                     case "title":
+                        // itunes:title and media:title stand in only for an entry with no title of its own.
+                        guard !value.isEmpty, draft?.title == nil || !elementName.contains(":") else { break }
                         draft?.title = value
                         draft?.titleIsHTML = titleIsHTML
                     case "link": if draft?.link == nil, !value.isEmpty { draft?.link = value }

@@ -279,6 +279,8 @@
   Test: LiveFoldersTests.openingAPageReadsIt
 - A feed entry whose only link is a magnet link → it is in the folder, titled by the link's name; opening it goes to a matching link rule or the app for magnet links, with no tab opened.
   Test: LiveFoldersTests.openingAMagnetEntryHandsItOffWithNoTab
+- A feed entry with a second title beside its own, as podcasts (itunes:title) and galleries (media:title) have → its own is the one shown.
+  Test: LiveFeedTests.anEntrysOwnTitleWinsOverAPrefixedOne
 - A page that leaves the feed and comes back → it isn't new again.
   Test: LiveFoldersTests.newPagesAreUnreadOnceAndStayReadWhenTheyComeBack
 - Feeds are fetched every half hour in the background, at most hourly in Low Power Mode, and later and later after failures; each fetch asks only for what changed.

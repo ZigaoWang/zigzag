@@ -99,6 +99,27 @@ struct LiveFeedTests {
         #expect(FeedText.title("&lt;b&gt;Bold&lt;/b&gt; move") == "<b>Bold</b> move")
     }
 
+    /// A podcast's or gallery's second title (itunes:title, media:title) stands in only when the entry has none of its own.
+    @Test func anEntrysOwnTitleWinsOverAPrefixedOne() throws {
+        let feed = try #require(parse("""
+        <rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>T</title>
+          <item><title>Ep. 123: The Harbor</title><itunes:title>The Harbor</itunes:title><link>https://example.com/1</link></item>
+          <item><itunes:title>The Bridge</itunes:title><title>Ep. 122: The Bridge</title><link>https://example.com/2</link></item>
+          <item><title>Dawn</title><media:title/><link>https://example.com/3</link></item>
+          <item><media:title>Dusk</media:title><title/><link>https://example.com/4</link></item>
+          <item><itunes:title>Only one</itunes:title><link>https://example.com/5</link></item>
+          <item><title/><link>https://example.com/6</link></item>
+        </channel></rss>
+        """))
+        #expect(feed.entries.map(\.title) == ["Ep. 123: The Harbor", "Ep. 122: The Bridge", "Dawn", "Dusk", "Only one", "example.com/6"])
+        // A feed that prefixes everything reads as one that prefixes nothing.
+        let atom = try #require(parse("""
+        <atom:feed xmlns:atom="http://www.w3.org/2005/Atom"><atom:title>Journal</atom:title>
+          <atom:entry><atom:id>1</atom:id><atom:title>First</atom:title><atom:link href="https://example.com/a"/></atom:entry></atom:feed>
+        """))
+        #expect(atom.entries.map(\.title) == ["First"])
+    }
+
     @Test func refusesWhatIsntAFeed() {
         #expect(parse("<html><head><title>Page</title></head><body>Hi</body></html>") == nil)
         #expect(parse("not xml at all") == nil)
