@@ -1360,6 +1360,7 @@ final class Tab: NSObject {
         isLeavingPage = false
         extensionWait = nil
         awaitedLoad = nil
+        pendingLoadWaits = false
         isPlayingAudio = false
         reloadWhenShown = false
         forgetPageErrors()
@@ -1426,12 +1427,15 @@ final class Tab: NSObject {
         }
         // The page that opened this tab can still write into the one showing: the address waits for the new page.
         // So does one a page asked for: it shows once it arrives, as any page's own navigation does.
-        if webView == nil || (!openedByPage && sender != .page) {
+        pendingLoadWaits = webView != nil && (openedByPage || sender == .page)
+        if !pendingLoadWaits {
             self.url = url
             changed.send(.url)
         }
         let webView = ensureWebView()
         let navigation = load(url, in: webView, by: sender, httpFallback: httpFallback)
+        // Nothing went to WebKit to be decided.
+        if navigation == nil { pendingLoadWaits = false }
         refreshSettingsPage()
         refreshQuickLook()
         refreshFileHeader()
@@ -1510,6 +1514,11 @@ final class Tab: NSObject {
         let navigation: WKNavigation?
         let url: URL
     }
+    /// Zigzag started a load whose address waits, as one a page asked for. WebKit names it before it's decided; the
+    /// decision ends this.
+    private var pendingLoadWaits = false
+    /// The address stays the page's, whatever WebKit names.
+    private var addressWaits: Bool { awaitedLoad != nil || pendingLoadWaits }
     /// A click on AMO's file link, from the click until its response.
     private var addonsClick: ExtensionStore.AddonsClick?
     /// That file, checked against AMO's API, until it becomes a download.
@@ -1759,7 +1768,7 @@ final class Tab: NSObject {
     private func followAddress(of wv: WKWebView) {
         Freezes.mark("address change")
         // `url` can already be the awaited load's.
-        guard let url = awaitedLoad == nil ? wv.url : WebKitPrivateAPI.committedURL(of: wv) ?? wv.url else { return }
+        guard let url = addressWaits ? WebKitPrivateAPI.committedURL(of: wv) ?? wv.url : wv.url else { return }
         let siteChanged = FaviconStore.siteKey(for: url) != self.url.flatMap { FaviconStore.siteKey(for: $0) }
         if url != self.url, self.isArticle { self.isArticle = false; self.changed.send(.reader) }
         // Not loading: a route of the same page, which a translated page keeps translating.
@@ -2287,8 +2296,8 @@ final class Tab: NSObject {
         }
         // A route the page took over itself (the Navigation API) never commits: with no load on its way, it's here (#611).
         // At another address, the awaited load has yet to start.
-        if webView === self.webView, let awaited = awaitedLoad, !isLeavingPage {
-            if (WebKitPrivateAPI.committedURL(of: webView) ?? webView.url) == awaited.url { awaitedLoad = nil }
+        if webView === self.webView, addressWaits, !isLeavingPage {
+            if (WebKitPrivateAPI.committedURL(of: webView) ?? webView.url) == awaitedLoad?.url { awaitedLoad = nil }
             if webView.url != url { followAddress(of: webView) }
         }
         if type == 3, webView === self.webView, webView === restoredHistory { loadRouteIfNotDrawn(in: webView) }
@@ -2737,7 +2746,7 @@ final class Tab: NSObject {
                     // What you chose for this tab with the developer tools is for a development page: the page the
                     // web view is going to gets it, or goes without, before it starts.
                     if let self, !self.developer.isUnchanged { self.applyDeveloperState() }
-                    guard let self, !(self.awaitedLoad != nil && wv.isLoading), !(self.openedByPage && self.ownLoadPending != nil) else { return }
+                    guard let self, !(self.addressWaits && wv.isLoading), !(self.openedByPage && self.ownLoadPending != nil) else { return }
                     self.followAddress(of: wv)
                 }
             },
@@ -3017,6 +3026,7 @@ extension Tab: WKNavigationDelegate {
         // The own load ends at the next main-frame decision so it never lingers. Only a decision for its URL counts as
         // own.
         let decidesMainFrame = navigationAction.targetFrame?.isMainFrame == true
+        defer { if decidesMainFrame { pendingLoadWaits = false } }
         let ownSender = decidesMainFrame ? Self.ownSender(of: ownLoadPending, for: navigationAction.request.url) : nil
         let ownLoad = ownSender != nil
         let keyHistory = navigationAction.navigationType == .backForward && keyHistoryTarget.map {
@@ -3134,7 +3144,12 @@ extension Tab: WKNavigationDelegate {
                 let request = navigationAction.request
                 DispatchQueue.main.async { [weak self, weak webView] in
                     guard let self, let webView, self.webView === webView else { return }
-                    if let ownSender { self.load(url, in: webView, by: ownSender) } else { webView.load(request) }
+                    if let ownSender {
+                        self.load(url, in: webView, by: ownSender)
+                    } else {
+                        self.pendingLoadWaits = true
+                        webView.load(request)
+                    }
                 }
                 return (.cancel, preferences)
             }

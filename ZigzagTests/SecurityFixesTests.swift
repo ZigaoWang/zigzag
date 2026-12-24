@@ -303,6 +303,22 @@ struct SecurityFixesTests {
         }
     }
 
+    /// The same when Zigzag does the load for the page: a new-tab link that stays in a Mini over the page, or a page
+    /// asked for again as another browser (#1057).
+    @Test(arguments: [false, true])
+    func theAddressWaitsForALoadDoneForThePage(askedAgain: Bool) async throws {
+        try await onAPage { tab, webView, site, asked in
+            if askedAgain {
+                webView.customUserAgent = DeveloperState.UserAgent.iPhone.string
+                _ = try await webView.evaluateJavaScript("location = '/held'; ''")
+            } else {
+                tab.load(site.appendingPathComponent("held"), by: .page)
+            }
+            #expect(try await asked("/held"))
+            #expect(tab.url == site.appendingPathComponent("page"))
+        }
+    }
+
     /// The same while the page changes its own address in place (#1057).
     @Test func aPageChangingItsAddressKeepsTheNextOneWaiting() async throws {
         try await onAPage { tab, webView, site, asked in

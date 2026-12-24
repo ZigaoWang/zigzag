@@ -38,6 +38,7 @@
 - Click a link, or a page moves on by itself → the address stays that of the page you see until the next page arrives,
   also when you click another link before it does.
   Test: SecurityFixesTests.theAddressIsThePagesUntilAnotherArrives
+  Test: SecurityFixesTests.theAddressWaitsForALoadDoneForThePage
   Test: SecurityFixesTests.aPageChangingItsAddressKeepsTheNextOneWaiting
 - Clicking the address, ⌘L and copying it → the whole address, as before, whatever it shows.
   No test yet.
