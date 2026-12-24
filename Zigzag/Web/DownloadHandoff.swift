@@ -786,15 +786,20 @@ final class HandoffsUnderWay {
     /// How many wait for a handoff under way.
     var waiterCount: Int { waiting.values.reduce(0) { $0 + $1.count } }
 
-    func once(_ url: URL, asLink: Bool, _ handOff: () async -> Bool) async -> Bool {
+    /// `savesOnce`: when no one takes it, only the last click goes on to save the file, and the others count as taken.
+    /// WebKit may have dropped the earlier ones.
+    func once(_ url: URL, asLink: Bool, savesOnce: Bool = false, _ handOff: () async -> Bool) async -> Bool {
         let key = (asLink ? "link " : "download ") + url.absoluteString
         if waiting[key] != nil {
             return await withCheckedContinuation { waiting[key]?.append($0) }
         }
         waiting[key] = []
         let took = await handOff()
-        for waiter in waiting.removeValue(forKey: key) ?? [] { waiter.resume(returning: took) }
-        return took
+        var waiters = waiting.removeValue(forKey: key) ?? []
+        let last = waiters.popLast()
+        for waiter in waiters { waiter.resume(returning: took || savesOnce) }
+        last?.resume(returning: took)
+        return took || savesOnce && last != nil
     }
 }
 

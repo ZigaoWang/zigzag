@@ -1118,7 +1118,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     private func handOffIfWanted(_ url: URL, request: URLRequest, appliesToLinks: Bool,
                                  name: (filename: String, isKnown: Bool)? = nil,
                                  mime: String = "", wasClicked: Bool = false, pageOrigin: String? = nil) async -> Bool {
-        await handoffsUnderWay.once(url, asLink: appliesToLinks) {
+        await handoffsUnderWay.once(url, asLink: appliesToLinks, savesOnce: !appliesToLinks && name == nil) {
             await self.handOff(url, request: request, appliesToLinks: appliesToLinks, name: name, mime: mime, wasClicked: wasClicked,
                                pageOrigin: pageOrigin)
         }

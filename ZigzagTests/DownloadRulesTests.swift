@@ -616,6 +616,34 @@ struct DownloadRuleTests {
         #expect(count.runs == 4)
     }
 
+    /// A download clicked three times that no one takes is saved for the last click alone; clicked links all go on.
+    @MainActor @Test func aDownloadNobodyTakesIsSavedForItsLastClick() async {
+        func answers(asLink: Bool, savesOnce: Bool, took: Bool) async -> [Bool] {
+            let underWay = HandoffsUnderWay()
+            let count = HandoffCount()
+            let unnamed = self.unnamed
+            var clicks: [Task<Bool, Never>] = []
+            for click in 0..<3 {
+                clicks.append(Task { @MainActor in
+                    await underWay.once(unnamed, asLink: asLink, savesOnce: savesOnce) {
+                        count.runs += 1
+                        await withCheckedContinuation { count.release = $0 }
+                        return took
+                    }
+                })
+                while click == 0 ? (count.release == nil) : (underWay.waiterCount < click) { await Task.yield() }
+            }
+            count.release?.resume()
+            var answers: [Bool] = []
+            for click in clicks { answers.append(await click.value) }
+            #expect(count.runs == 1)
+            return answers
+        }
+        #expect(await answers(asLink: false, savesOnce: true, took: false) == [true, true, false])
+        #expect(await answers(asLink: false, savesOnce: true, took: true) == [true, true, true])
+        #expect(await answers(asLink: true, savesOnce: false, took: false) == [false, false, false])
+    }
+
     @Test func aria2GetsItsTokenFirst() {
         let parameters: [Any] = [["https://example.com/file"], ["out": "file"]]
         let withToken = DownloadHandoff.jsonParameters(parameters, method: "aria2.addUri", secret: "s3cret")

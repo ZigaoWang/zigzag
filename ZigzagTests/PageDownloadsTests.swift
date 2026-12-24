@@ -113,6 +113,9 @@ struct PageDownloadsTests {
         // A service that takes its time.
         case "/rpc":
             return LocalPageServer.Reply(headers: ["Content-Type": "application/json"], body: Data(#"{"jsonrpc":"2.0","id":"zigzag","result":"ok"}"#.utf8), delay: 1)
+        // One that takes its time to say no.
+        case "/rpc-refuses":
+            return LocalPageServer.Reply(status: "500 Internal Server Error", headers: ["Content-Type": "application/json"], body: Data("{}".utf8), delay: 1)
         case "/bytes": return LocalPageServer.Reply(headers: ["Content-Type": docx], body: Data("fetched".utf8))
         case "/plain": return LocalPageServer.Reply(headers: ["Content-Type": "text/plain"], body: Data("plain".utf8))
         default: return .html(page)
@@ -535,6 +538,30 @@ struct PageDownloadsTests {
             popup.load(URLRequest(url: setup.site.appending(path: "attachment/popup.docx")))
             #expect(try await setup.saved("popup.docx") == "attachment popup.docx")
             #expect(handedOff().count == 3)
+        }
+    }
+
+    /// A download link clicked again while its service has yet to fail: one copy, and the service isn't tried again. In a
+    /// pop-up too.
+    @Test func aDownloadClickedTwiceThatCouldNotBeHandedOffIsSavedOnce() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        var rule = attachmentRule(setup)
+        rule.action = DownloadRuleAction(kind: .jsonRPC)
+        rule.action.rpcEndpoint = setup.site.absoluteString + "/rpc-refuses"
+        rule.action.rpcMethod = "add"
+        let twice = "for (const n of [1, 2]) { const a = anchor('/attachment/' + name, ''); document.body.append(a); a.click(); await wait(200); }"
+        try await with(rule, in: setup) { handedOff in
+            _ = try await setup.tab().ensureWebView().callAsyncJavaScript(twice, arguments: ["name": "twice.docx"], contentWorld: .page)
+            #expect(try await setup.saved("twice.docx") == "attachment twice.docx")
+            try await withPopup(setup) { _, popup in
+                _ = try await popup.callAsyncJavaScript(twice, arguments: ["name": "popup.docx"], contentWorld: .page)
+                #expect(try await setup.saved("popup.docx") == "attachment popup.docx")
+            }
+            // Time for a second copy that shouldn't come.
+            try await Task.sleep(for: .milliseconds(1500))
+            #expect(setup.savedNames == ["popup.docx", "twice.docx"])
+            #expect(handedOff().count == 2)
         }
     }
 

@@ -3844,7 +3844,8 @@ extension Tab: WKNavigationDelegate {
     private func handOffIfWanted(_ url: URL, request: URLRequest, appliesToLinks: Bool, webView: WKWebView,
                                  name: (filename: String, isKnown: Bool)? = nil, mime: String = "", wasClicked: Bool = false,
                                  pageOrigin: String? = nil, askedRule: UUID? = nil) async -> Bool {
-        await handoffsUnderWay.once(url, asLink: appliesToLinks) {
+        // A download link has no name yet. A page's own load is called off by WebKit when the next one starts.
+        await handoffsUnderWay.once(url, asLink: appliesToLinks, savesOnce: !appliesToLinks && name == nil) {
             await self.handOff(url, request: request, appliesToLinks: appliesToLinks, webView: webView, name: name, mime: mime,
                                wasClicked: wasClicked, pageOrigin: pageOrigin, askedRule: askedRule)
         }
