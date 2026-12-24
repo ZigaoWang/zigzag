@@ -69,7 +69,7 @@ struct UpdateRelaunchTests {
     }
 }
 
-/// An update relaunch brings back exactly what was open, whatever On launch says; it's not a fresh start (#433).
+/// Zigzag's own restart brings back exactly what was open, whatever On launch says; it's not a fresh start (#433).
 @MainActor
 struct RelaunchIgnoresLaunchChoiceTests {
     @Test func anUpdateRelaunchResumesEvenWithStartFresh() throws {
@@ -91,6 +91,44 @@ struct RelaunchIgnoresLaunchChoiceTests {
         #expect(!UpdateRelaunch.resumes(plan: UpdateRelaunch.plan(relaunch: nil, now: now, needsOnboarding: false,
                                                                   miniOnly: false, webAppOnly: false),
                                         relaunch: nil, choice: .fresh))
+    }
+
+    /// The note `restart` leaves for the next launch, with nothing restarted.
+    private func note(_ restart: (@MainActor (URL) -> Void) -> Void) throws -> UpdateRelaunch.Saved {
+        let confirmed = AppDelegate.quitConfirmed
+        defer { AppDelegate.quitConfirmed = confirmed }
+        _ = UpdateRelaunch.take()
+        var restarts = 0
+        restart { _ in restarts += 1 }
+        #expect(restarts == 1)
+        #expect(AppDelegate.quitConfirmed)
+        return try #require(UpdateRelaunch.take())
+    }
+
+    /// A new language or a move to Applications restarts Zigzag with the note an update's restart leaves.
+    @Test func aRestartForANewLanguageKeepsWhatWasOpenEvenWithStartFresh() throws {
+        let manager = WindowManager.shared
+        let was = manager.startingFresh
+        defer { manager.startingFresh = was }
+        manager.startingFresh = false
+        let saved = try note { UpdateBackup.relaunch(restart: $0) }
+        let plan = UpdateRelaunch.plan(relaunch: saved, now: Date(), needsOnboarding: false, miniOnly: false, webAppOnly: false)
+        #expect(!UpdateRelaunch.startsFresh(plan: plan, relaunch: saved, choice: .fresh))
+        #expect(UpdateRelaunch.keepsSignIns(plan: plan, relaunch: saved, choice: .fresh))
+    }
+
+    /// The restored windows show, even from a fresh start still unused or with only a Zigzag Mini open.
+    @Test func aRestoresWindowsAlwaysShow() throws {
+        let manager = WindowManager.shared
+        let was = (manager.startingFresh, manager.sessionWaiting)
+        defer { (manager.startingFresh, manager.sessionWaiting) = was }
+        manager.startingFresh = true
+        manager.sessionWaiting = true
+        let saved = try note { UpdateBackup.relaunch(restoring: true, restart: $0) }
+        #expect(saved.browserWindowsOpen)
+        #expect(saved.startsFresh == false)
+        let plan = UpdateRelaunch.plan(relaunch: saved, now: Date(), needsOnboarding: false, miniOnly: false, webAppOnly: false)
+        #expect(UpdateRelaunch.resumes(plan: plan, relaunch: saved, choice: .fresh))
     }
 
     @Test func aRelaunchFromAnUnusedFreshStartStartsFreshAgain() {

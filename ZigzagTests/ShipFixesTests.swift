@@ -1713,12 +1713,18 @@ struct PreviousAppTests {
         defer { try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backups.path); try? manager.removeItem(at: root) }
         try makeBackup("2026-12-07T18-52-00Z 1.0.0-beta.11", in: root)
         try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: backups.path)
+        let confirmed = AppDelegate.quitConfirmed
+        defer { AppDelegate.quitConfirmed = confirmed }
+        _ = UpdateRelaunch.take()
         var restarted = false
-        #expect(!UpdateBackup.restoreLatestAndRelaunch(in: root) { restarted = true })
+        #expect(!UpdateBackup.restoreLatestAndRelaunch(in: root) { _ in restarted = true })
         #expect(!restarted)
+        #expect(UpdateRelaunch.take() == nil)
         try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backups.path)
-        #expect(UpdateBackup.restoreLatestAndRelaunch(in: root) { restarted = true })
+        #expect(UpdateBackup.restoreLatestAndRelaunch(in: root) { _ in restarted = true })
         #expect(restarted)
+        // The next launch shows the restored windows, whatever is open now.
+        #expect(UpdateRelaunch.take()?.browserWindowsOpen == true)
     }
 
     @Test func goingBackNeedsRoomForTheDataAndTheCopy() throws {

@@ -862,9 +862,9 @@ nonisolated enum UpdateBackup {
     /// Puts the newest backup back the next time Zigzag starts, before anything reads your data, then restarts
     /// Zigzag so that's now. False, without restarting, when the restore couldn't be asked for.
     @MainActor @discardableResult
-    static func restoreLatestAndRelaunch(in root: URL = Paths.support, relaunch restart: (@MainActor () -> Void)? = nil) -> Bool {
+    static func restoreLatestAndRelaunch(in root: URL = Paths.support, restart: @MainActor (URL) -> Void = openAgain) -> Bool {
         guard let latest = restorable(in: root), askToRestore(latest.lastPathComponent, in: root) else { return false }
-        (restart ?? relaunch)()
+        relaunch(restoring: true, restart: restart)
         return true
     }
 
@@ -893,11 +893,16 @@ nonisolated enum UpdateBackup {
         }
     }
 
-    /// Quits and opens Zigzag again, as when a restore or a new language needs a fresh start.
-    @MainActor static func relaunch() {
-        let app = Bundle.main.bundleURL
-        AppDelegate.quitConfirmed = true
-        // The new copy waits for this one to finish saving before it starts reading.
+    /// Quits and opens Zigzag again at `app`, as when a restore, a new language or a move to Applications needs it,
+    /// with what's open now back after it (`UpdateRelaunch`).
+    @MainActor static func relaunch(at app: URL = Bundle.main.bundleURL, restoring: Bool = false,
+                                    restart: @MainActor (URL) -> Void = openAgain) {
+        UpdateRelaunch.prepare(restoring: restoring)
+        restart(app)
+    }
+
+    /// The new copy waits for this one to finish saving before it starts reading.
+    @MainActor static func openAgain(_ app: URL) {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")
         // The path and process go in as arguments, never into the script itself.
@@ -1205,7 +1210,7 @@ nonisolated enum PreviousApp {
                     setAside(swapped.outgoing)
                     onMain {
                         skip(build: running)
-                        UpdateBackup.relaunch()
+                        UpdateBackup.relaunch(restoring: true)
                     }
                 }
             }

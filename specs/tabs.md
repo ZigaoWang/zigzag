@@ -218,6 +218,11 @@
 - Quit and open again with Continue Where You Left Off, or restart for an update → each tab's page gets back the sessionStorage it had (asleep, or open as Zigzag quit) before its own scripts first run, so a site that keeps your sign-in there (Microsoft 365) still has you signed in; no other page gets it.
   Test: UnloadedTabTests.aRestoredTabGetsItsSessionStorageBackBeforeItsFirstLoad
   Test: SessionCookiesTests.sessionStorageWaitsForItsTabAndTheFileStays
+- Zigzag restarts itself, for an update, a new language, Restore…, going back to the version before or a move to Applications → the windows, tabs, sign-ins and Zigzag Minis open then come back, whatever On launch is set to; a new window it opened with no page loaded yet comes back as a new window. After Restore… or going back, the windows and tabs are the backup's, and they always show.
+  Test: RelaunchIgnoresLaunchChoiceTests.anUpdateRelaunchResumesEvenWithStartFresh
+  Test: RelaunchIgnoresLaunchChoiceTests.aRestartForANewLanguageKeepsWhatWasOpenEvenWithStartFresh
+  Test: RelaunchIgnoresLaunchChoiceTests.aRelaunchFromAnUnusedFreshStartStartsFreshAgain
+  Test: RelaunchIgnoresLaunchChoiceTests.aRestoresWindowsAlwaysShow
 - Zigzag opened for Zigzag Mini, an installed site or AI apps alone, then a browser window → the session comes back with its session cookies and sessionStorage, as it would at launch.
   Test: RelaunchIgnoresLaunchChoiceTests.aSessionLeftWaitingKeepsItsSignIns
 - The same with Open a new window → it's gone unread. A private tab's is never kept.

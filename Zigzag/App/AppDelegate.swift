@@ -217,14 +217,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // With --headless alone it runs for AI apps; a link or an installed site makes it the regular app.
         if Headless.isBackgroundOnly, !pendingURLs.isEmpty || !pendingWebApps.isEmpty { Headless.becomeRegular() }
         let backgroundOnly = Headless.isBackgroundOnly
-        // Restarted for an update: exactly what was open comes back, Zigzag Mini windows too.
+        // Zigzag restarted itself: exactly what was open comes back, Zigzag Mini windows too.
         let relaunch = backgroundOnly ? nil : UpdateRelaunch.take()
         let plan = UpdateRelaunch.plan(relaunch: relaunch, now: Date(), needsOnboarding: WindowManager.needsOnboarding,
                                        miniOnly: miniOnly, webAppOnly: webAppOnly, backgroundOnly: backgroundOnly)
         WindowManager.shared.sessionWaiting = plan.sessionWaiting
         // Settings › General › On launch: a fresh start keeps the saved session for History › Reopen Last Session
-        // instead of bringing it back, and doesn't write over it until the new window is used (#433). An update's
-        // relaunch puts exactly what was open back, unless it interrupted a fresh start still unused.
+        // instead of bringing it back, and doesn't write over it until the new window is used (#433). Zigzag's own
+        // restart puts exactly what was open back, unless it interrupted a fresh start still unused.
         let resumes = UpdateRelaunch.resumes(plan: plan, relaunch: relaunch, choice: LaunchChoice.choice)
         WindowManager.shared.startingFresh = UpdateRelaunch.startsFresh(plan: plan, relaunch: relaunch, choice: LaunchChoice.choice)
         if WindowManager.shared.startingFresh { WindowManager.shared.keepSessionForReopening() }
