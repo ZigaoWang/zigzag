@@ -1,0 +1,237 @@
+import Foundation
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// Tabs asleep as extensions see them, `tabs.discard`, and Firefox's values kept with a tab (#1043).
+@MainActor @Suite(.serialized)
+struct ExtensionTabStateTests {
+    private static func manifest(_ permissions: [String]) -> String {
+        """
+        {"manifest_version":3,"name":"Tab state probe","version":"1.0","permissions":[\(permissions.map { "\"\($0)\"" }.joined(separator: ","))],
+         "browser_specific_settings":{"gecko":{"id":"tab-state@zigzag.test"}}}
+        """
+    }
+
+    /// A profile with one extension of `kind`, a window on it with four loaded tabs, and a page of the extension's.
+    private func world(_ kind: ExtensionKind, permissions: [String] = ["tabs", "sessions", "storage"], _ body: (WKWebView, TabManager, [Tab], WKWebExtensionContext, Profile) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title><p>\(path)</p>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-tab-state-\(UUID().uuidString)")
+        let package = folder.appendingPathComponent("Probe", isDirectory: true)
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        try Data(Self.manifest(permissions).utf8).write(to: package.appendingPathComponent("manifest.json"))
+        try Data("<!doctype html><title>page</title>".utf8).write(to: package.appendingPathComponent("page.html"))
+        ExtensionStore.rootOverride = folder.appendingPathComponent("Extensions", isDirectory: true)
+        ExtensionStore.forgetWhatWasRead()
+        let before = Library.shared.snapshot
+        let info = Library.shared.addProfile(name: "Tab state")
+        let profile = Profiles.shared.profile(info.id)
+        defer {
+            for id in profile.installs.installedIDs { profile.extensions.unload(id) }
+            ExtensionStore.rootOverride = nil
+            ExtensionStore.forgetWhatWasRead()
+            Library.shared.removeProfile(info.id)
+            Library.shared.finishedRemovingProfile(info.id)
+            Library.shared.restore(before)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        while !profile.extensions.finishedLoading { await Task.yield() }
+        let id = ExtensionStore.unpackedID(for: package)
+        _ = await ExtensionStore.loadUnpacked(package, in: profile)
+        ExtensionStore.update(id) { $0.kind = kind.rawValue }
+        profile.extensions.unload(id)
+        _ = await profile.extensions.load(id)
+        let context = try #require(profile.extensions.context(for: id))
+
+        let space = Library.shared.addSpace(name: "Tab state", profile: info.id).id
+        let controller = WindowManager.shared.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        defer { controller.window?.close() }
+        controller.window?.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        let manager = controller.tabManager
+        var tabs: [Tab] = []
+        for name in ["a", "b", "c", "d"] {
+            let tab = manager.newTab(url: site.appendingPathComponent(name), spaceID: space, select: true)
+            tabs.append(tab)
+            #expect(await until { tab.hasLoadedOnce && tab.webView?.isLoading == false })
+        }
+        let page = WKWebView(frame: .zero, configuration: try #require(context.webViewConfiguration))
+        page.load(URLRequest(url: context.baseURL.appendingPathComponent("page.html")))
+        #expect(await until { page.title == "page" && !page.isLoading })
+        #expect(context.hasPermission(.tabs) == permissions.contains("tabs"), "granted \(context.grantedPermissions.keys.map(\.rawValue)), kept \(profile.installs.state(id)?.grantedPermissions ?? [])")
+        #expect(tabs.first?.url(for: context) != nil)
+        try await body(page, manager, tabs, context, profile)
+    }
+
+    private func until(_ seconds: Double = 15, _ met: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds * 50) {
+            if met() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return met()
+    }
+
+    private func run(_ script: String, in page: WKWebView) async throws -> String {
+        try await page.callAsyncJavaScript("try { return JSON.stringify(await (async () => { \(script) })()) ?? 'undefined'; } catch (e) { return 'failed: ' + e.message; }",
+                                           in: nil, contentWorld: .page) as? String ?? "nothing"
+    }
+
+    private static let byPath = """
+        const at = async (p) => {
+          const all = await browser.tabs.query({}), found = all.find((t) => (t.url || '').endsWith(p));
+          if (!found) throw new Error(`no tab at ${p} in ${JSON.stringify(all)}`);
+          return found;
+        };
+        """
+
+    @Test func aDiscardedTabSleepsAndSaysSo() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium) { page, manager, tabs, _, _ in
+            #expect(try await run("return (await browser.tabs.query({ discarded: true })).length", in: page) == "0")
+            #expect(try await run("return (await browser.tabs.query({ discarded: false })).length", in: page) == "4")
+            let discarded = try await run("""
+                \(Self.byPath)
+                globalThis.heard = [];
+                browser.tabs.onUpdated.addListener((id, change, tab) => { if (change.discarded !== undefined) heard.push([change.discarded, new URL(tab.url).pathname]); });
+                const tab = await browser.tabs.discard((await at('/b')).id);
+                return [new URL(tab.url).pathname, tab.discarded, heard];
+                """, in: page)
+            #expect(discarded == #"["/b",true,[[true,"/b"]]]"#)
+            #expect(tabs[1].isAsleep && !tabs[0].isAsleep && !tabs[2].isAsleep)
+            #expect(try await run("return (await browser.tabs.query({ discarded: true })).map((t) => new URL(t.url).pathname)", in: page) == #"["/b"]"#)
+
+            // The tab on screen stays, and so does its answer.
+            #expect(try await run("\(Self.byPath) const tab = await at('/d'); try { await browser.tabs.discard(tab.id); return 'slept'; } catch (e) { return e.message.replace(/\\d+/, 'N'); }", in: page)
+                == #""Cannot discard tab with id: N.""#)
+            #expect(!tabs[3].isSuspended)
+
+            // Used last to first: a, then c, then the one on screen.
+            #expect(try await run("""
+                const all = (await browser.tabs.query({ discarded: false })).sort((x, y) => x.lastAccessed - y.lastAccessed);
+                return [all.map((t) => new URL(t.url).pathname), all.every((t) => t.lastAccessed > 1e12 && t.lastAccessed <= Date.now() + 1000)];
+                """, in: page) == #"[["/a","/c","/d"],true]"#)
+        }
+    }
+
+    /// Heard in an extension page open in a tab, which WebKit sends tab events to.
+    @Test func anExtensionHearsATabItPutToSleepWake() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium) { _, manager, tabs, context, _ in
+            let open = manager.newTab(url: context.baseURL.appendingPathComponent("page.html"), spaceID: manager.currentSpaceID, select: true)
+            #expect(await until { open.hasLoadedOnce && open.webView?.isLoading == false })
+            let page = try #require(open.webView)
+            let slept = try await run("""
+                \(Self.byPath)
+                globalThis.heard = [];
+                globalThis.statuses = [];
+                browser.tabs.onUpdated.addListener((id, change, tab) => {
+                  if (change.status) statuses.push([id, change.status]);
+                  if (change.discarded !== undefined) heard.push(change.discarded);
+                });
+                await browser.tabs.discard((await at('/b')).id);
+                return heard;
+                """, in: page)
+            #expect(slept == "[true]")
+            manager.select(tabs[1])
+            #expect(await until { tabs[1].webView?.isLoading == false && tabs[1].hasLoadedOnce })
+            var heard = ""
+            for _ in 0..<100 where !heard.contains("false") {
+                heard = try await run("return heard", in: page)
+                try await Task.sleep(for: .milliseconds(30))
+            }
+            let statuses = try await run("return statuses", in: page)
+            #expect(heard == "[true,false]", "statuses \(statuses)")
+        }
+    }
+
+    /// WebKit leaves a tab's address and title empty on a site the extension can't reach, whatever it may see (#1043).
+    @Test(arguments: [true, false])
+    func theTabsPermissionTellsAddressesAndNothingElseDoes(allowed: Bool) async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.firefox, permissions: allowed ? ["tabs"] : ["storage"]) { page, manager, _, _, _ in
+            let told = try await run("return (await browser.tabs.query({})).map((t) => [t.url && new URL(t.url).pathname, t.title, t.discarded])", in: page)
+            #expect(told == (allowed ? #"[["/a","/a",false],["/b","/b",false],["/c","/c",false],["/d","/d",false]]"# : #"[["","",false],["","",false],["","",false],["","",false]]"#))
+            // A second window whose tabs read just the same: told apart by where it is.
+            let second = WindowManager.shared.newWindow(spaceID: manager.currentSpaceID, showCommandBar: false, placement: .behind)
+            defer { second.window?.close() }
+            let frame = try #require(second.window?.frame)
+            second.window?.setFrame(NSRect(x: -4000, y: 200, width: frame.width, height: frame.height), display: false)
+            for name in ["e", "f", "g", "h"] {
+                _ = second.tabManager.newTab(url: URL(string: "http://127.0.0.1:9/\(name)")!, spaceID: manager.currentSpaceID, select: true)
+            }
+            let both = try await run("return (await browser.tabs.query({})).map((t) => t.url && new URL(t.url).pathname).sort().join('')", in: page)
+            #expect(both == (allowed ? #""/a/b/c/d/e/f/g/h""# : #""""#), "\(both)")
+        }
+    }
+
+    @Test func aFirefoxPackageKeepsValuesWithATab() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.firefox) { page, _, tabs, context, profile in
+            let answers = try await run("""
+                \(Self.byPath)
+                const a = (await at('/a')).id, b = (await at('/b')).id;
+                const before = await browser.sessions.getTabValue(a, 'live');
+                await browser.sessions.setTabValue(a, 'live', '1');
+                await browser.sessions.setTabValue(b, 'live', { deep: [1, null] });
+                await browser.sessions.removeTabValue(b, 'none');
+                return [before === undefined, await browser.sessions.getTabValue(a, 'live'), await browser.sessions.getTabValue(b, 'live')];
+                """, in: page)
+            #expect(answers == #"[true,"1",{"deep":[1,null]}]"#)
+            // Kept on disk with the tab's own ID, so it outlives the tab's place, its page and a relaunch.
+            profile.extensions.bridge.release(context.uniqueIdentifier)
+            tabs[0].suspend(because: "test", chosen: true)
+            #expect(await until { tabs[0].isAsleep })
+            #expect(try await run("\(Self.byPath) const id = (await at('/a')).id; const kept = await browser.sessions.getTabValue(id, 'live'); await browser.sessions.removeTabValue(id, 'live'); return [kept, await browser.sessions.getTabValue(id, 'live') === undefined];", in: page)
+                == #"["1",true]"#)
+        }
+    }
+
+    /// Chrome has no such calls, and an extension that looks for them must not find them.
+    @Test func aChromePackageHasNoTabValues() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium) { page, _, _, _, _ in
+            let kind = try await run("return typeof browser.sessions.getTabValue", in: page)
+            #expect(kind == #""undefined""#)
+        }
+    }
+
+    @Test func tabsAreFoundOnlyWhereItsClearWhichTheyAre() {
+        guard #available(macOS 15.4, *) else { return }
+        typealias State = BridgeTabState
+        let first = [State.Seen(url: "https://a.example/", active: true, pinned: false), State.Seen(url: nil, active: false, pinned: false)]
+        let second = [State.Seen(url: "https://a.example/", active: true, pinned: false), State.Seen(url: "https://b.example/", active: false, pinned: true)]
+        func hint(_ window: Int, _ index: Int, _ url: String?, active: Bool = false, pinned: Bool = false) -> State.Hint {
+            State.Hint(window: window, index: index, url: url, active: active, pinned: pinned)
+        }
+        func found(_ hints: [State.Hint?]) -> [String] {
+            State.places(of: hints, in: [first, second]).map { $0.map { "\($0.window).\($0.index)" } ?? "-" }
+        }
+        #expect(found([hint(9, 0, "https://a.example/", active: true), hint(9, 1, nil)]) == ["0.0", "0.1"])
+        #expect(found([hint(9, 1, "https://b.example/", pinned: true), nil]) == ["1.1", "-"])
+        // Both windows show it: not a guess, unless the window's outline says which.
+        let both = [hint(9, 0, "https://a.example/", active: true)]
+        #expect(found(both) == ["-"])
+        let near = State.Outline(left: 40, width: 900, height: 700), far = State.Outline(left: 1200, width: 900, height: 700)
+        func placed(_ said: State.Outline, _ outlines: [State.Outline?]) -> String {
+            State.places(of: both, in: [first, second], said: [9: said], outlines: outlines)[0].map { "\($0.window).\($0.index)" } ?? "-"
+        }
+        #expect(placed(far, [near, far]) == "1.0" && placed(near, [near, far]) == "0.0")
+        #expect(placed(near, [near, near]) == "-" && placed(near, [nil, far]) == "-")
+        #expect(found([hint(9, 5, nil), hint(8, 1, "https://c.example/", pinned: true)]) == ["-", "-"])
+    }
+
+    @Test func valuesStayWithinBounds() throws {
+        guard #available(macOS 15.4, *) else { return }
+        var values = BridgeTabState.Values()
+        let ids = (0...BridgeTabState.Values.maxTabs).map { _ in UUID() }
+        for id in ids { try values.set("1", for: "live", of: id) }
+        #expect(values.tabs.count == BridgeTabState.Values.maxTabs)
+        #expect(values[ids[0], "live"] == nil && values[ids[1], "live"] as? String == "1")
+        #expect(throws: BridgeError.self) { try values.set(String(repeating: "x", count: BridgeTabState.Values.maxBytes), for: "big", of: ids[1]) }
+        let read = BridgeTabState.Values(try #require(values.data))
+        #expect(read[ids[1], "live"] as? String == "1" && read.tabs.count == values.tabs.count)
+        try values.set(nil, for: "live", of: ids[1])
+        #expect(!values.tabs.contains { $0.id == ids[1] })
+    }
+}

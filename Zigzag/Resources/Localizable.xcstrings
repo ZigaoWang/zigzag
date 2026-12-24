@@ -100299,91 +100299,91 @@
       }
     },
     "extension.limit.tabHousekeeping" : {
-      "comment" : "A Chrome extension feature Zigzag cannot provide: discarding tabs to save memory and highlighting a set of tabs.",
+      "comment" : "A Chrome extension feature Zigzag cannot provide: highlighting a set of tabs.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tabs verwerfen und hervorheben"
+            "value" : "Tabs hervorheben"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Discarding and highlighting tabs"
+            "value" : "Highlighting tabs"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Descartar y resaltar pestañas"
+            "value" : "Resaltar pestañas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suppression et mise en évidence des onglets"
+            "value" : "Mise en évidence des onglets"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scarto ed evidenziazione dei pannelli"
+            "value" : "Evidenziazione dei pannelli"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "タブの破棄とハイライト"
+            "value" : "タブのハイライト"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "탭 메모리 해제 및 강조 표시"
+            "value" : "탭 강조 표시"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tabbladen uit het geheugen halen en markeren"
+            "value" : "Tabbladen markeren"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zwalnianie i wyróżnianie kart"
+            "value" : "Wyróżnianie kart"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Descarte e destaque de abas"
+            "value" : "Destaque de abas"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выгрузка и выделение вкладок"
+            "value" : "Выделение вкладок"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sekmeleri atma ve vurgulama"
+            "value" : "Sekmeleri vurgulama"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "丢弃和高亮标签页"
+            "value" : "高亮标签页"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "丟棄和高亮分頁"
+            "value" : "高亮分頁"
           }
         }
       }

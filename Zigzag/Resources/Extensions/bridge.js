@@ -76,6 +76,43 @@
   // The icons of open tabs, by address, for the favIconUrl WebKit's tabs leave out (webkit-differences.js).
   Object.defineProperty(globalThis, '__zigzagFavicons', { value: (urls) => send('favicons', 'forPages', [urls]), configurable: true });
 
+  // What WebKit doesn't say of a tab or can't do to one (BridgeTabState), for webkit-differences.js and
+  // firefox-polyfill.js. WebKit names a tab by an ID only this extension's tabs API knows, so what that says of the
+  // tab, and of its window's other tabs, goes along and Zigzag finds the tab by it.
+  if (api.tabs && typeof api.tabs.get === 'function') {
+    const getTab = api.tabs.get.bind(api.tabs);
+    const getWindow = api.windows && typeof api.windows.get === 'function' ? api.windows.get.bind(api.windows) : null;
+    const getWindows = api.windows && typeof api.windows.getAll === 'function' ? api.windows.getAll.bind(api.windows) : null;
+    // Each window's outline, to tell apart windows whose tabs read the same; none with one window open.
+    const outlines = async () => {
+      try {
+        const all = getWindows ? await getWindows() : [];
+        return all.length > 1 ? Object.fromEntries(all.map(({ id, left, width, height }) => [id, { left, width, height }])) : {};
+      } catch (e) { return {}; }
+    };
+    const said = (tab) => ({ window: tab.windowId, index: tab.index, url: tab.url || null, active: !!tab.active, pinned: !!tab.pinned });
+    Object.defineProperty(globalThis, '__zigzagTabState', {
+      value: {
+        facts: async (tabs) => send('tabState', 'facts', [tabs.map(said), await outlines()]),
+        // Whether the tab is asleep now.
+        discard: (id) => about('discard', id),
+        getValue: (id, key) => about('getValue', id, key).then((kept) => (kept ? kept.value : undefined)),
+        setValue: (id, key, value) => about('setValue', id, key, value).then(() => undefined),
+        removeValue: (id, key) => about('removeValue', id, key).then(() => undefined),
+      },
+      configurable: true,
+    });
+    const about = async (fn, id, ...rest) => {
+      const tab = await getTab(id);
+      if (!tab) throw new Error(`No tab with id: ${id}.`);
+      let tabs = null;
+      try { tabs = ((getWindow && await getWindow(tab.windowId, { populate: true })) || {}).tabs; } catch (e) {}
+      const at = Array.isArray(tabs) ? tabs.findIndex((each) => each.id === id) : -1;
+      const where = await outlines();
+      return at < 0 ? send('tabState', fn, [[said(tab)], where, 0, ...rest]) : send('tabState', fn, [tabs.map(said), where, at, ...rest]);
+    };
+  }
+
   // Native messaging the manifest lists as optional, held only as the person allowed it (webkit-differences.js).
   if ((manifest.optional_permissions || []).includes('nativeMessaging')) {
     Object.defineProperty(globalThis, '__zigzagNativeHosts', {

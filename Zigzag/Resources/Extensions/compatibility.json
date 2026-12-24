@@ -243,9 +243,8 @@
           "group": "tabActions"
         },
         "discard": {
-          "status": "emulated",
-          "implementation": "js:discard",
-          "group": "tabHousekeeping"
+          "status": "bridged",
+          "implementation": "swift:tabState"
         },
         "highlight": {
           "status": "emulated",
@@ -973,7 +972,6 @@
     "tabs": {
       "status": "partial",
       "claims": [
-        "tabs.discard",
         "tabs.highlight"
       ]
     },

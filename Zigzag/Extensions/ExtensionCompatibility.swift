@@ -163,8 +163,8 @@ nonisolated enum CompatibilityText {
             return String(localized: "extension.limit.tabActions", defaultValue: "Some tab actions",
                           comment: "A Chrome extension feature Zigzag cannot provide: splitting tabs and other tab actions beyond opening and switching.")
         case "extension.limit.tabHousekeeping":
-            return String(localized: "extension.limit.tabHousekeeping", defaultValue: "Discarding and highlighting tabs",
-                          comment: "A Chrome extension feature Zigzag cannot provide: discarding tabs to save memory and highlighting a set of tabs.")
+            return String(localized: "extension.limit.tabHousekeeping", defaultValue: "Highlighting tabs",
+                          comment: "A Chrome extension feature Zigzag cannot provide: highlighting a set of tabs.")
         case "extension.limit.windowsPopup":
             return String(localized: "extension.limit.windowsPopup", defaultValue: "Popup windows",
                           comment: "A Chrome extension feature Zigzag limits: extension windows opened as popups.")

@@ -20,6 +20,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con un solo spazio, scorrere di lato sulla barra laterale non la sposta più. Resta ferma, aperta, ripiegata o dal bordo dello schermo. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 - Un pannello in stop a cui torni mostra un’immagine nitida della sua pagina, senza lampi bianchi, e la pagina riappare dov’eri, anche dopo aver riaperto Zigzag. Se scorri, fai clic o scrivi prima che sia pronta, resta dove l’hai messa. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
 - Un clic con il pulsante centrale su una pagina nel menu di una cartella della barra dei segnalibri ora la apre in un pannello dietro quello attuale, come sulla barra stessa. Vale anche per le cartelle dentro le cartelle e per il menu » alla fine della barra. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
+- Le estensioni che mettono in stop i pannelli, come New Tab Suspender, ora funzionano: il pannello va davvero in stop, e le estensioni sanno quali pannelli sono in stop e quando hai usato ciascuno l’ultima volta. Un pannello visibile, che riproduce audio, in chiamata o con testo che hai scritto resta attivo. Le estensioni di Firefox possono anche conservare un’impostazione con un pannello, cosa di cui gli interruttori di New Tab Suspender avevano bisogno. Le estensioni che possono vedere i siti che visiti ora ricevono l’indirizzo e il titolo di ogni pannello, come in Chrome e Firefox. ([#1043](https://github.com/ZigaoWang/zigzag/issues/1043))
 
 ## [1.1.0] - 2026-12-18
 

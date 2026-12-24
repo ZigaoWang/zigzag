@@ -965,7 +965,7 @@ final class Tab: NSObject {
 
     /// How long `suspend` waits for the page's answer, which carries its sessionStorage (#502).
     static func answerWait(chosen: Bool, because reason: String?) -> TimeInterval {
-        if chosen || reason == EnergyWatch.sleepReason { return 2 }
+        if chosen || reason == EnergyWatch.sleepReason || reason == TabSleep.extensionReason { return 2 }
         return reason == TabSleep.memoryReason ? 10 : 30
     }
 

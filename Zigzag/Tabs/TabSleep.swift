@@ -23,6 +23,8 @@ import Foundation
 nonisolated enum TabSleep {
     /// Why a tab slept when memory was short, as `Tab.suspend` is told.
     static let memoryReason = "Mac low on memory"
+    /// Why a tab slept when an extension asked (`tabs.discard`).
+    static let extensionReason = "an extension put it to sleep"
 
     struct Candidate: Sendable {
         let id: UUID

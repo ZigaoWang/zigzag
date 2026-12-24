@@ -362,6 +362,8 @@ struct ExtensionCompatibilityTests {
             case "commandKeys":
                 // Firefox's commands.update and reset, beside WebKit's own commands.
                 #expect(overlay.claims["commands"] != nil)
+            case "tabState":
+                #expect(overlay.claims["tabs"]?.members?["discard"]?.status == .bridged)
             case "favicons", "extensionFetch", "toolbarAppearance", "nativeHosts", "contentScripts", "actionClicks":
                 continue
             default:
@@ -513,7 +515,7 @@ struct ExtensionCompatibilityTests {
         let expectedEnglish: [String: String] = [
             "extension.limit.tabGroups": "Tab groups",
             "extension.limit.tabActions": "Some tab actions",
-            "extension.limit.tabHousekeeping": "Discarding and highlighting tabs",
+            "extension.limit.tabHousekeeping": "Highlighting tabs",
             "extension.limit.windowsPopup": "Popup windows",
             "extension.limit.runtime": "Restarting Zigzag",
             "extension.limit.runtimeContexts": "Open pages (background, popup, side panel and offscreen only; no tabs, subframes, developer tools or document IDs)",

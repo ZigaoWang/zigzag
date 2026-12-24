@@ -20,6 +20,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy jest tylko jedna przestrzeń, przesuwanie palcami w bok po pasku bocznym już go nie przesuwa. Pozostaje nieruchomy, otwarty, zwinięty i wysunięty z krawędzi ekranu. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 - Uśpiona karta, do której wracasz, pokazuje ostry obraz strony, bez białego błysku, a strona pojawia się w miejscu, w którym była, także po ponownym otwarciu Zigzaga. Jeśli przewiniesz, klikniesz lub zaczniesz pisać, zanim będzie gotowa, zostanie tam, gdzie ją przesunięto. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
 - Kliknięcie środkowym przyciskiem strony w menu folderu na pasku zakładek otwiera ją teraz w karcie za bieżącą, tak jak na samym pasku. Działa to też w folderach w folderach i w menu » na końcu paska. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
+- Rozszerzenia usypiające karty, takie jak New Tab Suspender, teraz działają: karta naprawdę zasypia, a rozszerzenia wiedzą, które karty są uśpione i kiedy ostatnio używano każdej z nich. Karta widoczna na ekranie, odtwarzająca dźwięk, w trakcie rozmowy lub z wpisanym przez Ciebie tekstem pozostaje aktywna. Rozszerzenia Firefoksa mogą też przechowywać ustawienie razem z kartą, czego potrzebowały przełączniki w New Tab Suspender. Rozszerzenia, które mogą wyświetlać odwiedzane witryny, dostają teraz adres i tytuł każdej karty, tak jak w Chrome i Firefoksie. ([#1043](https://github.com/ZigaoWang/zigzag/issues/1043))
 
 ## [1.1.0] - 2026-12-18
 

@@ -1,4 +1,5 @@
-// Firefox's members WebKit has no counterpart for (firefox-polyfill.js): runtime.getBrowserInfo and contentScripts.register.
+// Firefox's members WebKit has no counterpart for (firefox-polyfill.js): runtime.getBrowserInfo, contentScripts.register
+// and the values sessions keeps with a tab.
 //
 // WebKit already gives a Firefox add-on a promise-based `browser`, so nothing here wraps or copies the API. A copy
 // would lose what WebKit keeps on a prototype (storage.local.get/set lives there), and answering runtime.id with a
@@ -62,10 +63,20 @@
     // WebKit's own `browser` is what a Firefox package uses, and it is the object these members go on: `chrome` is
     // left as it was, the surface's stand-ins included.
     const addMembers = () => {
+      addTabValues();
       put((globalThis.browser && globalThis.browser.runtime) || api.runtime, 'getBrowserInfo', getBrowserInfo);
       const root = globalThis.browser || api;
       if (root.contentScripts === undefined && typeof api.runtime.sendNativeMessage === 'function') {
         try { Object.defineProperty(root, 'contentScripts', { value: contentScripts(api), configurable: true, enumerable: true, writable: true }); } catch (e) {}
+      }
+    };
+    // Firefox's sessions.setTabValue, getTabValue and removeTabValue: Zigzag keeps the values (BridgeTabState.swift).
+    const addTabValues = () => {
+      const sessions = (globalThis.browser || api).sessions, values = globalThis.__zigzagTabState;
+      if (!sessions || !values || typeof sessions.getTabValue === 'function') return;
+      const members = { getTabValue: values.getValue, setTabValue: values.setValue, removeTabValue: values.removeValue };
+      for (const [name, value] of Object.entries(members)) {
+        try { Object.defineProperty(sessions, name, { value, configurable: true, enumerable: true, writable: true }); } catch (e) {}
       }
     };
     done = true;

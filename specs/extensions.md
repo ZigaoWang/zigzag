@@ -239,6 +239,19 @@
 - An extension reading aloud (`chrome.tts`) while macOS's speech service doesn't answer → Zigzag never waits on it and stays responsive; after 3 seconds the utterance ends with an `onEvent` of type error saying the speech service didn't answer, and the next one speaks on a fresh voice.
   Test: ExtensionSpeechTests.aVoiceThatNeverAnswersNeverHoldsTheMainThreadAndIsReplaced
 
+## Tabs asleep
+- An extension that puts tabs to sleep (`tabs.discard`) → the tab sleeps as one Zigzag puts to sleep does, looks like any other tab, and loads again when you go to it. One on screen, playing sound, in a call, holding text you typed or a file you picked, on a site kept awake or one that sends you notifications stays awake, and the extension is told it couldn't.
+  Test: ExtensionTabStateTests.aDiscardedTabSleepsAndSaysSo
+- An extension asks for tabs → each says whether it's asleep (`discarded`) and when you were last on it (`lastAccessed`), and a query for tabs asleep, or awake, gives only those. Pinned tabs and favorites count as pinned, and a tab playing sound as audible.
+  Test: ExtensionTabStateTests.aDiscardedTabSleepsAndSaysSo
+- An extension with the tabs permission ("See the sites you visit") asks for tabs → each web page's address and title come with it on every site, as in Chrome, whatever sites it can reach; not on a site where extensions are off. Without that permission, only on sites it can reach.
+  Test: ExtensionTabStateTests.theTabsPermissionTellsAddressesAndNothingElseDoes
+- An extension puts a tab to sleep → its own listeners for tab changes hear so, and hear when the tab loads again. Tabs Zigzag puts to sleep itself aren't announced.
+  Test: ExtensionTabStateTests.anExtensionHearsATabItPutToSleepWake
+- A Firefox extension keeps a value with a tab (`sessions.setTabValue`) → it's there while the tab is, through sleep and a relaunch; a private window's stays in memory only. Chrome extensions have no such calls, as in Chrome.
+  Test: ExtensionTabStateTests.aFirefoxPackageKeepsValuesWithATab
+  Test: ExtensionTabStateTests.aChromePackageHasNoTabValues
+
 ## Background
 - A page's message to an extension unanswered after 3 seconds → Zigzag starts that extension's background, at most once every 10 seconds.
   Test: ExtensionStormTests.anUnansweredMessageAsksForTheBackgroundOnce

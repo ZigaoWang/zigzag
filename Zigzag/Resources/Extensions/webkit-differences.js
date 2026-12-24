@@ -1327,15 +1327,103 @@
       } catch (e) {}
       return value;
     };
+    // Those tabs also say whether they're asleep (`discarded`) and when they were last used (`lastAccessed`), which
+    // WebKit doesn't know, and tabs.query takes `discarded` (#1043). With the `tabs` permission they come with their
+    // address and title on every site, as in Chrome, where WebKit leaves them empty on sites the extension can't
+    // reach. Zigzag answers (BridgeTabState).
+    const tabState = globalThis.__zigzagTabState;
+    const withState = async (value) => {
+      const tabs = (Array.isArray(value) ? value : [value]).filter((tab) => tab && typeof tab === 'object' && typeof tab.index === 'number');
+      if (!tabState || !tabs.length) return value;
+      try {
+        const facts = await Promise.race([tabState.facts(tabs), new Promise((done) => setTimeout(() => done(null), 500))]);
+        if (Array.isArray(facts)) tabs.forEach((tab, i) => {
+          if (!facts[i]) return;
+          const { url, title, ...rest } = facts[i];
+          Object.assign(tab, rest, { autoDiscardable: true });
+          if (!tab.url && url) Object.assign(tab, { url, title });
+        });
+      } catch (e) {}
+      return value;
+    };
+    const filled = (value) => withState(value).then(withFavicons);
     for (const name of ['query', 'get', 'getCurrent']) {
       const original = api.tabs && api.tabs[name];
       if (typeof original !== 'function') continue;
       const call = original.bind(api.tabs);
       setMember(['tabs'], name, (...args) => {
         const callback = typeof args[args.length - 1] === 'function' ? args.pop() : null;
-        const result = Promise.resolve(call(...args)).then((value) => (name === 'getCurrent' && (value === null || inPopup()) ? undefined : withFavicons(value)));
+        let keeps = null;
+        if (name === 'query' && tabState && args[0] && typeof args[0].discarded === 'boolean') {
+          const { discarded, ...rest } = args[0];
+          args[0] = rest;
+          keeps = (tab) => (tab.discarded === true) === discarded;
+        }
+        const result = Promise.resolve(call(...args)).then((value) => (name === 'getCurrent' && (value === null || inPopup()) ? undefined : filled(value)))
+          .then((value) => (keeps && Array.isArray(value) ? value.filter(keeps) : value));
         if (!callback) return result;
         result.then((value) => callback(value), () => call(...args, callback));
+        return undefined;
+      });
+    }
+
+    // tabs.discard puts the tab to sleep, as Zigzag's own Suspend does, and fails for one that has to stay awake: on
+    // screen, playing sound, in a call, holding what you typed. With no tab named, the one unused longest, as in
+    // Chrome; Firefox also takes a list. The extension's own tabs.onUpdated listeners hear `discarded`, and hear it's
+    // over as the tab loads again; WebKit has no such event to send.
+    if (tabState && api.tabs) {
+      const listeners = new Map();
+      const asleep = new Set();
+      const updated = api.tabs.onUpdated;
+      const tell = (id, discarded, tab) => {
+        for (const [listener, filter] of [...listeners]) {
+          if (filter && Array.isArray(filter.properties) && !filter.properties.includes('discarded')) continue;
+          if (filter && filter.tabId !== undefined && filter.tabId !== id) continue;
+          try { listener(id, { discarded }, tab); } catch (e) { setTimeout(() => { throw e; }); }
+        }
+      };
+      const woke = (id, change, tab) => { if (change && change.status === 'loading' && asleep.delete(id)) tell(id, false, tab); };
+      let hearWaking = () => {};
+      if (updated && typeof updated.addListener === 'function') {
+        const add = updated.addListener.bind(updated);
+        const remove = updated.removeListener.bind(updated);
+        setMember(['tabs', 'onUpdated'], 'addListener', (listener, ...rest) => {
+          if (typeof listener === 'function') listeners.set(listener, rest[0]);
+          return add(listener, ...rest);
+        });
+        setMember(['tabs', 'onUpdated'], 'removeListener', (listener, ...rest) => { listeners.delete(listener); return remove(listener, ...rest); });
+        let hears = false;
+        hearWaking = () => { if (!hears) { hears = true; add(woke); } };
+      }
+      const discard = async (which) => {
+        let ids = which === undefined || which === null ? null : [].concat(which);
+        if (!ids) {
+          const last = (await api.tabs.query({ active: false, discarded: false })).filter((tab) => !tab.audible && tab.lastAccessed !== undefined)
+            .sort((a, b) => a.lastAccessed - b.lastAccessed)[0];
+          if (!last) return undefined;
+          ids = [last.id];
+        }
+        let failure = null, answer;
+        for (const id of ids) {
+          try {
+            if (!await tabState.discard(id)) throw new Error(`Cannot discard tab with id: ${id}.`);
+            answer = await api.tabs.get(id);
+            if (!asleep.has(id)) {
+              asleep.add(id);
+              hearWaking();
+              tell(id, true, answer);
+            }
+          } catch (e) { failure = failure || e; }
+        }
+        if (failure) throw failure;
+        return Array.isArray(which) ? undefined : answer;
+      };
+      setMember(['tabs'], 'discard', (...args) => {
+        const callback = typeof args[args.length - 1] === 'function' ? args.pop() : null;
+        const result = discard(args[0]);
+        if (!callback) return result;
+        const withLastError = globalThis.__zigzagWithLastError || ((run) => run());
+        result.then((tab) => callback(tab), (error) => withLastError(() => callback(undefined), error));
         return undefined;
       });
     }
