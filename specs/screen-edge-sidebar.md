@@ -92,6 +92,8 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.hoveringAnUnloadedPinnedPageShowsItsClickableCard
   Test: EdgeSidebarTests.anUnloadedPinnedTileOffersItsNotLoadedCard
   Test: EdgeSidebarTests.openInFromAnUnloadedPinnedPreviewOpensItsRealPin
+- Its toolbar → no space chip either; expanded into a Zigzag Mini of its own, it has one (#1057).
+  Test: EdgeSidebarTests.anUnloadedPinPreviewHasNoSpaceMenuUntilExpanded
 - A pinned split's part whose page isn't running → its saved card rather than the open half or a tab riding beside it.
   Test: EdgeSidebarTests.aPinnedSplitRowReportsThePartUnderThePointer
 - Click that card → the page wakes in the card's place, in the panel, with the keyboard: the panel stays out and the browser window is left where it was. Resting on the card still never wakes it; only a click does.

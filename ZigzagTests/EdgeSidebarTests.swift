@@ -1101,6 +1101,29 @@ struct EdgeSidebarTests {
         mini.window?.close()
     }
 
+    /// A pinned page's preview opens as its pin, so it has no space to choose, like a tab's; expanded into a Mini of
+    /// its own, it has (#1057).
+    @Test func anUnloadedPinPreviewHasNoSpaceMenuUntilExpanded() async throws {
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/open"])
+        defer { MenuPanel.current?.close(animated: false); done() }
+        let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/unloaded-space")!,
+                                                          title: "Unloaded Space", to: manager.currentSpaceID))
+        EdgeSidebar.shared.hover(nil, bookmark: mark, in: controller)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview?.previewBookmark?.id == mark.id })
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        let chip = mini.root.strip.spaceChip
+        #expect(chip.isHidden)
+        try click(chip, in: mini)
+        #expect(MenuPanel.current == nil)
+
+        mini.promoteFromPage()
+        defer { mini.window?.close() }
+        #expect(await until { !mini.isDockedInPage })
+        #expect(!chip.isHidden)
+        try click(chip, in: mini)
+        #expect(MenuPanel.current?.anchor === chip)
+    }
+
     /// A tab's row in the panel, on screen.
     private func rowOnScreen(_ tab: Tab, in controller: BrowserWindowController) throws -> NSRect {
         let row = try #require(controller.edgeSidebar?.list.row(for: tab))

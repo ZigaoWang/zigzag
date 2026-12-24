@@ -1752,8 +1752,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
 
     /// The spaces, from the strip's space: the one chosen is where Open in takes the page, and the window wears it.
     private func showSpaceMenu() {
-        // A private page keeps to its private window's space; a borrowed page stays in its browser's list.
-        guard !isLeaving, !isPrivate, !isBorrowingPage else { return }
+        // A private page keeps to its private window's space, a borrowed page to its browser's list, a pin's to its pin.
+        guard !isLeaving, !isPrivate, !isBorrowingPage, previewBookmark == nil else { return }
         let current = space.id
         func entry(_ other: SpaceInfo) -> MenuPanel.Entry {
             let symbol = other.icon.flatMap { IconChoice.isSymbol($0) ? $0 : nil }
@@ -2049,8 +2049,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         strip.title.show(tab)
         strip.spaceChip.show(space, name: isPrivate ? placeName : nil)
         // A borrowed tab keeps its place in the browser's list: moving it from the preview would move it there
-        // without that list knowing.
-        strip.hidesSpaceChip = isBorrowingPage || isLinkPopup
+        // without that list knowing. A pin's preview opens as the pin, wherever its own tab went.
+        strip.hidesSpaceChip = isBorrowingPage || previewBookmark != nil || isLinkPopup
         strip.spaceChip.isHidden = strip.hidesSpaceChip
         // A private page keeps to its window's space: nothing to choose.
         strip.spaceChip.isEnabled = !isPrivate
