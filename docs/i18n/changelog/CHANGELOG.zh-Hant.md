@@ -250,6 +250,20 @@
 - ⌃Tab 一律用來切換分頁，所以「設定 › 鍵盤快速鍵」不再允許把它設給指令，並會說明它的用途。以前，指令會失去原本的快速鍵，而且從不執行。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 按鍵不能用作快速鍵時，「設定 › 鍵盤快速鍵」現在會在你放開按鍵後繼續顯示原因。以前一放開就消失了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 快速鍵下方說明按鍵取自哪個指令的提示，現在會在你下次更改時消失。以前，即使內容已經不對，也可能一直留到結束 Zigzag。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在固定分頁、收藏或已安裝的 App 裡點按連結，如果它會跳轉到公司的登入頁面，現在就在原處登入；就算登入網站設了空間規則或下載規則，也不會再被帶到別處。以前登入會在另一個分頁裡打開，原來的頁面仍然是未登入狀態。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在資料夾列表裡按住 ⌘ 點按檔案或資料夾，或用滑鼠中鍵點按，現在會在目前分頁後面的新分頁中打開；按住 ⇧⌘ 點按會在前面打開，和網頁上的連結一樣。以前會直接取代列表。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在開發者模式的網站上停用 JavaScript 或樣式後，Zigzag 的錯誤頁面現在和其他地方一樣顯示，「再試一次」「返回」和「詳細資訊」也都能用。以前停用 JavaScript 後點這些按鈕沒有反應，停用樣式後頁面也沒有了樣式。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 開發者工具裡的「停用 JavaScript」現在也會停掉頁面中嵌入的框架裡的指令碼。以前這些指令碼還會繼續執行。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 打開「防止 WebRTC 洩漏 IP 位址」後，點按會打開新分頁的連結，目前頁面不會再套用對方網站的 WebRTC 設定。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 印尼語維基百科，以及其他網站以 id. 開頭的印尼語頁面，不會再被當成登入頁面。它們會出現在「瀏覽記錄」選單裡，連結會遵循空間規則，從固定分頁點按時會在旁邊打開。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網站詢問要用哪個憑證時，本來按給網頁的 Return 或按兩下，不會再在你看清詢問之前就把憑證送出去：詢問出現後的前半秒不會送出，按住 Return 也不會送出。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 Mac 的「鍵盤」設定裡開啟「鍵盤導覽」後，在網站的詢問、「要儲存密碼嗎？」或網頁的對話方塊裡，移到「不允許」「永不」或「取消」上按 Return，現在就是這個回答。以前會變成允許、儲存或「好」。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網頁的對話方塊打開時，你輸入的內容不會再進到後面的網頁裡，按 Tab 鍵會在對話方塊自己的輸入欄位之間移動；開啟「鍵盤導覽」後，也會移到按鈕上。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網站的詢問上方開著選單時，比如它自己的「僅此一次」和「在此網站上一律允許」，Return 和 Esc 現在歸選單。以前 Return 會按原來的選項作答，Esc 會把整個詢問關掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 你正在指令列裡輸入時，網站的詢問現在會等你關掉指令列再出現。以前它會直接關掉指令列，正在輸入的內容也沒了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 按兩下網頁上請求相機或位置的按鈕，詢問不會再馬上消失。分割顯示時，回答一個頁面的詢問，另一個頁面的會繼續留著。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網頁的長訊息，比如一長串將要刪除的項目，現在可以捲動看到最後。以前只顯示 12 行就斷了，也看不出後面還有。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網站的詢問、「要儲存密碼嗎？」、網頁的對話方塊和 Zigzag 自己的詢問出現時，VoiceOver 現在會馬上讀出來。以前什麼都不說。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

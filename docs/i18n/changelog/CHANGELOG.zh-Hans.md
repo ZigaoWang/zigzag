@@ -253,6 +253,20 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - ⌃Tab 始终用来切换标签页，所以“设置 › 快捷键”不再允许把它设给命令，并会说明它的用途。以前，命令会丢掉原来的快捷键，而且从不执行。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 按键不能用作快捷键时，“设置 › 快捷键”现在会在你松开按键后继续显示原因。以前一松手就消失了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 快捷键下方说明按键取自哪个命令的提示，现在会在你下次更改时消失。以前，即使内容已经不对，也可能一直留到退出 Zigzag。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在固定标签页、收藏或已安装的 App 里点按链接，如果它会跳转到公司的登录页面，现在就在原处登录；就算登录网站设了空间规则或下载规则，也不会再被带到别处。以前登录会在另一个标签页里打开，原来的页面仍然是未登录状态。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在文件夹列表里按住 ⌘ 点按文件或文件夹，或用鼠标中键点按，现在会在当前标签页后面的新标签页中打开；按住 ⇧⌘ 点按会在前面打开，和网页上的链接一样。以前会直接取代列表。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在开发者模式的网站上停用 JavaScript 或样式后，Zigzag 的错误页面现在和其他地方一样显示，“再试一次”“返回”和“详细信息”也都能用。以前停用 JavaScript 后点这些按钮没有反应，停用样式后页面也没有了样式。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 开发者工具里的“停用 JavaScript”现在也会停掉页面中嵌入的框架里的脚本。以前这些脚本还会继续运行。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 打开“防止 WebRTC 泄露 IP 地址”后，点按会打开新标签页的链接，当前页面不会再套用对方网站的 WebRTC 设置。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 印度尼西亚语维基百科，以及其他网站以 id. 开头的印尼语页面，不会再被当成登录页面。它们会出现在“历史记录”菜单里，链接会遵循空间规则，从固定标签页点按时会在旁边打开。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网站询问要用哪个证书时，本来按给网页的 Return 或双击，不会再在你看清询问之前就把证书发出去：询问出现后的前半秒不会发送，按住 Return 也不会发送。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 Mac 的“键盘”设置里开启“键盘导航”后，在网站的询问、“要存储密码吗？”或网页的对话框里，移到“不允许”“永不”或“取消”上按 Return，现在就是这个回答。以前会变成允许、存储或“好”。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网页的对话框打开时，你输入的内容不会再进到后面的网页里，按 Tab 键会在对话框自己的输入框之间移动；开启“键盘导航”后，也会移到按钮上。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网站的询问上方开着菜单时，比如它自己的“仅此一次”和“在此网站上始终允许”，Return 和 Esc 现在归菜单。以前 Return 会按原来的选项作答，Esc 会把整个询问关掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 你正在命令栏里输入时，网站的询问现在会等你关掉命令栏再出现。以前它会直接关掉命令栏，正在输入的内容也没了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 双击网页上请求摄像头或位置的按钮，询问不会再马上消失。分屏浏览时，回答一个页面的询问，另一个页面的会继续留着。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网页的长消息，比如一长串将要删除的项目，现在可以滚动看到最后。以前只显示 12 行就断了，也看不出后面还有。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网站的询问、“要存储密码吗？”、网页的对话框和 Zigzag 自己的询问出现时，VoiceOver 现在会马上读出来。以前什么都不说。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
