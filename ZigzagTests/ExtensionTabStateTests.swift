@@ -219,11 +219,11 @@ struct ExtensionTabStateTests {
         try await world(.firefox, permissions: allowed ? ["tabs"] : ["storage"]) { page, manager, _, _, _ in
             let told = try await run("return (await browser.tabs.query({})).map((t) => [t.url && new URL(t.url).pathname, t.title, t.discarded])", in: page)
             #expect(told == (allowed ? #"[["/a","/a",false],["/b","/b",false],["/c","/c",false],["/d","/d",false]]"# : #"[["","",false],["","",false],["","",false],["","",false]]"#))
-            // A second window whose tabs read just the same: told apart by where it is.
+            // A second window whose tabs read just the same: told apart by its size, as macOS may move both to one place.
             let second = WindowManager.shared.newWindow(spaceID: manager.currentSpaceID, showCommandBar: false, placement: .behind)
             defer { second.window?.close() }
             let frame = try #require(second.window?.frame)
-            second.window?.setFrame(NSRect(x: -4000, y: 200, width: frame.width, height: frame.height), display: false)
+            second.window?.setFrame(NSRect(x: -4000, y: 200, width: frame.width - 100, height: frame.height), display: false)
             for name in ["e", "f", "g", "h"] {
                 _ = second.tabManager.newTab(url: URL(string: "http://127.0.0.1:9/\(name)")!, spaceID: manager.currentSpaceID, select: true)
             }
