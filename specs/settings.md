@@ -97,6 +97,8 @@
   Test: SiteSearchLearningTests.openSearchIsPreferredAndReadSafely
   Test: SiteSearchLearningTests.openSearchWaitsForEnterToLandAndIsThenPreferred
   Test: SiteSearchLearningTests.aVisitedPageWithOpenSearchSaysNothing
+- A description whose address isn't https on that site → the form's, or the one Enter leads to, is used instead.
+  Test: SiteSearchLearningTests.openSearchIsPreferredAndReadSafely
 - Enter in a text field → Zigzag waits for the navigation Enter starts and keeps only the one query parameter that is new or changed in the address you land on and whose value equals what you typed exactly. Same registrable domain, https only, without credentials; nothing when another parameter also carries the text, when the words were already in the previous address, or in any field but text or search (never password, email, username or current-password fields or autocomplete).
   Test: SiteSearchLearningTests.enterInATextFieldIsCapturedOnlyWhenSearchable
   Test: SiteSearchLearningTests.enterLearnsOnlyAfterTheNavigationItStarted

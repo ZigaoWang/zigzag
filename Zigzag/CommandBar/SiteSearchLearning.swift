@@ -164,9 +164,8 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
            SiteSearches.domain(of: description.host()) == domain, !fetching.contains(domain) {
             fetching.insert(domain)
             defer { fetching.remove(domain) }
-            if let data = await fetch(description), let found = Self.openSearch(data),
-               SiteSearches.domain(ofTemplate: found.template) == domain {
-                template = found.template
+            if let data = await fetch(description), let found = Self.openSearch(data), let address = SiteSearches.learnable(found.template, on: domain) {
+                template = address
                 if !found.name.isEmpty { name = found.name }
             }
         }

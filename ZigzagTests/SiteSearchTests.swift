@@ -536,6 +536,12 @@ import WebKit
                 Data(description.replacingOccurrences(of: "https://shop.example.co.uk/find", with: "https://evil.test/find").utf8)
             })
             #expect(SiteSearches.learned.first?.template == "https://shop.example.co.uk/search?query=%s")
+            // So does an old one that still says http (#1057).
+            SiteSearches.removeLearned("example.co.uk")
+            #expect(await SiteSearchLearning.shared.learn(submission, onHost: "shop.example.co.uk") { _ in
+                Data(description.replacingOccurrences(of: "https://", with: "http://").utf8)
+            })
+            #expect(SiteSearches.learned.first?.template == "https://shop.example.co.uk/search?query=%s")
             #expect(SiteSearchLearning.openSearch(Data(description.replacingOccurrences(of: "{inputEncoding}", with: "{sessionKey}").utf8)) == nil)
             #expect(SiteSearchLearning.openSearch(Data("<html>not a description</html>".utf8)) == nil)
             // POST only: none.

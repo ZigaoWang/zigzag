@@ -411,13 +411,18 @@ enum SiteSearches {
             || custom.contains { self.domain(ofTemplate: $0.template) == domain }
     }
 
+    /// `template` as it's kept for a learned `domain`; nil unless it's https on that site with one `%s`.
+    static func learnable(_ template: String, on domain: String) -> String? {
+        guard let template = self.template(template), template.lowercased().hasPrefix("https://"), self.domain(ofTemplate: template) == domain else { return nil }
+        return template
+    }
+
     /// Remembers that you searched `domain` with `template`; false when it isn't kept: a site Zigzag already has, an
-    /// address that isn't https on that site with one `%s`. Known already, it's only dated, at most once a day and on
-    /// this Mac alone (`learnedDatesKey`), and stays as it is, off or on. Past `learnedLimit`, the one searched least recently goes.
+    /// address that isn't `learnable`. Known already, it's only dated, at most once a day and on this Mac alone
+    /// (`learnedDatesKey`), and stays as it is, off or on. Past `learnedLimit`, the one searched least recently goes.
     @discardableResult
     static func learn(domain: String, name: String, template: String, at date: Date = Date()) -> Bool {
-        guard !knows(domain), let template = self.template(template), template.lowercased().hasPrefix("https://"),
-              self.domain(ofTemplate: template) == domain else { return false }
+        guard !knows(domain), let template = learnable(template, on: domain) else { return false }
         var learned = learned
         if let index = learned.firstIndex(where: { $0.domain == domain }) {
             if date.timeIntervalSince(learned[index].searched) > 24 * 60 * 60 {
