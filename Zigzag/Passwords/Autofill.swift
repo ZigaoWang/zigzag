@@ -257,6 +257,8 @@ final class Autofill: NSObject, WKScriptMessageHandler {
 
     private func show(_ items: [AutofillMenu.Item], under field: NSRect, in webView: BrowserWebView, frame: WKFrameInfo, origin: Origin) {
         guard let overlay = Self.overlay(for: webView) else { return }
+        // The page it was up for keeps handing over its arrow keys, Return and Esc until told the menu is gone.
+        if let target, target.webView !== webView { hide() }
         self.field = field
         menu?.removeFromSuperview()
         let menu = AutofillMenu(items: Array(items.prefix(AutofillMenu.maxRows)), origin: origin)

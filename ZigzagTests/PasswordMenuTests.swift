@@ -353,6 +353,30 @@ struct PasswordMenuTests {
         }
     }
 
+    /// Whether the page hands its arrow keys, Return and Esc to a menu.
+    private func givesUpKeys(_ webView: WKWebView) async throws -> Bool {
+        try await webView.callAsyncJavaScript("return window.__zigzagSuggesting === true", arguments: [:], in: nil, contentWorld: .defaultClient) as? Bool == true
+    }
+
+    /// The first page's arrow keys and Esc stayed dead once the menu had moved to another window.
+    @Test func theMenuMovingToAnotherWindowGivesTheFirstPageItsKeysBack() async throws {
+        try await withPage(details) { url in
+            let app = try openApp(url)
+            defer { app.window?.close() }
+            let mini = MiniWindowController.open(url: url)
+            defer { mini.window?.close() }
+            let first = try await loaded(app.tab), second = try await loaded(mini.tab)
+            try await clickDetails(first)
+            #expect(await until { menuIsUp(in: app) })
+            #expect(try await givesUpKeys(first))
+            try await clickDetails(second)
+            #expect(await until { menuIsUp(in: mini) })
+            #expect(!menuIsUp(in: app))
+            #expect(try await !givesUpKeys(first))
+            #expect(try await givesUpKeys(second))
+        }
+    }
+
     /// The page's own frame, as its messages name it.
     private func mainFrame(of webView: WKWebView) async throws -> WKFrameInfo {
         let heard = Heard()

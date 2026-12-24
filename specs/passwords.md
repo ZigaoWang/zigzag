@@ -15,6 +15,8 @@
   Test: PasswordMenuTests.aNewPasswordFieldOffersAStrongOneAndYourLogins
 - Start scrolling over the page or the menu → it goes at once; the glide of an earlier scroll leaves it.
   Test: SystemPasswordsTests.aScrollHidesTheMenuAsItStarts
+- Click a sign-in field in another window, or the other page of a split, while the menu is up → the menu moves there, and the first page has its arrow keys, Return and Esc back.
+  Test: PasswordMenuTests.theMenuMovingToAnotherWindowGivesTheFirstPageItsKeysBack
 - Switch tabs → the menu goes, and the Mac's list with it.
   No test yet.
 - Zoom the page, resize the window or pane, or the page moves the field → the menu stays under the field, never over it.
