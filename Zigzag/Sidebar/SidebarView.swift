@@ -1411,7 +1411,9 @@ final class SidebarView: NSView {
             change.fromValue = shown
             change.toValue = end
             change.duration = max(0.001, (leaving ? fadeTime(name.frame, from: from, to: to, curve: curve) : Tokens.Motion.crossfade) * slow)
-            change.fillMode = .forwards
+            // From the moment the edge starts, however late it's drawn.
+            change.beginTime = layer.convertTime(now, from: nil)
+            change.fillMode = .both
             change.isRemovedOnCompletion = !leaving
             layer.add(change, forKey: "widen.opacity")
             travelled.add(name.view)
