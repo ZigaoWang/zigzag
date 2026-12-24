@@ -6078,7 +6078,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         customSearchShown = text
         // Its name and icon come from the address.
         FaviconStore.shared.prefetch(for: SearchEngine.custom.homeURL)
-        refresh()
+        refreshEngines()
     }
 
     /// Every switch and menu of the panes made so far, as things are now. A pane made later is refreshed then
