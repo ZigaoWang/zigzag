@@ -509,10 +509,11 @@ struct ExtensionUpdateGrantsTests {
 
     /// Installs through the store's own two steps, as the install sheet does.
     @discardableResult
-    fileprivate static func install(_ manifest: [String: Any], in profile: Profile) async throws -> String {
-        guard case .success(let prepared) = await ExtensionStore.prepareInstallXPI(data: try XPIArchive.xpi(manifest)) else {
+    fileprivate static func install(_ manifest: [String: Any], files: [String: Data] = [:], fromFile: Bool = false, in profile: Profile) async throws -> String {
+        guard case .success(var prepared) = await ExtensionStore.prepareInstallXPI(data: try XPIArchive.xpi(manifest, files: files)) else {
             throw CocoaError(.fileReadCorruptFile)
         }
+        prepared.fromFile = fromFile
         guard case .success = await ExtensionStore.finishInstall(prepared, in: profile) else { throw CocoaError(.fileWriteUnknown) }
         // No list knows the profile, so the install's own reload doesn't reach it.
         await relaunch(prepared.id, in: profile)
@@ -588,6 +589,17 @@ struct ExtensionUpdateGrantsTests {
         Self.keepsOptional(id, in: work.profile)
         await Self.relaunch(id, in: work.profile)
         Self.keepsOptional(id, in: work.profile)
+    }
+
+    /// A rebuilt file can keep its version: it's allowed what its sheet showed.
+    @Test func aRebuiltFileOfTheSameVersionIsAllowedWhatItAsksForNow() async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let id = try await Self.install(Self.manifest("rebuilt@example.com", "1.0"), fromFile: true, in: work.profile)
+        #expect(!work.profile.installs.approves("history", for: id))
+        try await Self.install(Self.manifest("rebuilt@example.com", "1.0", permissions: ["storage", "history"]), fromFile: true, in: work.profile)
+        #expect(work.profile.installs.approves("history", for: id))
+        #expect(work.profile.installs.state(id)?.grantedPermissions?.contains("history") == true)
     }
 
     @Test func whatTheNewVersionNoLongerDeclaresIsDropped() async throws {

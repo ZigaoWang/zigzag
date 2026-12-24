@@ -93,6 +93,9 @@
   Test: ExtensionUpdateGrantsTests.aHeldBackUpdateKeepsGrantedOptionalPermissions
 - A folder extension whose manifest now asks for more → gets only what you allowed before.
   Test: ExtensionSecurityTests.aFolderThatNowAsksForMoreWaitsForThePerson
+- A folder extension or a rebuilt .crx or .xpi that asks for more under the version it had → no relaunch needed: Reload from Its Folder asks about it, and a file gets what its sheet showed.
+  Test: ExtensionReadCacheTests.whatAnExtensionAsksForIsReadAgainUnderTheSameVersion
+  Test: ExtensionUpdateGrantsTests.aRebuiltFileOfTheSameVersionIsAllowedWhatItAsksForNow
 
 ## Site Access
 - Site access in Settings › Extensions → On All Sites, On Click or On Specific Sites.

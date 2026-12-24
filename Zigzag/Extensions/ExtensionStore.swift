@@ -1107,17 +1107,20 @@ enum ExtensionStore {
 
     /// What the extension asked for in its stored manifest: the API permission names in `permissions` and
     /// `optional_permissions`. WebKit's own loaded copy of the manifest may differ — Zigzag's bridge adds native
-    /// messaging to it. Read once per version.
+    /// messaging to it. Read again once files changed: a folder or a rebuilt .crx can ask for more under the same version.
     static func declaredPermissions(_ id: String) -> (required: Set<String>, optional: Set<String>) {
         let version = package(id)?.version ?? ""
-        if let cached = declaredCache[id], cached.version == version { return (cached.required, cached.optional) }
-        let manifest = manifest(for: id) ?? [:]
-        let required = Set(manifest["permissions"] as? [String] ?? []), optional = Set(manifest["optional_permissions"] as? [String] ?? [])
-        declaredCache[id] = (version, required, optional)
+        let last = declaredCache[id].flatMap { $0.version == version ? $0 : nil }
+        if let last, last.generation == generation { return (last.required, last.optional) }
+        let manifest = manifest(for: id)
+        // Unreadable right now (its folder is being rebuilt, its drive is away): what it asked for before.
+        if manifest == nil, let last { return (last.required, last.optional) }
+        let required = Set(manifest?["permissions"] as? [String] ?? []), optional = Set(manifest?["optional_permissions"] as? [String] ?? [])
+        declaredCache[id] = (version, generation, required, optional)
         return (required, optional)
     }
 
-    private static var declaredCache: [String: (version: String, required: Set<String>, optional: Set<String>)] = [:]
+    private static var declaredCache: [String: (version: String, generation: Int, required: Set<String>, optional: Set<String>)] = [:]
 
     nonisolated private static func manifest(in folder: URL) -> [String: Any]? {
         let file = ExtensionLoader.manifestFolder(for: folder).appendingPathComponent("manifest.json")
