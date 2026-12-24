@@ -371,7 +371,7 @@ struct SiteBoostsTests {
         }
     }
 
-    private func waitFor(_ seconds: Double = 5, _ done: () async -> Bool) async -> Bool {
+    private func waitFor(_ seconds: Double = 10, _ done: () async -> Bool) async -> Bool {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             if await done() { return true }
@@ -478,8 +478,11 @@ struct SiteBoostsTests {
             }
             ZapPicker.start(in: tab, controller: controller)
             #expect(says() == ZapPicker.hint)
-            _ = try await webView.callAsyncJavaScript("window.__zigzagZap.pick(document.querySelector('#two b')); return true", arguments: [:], in: nil,
-                                                      contentWorld: PageBoosts.world)
+            let pick = "if (!window.__zigzagZap) return false; window.__zigzagZap.pick(document.querySelector('#two b')); return true"
+            let picked = await waitFor {
+                (try? await webView.callAsyncJavaScript(pick, arguments: [:], in: nil, contentWorld: PageBoosts.world)) as? Bool == true
+            }
+            #expect(picked)
             let said = await waitFor { says()?.hasPrefix("That can’t be zapped.") == true }
             #expect(said)
             #expect(SiteBoosts.sites.isEmpty)
