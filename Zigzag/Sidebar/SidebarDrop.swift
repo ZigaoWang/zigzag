@@ -527,6 +527,10 @@ nonisolated struct TabDropSnapshot {
     let moving: Set<UUID>
     /// Whether the row being carried is one tab, which a group row can take whole. A group or a pinned page is not.
     let takesGroup: Bool
+    /// The folded column (#737), whose rows show no levels: moving across nests nothing there.
+    let isFlat: Bool
+    /// The tab the carried tab is under.
+    let home: UUID?
 
     /// Where each tab sits in `list`.
     private let positions: [UUID: Int]
@@ -538,7 +542,7 @@ nonisolated struct TabDropSnapshot {
 
     init(rows: [DropRow], rowTabs: [[UUID]], list: [UUID], nodes: [TabTree.Node], groups: [UUID: UUID],
          openGroups: [UUID: Bool], carried: Set<SidebarItem>, kind: DragKind, moving: Set<UUID>,
-         takesGroup: Bool) {
+         takesGroup: Bool, isFlat: Bool = false, home: UUID? = nil) {
         self.rows = rows
         self.rowTabs = rowTabs
         self.list = list
@@ -549,6 +553,8 @@ nonisolated struct TabDropSnapshot {
         self.kind = kind
         self.moving = moving
         self.takesGroup = takesGroup
+        self.isFlat = isFlat
+        self.home = home
         var positions: [UUID: Int] = [:]
         for (position, id) in list.enumerated() { positions[id] = position }
         self.positions = positions
@@ -645,6 +651,7 @@ nonisolated struct TabDropSnapshot {
         guard let grabbedAt, kind != .group else {
             return TabTree.dropParent(before: before, after: after, in: nodes) { _ in false }
         }
+        if isFlat { return TabTree.flatDropParent(before: before, after: after, home: home, in: nodes) }
         let x = SidebarListView.nestX(pointer: pointerX, grabbedAt: grabbedAt, depth: grabDepth)
         // Group tabs are set in one more step.
         let inGroup = before.flatMap { groups[$0] } != nil ? 1 : 0
@@ -674,6 +681,8 @@ nonisolated struct TabDropSnapshot {
         case .tab(let id)?:
             guard let group = groups[id] else { return nil }
             if groupBelow == group { return group }
+            // The folded column can't show which: only the group's own tab stays in it.
+            if isFlat { return moving.contains { groups[$0] == group } ? group : nil }
             // Under its last tab: set in, it stays in the group; out a step, it leaves.
             return nestX.map { SidebarListView.setsIn($0, depth: 1) } == true ? group : nil
         default:

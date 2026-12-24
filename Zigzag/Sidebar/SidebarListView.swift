@@ -2528,14 +2528,14 @@ final class SidebarListView: NSView {
         case .tabGroup: .group
         default: .page
         }
-        let takesGroup = if case .tab = item { true } else { false }
-        return tabSnapshot(moving: moving, carried: carried, kind: kind, takesGroup: takesGroup)
+        let tab: Tab? = if case .tab(let id) = item { manager?.tab(with: id) } else { nil }
+        return tabSnapshot(moving: moving, carried: carried, kind: kind, takesGroup: tab != nil, isFlat: iconOnly, home: tab?.parentID)
     }
 
     /// The tab rows and the tree a tab drop resolves against. The rows keep the carried ones, faint in their places, and
     /// the tree leaves them out, so a gap never goes under a tab that is leaving.
     private func tabSnapshot(moving: Set<UUID>, carried: Set<SidebarItem>, kind: DragKind,
-                             takesGroup: Bool = false) -> TabDropSnapshot {
+                             takesGroup: Bool = false, isFlat: Bool = false, home: UUID? = nil) -> TabDropSnapshot {
         guard let manager, let space = shownSpaceID else { return .empty }
         var nodes = manager.treeNodes(in: space)
         for item in carried {
@@ -2561,8 +2561,12 @@ final class SidebarListView: NSView {
         }
         return TabDropSnapshot(rows: rows, rowTabs: rowTabs, list: tabs.map(\.id).filter { !moving.contains($0) },
                                nodes: nodes, groups: groups, openGroups: open, carried: carried, kind: kind,
-                               moving: moving, takesGroup: takesGroup)
+                               moving: moving, takesGroup: takesGroup, isFlat: isFlat, home: home)
     }
+
+    /// The pointer's x for the level a gap lands at. The folded column shows no levels: there it stays where the row
+    /// was picked up.
+    private func levelX(_ x: CGFloat, dragging drag: DragState) -> CGFloat { iconOnly ? drag.grabX : x }
 
     /// Where the tabs start: the line above them. A page or tab below it is among the tabs; above it, among the pinned
     /// rows. With no pinned section at all, the tabs start at the top.
@@ -2577,7 +2581,7 @@ final class SidebarListView: NSView {
         guard manager?.isPrivate == false else { return nil }
         guard drag.snapshot.kind == .folder || point.y < tabsBoundary else { return nil }
         let interval = SidebarDragTiming.begin("pinnedDrop")
-        let drop = drag.snapshot.drop(at: point, grabbedAt: drag.grabX, grabDepth: drag.grabDepth)
+        let drop = drag.snapshot.drop(at: NSPoint(x: levelX(point.x, dragging: drag), y: point.y), grabbedAt: drag.grabX, grabDepth: drag.grabDepth)
         SidebarDragTiming.dropRan(interval.end())
         // A live folder fills itself: nothing lands inside one, and its own pages keep their order.
         if let folder = drop?.folder, Library.shared.folder(folder)?.live != nil { return nil }
@@ -3117,7 +3121,8 @@ final class SidebarListView: NSView {
     /// Puts the line at a y, set in by a level, and shows it. A move that would leave it where it already is does
     /// nothing at all.
     private func showLine(at y: CGFloat, depth: Int) {
-        let x = Self.indent(depth: depth)
+        // The folded column's rows aren't set in, nor is the line between them.
+        let x = iconOnly ? 0 : Self.indent(depth: depth)
         // The bar is centred on the gap's edge. Its top half sits in the gap and its bottom half over the first points
         // of the row below, which are that row's own top band: both resolve to the gap the line shows. It must not reach
         // into the middle of the row below, where the target changes, nor up into the row above.
@@ -3446,7 +3451,7 @@ final class SidebarListView: NSView {
                 }
             }
             lastDragPoint = point
-            drag.pointX = point.x
+            drag.pointX = levelX(point.x, dragging: drag)
             // One target for the pointer: a folder row's middle takes the drop whole, a tab row's offers a split, and
             // the edges of a row are gaps. A page or tab goes in a folder it rests on, or into a folder at the gap it
             // aims at. A folder stays among the pinned rows, wherever the pointer is.

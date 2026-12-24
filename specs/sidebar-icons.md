@@ -389,6 +389,11 @@ the update card, the tab numbers) treats the column as without it.
   own space: the open sidebar's space keys aren't there to take anything.
   Test: SidebarIconsTests.aTabLetGoOverTheFootStaysInItsSpace
   Test: SidebarIconsTests.aFavoriteLetGoOverTheFootGoesBackToItsPlace
+- Moving the pointer across while carrying a tile → no change of level, at rest or widened: it goes where the rows
+  either side of the line put it, and a tab nested already stays under its tab at the end of that run.
+  Test: SidebarIconsTests.aDriftInTheColumnNestsNothing
+  Test: SidebarIconsTests.aDriftBelowAFolderInTheColumnStaysOutOfIt
+  Test: TabDropTests.inTheFoldedColumnMovingAcrossNestsNothing
 - A page carried onto a tile's middle → the tile lights its upper or lower part, where the page would stack, not a
   side of it; above the tile's middle it comes first, below it last.
   Test: SidebarIconsTests.theDropPartFollowsTheStack

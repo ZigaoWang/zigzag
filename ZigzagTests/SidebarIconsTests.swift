@@ -2431,6 +2431,59 @@ struct SidebarIconsTests {
         #expect(manager.split(for: tabs[2]) != nil, "a split with the page")
     }
 
+    /// The pointer drifting right on its way down the column nests nothing, which the column couldn't show, and the
+    /// line goes right across it, between nested rows too.
+    @Test(arguments: [false, true])
+    func aDriftInTheColumnNestsNothing(_ out: Bool) async throws {
+        let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C", "D"])
+        defer { close() }
+        let list = controller.sidebar.list, step = SidebarListView.folderIndent
+        manager.select(tabs[0])
+        settle(controller)
+        func shown() -> [String] { manager.tabs(in: tabs[0].spaceID).map(\.displayTitle) }
+        func line() {
+            #expect(list.debugInsertionLine?.minX == 0 && list.debugInsertionLine?.width == list.bounds.width, "\(String(describing: list.debugInsertionLine)) in \(list.bounds.width)")
+        }
+        let start = try grab({ list.row(for: tabs[3]) }, out: out, in: controller)
+        let b = try #require(list.row(for: tabs[1]))
+        try await carry(from: start, to: NSPoint(x: start.x + step + 2, y: edge(of: b, top: false).y), in: controller, holding: line)
+        #expect(shown() == ["A", "B", "D", "C"])
+        #expect(manager.tabs(in: tabs[0].spaceID).allSatisfy { $0.parentID == nil }, "nothing is under another tab")
+        // Between a tab two levels in and the tab it's under: the line is as long.
+        manager.nest(tabs[1], deeper: true)
+        manager.nest(tabs[3], deeper: true)
+        manager.nest(tabs[3], deeper: true)
+        try #require(tabs[3].parentID == tabs[1].id && tabs[1].parentID == tabs[0].id)
+        controller.root.reveal(false)
+        settle(controller)
+        let next = try grab({ list.row(for: tabs[2]) }, out: out, in: controller)
+        let d = try #require(list.row(for: tabs[3]))
+        try await carry(from: next, to: NSPoint(x: next.x, y: edge(of: d, top: true).y), in: controller, holding: line)
+        #expect(shown() == ["A", "B", "C", "D"])
+        #expect(tabs[2].parentID == tabs[1].id, "where the rows leave one place")
+    }
+
+    /// Nor does it file a tab in the folder above the line: only the folder's tile or a place between its pages does.
+    @Test(arguments: [false, true])
+    func aDriftBelowAFolderInTheColumnStaysOutOfIt(_ out: Bool) async throws {
+        let space = Library.shared.spaces[0].id
+        let (controller, _, tabs, close) = try foldedWindow(["A", "B", "C"], addressed: true)
+        defer { close() }
+        let filed = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Filed")!, title: "Filed", to: space))
+        let folder = try #require(Library.shared.addFolder(named: "Reading", with: [filed.id], in: space))
+        Library.shared.setFolderOpen(folder.id, true)
+        _ = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Docs")!, title: "Docs", to: space))
+        settle(controller)
+        let list = controller.sidebar.list
+        let start = try grab({ list.row(for: tabs[0]) }, out: out, in: controller)
+        let last = try #require(list.row(forBookmark: filed.id))
+        try await carry(from: start, to: NSPoint(x: start.x + SidebarListView.folderIndent + 2, y: edge(of: last, top: false).y), in: controller)
+        let pinned = try #require(tabs[0].bookmarkID, "pinned where the line was")
+        #expect(Library.shared.folderID(containing: pinned) == nil)
+        let order = Library.shared.bookmarks(in: space).map(\.title).filter(["Filed", "A", "Docs"].contains)
+        #expect(order == ["Filed", "A", "Docs"], "\(order)")
+    }
+
     /// A tab carried onto the favorites becomes a favorite, as from its row.
     @Test(arguments: [false, true])
     func aTileCarriedOntoTheFavoritesBecomesOne(_ out: Bool) async throws {

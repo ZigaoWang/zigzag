@@ -273,6 +273,20 @@ nonisolated enum TabTree {
         }
         return nil
     }
+
+    /// The same in the folded column, whose rows show no levels: under the tab the row below is under, else under
+    /// `home`, the tab the carried one was already under, while in its run.
+    static func flatDropParent(before: UUID?, after: UUID?, home: UUID?, in nodes: [Node]) -> UUID? {
+        let parents = Dictionary(nodes.map { ($0.id, $0.parent) }, uniquingKeysWith: { a, _ in a })
+        let below = after.flatMap { parents[$0] ?? nil }
+        var candidate = before
+        var seen: Set<UUID> = []
+        while let id = candidate, seen.insert(id).inserted {
+            if id == below || id == home { return id }
+            candidate = parents[id] ?? nil
+        }
+        return nil
+    }
 }
 
 /// A tab group (#209): a named, foldable folder in the sidebar's Tabs section. Its tabs stay in the space's list as one
