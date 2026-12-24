@@ -704,7 +704,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         if isAway { pinLabel.isHidden = true; awayMark.isHidden = true }
         partWash?.isHidden = true
         // The line the × is on: the page pointed at, else the one you're in.
-        let closeLine = closesPart ? (extraCount == 0 && partnerLeads ? 1 - closePart : closePart) : pieces.count - 1
+        let closeLine = isSplit && extraCount == 0 && partnerLeads ? 1 - closePart : closePart
         var edges: [CGFloat] = []
         for (i, piece) in pieces.enumerated() {
             let top = CGFloat(i) * (side + Tokens.Sidebar.foldedGap)
@@ -812,12 +812,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// How many parts the row is split into: one, two halves, or a tile group's three or four.
     private var segmentCount: Int { isSplit ? 2 + extraCount : 1 }
 
-    /// A row of several pages, tabs or pinned, whose × closes one page (#404): the part pointed at, else the one you're in.
-    var closesPart: Bool { isSplit }
     /// The part under the pointer, in `half(at:)`'s numbering; nil while it's elsewhere.
     private var pointedPart: Int? { didSet { if oldValue != pointedPart { stateDidChange(animated: false); needsLayout = true } } }
-    /// Whether the × sits in one part of the row, which it closes: the part under the pointer, or the one you're in.
-    private var closesInPart: Bool { closesPart && isSplit }
     /// Whether a part has room for the × at its end beside its centered icon (always, with its title showing).
     private func closeFitsBesideIcon(part: Int) -> Bool {
         if showsPartTitles { return true }
@@ -846,17 +842,17 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         wash.frame = NSRect(x: span.start + inset, y: inset, width: max(0, span.end - span.start - inset * 2), height: bounds.height - inset * 2)
         wash.isHidden = false
     }
-    /// The part the × is on, in `half(at:)`'s numbering.
+    /// The part the × is on, in `half(at:)`'s numbering: in a row of several pages, tabs or pinned, it closes one page
+    /// (#404), the one pointed at, else the one you're in.
     var closePart: Int {
-        guard closesPart, isSplit else { return 0 }
+        guard isSplit else { return 0 }
         if let voicedPart { return voicedPart }
         if let pointedPart, pointedPart < segmentCount { return pointedPart }
         if isSelected { return min(focusedHalf, segmentCount - 1) }
         return extraCount == 0 && partnerLeads ? 0 : segmentCount - 1
     }
-    /// The page the × closes: one part's with `closesPart` (nil for a pinned part that isn't open), else the row's own.
+    /// The page the × closes: nil for a pinned page that isn't open.
     var closingPage: Tab? {
-        guard closesPart else { return tab }
         let pages = [tab, partner] + extraPages
         return pages.indices.contains(closePart) ? pages[closePart] : nil
     }
@@ -917,7 +913,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     /// A tap at `point` (own coordinates): the row's buttons show as if hovered, on the part tapped.
     func touchReveal(at point: NSPoint) {
-        if closesPart, isSplit, bounds.contains(point) { pointedPart = half(at: point) }
+        if isSplit, bounds.contains(point) { pointedPart = half(at: point) }
         touchRevealed = true
         var area: NSView? = superview
         while let current = area, !(current is SidebarView) { area = current.superview }
@@ -937,7 +933,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     override func refreshHover(at windowPoint: NSPoint? = nil) {
         let was = isHovered
         super.refreshHover(at: windowPoint)
-        guard closesPart, !touchRevealed, let window else { return }
+        guard isSplit, !touchRevealed, let window else { return }
         if isHovered, Self.heldButtons() == 0 {
             pointedPart = half(at: convert(windowPoint ?? Self.pointer(in: window), from: nil))
         } else if was, !isHovered {
@@ -948,7 +944,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     private func trackPointer(_ event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         let part = isSplit && bounds.contains(point) ? half(at: point) : nil
-        pointedPart = closesPart ? part : nil
+        pointedPart = part
         guard part != reportedPart else { return }
         reportedPart = part
         onHoverPart?(part == nil ? nil : page(at: point))
@@ -1199,7 +1195,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     /// VoiceOver closes each page of a split, or takes it back to its pinned page, with its own action, as its part's × does.
     private func refreshCloseActions() {
-        guard closesPart else { setAccessibilityCustomActions(nil); return }
+        guard isSplit else { setAccessibilityCustomActions(nil); return }
         let pages = [tab, partner] + extraPages
         let names = partTitles.map(\.stringValue), away = awayParts
         let actions = pages.indices.compactMap { i -> NSAccessibilityCustomAction? in
@@ -1446,14 +1442,14 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         // A pinned tab you're on stays clean, as Arc's does: its button (unload, or back to its page) comes with the
         // pointer. A plain tab you're on keeps its close button in view.
         let hovering = isHovered || touchRevealed
-        let pointing = closesInPart ? hovering && pointedPart != nil : hovering
+        let pointing = isSplit ? hovering && pointedPart != nil : hovering
         // A part too narrow for its icon and the × beside it keeps its icon until you point at it.
-        let resting = isSelected && !isBookmark && (!closesInPart || closeFitsBesideIcon(part: closePart))
+        let resting = isSelected && !isBookmark && (!isSplit || closeFitsBesideIcon(part: closePart))
         // In a split, each part's × is that page's own: none on a pinned part that isn't loaded.
-        let unloaded = closesInPart ? !partCloses(closingPage) : isBookmark && isUnloaded
+        let unloaded = isSplit ? !partCloses(closingPage) : isBookmark && isUnloaded
         // Icons alone, no ×; stacked with titles (the column widened), each page's own on its line.
         let showClose = (pointing || resting) && !isLifted && !unloaded && renameField == nil && number == nil && (!iconOnly || stacksTitles)
-        if closesPart, closeButton.isHidden == showClose { needsLayout = true }
+        if isSplit, closeButton.isHidden == showClose { needsLayout = true }
         closeButton.isHidden = !showClose
         // A split's glyphs show as they're placed, in the parts with titles (`placePartGlyph`).
         if !isSplit || shownMark(0) == nil { givenButton.isHidden = shownMark(0) == nil || iconOnly }
@@ -1476,7 +1472,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     private func refreshAccessories() {
         shownMarks = aiMarks
         showAccessories()
-        let closesPinned = closesInPart ? closingPage?.bookmarkID != nil : isBookmark
+        let closesPinned = isSplit ? closingPage?.bookmarkID != nil : isBookmark
         let goesBack = closingAway
         closeButton.symbol = goesBack ? "arrow.uturn.backward" : "xmark"
         closeButton.toolTip = goesBack ? String(localized: "Back to Pinned Page", comment: "Tooltip of a button on a tab's row in the sidebar. The pinned tab wandered off; this goes back to its page.")
@@ -1593,7 +1589,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         super.stateDidChange(animated: animated)
         // Pointing at one part of a split, that part is lit (`partWash`), not the whole row. Stacked in the column, its
         // pages light as one, as a split favorite's do.
-        if closesInPart, !iconOnly, pointedPart != nil, isHovered, !isSelected, !isMarked, !isPressed, !isLifted {
+        if isSplit, !iconOnly, pointedPart != nil, isHovered, !isSelected, !isMarked, !isPressed, !isLifted {
             layer?.set(backgroundColor: nil, animated: false)
         }
         refreshTitleColor()
@@ -1666,9 +1662,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                 let blocker: NSView?
                 if let audio, !audio.isHidden, !SpeakerBadge.isBadge(audio) {
                     blocker = audio
-                } else if !closeButton.isHidden, (closesPart && i == closePart) || (!closesPart && isLast && overlaysPartEnd) {
+                } else if !closeButton.isHidden, i == closePart {
                     blocker = closeButton
-                } else if isLast, showsNumber, overlaysPartEnd {
+                } else if isLast, showsNumber {
                     blocker = numberHint
                 } else {
                     blocker = nil
@@ -1732,26 +1728,18 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         }()
         let lines = [divider] + (extraViews ?? []).prefix(extraCount).map(\.divider)
         let count = pieces.count
-        // Parts run to the row's end and the close button (or ⌘ number) covers the last part's faded title, like a tab, so
-        // nothing shifts on hover or selection. Its room is reserved when it would cover too much (icon only, a speaker in
-        // the last part, or the whole title), decided by width, not state.
+        // Parts run to the row's end and the close button (or ⌘ number) covers its part's faded title, like a tab, so
+        // nothing shifts on hover or selection.
         let kept = bounds.width - edge - max(endSlot, size.width) - Self.buttonGap
         let side = icon.frame.width
-        var titles = Self.segmentShowsTitle(width: bounds.width / CGFloat(count))
-        let lastStart = Self.splitParts(count: count, end: bounds.width).last?.start ?? 0
-        let titleUnderClose = kept - (lastStart + Self.inset + side + Tokens.Sidebar.iconGap)
-        // A × that comes in each part needs no room at the row's end: the parts run to it.
-        let keepsRoom = !closesInPart && (!titles || !(pieces.last?.audio.isHidden ?? true) || titleUnderClose < Tokens.Sidebar.splitTitleMin())
         // Titles only where they'd show with the × at the row's end, so a part never shows a title the × covers.
-        if keepsRoom || closesInPart { titles = Self.segmentShowsTitle(width: kept / CGFloat(count)) }
-        let contentEnd = keepsRoom ? kept : bounds.width
-        overlaysPartEnd = !keepsRoom
+        let titles = Self.segmentShowsTitle(width: kept / CGFloat(count))
         showsPartTitles = titles
         lastPartTitle = pieces.last?.title
-        let parts = Self.splitParts(count: count, end: contentEnd)
+        let parts = Self.splitParts(count: count, end: bounds.width)
         partEdges = parts.dropFirst().map(\.start)
-        // The part whose page the × closes, left to right; a row that closes all its pages keeps it at the row's end.
-        let closeSpatial = closesPart ? (extraCount == 0 && partnerLeads ? 1 - closePart : closePart) : count - 1
+        // The part whose page the × closes, left to right.
+        let closeSpatial = extraCount == 0 && partnerLeads ? 1 - closePart : closePart
         var washSpan: (start: CGFloat, end: CGFloat)?
         let iconY = icon.frame.minY
         let titleY = title.frame.minY, titleH = title.frame.height
@@ -1762,17 +1750,15 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             let (icon, title, audio, page) = pieces[i]
             let last = i == count - 1
             let titleX = part.start + Self.inset + side + Self.titleOffset
-            // The speaker just before the part's × column, kept whether or not × shows; a part no × comes to has it at its end.
-            let speakerX = closesInPart ? part.end - edge - size.width - Self.buttonGap - size.width
-                : last ? contentEnd - size.width : part.end - edge - size.width
+            // The speaker just before the part's × column, kept whether or not × shows.
+            let speakerX = part.end - edge - size.width - Self.buttonGap - size.width
             // Where that would leave too few letters, it's the icon's badge instead.
             let inColumn = titles && (audio.isHidden || speakerX - (titleX + Label.inset) >= Tokens.Sidebar.splitTitleMin())
             Self.showSpeaker(audio, badge: !inColumn, muted: page?.isMuted == true)
             if titles {
                 icon.frame = NSRect(x: part.start + Self.inset, y: iconY, width: side, height: side)
-                // Same gap from the next hairline as the icon has from its own; the last title ends where a tab's does or at the
-                // reserved close button room.
-                let textEnd = !last ? part.end - Self.inset + Label.inset : keepsRoom ? contentEnd : bounds.width - Self.inset + Label.inset
+                // Same gap from the next hairline as the icon has from its own; the last title ends where a tab's does.
+                let textEnd = part.end - Self.inset + Label.inset
                 title.frame = NSRect(x: titleX, y: titleY, width: max(0, textEnd - titleX), height: titleH)
                 if audio.isHidden {
                     icon.speakerCut = nil
@@ -1788,11 +1774,10 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                 let index = extraCount == 0 && partnerLeads ? 1 - i : i
                 if shownMark(index) != nil {
                     let speaks = !audio.isHidden && inColumn, numbered = last && showsNumber
-                    let column = closesInPart || !last ? speakerX + size.width : kept
+                    let column = speakerX + size.width
                     let number = numbered ? numberHint.map { $0.frame.minX - Self.buttonGap } : nil
                     let before = speaks ? audio.frame.minX - Self.buttonGap : min(column, number ?? column)
-                    // A speaker no × comes after is at the part's end itself.
-                    let taken = numbered || (i == closeSpatial && !closeButton.isHidden) || (speaks && !closesInPart)
+                    let taken = numbered || (i == closeSpatial && !closeButton.isHidden)
                     // Its ink ends where the title's would.
                     let end = textEnd - Label.inset + (size.width - glyphInk(index).width) / 2
                     glyphPlaces[index] = (before: before, end: taken ? nil : end)
@@ -1806,7 +1791,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             }
             title.isHidden = !titles || title === renaming
             icon.alphaValue = 1
-            if closesInPart, i == closeSpatial {
+            audio.alphaValue = 1
+            if i == closeSpatial {
                 // At the part's own end, over its faded title or beside its icon; a part too narrow for both has a
                 // favorite's small × in its top corner, its icon and speaker staying, the part's wash saying whose it is.
                 let end = part.end - edge - size.width
@@ -1819,13 +1805,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                     chipOrigin = NSPoint(x: part.end - inset - chip, y: isFlipped ? inset : bounds.height - inset - chip)
                 }
                 washSpan = (part.start, part.end)
-            } else if i == closeSpatial, !last {
-                // With titles, at the part's end over its faded title; icons only, in the icon's place.
-                closeButton.frame.origin.x = titles ? part.end - edge - size.width : round(icon.frame.midX - size.width / 2)
-                if !titles, !closeButton.isHidden { icon.alphaValue = 0 }
             }
-            // The badge goes with its icon.
-            audio.alphaValue = SpeakerBadge.isBadge(audio) ? icon.alphaValue : 1
             // Hairline between this part and the previous, inset from the row's ends.
             if i > 0, lines.indices.contains(i - 1) {
                 let line = NSRect(x: part.start - Tokens.Metric.hairline / 2, y: Tokens.Space.x2, width: Tokens.Metric.hairline, height: bounds.height - Tokens.Space.x4)
@@ -1842,7 +1822,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             for j in [closeSpatial - 1, closeSpatial] where lines.indices.contains(j) { lines[j].isHidden = true }
         }
         // ⌘'s number at the row's end, over the last part's icon when there's no title to cover.
-        if closesInPart, showsNumber, !titles, let last = pieces.last, let hint = numberHint, last.icon.frame.maxX > hint.frame.minX - Self.buttonGap {
+        if showsNumber, !titles, let last = pieces.last, let hint = numberHint, last.icon.frame.maxX > hint.frame.minX - Self.buttonGap {
             last.icon.alphaValue = 0
             last.audio.alphaValue = 0
         }
@@ -1934,13 +1914,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// How far under the caps' middle a symbol in a title's line has its middle: halfway to the x-height's middle.
     static func speakerDrop(capHeight: CGFloat, xHeight: CGFloat) -> CGFloat { max(0, capHeight - xHeight) / 4 }
 
-    /// Whether the close button covers the last split part instead of reserving room.
-    private var overlaysPartEnd = false
     /// Each split part's place for its AI glyph, for the parts with a mark and a title.
     private var glyphPlaces: [Int: GlyphPlace] = [:]
     /// Whether split parts show titles or icons only.
     private var showsPartTitles = true
-    /// The last split part's title, whose fade the close button shortens.
+    /// The last split part's title, whose fade the ⌘ number shortens.
     private weak var lastPartTitle: Label?
 }
 
