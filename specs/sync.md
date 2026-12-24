@@ -120,6 +120,9 @@
   Test: SyncTabsHostTests.aTabCountsFromItsSessionOnlyWhenItCameBackWithIt
   Test: SyncTabsHostTests.tabsAreDatedByICloudsClock
   Test: SyncEverythingTests.tabsChangedOnAMacWhoseClockIsBehindComeAfterWhatItLastSaw
+- A tab closed, open again since, then closed again on either Mac → closes on the others too, as the first time.
+  Test: SyncEverythingTests.aTabThatCameBackAfterACloseClosesAgainFromEitherMac
+  Test: SyncEverythingTests.aTabStillPinnedHereAndUsedLaterElsewhereIsntClosedThereAgain
 - Tabs moved on one Mac → the same order on the others; a tab only on one Mac keeps its place after the tab it follows.
   Test: SyncEverythingTests.aMoveOnOneMacReordersTheOther
   Test: SyncTabsHostTests.aMoveElsewhereReordersTheWindow

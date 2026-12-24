@@ -35,6 +35,14 @@ import Testing
         return (cloud, first, second)
     }
 
+    /// Whether the Macs come to rest: a few syncs on, neither has anything left to send.
+    private func settle(_ macs: [FakeMac]) -> Bool {
+        for _ in 0..<4 { macs.forEach { $0.sync() } }
+        let sent = macs.map(\.sent)
+        macs.forEach { $0.sync() }
+        return macs.map(\.sent) == sent
+    }
+
     @Test func newKindsStartOffAndTheOthersOn() {
         let choices = SyncChoices()
         #expect(choices.spaces && choices.favorites && choices.settings)
@@ -138,6 +146,37 @@ import Testing
         b.changeTab("from B") { $0.title = "used" }
         a.sync(); b.sync(); a.sync()
         for mac in [a, b] { #expect(mac.tabs("Personal").map(\.title) == ["used"]) }
+    }
+
+    @Test(arguments: [true, false])
+    func aTabThatCameBackAfterACloseClosesAgainFromEitherMac(onTheFirst: Bool) {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b"]))
+        // Closed on A, used on B later: open again on both.
+        a.closeTab("a")
+        b.clock = a.clock + 10
+        b.changeTab("a") { $0.title = "used" }
+        a.sync(); b.sync(); a.sync()
+        for mac in [a, b] { #expect(mac.tabs("Personal").map(\.title) == ["used", "b"]) }
+        let closing = onTheFirst ? a : b
+        closing.clock = max(a.clock, b.clock) + 10
+        closing.closeTab("used")
+        #expect(settle([a, b]))
+        for mac in [a, b] { #expect(mac.tabs("Personal").map(\.title) == ["b"]) }
+    }
+
+    @Test func aTabStillPinnedHereAndUsedLaterElsewhereIsntClosedThereAgain() throws {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b"]))
+        a.closeTab("a")
+        b.clock = a.clock + 10
+        b.changeTab("a") { $0.title = "used" }
+        a.sync(); b.sync(); a.sync()
+        // Pinned on A, it isn't laid out among its tabs.
+        let space = try #require(a.personal)
+        a.edit { $0.openTabs?.spaces[space]?.removeAll { $0.title == "used" } }
+        let sent = a.sent
+        a.sync(); b.sync()
+        #expect(a.sent == sent)
+        #expect(b.tabs("Personal").map(\.title) == ["used", "b"])
     }
 
     @Test func aMoveOnOneMacReordersTheOther() {

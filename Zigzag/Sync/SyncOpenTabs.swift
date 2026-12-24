@@ -218,8 +218,10 @@ extension SyncOpenTabs {
         var entries: [UUID: SyncTab] = [:]
         // What another Mac has that this one doesn't: kept, unless it was closed here or moved to another space here.
         for tab in earlier?.tabs ?? [] where !ids.contains(tab.id) && spaceOf[tab.id] == nil {
-            if let closedAt = here.closed[tab.id] {
-                record.closed[tab.id] = record.closed[tab.id] ?? min(closedAt, now)
+            let before = record.closed[tab.id]
+            // One open again since an earlier close is closed only by a later one.
+            if let closedAt = here.closed[tab.id].map({ min($0, now) }), before == nil || closedAt >= tab.modified {
+                record.closed[tab.id] = max(before ?? closedAt, closedAt)
             } else {
                 entries[tab.id] = tab
             }
