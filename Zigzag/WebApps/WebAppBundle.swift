@@ -181,7 +181,8 @@ enum WebAppInstaller {
     }
 
     /// Opens the app just installed, as Chrome does: its small app starts and its window comes forward. The one it
-    /// replaced may still be on its way out; it waits for that first (briefly), so the new one isn't taken for it.
+    /// replaced may still be on its way out; it waits for that first (briefly), so the new one isn't taken for it. An
+    /// open window's small app stays, so there's nothing to wait for then.
     /// When its app is gone or won't start, a sheet says so with Reinstall and Show in Finder (#875).
     static func launch(_ app: WebApp, attempt: Int = 0) {
         guard let bundle = WebAppStore.shared.bundle(of: app) else {
@@ -189,7 +190,7 @@ enum WebAppInstaller {
             present(.bundleGone, for: app)
             return
         }
-        if isLauncherRunning(app.id), attempt < 20 {
+        if WebAppWindowController.controller(for: app.id) == nil, isLauncherRunning(app.id), attempt < 20 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { launch(app, attempt: attempt + 1) }
             return
         }

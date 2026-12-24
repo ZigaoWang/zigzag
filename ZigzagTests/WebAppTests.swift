@@ -416,6 +416,30 @@ struct WebAppTests {
         #expect(try iconFile(of: app) != letter)
     }
 
+    /// Open waits for the small app of a window that's gone to end first; an open window's stays, and isn't waited for.
+    @Test func openBringsAnOpenAppForwardAtOnce() async throws {
+        let server = try LocalPageServer { _, _ in .html("<!doctype html><title>Example</title>") }
+        defer { server.stop() }
+        let dir = scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let app = try installed(at: try await server.start(), in: dir.appendingPathComponent("Apps", isDirectory: true))
+        defer { WebAppStore.shared.remove(app.id) }
+        let saved = WebAppInstaller.isLauncherRunning
+        defer { WebAppInstaller.isLauncherRunning = saved }
+        WebAppInstaller.isLauncherRunning = { _ in true }
+        WebAppInstaller.launch(app)
+        #expect(WebAppWindowController.controller(for: app.id) == nil)
+        WebAppInstaller.isLauncherRunning = { _ in false }
+        #expect(await until { WebAppWindowController.controller(for: app.id) != nil })
+
+        WebAppInstaller.isLauncherRunning = { _ in true }
+        let window = try #require(WebAppWindowController.controller(for: app.id)?.window)
+        window.orderOut(nil)
+        #expect(!window.isVisible)
+        WebAppInstaller.launch(app)
+        #expect(window.isVisible)
+    }
+
     /// Open that can't open the app now says why, in words that name the app, instead of doing nothing (#875).
     @Test func openingAnAppThatCantBeOpenedSaysWhy() {
         let app = WebApp(id: "0123456789abcdef", name: "GitHub", url: URL(string: "https://github.com/")!, profileID: profile,

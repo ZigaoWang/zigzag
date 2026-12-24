@@ -184,6 +184,8 @@
 - Reinstall an app that's still there → the new copy has the same icon. With the app gone, its site's icon is looked up again; only with none found is it the app's letter.
   Test: WebAppTests.reinstallKeepsTheAppsIcon
   Test: WebAppTests.reinstallLooksUpTheIconOfAnAppThatsGone
+- Open on an app whose window is already open → the window comes forward at once.
+  Test: WebAppTests.openBringsAnOpenAppForwardAtOnce
 - An installed app's small app asks Zigzag for its window with a `zigzag-webapp:` link whose id is percent-encoded as one path part, and only opens it with a Zigzag whose bundle id, code signature and recorded signing team check out.
   Test: WebAppTests.launcherLinksEscapeTheIDAsOnePathPart
   Test: WebAppTests.hostMustBeValidlySignedWithTheRecordedBundleID
