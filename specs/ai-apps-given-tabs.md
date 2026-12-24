@@ -105,8 +105,9 @@ In every choice but their own window, in the background.
 - Stop, Take Back or AI apps off while the question waits → it goes at once, nothing is uploaded, and nothing pressed on it is kept. One not up yet never comes up.
   Test: MCPUploadTests.theQuestionGoesWithStopAndTakeBack
   Test: MCPUploadTests.noQuestionOnceTheAppLostTheTab
-- Stop, Take Back or AI apps off after Allow, while the files are read → nothing reaches the page.
+- Stop, Take Back or AI apps off after Allow, while the files are read or the page is blocked → nothing reaches the page.
   Test: MCPUploadTests.takenBackDuringTheReadUploadsNothing
+  Test: MCPUploadTests.takenBackWhileThePageIsBlockedUploadsNothing
 - Don't ask again for this site until Zigzag quits, checked → that app uploads to that site without asking until its session ends, Stop, Reset Key, AI apps off or quitting.
   Test: MCPUploadTests.allowedUploadSetsTheFiles
   Test: MCPUploadTests.dontAskAgainAnswersTheQuestionBehind

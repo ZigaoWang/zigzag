@@ -584,6 +584,33 @@ struct MCPUploadTests {
         }
     }
 
+    /// The tab taken back after Allow, while the page's own question blocks it: nothing reaches the page once it's answered.
+    @Test func takenBackWhileThePageIsBlockedUploadsNothing() async throws {
+        let server = try PageServer(MCPUploadPageTests.form)
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager, folder in
+            let tab = await front(base, in: manager)
+            let page = try #require(tab.webView)
+            defer { PageDialogSheet.debugConfirm() }
+            MCPUpload.testAnswer = { _, _ in
+                page.evaluateJavaScript("confirm('Go on?')", completionHandler: nil)
+                return .allowed
+            }
+            let path = folder.appendingPathComponent("notes.txt").path
+            let upload = Task { await MCPBrowser.run(.upload(Scripting.id(for: tab.id), .selector("#one"), paths: [path]), client: app) }
+            try #require(await until { PageDialogSheet.isUp(on: page) })
+            // The files are read by now, and what goes to the page is on its way.
+            try await Task.sleep(for: .milliseconds(300))
+            AgentControl.shared.takeBack(tab.id)
+            PageDialogSheet.debugConfirm()
+            let result = await upload.value
+            #expect(result.isError && said(result) == MCPSafety.message(.notGiven), "\(said(result))")
+            let seen = try await page.evaluateJavaScript("seen") as? [String]
+            #expect(seen == [])
+        }
+    }
+
     /// The app clicks a button that opens the page's hidden file input: no file panel, and the answer says what to use.
     @Test func aClickThatAsksForAFileOpensNoPanel() async throws {
         let server = try PageServer(MCPUploadPageTests.form)
