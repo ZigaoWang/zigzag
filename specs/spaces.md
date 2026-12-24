@@ -3,6 +3,8 @@
 ## Making and switching
 - New Space (⌥⌘N, or + in the sidebar) → a space at once, in the next unused palette color on glass (Slate, Fern, Coral first), with its editor open to name it.
   Test: SpaceDefaultColorsTests.defaultIsTheColorTheSpaceWasMadeWith
+- Esc while a new space is being named, before you change anything → the space is gone, you're back where you were, and ⌘Z undoes what you did before it. Named or changed, it's kept.
+  Test: EverydayFlowsTests.escOnANewSpaceLeavesTheChangeBeforeItToUndo
 - ⌃1–⌃9 → that space; a number with no space does nothing.
   Test: NumberHintsTests.spaceNumbersGoToTheirOwnSpaceAndNinthIsTheNinth
   Test: EverydayFlowsTests.switchingSpacesByKeysShowsThatSpacesTabsAndSelection

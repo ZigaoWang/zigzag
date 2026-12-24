@@ -34,18 +34,21 @@ extension BrowserWindowController {
         registerLibraryUndo(name, restoring: before, redo: Library.shared.snapshot)
     }
 
-    /// For changes made step by step (the space editor): one ⌘Z back to `before`.
-    func recordLibraryUndo(_ name: String, before: Library.Snapshot) {
-        registerLibraryUndo(name, restoring: before, redo: Library.shared.snapshot)
+    /// For changes made step by step (the space editor): one ⌘Z back to `before`. `space`: the step is New Space's, to
+    /// go with it if it's called off.
+    func recordLibraryUndo(_ name: String, before: Library.Snapshot, of space: NewSpace? = nil) {
+        registerLibraryUndo(name, restoring: before, redo: Library.shared.snapshot, of: space)
     }
 
-    private func registerLibraryUndo(_ name: String, restoring before: Library.Snapshot, redo after: Library.Snapshot) {
-        sidebarUndo.registerUndo(withTarget: self) { controller in
+    private func registerLibraryUndo(_ name: String, restoring before: Library.Snapshot, redo after: Library.Snapshot, of space: NewSpace? = nil) {
+        let target: AnyObject = space ?? self
+        // The undo manager doesn't hold its target: the step itself holds `space`.
+        sidebarUndo.registerUndo(withTarget: target) { [weak self] _ in
             // Changed since (an import, another window): putting back the old copy would undo those too.
-            guard controller.libraryUnchanged(since: after) else { return }
+            guard let self, libraryUnchanged(since: after) else { return }
             Self.closeTabs(inSpacesGoneFrom: before)
             Library.shared.restore(before)
-            controller.registerLibraryUndo(name, restoring: after, redo: before)
+            registerLibraryUndo(name, restoring: after, redo: before, of: space)
         }
         sidebarUndo.setActionName(name)
     }
@@ -671,6 +674,38 @@ extension BrowserWindowController {
             controller.sidebarUndo.setActionName(String(localized: "Delete Space", comment: "Undo action name, shown in the Edit menu as Undo Delete Space."))
         }
         sidebarUndo.setActionName(String(localized: "Delete Space", comment: "Undo action name, shown in the Edit menu as Undo Delete Space."))
+    }
+}
+
+/// A space just made with New Space, still being named: Esc calls it off.
+@MainActor
+final class NewSpace {
+    let space: SpaceInfo
+    /// The profile made with it, when Settings › Spaces gives new spaces one of their own (#291).
+    let ownProfile: UUID?
+    private weak var window: BrowserWindowController?
+
+    /// On `profile`, or its own. `window`: whose ⌘Z takes it away.
+    init(on profile: UUID, undoneIn window: BrowserWindowController?) {
+        let before = Library.shared.snapshot, own = Library.newSpacesGetOwnProfile
+        space = Library.shared.addSpace(profile: profile, ownProfile: own)
+        ownProfile = own ? Library.shared.profileID(ofSpace: space.id) : nil
+        self.window = window
+        window?.recordLibraryUndo(String(localized: "New Space", comment: "Undo action name, shown in the Edit menu as Undo New Space."), before: before, of: self)
+    }
+
+    /// Takes the space away, with its ⌘Z step and the profile made for it; the guide still asks for one. `goingBack`
+    /// runs while it's still there.
+    func callOff(goingBack: () -> Void = {}) {
+        guard Library.shared.space(space.id) != nil else { return }
+        Tutorial.undo("space")
+        goingBack()
+        window?.sidebarUndo.removeAllActions(withTarget: self)
+        Library.shared.takeBackSpace(space.id)
+        // Remove the profile made for it too, unless another space uses it.
+        if let ownProfile, ownProfile != Profile.defaultID, Library.shared.spaces(in: ownProfile).isEmpty {
+            Task { await Profiles.shared.remove(ownProfile) }
+        }
     }
 }
 

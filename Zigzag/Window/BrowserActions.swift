@@ -1009,32 +1009,18 @@ extension BrowserWindowController: NSMenuItemValidation {
     @objc func newSpace(_ sender: Any?) {
         // Spaces are kept for good; a private window keeps nothing.
         guard !tabManager.isPrivate else { return }
-        var created: SpaceInfo?
-        let own = Library.newSpacesGetOwnProfile
-        libraryChange(String(localized: "New Space", comment: "Undo action name, shown in the Edit menu as Undo New Space.")) {
-            created = Library.shared.addSpace(profile: tabManager.profile.id, ownProfile: own)
-        }
-        guard let space = created else { return }
-        // Its own profile when Settings › Spaces gives new spaces one (#291).
-        let madeProfile = own ? Library.shared.profileID(ofSpace: space.id) : nil
+        let made = NewSpace(on: tabManager.profile.id, undoneIn: self)
         let previous = tabManager.currentSpaceID
         // Into the new space first: that move isn't the guide's "go back" step, which only starts once this one counts.
-        tabManager.switchToSpace(space.id)
+        tabManager.switchToSpace(made.space.id)
         Tutorial.complete("space")
         // At the button or menu row it came from; from the menu bar or command bar, beside the space's name.
         openSpaceEditor(tabManager.currentSpaceID, anchor: sender as? NSView)
-        if let madeProfile { SpaceEditorPanel.current?.follow(madeProfile: madeProfile) }
-        // Esc while naming it: never mind. Back where you were, without the space, and the guide still asks for one.
+        if let profile = made.ownProfile { SpaceEditorPanel.current?.follow(madeProfile: profile) }
+        // Esc while naming it: never mind. Back where you were, without the space.
         SpaceEditorPanel.current?.onCancel = { [weak self] in
-            guard let self, Library.shared.space(space.id) != nil else { return }
-            Tutorial.undo("space")
-            if Library.shared.space(previous) != nil { tabManager.switchToSpace(previous) }
-            // Nothing was in it yet, so there's nothing for ⌘Z to bring back.
-            Library.shared.removeSpace(space.id)
-            // Remove the profile made for it too, unless another space uses it.
-            if let madeProfile, madeProfile != Profile.defaultID, Library.shared.spaces(in: madeProfile).isEmpty {
-                Task { await Profiles.shared.remove(madeProfile) }
-            }
+            guard let self else { return }
+            made.callOff { if Library.shared.space(previous) != nil { self.tabManager.switchToSpace(previous) } }
         }
     }
     @objc func renameSpace(_ sender: Any?) {

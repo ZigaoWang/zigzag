@@ -1226,6 +1226,14 @@ final class Library {
         commit()
     }
 
+    /// Takes back a space just made. Unlike a removed one it never returns, so which profile it was on goes too.
+    func takeBackSpace(_ id: UUID) {
+        together {
+            removeSpace(id)
+            if index(of: id) == nil { directory.assign(space: id, to: Profile.defaultID) }
+        }
+    }
+
     /// Puts back a removed space, bookmarks and all, at its old place (undo).
     func insertSpace(_ space: SpaceInfo, at index: Int, routes: [(offset: Int, element: SiteRoutes.Route)] = []) {
         guard self.index(of: space.id) == nil else { return }

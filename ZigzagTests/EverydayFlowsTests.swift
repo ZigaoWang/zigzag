@@ -623,6 +623,62 @@ import WebKit
         }
     }
 
+    /// Waits until the step just recorded for ⌘Z is closed, as it is by the next key.
+    private func stepCloses(_ controller: BrowserWindowController) async {
+        _ = await until { controller.sidebarUndo.groupingLevel == 0 }
+    }
+
+    /// Esc on a new space takes its own ⌘Z step away too: ⌘Z is then for what came before, whichever profile the space
+    /// was made on.
+    @Test func escOnANewSpaceLeavesTheChangeBeforeItToUndo() async throws {
+        let store = Tutorial.store
+        Tutorial.store = UserDefaults(suiteName: "EverydayFlowsTests.\(UUID().uuidString)")!
+        let profile = Library.shared.addProfile(name: "New space test")
+        defer {
+            Tutorial.store = store
+            Library.shared.removeProfile(profile.id)
+            Library.shared.finishedRemovingProfile(profile.id)
+        }
+        for onOther in [false, true] {
+            try await inWindow(["A"]) { controller, _ in
+                defer { SpaceEditorPanel.current?.close() }
+                let home = controller.tabManager.currentSpaceID
+                if onOther { Library.shared.setProfile(profile.id, forSpace: home) }
+                let name = try #require(Library.shared.space(home)).name
+                controller.libraryChange("Rename") { Library.shared.renameSpace(home, to: "Renamed") }
+                await stepCloses(controller)
+                let library = Library.shared.snapshot
+                controller.newSpace(nil)
+                await stepCloses(controller)
+                #expect(controller.tabManager.currentSpaceID != home && controller.sidebarUndo.undoActionName == "New Space")
+                try #require(SpaceEditorPanel.current).cancel()
+                #expect(Library.shared.snapshot == library && controller.tabManager.currentSpaceID == home)
+                #expect(controller.sidebarUndo.undoActionName == "Rename" && !controller.sidebarUndo.canRedo)
+                controller.sidebarUndo.undo()
+                #expect(Library.shared.space(home)?.name == name)
+            }
+        }
+    }
+
+    /// A new space you keep: ⌘Z takes it away and ⇧⌘Z brings it back.
+    @Test func undoTakesAwayANewSpaceAndRedoBringsItBack() async throws {
+        let store = Tutorial.store
+        Tutorial.store = UserDefaults(suiteName: "EverydayFlowsTests.\(UUID().uuidString)")!
+        defer { Tutorial.store = store }
+        try await inWindow(["A"]) { controller, _ in
+            defer { SpaceEditorPanel.current?.close() }
+            controller.newSpace(nil)
+            let made = controller.tabManager.currentSpaceID
+            SpaceEditorPanel.current?.close()
+            await stepCloses(controller)
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.space(made) == nil && controller.sidebarUndo.redoActionName == "New Space")
+            await stepCloses(controller)
+            controller.sidebarUndo.redo()
+            #expect(Library.shared.space(made) != nil && controller.sidebarUndo.undoActionName == "New Space")
+        }
+    }
+
     /// spaces.md: "Swipe sideways on the sidebar → the next space slides in with your fingers … calling it off goes
     /// back"; let go past half and the sidebar shows that space's rows and selection.
     @Test func swipingTheSidebarShowsTheNextSpace() async throws {
