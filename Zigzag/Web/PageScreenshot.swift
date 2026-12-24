@@ -42,7 +42,7 @@ enum PageScreenshot {
         }
         let page = await prepare(webView)
         let data = await draw(webView, height: page?.height)
-        restore(webView, page: page)
+        await restore(webView, page: page)
         return (data, page?.scrollsInside == true)
     }
 
@@ -148,10 +148,11 @@ enum PageScreenshot {
         return data as Data
     }
 
-    /// Back where you were reading.
-    private static func restore(_ webView: WKWebView, page: Page?) {
+    /// Back where you were reading, and drawn there: the still over the page goes next.
+    private static func restore(_ webView: WKWebView, page: Page?) async {
         guard let page else { return }
-        webView.evaluateJavaScript("window.scrollTo({ left: \(page.x), top: \(page.y), behavior: 'instant' })", in: nil, in: .defaultClient, completionHandler: nil)
+        _ = await run("window.scrollTo({ left: x, top: y, behavior: 'instant' });\n" + waitUntilDrawn, arguments: ["x": page.x, "y": page.y],
+                      in: nil, of: webView, timeout: 1)
     }
 
     // MARK: Pages that scroll inside
@@ -229,13 +230,19 @@ enum PageScreenshot {
         return CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
     }
 
-    /// Scrolls the box through once so what loads on sight loads, then pictures it a screenful at a time from the
-    /// top, each piece placed where the box says it scrolled to. What stays put while the rest scrolls (a header,
-    /// a message box) is left out of the pieces in between, so it shows once at the top and once at the bottom.
+    /// Scrolls the box through once so what loads on sight loads, pictures it, and puts it back where it was.
     private static func captureScroller(_ scroller: Scroller, in webView: WKWebView) async -> Data? {
         guard let json = await run(prepareScrollerScript, arguments: ["viewports": maxViewports], in: scroller.frame, of: webView, timeout: 30),
               let prepared = try? JSONDecoder().decode(Prepared.self, from: Data(json.utf8)) else { return nil }
-        defer { webView.callAsyncJavaScript(restoreScrollerScript, arguments: ["y": prepared.start], in: scroller.frame, in: .defaultClient, completionHandler: nil) }
+        let data = await stitched(scroller, prepared, in: webView)
+        _ = await run(restoreScrollerScript, arguments: ["y": prepared.start], in: scroller.frame, of: webView, timeout: 1)
+        return data
+    }
+
+    /// The box pictured a screenful at a time from the top, each piece placed where the box says it scrolled to. What
+    /// stays put while the rest scrolls (a header, a message box) is left out of the pieces in between, so it shows
+    /// once at the top and once at the bottom.
+    private static func stitched(_ scroller: Scroller, _ prepared: Prepared, in webView: WKWebView) async -> Data? {
         let view = scroller.view, window = scroller.window
         // Lengths are in the frame's own (CSS) pixels; the picture has `perPixel` of its pixels to each.
         let shown = window.height
@@ -429,13 +436,16 @@ enum PageScreenshot {
     return JSON.stringify({ start, height: Math.min(el.scrollHeight, limit), client: el.clientHeight });
     """
 
+    /// Two frames, or 200 ms on a page that draws none.
+    private static let waitUntilDrawn = "await Promise.race([new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))), new Promise((done) => setTimeout(done, 200))]);"
+
     /// Scrolls the box to `y` and waits for it to be drawn, then says where it really went and how much at its top
     /// and bottom stays put (sticky or fixed) as it scrolls.
     private static let stepScript = """
     const el = window.__zigzagShot && window.__zigzagShot.deref();
     if (!el || !el.isConnected) return null;
     el.scrollTo({ top: y, behavior: 'instant' });
-    await Promise.race([new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))), new Promise((done) => setTimeout(done, 200))]);
+    \(waitUntilDrawn)
     await new Promise((done) => setTimeout(done, 50));
     const [x0, y0, w, h] = area;
     const pinned = (node) => {
@@ -461,7 +471,7 @@ enum PageScreenshot {
     const el = window.__zigzagShot && window.__zigzagShot.deref();
     window.__zigzagShot = null;
     if (el && el.isConnected) el.scrollTo({ top: y, behavior: 'instant' });
-    """
+    """ + "\n" + waitUntilDrawn
 }
 
 /// Every frame on a page says hello as it starts, so a picture can later reach into the one that scrolls, even

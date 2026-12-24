@@ -146,6 +146,8 @@
   Test: PageCaptureGeometryTests.anElementIsTakenWholeEvenOffScreen
 - In Capture, Full Page → the whole page, taken from its top with the page scrolled at once, also where a site scrolls smoothly; then it's back where you were.
   Test: PageCaptureOnPageTests.fullPageScrollsAtOnceOnASmoothPage
+- While Full Page scrolls the page, a still of what you were looking at covers it, until the page is back there.
+  Test: PageCaptureOnPageTests.fullPageUncoversThePageWhereYouWere
 - Capture… in the command bar → offered on a page that can be captured, found by "capture" or "screenshot".
   Test: CommandActionTests.captureIsOfferedWhereThePageCanBeTaken
 

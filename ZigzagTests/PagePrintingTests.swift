@@ -410,6 +410,22 @@ struct PageCaptureOnPageTests {
             #expect(scrolls.places.dropLast().last == 0, "\(scrolls.places)")
         }
     }
+
+    /// The still over the page goes once the page, or the box that scrolls inside it, is back where you were.
+    @Test(arguments: [false, true]) func fullPageUncoversThePageWhereYouWere(inside: Bool) async throws {
+        let body = inside
+            ? "<style>body { margin: 0; overflow: hidden }</style><div id='box' style='height:100vh;overflow-y:auto'><div style='height:3000px'>Long</div></div>"
+            : "<div style='height:3000px'>Long</div>"
+        try await page(body) { _, _, webView in
+            _ = try await webView.evaluateJavaScript("(document.getElementById('box') || document.scrollingElement).scrollTop = 900; 0")
+            let scrolls = try await hearScrolls(of: webView)
+            let (picture, onScreenOnly) = await PageScreenshot.capture(webView)
+            // At once: the still goes as the picture is handed over.
+            #expect(scrolls.places.last == 900, "\(scrolls.places)")
+            #expect(!webView.subviews.contains { $0 is NSImageView })
+            #expect(picture != nil && !onScreenOnly)
+        }
+    }
 }
 
 /// What dragging a capture out carries: a real file under its name, written once, kept a day, a private window's
