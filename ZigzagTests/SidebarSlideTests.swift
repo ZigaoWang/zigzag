@@ -268,7 +268,7 @@ struct SidebarSlideTests {
             let library = Library.shared, sidebar = controller.sidebar, space = controller.tabManager.currentSpaceID
             let scroll = try #require(sidebar.list.enclosingScrollView), layer = try #require(scroll.layer)
             /// Whether `change` moved the list, and whether it glided there.
-            func moved(_ change: () -> Void) -> (moved: Bool, glided: Bool) {
+            @MainActor func moved(_ change: () -> Void) -> (moved: Bool, glided: Bool) {
                 sidebar.layoutSubtreeIfNeeded()
                 layer.removeAllAnimations()
                 let before = scroll.frame
@@ -276,12 +276,12 @@ struct SidebarSlideTests {
                 sidebar.layoutSubtreeIfNeeded()
                 return (scroll.frame != before, layer.animationKeys()?.isEmpty == false)
             }
-            func favorite(_ count: Int) {
-                let pages = (0..<count).compactMap { library.addBookmark(url: URL(string: "https://example.com/tile/\($0)")!, title: "\($0)", to: space) }
-                for page in pages { library.makeFavorite(page.id, in: library.profileID(ofSpace: space)) }
+            let first = moved {
+                if let page = library.addBookmark(url: URL(string: "https://example.com/tile")!, title: "Tile", to: space) {
+                    library.makeFavorite(page.id, in: library.profileID(ofSpace: space))
+                }
                 controller.reloadPinnedTiles()
             }
-            let first = moved { favorite(1) }
             #expect(first.moved && first.glided, "the first row")
             let tab = try #require(controller.tabManager.selectedTab)
             let playing = moved { sidebar.setNowPlaying([(tab: tab, paused: false)]) }

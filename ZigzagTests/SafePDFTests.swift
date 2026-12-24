@@ -963,7 +963,8 @@ import WebKit
         sidebar.pages = view
         sidebar.layoutSubtreeIfNeeded()
         sidebar.markCurrent(0)
-        let list = try #require(sidebar.subviews.compactMap { ($0 as? NSScrollView)?.documentView }.first)
+        let lists = sidebar.subviews.compactMap { ($0 as? NSScrollView)?.documentView }
+        let list = try #require(lists.first)
         #expect(list.isAccessibilityElement() && list.accessibilityLabel() == "Pages")
         let pages = try #require(list.accessibilityChildren() as? [NSAccessibilityElement])
         #expect(pages.map { $0.accessibilityLabel() } == ["Page 1 of 3", "Page 2 of 3", "Page 3 of 3"])

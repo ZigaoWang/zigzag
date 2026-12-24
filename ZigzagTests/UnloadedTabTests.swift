@@ -409,8 +409,8 @@ import WebKit
 
     /// Gone back to as it goes to sleep, once its page has answered: it stays awake, its page as it was. The window is
     /// one of `WindowManager`'s, which knows the tabs you see.
-    @Test(arguments: [TabSleep.memoryReason, EnergyWatch.sleepReason])
-    func aTabGoneBackToAsItGoesToSleepStaysAwake(reason: String) async throws {
+    @Test(arguments: [false, true])
+    func aTabGoneBackToAsItGoesToSleepStaysAwake(forEnergy: Bool) async throws {
         // Earlier systems wait for nothing between the page's answer and its sleep.
         guard #available(macOS 26.0, *) else { return }
         let server = try VersionServer()
@@ -426,7 +426,7 @@ import WebKit
         #expect(await until { sleeper.webView?.title == "v1" && sleeper.webView?.isLoading == false })
         let awake = try #require(sleeper.webView)
         manager.newTab(url: URL(string: "about:blank"), select: true)
-        sleeper.suspend(because: reason)
+        sleeper.suspend(because: forEnergy ? EnergyWatch.sleepReason : TabSleep.memoryReason)
         // Answered right after what it's asked as it goes to sleep.
         var went = false
         sleeper.readPageState { _ in

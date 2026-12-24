@@ -724,9 +724,8 @@ struct PageFullScreenTests {
         configuration.userContentController.addUserScript(WKUserScript(source: Self.nativeProbe, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
         // As the page that opened it, whose scripts and messages a pop-up shares.
         PageFullScreen.attach(to: WKWebView(frame: .zero, configuration: configuration))
-        let popup = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: nil, opener: nil)
-        defer { popup.close() }
-        let webView = popup.webView
+        let webView = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: nil, opener: nil)
+        defer { webView.window?.close() }
         webView.loadHTMLString(Self.page, baseURL: URL(string: "https://videos.test/watch"))
         for _ in 0..<300 {
             if try await page("return document.readyState === 'complete' && !!document.getElementById('player')", in: webView) as? Bool == true { break }
