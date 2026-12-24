@@ -28,9 +28,15 @@ import Testing
 
     @Test func theEmptyWindowsBarGoesWhenAPageArrives() {
         let host = Host()
+        let tab = Tab(url: URL(string: "https://example.com")!, spaceID: Library.shared.spaces[0].id)
+        defer { tab.close() }
         let bar = CommandBarController(host: host)
         bar.show(mode: .newTab)
         #expect(bar.isForEmptyWindow)
+        // Another space with no page.
+        bar.pageArrived()
+        #expect(bar.isVisible)
+        host.tab = tab
         bar.pageArrived()
         #expect(!bar.isVisible)
     }
@@ -53,8 +59,8 @@ import Testing
         bar.dismiss(restoringFocus: false)
     }
 
-    /// ⌘L edits one tab's address: the bar closes as another tab comes forward, where Return would load it. ⌘T's stays,
-    /// with what was typed (#1057).
+    /// ⌘L edits one tab's address: the bar closes as another tab comes forward, or a space with no page, where Return
+    /// would open it. ⌘T's stays, with what was typed (#1057).
     @Test func anotherTabClosesTheBarEditingAnAddress() {
         let tabs = (0..<2).map { Tab(url: URL(string: "https://example.com/\($0)")!, spaceID: Library.shared.spaces[0].id) }
         defer { tabs.forEach { $0.close() } }
@@ -62,11 +68,13 @@ import Testing
         let bar = CommandBarController(host: host)
         bar.debugFetcher.debugAnswer = { _ in [] }
         defer { bar.dismiss(restoringFocus: false) }
-        // From a tab, and from a window with no page yet.
-        for from in [tabs[0], nil] {
+        // To another tab, to a space with no page, and from one.
+        for (from, to) in [(tabs[0], tabs[1]), (tabs[0], nil), (nil, tabs[1])] as [(Tab?, Tab?)] {
             host.tab = from
             bar.show(mode: .editCurrent)
-            host.tab = tabs[1]
+            bar.pageArrived()
+            #expect(bar.isVisible)
+            host.tab = to
             bar.pageArrived()
             #expect(!bar.isVisible)
         }
@@ -78,9 +86,11 @@ import Testing
         #expect(bar.isVisible && bar.debugState["typed"] as? String == "planning")
     }
 
-    /// The same in a window, going to the other tab as the sidebar and ⌘2 do.
+    /// The same in a window, going to the other tab as the sidebar and ⌘2 do, and to an empty space as ⌃2 does.
     @Test func aWindowsBarEditingAnAddressGoesWithItsTab() {
-        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id, empty = Library.shared.addSpace(name: "Empty").id
         let manager = TabManager(spaceID: space)
         defer { manager.invalidate() }
         let tabs = ["A", "B"].map { Tab(url: nil, title: $0, spaceID: space) }
@@ -93,6 +103,11 @@ import Testing
         #expect(controller.commandBar.isVisible && controller.commandBar.mode == .editCurrent)
         manager.select(tabs[1])
         #expect(!controller.commandBar.isVisible)
+        controller.openLocation(nil)
+        #expect(controller.commandBar.isVisible)
+        manager.switchToSpace(empty)
+        #expect(manager.selectedTab == nil && !controller.commandBar.isVisible)
+        manager.switchToSpace(space)
         controller.newTab(nil)
         manager.select(tabs[0])
         #expect(controller.commandBar.isVisible)
