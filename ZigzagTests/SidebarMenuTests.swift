@@ -836,6 +836,62 @@ struct SidebarRowMenuTests {
         names.compactMap { Library.shared.addBookmark(url: URL(string: "https://example.com/pin/\($0)")!, title: $0, to: space) }
     }
 
+    /// A folder of pages and more pinned pages into the tabs: in order, redrawn a few times rather than once a page, one ⌘Z.
+    @Test func manyPinnedPagesIntoTheTabsRedrawTheListAFewTimes() throws {
+        try inWindow(["A"]) { controller, _, space in
+            let manager = controller.tabManager, list = controller.sidebar.list, undo = controller.sidebarUndo
+            let names = (0..<12).map { "p\($0)" }
+            let pages = pins(names, in: space).map(\.id)
+            let folder = try #require(Library.shared.addFolder(named: "F", with: Array(pages[..<8]), in: space)).id
+            let reloads = list.debugReloads
+            oneStep(undo) { controller.movePickedSidebarSetToTabs([.folder(folder)] + pages[8...].map { .bookmark($0) }) }
+            #expect(list.debugReloads - reloads < 6, "\(list.debugReloads - reloads) redraws")
+            #expect(manager.currentTabs.map(\.displayTitle) == ["A"] + names)
+            #expect(Library.shared.folder(folder) == nil)
+            #expect(pages.allSatisfy { Library.shared.bookmark($0) == nil })
+            undo.undo()
+            #expect(manager.currentTabs.map(\.displayTitle) == ["A"])
+            #expect(Library.shared.folders(in: space).pages(in: folder) == Set(pages[..<8]))
+            #expect(!undo.canUndo)
+        }
+    }
+
+    /// Picked pinned pages of another space let go among this one's tabs: the open one is the same page, here.
+    @Test func pickedPagesFromAnotherSpaceBecomeTabsHere() throws {
+        try inWindow(["A"], local: true) { controller, tabs, space in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "From").id
+            let pages = ["x", "y", "z"].compactMap { Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/\($0)")!, title: $0, to: other)?.id }
+            let folder = try #require(Library.shared.addFolder(named: "F", with: [pages[1], pages[2]], in: other)).id
+            let open = manager.pageTab(for: try #require(Library.shared.bookmark(pages[1])))
+            #expect(open.spaceID == other)
+            controller.listMovePickedToTabs([.bookmark(pages[0]), .folder(folder)], at: 0, in: space, from: other)
+            #expect(manager.tabs(in: space).map(\.displayTitle) == ["x", "y", "z", "A"])
+            #expect(manager.tabs(in: space)[1] === open)
+            #expect(open.spaceID == space)
+            #expect(manager.tabs(in: other).isEmpty)
+            #expect(Library.shared.bookmarks(in: other).isEmpty)
+        }
+    }
+
+    /// ⌘Z after deleting a space of many tabs: all back in order, the list redrawn a few times rather than once a tab.
+    @Test func aDeletedSpacesTabsComeBackInAFewRedraws() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let gone = Library.shared.addSpace(name: "Gone").id
+        let controller = WindowManager.shared.newWindow(spaceID: Library.shared.spaces[0].id, showCommandBar: false, placement: .behind)
+        defer { controller.window?.close() }
+        let manager = controller.tabManager, list = controller.sidebar.list, undo = controller.sidebarUndo
+        let pages = (0..<20).compactMap { URL(string: "http://127.0.0.1:9/gone/\($0)") }
+        manager.adopt(pages.map { Tab(url: $0, title: $0.lastPathComponent, spaceID: gone) }, in: gone)
+        oneStep(undo) { controller.removeSpaceWithUndo(gone) }
+        #expect(Library.shared.space(gone) == nil)
+        let reloads = list.debugReloads
+        undo.undo()
+        #expect(manager.tabs(in: gone).compactMap(\.url) == pages)
+        #expect(list.debugReloads - reloads < pages.count, "\(list.debugReloads - reloads) redraws")
+    }
+
     /// ⌘Z puts back only what was removed, so folding a folder since doesn't stop it.
     @Test func removedPinsComeBackAfterAFolderFolds() throws {
         try inWindow(["A"]) { controller, _, space in

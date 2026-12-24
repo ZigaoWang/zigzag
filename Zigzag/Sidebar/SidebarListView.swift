@@ -4072,8 +4072,13 @@ final class SidebarListView: NSView {
                 break
             }
             if drag.together.count > 1 {
-                carry(drag.together, around: drag.item, to: section, at: section == .tabs ? listIndex : pinned?.index ?? 0,
-                      folder: pinned?.folder, group: gapGroup)
+                // The rest redraws the windows once, not once for each row.
+                manager.together {
+                    Library.shared.together {
+                        carry(drag.together, around: drag.item, to: section, at: section == .tabs ? listIndex : pinned?.index ?? 0,
+                              folder: pinned?.folder, group: gapGroup)
+                    }
+                }
             }
         }
         // The space dot switched this window before the release, and the pointer ended in the Tabs section. The

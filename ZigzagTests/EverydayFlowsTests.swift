@@ -1203,6 +1203,24 @@ import WebKit
         }
     }
 
+    /// Many picked rows dropped higher up: they land together in their order, one ⌘Z puts them back, and the sidebar is
+    /// redrawn a few times rather than once for each row.
+    @Test func draggingManyPickedRowsRedrawsTheSidebarAFewTimes() async throws {
+        let names = (0..<12).map { "T\($0)" }
+        try await inWindow(names) { controller, tabs in
+            controller.window?.orderBack(nil)
+            controller.window?.layoutIfNeeded()
+            let list = controller.sidebar.list, picked = Array(tabs[2...10])
+            list.mark(pages: picked)
+            var reloads = 0
+            try await drag(tabs[4], to: topOf(try shownRow(tabs[1], in: controller)), in: controller) { reloads = list.debugReloads }
+            #expect(list.debugReloads - reloads < picked.count, "\(list.debugReloads - reloads) redraws")
+            #expect(controller.tabManager.tabs(in: space).map(\.displayTitle) == ["T0"] + names[2...10] + ["T1", "T11"])
+            controller.sidebarUndo.undo()
+            #expect(controller.tabManager.tabs(in: space).map(\.displayTitle) == names)
+        }
+    }
+
     /// A group's last tab moved down and back up inside its own row is let go where it was picked up. It stays in
     /// the group, and the order does not change.
     @Test func nudgingTheLastTabOfAGroupDownAndUpKeepsItInTheGroup() async throws {

@@ -4923,29 +4923,32 @@ extension BrowserWindowController: SidebarDelegate {
 
     private func movePickedToTabs(_ items: [SidebarItem], at index: Int, in space: UUID) {
         pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")) { [self] in
-            var at = index
-            for item in items {
+            // A folder dropped among the tabs opens its pages there, in its own order, and leaves Pinned.
+            let rows = items.map { item -> (item: SidebarItem, pins: [UUID]) in
                 switch item {
-                case .tab(let id):
-                    guard let tab = tabManager.tab(with: id) else { continue }
-                    if tab.spaceID == space { tabManager.move(tab, to: at) } else { tabManager.move(tab, to: at, in: space) }
-                    at += 1
-                case .bookmark(let id):
-                    if Library.shared.spaceID(ofBookmark: id) != space {
-                        Library.shared.moveBookmark(id, to: Int.max, in: space)
-                    }
-                    if tabManager.unbookmark(id, toIndex: at) != nil { at += 1 }
-                case .folder(let id):
-                    // A folder dropped among the tabs opens its pages there, in its own order, and leaves Pinned.
-                    for page in Library.shared.allBookmarkIDs(inFolder: id) {
-                        if Library.shared.spaceID(ofBookmark: page) != space {
-                            Library.shared.moveBookmark(page, to: Int.max, in: space)
+                case .bookmark(let id): (item, [id])
+                case .folder(let id): (item, Library.shared.allBookmarkIDs(inFolder: id))
+                default: (item, [])
+                }
+            }
+            // Pages from another space come into this one first: an open one follows its pin only once the library says so.
+            Library.shared.together {
+                for id in rows.flatMap({ $0.pins }) where Library.shared.spaceID(ofBookmark: id) != space {
+                    Library.shared.moveBookmark(id, to: Int.max, in: space)
+                }
+            }
+            // One redraw for them all, not one for each row.
+            tabManager.together {
+                Library.shared.together {
+                    var at = index
+                    for (item, pins) in rows {
+                        if case .tab(let id) = item, let tab = tabManager.tab(with: id) {
+                            if tab.spaceID == space { tabManager.move(tab, to: at) } else { tabManager.move(tab, to: at, in: space) }
+                            at += 1
                         }
-                        if tabManager.unbookmark(page, toIndex: at) != nil { at += 1 }
+                        for id in pins where tabManager.unbookmark(id, toIndex: at) != nil { at += 1 }
+                        if case .folder(let id) = item { Library.shared.removeFolder(id) }
                     }
-                    Library.shared.removeFolder(id)
-                default:
-                    continue
                 }
             }
         }

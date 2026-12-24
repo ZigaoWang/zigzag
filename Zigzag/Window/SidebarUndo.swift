@@ -667,11 +667,13 @@ extension BrowserWindowController {
                 } else {
                     continue
                 }
-                for tab in entry.tabs.reversed() {
-                    // Too long ago to still be among the closed tabs: back as a fresh one.
-                    let reopened = target.tabManager.reopenClosedTab(tab.id, select: false)
-                        ?? target.tabManager.newTab(url: tab.url, spaceID: id, select: false, title: tab.title)
-                    if target === controller, tab.id == entry.selected { shown = reopened }
+                target.tabManager.together {
+                    for tab in entry.tabs.reversed() {
+                        // Too long ago to still be among the closed tabs: back as a fresh one.
+                        let reopened = target.tabManager.reopenClosedTab(tab.id, select: false)
+                            ?? target.tabManager.newTab(url: tab.url, spaceID: id, select: false, title: tab.title)
+                        if target === controller, tab.id == entry.selected { shown = reopened }
+                    }
                 }
             }
             if let shown { controller.tabManager.select(shown) } else { controller.tabManager.switchToSpace(id) }
