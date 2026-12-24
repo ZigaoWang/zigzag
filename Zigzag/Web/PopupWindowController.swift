@@ -675,6 +675,15 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         window?.close()
     }
 
+    /// The page that opened it calls `focus()`, or links to it by name (WKUIDelegatePrivate, unpublished): it comes back
+    /// over the window it slipped behind.
+    @objc(_focusWebView:)
+    func webViewWantsFocus(_ webView: WKWebView) {
+        guard !isHoldingFirstLoad, !isClosed, PageInput.bringsForward(webView) else { return }
+        ComingForward.asks("a page's own pop-up")
+        window?.makeKeyAndOrderFront(nil)
+    }
+
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         guard Tab.mayOpenInNewWebView(navigationAction.request.url) else { return nil }
         // Unclicked pop-ups open only via a kept destination, or ask.

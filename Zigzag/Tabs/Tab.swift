@@ -4577,6 +4577,15 @@ extension Tab: WKUIDelegate {
         host?.tabDidRequestClose(self)
     }
 
+    /// A link to this tab by its name, or the page that opened it calling `focus()` (WKUIDelegatePrivate, unpublished).
+    /// Without it, WebKit loads the link here with the tab still behind.
+    @objc(_focusWebView:)
+    func webViewWantsFocus(_ webView: WKWebView) {
+        guard !isUnattended, PageInput.bringsForward(webView) else { return }
+        ComingForward.asks("a page's link to an open tab")
+        host?.tabWantsToBeShown(self)
+    }
+
     /// Asks the page whether it may close, as Safari does before closing a tab: a page with changes it may lose asks
     /// "Leave this page?" first. At once without a page (a sleeping tab) or when the page has no beforeunload handler.
     /// `done(false)`: you chose to stay, or it's already asking, and then its question comes back in front of you.

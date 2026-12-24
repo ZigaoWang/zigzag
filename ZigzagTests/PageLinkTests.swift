@@ -494,6 +494,115 @@ struct AppLinkQuestionTests {
     }
 }
 
+/// A page asking for one it opened to come forward: a link to a tab open by name, or `popup.focus()`.
+@MainActor
+@Suite(.serialized)
+struct PageComesForwardTests {
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// A window on a local page, in front, that has opened `/docs` by name with `features`.
+    private func onAPage(opening features: String = "",
+                         _ body: (_ controller: BrowserWindowController, _ tab: Tab, _ page: WKWebView) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, path in LocalPageServer.Reply.html("<!doctype html><title>\(path)</title>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: nil, spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        defer { controller.window?.close() }
+        _ = tab.load(site)
+        let page = tab.ensureWebView()
+        #expect(await until { !page.isLoading && page.title == "/" && page.window === controller.window && !page.bounds.isEmpty })
+        let front = PageInput.pageInFront
+        PageInput.pageInFront = { page }
+        defer { PageInput.pageInFront = front }
+        _ = try await page.evaluateJavaScript("window.docs = window.open('/docs', 'docs', '\(features)'); 1")
+        try await body(controller, tab, page)
+    }
+
+    private func focusDocs(from page: WKWebView) async throws {
+        _ = try await page.evaluateJavaScript("window.docs.focus(); 1")
+    }
+
+    /// WebKit loads a link to a tab open by its name in that tab, and asks for it to come forward. It does after your
+    /// click, once a click, and never on the page's own.
+    @Test func aClickBringsTheTabOpenByNameForward() async throws {
+        try await onAPage { controller, tab, page in
+            let manager = controller.tabManager
+            let docs = try #require(manager.allTabs.first { $0 !== tab })
+            #expect(await until { docs.webView?.title == "/docs" })
+            manager.select(tab)
+            try await focusDocs(from: page)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(manager.selectedTab === tab)
+            PageInput.note(in: page)
+            try await focusDocs(from: page)
+            #expect(await until { manager.selectedTab === docs })
+            manager.select(tab)
+            try await focusDocs(from: page)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(manager.selectedTab === tab)
+        }
+    }
+
+    /// A sign-in window that slipped behind comes back when its page's button is clicked again.
+    @Test func aClickBringsThePopUpBack() async throws {
+        let open = PopupWindowController.all
+        try await onAPage(opening: "width=400,height=300") { _, _, page in
+            let popup = try #require(PopupWindowController.all.first { popup in !open.contains { $0 === popup } })
+            defer { popup.close() }
+            let window = try #require(popup.window)
+            #expect(await until { popup.webView.title == "/docs" })
+            window.orderOut(nil)
+            try await focusDocs(from: page)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!window.isVisible)
+            PageInput.note(in: page)
+            try await focusDocs(from: page)
+            #expect(await until { window.isVisible })
+        }
+    }
+
+    /// ⌘ with a click opens the link behind, so nothing comes forward; nor does a page the one in front has nothing to
+    /// do with, or one asking long after the click.
+    @Test func onlyAPlainClickInItsOwnSiteCounts() async throws {
+        try await onAPage { controller, tab, page in
+            let manager = controller.tabManager, window = try #require(controller.window)
+            let docs = try #require(manager.allTabs.first { $0 !== tab }?.webView)
+            let other = manager.newTab(url: nil, select: false).ensureWebView()
+            manager.select(tab)
+            #expect(await until { page.window === window && !page.bounds.isEmpty })
+            @MainActor func click(_ modifiers: NSEvent.ModifierFlags) throws {
+                let middle = page.convert(NSPoint(x: page.bounds.midX, y: page.bounds.midY), to: nil)
+                PopupNotice.noteInput(try #require(NSEvent.mouseEvent(
+                    with: .leftMouseUp, location: middle, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)))
+            }
+            for held in [NSEvent.ModifierFlags.command, .shift, .option] {
+                try click(held)
+                #expect(!PageInput.bringsForward(docs))
+            }
+            try click([])
+            #expect(!PageInput.bringsForward(other))
+            #expect(!PageInput.bringsForward(page))
+            #expect(!PageInput.bringsForward(docs, now: ProcessInfo.processInfo.systemUptime + PageInput.questionWindow))
+            #expect(PageInput.bringsForward(docs))
+        }
+    }
+}
+
 /// Pin Link and Bookmark Link… in the menu of a real page's link, in a window never shown.
 @MainActor
 @Suite(.serialized)

@@ -9,20 +9,24 @@ enum PageInput {
     private static let last = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
     /// `last` and the presses it leaves out (a middle click, ⌘↩), kept when the page goes to another.
     private static let pressed = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
+    /// The last press, while it was a plain click or key: with ⌘, ⇧, ⌥ or ⌃ held it opens things elsewhere.
+    private static let plain = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
     /// How long after your click or key a page may ask for something that needs one (a notification, WebRTC), as
     /// Chrome's transient activation. A pop-up counts for a second instead (`PopupNotice.inputGrace`).
     nonisolated static let questionWindow: TimeInterval = 5
 
     /// A click or key of yours in this page, at `time` on `ProcessInfo`'s clock.
-    static func note(in webView: WKWebView, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+    static func note(in webView: WKWebView, at time: TimeInterval = ProcessInfo.processInfo.systemUptime, isPlain: Bool = true) {
         last.setObject(NSNumber(value: time), forKey: webView)
         notePress(in: webView, at: time)
+        if isPlain { plain.setObject(NSNumber(value: time), forKey: webView) }
     }
 
     /// Any press of yours in this page, or your answer to its question. It gives the page no permission: it only says
     /// what the page does next is your doing, not an AI app's (`AgentControl.opensBehind`).
     static func notePress(in webView: WKWebView, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         pressed.setObject(NSNumber(value: time), forKey: webView)
+        plain.removeObject(forKey: webView)
     }
 
     /// Seconds since your last press in this page; nil if none.
@@ -31,7 +35,10 @@ enum PageInput {
     }
 
     /// A new document in the web view: input on the page before it doesn't count for this one.
-    static func forget(in webView: WKWebView) { last.removeObject(forKey: webView) }
+    static func forget(in webView: WKWebView) {
+        last.removeObject(forKey: webView)
+        plain.removeObject(forKey: webView)
+    }
 
     /// Seconds since your last click or key in this page; nil if none.
     static func since(in webView: WKWebView, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval? {
@@ -47,6 +54,38 @@ enum PageInput {
 
     /// The time itself, for `PopupNotice`'s one-pop-up-per-input check.
     static func stamp(in webView: WKWebView) -> NSNumber? { last.object(forKey: webView) }
+
+    // MARK: A page asking to come forward
+
+    /// The page with the keyboard while Zigzag is in front. Tests set their own.
+    static var pageInFront: () -> WKWebView? = {
+        guard NSApp.isActive else { return nil }
+        var view = NSApp.keyWindow?.firstResponder as? NSView
+        while let current = view, !(current is WKWebView) { view = current.superview }
+        return view as? WKWebView
+    }
+
+    /// Whether `page` may come forward as it asks to (`_focusWebView:`): a link or `window.open` to a tab already open
+    /// by that name, or a site's `popup.focus()`. Only from a page it's related to, right after your plain click or
+    /// key there; one press brings one page forward.
+    static func bringsForward(_ page: WKWebView, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard let front = pageInFront(), front !== page, areRelated(front, page),
+              let press = plain.object(forKey: front)?.doubleValue, now >= press, now - press < questionWindow else { return false }
+        if let tab = (front as? BrowserWebView)?.owner, AgentControl.shared.opensBehind(tab) { return false }
+        plain.removeObject(forKey: front)
+        return true
+    }
+
+    /// One page opened the other, or the same page opened both.
+    private static func areRelated(_ a: WKWebView, _ b: WKWebView) -> Bool {
+        let openers = (opener(of: a), opener(of: b))
+        return openers.0 === b || openers.1 === a || (openers.0 != nil && openers.0 === openers.1)
+    }
+
+    private static func opener(of page: WKWebView) -> WKWebView? {
+        if let tab = (page as? BrowserWebView)?.owner { return tab.opener?.webView }
+        return PopupWindowController.all.first { $0.webView === page }?.opener?.webView
+    }
 }
 
 /// Unclicked `window.open` asks where to go (this tab, a new tab, or Mini), and the answer can be kept for the site.
@@ -139,7 +178,7 @@ enum PopupNotice {
         while let current = view, !(current is WKWebView) { view = current.superview }
         guard let webView = view as? WKWebView else { return }
         if countsAsInput(event.type, keyCode: event.type == .keyDown ? event.keyCode : nil, modifiers: event.modifierFlags) {
-            noteInput(in: webView)
+            PageInput.note(in: webView, isPlain: event.modifierFlags.isDisjoint(with: [.command, .shift, .option, .control]))
         } else {
             PageInput.notePress(in: webView)
         }

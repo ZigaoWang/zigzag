@@ -319,6 +319,10 @@
   Test: CommandClickedLinksTests.aMiddleClickOnADelinkedAnchorOpensItsAddress
   Test: CommandClickedLinksTests.otherClicksOnADelinkedAnchorAreThePages
   Test: CommandClickedLinksTests.aDelinkedAnchorWithAScriptAddressStaysOff
+- Click a link to a tab the page already opened by name (`target="docs"`) → it loads in that tab, which comes forward. A site's own pop-up window behind the others comes back the same way when you click its page's button again. Only right after your plain click or key, and once for each.
+  Test: PageComesForwardTests.aClickBringsTheTabOpenByNameForward
+  Test: PageComesForwardTests.aClickBringsThePopUpBack
+  Test: PageComesForwardTests.onlyAPlainClickInItsOwnSiteCounts
 - ⇧-click or Open Link in Zigzag Mini → a Zigzag Mini centered over the window's page, in the page's space and profile.
   Test: MiniFromPageTests.itOpensOverTheWindowsPage
   Test: EverydayFlowsTests.aLinkInMiniComesBackToTheWindowAsATab
