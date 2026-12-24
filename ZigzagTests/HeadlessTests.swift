@@ -155,6 +155,47 @@ struct HeadlessTests {
         #expect(Headless.isBackgroundOnly)
     }
 
+    private final class Handed {
+        var given: [[URL]] = [], ends: [Bool] = []
+        var answers = false
+    }
+
+    /// A second copy opened with a link and a file gives both to the one running, and is done once that has them; opened
+    /// with nothing, or with a running copy that doesn't answer, it's done all the same.
+    @Test func aSecondCopyHandsOverWhatItWasOpenedWith() async throws {
+        let link = try #require(URL(string: "https://example.com/a?b=c#d")), file = URL(fileURLWithPath: "/tmp/page.html")
+        let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
+        let seen = Handed()
+        let handoff = CopyHandoff(open: { seen.given.append($0); return true }, done: { seen.ends.append($0) })
+        let event = NSAppleEventDescriptor(eventClass: AEEventClass(kInternetEventClass), eventID: AEEventID(kAEGetURL), targetDescriptor: nil,
+                                           returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+        event.setParam(NSAppleEventDescriptor(string: link.absoluteString), forKeyword: keyDirectObject)
+        handoff.handleGetURL(event, withReply: .null())
+        handoff.application(NSApp, open: [file])
+        handoff.applicationDidFinishLaunching(launched)
+        for _ in 0..<100 where seen.ends.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(seen.given == [[link, file]] && seen.ends == [true])
+
+        seen.given = []
+        seen.ends = []
+        CopyHandoff(open: { seen.given.append($0); return true }, done: { seen.ends.append($0) }).applicationDidFinishLaunching(launched)
+        #expect(seen.given.isEmpty && seen.ends == [false])
+
+        seen.ends = []
+        let unanswered = CopyHandoff(wait: 0.05, open: { _ in
+            while !seen.answers { try? await Task.sleep(for: .milliseconds(20)) }
+            return true
+        }, done: { seen.ends.append($0) })
+        unanswered.application(NSApp, open: [file])
+        unanswered.applicationDidFinishLaunching(launched)
+        for _ in 0..<100 where seen.ends.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(seen.ends == [false])
+        // An answer after that changes nothing.
+        seen.answers = true
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(seen.ends == [false])
+    }
+
     /// Opened for AI apps alone, your windows wait (as for Zigzag Mini alone): nothing saves over them.
     @Test func yourWindowsWait() {
         let plan = UpdateRelaunch.plan(relaunch: nil, now: Date(), needsOnboarding: false, miniOnly: false, webAppOnly: false, backgroundOnly: true)

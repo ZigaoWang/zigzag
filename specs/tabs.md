@@ -839,6 +839,8 @@
   Test: SessionSafetyTests.withAPrivateWindowInFrontLinksGoToTheWindowUsedLast
 - The browser window in front closed with a Zigzag Mini behind it → a link that opens in a tab goes to the browser window you used before that one.
   Test: SessionSafetyTests.onceTheWindowInFrontClosesLinksGoToTheOneUsedBeforeIt
+- Open a link or a file with another copy of Zigzag (one on a disk image, say) while one runs → the running one opens it, and the other copy quits.
+  Test: HeadlessTests.aSecondCopyHandsOverWhatItWasOpenedWith
 - New Window or New Private Window in the Dock icon's menu, with another app in front or Zigzag hidden → Zigzag comes forward with the new window on top.
   Test: MiniLinkWakeTests.aWindowFromTheDocksMenuComesForward
 

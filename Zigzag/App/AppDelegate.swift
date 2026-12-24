@@ -50,10 +50,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         PageTextChecking.shared.start()
         // A second copy (one opened from the disk image while the installed one runs) would load the same data
         // and save over it: it hands over to the one already running and goes, before reading anything.
-        // With --headless it asks the running copy instead; otherwise it says you opened it.
+        // With --headless it asks the running copy instead; otherwise it gives it what you opened, or says you did.
         if !Self.isHostingTests, !SingleCopy.claim() {
-            if Headless.isAsked(by: CommandLine.arguments) { Headless.askRunningCopy() } else { Headless.tellRunningCopyYouOpened(); SingleCopy.showRunningCopy() }
-            exit(0)
+            if Headless.isAsked(by: CommandLine.arguments) {
+                Headless.askRunningCopy()
+                exit(0)
+            }
+            SingleCopy.handOver()
+            return
         }
         // With --headless: runs for AI apps alone, with no Dock icon or window. Set before anything shows.
         if !Self.isHostingTests { Headless.willLaunch() }
@@ -1047,11 +1051,85 @@ enum SingleCopy {
         return flock(lock, LOCK_EX | LOCK_NB) == 0
     }
 
-    /// Brings the copy already running to the front.
-    static func showRunningCopy() {
-        guard !ZigzagApplication.staysBehind else { return }
+    private static var runningCopy: NSRunningApplication? {
         let me = ProcessInfo.processInfo.processIdentifier
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-        others.first { $0.processIdentifier != me }?.activate()
+        return others.first { $0.processIdentifier != me }
+    }
+
+    /// Brings the copy already running to the front.
+    private static func showRunningCopy() {
+        guard !ZigzagApplication.staysBehind else { return }
+        runningCopy?.activate()
+    }
+
+    private static var handoff: CopyHandoff?
+
+    /// Gives the links and files this copy was opened with to the one already running, then quits.
+    static func handOver() {
+        let handoff = CopyHandoff(open: openInRunningCopy) { handedOver in
+            // A link or a file brings the running copy forward on its own, as any link does.
+            if !handedOver {
+                Headless.tellRunningCopyYouOpened()
+                showRunningCopy()
+            }
+            exit(0)
+        }
+        self.handoff = handoff
+        handoff.start()
+    }
+
+    private static func openInRunningCopy(_ urls: [URL]) async -> Bool {
+        guard let copy = runningCopy, let app = copy.bundleURL else { return false }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = !ZigzagApplication.staysBehind
+        let opened = try? await NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: configuration)
+        // The same app opened twice: macOS may give them back to this one.
+        return opened?.processIdentifier == copy.processIdentifier
+    }
+}
+
+/// Takes the app delegate's place in a second copy: macOS says what an app was opened with only as it finishes
+/// launching. Nothing of yours is read or saved here.
+final class CopyHandoff: NSObject, NSApplicationDelegate {
+    private var urls: [URL] = []
+    private let wait: TimeInterval
+    private let open: @MainActor ([URL]) async -> Bool
+    private var done: (@MainActor (_ handedOver: Bool) -> Void)?
+
+    /// `wait`: how long the running copy has to take them. `done` runs once.
+    init(wait: TimeInterval = 5, open: @escaping @MainActor ([URL]) async -> Bool,
+         done: @escaping @MainActor (_ handedOver: Bool) -> Void) {
+        self.wait = wait
+        self.open = open
+        self.done = done
+    }
+
+    func start() {
+        NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleGetURL(_:withReply:)),
+                                                     forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
+        NSApp.delegate = self
+    }
+
+    @objc func handleGetURL(_ event: NSAppleEventDescriptor, withReply reply: NSAppleEventDescriptor) {
+        guard let url = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue.flatMap(URL.init(string:)) else { return }
+        urls.append(url)
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) { self.urls += urls }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard !urls.isEmpty else { finish(false); return }
+        Task { finish(await open(urls)) }
+        Task {
+            try? await Task.sleep(for: .seconds(wait))
+            finish(false)
+        }
+    }
+
+    private func finish(_ handedOver: Bool) {
+        let done = done
+        self.done = nil
+        done?(handedOver)
     }
 }
