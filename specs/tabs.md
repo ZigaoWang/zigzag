@@ -13,6 +13,7 @@
 - A tab back with ⌘Z or ⇧⌘T → as one you just opened: ⌘W before you switch goes back to the tab you were on.
   Test: EverydayFlowsTests.aReopenedTabClosesBackToTheTabYouWereOn
   Test: EverydayFlowsTests.aReopenedPinnedPageClosesBackToTheTabYouWereOn
+  Test: TabCloseSelectionTests.reopenedTabsKeepWhereTheNewTabBeforeThemCameFrom
   Test: EverydayFlowsTests.commandTThenCommandWGoesBackToThePinOrFavoriteYouWereOn
 - ⌘W on any other tab you switched to → the tab below, else the one above; never the one you used last.
   Test: TabCloseSelectionTests.closingGoesToTheTabBelowNotTheOneYouWereOnBefore

@@ -33,7 +33,7 @@ final class TabManager {
     private var openedSinceSwitch: Set<UUID> = []
     /// A tab you opened yourself (⌘T, New Tab), and the tab you were on: closing it before you switch goes back there.
     private var newTabReturns: [UUID: UUID] = [:]
-    /// Set while a selection is Zigzag's own (a new tab, after a close), which keeps `openedSinceSwitch`.
+    /// Set while a selection is Zigzag's own (a new or reopened tab, after a close), which keeps `openedSinceSwitch`.
     private var selectingQuietly = false
     #if DEBUG
     var closedTabCount: Int { closedTabs.count }
@@ -899,10 +899,14 @@ final class TabManager {
 
     /// Selects without counting as your switch, so tabs opened from others still close back toward them.
     private func selectQuietly(_ tab: Tab, claiming: Bool = true) {
+        quietly { select(tab, claiming: claiming) }
+    }
+
+    private func quietly(_ body: () -> Void) {
         let was = selectingQuietly
         selectingQuietly = true
         defer { selectingQuietly = was }
-        select(tab, claiming: claiming)
+        body()
     }
 
     private func promote(_ tab: Tab) {
@@ -1955,7 +1959,7 @@ final class TabManager {
                 structureChanged()
             }
             guard select else { return tab }
-            openBookmark(mark)
+            quietly { openBookmark(mark) }
             return bookmarkTabs[mark.id]
         }
         let space = Library.shared.space(closed.spaceID) != nil ? closed.spaceID : currentSpaceID
@@ -1985,7 +1989,7 @@ final class TabManager {
         structureChanged()
         if select {
             let before = selectedTab
-            self.select(tab)
+            selectQuietly(tab)
             // Back as one you just opened: closing it before you switch goes back to the tab you were on.
             if let before, before !== tab, before.spaceID == tab.spaceID { newTabReturns[tab.id] = before.id }
         } else {

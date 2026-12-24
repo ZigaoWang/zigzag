@@ -288,6 +288,30 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// ⇧⌘T is no switch of yours either: closed one after another, a pinned page and a tab it brought back over a new
+    /// tab lead back to that tab, then to the one you were on.
+    @Test func reopenedTabsKeepWhereTheNewTabBeforeThemCameFrom() throws {
+        let library = Library.shared.snapshot
+        defer { Library.shared.restore(library) }
+        try window { manager, t in
+            manager.select(t[1])
+            manager.close(t[4])
+            manager.bookmarkTab(t[3])
+            manager.close(t[3])
+            let opened = manager.newTab(url: nil, spaceID: space, select: true)
+            let page = try #require(manager.reopenClosedTab())
+            #expect(page.bookmarkID != nil && manager.selectedTab === page)
+            let tab = try #require(manager.reopenClosedTab())
+            #expect(tab.bookmarkID == nil && manager.selectedTab === tab)
+            manager.close(tab)
+            #expect(manager.selectedTab === page)
+            manager.close(page)
+            #expect(manager.selectedTab === opened)
+            manager.close(opened)
+            #expect(manager.selectedTab === t[1])
+        }
+    }
+
     /// Closing the half of a split you're in keeps only as many closed tabs as closing any other tab does.
     @Test func closingASplitsHalfKeepsToTheClosedTabLimit() {
         window { manager, t in
