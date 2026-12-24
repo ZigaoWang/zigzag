@@ -2201,7 +2201,10 @@ struct EdgeSidebarTests {
         host.layoutSubtreeIfNeeded()
         let dot = try #require(bar.dot(for: space))
         try SpaceEditorTests.click(dot)
-        #expect(SpaceEditorPanel.current?.window === panel)
+        let editor = try #require(SpaceEditorPanel.current)
+        #expect(editor.window === panel)
+        // Standing just above the dot clicked, not under the space's name.
+        #expect(editor.convert(editor.bounds, to: host).maxY == dot.convert(dot.bounds, to: host).minY - Tokens.Space.x2)
         try SpaceEditorTests.click(dot)
         #expect(SpaceEditorPanel.current == nil)
         #expect(EdgeSidebar.shared.isShowing)

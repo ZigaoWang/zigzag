@@ -43,6 +43,20 @@ struct EdgeNewTabTests {
                                       charactersIgnoringModifiers: key, isARepeat: false, keyCode: code))
     }
 
+    /// A double-click on empty space in the panel is New Tab there too; the profile's name in it leaves the panel for
+    /// Settings in the window.
+    @Test func aDoubleClickInThePanelOpensItsBarAndTheProfilesNameLeavesIt() throws {
+        try panelWithTab { controller, _, _, panel, _ in
+            controller.sidebarDoubleClickedBlank()
+            let bar = try #require(EdgeSidebar.shared.newTabBar)
+            #expect(bar.isVisible && bar.panelView.window === panel)
+            #expect(EdgeSidebar.shared.isShowing && !controller.commandBar.isVisible)
+            controller.listShowProfiles()
+            #expect(!EdgeSidebar.shared.isShowing)
+            #expect(controller.tabManager.selectedTab?.settingsView != nil)
+        }
+    }
+
     /// With the space changed under it, the bar opens the page in the space the panel shows now, not the one it was
     /// opened in.
     @Test func theBarFollowsTheSpaceThePanelShows() throws {

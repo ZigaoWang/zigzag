@@ -52,6 +52,10 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeNewTabTests.thePlusMenusNewTabOpensTheSameBarInThePanel
   Test: EdgeNewTabTests.theBarMakesThePageInTheSpaceThePanelShows
   Test: EdgeSidebarTests.newTabInThePanelFollowsItsShortcut
+- Double-click empty space below the tabs → New Tab there, as above. Click the profile's name beside the space's → the panel goes and Settings › Profiles opens in the browser window.
+  Test: EdgeNewTabTests.aDoubleClickInThePanelOpensItsBarAndTheProfilesNameLeavesIt
+- Click the dot of the space you're in, or Edit Space in a dot's menu → the space's editor stands just above that dot, in the panel.
+  Test: EdgeSidebarTests.theSpacesDotClosesItsEditorInThePanel
 - ⌘Z and ⇧⌘Z with the panel clicked into → what was last done in the sidebar is undone, or done again, as in the window; the panel stays out.
   Test: EdgeSidebarTests.undoInThePanelTakesBackWhatWasDoneThere
 - Drag a space's key along its bar, or VoiceOver's Move Left and Move Right on it → the space moves there, as in the window, one ⌘Z.

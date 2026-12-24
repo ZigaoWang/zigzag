@@ -5952,7 +5952,10 @@ extension BrowserWindowController: SidebarDelegate {
         return listMenu(for: item)
     }
 
-    func listShowProfiles() { SettingsPage.open(.profiles, in: self) }
+    func listShowProfiles() {
+        if EdgeSidebar.shared.isShowing { bringForwardForEdge() }
+        SettingsPage.open(.profiles, in: self)
+    }
 
     func listMenu(for item: SidebarItem) -> NSMenu? {
         switch item {
@@ -5999,7 +6002,8 @@ extension BrowserWindowController: SidebarDelegate {
     func sidebarBlankMenu() -> [MenuPanel.Entry] { SidebarMenus.blankPanel(controller: self) }
     /// Same as ⌘T: the new tab command bar, or an extension's new tab page.
     func sidebarDoubleClickedBlank() {
-        if EdgeSidebar.shared.isShowing { bringForwardForEdge() }
+        // In the panel, its own bar, over the app in front.
+        if EdgeSidebar.shared.isShowing { listNewTab(); return }
         if !(commandBar.isVisible && commandBar.mode == .newTab) { newTab(nil) }
     }
     func sidebarShowDownloads(from view: NSView) {
@@ -6020,7 +6024,9 @@ extension BrowserWindowController: SidebarDelegate {
         MiniListPanel.show(from: view, in: self)
     }
     /// A space dot's menu: Edit Space… opens at the dot.
-    func sidebarSpaceMenu(for id: UUID) -> NSMenu? { sidebarSpaceMenu(for: id, anchor: sidebar.dot(for: id)) }
+    func sidebarSpaceMenu(for id: UUID) -> NSMenu? {
+        sidebarSpaceMenu(for: id, anchor: (EdgeSidebar.shared.isShowing ? edgeSidebar : sidebar)?.dot(for: id))
+    }
 
     private func sidebarSpaceMenu(for id: UUID, anchor: NSView?) -> NSMenu? {
         let menu = SidebarMenus.spaceMenu(for: id, controller: self, anchor: anchor)
@@ -6134,7 +6140,7 @@ extension BrowserWindowController {
         mirror.favorites.allowsDragging = false
         mirror.pinnedTiles.allowsDragging = false
         mirror.hoversWhileInactive = true
-        mirror.onEditSpace = { [weak self] id in self?.openSpaceEditor(id, anchor: self?.sidebar.dot(for: id)) }
+        mirror.onEditSpace = { [weak self, weak mirror] id in self?.openSpaceEditor(id, anchor: mirror?.dot(for: id)) }
         wireSpaceMoves(mirror)
         mirror.onSwipeSpace = { [weak self, weak mirror] offset in
             self?.swipeSpace(by: offset, from: mirror) ?? false

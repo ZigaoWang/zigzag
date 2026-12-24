@@ -2451,7 +2451,7 @@ final class SpaceHeaderView: InteractiveView {
         if let profileArea { removeTrackingArea(profileArea) }
         profileArea = nil
         guard profileName != nil, !profileLabel.isHidden else { isProfileHovered = false; return }
-        let area = NSTrackingArea(rect: profileLabel.frame.insetBy(dx: 0, dy: -Tokens.Space.x1), options: [.mouseEnteredAndExited, .activeInActiveApp], owner: self)
+        let area = NSTrackingArea(rect: profileLabel.frame.insetBy(dx: 0, dy: -Tokens.Space.x1), options: [.mouseEnteredAndExited, tracksHoverWhileInactive ? .activeAlways : .activeInActiveApp], owner: self)
         addTrackingArea(area)
         profileArea = area
     }
