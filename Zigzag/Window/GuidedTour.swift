@@ -83,7 +83,7 @@ final class GuidedTour: NSView {
     /// Starts, or picks up at the step you're on. Nothing happens once every step is done or it was ended.
     static func start(in controller: BrowserWindowController) {
         guard Tutorial.current != nil, !Tutorial.isHidden else { return }
-        // The tour points at the sidebar's rows and address: folded to icons (#737), it's shown whole first.
+        // The tour points into the sidebar: folded to icons (#737), it's shown whole first.
         if controller.root.isFolded { controller.root.setSidebarForm(.full, animated: false) }
         current?.stop()
         current?.removeFromSuperview()
@@ -469,7 +469,7 @@ final class GuidedTour: NSView {
         guard let controller else { return nil }
         let row = controller.tabManager.selectedTab.flatMap { controller.sidebar.list.row(for: $0) }
         switch target {
-        case "newTab": return controller.sidebar.address
+        case "newTab": return controller.sidebar.list.newTabRow
         case "bar": return controller.commandBar.panelView
         case "pin", "done.newTab", "done.pin": return row ?? controller.sidebar.list
         // Zigzag Mini is a window of its own, over the page.
@@ -801,7 +801,7 @@ final class GuidedTour: NSView {
         // Out first, so the ring goes where the sidebar is, not where it hides.
         pointsIntoSidebar = !d.isFinal && controller.map { target?.isDescendant(of: $0.sidebar) == true } ?? false
         if pointsIntoSidebar { controller?.root.reveal(true) }
-        if let target, ["pin", "split"].contains(d.target) { scrollIntoSight(target) }
+        if let target, ["newTab", "pin", "split"].contains(d.target) { scrollIntoSight(target) }
         let visible = target.flatMap { $0.window != nil ? shownRect(of: $0) : nil }
         // In the sidebar the ring stays a few points clear of its edges, closing its gap if it must.
         let sidebarArea = controller.map { $0.sidebar.convert($0.sidebar.bounds, to: self).insetBy(dx: Tokens.Space.x1, dy: Tokens.Space.x1) }

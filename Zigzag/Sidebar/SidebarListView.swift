@@ -2414,6 +2414,9 @@ final class SidebarListView: NSView {
     /// The folder's row, if visible.
     func row(forFolder id: UUID) -> NSView? { madeRow(.folder(id)) }
 
+    /// The New Tab row; nil while it's off in Settings.
+    var newTabRow: NSView? { madeRow(.newTab) }
+
     private func observeHover(_ row: TabRowView, _ item: SidebarItem) {
         row.hoverChanged = { [weak self, weak row] hovering in
             guard let self, let row, self.drag == nil else { return }

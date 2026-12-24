@@ -6,6 +6,10 @@
 - ⌘N from a browser window open in front of the welcome → a new window, as usual.
   Test: SessionSafetyTests.aNewWindowInFrontOfTheWelcomeIsShown
 
+## What the ring marks
+- Open a new tab → the ring is around New Tab in the sidebar, scrolled into sight if it's out of view; with that row off in Settings › Sidebar, nothing is ringed.
+  Test: TutorialTests.theFirstStepRingsNewTab
+
 ## Skip
 - Skip on a step → the next step's own card, at once, with no word that the skipped one was done; the ring moves to what the next step points at, or goes away if it points at nothing.
   Test: TutorialTests.skipGoesStraightToTheNextStep

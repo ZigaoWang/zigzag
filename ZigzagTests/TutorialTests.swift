@@ -263,6 +263,23 @@ struct TutorialTests {
         view.window.map { $0.convertToScreen(view.convert(view.bounds, to: nil)) } ?? .zero
     }
 
+    @Test func theFirstStepRingsNewTab() throws {
+        try inWindow { controller in
+            let tour = try start(at: "newTab", in: controller)
+            let list = controller.sidebar.list
+            let row = try #require(list.newTabRow)
+            let ring = try #require(tour.debugRing), shown = row.convert(row.bounds, to: tour)
+            #expect(ring.contains(shown), "ring \(ring) row \(shown)")
+            #expect(ring.height <= shown.height + Tokens.Tour.ringOutset * 2, "ring \(ring) row \(shown)")
+            // Off in Settings, there's no row to ring: the card alone says it.
+            AddressOptionsTests.with([TabListOptions.newTabKey: false]) {
+                list.layoutSubtreeIfNeeded()
+                tour.debugTick()
+                #expect(list.newTabRow == nil && tour.debugRing == nil && tour.debugShownStep == "newTab")
+            }
+        }
+    }
+
     @Test func theCardIsBesideTheSpaceEditor() throws {
         try inWindow { controller in
             let tour = try start(at: "space", in: controller)
