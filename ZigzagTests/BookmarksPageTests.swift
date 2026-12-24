@@ -23,7 +23,7 @@ struct BookmarksPageTests {
         return (store.tree(profile), { store.restore(before) })
     }
 
-    /// Stands in for the browser: answers from the store and keeps what the page asked for.
+    /// Stands in for the browser: answers from the store, deletes from it, and keeps what the page asked for.
     private final class Browser: NSObject, WKScriptMessageHandlerWithReply {
         var asked: [[String: Any]] = []
 
@@ -34,6 +34,11 @@ struct BookmarksPageTests {
             if action == "list" {
                 replyHandler(BookmarksPage.list(profile: BookmarksPageTests.profile, folder: (body["folder"] as? String).flatMap(UUID.init(uuidString:)),
                                                 query: body["query"] as? String ?? ""), nil)
+            } else if action == "delete" {
+                let ids = (body["ids"] as? [String] ?? []).compactMap(UUID.init(uuidString:))
+                BookmarkStore.shared.update(BookmarksPageTests.profile) { $0.remove(ids) }
+                message.webView?.evaluateJavaScript("window.zigzagRefresh()")
+                replyHandler(true, nil)
             } else {
                 replyHandler(true, nil)
             }
@@ -324,6 +329,38 @@ struct BookmarksPageTests {
         try await press(webView, "ArrowDown")
         try await press(webView, "Backspace")
         #expect((browser.asked("delete").last?["ids"] as? [String])?.count == 1)
+        withExtendedLifetime(window) {}
+    }
+
+    /// After Delete the next row has the keyboard as well as the choice, so the keys carry on from it (#1057).
+    @Test func deletingCarriesOnFromTheNextRow() async throws {
+        await BookmarkStoreTests.loaded()
+        let (_, done) = Self.seed()
+        defer { done() }
+        let (webView, window, browser) = try await load()
+        try await press(webView, "ArrowDown")
+        for (key, left) in [("Backspace", ["Work*", "Café news"]), ("ArrowDown", ["Work", "Café news*"]), ("Backspace", ["Work*"]), ("Backspace", [])] {
+            try await press(webView, key)
+            try await settle()
+            #expect(try await rows(webView) == left)
+        }
+        #expect(browser.asked("delete").count == 3)
+        withExtendedLifetime(window) {}
+    }
+
+    /// A change made elsewhere draws the list again: the row with the keyboard keeps it, and what's chosen stays (#1057).
+    @Test func aChangeElsewhereLeavesTheKeyboardOnItsRow() async throws {
+        await BookmarkStoreTests.loaded()
+        let (tree, done) = Self.seed()
+        defer { done() }
+        let (webView, window, _) = try await load()
+        try await press(webView, "ArrowDown")
+        try await press(webView, "ArrowDown", shift: true)
+        BookmarkStore.shared.update(Self.profile) { $0.add(.page(URL(string: "https://new.example.com/")!, title: "New"), to: tree.bar, at: 0) }
+        _ = try await run(webView, "await window.zigzagRefresh();")
+        #expect(try await rows(webView) == ["New", "Docs*", "Work*", "Café news"])
+        try await press(webView, "ArrowDown", shift: true)
+        #expect(try await rows(webView) == ["New", "Docs*", "Work*", "Café news*"])
         withExtendedLifetime(window) {}
     }
 

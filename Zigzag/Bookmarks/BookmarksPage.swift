@@ -429,6 +429,7 @@ function row(item) {
 const rowsNow = () => [...rowsBox.querySelectorAll('.row')];
 const currentRow = () => document.activeElement?.closest?.('#rows .row') || null;
 function paint() { for (const r of rowsNow()) { const on = selected.has(r.dataset.id); r.classList.toggle('selected', on); r.setAttribute('aria-selected', on); } }
+const focusRow = (r) => { focusing = true; r.focus({ preventScroll: true }); focusing = false; };
 function choose(r, extend) {
   if (!r) return;
   const rows = rowsNow(), a = rows.findIndex((x) => x.dataset.id === anchor);
@@ -438,7 +439,7 @@ function choose(r, extend) {
     for (let i = Math.min(a, b); i <= Math.max(a, b); i++) selected.add(rows[i].dataset.id);
   } else { selected.clear(); selected.add(r.dataset.id); anchor = r.dataset.id; }
   paint();
-  focusing = true; r.focus({ preventScroll: true }); focusing = false;
+  focusRow(r);
   r.scrollIntoView({ block: 'nearest' });
 }
 function clearSelection() { selected.clear(); anchor = null; paint(); }
@@ -484,7 +485,11 @@ async function load() {
   for (const id of [...selected]) if (!keep.has(id)) selected.delete(id);
   // The folders on the way to the one shown stay open in the column.
   for (const id of state.path) closed.delete(id);
+  // Every row is drawn anew: the one with the keyboard gets it back.
+  const had = currentRow()?.dataset.id;
   render(again ? drawn : 0);
+  const kept = had && rowsNow().find((x) => x.dataset.id === had);
+  if (kept) focusRow(kept);
 }
 function go(id) { folder = id; searching = ''; query.value = ''; selected.clear(); anchor = null; scrollTo(0, 0); load(); }
 // The browser asks after a change anywhere: shown again where it was, the search kept.
@@ -560,8 +565,9 @@ function removeChosen() {
   const last = rows.map((x) => x.dataset.id).lastIndexOf(ids[ids.length - 1]);
   const next = rows.slice(last + 1).find((x) => !gone.has(x.dataset.id)) || rows.slice(0, last).reverse().find((x) => !gone.has(x.dataset.id));
   ask({ action: 'delete', ids });
-  selected.clear();
-  if (next) { selected.add(next.dataset.id); anchor = next.dataset.id; }
+  // Gone at once, so the next key acts on the row now chosen.
+  for (const x of rows) if (gone.has(x.dataset.id)) x.remove();
+  if (next) choose(next); else clearSelection();
 }
 
 rowsBox.addEventListener('click', (e) => {
