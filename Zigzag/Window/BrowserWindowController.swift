@@ -233,6 +233,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Right-click or hold the toggle: Open, Folded and Hidden, as View › Sidebar lists them (#1010).
         for button in [sidebar.sidebarButton, root.topBar.sidebarButton] + root.paneCards.map(\.header.sidebarButton) {
             button.drawsMenu = true
+            button.holdOpensMenu = true
             button.onRightClick = { [weak self] _ in self?.sidebarFormsMenu() }
         }
         sidebar.forwardButton.onClick = { [weak self] _ in self?.goForward(nil) }

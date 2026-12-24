@@ -51,8 +51,13 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.controlSOpensAndClosesToTheChosenForm
   Test: SidebarIconsTests.foldedTheToggleAndTheMenuSayShowSidebar
 - View › Sidebar's or the toggle's menu's Folded or Hidden, or a drag that folds or hides it → that form now, and When
-  the sidebar is closed becomes that form, so the toggle and ⌃S close to what was picked last. Open leaves it as it is.
+  the sidebar is closed becomes that form, so the toggle and ⌃S close to what was picked last. Open leaves it as it is,
+  and so does a form a drag only passes on its way.
   Test: SidebarIconsTests.pickingOrDraggingToAFormSetsTheClosedOne
+  Test: SidebarIconsTests.aDragThatOnlyPassesAFormChangesNothing
+- Sidebar size changed in Settings › Sidebar with the sidebar folded → the column and the page beside it take the new
+  width at once.
+  Test: SidebarIconsTests.theColumnTakesTheSizeChosenInSettings
 - When the sidebar is closed in Settings › Sidebar → Hide it or Fold it to icons, in Zigzag's own menu; Hide it until
   changed, so a sidebar that was never folded acts as before. A Mac with a folded window, or whose last drag folded the
   sidebar, when this comes starts at Fold it to icons, so nothing changes there. Changed → every closed window takes

@@ -1806,12 +1806,16 @@ final class BrowserRootView: SpaceFrameView {
     var onSidebarWidthChange: ((CGFloat) -> Void)?
     /// The width when a drag on the sidebar's edge began, kept if the drag closes it.
     private var widthBeforeDrag: CGFloat = Tokens.Metric.sidebarMinWidth
+    /// The form when it began: one it ends closed in becomes the closed form, not one it only passed.
+    private var formBeforeDrag: SidebarForm?
     /// Through the whole drag, closed or not, so it can be dragged back out.
     private var isDraggingSidebarEdge = false
 
     /// Let go of the sidebar's edge, or found let go of (`followPointer`).
     private func endEdgeDrag() {
         isDraggingSidebarEdge = false
+        if let formBeforeDrag, sidebarForm != .full, sidebarForm != formBeforeDrag { Self.closedForm = sidebarForm }
+        formBeforeDrag = nil
         saveSidebarWidth()
         needsLayout = true
         onSidebarWidthChange?(sidebarWidth)
@@ -1820,6 +1824,7 @@ final class BrowserRootView: SpaceFrameView {
     private var trackingArea: NSTrackingArea?
     private var borderlessToken: NSObjectProtocol?
     private var shortFloatingToken: NSObjectProtocol?
+    private var sidebarSizeToken: NSObjectProtocol?
     /// Testing: keeps the floating sidebar open.
     var holdReveal = false
     /// Also keeps it open: a panel that came out of it (the site panel, downloads, the space editor) is still showing.
@@ -1958,6 +1963,10 @@ final class BrowserRootView: SpaceFrameView {
         shortFloatingToken = NotificationCenter.default.addObserver(forName: Self.shortFloatingChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.needsLayout = true }
         }
+        // Settings › Sidebar › Sidebar size: folded, the column takes its new width and the page starts there.
+        sidebarSizeToken = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.needsLayout = true }
+        }
         for name in [NSMenu.didBeginTrackingNotification, NSMenu.didEndTrackingNotification] {
             menuTrackingTokens.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] note in
                 nonisolated(unsafe) let menu = note.object as? NSMenu
@@ -1971,7 +1980,9 @@ final class BrowserRootView: SpaceFrameView {
         resizeHandle.willPress = { [weak self] in self?.layoutSubtreeIfNeeded() }
         resizeHandle.onBegin = { [weak self] in
             guard let self else { return }
-            self.widthBeforeDrag = self.sidebarWidth
+            // The width you chose, which a narrow window may be showing less of.
+            self.widthBeforeDrag = self.preferredSidebarWidth
+            self.formBeforeDrag = self.sidebarForm
             self.isDraggingSidebarEdge = true
         }
         resizeHandle.onDrag = { [weak self] point, _ in
@@ -1993,7 +2004,7 @@ final class BrowserRootView: SpaceFrameView {
             let form = Self.dragForm(at: x)
             if form != .full {
                 if self.sidebarForm == .full { self.sidebarWidth = self.widthBeforeDrag }
-                self.chooseSidebarForm(form, animated: true)
+                self.setSidebarForm(form, animated: true)
                 return
             }
             if self.sidebarForm != .full {
@@ -4206,6 +4217,7 @@ final class BrowserRootView: SpaceFrameView {
         pointerObservers.forEach(NotificationCenter.default.removeObserver)
         if let borderlessToken { NotificationCenter.default.removeObserver(borderlessToken) }
         if let shortFloatingToken { NotificationCenter.default.removeObserver(shortFloatingToken) }
+        if let sidebarSizeToken { NotificationCenter.default.removeObserver(sidebarSizeToken) }
         menuTrackingTokens.forEach(NotificationCenter.default.removeObserver)
         if let touchListener { TouchPress.stopListening(touchListener) }
         grabberHideWork?.cancel()

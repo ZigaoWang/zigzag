@@ -218,6 +218,50 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Only the form a drag ends in counts: in too far and back out, or in past the fold and back in its own form, and
+    /// When the sidebar is closed stays as it was. The width you chose stays too, in a window too narrow to show it.
+    @Test func aDragThatOnlyPassesAFormChangesNothing() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, _ in
+                let root = controller.root
+                BrowserRootView.closedForm = .hidden
+                let wide = Tokens.Metric.sidebarMinWidth + 40
+                drag(controller, to: [Tokens.Sidebar.foldedWidth, wide])
+                #expect(root.sidebarForm == .full && BrowserRootView.closedForm == .hidden)
+                drag(controller, to: [Tokens.Sidebar.foldedWidth])
+                #expect(root.sidebarForm == .folded && BrowserRootView.closedForm == .folded)
+                drag(controller, to: [Tokens.Sidebar.foldedWidth / 2 - 4, Tokens.Sidebar.foldedWidth])
+                #expect(root.sidebarForm == .folded && BrowserRootView.closedForm == .folded)
+                choose(.full, in: controller)
+                settle(controller)
+                root.preferredSidebarWidth = Tokens.Metric.sidebarMaxWidth
+                controller.window?.setContentSize(NSSize(width: 700, height: 700))
+                settle(controller)
+                #expect(root.sidebarWidth < root.preferredSidebarWidth)
+                drag(controller, to: [Tokens.Sidebar.foldedWidth])
+                #expect(root.preferredSidebarWidth == Tokens.Metric.sidebarMaxWidth)
+            }
+        }
+    }
+
+    /// Settings › Sidebar › Sidebar size changes the column's width with the sidebar folded, and the page starts there.
+    @Test func theColumnTakesTheSizeChosenInSettings() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, _ in
+                let root = controller.root, size = Tokens.Sidebar.size
+                defer { Tokens.Sidebar.size = size }
+                Tokens.Sidebar.size = .small
+                choose(.folded, in: controller)
+                settle(controller)
+                for chosen in [Tokens.Sidebar.Size.large, .small] {
+                    Tokens.Sidebar.size = chosen
+                    root.layoutSubtreeIfNeeded()
+                    #expect(root.sidebarContainer.frame.width == Tokens.Sidebar.foldedWidth, "\(chosen)")
+                }
+            }
+        }
+    }
+
     /// Hide it until changed, kept as chosen, and carried with Settings (#1028).
     @Test func theClosedFormIsHideUntilChangedAndKept() throws {
         try with([:]) {
@@ -870,6 +914,7 @@ struct SidebarIconsTests {
                     #expect(pressed == 1, "off: \(button.toolTip ?? "")")
                 }
                 #expect(sidebar.backButton.holdOpensMenu && sidebar.forwardButton.holdOpensMenu && buttons.filter(\.drawsMenu).count == 3)
+                #expect(sidebar.sidebarButton.holdOpensMenu && root.topBar.sidebarButton.holdOpensMenu)
                 // The toggle's own three forms.
                 try send(.rightMouseDown, at: middle(sidebar.sidebarButton), in: controller)
                 #expect(MenuPanel.current?.itemTitles.count == 3, "\(MenuPanel.current?.itemTitles ?? [])")
