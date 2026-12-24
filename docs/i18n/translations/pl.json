@@ -2841,6 +2841,12 @@
         "value": "Dodaj ⌘, ⌥ lub ⌃"
       }
     },
+    "Can’t be used here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Nie można tu użyć"
+      }
+    },
     "Added %@": {
       "stringUnit": {
         "state": "translated",

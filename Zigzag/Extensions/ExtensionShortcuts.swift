@@ -18,6 +18,8 @@ enum ExtensionShortcuts {
         /// Another extension's command: the extension's name.
         case otherExtension(String)
         case needsModifier
+        /// Keys WebKit doesn't take for a command: a sign, or ⌫.
+        case notForExtensions
     }
 
     private static func key(_ extensionID: String, _ command: String) -> String { extensionID + "\n" + command }
@@ -49,9 +51,12 @@ enum ExtensionShortcuts {
         return keys.first { $0.key == place } ?? keys.first
     }
 
-    private static func write(_ combo: Shortcuts.Combo, to command: WKWebExtension.Command) {
-        command.activationKey = combo.key.isEmpty ? nil : combo.key
+    /// False if WebKit doesn't take the key, which it raises an exception for: the command keeps what it had.
+    @discardableResult
+    private static func write(_ combo: Shortcuts.Combo, to command: WKWebExtension.Command) -> Bool {
+        guard catchingException({ command.activationKey = combo.key.isEmpty ? nil : combo.key }) == nil else { return false }
         command.modifierFlags = combo.key.isEmpty ? [] : combo.flags
+        return true
     }
 
     /// Puts back the keys you gave this extension's commands; called as it loads.
@@ -108,7 +113,7 @@ enum ExtensionShortcuts {
     }
 
     /// Gives a command these keys, in every profile it's loaded in, and keeps them. Keys another command answers to,
-    /// in any of their `Shortcuts.spellings`, are refused: one of the two would silently stop working.
+    /// in any of their `Shortcuts.itemKeys`, are refused: one of the two would silently stop working.
     static func set(_ combo: Shortcuts.Combo, alsoWritten others: [Shortcuts.Combo] = [], for commandID: String, of extensionID: String,
                     in contexts: [(name: String, context: WKWebExtensionContext)], menu: NSMenu? = NSApp.mainMenu) throws(Refusal) {
         let mine = contexts.filter { $0.context.uniqueIdentifier == extensionID }
@@ -116,7 +121,11 @@ enum ExtensionShortcuts {
         for keys in [combo] + others {
             if let refusal = owner(of: keys, besides: command, of: extensionID, in: contexts, menu: menu) { throw refusal }
         }
-        for (_, context) in mine { for each in context.commands where each.id == commandID { write(combo, to: each) } }
+        for (_, context) in mine {
+            for each in context.commands where each.id == commandID {
+                guard write(combo, to: each) else { throw .notForExtensions }
+            }
+        }
         var kept = saved
         let name = key(extensionID, commandID)
         kept[name] = combo == shipped[name] ? nil : combo
@@ -234,6 +243,8 @@ enum ExtensionShortcuts {
             String(localized: "Used by “\(name)”", comment: "In Settings › Shortcuts while recording an extension's shortcut, when another extension already uses the keys; its name.")
         case .needsModifier:
             String(localized: "Add ⌘, ⌥ or ⌃", comment: "In Settings › Shortcuts while recording, when the keys need a modifier.")
+        case .notForExtensions:
+            String(localized: "Can’t be used here", comment: "In Settings › Shortcuts while recording an extension's shortcut, when extensions can't have those keys, like ⌘/. The field is narrow: keep it short.")
         }
     }
 }

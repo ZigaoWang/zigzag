@@ -4679,9 +4679,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                     let editor = ShortcutRow.Editor(isCustom: {
                         ExtensionShortcuts.isCustom(commandID: entry.id, of: extensionID)
                     }, set: { press in
-                        let keys = press.map(Shortcuts.spellings(of:)) ?? [.none]
+                        let combo = press.flatMap(ExtensionShortcuts.combo(from:)) ?? Shortcuts.Combo.none
+                        let others = press.map { Shortcuts.itemKeys(for: Shortcuts.spellings(of: $0)) } ?? []
                         do {
-                            try ExtensionShortcuts.set(keys[0], alsoWritten: Array(keys.dropFirst()), for: entry.id, of: extensionID, in: ExtensionShortcuts.contexts(in: ExtensionCenter.loadedHosts))
+                            try ExtensionShortcuts.set(combo, alsoWritten: others, for: entry.id, of: extensionID, in: ExtensionShortcuts.contexts(in: ExtensionCenter.loadedHosts))
                             return .done(takenFrom: nil)
                         } catch {
                             return .refused((error as? ExtensionShortcuts.Refusal).map(ExtensionShortcuts.message(for:)) ?? error.localizedDescription)

@@ -193,6 +193,40 @@ struct ExtensionShortcutsTests {
         }
     }
 
+    /// Keys WebKit has no command on are refused on an extension's row, which says so. ⇧⌘, is given as it runs, "," though
+    /// ⇧ types "<".
+    @Test func anExtensionsRowTakesOnlyKeysItsCommandCanHave() async throws {
+        try await clean {
+            let profile = Profiles.shared.default
+            let (context, folder) = try await makeExtension("keys-row-\(UUID().uuidString.prefix(6))", name: "Row")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            try profile.extensions.debugAdopt(context)
+            defer { profile.extensions.unload(context.uniqueIdentifier) }
+            let settings = SettingsView(pane: .shortcuts)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.layoutSubtreeIfNeeded()
+            settings.debugReadNow()
+            let box = try #require(settings.debugExtensionShortcutBoxes.first { $0.headerRow.debugTitle == "Row" })
+            let row = try #require(box.content.compactMap { $0 as? ShortcutRow }.first { $0.debugTitle == "Toggle it" })
+            let toggle = try command("toggle", in: context), shipped = ExtensionShortcuts.combo(of: toggle)
+            row.debugRecord()
+            for (event, says) in [
+                (try press(44, .command, typed: "/"), "Can’t be used here"),
+                (try press(25, [.command, .shift], typed: "("), "Can’t be used here"),
+                (try press(51, .command, typed: "\u{7F}"), "Can’t be used here"),
+                (try press(41, [.command, .shift], typed: ":"), "Used for “Show Spelling and Grammar”"),
+            ] {
+                row.debugPress(event)
+                #expect(row.debugField == says)
+                #expect(ExtensionShortcuts.combo(of: toggle) == shipped)
+            }
+            let comma = try press(43, [.command, .shift], typed: "<")
+            row.debugPress(comma)
+            #expect(ExtensionShortcuts.combo(of: toggle) == Shortcuts.Combo(key: ",", modifiers: NSEvent.ModifierFlags([.command, .shift]).rawValue))
+            #expect(context.command(for: comma)?.id == "toggle")
+        }
+    }
+
     @Test func settingsListsAnExtensionsCommandsUnderShortcuts() async throws {
         try await clean {
             let profile = Profiles.shared.default

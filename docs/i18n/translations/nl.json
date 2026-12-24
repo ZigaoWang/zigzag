@@ -2565,6 +2565,12 @@
         "value": "Voeg ⌘, ⌥ of ⌃ toe"
       }
     },
+    "Can’t be used here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Hier niet te gebruiken"
+      }
+    },
     "Added %@": {
       "stringUnit": {
         "state": "translated",

@@ -150,6 +150,8 @@
   Test: ExtensionShortcutsTests.onlyKeysAnExtensionRunsOnAreKeptFromAnItem
 - Give an extension's command keys an item has → it isn't taken, however the item writes them, and the row names the item.
   Test: ExtensionShortcutsTests.keysWithShiftAndANumberAreRefusedHoweverTheyreWritten
+- Give an extension's command keys extensions can't have (⌘⌫, or a sign that isn't a comma or a period, ⇧2's @ too) → the row says so, and the command keeps what it had.
+  Test: ExtensionShortcutsTests.anExtensionsRowTakesOnlyKeysItsCommandCanHave
 - Give an item or an extension's command ⌃Tab, with other modifiers too → it isn't taken, as the tab switcher always gets it, and the row says what ⌃Tab does now.
   Test: TabNavigationTests.controlTabCantBeGivenToACommand
 - Record keys that can't be had, or with no ⌘, ⌥ or ⌃ → the row says why, and still does once you let go, until you press another modifier.

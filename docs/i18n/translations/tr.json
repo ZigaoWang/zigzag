@@ -2565,6 +2565,12 @@
         "value": "⌘, ⌥ veya ⌃ ekleyin"
       }
     },
+    "Can’t be used here": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Burada kullanılamaz"
+      }
+    },
     "Added %@": {
       "stringUnit": {
         "state": "translated",
