@@ -372,6 +372,33 @@ struct BookmarksHTMLTests {
                                                   "Travel / \(String(localized: "Folder", comment: "Name of an imported folder that had none.")) / Trains"])
     }
 
+    /// The file in Safari's exported data, whose folders aren't marked FOLDED: its Favorites are still the bar.
+    @Test func readsTheBookmarksInSafarisExportedData() {
+        let html = """
+        <!DOCTYPE NETSCAPE-Bookmark-file-1>
+        <HTML>
+        <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+        <TITLE>Bookmarks</TITLE>
+        <H1>Bookmarks</H1>
+        <DT><H3>Favorites</H3>
+        <DL><p>
+        <DT><A HREF="https://a.example/">A</A>
+        </DL><p>
+        <DT><H3>Travel</H3>
+        <DL><p>
+        <DT><A HREF="https://b.example/">B</A>
+        </DL><p>
+        <DT><H3 id="com.apple.ReadingList">Reading List</H3>
+        <DL><p>
+        <DT><A HREF="https://later.example/">Later</A>
+        </DL><p>
+        </HTML>
+        """
+        let read = BookmarksHTML.bookmarks(in: html)
+        #expect(Self.summary(read) == ["A", "Travel / B"])
+        #expect(read.map(\.onBar) == [true, false])
+    }
+
     /// Chrome/Edge style, with lowercase tags and missing closing tags.
     @Test func readsAChromeExport() {
         let html = """

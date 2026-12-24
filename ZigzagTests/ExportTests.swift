@@ -52,6 +52,16 @@ import Testing
         #expect(BookmarksHTML.bookmarks(in: html).first { $0.title == "Inner" }?.url.absoluteString.contains("a=1&b=") == true)
     }
 
+    /// A space named like a browser's own folder comes back as a folder with its pages.
+    @Test func aSpaceNamedReadingListReadsBackAsItsFolder() {
+        var backup = ZigzagBackup()
+        backup.profiles = [ProfileInfo(id: Profile.defaultID)]
+        backup.spaces = ["Reading List", "Favorites"].map { sampleSpace(name: $0) }
+        let read = BookmarksHTML.bookmarks(in: BookmarksExport.html(BookmarksExport.tree(backup)))
+        #expect(read.compactMap(\.folders.first) == Array(repeating: "Reading List", count: 5) + Array(repeating: "Favorites", count: 5))
+        #expect(read.allSatisfy { !$0.onBar })
+    }
+
     /// Only web pages go in the file: Zigzag's own pages and a kept new tab, pinned, a favorite or open, are left out,
     /// and a Favorites or Open Tabs folder with nothing else in it isn't written.
     @Test func theBookmarksFileLeavesOutWhatIsntAWebPage() {

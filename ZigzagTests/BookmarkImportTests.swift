@@ -405,6 +405,21 @@ struct BookmarkImportTests {
         #expect(Self.titles(back, in: back.other) == ["C"])
     }
 
+    /// Folders of yours named like a browser's own come back as folders with their pages, never skipped or taken apart.
+    @Test func foldersNamedLikeABrowsersReadBackAsFolders() {
+        let names = ["Reading List", "Favorites", "Bookmarks Bar", "Bookmarks Menu", "Other Bookmarks", "阅读列表", "个人收藏"]
+        var tree = BookmarkTree()
+        for (n, name) in names.enumerated() {
+            let folder = tree.folder(named: name, in: tree.other)
+            tree.add(.page(URL(string: "https://example.com/\(n)")!, title: "In \(name)"), to: folder)
+        }
+        var back = BookmarkTree()
+        BookmarkExchange.merge(BookmarksHTML.bookmarks(in: BookmarkExchange.html(tree, barName: BookmarkStore.barName)).map(BookmarkExchange.Incoming.init), into: &back)
+        #expect(Self.titles(back, in: back.other) == names)
+        #expect(back.children(of: back.other).map { Self.titles(back, in: $0.id) } == names.map { ["In \($0)"] })
+        #expect(back.children(of: back.bar).isEmpty)
+    }
+
     /// Export Bookmarks… written from a flat list, without recursion, is what the nested walk wrote, byte for byte up
     /// to a hundred levels in, and past that the same with its indents stopped at a hundred, on random trees (#961).
     @Test func theOutlineWritesWhatTheNestedWalkWrote() {

@@ -10,8 +10,7 @@ enum BookmarksExport {
         case folder(name: String, children: [Node])
     }
 
-    /// Not plain "Favorites": at the top of a file, Safari's own folder of that name is folded away on import, by
-    /// Zigzag's importer too.
+    /// Not plain "Favorites": at the top of a file, an importer can take that for a browser's own folder.
     static var favoritesName: String {
         String(localized: "Zigzag Favorites", comment: "Folder in an exported bookmarks file holding the favorites. Zigzag is a name.")
     }

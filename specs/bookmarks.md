@@ -138,6 +138,11 @@ bookmarks and folders in your order.
 - Export Bookmarks… → an HTML bookmarks file with the Bookmarks Bar as its toolbar folder, which browsers import and Zigzag reads back as it was; a bookmark without a name is written without one.
   Test: BookmarkImportTests.anExportReadsBackAsItWas
   Test: BookmarkImportTests.anExportKeepsBookmarksWithoutAName
+- A folder of yours, or a space in the file from Export Your Data…, named like a browser's own (Reading List, Favorites, Other Bookmarks) → reads back as that folder with its pages. Only in Safari's files are its folders known by those names: its Favorites go into the Bookmarks Bar and its Reading List stays behind.
+  Test: BookmarkImportTests.foldersNamedLikeABrowsersReadBackAsFolders
+  Test: ExportTests.aSpaceNamedReadingListReadsBackAsItsFolder
+  Test: BookmarksHTMLTests.readsASafariExport
+  Test: BookmarksHTMLTests.readsTheBookmarksInSafarisExportedData
 - File › Import from Another Browser… with Bookmarks chosen → Chrome's and its kin's, Safari's, Firefox's, Zen's, Orion's and an HTML file's bookmarks come into Bookmarks, as every browser imports them: the bar into the Bookmarks Bar, the rest into Other Bookmarks, nothing twice. Changed in 1.0: they used to come in as a space of pinned tabs named after the browser. Arc's and Dia's spaces, pinned tabs and folders still come in as spaces and pins.
   Test: BookmarkImportTests.theImportWindowBringsBookmarksIntoBookmarks
 - File › Import from Another Browser… with more than one of your profiles → each is listed after the browsers, as Zigzag (Work), but not the one chosen under Into; picking one brings only its bookmarks, by the same rules: its Bookmarks Bar into the Bookmarks Bar, the rest into Other Bookmarks, its folders kept, nothing twice. The profile they come from is left as it is.

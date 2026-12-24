@@ -27,6 +27,7 @@ nonisolated enum BookmarksHTML {
         enum Pending { case none, folder(String?, onBar: Bool), skipped }
         var stack: [Frame] = []
         var pending = Pending.none
+        var fromSafari = false
         var result: [ImportBatch.Bookmark] = []
         let chars = Array(html.utf16)
         var i = 0
@@ -57,6 +58,9 @@ nonisolated enum BookmarksHTML {
             let skipping = stack.last?.skipped ?? false
 
             switch (name, closing) {
+            case ("HTML", false):
+                // Safari's files have this tag; Chrome's, Firefox's and Zigzag's don't.
+                fromSafari = true
             case ("DL", false):
                 switch pending {
                 case .folder(let folder, let bar): stack.append(Frame(name: folder, skipped: skipping, onBar: bar || (stack.last?.onBar ?? false)))
@@ -70,7 +74,8 @@ nonisolated enum BookmarksHTML {
             case ("H3", false):
                 let attributes = attributes(of: body.dropFirst(name.count))
                 let title = textRun(from: i)
-                let top = stack.filter { $0.name != nil }.isEmpty && stack.count <= 1
+                // Only Safari's roots are known by name: in other files a folder with such a name is your own.
+                let top = fromSafari && stack.filter { $0.name != nil }.isEmpty && stack.count <= 1
                 if isReadingList(title, attributes, top: top) {
                     pending = .skipped
                 } else if isBrowserRoot(title, attributes, top: top) {
