@@ -16,6 +16,13 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       const main = window === window.top;
       const post = (m) => { try { window.webkit.messageHandlers.\(messageName).postMessage(m); } catch (e) {} };
       let list = [], last = '[]', timer = 0, ticking = 0, watching = false, saved = null;
+      // Open shadow roots with a video in them (a web component's player), found by `look`.
+      let roots = [];
+      const trees = () => { roots = roots.filter((r) => r.isConnected); return [document, ...roots]; };
+      // The web component an element is inside, and the next element out from one as the page draws it.
+      const host = (e) => { const r = e.getRootNode(); return r instanceof ShadowRoot ? r.host : null; };
+      const outer = (e) => e.assignedSlot || e.parentElement || host(e);
+      const inLink = (e) => !!e && (!!e.closest('a[href]') || inLink(host(e)));
       // The videos you started or changed the sound of yourself: one that plays or changes volume within a second of
       // your own press on it, or a key while it's in view (not typing in a field). A press elsewhere on the page, a
       // finger scrolling a feed or a click through a link to another page doesn't start the video that plays next.
@@ -49,7 +56,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         try { return (v.audioTracks && v.audioTracks.length > 0) || v.webkitAudioDecodedByteCount > 0 || !!v.mozHasAudio; } catch (e) { return false; }
       };
       const describe = () => {
-        list = Array.from(document.querySelectorAll('video'));
+        list = trees().flatMap((r) => Array.from(r.querySelectorAll('video')));
         // A feed may keep hundreds: told of are the first 12, up to 12 that play, heard ones first, and the card's.
         const all = list.map((v, i) => ({ v, i, a: hearing(v) }));
         const playing = all.filter(({ v }) => !v.paused && !v.ended).sort((x, y) => !!y.a - !!x.a).slice(0, 12);
@@ -57,12 +64,12 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
           const r = v.getBoundingClientRect();
           return { i, x: r.left, y: r.top, w: r.width, h: r.height, vw: v.videoWidth, vh: v.videoHeight,
                    playing: !v.paused && !v.ended && v.readyState >= 2, ended: v.ended, muted: v.muted || v.volume === 0,
-                   loop: v.loop, autoplay: v.autoplay, controls: v.controls, user: started.has(v), a, au: voiced(v), link: !!v.closest('a[href]'), nopip: !!v.disablePictureInPicture, drm: !!(v.mediaKeys || v.webkitKeys), fit: getComputedStyle(v).objectFit || 'contain',
+                   loop: v.loop, autoplay: v.autoplay, controls: v.controls, user: started.has(v), a, au: voiced(v), link: inLink(v), nopip: !!v.disablePictureInPicture, drm: !!(v.mediaKeys || v.webkitKeys), fit: getComputedStyle(v).objectFit || 'contain',
                    t: v.currentTime || 0, d: isFinite(v.duration) ? v.duration : -1 };
         });
       };
       // A video or audio on the page playing with its sound on.
-      const sounding = () => Array.from(document.querySelectorAll('video, audio'))
+      const sounding = (root = document) => Array.from(root.querySelectorAll('video, audio'))
         .some((m) => !m.paused && !m.ended && !m.muted && m.volume > 0);
       // The watch's ticks run only while a video plays on a page that's seen: paused or out of sight, events say it all.
       const tick = () => {
@@ -76,6 +83,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         tick();
         const pip = !!document.pictureInPictureElement || list.some((v) => v.webkitPresentationMode === 'picture-in-picture');
         const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        // The document's own: a shadow root's is left to WebKit's word, as one not found yet would be.
         const sound = sounding();
         // Nothing to say on a page with no video or sound, however it resizes.
         const key = videos.length === 0 && !pip && !fs && !sound ? '[]'
@@ -86,14 +94,40 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       };
       // While the mini player watches, every change reaches it: its card shows the time, which the page's key leaves out.
       const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; report(watching); }, 150); };
-      document.addEventListener('play', engage, true);
-      document.addEventListener('volumechange', engage, true);
-      for (const kind of ['play', 'playing', 'pause', 'ended', 'emptied', 'loadedmetadata', 'resize', 'volumechange',
-                          'enterpictureinpicture', 'leavepictureinpicture', 'webkitpresentationmodechanged']) {
-        document.addEventListener(kind, soon, true);
-      }
-      // A seek or a new length while paused, which no tick would catch now.
-      for (const kind of ['seeked', 'durationchange']) document.addEventListener(kind, () => { if (watching) soon(); }, true);
+      const sought = () => { if (watching) soon(); };
+      const listen = (root) => {
+        root.addEventListener('play', engage, true);
+        root.addEventListener('volumechange', engage, true);
+        for (const kind of ['play', 'playing', 'pause', 'ended', 'emptied', 'loadedmetadata', 'resize', 'volumechange',
+                            'enterpictureinpicture', 'leavepictureinpicture', 'webkitpresentationmodechanged']) {
+          root.addEventListener(kind, soon, true);
+        }
+        // A seek or a new length while paused, which no tick would catch now.
+        for (const kind of ['seeked', 'durationchange']) root.addEventListener(kind, sought, true);
+      };
+      listen(document);
+      // A video's events never leave its shadow root. The page is searched for such roots when it's heard and nothing
+      // known in it is, and as a video in one stops: the next may be in a new one.
+      const look = () => {
+        if (trees().some((r) => sounding(r))) return false;
+        const found = [];
+        const search = (root) => root.querySelectorAll('*').forEach((e) => {
+          if (!e.shadowRoot) return;
+          if (!roots.includes(e.shadowRoot) && e.shadowRoot.querySelector('video')) found.push(e.shadowRoot);
+          search(e.shadowRoot);
+        });
+        search(document);
+        if (!found.length) return false;
+        for (const root of found) {
+          roots.push(root);
+          listen(root);
+          root.addEventListener('pause', stopped, true);
+          root.querySelectorAll('video').forEach((v) => { if (!v.paused && pressedOn(v)) started.add(v); });
+        }
+        report(false);
+        return true;
+      };
+      const stopped = (e) => { if (heard.has(e.target)) look(); };
       addEventListener('scroll', () => { if (list.some((v) => !v.paused)) soon(); }, { capture: true, passive: true });
       addEventListener('resize', soon);
       document.addEventListener('visibilitychange', () => { if (watching) report(true); });
@@ -125,7 +159,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         if (!target) return false;
         // Still alone where it was: nothing to do. Moved (a player laid out again elsewhere), it's done afresh.
         let whole = isolated && isolated.target === target && target.getAttribute(mark) === 'video';
-        for (let e = target.parentElement; whole && e; e = e.parentElement) whole = e.getAttribute(mark) === 'path';
+        for (let e = outer(target); whole && e; e = outer(e)) whole = e.getAttribute(mark) === 'path';
         if (whole && target.isConnected) return true;
         unisolate();
         const marked = [], styles = [];
@@ -139,18 +173,25 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
           if (!after.some((a) => a.name === 'src')) { controls = { target, attr, after }; target.removeAttributeNode(attr); }
         }
         const put = (e, value) => { marked.push([e, e.getAttribute(mark)]); e.setAttribute(mark, value); };
-        const style = document.createElement('style');
-        style.setAttribute(mark, 'style');
-        style.textContent = css;
-        document.documentElement.appendChild(style);
-        styles.push(style);
+        // The page's style never reaches into a shadow root: each one it's in has its own.
+        const crossed = new Set([document]);
+        const cross = (e) => { const r = e.getRootNode(); if (r instanceof ShadowRoot) crossed.add(r); };
         put(target, 'video');
-        for (let e = target.parentElement; e; e = e.parentElement) put(e, 'path');
+        cross(target);
+        for (let e = outer(target); e; e = outer(e)) { put(e, 'path'); cross(e); }
+        for (const root of crossed) {
+          const style = document.createElement('style');
+          style.setAttribute(mark, 'style');
+          style.textContent = css;
+          (root === document ? document.documentElement : root).appendChild(style);
+          styles.push(style);
+        }
         isolated = { target, marked, styles, controls };
         return true;
       };
       window.__zigzagVideos = {
         report: () => { report(true); return true; },
+        look,
         watch: (on) => { watching = on; if (on) report(true); else tick(); return true; },
         toggle: (i) => {
           const v = list[i];
@@ -170,7 +211,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
           // Bigger than the window, no scroll shows it whole: left where it is.
           if (r.height > innerHeight || r.width > innerWidth) return false;
           const spots = [];
-          for (let e = v.parentElement; e; e = e.parentElement) {
+          for (let e = outer(v); e; e = outer(e)) {
             if (e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth) continue;
             // A snapping feed would land on another clip: left where it is.
             if ((getComputedStyle(e).scrollSnapType || 'none') !== 'none') return false;
@@ -300,6 +341,15 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
             return frame
         }
         entries[key] = entry
+    }
+
+    /// WebKit hears the page: a frame with nothing of its own playing looks for a video inside web components, whose
+    /// events never reach its document.
+    func look(in webView: WKWebView) {
+        guard !playsSound(in: webView), playing(in: webView) == nil else { return }
+        let source = "window.__zigzagVideos?.look()"
+        webView.runOwnScript(source)
+        for frame in CaptureSound.shared.playingFrames(in: webView) { webView.runOwnScript(source, in: frame) }
     }
 
     /// The page's process ended: its frames never say they're gone.
@@ -733,6 +783,12 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
     func heard(in webView: WKWebView) -> [(main: Bool, heard: Heard)] {
         guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView else { return [] }
         return entry.frames.values.sorted { $0.main && !$1.main }.map { (main: $0.main, heard: $0.heard) }
+    }
+
+    /// The frames inside the page that say they play something.
+    func playingFrames(in webView: WKWebView) -> [WKFrameInfo] {
+        guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView else { return [] }
+        return entry.frames.values.filter { !$0.main && $0.heard == .other }.map { $0.info }
     }
 
     /// The tab is being paused from its Now Playing card: each frame keeps what it plays live, for `goOn`. `playsFile`

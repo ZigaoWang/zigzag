@@ -2954,7 +2954,10 @@ final class Tab: NSObject {
     override nonisolated func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
         guard keyPath == "_isPlayingAudio" else { return }
         let playing = (change?[.newKey] as? Bool) ?? false
-        MainActor.assumeIsolated { self.refreshSound(webKit: playing) }
+        MainActor.assumeIsolated {
+            self.refreshSound(webKit: playing)
+            if playing, let webView = self.webView { PageVideos.shared.look(in: webView) }
+        }
     }
 
     /// Plays sound while WebKit says so, unless that sound came from a video or audio that has stopped (`PageSound`).

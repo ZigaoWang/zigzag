@@ -1570,6 +1570,16 @@ struct MiniPlayerDockTests {
     </script>
     """
 
+    /// The same, its player a web component with the video in a tree of its own.
+    private static let componentPlayer = """
+    <!doctype html><title>Plays - Tube</title><style>body{margin:0}</style><x-player id='player'></x-player>
+    <script>\(canvasStream)
+    const root = document.getElementById('player').attachShadow({ mode: 'open' });
+    root.innerHTML = "<video playsinline style='display:block;width:640px;height:360px;object-fit:cover'></video>";
+    const v = root.firstChild; v.srcObject = voiced(c.captureStream(30)); v.play();
+    </script>
+    """
+
     /// A home page whose thumbnail, a link, puts the player in its place at another address of the page's own.
     private static let thumbnailPage = """
     <!doctype html><title>Home - Tube</title>\(playerStyle)<a id='thumb' href='/watch?v=1' style='background:#345'></a>
@@ -1789,6 +1799,20 @@ struct MiniPlayerDockTests {
             manager.select(other)
             try await Task.sleep(for: .milliseconds(1400))
             #expect(!player.isShowing)
+        }
+    }
+
+    /// A video in a web component: found as the tab is heard, it follows, and minimized its row has Show Video (#1057).
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aVideoInAWebComponentFollowsAndHasShowVideo() async throws {
+        try await autoplaying(Self.componentPlayer) { controller, manager, tab, other in
+            let player = controller.miniPlayer
+            manager.select(other)
+            try await wait("the video follows") { player.holds(tab) && player.debugShowsLive }
+            player.minimize()
+            try await wait("its row offers Show Video") { player.dockControl(for: tab) == .show }
+            player.pressDockControl(for: tab)
+            try await wait("the video is in the player") { player.holds(tab) }
         }
     }
 
