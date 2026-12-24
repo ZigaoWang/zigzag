@@ -106,6 +106,11 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         }
     }
 
+    /// Where the pointer was at the last key: a row that comes under it there is lit only once the pointer moves.
+    private var pointerAtRest: NSPoint?
+    private weak var rowAtRest: Row?
+    private var pointer: NSPoint? { window.map { InteractiveView.pointer(in: $0) } }
+
     /// The pages shown, in order.
     var pages: [Bookmark] { rows.map(\.page) }
     var highlightedPage: Bookmark? { highlighted.flatMap { rows.indices.contains($0) ? rows[$0].page : nil } }
@@ -133,6 +138,8 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
             addSubview(filter)
         }
         build()
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInActiveApp, .inVisibleRect], owner: self))
+        NotificationCenter.default.addObserver(self, selector: #selector(scrolledByHand), name: NSScrollView.didLiveScrollNotification, object: scroll)
         setAccessibilityElement(true)
         setAccessibilityRole(.popover)
         setAccessibilityLabel(name)
@@ -160,9 +167,14 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
                 let row = Row(page, depth: depth)
                 let index = rows.count
                 row.onClick = { [weak self] _ in self?.onPick?(page) }
-                row.hoverChanged = { [weak self] hovered in
-                    guard let self else { return }
-                    if hovered { self.highlighted = index } else if self.highlighted == index { self.highlighted = nil }
+                row.hoverChanged = { [weak self, weak row] hovered in
+                    guard let self, let row else { return }
+                    if hovered {
+                        if self.pointer == self.pointerAtRest { self.rowAtRest = row } else { self.highlighted = index }
+                    } else {
+                        if self.rowAtRest === row { self.rowAtRest = nil }
+                        if self.highlighted == index { self.highlighted = nil }
+                    }
                 }
                 row.pressChanged = { [weak self] pressed in self?.pill.showPressed(pressed) }
                 rows.append(row)
@@ -195,9 +207,30 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         if let highlighted, rows.indices.contains(highlighted) { pill.follow(rows[highlighted].frame) }
     }
 
+    // MARK: Pointer
+
+    override func mouseMoved(with event: NSEvent) {
+        if pointer != pointerAtRest { lightRowAtRest() }
+    }
+
+    /// Scrolled by hand rather than by ↓ and ↑, the list lights what comes under the pointer.
+    @objc private func scrolledByHand() {
+        pointerAtRest = nil
+        lightRowAtRest()
+    }
+
+    private func lightRowAtRest() {
+        guard let row = rowAtRest, let index = rows.firstIndex(where: { $0 === row }) else { return }
+        rowAtRest = nil
+        highlighted = index
+    }
+
     // MARK: Filter
 
-    func controlTextDidChange(_ obj: Notification) { applyFilter() }
+    func controlTextDidChange(_ obj: Notification) {
+        pointerAtRest = pointer
+        applyFilter()
+    }
 
     /// Narrows the list to what's typed; the first match is lit, ready for Return.
     func applyFilter() {
@@ -235,6 +268,7 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     /// ↓ and ↑: the next or previous page, stopping at the ends.
     func move(_ step: Int) {
         guard !rows.isEmpty else { return }
+        pointerAtRest = pointer
         let next = highlighted.map { min(max($0 + step, 0), rows.count - 1) } ?? (step > 0 ? 0 : rows.count - 1)
         highlighted = next
         list.scrollToVisible(rows[next].frame.insetBy(dx: 0, dy: -Self.pad))

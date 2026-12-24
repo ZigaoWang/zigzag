@@ -645,6 +645,60 @@ struct FolderPeekTests {
         }
     }
 
+    /// A row that comes under a pointer at rest, as the list narrows or scrolls by key, leaves the lit page to the keys.
+    @Test func aRestingPointerLeavesTheLitPageToTheKeys() async throws {
+        try await inWindow(pages: FolderPeekPanel.maxRows + 6) { controller, folder, pins in
+            let window = try #require(controller.window)
+            window.setFrameOrigin(NSPoint(x: -6000, y: 200))
+            window.orderFrontRegardless()
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            panel.layoutSubtreeIfNeeded()
+            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            func rows() -> [InteractiveView] { scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? [] }
+            let first = try #require(rows().first)
+            var pointer = first.convert(NSPoint(x: first.bounds.midX, y: first.bounds.height * 3.5), to: nil)
+            InteractiveView.debugPointerInWindow = { pointer }
+            InteractiveView.heldButtons = { 0 }
+            defer {
+                InteractiveView.debugPointerInWindow = nil
+                InteractiveView.heldButtons = { NSEvent.pressedMouseButtons }
+            }
+            /// The row under the pointer, once the rows' tracking areas have looked.
+            func hovered() -> Int? {
+                rows().forEach { $0.refreshHover() }
+                return rows().firstIndex { $0.isHovered }
+            }
+            #expect(hovered() == 3 && panel.highlighted == 3)
+
+            // Typed: the first match is lit, not the one now under the pointer.
+            panel.filter?.stringValue = "peek"
+            panel.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
+            try #require(rows().count == pins.count)
+            #expect(hovered() == 3 && panel.highlighted == 0)
+            // ↓ goes on to the last one, the list scrolling under the pointer.
+            for step in 1..<pins.count {
+                panel.move(1)
+                _ = hovered()
+                #expect(panel.highlighted == step)
+            }
+            let under = try #require(hovered())
+            #expect(under > 3 && under < pins.count - 1)
+            // The pointer moving on its row lights it.
+            pointer.x += 3
+            let moved = try #require(NSEvent.mouseEvent(with: .mouseMoved, location: pointer, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0))
+            panel.mouseMoved(with: moved)
+            #expect(panel.highlighted == under)
+            // So does a scroll by hand.
+            panel.move(1)
+            scroll.contentView.scroll(to: .zero)
+            NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: scroll)
+            #expect(hovered() == 3 && panel.highlighted == 3)
+        }
+    }
+
     @Test func aBigFolderHasAFilterThatNarrowsByNameAndAddress() async throws {
         try await inWindow(pages: FolderPeek.filterThreshold) { controller, folder, _ in
             let peek = controller.folderPeek

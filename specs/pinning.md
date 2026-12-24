@@ -138,9 +138,10 @@
 - Click a page in that panel → it opens as its row would, the panel goes and the folder stays shut. The pointer off both the folder and the panel → the panel goes.
   Test: FolderPeekTests.pickingAPageOpensItAndLeavesTheFolderShut
   Test: FolderPeekTests.thePanelGoesOnceThePointerLeaves
-- A folder with more than 8 pages → the panel has a filter at the top, which takes the keyboard once the pointer is on the panel, unless a page or text being typed has it (then a click on the filter takes it): typing leaves the pages with every word in their name or address, ↑ and ↓ move, Return opens the lit page, Esc closes the panel.
+- A folder with more than 8 pages → the panel has a filter at the top, which takes the keyboard once the pointer is on the panel, unless a page or text being typed has it (then a click on the filter takes it): typing leaves the pages with every word in their name or address, ↑ and ↓ move, Return opens the lit page, Esc closes the panel. A row that comes under a pointer at rest as you type or move by key isn't lit until the pointer moves.
   Test: FolderPeekTests.aBigFolderHasAFilterThatNarrowsByNameAndAddress
   Test: FolderPeekTests.arrowsAndReturnPickAndEscCloses
+  Test: FolderPeekTests.aRestingPointerLeavesTheLitPageToTheKeys
   Test: FolderPeekTests.textBeingTypedKeepsTheKeyboard
   Test: FolderPeekTests.aPageWithTheKeyboardKeepsItUntilTheFilterIsClicked
 
