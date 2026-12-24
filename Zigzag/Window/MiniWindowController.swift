@@ -2378,24 +2378,44 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     /// `then`: runs in the browser window the page went to.
     private func moveOut(then: ((BrowserWindowController) -> Void)? = nil) {
         guard tab.url != nil, !movedOut, !isLeaving else { return }
-        // You're going to Zigzag, not back to the app the link came from.
-        returnTo = nil
         commandBar.dismiss(restoringFocus: false)
         linkStatus.hide()
+        if let routed = routedSpace, isOnAnotherProfile(routed) {
+            // The address opens again there and this page closes: it's asked first, as on ⌘W.
+            askToClosePage { [weak self] leaves in
+                guard leaves, let self, !self.movedOut, !self.isLeaving else { return }
+                self.fadeIntoZigzag(then: then)
+            }
+        } else {
+            fadeIntoZigzag(then: then)
+        }
+    }
+
+    private func fadeIntoZigzag(then: ((BrowserWindowController) -> Void)?) {
+        // You're going to Zigzag, not back to the app the link came from.
+        returnTo = nil
         fadeAway { [weak self] in
             guard let target = self?.moveIntoZigzag() else { return }
             then?(target)
         }
     }
 
+    /// The space a site route sends the page to (#286). Never for a private page.
+    private var routedSpace: UUID? {
+        isPrivate ? nil : tab.url.flatMap { SiteRoutes.target(for: $0, arrival: .fromMini, from: space.id, place: .mini, routes: Library.shared.siteRoutes) }
+            .flatMap { Library.shared.space($0) != nil ? $0 : nil }
+    }
+    private func isOnAnotherProfile(_ other: UUID) -> Bool {
+        Library.shared.profileID(ofSpace: other) != Library.shared.profileID(ofSpace: space.id)
+    }
+
     @discardableResult
     private func moveIntoZigzag() -> BrowserWindowController {
         let target = browserTarget
-        // Site routes (#286): move the page itself when the space shares the profile, else reopen it there with that
-        // space's sign-ins. Never for a private page.
-        let routed = isPrivate ? nil : tab.url.flatMap { SiteRoutes.target(for: $0, arrival: .fromMini, from: space.id, place: .mini, routes: Library.shared.siteRoutes) }
-            .flatMap { Library.shared.space($0) != nil ? $0 : nil }
-        if let routed, let url = tab.url, Library.shared.profileID(ofSpace: routed) != Library.shared.profileID(ofSpace: space.id) {
+        // Site routes: move the page itself when the space shares the profile, else reopen it there with that space's
+        // sign-ins.
+        let routed = routedSpace
+        if let routed, let url = tab.url, isOnAnotherProfile(routed) {
             // The page has the other profile's cookies: close this window and reopen it there.
             window?.close()
             target.tabManager.switchToSpace(routed)

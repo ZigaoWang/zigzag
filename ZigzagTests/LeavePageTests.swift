@@ -638,6 +638,46 @@ import WebKit
         }
     }
 
+    /// A rule that sends the page to a space on another profile opens its address again there, so the page asks first.
+    @Test func openInZigzagAsksWhereARuleLoadsThePageAgain() async throws {
+        try await inWindow(["/plain"]) { controller, tabs in
+            let library = Library.shared, manager = controller.tabManager
+            let profile = library.addProfile(name: "Leave page")
+            defer {
+                library.removeProfile(profile.id)
+                library.finishedRemovingProfile(profile.id)
+            }
+            let routed = library.addSpace(name: "Leave page", profile: profile.id).id
+            library.saveRoute(SiteRoutes.Route(site: "127.0.0.1", spaceID: routed))
+            let mini = try await openMini(from: tabs[0], in: controller, overPage: false)
+            mini.openInZigzag()
+            #expect(await until { asking(mini) })
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!mini.tab.isClosed && !mini.isLeavingDock)
+            #expect(manager.tabs(in: routed).isEmpty)
+
+            mini.openInZigzag()
+            #expect(await until { asking(mini) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { mini.tab.isClosed && manager.tabs(in: routed).count == 1 })
+        }
+    }
+
+    /// On the same profile the page itself moves, with all in it: nothing to ask.
+    @Test func openInZigzagMovesThePageWithoutAskingOnTheSameProfile() async throws {
+        try await inWindow(["/plain"]) { controller, tabs in
+            let library = Library.shared
+            let routed = library.addSpace(name: "Leave page", profile: library.profileID(ofSpace: space)).id
+            library.saveRoute(SiteRoutes.Route(site: "127.0.0.1", spaceID: routed))
+            let mini = try await openMini(from: tabs[0], in: controller, overPage: false)
+            let page = mini.tab
+            mini.openInZigzag()
+            #expect(await until { controller.tabManager.tabs(in: routed).contains { $0 === page } })
+            #expect(!page.isClosed && PageDialogSheet.debugState().isEmpty)
+        }
+    }
+
     // MARK: Quitting (#1057)
 
     /// The Mini over a page is asked before the tabs: one that asks takes its place, and would ask for the Mini too.
