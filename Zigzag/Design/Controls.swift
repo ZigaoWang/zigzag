@@ -782,8 +782,9 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     }
 
     override func setFrameSize(_ newSize: NSSize) {
+        let resized = newSize != frame.size
         super.setFrameSize(newSize)
-        if tip != nil { refreshTip() }
+        if resized, tip != nil { refreshTip() }
     }
 
     /// Nothing while a floating panel it isn't part of is under the pointer.

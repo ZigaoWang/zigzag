@@ -71,7 +71,7 @@ class SidebarRowView: InteractiveView {
             var frame = view.frame
             // A short title stands by its icon, not at the row's far end.
             if let label = view as? Label, !label.isHidden {
-                let fits = ceil(label.attributedStringValue.size().width) + Label.inset * 2
+                let fits = label.inkWidth + Label.inset * 2
                 if fits < frame.width { frame.size.width = fits }
             }
             frame.origin.x = bounds.width - frame.maxX
@@ -85,12 +85,15 @@ class SidebarRowView: InteractiveView {
         super.layout()
         let iconSize = Tokens.Sidebar.favicon
         icon.frame = NSRect(x: Self.inset, y: (bounds.height - iconSize) / 2, width: iconSize, height: iconSize)
-        let titleX = icon.frame.maxX + Self.titleOffset
-        let titleHeight = title.lineHeight
-        let trailing = trailingAccessoryWidth > 0 ? trailingAccessoryWidth + Self.buttonEdge : Self.inset - Label.inset
-        // Center the caps on the icon, not the line box (which sits low).
-        title.frame = NSRect(x: titleX, y: title.centeredY(in: bounds.height), width: max(0, bounds.width - titleX - trailing), height: titleHeight)
-        if fadesTitleInLayout { title.fadeTail() }
+        // Its icon alone has no title to place: squeezed into the tile, it would be drawn again each time it's back.
+        if !iconOnly {
+            let titleX = icon.frame.maxX + Self.titleOffset
+            let titleHeight = title.lineHeight
+            let trailing = trailingAccessoryWidth > 0 ? trailingAccessoryWidth + Self.buttonEdge : Self.inset - Label.inset
+            // Center the caps on the icon, not the line box (which sits low).
+            title.frame = NSRect(x: titleX, y: title.centeredY(in: bounds.height), width: max(0, bounds.width - titleX - trailing), height: titleHeight)
+            if fadesTitleInLayout { title.fadeTail() }
+        }
         if layer?.sublayers?.contains(where: { $0.name == "rim" && !$0.isHidden }) == true { setCardRim(true) }
         refreshCardShadowPath()
     }
@@ -578,12 +581,25 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// group's order, a hairline between; no title, ×, number or chevron.
     override func iconOnlyChanged() {
         super.iconOnlyChanged()
-        refreshAccessories()
+        formChanged()
+    }
+
+    /// Its icon alone, or a row with its title: only what each of them shows changes, on every row each time the
+    /// column widens and goes back (#1010).
+    private func formChanged() {
+        if isSplit { refreshAccessories() } else { showAccessories() }
     }
 
     /// With its icons alone and stacked (a split in the column widened, #1010): each page's title beside its icon.
     /// Its × goes with the titles: tucked back to icons, the one you're on keeps none past the column (#1028).
-    var stacksTitles = false { didSet { if stacksTitles != oldValue { refreshAccessories(); needsLayout = true } } }
+    var stacksTitles = false {
+        didSet {
+            guard stacksTitles != oldValue else { return }
+            // It says nothing of a row that isn't its icons alone.
+            if iconOnly { formChanged() }
+            needsLayout = true
+        }
+    }
 
     /// The row's height with its icons alone: a square for each page.
     static func iconOnlyHeight(side: CGFloat, pages: Int) -> CGFloat { side * CGFloat(max(1, pages)) + Tokens.Sidebar.foldedGap * CGFloat(max(0, pages - 1)) }
@@ -1301,7 +1317,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         dropHalf.layer?.borderColor = cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
     }
 
-    private func refreshAccessories() {
+    /// Which of its buttons and marks show.
+    private func showAccessories() {
         // A pinned tab you're on stays clean, as Arc's does: its button (unload, or back to its page) comes with the
         // pointer. A plain tab you're on keeps its close button in view.
         let hovering = isHovered || touchRevealed
@@ -1314,12 +1331,29 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let showClose = (pointing || resting) && !isLifted && !unloaded && renameField == nil && number == nil && (!iconOnly || stacksTitles)
         if closesPart, closeButton.isHidden == showClose { needsLayout = true }
         closeButton.isHidden = !showClose
+        givenButton.isHidden = !showsAIGlyph || iconOnly
+        unreadDot?.isHidden = !showsUnread
+        if showsCapture, captureDot == nil {
+            let dot = ColorView(color: .systemOrange)
+            dot.layer?.cornerRadius = Self.captureSide / 2
+            addSubview(dot)
+            captureDot = dot
+        }
+        if captureDot?.isHidden != !showsCapture {
+            captureDot?.isHidden = !showsCapture
+            needsLayout = true
+        }
+        // Hidden again once the last tab under it leaves (#526).
+        madeNestedButton?.isHidden = !showsNested
+    }
+
+    private func refreshAccessories() {
+        showAccessories()
         let closesPinned = closesInPart ? closingPage?.bookmarkID != nil : isBookmark
         closeButton.toolTip = isAway ? String(localized: "Back to Pinned Page", comment: "Tooltip of a button on a tab's row in the sidebar. The pinned tab wandered off; this goes back to its page.")
             : closesPinned ? String(localized: "Unload Page", comment: "Tooltip of a button on a tab's row in the sidebar. Unloads a pinned tab's page; the pin stays.")
             : String(localized: "Close Tab", comment: "Tooltip of a button on a tab's row in the sidebar.")
         audioButton.isHidden = !showsAudio || renameField != nil
-        givenButton.isHidden = !showsAIGlyph || iconOnly
         shownWorking = showsWorking
         Self.showAIGlyph(givenButton, working: shownWorking)
         refreshDeveloperMode()
@@ -1332,24 +1366,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         }
         unreadDot?.isHidden = !showsUnread
         unreadDot?.color = Brand.Theme.for(self).accent
-        if showsCapture, captureDot == nil {
-            let dot = ColorView()
-            dot.layer?.cornerRadius = Self.captureSide / 2
-            addSubview(dot)
-            captureDot = dot
-        }
-        captureDot?.color = .systemOrange
-        if captureDot?.isHidden != !showsCapture {
-            captureDot?.isHidden = !showsCapture
-            needsLayout = true
-        }
         partnerAudioButton.isHidden = !isSplit || !partnerShowsAudio || renameField != nil
         for (i, views) in (extraViews ?? []).enumerated() {
             let page = extraPages.indices.contains(i) ? extraPages[i] : nil
             views.audio.isHidden = page.map { !($0.isPlayingAudio || $0.isMuted) } ?? true || renameField != nil
         }
-        // Hidden again once the last tab under it leaves (#526).
-        madeNestedButton?.isHidden = !showsNested
         // Quiet at rest as a folder's is, clear under the pointer or while the tabs are folded away.
         if nestedTabs != nil { nestedButton.alphaValue = isHovered || nestedTabs == .collapsed ? 1 : 0.6 }
         needsLayout = true
@@ -2323,7 +2344,8 @@ final class SeparatorRowView: NSView {
             clearButton.alphaValue = 0
             clearButton.isHidden = true
         }
-        refreshClear()
+        // Placed with the rest of the widened column, not laid out here on its own first.
+        refreshClear(glides: false)
     }
     /// Widened, Clear fills the gap between two rows and takes a click a little past it, so the list asks for it
     /// before the rows beside it.
@@ -2385,7 +2407,8 @@ final class SeparatorRowView: NSView {
 
     override var isFlipped: Bool { true }
 
-    private func refreshClear() {
+    /// `glides`: the hairline makes room for it, or takes it back, in motion.
+    private func refreshClear(glides: Bool = true) {
         let show = clearShown
         if show || clearInTabOrder { clearButton.isHidden = false }
         if show { clearShownAt = Date() }
@@ -2395,7 +2418,7 @@ final class SeparatorRowView: NSView {
             context.timingFunction = Tokens.Motion.easeOut
             context.allowsImplicitAnimation = true
             clearButton.animator().alphaValue = show ? 1 : 0
-            layoutSubtreeIfNeeded()
+            if glides { layoutSubtreeIfNeeded() }
         }, completionHandler: { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, !self.clearShown, !self.clearInTabOrder else { return }

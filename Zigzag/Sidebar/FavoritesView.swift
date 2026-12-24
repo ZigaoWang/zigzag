@@ -1220,8 +1220,10 @@ final class FavoriteTile: InteractiveView {
         } else {
             dropHalf.frame = NSRect(x: splitSide == 1 ? bounds.midX : inset, y: inset, width: bounds.width / 2 - inset, height: bounds.height - inset * 2)
         }
-        dropHalf.color = Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropAlpha)
-        dropHalf.layer?.borderColor = cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
+        if splitSide != nil {
+            dropHalf.color = Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropAlpha)
+            dropHalf.layer?.borderColor = cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
+        }
         layoutStackLines()
         let area = iconArea
         if stacks, !partners.isEmpty {
@@ -1310,13 +1312,14 @@ final class FavoriteTile: InteractiveView {
         for (i, label) in pageLabels.enumerated() {
             label.isHidden = i >= names.count
             guard i < names.count else { continue }
-            label.stringValue = names[i]
+            // Set again, the same name would be measured and faded from scratch.
+            if label.stringValue != names[i] { label.stringValue = names[i] }
             let line = stacks ? square(ofPart: i) : bounds
             // Up to the page's × while it shows on this line.
             let room = closes && i == closingPart ? TabRowView.buttonEdge + Tokens.Sidebar.rowButton + Tokens.Space.x1 : SidebarRowView.inset
             var frame = NSRect(x: lead, y: line.minY + label.centeredY(in: line.height), width: max(0, bounds.width - lead - room), height: label.lineHeight)
             if titledTrailing {
-                frame.size.width = min(frame.width, ceil(label.attributedStringValue.size().width) + Label.inset * 2)
+                frame.size.width = min(frame.width, label.inkWidth + Label.inset * 2)
                 frame.origin.x = bounds.width - lead - frame.width
             }
             label.frame = frame

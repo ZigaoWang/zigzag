@@ -1354,7 +1354,8 @@ final class SidebarView: NSView {
 
     /// Widened, what the column doesn't hold: the names, the address and the buttons past its middle line. And what
     /// reaches across from it, the rows' inset short of the far edge: rows, tiles and the lines in them.
-    private func widenedParts() -> (names: [(view: NSView, frame: NSRect)], wide: [(view: NSView, frame: NSRect)]) {
+    /// `drawn`: each name's frame is its words' own, which only a name going needs.
+    private func widenedParts(drawn: Bool = true) -> (names: [(view: NSView, frame: NSRect)], wide: [(view: NSView, frame: NSRect)]) {
         let pad = Tokens.Sidebar.edge, column = Tokens.Sidebar.foldedWidth, width = bounds.width
         var names: [(view: NSView, frame: NSRect)] = [], wide: [(view: NSView, frame: NSRect)] = []
         func walk(_ view: NSView) {
@@ -1369,7 +1370,7 @@ final class SidebarView: NSView {
                         wide.append((part, frame))
                         walk(part)
                     } else {
-                        names.append((part, Self.drawn(part, frame)))
+                        names.append((part, drawn ? Self.drawn(part, frame) : frame))
                     }
                     continue
                 }
@@ -1384,7 +1385,7 @@ final class SidebarView: NSView {
     /// Where a name is drawn: a label's words, which start at its near end, not the room it's given.
     private static func drawn(_ view: NSView, _ frame: NSRect) -> NSRect {
         guard let label = view as? NSTextField else { return frame }
-        let words = ceil(label.attributedStringValue.size().width) + Label.inset * 2
+        let words = ((label as? Label)?.inkWidth ?? ceil(label.attributedStringValue.size().width)) + Label.inset * 2
         return NSRect(x: frame.minX, y: frame.minY, width: min(frame.width, words), height: frame.height)
     }
 
@@ -1416,7 +1417,7 @@ final class SidebarView: NSView {
     /// lets them, their fills ending round an inset short of it as at rest. `leaving`, each name fades as the edge
     /// sets off, gone before it gets there; coming, a name that had faded comes back.
     func travelEdge(from: CGFloat, to: CGFloat, curve: Tokens.Motion.Curve, leaving: Bool) {
-        let parts = widenedParts()
+        let parts = widenedParts(drawn: leaving)
         let shown = parts.names.map { ($0.view.layer?.presentation() ?? $0.view.layer)?.opacity ?? 1 }
         endEdgeTravel()
         let now = CACurrentMediaTime(), slow = Tokens.Motion.debugSlowdown
@@ -2140,11 +2141,11 @@ final class SidebarView: NSView {
         scrollView.frame = NSRect(x: pad, y: listHead, width: across, height: max(0, listBottom - listHead))
         // The tiles' own height, not what the whole list was: tiles that fit stay put, with no give at the ends, and
         // a place scrolled to with the whole list is brought back into reach.
-        let clip = scrollView.contentView, height = max(list.contentHeight, clip.bounds.height)
+        let clip = scrollView.contentView, rows = list.contentHeight, height = max(rows, clip.bounds.height)
         if list.frame.size != NSSize(width: scrollView.contentSize.width, height: height) {
             list.setFrameSize(NSSize(width: scrollView.contentSize.width, height: height))
         }
-        scrollView.verticalScrollElasticity = list.contentHeight > clip.bounds.height ? .allowed : .none
+        scrollView.verticalScrollElasticity = rows > clip.bounds.height ? .allowed : .none
         let reach = max(0, height - clip.bounds.height)
         if clip.bounds.origin.y > reach || clip.bounds.origin.y < 0 {
             clip.scroll(to: NSPoint(x: 0, y: min(max(0, clip.bounds.origin.y), reach)))
