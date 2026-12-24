@@ -170,23 +170,30 @@ nonisolated enum FirefoxImporter {
         return keys.isEmpty ? .failure(.unreadable) : .success(keys)
     }
 
-    /// NSS's PBES2 (PBKDF2-HMAC-SHA256 + AES-256-CBC), as used by key4.db since Firefox 72.
+    /// A value in key4.db: PBES2 (PBKDF2-HMAC-SHA256 + AES-256-CBC) since Firefox 72, SHA-1 and 3DES before. Updating
+    /// Firefox leaves the older ones as they were.
     static func decryptPBE(_ der: Data, globalSalt: Data, password: String) -> Data? {
         guard let root = NSSDER.parse(der), root.children.count == 2,
               let algorithm = root.children.first, let ciphertext = root.children.last?.bytes,
-              algorithm.children.first?.oid == "1.2.840.113549.1.5.13",
               let params = algorithm.children.dropFirst().first, params.children.count == 2 else { return nil }
+        // NSS picks the hash by the salt's length: newer Firefox makes a longer one when a primary password is set.
+        let salted = globalSalt + Data(password.utf8)
+        let base = globalSalt.count == SHA384.byteCount ? Data(SHA384.hash(data: salted)) : Data(Insecure.SHA1.hash(data: salted))
+        // From a file on disk: numbers out of any sensible range mean it's damaged, never a reason to crash or stall.
+        let sensible = 1...10_000_000
+        if algorithm.children.first?.oid == "1.2.840.113549.1.12.5.1.3" {
+            guard let salt = params.children[0].bytes, let iterations = params.children[1].integer, sensible.contains(iterations) else { return nil }
+            let (key, iv) = pbeSHA1(password: base, salt: salt, iterations: iterations)
+            return crypt(CCAlgorithm(kCCAlgorithm3DES), key: key, iv: iv, data: ciphertext)
+        }
+        guard algorithm.children.first?.oid == "1.2.840.113549.1.5.13" else { return nil }
         let kdf = params.children[0], cipher = params.children[1]
         guard kdf.children.first?.oid == "1.2.840.113549.1.5.12", let kdfParams = kdf.children.dropFirst().first,
               let salt = kdfParams.children.first?.bytes, kdfParams.children.count >= 2,
               let iterations = kdfParams.children[1].integer,
               cipher.children.first?.oid == "2.16.840.1.101.3.4.1.42", let ivTail = cipher.children.dropFirst().first?.bytes else { return nil }
         let keyLength = kdfParams.children.count >= 3 ? (kdfParams.children[2].integer ?? 32) : 32
-        // From a file on disk: numbers out of any sensible range mean it's damaged, never a reason to crash or stall.
-        guard (1...10_000_000).contains(iterations), (16...64).contains(keyLength) else { return nil }
-        // NSS picks the hash by the salt's length: newer Firefox makes a longer one when a primary password is set.
-        let salted = globalSalt + Data(password.utf8)
-        let base = globalSalt.count == SHA384.byteCount ? Data(SHA384.hash(data: salted)) : Data(Insecure.SHA1.hash(data: salted))
+        guard sensible.contains(iterations), (16...64).contains(keyLength) else { return nil }
         let key = pbkdf2SHA256(password: base, salt: salt, iterations: iterations, length: keyLength)
         // NSS stores 14 bytes of the IV and the DER prefix of an OCTET STRING (04 0e) supplies the rest.
         let iv = ivTail.count == 16 ? ivTail : Data([0x04, 0x0e]) + ivTail
@@ -215,6 +222,16 @@ nonisolated enum FirefoxImporter {
             if !damaged { return SecretString(data: plain) }
         }
         return nil
+    }
+
+    /// NSS's own key derivation for SHA-1 and 3DES (nsspkcs5_PBKDF1Extended): a 24-byte key and an 8-byte IV.
+    private static func pbeSHA1(password: Data, salt: Data, iterations: Int) -> (key: Data, iv: Data) {
+        var hash = password + salt
+        for _ in 0..<iterations { hash = Data(Insecure.SHA1.hash(data: hash)) }
+        let hmac = { (data: Data) in Data(HMAC<Insecure.SHA1>.authenticationCode(for: data, using: SymmetricKey(data: hash))) }
+        let state = salt + Data(count: max(0, Insecure.SHA1.byteCount - salt.count))
+        let bits = hmac(state + salt) + hmac(hmac(state) + salt)
+        return (bits.prefix(kCCKeySize3DES), bits.suffix(kCCBlockSize3DES))
     }
 
     private static func pbkdf2SHA256(password: Data, salt: Data, iterations: Int, length: Int) -> Data {

@@ -307,6 +307,18 @@ struct FirefoxDecryptionTests {
         #expect(batch.problems.isEmpty)
     }
 
+    /// Made before Firefox 72, which sealed its key and check value with SHA-1 and 3DES, then updated to 144. It has no
+    /// primary password, so none is asked for.
+    @Test func aProfileFromBeforeFirefox72OpensItsLogins() throws {
+        let root = try makeRoot(["firefox-older"])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let batch = try read(root)
+        #expect(batch.problems.isEmpty)
+        #expect(batch.logins.map(\.username) == ["octocat", "hubot"])
+        #expect(batch.logins.first?.password.matches(SecretString("zigzag-3des-test")) == true)
+        #expect(batch.logins.last?.password.matches(SecretString("zigzag-aes-test")) == true)
+    }
+
     /// Firefox saves a password with a tab in it, so one isn't taken for damaged.
     @Test func aPasswordWithATabStillOpens() {
         let field = "MDoEEPgAAAAAAAAAAAAAAAAAAAEwFAYIKoZIhvcNAwcECAABAgMEBQYHBBA6w/ZB8pAKmN9B7UvJ1QNq"

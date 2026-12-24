@@ -383,9 +383,9 @@ license. A build tool only.
 genuinely signed store package is accepted and a tampered one refused. It belongs to its authors, is not
 covered by Zigzag's license, and is not part of the app. "YouTube" is a trademark of Google LLC. It isn't in this repository: the tests that use it are skipped without it.
 
-### firefox-profile, firefox-two-keys, firefox-primary-password
+### firefox-profile, firefox-two-keys, firefox-primary-password, firefox-older
 
-`ZigzagTests/Fixtures/firefox-profile`, `firefox-two-keys` and `firefox-primary-password` are synthetic:
+`ZigzagTests/Fixtures/firefox-profile`, `firefox-two-keys`, `firefox-primary-password` and `firefox-older` are synthetic:
 `scripts/make_firefox_fixture.py` writes them from NSS's documented formats, with made-up logins. They contain no
 third-party code or real data.
 
