@@ -512,6 +512,35 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// Move to Space on the pinned page you're on: the window stays in the space and goes on as when the page closes, to
+    /// the tab beside it, else the page you were on before. One ⌘Z brings it back in front.
+    @Test(arguments: [true, false]) func movingThePinnedPageYouAreOnToAnotherSpaceGoesOnAsClosingItDoes(besideATab: Bool) throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            let pinned = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/move/pinned")!, title: "Pinned", to: space))
+            manager.openBookmark(pinned)
+            let page = try #require(manager.bookmarkTab(for: pinned.id))
+            if besideATab { manager.makeSplit(page, with: tabs[2]) }
+            manager.select(tabs[1])
+            manager.select(page)
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            defer { undo.groupsByEvent = true }
+            undo.beginUndoGrouping()
+            controller.moveToSpace(.pinned(pinned.id), with: [], to: other)
+            undo.endUndoGrouping()
+            #expect(page.spaceID == other && !page.isClosed)
+            #expect(manager.currentSpaceID == space)
+            #expect(manager.selectedTab === (besideATab ? tabs[2] : tabs[1]))
+            #expect(manager.panes(of: page).count == 1)
+            undo.undo()
+            #expect(page.spaceID == space)
+            #expect(manager.selectedTab === page)
+            #expect(manager.panes(of: page).count == (besideATab ? 2 : 1))
+        }
+    }
+
     /// The tab a space was on, closed or moved away while you're in another space (by sync, an extension, an AI app, a
     /// drag, or a favorite closed there): the space goes on to its most recent tab, not the empty page.
     @Test func aSpaceWhoseTabLeftWhileYouWereElsewhereShowsItsMostRecent() throws {
