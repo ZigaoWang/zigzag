@@ -974,7 +974,7 @@ final class ImportView: NSView {
             showPasswords.frame = NSRect(x: primary.frame.minX - Tokens.Space.x2 - w, y: by, width: w, height: buttonHeight)
         }
         if !chooseFile.isHidden {
-            chooseFile.frame = NSRect(x: x - chooseFile.textInset, y: by, width: chooseFile.fittingWidth, height: buttonHeight)
+            chooseFile.frame = NSRect(x: x + Label.inset - chooseFile.textInset, y: by, width: chooseFile.fittingWidth, height: buttonHeight)
         }
     }
 

@@ -224,6 +224,10 @@ struct FirstHourShots {
                         let x = ImportLayoutTests.place(icon).minX
                         #expect(abs(x - edge) < 0.5, "icon at \(x), title at \(edge)")
                     }
+                    // Choose File…'s words start under the choices', where every label's words start.
+                    let file = try #require(shown.compactMap { $0 as? PillButton }.first { $0.style == .quiet })
+                    let words = ImportLayoutTests.place(file).minX + file.textInset
+                    #expect(abs(words - edge - Label.inset) < 0.5, "Choose File… starts at \(words), the choices at \(edge + Label.inset)")
                 }
                 Self.pump(0.3)
                 try save(view, "import-\(kind)-\(dark ? "dark" : "light")")
