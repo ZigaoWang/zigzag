@@ -109,7 +109,7 @@ enum FeatureFlags {
         if on == flag.defaultValue { all[flag.key] = nil } else { all[flag.key] = on }
         guard all != overrides else { return }
         save(all)
-        applyToOpenPages(flag.key, on)
+        if DeveloperTools.isOn { apply(on, key: flag.key, to: openWebViews) }
     }
 
     /// Every flag back to WebKit's default.
@@ -118,7 +118,21 @@ enum FeatureFlags {
         guard !was.isEmpty else { return }
         save([:])
         let defaults = Dictionary((flags ?? []).map { ($0.key, $0.defaultValue) }, uniquingKeysWith: { a, _ in a })
-        for key in was.keys { if let value = defaults[key] { applyToOpenPages(key, value) } }
+        guard DeveloperTools.isOn else { return }
+        let pages = openWebViews
+        for key in was.keys { if let value = defaults[key] { apply(value, key: key, to: pages) } }
+    }
+
+    /// Developer Mode went on or off: open pages take each changed flag as it is now, the change or the default, so
+    /// reloading one is enough here too.
+    static func developerModeChanged(in pages: [WKWebView]? = nil) {
+        let all = overrides
+        guard !all.isEmpty else { return }
+        let pages = pages ?? openWebViews, isOn = DeveloperTools.isOn
+        for flag in flags ?? [] {
+            guard let on = all[flag.key] else { continue }
+            apply(isOn ? on : flag.defaultValue, key: flag.key, to: pages)
+        }
     }
 
     private static func save(_ all: [String: Bool]) {
@@ -157,9 +171,8 @@ enum FeatureFlags {
 
     /// Pages already open take a change too, so reloading one is enough: each one's preferences are its own and live.
     /// Many flags are read only as a page loads, which is why Settings says to reload.
-    private static func applyToOpenPages(_ key: String, _ on: Bool) {
-        guard DeveloperTools.isOn else { return }
-        for webView in openWebViews {
+    private static func apply(_ on: Bool, key: String, to pages: [WKWebView]) {
+        for webView in pages {
             // A page held near 60 fps stays so; the switch only ever holds more.
             if key == sixtyFPSKey, !on, FramePacing.holds(webView) { continue }
             engine.set(on, key: key, in: webView.configuration.preferences)

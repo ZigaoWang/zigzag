@@ -912,11 +912,22 @@
 - A device muted rather than stopped → the page still holds it, so the row's dot stays and the address bar keeps its button.
   Test: RowCaptureDotTests.aMutedDeviceStillCounts
 
+## A page's own size
+- A side typed beside Page Size, set with Return, Tab or a click away → that tab's page takes it, also when you've gone to another tab first; Esc, or something that's no number, leaves the size as it was. Return and Esc give the page the keys back.
+  Test: PageSizeTests.aTypedSideIsSetWithReturnTabOrAClickAway
+  Test: PageSizeTests.aSizeTypedIsItsOwnTabs
+- A side only clicked, or half typed when the page is dragged, rotated or given a size from the menu → sets nothing; it says the size the page has.
+  Test: PageSizeTests.aSizeFieldThatsOnlyClickedSetsNothing
+- ↑ and ↓ in a side → one step each press, ten with ⇧, in a window too small for the page's size too.
+  Test: PageSizeTests.theArrowKeysLoseNoStepInASmallWindow
+
 ## Frame rate
 - A page on a 120 Hz display → it draws at the display's full rate, as in Chrome; Prefer Page Rendering Updates near 60fps in Settings › Developer › Feature Flags holds every page near 60 instead.
   Test: FeatureFlagsTests.pagesDrawAtTheScreensRateUnlessChanged
 - A feature flag you changed → a Reset button beside its switch puts it back to its default; a flag Zigzag starts other than WebKit says so under its name.
   Test: FeatureFlagsTests.aFlagZigzagStartsOtherwiseSaysSoAndResetsToIt
+- Developer Mode turned off with a feature flag changed → pages already open go back to the default, and take your change again when it's turned back on; many flags show once the page is reloaded.
+  Test: FeatureFlagsTests.openPagesFollowDeveloperMode
 - Every page Zigzag shows (tab, Mini, web app, pop-up, extension page, Reader) → starts at that same rate.
   Test: FramePacingTests.everyPageStartsAtTheChosenRate
 - A page that misses more than a quarter of the display's frames in two of three one-second spells of scrolling → held near 60 fps, as in Safari, until its tab goes to another site; a page that keeps up stays at the full rate.

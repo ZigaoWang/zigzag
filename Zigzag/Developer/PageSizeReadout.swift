@@ -31,8 +31,10 @@ enum PageSizeInput {
 /// when that's smaller ("at 86%"). Anywhere else on it opens Page Size's menu. Under the pointer it has the fill the
 /// bar's buttons have.
 final class PageSizeReadout: InteractiveView, NSTextFieldDelegate {
-    /// A size typed or stepped to.
-    var onSize: ((CGSize) -> Void)?
+    /// A side typed or stepped to, the width or the height; the other stays as the page has it.
+    var onSide: ((_ width: Int?, _ height: Int?) -> Void)?
+    /// Done typing: the page has the keys again.
+    var onDone: (() -> Void)?
     /// Pressed off the fields: Page Size's menu, from here.
     var onMenu: (() -> Void)?
 
@@ -42,9 +44,9 @@ final class PageSizeReadout: InteractiveView, NSTextFieldDelegate {
     private let times = Label("×", font: Tokens.Font.figures(Tokens.TypeSize.label), color: Tokens.Color.textTertiary)
     private let scaleLabel = Label("", font: Tokens.Font.figures(Tokens.TypeSize.label), color: Tokens.Color.textTertiary)
     private(set) var size: CGSize?
+    private var chosen: CGSize?
     /// Whether the size's name shows: it gives way first where the bar is short of room.
     var showsName = true { didSet { if showsName != oldValue { needsLayout = true } } }
-    private var leaving = false
 
     /// The bar is the top of the page's card, in the page's color: the neutral fills, as its buttons take.
     var isOnPage = false { didSet { if isOnPage != oldValue { stateDidChange(animated: false); [widthField, heightField].forEach { $0.isOnPage = isOnPage } } } }
@@ -82,14 +84,17 @@ final class PageSizeReadout: InteractiveView, NSTextFieldDelegate {
         return String(localized: "at \(percent)%", comment: "After the page's width and height above the page, while a page larger than the window is shown smaller to fit: how large it's shown, like “at 72%”.")
     }
 
-    /// Shows `size` (nil: none, and the readout is hidden by its bar), named if it's a listed one. A field you're
-    /// typing in keeps what you typed.
-    func show(size: CGSize?, name: String?, scale: CGFloat) {
+    /// Shows `size` (nil: none, and the readout is hidden by its bar), named if it's a listed one. A field you've typed
+    /// in keeps what you typed; one that only has the keys says the size `chosen`, which a small window may cut, so the
+    /// arrow keys step from it.
+    func show(size: CGSize?, chosen: CGSize?, name: String?, scale: CGFloat) {
         self.size = size
+        // Dragged, rotated or picked from the menu since: that's the size, not what was half typed.
+        if chosen != self.chosen { [widthField, heightField].forEach { $0.isTyped = false } }
+        self.chosen = chosen
         nameLabel.stringValue = name ?? ""
         if let size {
-            if !widthField.isEditing { widthField.stringValue = String(Int(size.width)) }
-            if !heightField.isEditing { heightField.stringValue = String(Int(size.height)) }
+            for field in [widthField, heightField] where !field.isTyped { say(field.isEditing ? chosen ?? size : size, in: field) }
         }
         scaleLabel.stringValue = Self.scaleText(scale) ?? ""
         setAccessibilityElement(false)
@@ -139,25 +144,40 @@ final class PageSizeReadout: InteractiveView, NSTextFieldDelegate {
 
     private func side(of field: NSTextField) -> Int? { PageSizeInput.side(from: field.stringValue) }
 
-    /// Sets the size from what's in `field`; nothing that's a number puts back the size it has.
-    private func apply(_ field: NSTextField) {
-        guard let size else { return }
-        guard let side = side(of: field) else { field.stringValue = String(Int(field === widthField ? size.width : size.height)); return }
-        field.stringValue = String(side)
-        let next = field === widthField ? PageSizeInput.size(size, width: side) : PageSizeInput.size(size, height: side)
-        if next != size { onSize?(next) }
+    /// Puts its side of `size` in `field`, ready to be typed over if it has the keys.
+    private func say(_ size: CGSize, in field: PageSideField) {
+        let text = String(Int(field === widthField ? size.width : size.height))
+        guard field.stringValue != text else { return }
+        field.stringValue = text
+        field.currentEditor()?.selectAll(nil)
     }
 
+    /// Sets the page's side from what's in `field`; nothing that's a number puts back the size it has.
+    private func apply(_ field: PageSideField) {
+        field.isTyped = false
+        guard let size else { return }
+        guard let side = side(of: field) else { say(size, in: field); return }
+        field.stringValue = String(side)
+        if field === widthField { onSide?(side, nil) } else { onSide?(nil, side) }
+    }
+
+    /// Sets what's typed and not set yet, as Return does. A field that was only clicked sets nothing.
+    func commit() {
+        for field in [widthField, heightField] where field.isTyped { apply(field) }
+    }
+
+    func controlTextDidChange(_ obj: Notification) { (obj.object as? PageSideField)?.isTyped = true }
+
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard let field = control as? NSTextField else { return false }
+        guard let field = control as? PageSideField else { return false }
         switch selector {
         case #selector(NSResponder.insertNewline(_:)):
-            apply(field)
+            commit()
             leave()
             return true
         case #selector(NSResponder.cancelOperation(_:)):
-            leaving = true
-            if let size { field.stringValue = String(Int(field === widthField ? size.width : size.height)) }
+            field.isTyped = false
+            if let size { say(size, in: field) }
             leave()
             return true
         case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.moveDown(_:)),
@@ -171,11 +191,11 @@ final class PageSizeReadout: InteractiveView, NSTextFieldDelegate {
             textView.selectAll(nil)
             return true
         case #selector(NSResponder.insertTab(_:)):
-            apply(field)
+            commit()
             if field === widthField { window?.makeFirstResponder(heightField) } else { leave() }
             return true
         case #selector(NSResponder.insertBacktab(_:)):
-            apply(field)
+            commit()
             if field === heightField { window?.makeFirstResponder(widthField) } else { leave() }
             return true
         default:
@@ -185,18 +205,18 @@ final class PageSizeReadout: InteractiveView, NSTextFieldDelegate {
 
     /// Clicked away: what's typed is set, as Return does.
     func controlTextDidEndEditing(_ obj: Notification) {
-        guard let field = obj.object as? NSTextField else { return }
-        if leaving { leaving = false } else { apply(field) }
-        (field as? PageSideField)?.isEditing = false
+        guard let field = obj.object as? PageSideField else { return }
+        field.isEditing = false
+        commit()
+        if let size { say(size, in: field) }
     }
 
     func controlTextDidBeginEditing(_ obj: Notification) { (obj.object as? PageSideField)?.isEditing = true }
 
-    /// Done typing: the page has the keys again.
     private func leave() {
-        leaving = true
-        window?.makeFirstResponder(nil)
-        leaving = false
+        onDone?()
+        // No page to take them.
+        if widthField.currentEditor() != nil || heightField.currentEditor() != nil { window?.makeFirstResponder(nil) }
     }
 }
 
@@ -206,6 +226,8 @@ final class PageSideField: NSTextField {
     static let pad: CGFloat = 3
     var isOnPage = false { didSet { refresh() } }
     var isEditing = false { didSet { if isEditing != oldValue { refresh() } } }
+    /// Something was typed in it that the page doesn't have yet.
+    var isTyped = false
     private var isHovered = false { didSet { if isHovered != oldValue { refresh() } } }
 
     /// The figures in the middle of the field, on the line the words beside them sit on, typing included.

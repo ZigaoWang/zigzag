@@ -150,7 +150,11 @@ final class DeveloperBarTools: NSView, TopBarAccessory {
         [address, copyButton].forEach { $0.isHidden = true; addSubview($0) }
         lines.forEach { $0.isHidden = true; addSubview($0) }
         sizeReadout.isHidden = true
-        sizeReadout.onSize = { [weak self] size in self?.controller?.setPageSize(size) }
+        sizeReadout.onSide = { [weak self] width, height in
+            guard let self, let tab = self.tab else { return }
+            self.controller?.setPageSide(width: width, height: height, of: tab)
+        }
+        sizeReadout.onDone = { [weak self] in self?.controller?.commandBarRestoreFocus() }
         sizeReadout.onMenu = { [weak self] in self?.showSizeMenu() }
         addSubview(sizeReadout)
         for (i, button) in buttons.enumerated() {
@@ -187,6 +191,8 @@ final class DeveloperBarTools: NSView, TopBarAccessory {
 
     /// The tab whose page it sits on, and the window that runs its tools.
     func show(_ tab: Tab?, in controller: BrowserWindowController?) {
+        // A size typed for the tab you left is that tab's.
+        if tab !== self.tab { sizeReadout.commit() }
         self.controller = controller
         if tab !== self.tab || token == nil {
             self.tab = tab
@@ -385,7 +391,7 @@ final class DeveloperBarTools: NSView, TopBarAccessory {
         }
         refreshMore()
         let before = sizeReadout.width(withName: true)
-        sizeReadout.show(size: Self.shownSize(chosen: state.size, room: pageRoom), name: PageSizes.named(state.size)?.name, scale: pageScale)
+        sizeReadout.show(size: Self.shownSize(chosen: state.size, room: pageRoom), chosen: state.size, name: PageSizes.named(state.size)?.name, scale: pageScale)
         if sizeReadout.width(withName: true) != before {
             needsLayout = true
             // The bar gives the tools the width they ask for: asked again.

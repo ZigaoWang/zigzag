@@ -129,6 +129,28 @@ struct FeatureFlagsTests {
         }
     }
 
+    /// Pages already open go back to every default as Developer Mode is turned off, and take the changes again as it's
+    /// turned on, so a reload is enough either way (#1057).
+    @Test func openPagesFollowDeveloperMode() throws {
+        try with([Self.anchors, Self.mixing, Self.sixty]) { engine in
+            DeveloperTools.isOn = true
+            let sixty = try #require(FeatureFlags.flags?.first { $0.key == Self.sixty.key })
+            let page = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+            FeatureFlags.developerModeChanged(in: [page])
+            #expect(engine.applied.isEmpty)
+            FeatureFlags.set(false, for: Self.anchors)
+            FeatureFlags.set(true, for: sixty)
+            engine.applied = []
+            DeveloperTools.isOn = false
+            FeatureFlags.developerModeChanged(in: [page])
+            #expect(engine.applied.map { "\($0.key) \($0.on)" } == ["CSSAnchorPositioningEnabled true", "PreferPageRenderingUpdatesNear60FPSEnabled false"])
+            engine.applied = []
+            DeveloperTools.isOn = true
+            FeatureFlags.developerModeChanged(in: [page])
+            #expect(engine.applied.map { "\($0.key) \($0.on)" } == ["CSSAnchorPositioningEnabled false", "PreferPageRenderingUpdatesNear60FPSEnabled true"])
+        }
+    }
+
     @Test func onlyTheFrameRateStartsOtherThanWebKitHasIt() {
         #expect(FeatureFlags.ownDefaults == ["PreferPageRenderingUpdatesNear60FPSEnabled": false])
     }

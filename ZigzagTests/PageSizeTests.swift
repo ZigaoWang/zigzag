@@ -157,6 +157,124 @@ struct PageSizeTests {
         }
     }
 
+    // MARK: Typing a size
+
+    /// The size beside Page Size in a window of its own, and every side it set.
+    private func readout(_ size: CGSize, shown: CGSize? = nil) -> (PageSizeReadout, width: PageSideField, height: PageSideField, sides: () -> [String], done: () -> Void) {
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 500, height: 60), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let readout = PageSizeReadout(frame: NSRect(x: 0, y: 0, width: 400, height: 30))
+        window.contentView?.addSubview(readout)
+        var sides: [String] = []
+        var chosen = size
+        readout.onSide = { width, height in
+            sides.append(width.map { "w\($0)" } ?? "h\(height ?? 0)")
+            chosen = PageSizeInput.size(chosen, width: width, height: height)
+            readout.show(size: CGSize(width: min(chosen.width, shown?.width ?? .infinity), height: min(chosen.height, shown?.height ?? .infinity)),
+                         chosen: chosen, name: nil, scale: 1)
+        }
+        readout.show(size: shown ?? size, chosen: size, name: nil, scale: 1)
+        readout.layoutSubtreeIfNeeded()
+        let fields = readout.subviews.compactMap { $0 as? PageSideField }.sorted { $0.frame.minX < $1.frame.minX }
+        return (readout, fields[0], fields[1], { sides }, { window.close() })
+    }
+
+    private func type(_ text: String, in field: PageSideField) throws {
+        #expect(field.window?.makeFirstResponder(field) == true)
+        let editor = try #require(field.currentEditor() as? NSTextView)
+        editor.insertText(text, replacementRange: NSRange(location: 0, length: (editor.string as NSString).length))
+    }
+
+    private func press(_ selector: Selector, in field: PageSideField) throws {
+        let editor = try #require(field.currentEditor() as? NSTextView)
+        editor.doCommand(by: selector)
+    }
+
+    /// A field clicked and left sets nothing, and says a size that came from elsewhere meanwhile: a drag of the
+    /// page's edge, Rotate, one from the menu (#1057).
+    @Test func aSizeFieldThatsOnlyClickedSetsNothing() throws {
+        let (readout, width, height, sides, done) = readout(CGSize(width: 393, height: 852))
+        defer { done() }
+        #expect(width.window?.makeFirstResponder(width) == true)
+        readout.show(size: CGSize(width: 852, height: 393), chosen: CGSize(width: 852, height: 393), name: nil, scale: 1)
+        #expect(width.stringValue == "852" && height.stringValue == "393")
+        width.window?.makeFirstResponder(nil)
+        #expect(sides().isEmpty && width.stringValue == "852")
+        // Half typed as the page is dragged to a size: that size stands.
+        try type("60", in: width)
+        readout.show(size: CGSize(width: 600, height: 393), chosen: CGSize(width: 600, height: 393), name: nil, scale: 1)
+        #expect(width.stringValue == "600")
+        width.window?.makeFirstResponder(nil)
+        #expect(sides().isEmpty)
+    }
+
+    @Test func aTypedSideIsSetWithReturnTabOrAClickAway() throws {
+        let (readout, width, height, sides, done) = readout(CGSize(width: 393, height: 852))
+        defer { done() }
+        var left = 0
+        readout.onDone = { left += 1 }
+        try type("600", in: width)
+        #expect(sides().isEmpty)
+        try press(#selector(NSResponder.insertTab(_:)), in: width)
+        #expect(sides() == ["w600"] && height.currentEditor() != nil && left == 0)
+        try type("700", in: height)
+        try press(#selector(NSResponder.insertNewline(_:)), in: height)
+        #expect(sides() == ["w600", "h700"] && height.currentEditor() == nil && left == 1)
+        try type("500", in: width)
+        width.window?.makeFirstResponder(nil)
+        #expect(sides() == ["w600", "h700", "w500"])
+        // Esc leaves it as it was, and so does something that's no number.
+        try type("9", in: width)
+        try press(#selector(NSResponder.cancelOperation(_:)), in: width)
+        #expect(sides().count == 3 && width.stringValue == "500" && left == 2)
+        try type("wide", in: width)
+        width.window?.makeFirstResponder(nil)
+        #expect(sides().count == 3 && width.stringValue == "500")
+    }
+
+    /// A window too small for the page's size cuts what's said; the arrow keys step on from there, each press one step.
+    @Test func theArrowKeysLoseNoStepInASmallWindow() throws {
+        let (_, width, _, sides, done) = readout(CGSize(width: 900, height: 700), shown: CGSize(width: 900, height: 700))
+        defer { done() }
+        #expect(width.window?.makeFirstResponder(width) == true)
+        for _ in 0..<3 { try press(#selector(NSResponder.moveUp(_:)), in: width) }
+        #expect(sides() == ["w901", "w902", "w903"] && width.stringValue == "903")
+        width.window?.makeFirstResponder(nil)
+        #expect(width.stringValue == "900" && sides().count == 3)
+    }
+
+    /// A size typed for one tab is that tab's, also when you go to another before Return (#1057).
+    @Test func aSizeTypedIsItsOwnTabs() throws {
+        try withDefaults {
+            let (controller, done) = BookmarkStoreTests.window()
+            defer { done() }
+            let manager = controller.tabManager
+            let one = Tab(url: URL(string: "http://localhost:1/"), spaceID: manager.currentSpaceID)
+            let two = Tab(url: URL(string: "http://localhost:2/"), spaceID: manager.currentSpaceID)
+            one.developer.size = CGSize(width: 393, height: 852)
+            two.developer.size = CGSize(width: 1280, height: 800)
+            let tools = DeveloperBarTools(frame: NSRect(x: 0, y: 0, width: 900, height: 36))
+            controller.window?.contentView?.addSubview(tools)
+            tools.show(one, in: controller)
+            tools.layoutSubtreeIfNeeded()
+            func fields(_ view: NSView) -> [PageSideField] { view.subviews.flatMap { ($0 as? PageSideField).map { [$0] } ?? fields($0) } }
+            let width = try #require(fields(tools).min { $0.frame.minX < $1.frame.minX })
+            // Only clicked: neither tab changes.
+            #expect(width.window?.makeFirstResponder(width) == true)
+            tools.show(two, in: controller)
+            #expect(width.stringValue == "1280")
+            width.window?.makeFirstResponder(nil)
+            #expect(one.developer.size == CGSize(width: 393, height: 852) && two.developer.size == CGSize(width: 1280, height: 800))
+            // Typed: the tab it was typed for has it.
+            tools.show(one, in: controller)
+            try type("500", in: width)
+            tools.show(two, in: controller)
+            width.window?.makeFirstResponder(nil)
+            #expect(one.developer.size == CGSize(width: 500, height: 852) && two.developer.size == CGSize(width: 1280, height: 800))
+            #expect(width.stringValue == "1280")
+        }
+    }
+
     @Test func theSizeSaidIsTheSizeThePageReallyIs() {
         let chosen = CGSize(width: 820, height: 1180)
         #expect(DeveloperBarTools.shownSize(chosen: nil, room: NSSize(width: 900, height: 700)) == nil)

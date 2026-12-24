@@ -196,6 +196,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         developerToken = DeveloperTools.changed.observe {
             // Before the tabs, so a listed page waits for its no-images rule.
             PageImages.sitesChanged()
+            // Before the tabs too: one that reloads for this loads with its flags as they are now.
+            FeatureFlags.developerModeChanged()
             for tab in WindowManager.shared.everyOpenTab { tab.refreshDevelopment(settingsChanged: true) }
             // Its menu items come and go with it, and whatever lists the menu bar's shortcuts hears of it.
             // The listed sizes in View › Developer › Page Size follow the list.

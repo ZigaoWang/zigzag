@@ -426,6 +426,12 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// One of the listed sizes (Settings › Developer), from Page Size’s menu above the page.
     func setPageSize(_ size: CGSize) { if !selectedIsInSplit { chooseForDevelopment { $0.size = size } } }
 
+    /// One side of `tab`'s page, typed into the size above it, whichever tab you're on by now.
+    func setPageSide(width: Int? = nil, height: Int? = nil, of tab: Tab) {
+        guard tab.isDevelopment, tabManager.split(for: tab) == nil, let size = tab.developer.size else { return }
+        tab.developer.size = PageSizeInput.size(size, width: width, height: height)
+    }
+
     /// A choice made with the developer tools for the tab you're on, which is the tab's alone (`DeveloperState`).
     private func chooseForDevelopment(_ change: (inout DeveloperState) -> Void) {
         guard let tab = selectedTab, tab.isDevelopment else { return }
