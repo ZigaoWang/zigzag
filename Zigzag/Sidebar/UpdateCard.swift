@@ -335,6 +335,15 @@ final class UpdateBar: NSView {
     private func apply(from old: Double?, animated: Bool = true) {
         let w = bounds.width, h = bounds.height
         guard w > 0 else { return }
+        // Waiting with Reduce Motion on: a still, dimmed bar, as the page's loading line is.
+        let isStill = share == nil && Tokens.Motion.reduceMotion
+        Tokens.Motion.withoutAnimation { fill.opacity = isStill ? 0.5 : 1 }
+        if isStill {
+            fill.removeAnimation(forKey: "slide")
+            fill.removeAnimation(forKey: "grow")
+            Tokens.Motion.withoutAnimation { fill.frame = CGRect(x: 0, y: 0, width: w, height: h) }
+            return
+        }
         guard let share else {
             // Indeterminate: a quarter-width segment looping across.
             let piece = round(w * 0.28)

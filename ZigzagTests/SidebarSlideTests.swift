@@ -282,4 +282,20 @@ struct SidebarSlideTests {
         bar.removeFromSuperview()
         #expect(!bar.isSliding)
     }
+
+    /// With Reduce Motion, a bar with no size to fill to stands still and dimmed, and fills as usual once it has one.
+    @Test func theUpdateBarStandsStillWithReduceMotion() throws {
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 300, height: 40), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let bar = UpdateBar(frame: NSRect(x: 0, y: 0, width: 200, height: UpdateBar.height))
+        window.contentView?.addSubview(bar)
+        bar.share = nil
+        let fill = try #require(bar.layer?.sublayers?.first?.sublayers?.first)
+        #expect(!bar.isSliding && fill.frame.width == 200 && fill.opacity == 0.5)
+        bar.share = 0.25
+        #expect(fill.frame.width == 50 && fill.opacity == 1)
+    }
 }

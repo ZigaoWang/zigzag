@@ -100,8 +100,9 @@
   Test: SidebarSlideTests.theMostTransparentClearSpaceShowsTheDesktop
 - A window sitting still → no animation that never ends, shown or hidden, and nothing asks for HDR.
   Test: SidebarSlideTests.anIdleWindowHasNoEndlessAnimationsAndNoHDR
-- The update card's bar → slides only while it shows and has no size to fill to.
+- The update card's bar → slides only while it shows and has no size to fill to; with Reduce Motion it stands still and dimmed instead.
   Test: SidebarSlideTests.theUpdateBarSlidesOnlyWhileItShows
+  Test: SidebarSlideTests.theUpdateBarStandsStillWithReduceMotion
 - Clear in Low Power Mode → shows frosted instead, and the editor says why under Glass until you turn it off. On battery alone it stays clear.
   Test: SidebarSlideTests.theEditorSaysWhenClearShowsAsFrosted
   Test: SidebarSlideTests.onlyLowPowerModeFrostsTheGlass
