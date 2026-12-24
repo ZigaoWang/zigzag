@@ -77,6 +77,9 @@ struct PageDownloadsTests {
         a.href = '/attachment/window.docx'; a.target = '_blank';
         document.body.append(a); a.click();
       },
+      opensWindow() {
+        window.open('/attachment/opened.docx');
+      },
       newWindowElsewhere(origin) {
         const a = document.createElement('a');
         a.href = origin + '/attachment/elsewhere.docx'; a.target = '_blank';
@@ -771,7 +774,7 @@ struct PageDownloadsTests {
     }
 
     /// Clicked again while the service is still taking it, a link that opens a new tab is handed off once, as one that
-    /// opens in its own tab is.
+    /// opens in its own tab is. So is a page's own window.open.
     @Test func aNewTabLinkClickedTwiceIsHandedOffOnce() async throws {
         let setup = try await Setup()
         defer { setup.end() }
@@ -779,19 +782,22 @@ struct PageDownloadsTests {
         rule.action = DownloadRuleAction(kind: .jsonRPC)
         rule.action.rpcEndpoint = setup.site.absoluteString + "/rpc"
         rule.action.rpcMethod = "add"
-        try await with(rule, in: setup) { handedOff in
-            let tab = try await setup.tab()
-            try await setup.click("newWindowLink", in: tab)
-            try await setup.click("newWindowLink", in: tab)
-            let request = try await theHandoff(handedOff)
-            for _ in 0..<100 where recordName(for: request) == nil { try await Task.sleep(for: .milliseconds(50)) }
-            #expect(recordName(for: request) == "window.docx")
-            #expect(handedOff().count == 1)
-            #expect(setup.host.tabs.count == 1)
-            // Taken: a click hands it off again.
-            try await setup.click("newWindowLink", in: tab)
-            for _ in 0..<100 where handedOff().count < 2 { try await Task.sleep(for: .milliseconds(50)) }
-            #expect(handedOff().count == 2)
+        for (name, file) in [("newWindowLink", "window.docx"), ("opensWindow", "opened.docx")] {
+            try await with(rule, in: setup) { handedOff in
+                let tab = try await setup.tab()
+                let tabs = setup.host.tabs.count
+                try await setup.click(name, in: tab)
+                try await setup.click(name, in: tab)
+                let request = try await theHandoff(handedOff)
+                for _ in 0..<100 where recordName(for: request) == nil { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(recordName(for: request) == file, "\(name)")
+                #expect(handedOff().count == 1, "\(name)")
+                #expect(setup.host.tabs.count == tabs, "\(name)")
+                // Taken: a click hands it off again.
+                try await setup.click(name, in: tab)
+                for _ in 0..<100 where handedOff().count < 2 { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(handedOff().count == 2, "\(name)")
+            }
         }
     }
 
