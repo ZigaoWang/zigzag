@@ -2394,9 +2394,12 @@ extension Tab: WKWebExtensionTab {
     }
 
     func close(for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
-        miniWindow?.window?.close()
-        if miniWindow == nil { windowController?.tabManager.close(self) }
-        completionHandler(nil)
+        if let window = miniWindow?.window {
+            window.performClose(nil)
+            completionHandler(nil)
+        } else {
+            closeUnlessItStays { completionHandler(nil) }
+        }
     }
 
     func reload(fromOrigin: Bool, for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {

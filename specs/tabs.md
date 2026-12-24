@@ -54,6 +54,8 @@
 - A page with changes it may lose (a beforeunload handler, after you've clicked or typed in it) → a link, a reload or ⌘W asks “Leave this page?”; Stay keeps the page and its tab as they were, Leave goes on.
   Test: LeavePageTests.aLinkAsksAndStayKeepsThePageLeaveFollowsIt
   Test: LeavePageTests.commandWAsksAndStayKeepsTheTab
+- An extension or an AppleScript closes a tab whose page has changes it may lose → the page comes to the front and asks “Leave this page?”; Stay keeps it. Any other page closes at once.
+  Test: LeavePageTests.anExtensionOrScriptClosingAPageAsksFirst
 - A page that takes a while to say whether it may close (busy, or paused in the background) → it still gets to ask, up to two seconds; after Stay it never closes, however busy the Mac.
   Test: LeavePageTests.aPageThatTakesLongerStillAsks
   Test: LeavePageTests.aSlowPageWithNothingToLoseCloses

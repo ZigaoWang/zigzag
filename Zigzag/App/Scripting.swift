@@ -327,7 +327,7 @@ final class ScriptTab: NSObject {
         return Scripting.read(source, in: tab)
     }
 
-    func closeTab() { controller?.tabManager.close(tab) }
+    func closeTab() { tab.closeUnlessItStays() }
 
     @objc func handleCloseScriptCommand(_ command: NSScriptCommand) -> Any? {
         closeTab()

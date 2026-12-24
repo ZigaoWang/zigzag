@@ -138,6 +138,24 @@ import WebKit
         try await body(popup, window)
     }
 
+    /// A tab manager's Close, or a script's: the page comes forward and asks, and whoever asked hears once it's decided.
+    @Test func anExtensionOrScriptClosingAPageAsksFirst() async throws {
+        try await inWindow(["/plain", "/draft"]) { controller, tabs in
+            let manager = controller.tabManager
+            try await use([tabs[1]], in: manager)
+            var told = 0
+            tabs[1].closeUnlessItStays { told += 1 }
+            #expect(await until { asking(controller) })
+            #expect(manager.selectedTab === tabs[1] && told == 0)
+            PageDialogSheet.debugCancel()
+            #expect(await until { told == 1 })
+            #expect(!tabs[1].isClosed)
+            // Nothing to lose: gone before the script's next line.
+            ScriptTab(tabs[0], in: controller).closeTab()
+            #expect(tabs[0].isClosed)
+        }
+    }
+
     /// WebKit gives a page 50 ms and then closes it: one that takes longer over its answer still asks, and Leave still
     /// closes it.
     @Test func aPageThatTakesLongerStillAsks() async throws {

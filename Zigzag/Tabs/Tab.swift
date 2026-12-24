@@ -4667,6 +4667,23 @@ extension Tab: WKUIDelegate {
     }
 
     /// Its question comes to the front, a Mini over another tab asking first. `then(false)`: the Mini stays, so it does.
+    /// Closed by an extension or a script: a page with changes it may lose asks first, as when you close it. `done` once
+    /// it has closed or stays.
+    func closeUnlessItStays(_ done: @escaping () -> Void = {}) {
+        // No one is there to answer.
+        guard !isUnattended else { closeInItsWindow(); done(); return }
+        askToLeave { [weak self] leaves in
+            if leaves, let self, !isClosed { closeInItsWindow() }
+            done()
+        }
+    }
+
+    private func closeInItsWindow() {
+        let window = host as? BrowserWindowController
+        let holder = window?.tabManager.tab(with: id) === self ? window : WindowManager.shared.controllers.first { $0.tabManager.tab(with: id) === self }
+        holder?.tabManager.close(self)
+    }
+
     private func showQuestion(then: @escaping (Bool) -> Void = { _ in }) {
         guard let browser = host as? BrowserWindowController else {
             comeForwardToAsk()
