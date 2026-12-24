@@ -210,7 +210,7 @@
   Test: DownloadRuleTests.aQuestionIsOnlyAskedWhereItCanBeSeen
 - A clicked link that redirects to a sign-in → signs in in its tab, whatever Links and Downloads rule covers the sign-in's site; a redirect anywhere else is still the rule's.
   Test: ClickedLinkTests.aRedirectToASignInIsNeverTakenByALinkRule
-- Hand Off kept on an Open URL rule that still asks where to open → where that question can't be seen (a tab in the background, a pop-up) the link opens or the file saves in Zigzag, as with no answer kept.
+- Hand Off kept on an Open URL rule that still asks where to open → where that question can't be seen (a tab in the background, a pop-up, Zigzag behind another app) the link opens or the file saves in Zigzag, as with no answer kept.
   Test: DownloadRuleTests.aKeptHandOffThatAsksWhereNeedsItsQuestionSeen
   Test: PageDownloadsTests.aPopupsFileIsSavedWhenItsRuleStillAsksWhere
 - A file from another server than the page's → its handoff is asked about, and answered, for the page's site, through redirects too, and in the tab, window or Zigzag Mini its link opens of its own; an address you typed is asked about for the site it ends at.
