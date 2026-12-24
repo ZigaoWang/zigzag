@@ -110,8 +110,12 @@ final class PageCapture {
         toolbar.attachedEdge = .maxY
         toolbar.present()
         installMonitors()
-        urlObservation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.cancel() }
+        urlObservation = webView.observe(\.url, options: [.new]) { [weak self] webView, _ in
+            MainActor.assumeIsolated {
+                // The page rewriting its own address, as many do while you scroll, is still the page.
+                if let url = webView.url, url == WebKitPrivateAPI.committedURL(of: webView) { return }
+                self?.cancel()
+            }
         }
         Announcement.post(String(localized: "Capture: drag over the page to pick an area, or press E to pick an element", comment: "VoiceOver announcement when Capture mode starts (⇧⌘2). E is the key for Element."))
         if let start, start == .fullPage || start == .visible { take(start) }

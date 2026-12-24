@@ -321,6 +321,59 @@ struct PageCaptureGeometryTests {
     }
 }
 
+/// Capture over a real page.
+@MainActor @Suite(.serialized)
+struct PageCaptureOnPageTests {
+    private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// A window with one tab at a page of `body`, loaded and at its size.
+    private func page(_ body: String, _ run: (BrowserWindowController, Tab, WKWebView) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title>\(body)") }
+        defer { server.stop() }
+        let url = try await server.start().appendingPathComponent("page")
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: url, title: "Page", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        #expect(await until { tab.webView?.url == url && tab.webView?.isLoading == false })
+        let webView = try #require(tab.webView)
+        var sized = false
+        for _ in 0..<200 where !sized {
+            sized = abs((try await webView.evaluateJavaScript("innerWidth") as? Double ?? 0) - webView.bounds.width) <= 1
+            if !sized { try await Task.sleep(for: .milliseconds(20)) }
+        }
+        #expect(sized)
+        try await run(controller, tab, webView)
+    }
+
+    /// A page that counts posts in its address as you scroll is still the page; another one ends Capture.
+    @Test func capturingStaysAsThePageRewritesItsAddress() async throws {
+        try await page("<div style='height:4000px'>Topic</div>") { controller, tab, webView in
+            controller.capture.begin(.area)
+            #expect(controller.capture.isActive)
+            _ = try await webView.evaluateJavaScript("history.replaceState(null, '', '/page/2'); 0")
+            #expect(await until { tab.url?.path == "/page/2" })
+            _ = try await webView.evaluateJavaScript("location.hash = 'later'; 0")
+            #expect(await until { tab.url?.fragment == "later" })
+            #expect(controller.capture.isActive)
+            _ = try await webView.evaluateJavaScript("location.href = '/other'; 0")
+            #expect(await until { !controller.capture.isActive })
+        }
+    }
+}
+
 /// What dragging a capture out carries: a real file under its name, written once, kept a day, a private window's
 /// apart, and the PNG.
 @MainActor @Suite(.serialized)

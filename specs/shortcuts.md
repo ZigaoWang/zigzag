@@ -138,6 +138,8 @@
   Test: DeveloperToolsTests.developerMenuHasChromesKeys
 - ⇧⌘2 → Capture dims the page; ⇧⌘2 again or Esc leaves it, and so does going to another tab.
   Test: MenuShortcutsTests.shiftCommandTwoOpensCaptureAndEscLeaves
+- In Capture, the page rewriting its own address (a forum counting posts as you scroll) → Capture stays; the tab going to another page ends it.
+  Test: PageCaptureOnPageTests.capturingStaysAsThePageRewritesItsAddress
 - In Capture, a drag → an area kept inside the page, moved and resized by its grips, turning over past an edge.
   Test: PageCaptureGeometryTests.gripsResizeAndTurnOver
 - In Capture's Element mode, a click → the element whole: as shown, scrolled into view and back, or drawn in one piece when it's taller than the window.
