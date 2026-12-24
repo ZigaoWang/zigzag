@@ -1325,6 +1325,24 @@ struct SidebarIconsTests {
         #expect(abs(chip.frame.minX - icon.minX - FaviconView.badgeFrame(side: icon.width).minX) < 0.01, "\(chip.frame) \(icon)")
     }
 
+    /// A shut live folder with new pages has its dot beside the chevron as the column widens, and none in the column.
+    @Test func aLiveFoldersDotIsBackAsTheColumnWidens() throws {
+        let row = FolderRowView(frame: NSRect(x: 0, y: 0, width: 228, height: Tokens.Sidebar.foldedTile))
+        row.configure(name: "Feed", open: false, count: 3, live: true, unread: 2)
+        row.layoutSubtreeIfNeeded()
+        let dot = try #require(row.subviews.first { $0 is ColorView && $0.frame.width == TabRowView.unreadSide })
+        #expect(!dot.isHidden, "the open sidebar")
+        row.iconOnly = true
+        row.layoutSubtreeIfNeeded()
+        #expect(dot.isHidden, "the column")
+        row.iconOnly = false
+        row.layoutSubtreeIfNeeded()
+        #expect(!dot.isHidden, "widened")
+        row.configure(name: "Feed", open: false, count: 3, live: true)
+        row.layoutSubtreeIfNeeded()
+        #expect(dot.isHidden, "read")
+    }
+
     /// A moved-on pinned row's slash goes with its names as the sidebar goes back to the column.
     @Test(arguments: [false, true])
     func widenedAMovedOnRowsSlashGoesWithItsNames(_ onRight: Bool) throws {

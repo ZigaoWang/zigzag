@@ -2014,6 +2014,7 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
 
     /// A live folder's new pages while it's shut: a dot beside its chevron.
     private var unreadDot: ColorView?
+    private var showsUnread = false
 
     /// The live mark on a live folder's plain folder icon, as the chip on a site's icon.
     private var liveChip: CALayer?
@@ -2048,14 +2049,13 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
             setAccessibilityLabel(tabGroup ? String(localized: "\(name), group, \(count) tabs", comment: "Accessibility label of a group of tabs in the sidebar: its name, then how many tabs it holds.")
                                   : String(localized: "\(name), folder, \(count) pinned", comment: "Accessibility label of a folder in the sidebar: its name, then how many pinned tabs it holds."))
         }
-        let dotted = live && unread > 0 && !open
-        if dotted, unreadDot == nil {
+        showsUnread = live && unread > 0 && !open
+        if showsUnread, unreadDot == nil {
             let dot = ColorView()
             dot.layer?.cornerRadius = TabRowView.unreadSide / 2
             addSubview(dot)
             unreadDot = dot
         }
-        unreadDot?.isHidden = !dotted
         unreadDot?.color = Brand.Theme.for(self).accent
         setAccessibilityValue(open ? 1 : 0)
         title.textColor = Brand.Theme.for(self).rowInk
@@ -2150,7 +2150,8 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
         folderIcon.frame = icon.frame
         chevron.isHidden = iconOnly
         layoutChip()
-        if iconOnly { title.isHidden = true; unreadDot?.isHidden = true; return }
+        unreadDot?.isHidden = iconOnly || !showsUnread
+        if iconOnly { title.isHidden = true; return }
         var end = chevron.frame.minX
         if let dot = unreadDot, !dot.isHidden {
             let side = TabRowView.unreadSide
