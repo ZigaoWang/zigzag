@@ -335,6 +335,11 @@ struct DarkPagesSeenTests {
         }
     }
 
+    /// The dark page scripts a web view has now.
+    private func scripts(of webView: WKWebView) -> [String] {
+        webView.configuration.userContentController.userScripts.filter(DarkPages.isOurs).map(\.source)
+    }
+
     /// A site seen dark in one tab leaves the scripts of a tab on another site as they are: that tab gets new ones only
     /// as it goes to the site (#1057).
     @Test func aSiteSeenDarkLeavesOtherTabsScriptsAlone() async throws {
@@ -348,17 +353,17 @@ struct DarkPagesSeenTests {
             let teacher = await page(light, at: "https://" + site())
             // The setting `page` makes reaches every page before the scripts are looked at.
             try await Task.sleep(for: .milliseconds(500))
-            func scripts() -> [String] { other.configuration.userContentController.userScripts.filter { DarkPages.isOurs($0) }.map { $0.source } }
-            let before = scripts()
+            let before = scripts(of: other)
             #expect(before.count == 3)
             await load(dark, at: "https://" + learned, in: teacher)
             let known = await until { DarkPages.nativeSites(in: "default").contains(learned) }
             #expect(known)
             await load(light, at: "https://\(here)/next", in: other)
-            let same = scripts() == before
+            let same = scripts(of: other) == before
             #expect(same)
             await load(dark, at: "https://" + learned, in: other)
-            #expect(scripts().contains { $0.contains(learned) })
+            let told = scripts(of: other).contains { $0.contains(learned) }
+            #expect(told)
         }
     }
 
