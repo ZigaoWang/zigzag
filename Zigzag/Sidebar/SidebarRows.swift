@@ -2328,7 +2328,7 @@ final class SeparatorRowView: NSView {
     /// Widened, Clear fills the gap between two rows and takes a click a little past it, so the list asks for it
     /// before the rows beside it.
     func clear(at point: NSPoint) -> NSView? {
-        iconOnly && clearShown && clearButton.frame.insetBy(dx: 0, dy: -Tokens.Sidebar.rowGap).contains(convert(point, from: superview)) ? clearButton : nil
+        iconOnly && clearShown && clearButton.pressArea.contains(clearButton.convert(point, from: superview)) ? clearButton : nil
     }
     /// Settings › Sidebar › Tabs label: off, a hairline in the label's place.
     var showsLabel = TabListOptions.showsLabel {
@@ -2419,6 +2419,9 @@ final class SeparatorRowView: NSView {
         let cw = clearButton.fittingWidth, ch: CGFloat = 20
         clearButton.frame = NSRect(x: bounds.width - cw, y: floor(mid - ch / 2), width: cw, height: ch)
         clearButton.layoutSubtreeIfNeeded()
+        // Low, in the gap between two rows: a press a little past it is its own, down and up.
+        let past = iconOnly ? Tokens.Sidebar.rowGap : 0
+        clearButton.pressOutset = NSEdgeInsets(top: past, left: 0, bottom: past, right: 0)
         guard iconOnly else {
             // In the label's place, from the icon column to as far from the other edge; Clear stands at its end.
             let start = SidebarRowView.inset, end = clearShown ? clearButton.frame.minX : bounds.width - start

@@ -718,13 +718,15 @@ struct SidebarIconsTests {
                 #expect(sidebar.debugWidenedParts.names.contains { $0 === clear }, "it fades with the names going back")
                 #expect(onRight ? frame.minX == 0 && rule.minX >= frame.maxX : frame.maxX == list.bounds.width && rule.maxX <= frame.minX, "\(frame) \(rule)")
                 // All of it is its own, the parts over the rows beside it too.
-                for y in [frame.minY + 1, frame.midY, frame.maxY - 1] {
+                for y in [frame.minY + 1, frame.midY, frame.maxY - 1, frame.maxY + 1] {
                     let point = list.convert(NSPoint(x: frame.midX, y: y), to: nil)
                     #expect(content.hitTest(content.superview?.convert(point, from: nil) ?? point) === clear, "\(y) in \(frame)")
                 }
                 let manager = controller.tabManager, count = manager.tabs(in: manager.currentSpaceID).count
-                try send(.leftMouseDown, at: middle(clear), in: controller)
-                try send(.leftMouseUp, at: middle(clear), in: controller)
+                // Just past it, where the press is still its own.
+                let press = list.convert(NSPoint(x: frame.midX, y: frame.maxY + 1), to: nil)
+                try send(.leftMouseDown, at: press, in: controller)
+                try send(.leftMouseUp, at: press, in: controller)
                 // Each page is asked before it closes, once its process is up.
                 let start = Date()
                 while manager.tabs(in: manager.currentSpaceID).count == count, Date().timeIntervalSince(start) < 5 { pump(0.05) }
