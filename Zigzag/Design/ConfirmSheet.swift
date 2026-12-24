@@ -446,6 +446,20 @@ final class ConfirmSheet: NSView {
     }
 }
 
+extension NSWindow {
+    /// Tab in a sheet: on to the next of `views` that takes the keyboard, round and round, or back to the one before.
+    func moveFocus(among views: [NSView], backward: Bool) {
+        let stops = views.filter(\.canBecomeKeyView)
+        guard !stops.isEmpty else { return }
+        // A field being typed in has the keyboard through its editor.
+        var responder = firstResponder as? NSView
+        if let editor = responder as? NSTextView, editor.isFieldEditor { responder = editor.delegate as? NSView }
+        let current = stops.firstIndex { $0 === responder }
+        let next = current.map { ($0 + (backward ? stops.count - 1 : 1)) % stops.count } ?? (backward ? stops.count - 1 : 0)
+        makeFirstResponder(stops[next])
+    }
+}
+
 extension NSView {
     /// Whether this sheet has the window's keys. Over a page of a browser window (Settings), it leaves them to whatever
     /// has the keyboard outside that page: the new tab bar, the sidebar, the page beside it. A view around the page has

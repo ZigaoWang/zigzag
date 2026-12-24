@@ -192,6 +192,10 @@
   Test: PermissionPromptTests.returnPressesTheFocusedAnswer
   Test: DialogPasswordFixesTests.returnPressesTheSavePromptsFocusedButton
   Test: DialogPasswordFixesTests.returnPressesThePageDialogsFocusedButton
+- Typing, Space, the arrows or Delete with a page's own dialog up (an alert, a sign-in, Leave this page?) and the keyboard on the page → nothing reaches the page underneath. Shortcuts and F12 work as ever.
+  Test: DialogPasswordFixesTests.typingStaysOutOfThePageUnderADialog
+- Tab with a page's own dialog up → goes round the dialog's fields and, with Full Keyboard Access, its checkbox and buttons, never out to the page.
+  Test: DialogPasswordFixesTests.tabGoesRoundAPageDialog
 - A menu open with a site's question, Save password? or a page's own dialog up, the question's own dropdown too → Return, Esc and the arrows are the menu's.
   Test: PermissionPromptTests.anOpenMenuKeepsItsKeys
 - A form or a question over Settings, and the keyboard in the new tab bar, the sidebar or the page beside it → keys go there; back in Settings, or after a click on the sheet or around it, they're the sheet's.

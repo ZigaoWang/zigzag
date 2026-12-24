@@ -292,8 +292,18 @@ final class PageDialogSheet: NSView {
         case 125 where !choiceRows.isEmpty: moveChoice(1); return nil
         case 126 where !choiceRows.isEmpty: moveChoice(-1); return nil
         case 53: finish(cancel.superview == nil ? .confirmed([]) : .cancelled); return nil
-        default: return event
+        // The list of Zigzag Minis and Capture, over the page too, take keys of their own.
+        case _ where MiniListPanel.isOpen(in: window) || (window.windowController as? BrowserWindowController)?.capture.isActive == true: return event
+        case 48 where plain:
+            window.moveFocus(among: inputs.map(\.field) + [rememberPill].compactMap { $0 } + buttons.onScreenOrder, backward: event.modifierFlags.contains(.shift))
+            return nil
+        // Typing stops here rather than reach the page underneath; shortcuts and the function keys (F12) go on.
+        default: return plain && page != nil && !hasKeyboard && !Self.isFunctionKey(event) ? nil : event
         }
+    }
+
+    private static func isFunctionKey(_ event: NSEvent) -> Bool {
+        event.charactersIgnoringModifiers?.unicodeScalars.first.map { (NSF1FunctionKey...NSF35FunctionKey).contains(Int($0.value)) } == true
     }
 
     /// Into `host`, or where it's seen while `host` isn't: in what covers the page (`Tab.pageCover`), or over a page not
@@ -334,10 +344,13 @@ final class PageDialogSheet: NSView {
     /// Whether the keyboard is with this dialog: in one of its fields, or on the page or viewer it covers.
     private var ownsKeyboard: Bool {
         guard let responder = window?.firstResponder as? NSView else { return page == nil }
-        if responder.isDescendant(of: self) { return true }
+        if hasKeyboard { return true }
         guard let page else { return true }
         return responder.isDescendant(of: page) || pageTab?.pageCover.map { responder.isDescendant(of: $0) } == true
     }
+
+    /// In one of its own fields or buttons.
+    private var hasKeyboard: Bool { (window?.firstResponder as? NSView)?.isDescendant(of: self) == true }
 
     /// Where typing goes once it's answered: the page, which hands it on to a viewer over it, or Reader's article.
     private var typingPlace: NSView? { pageTab?.readerWebView ?? page }

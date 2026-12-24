@@ -252,6 +252,42 @@ struct DialogPasswordFixesTests {
         }
     }
 
+    /// Typing with a page's dialog up doesn't reach the page underneath; shortcuts and F12 go on, and the dialog's own
+    /// field takes what's typed in it.
+    @Test func typingStaysOutOfThePageUnderADialog() async throws {
+        try await withDialog(fields: [.init(placeholder: "Name")]) { window, sheet, _ in
+            let typed: [(UInt16, String)] = [(0, "a"), (49, " "), (51, "\u{7f}"), (125, "\u{F701}")]
+            for (code, text) in typed {
+                #expect(sheet.handle(try NSEvent.key(code, typed: text, in: window), in: window) == nil, "key \(code)")
+            }
+            for event in [try NSEvent.key(13, .command, typed: "w", in: window), try NSEvent.key(111, typed: "\u{F70F}", in: window)] {
+                #expect(sheet.handle(event, in: window) === event, "key \(event.keyCode)")
+            }
+            #expect(window.makeFirstResponder(try #require(sheet.selfAndDescendants(of: FilledField.self).first).field))
+            let letter = try NSEvent.key(0, typed: "a", in: window)
+            #expect(sheet.handle(letter, in: window) === letter)
+        }
+    }
+
+    /// Tab from the page goes into its dialog and round what's there, never back out.
+    @Test func tabGoesRoundAPageDialog() async throws {
+        try await withDialog(fields: [.init(placeholder: "Name"), .init(placeholder: "Password", secure: true)], offersBlock: true) { window, sheet, _ in
+            let row = try #require(sheet.selfAndDescendants(of: DialogButtons.self).first)
+            let stops: [NSView] = sheet.selfAndDescendants(of: FilledField.self).map(\.field) + row.onScreenOrder
+            let tab = try NSEvent.key(48, typed: "\t", in: window), back = try NSEvent.key(48, .shift, typed: "\u{19}", in: window)
+            func reached(_ event: NSEvent) -> NSView? {
+                #expect(sheet.handle(event, in: window) == nil)
+                let view = window.firstResponder as? NSView
+                return (view as? NSTextView).flatMap { $0.isFieldEditor ? $0.delegate as? NSView : nil } ?? view
+            }
+            try withKeyboardAccess {
+                try #require(stops.count == 5)
+                for stop in stops + [stops[0]] { #expect(reached(tab) === stop) }
+                #expect(reached(back) === stops[4])
+            }
+        }
+    }
+
     /// The same in Save password?: Never and Not Now take their own Return, the username field's saves.
     @Test func returnPressesTheSavePromptsFocusedButton() throws {
         let (controller, done) = BookmarkStoreTests.window()

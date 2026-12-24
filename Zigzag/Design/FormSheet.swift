@@ -278,16 +278,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     /// Keyboard Access off, only the fields do), and never leaves it.
     private func moveFocus(backward: Bool, in window: NSWindow) {
         // The buttons as they're seen: stacked, the main one on top comes first.
-        let answers: [NSView] = buttons.onScreenOrder.filter(\.canBecomeKeyView)
-        let fields: [NSView] = Self.focusCandidates(rows: rows).filter(\.canBecomeKeyView)
-        let stops = fields + answers
-        guard !stops.isEmpty else { return }
-        // A field being typed in has the keyboard through its editor.
-        var responder = window.firstResponder as? NSView
-        if let editor = responder as? NSTextView, editor.isFieldEditor { responder = editor.delegate as? NSView }
-        let current = stops.firstIndex { $0 === responder }
-        let next = current.map { ($0 + (backward ? stops.count - 1 : 1)) % stops.count } ?? (backward ? stops.count - 1 : 0)
-        window.makeFirstResponder(stops[next])
+        window.moveFocus(among: Self.focusCandidates(rows: rows) + buttons.onScreenOrder, backward: backward)
     }
 
     /// Closes it as Cancel does: for a button in a row that goes somewhere else.
