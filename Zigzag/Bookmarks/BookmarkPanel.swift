@@ -76,7 +76,7 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
     private func refreshFolders(selecting id: UUID) {
         let choices = Self.folderChoices(in: BookmarkStore.shared.tree(profile))
         folderIDs = choices.map(\.id)
-        folder.options = choices.map { DropdownButton.Option(title: $0.title, image: Tokens.Symbol.image("folder", size: Tokens.Symbol.row)) }
+        folder.options = choices.map { DropdownButton.Option(title: $0.title, image: Tokens.Symbol.image("folder", size: Tokens.Symbol.compactGlyph)) }
         folder.selectedIndex = folderIDs.firstIndex(of: id) ?? 0
     }
 

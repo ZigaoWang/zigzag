@@ -198,7 +198,19 @@ struct BookmarksShots {
             pump(0.5)
             let panel = try #require(BookmarkPanel.current)
             let content = try #require(controller.window?.contentView)
-            try save(try render(content), "panel-\(dark ? "dark" : "light")")
+            let picture = try render(content)
+            try save(picture, "panel-\(dark ? "dark" : "light")")
+            // The folder's icon as the bar draws it, 15.5 by 12.5pt, level with its name's first capital.
+            let button = panel.folder.convert(panel.folder.bounds, to: content)
+            let top = content.isFlipped ? button.minY : content.bounds.height - button.maxY
+            let slot = NSRect(x: button.minX + DropdownButton.textInset, y: top + Tokens.Space.x1, width: DropdownButton.iconSide, height: button.height - Tokens.Space.x2)
+            let gap = NSPoint(x: slot.maxX + Tokens.Space.x1, y: slot.midY)
+            let ground = try #require(picture.colorAt(x: Int(gap.x * 2), y: Int(gap.y * 2))?.usingColorSpace(.deviceRGB))
+            let icon = try #require(PanelPolishShots.inkBox(picture, slot.insetBy(dx: -2, dy: 0), origin: .zero, ground: ground, threshold: 0.3))
+            let word = NSRect(x: button.minX + panel.folder.debugTitleX + Label.inset, y: slot.minY, width: 8, height: slot.height)
+            let capital = try #require(PanelPolishShots.inkBox(picture, word, origin: .zero, ground: ground, threshold: 0.3))
+            #expect(abs(icon.width - 15.5) <= 1 && abs(icon.height - 12.5) <= 1, "\(icon)")
+            #expect(abs(icon.midY - capital.midY) <= 0.5, "\(icon) beside \(capital)")
             // Concentric: its controls inside the panel's padding.
             for view in panel.subviews.flatMap(\.subviews) where (view is FilledField || view is DropdownButton) && !view.isHidden {
                 let frame = view.convert(view.bounds, to: panel)

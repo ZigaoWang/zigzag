@@ -2067,7 +2067,6 @@ final class DropdownButton: InteractiveView {
         layer?.cornerCurve = .continuous
         chevron.image = Tokens.Symbol.image("chevron.up.chevron.down", size: Tokens.Symbol.inline)
         chevron.imageScaling = .scaleNone
-        icon.imageScaling = .scaleProportionallyUpOrDown
         [icon, label, chevron].forEach { addSubview($0) }
         clicksOnMouseDown = true
         onClick = { [weak self] _ in self?.openMenu() }
@@ -2097,6 +2096,8 @@ final class DropdownButton: InteractiveView {
         // A choice without a picture keeps the picture's space, so its title sits where the others' do.
         reservesIcon = options.contains { $0.image != nil }
         icon.image = current?.image
+        // As in its menu: a symbol at its own size, any other picture filling the slot.
+        icon.imageScaling = current?.image?.isTemplate == true ? .scaleNone : .scaleProportionallyUpOrDown
         icon.contentTintColor = Tokens.Color.icon
         icon.isHidden = icon.image == nil
         setAccessibilityValue(label.stringValue)

@@ -5774,10 +5774,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// An engine's icon: its site's, or for Custom with no address yet, a plain magnifying glass (never Google's).
     private static func engineIcon(_ engine: SearchEngine) -> NSImage? {
         if engine == .custom, !SearchEngine.isValidTemplate(SearchEngine.customTemplate) {
-            return Tokens.Symbol.image("magnifyingglass", size: Tokens.Symbol.inline)
+            return Tokens.Symbol.image("magnifyingglass", size: Tokens.Symbol.pointSize)
         }
         return FaviconStore.shared.cachedIcon(for: engine.homeURL).map(menuIcon)
-            ?? (engine == .custom ? Tokens.Symbol.image("magnifyingglass", size: Tokens.Symbol.inline) : MenuPanel.placeholder)
+            ?? (engine == .custom ? Tokens.Symbol.image("magnifyingglass", size: Tokens.Symbol.pointSize) : MenuPanel.placeholder)
     }
 
     /// Zigzag's engines, then those extensions give, with the one you search with picked.

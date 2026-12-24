@@ -152,7 +152,7 @@ enum BookmarksPage {
     /// folders it's in as in the panel's menu, the one shown checked.
     static func folderMenu(profile: UUID, shown: UUID?, choose: @escaping (UUID) -> Void) -> [MenuPanel.Entry] {
         BookmarkPanel.folderChoices(in: BookmarkStore.shared.tree(profile)).map { folder in
-            .item(MenuPanel.Item(title: folder.title, symbol: "folder", isChecked: folder.id == shown) { choose(folder.id) })
+            .item(MenuPanel.Item(title: folder.title, image: Tokens.Symbol.image("folder", size: Tokens.Symbol.compactGlyph), isChecked: folder.id == shown) { choose(folder.id) })
         }
     }
 
