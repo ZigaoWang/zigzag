@@ -527,6 +527,8 @@ nonisolated struct TabDropSnapshot {
     let moving: Set<UUID>
     /// Whether the row being carried is one tab, which a group row can take whole. A group or a pinned page is not.
     let takesGroup: Bool
+    /// Whether a tab row's middle can take what's carried beside it: one page. A picked set lands in the gap there.
+    let splits: Bool
     /// The folded column (#737), whose rows show no levels: moving across nests nothing there.
     let isFlat: Bool
     /// The tab the carried tab is under.
@@ -542,7 +544,7 @@ nonisolated struct TabDropSnapshot {
 
     init(rows: [DropRow], rowTabs: [[UUID]], list: [UUID], nodes: [TabTree.Node], groups: [UUID: UUID],
          openGroups: [UUID: Bool], carried: Set<SidebarItem>, kind: DragKind, moving: Set<UUID>,
-         takesGroup: Bool, isFlat: Bool = false, home: UUID? = nil) {
+         takesGroup: Bool, splits: Bool = true, isFlat: Bool = false, home: UUID? = nil) {
         self.rows = rows
         self.rowTabs = rowTabs
         self.list = list
@@ -553,6 +555,7 @@ nonisolated struct TabDropSnapshot {
         self.kind = kind
         self.moving = moving
         self.takesGroup = takesGroup
+        self.splits = splits
         self.isFlat = isFlat
         self.home = home
         var positions: [UUID: Int] = [:]
@@ -596,7 +599,7 @@ nonisolated struct TabDropSnapshot {
             }
             if band == .onto {
                 switch hit.item {
-                case .tab(let id):
+                case .tab(let id) where splits:
                     return SidebarDrop(section: .tabs, index: listIndex(atOrAfter: boundary), folder: nil,
                                        place: .onto(.tab(id)))
                 case .tabGroup(let id) where takesGroup:

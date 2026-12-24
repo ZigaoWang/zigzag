@@ -1052,6 +1052,9 @@
   Test: SidebarDeleteKeyTests.escLetsGoOfPickedRows
 - A plain click on a row with rows picked → they let go, and that row's page is selected and shown.
   Test: EverydayFlowsTests.aPlainClickOnARowGoesToJustThatOne
+- Drag picked rows onto the middle of a tab's or a pinned page's row → the line shows on that side of it, and they all land there, in order. Only one page alone is offered a split there.
+  Test: SidebarPostTestFixTests.aPickedTabSetDroppedOnARowsMiddleLandsThereWhole
+  Test: TabDropTests.aPickedSetOnATabsMiddleTakesTheGap
 - Switching spaces → the picked rows let go.
   Test: EverydayFlowsTests.switchingSpacesLetsGoOfPickedRows
 

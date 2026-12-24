@@ -2516,8 +2516,8 @@ final class SidebarListView: NSView {
 
     /// The tab side of a drag, built once when it starts: the tab and group rows on show with their frames and depths,
     /// the tabs each row shows, the space's tab list without the moving ones, and the tree over them. The tab resolver
-    /// reads only this, never the window.
-    func tabSnapshot(carrying item: SidebarItem, carried: Set<SidebarItem>) -> TabDropSnapshot {
+    /// reads only this, never the window. `alone`: no other picked rows go with it.
+    func tabSnapshot(carrying item: SidebarItem, carried: Set<SidebarItem>, alone: Bool = true) -> TabDropSnapshot {
         let moving: Set<UUID> = switch item {
         case .tab(let id): [id]
         case .tabGroup(let id): Set(manager?.tabs(inGroup: id).map(\.id) ?? [])
@@ -2529,13 +2529,13 @@ final class SidebarListView: NSView {
         default: .page
         }
         let tab: Tab? = if case .tab(let id) = item { manager?.tab(with: id) } else { nil }
-        return tabSnapshot(moving: moving, carried: carried, kind: kind, takesGroup: tab != nil, isFlat: iconOnly, home: tab?.parentID)
+        return tabSnapshot(moving: moving, carried: carried, kind: kind, takesGroup: tab != nil, splits: alone, isFlat: iconOnly, home: tab?.parentID)
     }
 
     /// The tab rows and the tree a tab drop resolves against. The rows keep the carried ones, faint in their places, and
     /// the tree leaves them out, so a gap never goes under a tab that is leaving.
     private func tabSnapshot(moving: Set<UUID>, carried: Set<SidebarItem>, kind: DragKind,
-                             takesGroup: Bool = false, isFlat: Bool = false, home: UUID? = nil) -> TabDropSnapshot {
+                             takesGroup: Bool = false, splits: Bool = true, isFlat: Bool = false, home: UUID? = nil) -> TabDropSnapshot {
         guard let manager, let space = shownSpaceID else { return .empty }
         var nodes = manager.treeNodes(in: space)
         for item in carried {
@@ -2561,7 +2561,7 @@ final class SidebarListView: NSView {
         }
         return TabDropSnapshot(rows: rows, rowTabs: rowTabs, list: tabs.map(\.id).filter { !moving.contains($0) },
                                nodes: nodes, groups: groups, openGroups: open, carried: carried, kind: kind,
-                               moving: moving, takesGroup: takesGroup, isFlat: isFlat, home: home)
+                               moving: moving, takesGroup: takesGroup, splits: splits, isFlat: isFlat, home: home)
     }
 
     /// The pointer's x for the level a gap lands at. The folded column shows no levels: there it stays where the row
@@ -2915,7 +2915,7 @@ final class SidebarListView: NSView {
                                ground: ground, radius: Tokens.Sidebar.rowRadius, stack: stack)
         // Built once for the whole drag. The carried rows are still in it, faint in their places.
         let snapshot = dragSnapshot(carrying: item, carried: carried)
-        let tabs = tabSnapshot(carrying: item, carried: carried)
+        let tabs = tabSnapshot(carrying: item, carried: carried, alone: together.count == 1)
         drag = DragState(item: item, view: view, copy: copy, together: together, carried: carried, faint: faint,
                          targetSection: nil, targetIndex: 0, snapshot: snapshot, tabSnapshot: tabs,
                          originSpace: shownSpaceID ?? manager.currentSpaceID)
@@ -3515,9 +3515,9 @@ final class SidebarListView: NSView {
                 springFolder = nil
                 springFolderID = nil
             }
-            if folderHit == nil, groupHit == nil {
-                // On a row's middle: offer to open the two side by side, the line out of the way. On its edges: the
-                // line shows where it would go.
+            if folderHit == nil, groupHit == nil, drag.together.count == 1 {
+                // On a row's middle: offer to open the two side by side, the line out of the way. On its edges, and
+                // anywhere on it for a picked set: the line shows where it would go.
                 candidate = splitTarget(pointer: point, dragging: drag.item, drop: drop)
             }
         } else if drag.folderTarget != nil || drag.groupTarget != nil {
@@ -4181,7 +4181,7 @@ final class SidebarListView: NSView {
     private func refreshDragSnapshots() {
         guard let drag else { return }
         self.drag?.snapshot = dragSnapshot(carrying: drag.item, carried: drag.carried)
-        self.drag?.tabSnapshot = tabSnapshot(carrying: drag.item, carried: drag.carried)
+        self.drag?.tabSnapshot = tabSnapshot(carrying: drag.item, carried: drag.carried, alone: drag.together.count == 1)
     }
 
     #if DEBUG

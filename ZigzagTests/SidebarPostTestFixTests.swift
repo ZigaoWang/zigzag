@@ -444,6 +444,48 @@ struct SidebarPostTestFixTests {
         })
     }
 
+    /// Nor does it split a tab's or a pinned page's row: on the row's middle the line shows, and the whole set lands
+    /// there.
+    @Test(arguments: [false, true])
+    func aPickedTabSetDroppedOnARowsMiddleLandsThereWhole(onAPin: Bool) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = false
+        let space = Library.shared.spaces[0].id
+        clearPinned(in: space)
+        let pins = try ["P1", "P2"].map { try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/picked-middle-\($0)")!, title: $0, to: space)) }
+        let manager = TabManager(spaceID: space)
+        let tabs = (0..<4).map { manager.newTab(url: URL(string: "https://example.com/picked-middle-\($0)")!, spaceID: space, select: false) }
+        defer { tabs.forEach { $0.close() }; manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.orderFront(nil)
+        controller.sidebar.reloadSpaces(current: space)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let list = controller.sidebar.list
+        list.layoutSubtreeIfNeeded()
+        let target = try #require(onAPin ? list.row(forBookmark: pins[0].id) : list.tabRow(tabs[0].id))
+        let middle = target.convert(NSPoint(x: target.bounds.midX, y: target.bounds.midY), to: nil)
+        // Just under the row's middle line, where one tab alone would be offered its half.
+        let point = NSPoint(x: middle.x, y: middle.y - 2)
+        list.mark(pages: [tabs[2], tabs[3]])
+        #expect(list.marked.count == 2)
+        let (finger, start) = try beginRowDrag(try #require(list.tabRow(tabs[2].id)), in: try #require(controller.window))
+        defer { TouchCarry.starting = nil }
+        finger.move(to: start)
+        finger.move(to: point)
+        #expect(list.debugSplitCandidate == nil && list.debugInsertionLine != nil, "the line, not half the row")
+        finger.release(at: point)
+        #expect(tabs.allSatisfy { manager.split(for: $0) == nil } && Library.shared.pinnedSplits(in: space).isEmpty, "nothing is split")
+        if onAPin {
+            #expect(Library.shared.bookmarks(in: space).map { Optional($0.id) } == [pins[0].id, tabs[2].bookmarkID, tabs[3].bookmarkID, pins[1].id])
+        } else {
+            #expect(manager.tabs(in: space).map(\.id) == [tabs[0].id, tabs[2].id, tabs[3].id, tabs[1].id])
+        }
+    }
+
     /// A lone pinned folder over another window's Tabs section shows no place there and does nothing on release.
     /// Main has no single-folder drop there, and the user asked for that no-op instead of dissolving the folder.
     @Test func aLoneFolderDroppedOnAnotherWindowsTabsStaysPut() throws {
