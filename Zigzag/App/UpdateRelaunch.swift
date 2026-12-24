@@ -2,8 +2,8 @@ import AppKit
 
 /// Zigzag restarting itself (for an update, a new language, a restore, or its move to Applications) puts back exactly
 /// what was open: every browser window with its spaces, tabs and splits (the saved session, written before it quits),
-/// and the Zigzag Mini windows, which a plain quit lets go. What was open is noted in a file the next launch reads once
-/// and removes.
+/// and the Zigzag Mini windows and installed apps, which a plain quit lets go. What was open is noted in a file the next
+/// launch reads once and removes.
 enum UpdateRelaunch {
     /// A Zigzag Mini window, as it was.
     nonisolated struct Mini: Codable, Equatable, Sendable {
@@ -16,13 +16,23 @@ enum UpdateRelaunch {
         var interactionState: Data?
     }
 
+    /// An installed app's window, on the page it had. Its place on screen is remembered with the app.
+    nonisolated struct WebAppWindow: Codable, Equatable, Sendable {
+        var id: String
+        var url: URL
+        /// Its back/forward list and place on the page.
+        var interactionState: Data?
+    }
+
     nonisolated struct Saved: Codable, Equatable, Sendable {
         var at: Date
-        /// Browser windows were showing; false when only Zigzag Mini was (opened for a link), or no window at all.
+        /// Browser windows were showing; false when only Zigzag Mini or an installed app was, or no window at all.
         var browserWindowsOpen: Bool
         var minis: [Mini]
         /// A fresh start nothing was done in yet: the relaunch starts fresh again (#433).
         var startsFresh: Bool? = nil
+        /// Nil in a note from a version that didn't bring them back.
+        var webApps: [WebAppWindow]? = nil
     }
 
     /// What launch brings back.
@@ -31,6 +41,7 @@ enum UpdateRelaunch {
         /// The saved browser windows stay waiting until something asks for one (`WindowManager.sessionWaiting`).
         var sessionWaiting: Bool
         var restoresMinis: Bool
+        var restoresWebApps = false
     }
 
     /// Whether this launch brings the session back: Zigzag's own restart always does, since it puts exactly what was
@@ -64,9 +75,10 @@ enum UpdateRelaunch {
     nonisolated static func plan(relaunch: Saved?, now: Date, needsOnboarding: Bool, miniOnly: Bool, webAppOnly: Bool,
                                  backgroundOnly: Bool = false) -> Plan {
         if let relaunch, case let age = now.timeIntervalSince(relaunch.at), age > -60, age < freshFor {
+            let minis = !relaunch.minis.isEmpty, webApps = relaunch.webApps?.isEmpty == false
             // Nothing open at all (every window closed): the browser windows, as any launch.
-            let browsers = relaunch.browserWindowsOpen || relaunch.minis.isEmpty
-            return Plan(restoresSession: browsers, sessionWaiting: !browsers, restoresMinis: !relaunch.minis.isEmpty)
+            let browsers = relaunch.browserWindowsOpen || !(minis || webApps)
+            return Plan(restoresSession: browsers, sessionWaiting: !browsers, restoresMinis: minis, restoresWebApps: webApps)
         }
         let waiting = miniOnly || webAppOnly || backgroundOnly
         return Plan(restoresSession: !needsOnboarding && !waiting, sessionWaiting: waiting, restoresMinis: false)
@@ -79,7 +91,7 @@ enum UpdateRelaunch {
         let manager = WindowManager.shared
         let browsers = !manager.sessionWaiting && manager.controllers.contains { !$0.tabManager.isPrivate }
         write(Saved(at: Date(), browserWindowsOpen: browsers || restoring, minis: MiniWindowController.all.compactMap(\.savedForRelaunch),
-                    startsFresh: manager.freshStartUnused && !restoring))
+                    startsFresh: manager.freshStartUnused && !restoring, webApps: WebAppWindowController.all.map(\.savedForRelaunch)))
         manager.saveNow(synchronously: true)
     }
 

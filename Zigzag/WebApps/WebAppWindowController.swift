@@ -6,7 +6,7 @@ import WebKit
 /// sidebar; or, with the toolbar off, just the page with the traffic lights over it. Its page is a real tab on
 /// the app's profile, so you stay signed in and extensions, blocking and passwords work as anywhere. A link you click to
 /// another site opens in the browser window. Its frame is remembered for the next time. Opened only by the app's small
-/// app (`ZigzagWebApp`), which quits when this window closes.
+/// app (`ZigzagWebApp`), which quits when this window closes, or again after Zigzag's own restart (`UpdateRelaunch`).
 final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     override func noResponder(for eventSelector: Selector) {
         if QuietKeys.answer(eventSelector, NSApp.currentEvent) { return }
@@ -39,6 +39,8 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     /// Fires when this window gains or loses key, which shows or hides its held question.
     private let promptFrontChanged = Signal<Void>()
     private var isClosing = false
+    /// Zigzag is starting its small app again after a restart (`reopen`): the first ask for the window is that, not you.
+    private var launcherAsksAsItStarts = false
 
     /// Questions waiting while the window isn't key or on screen; drives the edge glow.
     private var questionsWaitingForPage: Int {
@@ -50,7 +52,10 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     /// Shows the app's window, opening it if it isn't, and brings it forward on its own.
     /// `sender`: the process that asked, if known.
     static func show(_ app: WebApp, from sender: pid_t? = nil) {
-        if let open = controller(for: app.id) { open.bringForward(); return }
+        if let open = controller(for: app.id) {
+            if open.launcherAsksAsItStarts { open.launcherAsksAsItStarts = false } else { open.bringForward() }
+            return
+        }
         if isLeftover(sender: sender, closing: closedLaunchers[app.id] ?? [], closedAt: closedAt[app.id]) { return }
         let controller = WebAppWindowController(app: app)
         all.append(controller)
@@ -69,9 +74,10 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
 
     static func frameName(_ id: String) -> String { "WebApp \(id)" }
 
-    private init(app: WebApp) {
+    /// `saved`: the page it had before a restart, instead of the app's own address.
+    private init(app: WebApp, saved: UpdateRelaunch.WebAppWindow? = nil) {
         self.app = app
-        tab = Tab(url: app.url, spaceID: Self.space(for: app))
+        tab = Tab(url: saved?.url ?? app.url, spaceID: Self.space(for: app), interactionState: saved?.interactionState)
         // As in Zigzag Mini: no mini player of a browser window's tabs.
         tab.isOutsideTabList = true
         tab.keepsSite = true
@@ -377,6 +383,28 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
          "sitePanel": SitePanel.isOpen(in: window), "sitePanelFrame": SitePanel.isOpen(in: window) ? SitePanel.shown.map { NSStringFromRect($0.frame) } ?? "" : ""]
     }
     #endif
+}
+
+// MARK: - Through a restart
+
+extension WebAppWindowController {
+    /// This window as Zigzag's own restart brings it back: its page and back/forward list.
+    var savedForRelaunch: UpdateRelaunch.WebAppWindow {
+        UpdateRelaunch.WebAppWindow(id: app.id, url: tab.url ?? app.url, interactionState: tab.interactionStateForSaving)
+    }
+
+    /// Opens one again as it was, and its small app behind it for its Dock icon. An app that's gone stays gone.
+    @discardableResult
+    static func reopen(_ saved: UpdateRelaunch.WebAppWindow) -> WebAppWindowController? {
+        guard controller(for: saved.id) == nil, let app = WebAppStore.shared.app(saved.id), WebAppStore.shared.bundle(of: app) != nil else { return nil }
+        let controller = WebAppWindowController(app: app, saved: saved)
+        controller.launcherAsksAsItStarts = true
+        all.append(controller)
+        controller.showWindow(nil)
+        if let webView = controller.tab.webView { controller.window?.makeFirstResponder(webView) }
+        WebAppInstaller.relaunch(for: controller)
+        return controller
+    }
 }
 
 extension WebAppWindowController: NSMenuItemValidation {

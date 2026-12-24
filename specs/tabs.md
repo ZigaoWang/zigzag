@@ -223,6 +223,11 @@
   Test: RelaunchIgnoresLaunchChoiceTests.aRestartForANewLanguageKeepsWhatWasOpenEvenWithStartFresh
   Test: RelaunchIgnoresLaunchChoiceTests.aRelaunchFromAnUnusedFreshStartStartsFreshAgain
   Test: RelaunchIgnoresLaunchChoiceTests.aRestoresWindowsAlwaysShow
+- The same with installed apps open → each comes back on the page it had, behind the browser windows, with its Dock icon. With only Zigzag Minis or installed apps open, the browser windows wait until you ask for them. A plain quit still lets both go.
+  Test: UpdateRelaunchTests.installedAppsComeBackWithTheWindows
+  Test: UpdateRelaunchTests.onlyAnInstalledAppOpenBringsBackOnlyThatApp
+  Test: UpdateRelaunchTests.onlyZigzagMiniOpenBringsBackOnlyZigzagMini
+  Test: WebAppTests.anOpenAppComesBackOnItsPageAfterARestart
 - Zigzag opened for Zigzag Mini, an installed site or AI apps alone, then a browser window → the session comes back with its session cookies and sessionStorage, as it would at launch.
   Test: RelaunchIgnoresLaunchChoiceTests.aSessionLeftWaitingKeepsItsSignIns
 - The same with Open a new window → it's gone unread. A private tab's is never kept.

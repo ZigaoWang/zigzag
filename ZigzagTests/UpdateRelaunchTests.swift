@@ -11,8 +11,12 @@ struct UpdateRelaunchTests {
                             keepOnTop: true, interactionState: Data([1, 2, 3]))
     }
 
-    private func saved(browsers: Bool, minis: [UpdateRelaunch.Mini], ago: TimeInterval = 5) -> UpdateRelaunch.Saved {
-        UpdateRelaunch.Saved(at: now.addingTimeInterval(-ago), browserWindowsOpen: browsers, minis: minis)
+    private let webApp = UpdateRelaunch.WebAppWindow(id: "0123456789abcdef", url: URL(string: "https://example.com/inbox")!,
+                                                     interactionState: Data([4, 5, 6]))
+
+    private func saved(browsers: Bool, minis: [UpdateRelaunch.Mini], webApps: [UpdateRelaunch.WebAppWindow]? = nil,
+                       ago: TimeInterval = 5) -> UpdateRelaunch.Saved {
+        UpdateRelaunch.Saved(at: now.addingTimeInterval(-ago), browserWindowsOpen: browsers, minis: minis, webApps: webApps)
     }
 
     @Test func aPlainLaunchRestoresTheSession() {
@@ -48,20 +52,33 @@ struct UpdateRelaunchTests {
         #expect(plan == .init(restoresSession: false, sessionWaiting: true, restoresMinis: true))
     }
 
+    @Test func installedAppsComeBackWithTheWindows() {
+        let plan = UpdateRelaunch.plan(relaunch: saved(browsers: true, minis: [], webApps: [webApp]), now: now,
+                                       needsOnboarding: false, miniOnly: false, webAppOnly: false)
+        #expect(plan == .init(restoresSession: true, sessionWaiting: false, restoresMinis: false, restoresWebApps: true))
+    }
+
+    @Test func onlyAnInstalledAppOpenBringsBackOnlyThatApp() {
+        let plan = UpdateRelaunch.plan(relaunch: saved(browsers: false, minis: [], webApps: [webApp]), now: now,
+                                       needsOnboarding: false, miniOnly: false, webAppOnly: false)
+        #expect(plan == .init(restoresSession: false, sessionWaiting: true, restoresMinis: false, restoresWebApps: true))
+    }
+
     @Test func nothingOpenRestoresTheSessionAsAnyLaunch() {
-        let plan = UpdateRelaunch.plan(relaunch: saved(browsers: false, minis: []), now: now, needsOnboarding: false, miniOnly: false, webAppOnly: false)
+        let plan = UpdateRelaunch.plan(relaunch: saved(browsers: false, minis: [], webApps: []), now: now, needsOnboarding: false,
+                                       miniOnly: false, webAppOnly: false)
         #expect(plan == .init(restoresSession: true, sessionWaiting: false, restoresMinis: false))
     }
 
     @Test func anOldNoteIsNotThisRestart() {
-        let plan = UpdateRelaunch.plan(relaunch: saved(browsers: false, minis: [mini()], ago: UpdateRelaunch.freshFor + 1), now: now,
+        let plan = UpdateRelaunch.plan(relaunch: saved(browsers: false, minis: [mini()], webApps: [webApp], ago: UpdateRelaunch.freshFor + 1), now: now,
                                        needsOnboarding: false, miniOnly: true, webAppOnly: false)
         #expect(plan == .init(restoresSession: false, sessionWaiting: true, restoresMinis: false))
     }
 
     @Test func theNoteIsReadOnce() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("UpdateRelaunch-\(UUID().uuidString).json")
-        let note = saved(browsers: true, minis: [mini()])
+        let note = saved(browsers: true, minis: [mini()], webApps: [webApp])
         UpdateRelaunch.write(note, to: url)
         #expect(UpdateRelaunch.take(from: url) == note)
         #expect(!FileManager.default.fileExists(atPath: url.path))
@@ -146,6 +163,7 @@ struct RelaunchIgnoresLaunchChoiceTests {
         let data = Data(#"{"at":0,"browserWindowsOpen":true,"minis":[]}"#.utf8)
         let saved = try JSONDecoder().decode(UpdateRelaunch.Saved.self, from: data)
         #expect(saved.startsFresh == nil)
+        #expect(saved.webApps == nil)
         let plan = UpdateRelaunch.Plan(restoresSession: true, sessionWaiting: false, restoresMinis: false)
         #expect(UpdateRelaunch.resumes(plan: plan, relaunch: saved, choice: .fresh))
     }

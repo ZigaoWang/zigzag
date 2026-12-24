@@ -201,8 +201,8 @@ enum WebAppInstaller {
         start(bundle, of: app) { present(.launchFailed, for: app) }
     }
 
-    /// Starts the small app again after it was quit, for `window`, which stays open. It waits for the one that quit to end,
-    /// as `launch` does, and starts behind, as the window is in front already.
+    /// Starts the small app again for `window`, which is open: after it was quit, or after Zigzag's own restart. It waits for
+    /// the one that quit to end, as `launch` does, and starts behind.
     static func relaunch(for window: WebAppWindowController, attempt: Int = 0) {
         let app = window.app
         guard WebAppWindowController.controller(for: app.id) === window else { return }

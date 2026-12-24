@@ -217,7 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // With --headless alone it runs for AI apps; a link or an installed site makes it the regular app.
         if Headless.isBackgroundOnly, !pendingURLs.isEmpty || !pendingWebApps.isEmpty { Headless.becomeRegular() }
         let backgroundOnly = Headless.isBackgroundOnly
-        // Zigzag restarted itself: exactly what was open comes back, Zigzag Mini windows too.
+        // Zigzag restarted itself: exactly what was open comes back, Zigzag Mini windows and installed apps too.
         let relaunch = backgroundOnly ? nil : UpdateRelaunch.take()
         let plan = UpdateRelaunch.plan(relaunch: relaunch, now: Date(), needsOnboarding: WindowManager.needsOnboarding,
                                        miniOnly: miniOnly, webAppOnly: webAppOnly, backgroundOnly: backgroundOnly)
@@ -236,6 +236,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         KeptCookies.finishLeftClearing { Profiles.shared.listed($0)?.store }
         // So does the sessionStorage tabs kept, onto the tabs it was read from, whenever those are made.
         SavedSessionStorage.start(resumes: keepsSignIns)
+        // Installed apps first, so the browser windows come up over them.
+        if plan.restoresWebApps { relaunch?.webApps?.forEach { WebAppWindowController.reopen($0) } }
         let restored = resumes ? WindowManager.shared.restoreSession() : false
         if plan.sessionWaiting, keepsSignIns { SavedSessionStorage.waitForSession() } else { SavedSessionStorage.started() }
         if plan.restoresMinis { relaunch?.minis.forEach { MiniWindowController.reopen($0) } }

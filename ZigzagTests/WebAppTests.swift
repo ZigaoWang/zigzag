@@ -440,6 +440,46 @@ struct WebAppTests {
         #expect(window.isVisible)
     }
 
+    /// After Zigzag's own restart an open app's window is back on the page it had, and its small app starting again for
+    /// its Dock icon doesn't bring it forward.
+    @Test func anOpenAppComesBackOnItsPageAfterARestart() async throws {
+        let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title>") }
+        defer { server.stop() }
+        let dir = scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let app = try installed(at: try await server.start(), in: dir.appendingPathComponent("Apps", isDirectory: true))
+        defer { WebAppStore.shared.remove(app.id) }
+        let confirmed = AppDelegate.quitConfirmed
+        defer { AppDelegate.quitConfirmed = confirmed }
+        WebAppWindowController.show(app)
+        let before = try #require(WebAppWindowController.controller(for: app.id))
+        #expect(await until { before.tab.webView?.title == "/" && !before.tab.isLoading })
+        let inbox = app.url.appendingPathComponent("inbox")
+        before.tab.load(inbox)
+        #expect(await until { before.tab.webView?.title == "/inbox" && before.tab.canGoBack })
+        UpdateBackup.relaunch(restart: { _ in })
+        let saved = try #require(UpdateRelaunch.take()?.webApps?.first { $0.id == app.id })
+        #expect(saved.url == inbox)
+        before.window?.close()
+        #expect(WebAppWindowController.controller(for: app.id) == nil)
+
+        let after = try #require(WebAppWindowController.reopen(saved))
+        let window = try #require(after.window)
+        #expect(window.isVisible)
+        #expect(await until { after.tab.webView?.title == "/inbox" && after.tab.canGoBack })
+        // The small app asks for the window as it starts; the next ask is you, from the Dock or ⌘Tab.
+        window.orderOut(nil)
+        let ask = WebAppLink.make(.open, id: app.id)
+        WebAppStore.handle(ask)
+        #expect(!window.isVisible)
+        WebAppStore.handle(ask)
+        #expect(window.isVisible)
+
+        // Removed meanwhile, it stays gone.
+        WebAppStore.shared.remove(app.id)
+        #expect(WebAppWindowController.reopen(saved) == nil)
+    }
+
     /// Open that can't open the app now says why, in words that name the app, instead of doing nothing (#875).
     @Test func openingAnAppThatCantBeOpenedSaysWhy() {
         let app = WebApp(id: "0123456789abcdef", name: "GitHub", url: URL(string: "https://github.com/")!, profileID: profile,
