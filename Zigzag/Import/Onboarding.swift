@@ -730,7 +730,9 @@ private final class BrowserRow: InteractiveView {
     private let tick = NSImageView()
     private let icon = NSImageView()
     private let name: Label
-    private let detail = Label("", font: Tokens.Font.small(), color: Onboard.dim(0.62))
+    private let detail = Label(String(localized: "Looking…", comment: "Under a browser's name in the Import window while counting what it holds."), font: Tokens.Font.small(), color: Onboard.dim(0.62))
+    /// Whether the line under the name says what it holds or brought; until then it says what's happening.
+    private var isCounted = false
     private let status = Label("", font: Tokens.Font.small(.medium), color: Onboard.ink)
     private let doneMark = NSImageView(image: Tokens.Symbol.image("checkmark.circle.fill", size: 18))
     private let spinner = RibbonView()
@@ -776,8 +778,15 @@ private final class BrowserRow: InteractiveView {
         setAccessibilityLabel(source.name)
         Task { @MainActor [weak self] in
             let text = await ImportCoordinator.preview(source)
-            guard let self, case .idle = self.state else { return }
-            if ImportCoordinator.asksPermission(text) {
+            guard let self else { return }
+            let isPrivate = ImportCoordinator.asksPermission(text)
+            switch self.state {
+            case .idle: break
+            case .waiting where !isPrivate: break
+            default: return
+            }
+            self.isCounted = true
+            if isPrivate {
                 // Found before starting, so it's fixed first instead of failing midway. A browser you use stays
                 // checked: Import asks for the OK, then carries on, rather than quietly leaving it behind.
                 self.needsAccess = true
@@ -847,6 +856,7 @@ private final class BrowserRow: InteractiveView {
                 onGranted?()
                 problem.stringValue = ""
                 detail.stringValue = text
+                isCounted = true
                 isChosen = true
                 onChange?()
             }
@@ -895,8 +905,10 @@ private final class BrowserRow: InteractiveView {
         case .working:
             spinner.isHidden = false
             spinner.startLooping()
+            if !isCounted { detail.stringValue = String(localized: "Bringing it over…", comment: "Under a browser's name in the Import window while importing from it.") }
         case .done(let summary):
             if let first = summary.problems.first {
+                if !isCounted { detail.stringValue = summary.sentence }
                 problem.stringValue = Self.sentences(summary.problems.map(\.message) + summary.notes)
                 problem.textColor = Tokens.Color.caution
                 fixKind = first.fix

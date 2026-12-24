@@ -252,6 +252,15 @@ struct FirstHourShots {
                 if step == .bring { view.debugChoose("zigzag-layout-0.csv", on: true) }
                 Self.pump(step == .hello ? 1.6 : 0.6)
                 try save(view, "welcome-\(step)-\(dark ? "dark" : "light")")
+                if step == .bring {
+                    // The line under each browser's name says something from the start, counted or not.
+                    let rows = PanelPolishShots.all(view).filter { String(describing: type(of: $0)) == "BrowserRow" }
+                    #expect(rows.count == 2)
+                    for row in rows {
+                        let lines = row.subviews.compactMap { $0 as? Label }.filter { !$0.isHidden }
+                        #expect(lines.count == 2 && lines.allSatisfy { !$0.stringValue.isEmpty })
+                    }
+                }
             }
         }
     }
@@ -306,7 +315,15 @@ struct FirstHourShots {
             Self.pump(0.3)
             #expect(button.isHidden && !says(ImportEmptyState.headingText) && !says(ImportEmptyState.noteText))
             #expect(shown() != nil, "nothing to choose another file with")
+            // The line under its name says what's happening, then how it went.
+            #expect(says(String(localized: "Bringing it over…", comment: "Under a browser's name in the Import window while importing from it.")))
             try save(view, "welcome-bring-file-\(dark ? "dark" : "light")")
+            var failed = ImportCoordinator.Summary(source: "zigzag-passwords.csv")
+            failed.problems = [ImportProblem(message: "It couldn’t be read.", fix: .none)]
+            view.debugBring(URL(fileURLWithPath: "/tmp/zigzag-passwords.csv"), summary: failed)
+            #expect(says(failed.sentence))
+            Self.pump(0.3)
+            try save(view, "welcome-bring-file-failed-\(dark ? "dark" : "light")")
         }
     }
 
