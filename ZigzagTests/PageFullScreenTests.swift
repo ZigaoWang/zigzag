@@ -430,6 +430,22 @@ struct PageFullScreenTests {
         #expect(heard.said.last == false)
     }
 
+    /// Moving the element closes the popover it fills the page with, which hides it unless the site gives it a display.
+    @Test func aPlayerMovedWhereItStillShowsKeepsFilling() async throws {
+        let webView = await load(Self.page.replacingOccurrences(of: "#player{", with: "#player{display:flex;"))
+        let result = try await page("""
+        const player = document.getElementById('player');
+        await player.requestFullscreen();
+        document.body.append(player);
+        await new Promise(r => setTimeout(r, 10));
+        const filled = [document.fullscreenElement === player, player.getBoundingClientRect().width === 1000];
+        player.remove();
+        await new Promise(r => setTimeout(r, 10));
+        return filled.concat([document.documentElement.hasAttribute('data-zigzag-fullscreen-page')])
+        """, in: webView) as? [Bool]
+        #expect(result == [true, true, false])
+    }
+
     /// A web component that keeps its player's frame in a shadow tree, or in one inside another.
     @Test(arguments: [false, true])
     func aFrameInAWebComponentFillsThePage(deep: Bool) async throws {

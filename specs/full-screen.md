@@ -78,8 +78,9 @@ page is the one hand-off to WebKit's own full screen.
   Test: PageFullScreenTests.leavingGoesBackToWhereThePageWasScrolled
   Test: PageFullScreenTests.thePageIsScrolledBackOnceTheWindowHasItsOldSize
   Test: PageFullScreenTests.aPageThatMovedOnWhileFilledKeepsItsPlace
-- The page takes out what fills it, or puts it somewhere else → its full screen ends, as in Safari and Chrome.
+- The page takes out what fills it, or puts it where it no longer shows → its full screen ends.
   Test: PageFullScreenTests.anElementThePageTakesOutLeavesFullScreen
+  Test: PageFullScreenTests.aPlayerMovedWhereItStillShowsKeepsFilling
   Test: PageFullScreenTests.aFrameOrWhatFillsItTakenOutLeavesFullScreen
 - The tab goes to another page, Back and Forward included → the page leaves its full screen: the next one shows with
   the bar and sidebar, and the Space the page took is given back.

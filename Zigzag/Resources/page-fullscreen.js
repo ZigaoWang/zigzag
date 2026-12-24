@@ -269,14 +269,15 @@
     }
     return null;
   };
-  // The element taken out of the page ends its full screen, as in WebKit, and so does one put somewhere else, which
-  // falls out of the top layer. Each parent up to the document is watched, through the shadow trees around it.
+  // The element taken out of the page ends its full screen, as in WebKit, and so does one put where it no longer shows:
+  // moving it closes its popover. Each parent up to the document is watched, through the shadow trees around it.
   let watcher = null;
   const unwatch = () => { if (watcher) watcher.disconnect(); watcher = null; };
   const watch = () => {
     unwatch();
     watcher = new Watcher(() => {
-      if (current.isConnected && (!lifted || current.matches(':popover-open'))) watch(); else leave();
+      const shows = !lifted || current.matches(':popover-open') || current.getClientRects().length;
+      if (current.isConnected && shows) watch(); else leave();
     });
     for (let a = current.parentNode; a; a = a.parentNode || a.host) watcher.observe(a, { childList: true });
   };
