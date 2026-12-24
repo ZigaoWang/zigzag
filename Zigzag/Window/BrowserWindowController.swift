@@ -2218,8 +2218,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             let pane = focusedPaneFrame
             return (root.overlay, NSRect(x: pane.minX + Tokens.Space.x3, y: pane.minY + Tokens.Space.x2, width: 1, height: 1))
         }
-        // Above the page, from the address's end, where the Site Controls and the extensions are.
-        if root.chromeBarShown {
+        // Above the page, from the address's end, where the Site Controls and the extensions are. A bar there for a
+        // page's own tools alone has no address.
+        if root.chromeBarShown, root.barHoldsAddress {
             let button = sidebar.address.siteControlsButton
             return (button, button.bounds)
         }
@@ -2232,7 +2233,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// overflow button for a pin behind it, otherwise `addressAnchor`. `id` nil for any other popup.
     func popupAnchor(forPin id: String?) -> (view: NSView, rect: NSRect) {
         let address = sidebar.address
-        guard let id, root.showsWholeSidebar || root.isSidebarFloatingVisible else { return addressAnchor }
+        let shows = root.barHoldsAddress ? root.chromeBarShown && !root.stripsInBar : root.showsWholeSidebar || root.isSidebarFloatingVisible
+        guard let id, shows else { return addressAnchor }
         if address.visiblePinIDs.contains(id), let button = address.pinButton(for: id) { return (address, button.frame) }
         if address.hiddenPinIDs.contains(id), !address.overflowButton.isHidden { return (address, address.overflowButton.frame) }
         return addressAnchor
@@ -6196,7 +6198,6 @@ extension BrowserWindowController: CommandBarHost {
         if root.stripsInBar { return focusedPaneAddress.isHidden ? nil : focusedPaneAddress }
         // With the top bar, the site pill opens in place, as in panes.
         if root.chromeBarShown, root.topBar.holdsAddress { return root.topBar.pill.isHidden ? nil : root.topBar.pill }
-        if root.chromeBarShown { return sidebar.address }
         if root.showsWholeSidebar && !root.isSidebarFloatingVisible { return sidebar.address }
         return placedAddressStandIn()
     }

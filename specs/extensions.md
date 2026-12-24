@@ -219,11 +219,12 @@
 - Pinning with three already in the bar → the new pin shows at once, in the bar's leftmost spot; the pin that was there falls out, still pinned, and is first in Site Controls' extensions with the pin mark.
   Test: AddressTests.anyNumberArePinnedAndThreeShow
   Test: SiteExtensionsTests.pinsOutOfTheBarComeFirst
-- More than three pinned → a » button after the address bar's pins, the same square as the field's other buttons and the same small gap apart. It opens a menu of the pins not in the bar, left to right, with their icons and badges, then Manage Extensions… after a line. Choosing one opens its popup (under the » button) or does its action, as clicking its pinned button does. Unpinned extensions stay in Site Controls only. The same in the sidebar, the floating sidebar and the bar above the page.
+- More than three pinned → a » button after the address bar's pins, the same square as the field's other buttons and the same small gap apart. It opens a menu of the pins not in the bar, left to right, with their icons and badges, then Manage Extensions… after a line. Choosing one opens its popup (under the » button) or does its action, as clicking its pinned button does. Unpinned extensions stay in Site Controls only. The same in the sidebar, the floating sidebar and the bar above the page. With the address above the page, that's so with the sidebar folded or hidden too.
   Test: AddressTests.theOverflowButtonShowsOnlyWithPinsPastTheThree
   Test: AddressTests.theOverflowMenuListsExactlyTheHiddenPinsInOrder
   Test: AddressTests.choosingAHiddenPinDoesWhatItsButtonDoes
   Test: SidebarPolishShots.theOverflowButtonInTheAddress
+  Test: AddressTests.popupsOpenWhereTheAddressIs
 - With » showing, a field too narrow for the pins left → the pin furthest from Site Controls joins the menu, after the others. Three or fewer pinned give way in a narrow field as before, with no ». With the address above the page, the same: the site always keeps room to be read and clicked.
   Test: AddressTests.theOverflowMenuListsExactlyTheHiddenPinsInOrder
   Test: TopBarTests.extensionButtonsLeaveTheSiteItsRoom

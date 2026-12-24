@@ -222,6 +222,49 @@ struct AddressTests {
         #expect(badge?.text == "8")
     }
 
+    /// A pinned extension's popup opens under its own button wherever the address is, the sidebar shown, folded or
+    /// hidden; with no address on screen, at the page's corner, never out of the window. A bar there for a page's
+    /// tools alone has no address.
+    @Test func popupsOpenWhereTheAddressIs() throws {
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        let space = Library.shared.spaces[0].id, manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: URL(string: "https://example.com/anchors")!, title: "A", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1200, height: 700))
+        defer { controller.window?.close() }
+        let root = controller.root, address = controller.sidebar.address
+        for above in [false, true] {
+            BrowserRootView.addressBarPlace = above ? .always : .off
+            controller.placeAddress()
+            for tools in above ? [false] : [false, true] {
+                root.topBar.accessory = tools ? NSView(frame: NSRect(x: 0, y: 0, width: 80, height: 24)) : nil
+                root.showsTopBar = above || tools
+                for form in [SidebarForm.full, .folded, .hidden] {
+                    let what = "above \(above) tools \(tools) \(form)"
+                    root.setSidebarForm(form, animated: false)
+                    root.debugFinishTravel()
+                    root.layoutSubtreeIfNeeded()
+                    address.setSaved(false, canSave: true)
+                    address.setPins([pin("a"), pin("b")], animated: false)
+                    address.layoutSubtreeIfNeeded()
+                    let shown = above || form == .full
+                    let popup = controller.popupAnchor(forPin: "b"), panel = controller.addressAnchor
+                    #expect((popup.view === address) == shown, "\(what)")
+                    if shown { #expect(popup.rect == address.pinButton(for: "b")?.frame, "\(what)") }
+                    #expect((panel.view === root.overlay) == !shown, "\(what)")
+                    for anchor in [popup, panel] {
+                        #expect(root.bounds.contains(anchor.view.convert(anchor.rect, to: root)), "\(what)")
+                    }
+                    let bar = try #require(controller.commandBarAnchor(asked: nil), "\(what)")
+                    #expect(root.bounds.contains(bar.convert(bar.bounds, to: root)), "\(what)")
+                }
+            }
+        }
+    }
+
     @Test func aPinListedTwiceIsOneButton() {
         let address = field()
         address.setPins([pin("a"), pin("b"), pin("a")], animated: false)
