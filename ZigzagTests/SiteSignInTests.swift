@@ -239,8 +239,9 @@ struct SiteSignInTests {
 
     /// Fills in the sheet on `page` and presses its `button`.
     static func press(_ button: String, on page: WKWebView, filling values: [String] = []) throws {
-        let views = page.subviews + (page.superview?.subviews ?? [])
-        let sheet = try #require(views.first { $0 is PageDialogSheet && ($0.superview === page || $0.frame == page.frame) })
+        // Over a page that hasn't drawn yet, it's beside it.
+        let over = page.superview?.subviews.filter { $0.frame.intersects(page.frame) } ?? []
+        let sheet = try #require((page.subviews + over).first { $0 is PageDialogSheet })
         for (field, value) in zip(sheet.selfAndDescendants(of: FilledField.self), values) { field.stringValue = value }
         try #require(sheet.selfAndDescendants(of: PillButton.self).first { $0.title == button }).onClick?(NSEvent())
     }
@@ -317,6 +318,65 @@ struct SiteSignInTests {
             try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "never asked")
             PageDialogSheet.debugConfirm()
             #expect(await secondAnswer.value == .useCredential)
+        }
+    }
+
+    /// A link opened behind the page you're on, to a site that asks: it asks once you go to the tab, and the page comes.
+    @Test func aBackgroundTabAsksOnceYouGoToIt() async throws {
+        let server = try SignInServer()
+        let root = try await server.start()
+        defer { server.listener.cancel() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let front = Tab(url: nil, title: "front", spaceID: Library.shared.spaces[0].id)
+        manager.adopt([front], in: Library.shared.spaces[0].id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        defer { controller.window?.close() }
+        manager.select(front)
+        let tab = manager.newTab(url: root.appendingPathComponent("private"), select: false)
+        let page = try #require(tab.webView)
+        try #require(try await Self.until { PageDialogSheet.isUp(on: page) }, "refused without asking")
+        #expect(page.window == nil)
+        #expect(!PageDialogSheet.isShowing(in: controller.window))
+        manager.select(tab)
+        try #require(try await Self.until { PageDialogSheet.isShowing(in: controller.window) }, "never shown")
+        try Self.press("Sign In", on: page, filling: ["me", "secret"])
+        #expect(try await Self.until { page.title == "signed in" })
+    }
+
+    /// At the back, or in a window that's minimized or hidden with Zigzag: the question is there when you're back.
+    @Test(arguments: [false, true]) func aPageOutOfSightKeepsItsQuestion(windowHidden: Bool) async throws {
+        try await Self.sideBySide { window, tabs in
+            let page = try #require(tabs[0].webView)
+            if windowHidden { window.orderOut(nil) } else { page.removeFromSuperview() }
+            let answer = signIn(on: page, in: window)
+            try #require(try await Self.until { PageDialogSheet.isUp(on: page) }, "refused without asking")
+            if windowHidden { window.orderBack(nil) } else { window.contentView?.addSubview(page) }
+            #expect(PageDialogSheet.isShowing(in: window))
+            try Self.press("Sign In", on: page, filling: ["me", "secret"])
+            #expect(await answer.value == .useCredential)
+        }
+    }
+
+    /// A tab at the back that closes takes its question with it, also while an extension is still being asked.
+    @Test(arguments: [false, true]) func closingATabAtTheBackEndsItsQuestion(stillAskingExtensions: Bool) async throws {
+        let (bridge, _) = bridge(listening: ["slow"]) { bridge, id, request in self.answer(bridge, id, request, [:], after: .milliseconds(400)) }
+        if stillAskingExtensions { AuthenticationPrompt.debugExtensions = { await bridge.ask([:], of: ["slow"]) } }
+        defer { AuthenticationPrompt.debugExtensions = nil }
+        try await Self.sideBySide { window, tabs in
+            let page = try #require(tabs[0].webView)
+            page.removeFromSuperview()
+            let answer = signIn(on: page, in: window)
+            if stillAskingExtensions {
+                try await Task.sleep(for: .milliseconds(100))
+            } else {
+                #expect(try await Self.until { PageDialogSheet.isUp(on: page) })
+            }
+            tabs[0].close()
+            #expect(await answer.value == .cancelAuthenticationChallenge)
+            #expect(!PageDialogSheet.isUp(on: page))
         }
     }
 

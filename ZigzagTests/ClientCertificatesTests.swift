@@ -262,8 +262,24 @@ struct ClientCertificatesTests {
                 try #require(try await SiteSignInTests.until { PageDialogSheet.isUp(on: second) }, "waits on a question out of sight")
                 #expect(PageDialogSheet.isUp(on: first))
                 try SiteSignInTests.press("Continue", on: second)
-                #expect(await answers[1].value == .useCredential)
+                for answer in answers { #expect(await answer.value == .useCredential) }
                 #expect(!PageDialogSheet.isUp(on: first))
+            }
+        }
+    }
+
+    /// At the back, or in a window that's minimized or hidden with Zigzag: the question is there when you're back.
+    @Test(arguments: [false, true]) func aPageOutOfSightKeepsItsQuestion(windowHidden: Bool) async throws {
+        try await withIdentity {
+            try await SiteSignInTests.sideBySide { window, tabs in
+                let page = try #require(tabs[0].webView)
+                if windowHidden { window.orderOut(nil) } else { page.removeFromSuperview() }
+                let answer = certificate(for: "\(UUID().uuidString.lowercased()).example", on: page, in: window)
+                try #require(try await SiteSignInTests.until { PageDialogSheet.isUp(on: page) }, "went on without asking")
+                if windowHidden { window.orderBack(nil) } else { window.contentView?.addSubview(page) }
+                #expect(PageDialogSheet.isShowing(in: window))
+                try SiteSignInTests.press("Continue", on: page)
+                #expect(await answer.value == .useCredential)
             }
         }
     }

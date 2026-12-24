@@ -1215,7 +1215,7 @@ struct FirstLoadSignInTests {
 }
 
 /// Answers /private with 401 Basic until it's sent a name and password, then a page titled "signed in".
-nonisolated private final class SignInServer: @unchecked Sendable {
+nonisolated final class SignInServer: @unchecked Sendable {
     let listener: NWListener
     private let queue = DispatchQueue(label: "zigzag.tests.sign-in")
 

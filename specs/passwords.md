@@ -170,6 +170,10 @@
 ## Site sign-in sheet
 - A site asks for a name and password (HTTP sign-in) → a sheet on its tab; only the page's own site can ask, other sites' images and frames get nothing.
   Test: PasswordSafetyTests.savedSignInsAnswerOnlyTheirOwnSite
+- It asks in a tab behind the one you're on, or while the window is minimized or Zigzag hidden → the page waits, and its sheet is there when you go to it. Close the tab, and it goes unanswered.
+  Test: SiteSignInTests.aBackgroundTabAsksOnceYouGoToIt
+  Test: SiteSignInTests.aPageOutOfSightKeepsItsQuestion
+  Test: SiteSignInTests.closingATabAtTheBackEndsItsQuestion
 - One login saved for that exact address → comes filled in; several, or one from another part of the site, wait behind Saved Passwords.
   Test: PasswordSafetyTests.signInSheetFillsInOnlyThisAddresssLogin
 - An extension that answers sign-ins (1Password) → its name and password sign in, before the sheet or while it's up.

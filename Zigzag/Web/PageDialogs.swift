@@ -36,9 +36,11 @@ enum PageDialogs {
         PageDialogSheet.cancel(for: webView, as: .left)
     }
 
-    /// Whether `page` can be asked on: while it's on screen in `window`.
+    /// Whether `page` can be asked on: a tab's page always, as its sheet waits until the tab is in front; one without a
+    /// tab only while it's on screen in `window`.
     static func canAsk(on page: WKWebView?, in window: NSWindow) -> Bool {
-        window.isVisible && page.map { $0.window === window } ?? true
+        if (page as? BrowserWebView)?.owner != nil { return true }
+        return window.isVisible && page.map { $0.window === window } ?? true
     }
 
     /// Asks in Zigzag's own sheet, titled with `name`, or the frame's site without one. A page whose dialogs were
