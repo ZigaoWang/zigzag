@@ -1206,7 +1206,15 @@ enum Tokens {
 
         /// True while handling any key press. Panels (find, downloads, a confirmation) opened or closed by a key appear
         /// and go at once; changes to the window's layout still move, so you see where things went.
-        static var isFromKey: Bool { NSApp.currentEvent?.type == .keyDown }
+        static var isFromKey: Bool { finishesKey || NSApp.currentEvent?.type == .keyDown }
+        private static var finishesKey = false
+
+        /// Runs what a key press put off for a moment as part of that press.
+        static func asFromKey(_ work: () -> Void) {
+            finishesKey = true
+            defer { finishesKey = false }
+            work()
+        }
 
         /// Runs AppKit animator() changes. Frames jump to their final values right away (so layout and
         /// hit-testing always see the truth); only what's drawn animates. From any key press it's instant.

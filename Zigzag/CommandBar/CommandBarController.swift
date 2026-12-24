@@ -251,6 +251,10 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private let history = HistoryLookup(store: Profiles.shared.default.history)
     /// What was typed when the inline completion was last asked of History, while the answer is still coming.
     private var completionAsked: String?
+    /// A Return pressed before History said what the text completes to, until it does or `returnWait` is up.
+    private var heldReturn: (modifiers: NSEvent.ModifierFlags, limit: DispatchWorkItem)?
+    /// The longest a Return waits; tests give History longer.
+    static var returnWait: TimeInterval = 0.15
     /// The links just pasted as a list, and the field's text they made: any change to it and they're only text.
     private var linkList: (text: String, links: [LinkList.Link])?
     /// What a paste is putting in the field, line breaks and all, until the field says it changed.
@@ -337,7 +341,10 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         panel.onBarePress = { [weak self] event in self?.barePress(event) }
         scrim.onClick = { [weak self] in self?.dismiss() }
         history.onPages = { [weak self] in self?.mergeArrived(source: "history") }
-        history.onSites = { [weak self] in self?.completionArrived() }
+        history.onSites = { [weak self] in
+            self?.completionArrived()
+            self?.releaseReturn()
+        }
     }
 
     /// What the field's menu offers after Paste for the copied `text`.
@@ -444,6 +451,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         unsent = nil
         fill = nil
+        dropReturn()
         typed = field.stringValue
         // A site search hint from the last time the bar was open never carries over.
         refreshHint()
@@ -469,6 +477,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     func dismiss(restoringFocus: Bool = true) {
         guard isVisible, let host else { return }
         isVisible = false
+        dropReturn()
         splitTab = nil
         // Kept only for the new tab bar; opening something clears it (`activate`). In a keyword, with the keyword.
         unsent = mode == .newTab && !typed.isEmpty ? (keyword.map { "\($0.keyword) \(typed)" } ?? typed, Date()) : nil
@@ -993,7 +1002,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     /// Only a pointer that actually moved picks a row; a resting one must not steal the selection.
     private func pointerIsOn(_ row: CommandRowView, entered: Bool) {
-        guard let window = row.window, let index = rows.firstIndex(where: { $0 === row }) else { return }
+        guard heldReturn == nil, let window = row.window, let index = rows.firstIndex(where: { $0 === row }) else { return }
         let pointer = InteractiveView.pointer(in: window)
         if entered, pointer == pointerAtRest {
             // Where the bar opened, a finger slipping after ⌘T doesn't take Return from the first row.
@@ -1014,6 +1023,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     func step(_ delta: Int) {
         guard !results.isEmpty else { return }
         rowAtRest = nil
+        dropReturn()
         select((selectedIndex + delta + results.count) % results.count)
         fillSelected()
         // Focus stays in the field, so VoiceOver hears which row the arrows landed on.
@@ -1103,6 +1113,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let named = site?.name ?? next?.name
         let entering = named != nil && !isScoped, leaving = named == nil && isScoped
         let before = field.frame
+        dropReturn()
         scope = site
         if next != keyword {
             endKeyword()
@@ -1269,6 +1280,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     func controlTextDidChange(_ obj: Notification) {
         guard let editor = field.currentEditor() as? NSTextView else { return }
+        dropReturn()
         // Typing on a filled suggestion goes on from it, as if it had been typed.
         if let fill {
             typed = fill.text
@@ -1360,10 +1372,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// unless you've moved on since (the caret moved, a row picked with the arrows or pressed; another letter asks afresh).
     private func completionArrived() {
         if isRowPressed { completionAsked = nil }
-        guard isVisible, let asked = completionAsked, asked == typed, !isScoped, mode != .history, selectedIndex == 0,
-              let editor = field.currentEditor() as? NSTextView, !editor.hasMarkedText() else { return }
-        let atEnd = field.stringValue == typed && editor.selectedRange == NSRange(location: (typed as NSString).length, length: 0)
-        guard atEnd || completionIsSelected(editor) else { return }
+        guard let editor = completingEditor else { return }
         completionAsked = nil
         let next = InlineCompletion.next(previous: completion, found: foundCompletion(for: typed, source: "completion"), typed: typed)
         guard next != completion else { return }
@@ -1372,6 +1381,19 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         fillCompletion(editor)
         refreshHint()
         refreshResults(animated: true, source: "completion")
+    }
+
+    /// The field's editor, while the completion asked of History can still fill in.
+    private var completingEditor: NSTextView? {
+        guard isVisible, let asked = completionAsked, asked == typed, !isScoped, mode != .history, selectedIndex == 0,
+              let editor = field.currentEditor() as? NSTextView, !editor.hasMarkedText(), caretIsAfterTyped(editor) else { return nil }
+        return editor
+    }
+
+    /// The caret is where typing left it: at the end, or before the completion selected after what you typed.
+    private func caretIsAfterTyped(_ editor: NSTextView) -> Bool {
+        completionIsSelected(editor)
+            || (field.stringValue == typed && editor.selectedRange == NSRange(location: (typed as NSString).length, length: 0))
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -1458,6 +1480,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         editor.replaceCharacters(in: NSRange(location: end, length: (field.stringValue as NSString).length - end), with: "")
         editor.selectedRange = NSRange(location: end, length: 0)
         completion = nil
+        // Taken back, it stays away when an answer still coming arrives.
+        completionAsked = nil
         refreshHint()
         return true
     }
@@ -1487,6 +1511,37 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     }
 
     private func commit(modifiers: NSEvent.ModifierFlags) {
+        guard heldReturn == nil else { return }
+        // The search is first only until History says which site the text completes to.
+        if completingEditor != nil, case .search? = results.first?.kind {
+            holdReturn(modifiers)
+        } else {
+            openSelected(modifiers: modifiers)
+        }
+    }
+
+    private func holdReturn(_ modifiers: NSEvent.ModifierFlags) {
+        let limit = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.releaseReturn() }
+        }
+        heldReturn = (modifiers, limit)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.returnWait, execute: limit)
+    }
+
+    /// Another letter, an arrow, Esc or a click since: the Return no longer stands.
+    private func dropReturn() {
+        heldReturn?.limit.cancel()
+        heldReturn = nil
+    }
+
+    private func releaseReturn() {
+        guard let held = heldReturn else { return }
+        dropReturn()
+        guard !isRowPressed, let editor = field.currentEditor() as? NSTextView, caretIsAfterTyped(editor) else { return }
+        Tokens.Motion.asFromKey { openSelected(modifiers: held.modifiers) }
+    }
+
+    private func openSelected(modifiers: NSEvent.ModifierFlags) {
         if results.indices.contains(selectedIndex) {
             guard results[selectedIndex].isActionable else { return }
             activate(results[selectedIndex], modifiers: modifiers)

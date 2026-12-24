@@ -65,6 +65,12 @@
 - Results coming up in the command bar under a pointer that isn't moving → what you typed stays chosen for Return; moving the pointer onto a row picks it.
   Test: CommandBarFillTests.aRowUnderARestingPointerIsPickedOnlyOnceItMoves
   Test: CommandBarFillTests.thePointerWhereTheBarOpenedPicksNothing
+- Return right after the last letter, before History has said which site it completes to → it waits up to 0.15 seconds for the answer and opens that site; with nothing to complete, or no answer by then, it searches. Another letter, an arrow key, Esc or a click before then takes the Return back.
+  Test: CommandBarFillTests.returnBeforeHistoryAnswersOpensTheSite
+  Test: CommandBarFillTests.returnBeforeHistoryAnswersSearchesWhenNothingCompletes
+  Test: CommandBarFillTests.returnWaitsOnlyAMomentForHistory
+  Test: CommandBarFillTests.returnNeverWaitsWithNothingToWaitFor
+  Test: CommandBarFillTests.aWaitingReturnIsDroppedByWhatYouDoNext
 - Results still arriving while a row in the command bar is pressed → they wait for your next letter, and letting go opens the row you pressed.
   Test: CommandBarFillTests.suggestionsArrivingMidPressLeaveThePressedRowInPlace
   Test: CommandBarFillTests.aCompletionArrivingMidPressLeavesThePressedRowInPlace

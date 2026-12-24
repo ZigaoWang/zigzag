@@ -10,6 +10,9 @@ import Testing
         let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         var tab: Tab?
         var opened: [CommandResult.Kind] = []
+        /// How the last one was opened.
+        var modifiers: NSEvent.ModifierFlags = []
+        var fromKey = false
         init() { window?.isReleasedWhenClosed = false; window?.contentView = overlay }
         var commandBarOverlay: NSView { overlay }
         var commandBarPageFrame: NSRect { overlay.bounds }
@@ -21,7 +24,12 @@ import Testing
         var commandBarIsPrivate: Bool { false }
         func commandBarWillShow() {}
         func commandBarRestoreFocus() {}
-        func commandBarOpen(_ kind: CommandResult.Kind, modifiers: NSEvent.ModifierFlags, editing: Bool) -> Bool { opened.append(kind); return true }
+        func commandBarOpen(_ kind: CommandResult.Kind, modifiers: NSEvent.ModifierFlags, editing: Bool) -> Bool {
+            opened.append(kind)
+            self.modifiers = modifiers
+            fromKey = Tokens.Motion.isFromKey
+            return true
+        }
         func commandBarDidHide() {}
     }
 
@@ -75,6 +83,27 @@ import Testing
         await Task.yield()
         _ = await Profiles.shared.default.history.completionSites(for: "zq", asker: 0)
         try? await Task.sleep(for: .milliseconds(20))
+    }
+
+    /// Runs `body` with gritstone.com a favorite and History busy, so what the bar asks isn't answered until `answer`.
+    private func withHistoryBusy(returnWait: TimeInterval = 5, _ body: (_ answer: () -> Void) async throws -> Void) async throws {
+        let before = Library.shared.snapshot, wait = CommandBarController.returnWait
+        CommandBarController.returnWait = returnWait
+        await addFavorite("https://gritstone.com")
+        let gate = DispatchSemaphore(value: 0)
+        let (busy, started) = AsyncStream.makeStream(of: Void.self)
+        Task { _ = await Profiles.shared.default.history.search("zq", limit: 1, asker: 1) { _ in started.yield(); gate.wait(); return 0 } }
+        for await _ in busy { break }
+        defer {
+            gate.signal()
+            CommandBarController.returnWait = wait
+            Library.shared.restore(before)
+        }
+        try await body { gate.signal() }
+    }
+
+    private func opens(_ host: Host) async throws {
+        for _ in 0..<200 where host.opened.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
     }
 
     private func rows(_ bar: CommandBarController) -> [String] {
@@ -333,6 +362,98 @@ import Testing
         #expect(editor.string == "grits")
         row.mouseUp(with: try mouse(.leftMouseUp, at: middle(row), in: window))
         #expect(host.opened == [.search("grits")])
+    }
+
+    /// Return right after the last letter, before History says what it completes to: it goes to the site, once.
+    @Test func returnBeforeHistoryAnswersOpensTheSite() async throws {
+        try await withHistoryBusy { answer in
+            let host = Host()
+            let (bar, _, _) = try bar(host)
+            defer { bar.dismiss(restoringFocus: false) }
+            bar.debugType("grits")
+            bar.debugEnter(.command)
+            bar.debugEnter(.command)
+            #expect(host.opened.isEmpty && bar.isVisible)
+            answer()
+            try await opens(host)
+            #expect(host.opened == [.open(URL(string: "https://gritstone.com")!)])
+            #expect(host.modifiers == .command && host.fromKey)
+            #expect(!bar.isVisible)
+            await historyAnswered()
+            #expect(host.opened.count == 1)
+        }
+    }
+
+    /// With nothing to complete, the answer sends it to the search.
+    @Test func returnBeforeHistoryAnswersSearchesWhenNothingCompletes() async throws {
+        try await withHistoryBusy { answer in
+            let host = Host()
+            let (bar, _, _) = try bar(host)
+            defer { bar.dismiss(restoringFocus: false) }
+            bar.debugType("zqnothing")
+            bar.debugEnter()
+            answer()
+            try await opens(host)
+            #expect(host.opened == [.search("zqnothing")])
+        }
+    }
+
+    @Test func returnWaitsOnlyAMomentForHistory() async throws {
+        try await withHistoryBusy(returnWait: 0.02) { _ in
+            let host = Host()
+            let (bar, _, _) = try bar(host)
+            defer { bar.dismiss(restoringFocus: false) }
+            bar.debugType("grits")
+            bar.debugEnter()
+            try await opens(host)
+            #expect(host.opened == [.search("grits")])
+        }
+    }
+
+    /// Text that can't complete, and a completion taken back with Esc, search at once.
+    @Test func returnNeverWaitsWithNothingToWaitFor() async throws {
+        try await withHistoryBusy { answer in
+            let host = Host()
+            let (bar, _, _) = try bar(host)
+            defer { bar.dismiss(restoringFocus: false) }
+            bar.debugType("grit stone")
+            bar.debugEnter()
+            #expect(host.opened == [.search("grit stone")])
+            answer()
+
+            let other = Host()
+            let (second, window, editor) = try self.bar(other)
+            defer { second.dismiss(restoringFocus: false) }
+            second.debugType("grit")
+            for _ in 0..<200 where editor.string != "gritstone.com" { try await Task.sleep(for: .milliseconds(5)) }
+            second.debugLetterWillReplaceCompletion(try key("s", code: 1, in: window))
+            second.debugType("grits")
+            #expect(editor.string == "gritstone.com")
+            second.debugEscape()
+            #expect(editor.string == "grits")
+            second.debugEnter()
+            #expect(other.opened == [.search("grits")])
+        }
+    }
+
+    /// Another letter, the caret moved or Esc before the answer: the Return no longer stands.
+    @Test func aWaitingReturnIsDroppedByWhatYouDoNext() async throws {
+        try await withHistoryBusy { answer in
+            let hosts = [Host(), Host(), Host()]
+            let bars = try hosts.map { try bar($0) }
+            defer { bars.forEach { $0.0.dismiss(restoringFocus: false) } }
+            for (bar, _, _) in bars {
+                bar.debugType("grits")
+                bar.debugEnter()
+            }
+            bars[0].0.debugType("gritst")
+            bars[1].2.selectedRange = NSRange(location: 0, length: 0)
+            bars[2].0.debugEscape()
+            answer()
+            await historyAnswered()
+            #expect(hosts.allSatisfy { $0.opened.isEmpty })
+            #expect(bars.map { $0.0.isVisible } == [true, true, false])
+        }
     }
 
     /// Over the address (⌘L), a suggestion fills the same way.
