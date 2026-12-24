@@ -128,10 +128,24 @@ extension ZigzagBackup {
         return merge
     }
 
-    /// A space's profile and name, or a folder's parent and name.
+    /// A space's profile and name, or a folder's parent and name, with its source for a live one: a folder of yours
+    /// and a live one, or two of other sources, are never the same folder.
     private struct Place: Hashable {
         var owner: UUID?
         var name: String
+        var live: LiveSource? = nil
+
+        init(owner: UUID?, name: String) {
+            self.owner = owner
+            self.name = name
+        }
+
+        init(_ folder: BookmarkFolder, in parent: UUID?) {
+            self.init(owner: parent, name: folder.name)
+            live = folder.live?.source
+            // The feed found at its address, which a folder not fetched yet has none of.
+            live?.feed = nil
+        }
     }
 
     private struct RouteSite: Hashable {
@@ -167,46 +181,56 @@ extension ZigzagBackup {
     /// Adds `source`'s pinned pages that `here` doesn't have, with their folders and splits. Returns how many.
     private static func mergePages(of source: SpaceInfo, into here: inout SpaceInfo, pageIDs: inout Set<UUID>, folderIDs: inout Set<UUID>,
                                    icon: (String?) -> String?) -> Int {
-        var known = KnownPages(here.bookmarks)
+        func feedPages(_ folders: [BookmarkFolder]?) -> Set<UUID> { Set((folders ?? []).filter { $0.live != nil }.flatMap(\.bookmarkIDs)) }
+        let feedPagesHere = feedPages(here.folders), feedPagesThere = feedPages(source.folders)
+        var folders = here.folders ?? []
+        var folderMap: [UUID: UUID] = [:]
+        // The first folder by ID, and by place, as a scan from the top finds them, from maps (#830).
+        var folderByID: [UUID: Int] = [:]
+        var folderByPlace: [Place: Int] = [:]
+        for i in folders.indices {
+            if folderByID[folders[i].id] == nil { folderByID[folders[i].id] = i }
+            let place = Place(folders[i], in: folders[i].parentID)
+            if folderByPlace[place] == nil { folderByPlace[place] = i }
+        }
+        let backupFolders = parentsFirst(source.folders ?? [])
+        var homes: [Int] = []
+        // A live folder still here keeps the pages its feed gave it last: the backup's older ones stay out.
+        var outdated: Set<UUID> = []
+        for folder in backupFolders {
+            let parent = folder.parentID.flatMap { folderMap[$0] }
+            let place = Place(folder, in: parent)
+            let byID = folderByID[folder.id].flatMap { (folders[$0].live == nil) == (folder.live == nil) ? $0 : nil }
+            if let same = byID ?? folderByPlace[place] {
+                folderMap[folder.id] = folders[same].id
+                if folder.live != nil { outdated.formUnion(folder.bookmarkIDs) }
+                homes.append(same)
+            } else {
+                var copy = folder
+                copy.id = fresh(folder.id, in: &folderIDs)
+                copy.parentID = parent
+                copy.bookmarkIDs = []
+                copy.tucked = nil
+                if folderByID[copy.id] == nil { folderByID[copy.id] = folders.count }
+                if folderByPlace[place] == nil { folderByPlace[place] = folders.count }
+                homes.append(folders.count)
+                folders.append(copy)
+                folderMap[folder.id] = copy.id
+            }
+        }
+
+        // A page in a live folder is its feed's: the same address pinned beside it is a page of its own.
+        var known = KnownPages(here.bookmarks.filter { !feedPagesHere.contains($0.id) })
         var added: [UUID: UUID] = [:]
         var list = here.bookmarks
-        for page in source.bookmarks where known.add(page) {
+        for page in source.bookmarks where feedPagesThere.contains(page.id) ? !outdated.contains(page.id) : known.add(page) {
             var copy = page
             copy.id = fresh(page.id, in: &pageIDs)
             copy.icon = icon(page.icon)
             list.append(copy)
             added[page.id] = copy.id
         }
-
-        var folders = here.folders ?? []
-        var folderMap: [UUID: UUID] = [:]
-        // The first folder by ID, and by parent and name, as a scan from the top finds them, from maps (#830).
-        var folderByID: [UUID: Int] = [:]
-        var folderByPlace: [Place: Int] = [:]
-        for i in folders.indices {
-            if folderByID[folders[i].id] == nil { folderByID[folders[i].id] = i }
-            let place = Place(owner: folders[i].parentID, name: folders[i].name)
-            if folderByPlace[place] == nil { folderByPlace[place] = i }
-        }
-        for folder in parentsFirst(source.folders ?? []) {
-            let parent = folder.parentID.flatMap { folderMap[$0] }
-            let pages = folder.bookmarkIDs.compactMap { added[$0] }
-            let place = Place(owner: parent, name: folder.name)
-            if let same = folderByID[folder.id] ?? folderByPlace[place] {
-                folderMap[folder.id] = folders[same].id
-                folders[same].bookmarkIDs += pages
-            } else {
-                var copy = folder
-                copy.id = fresh(folder.id, in: &folderIDs)
-                copy.parentID = parent
-                copy.bookmarkIDs = pages
-                copy.tucked = nil
-                if folderByID[copy.id] == nil { folderByID[copy.id] = folders.count }
-                if folderByPlace[place] == nil { folderByPlace[place] = folders.count }
-                folders.append(copy)
-                folderMap[folder.id] = copy.id
-            }
-        }
+        for (folder, home) in zip(backupFolders, homes) { folders[home].bookmarkIDs += folder.bookmarkIDs.compactMap { added[$0] } }
 
         var splits = here.pinnedSplits ?? []
         for split in source.pinnedSplits ?? [] {

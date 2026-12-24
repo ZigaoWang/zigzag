@@ -671,6 +671,64 @@ import Testing
         #expect(Set(result.bookmarks.map(\.url)).count == result.bookmarks.count)
     }
 
+    /// A live folder still here keeps the pages its feed gave it last, not the ones it had in the backup; one that isn't
+    /// here comes back with its own.
+    @Test func aLiveFolderStillHereKeepsItsFeedsPages() throws {
+        func live(_ entries: [Bookmark], id: UUID = UUID(), _ address: String = "https://example.com/feed") -> BookmarkFolder {
+            var folder = BookmarkFolder(id: id, name: "News", bookmarkIDs: entries.map(\.id))
+            folder.live = LiveFolder(source: .feed(URL(string: address)!), items: entries.map { LiveItem(key: $0.title, url: $0.url, title: $0.title, bookmarkID: $0.id) })
+            return folder
+        }
+        let old = [page("old1", "Old 1"), page("shared", "Shared")], new = [page("new", "New"), page("shared", "Shared")]
+        let kept = page("shared", "Shared, pinned by hand")
+        var space = SpaceInfo(name: "Work", color: .sky)
+        space.bookmarks = old + [kept]
+        let folder = live(old)
+        space.folders = [folder]
+        var backup = ZigzagBackup()
+        backup.spaces = [space]
+
+        var here = space
+        here.bookmarks = new
+        // The same folder, and one made again for the same feed.
+        for id in [folder.id, UUID()] {
+            here.folders = [live(new, id: id)]
+            let merge = backup.merged(into: contents([here]))
+            let result = merge.contents.spaces[0]
+            #expect(result.folders == here.folders)
+            // Only the page pinned by hand comes, though the feed has it too.
+            #expect(result.bookmarks.map(\.title) == ["New", "Shared", kept.title])
+            #expect(backup.merged(into: merge.contents).pinned == 0)
+        }
+
+        // Another feed's folder of the same name, or a new Mac: it comes back as it was.
+        here.folders = [live(new, "https://example.net/feed")]
+        for existing in [[here], []] {
+            let result = try #require(backup.merged(into: contents(existing)).contents.spaces.first)
+            #expect(result.folders?.last == folder)
+            #expect(result.bookmarks.map(\.id).suffix(3) == space.bookmarks.map(\.id).suffix(3))
+        }
+    }
+
+    /// A folder of yours named like a live one here is a folder of its own: its pages never go into the live one.
+    @Test func aFolderNamedLikeALiveOneComesBackApart() throws {
+        let inside = page("inside", "Inside"), entry = page("entry", "Entry")
+        var space = SpaceInfo(name: "Work", color: .sky)
+        space.bookmarks = [inside]
+        space.folders = [BookmarkFolder(name: "News", bookmarkIDs: [inside.id])]
+        var backup = ZigzagBackup()
+        backup.spaces = [space]
+        var here = space
+        here.bookmarks = [entry]
+        var live = BookmarkFolder(name: "News", bookmarkIDs: [entry.id])
+        live.live = LiveFolder(source: .feed(URL(string: "https://example.com/feed")!),
+                               items: [LiveItem(key: "entry", url: entry.url, title: entry.title, bookmarkID: entry.id)])
+        here.folders = [live]
+        let result = backup.merged(into: contents([here])).contents.spaces[0]
+        #expect(result.folders?.map(\.bookmarkIDs) == [[entry.id], [inside.id]])
+        #expect(result.folders?.first == live)
+    }
+
     /// On a new Mac the first space, unpinned and of the same name, takes the backup's place and look.
     @Test func aNewMacsFirstSpaceTakesTheBackupsLook() {
         var personal = SpaceInfo(name: "Personal", color: .sage)

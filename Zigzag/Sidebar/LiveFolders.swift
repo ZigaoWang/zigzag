@@ -2,7 +2,7 @@ import Foundation
 import Network
 
 /// Where a live folder's pages come from: a feed (or a site that links to one), or a GitHub list for a username.
-nonisolated struct LiveSource: Codable, Equatable, Sendable {
+nonisolated struct LiveSource: Codable, Hashable, Sendable {
     /// What was typed: a feed's address or a site's.
     var address: URL?
     /// The feed found there: the address itself, or the one its page links to. Nil until it's been looked up.

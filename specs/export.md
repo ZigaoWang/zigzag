@@ -47,6 +47,9 @@
   Test: ExportTests.restoringTwiceAddsNothingTheSecondTime
 - A space that's still here → gains only the pages it doesn't have, in the folders they were in.
   Test: ExportTests.aSpaceThatsStillHereGainsOnlyWhatItLacks
+- A live folder that's still here → keeps the pages its feed gave it last, and none of the backup's older ones come; one that isn't here comes back with its own. A folder of yours with a live folder's name comes back as its own folder.
+  Test: ExportTests.aLiveFolderStillHereKeepsItsFeedsPages
+  Test: ExportTests.aFolderNamedLikeALiveOneComesBackApart
 - Pinned pages or favorites whose addresses differ only after the # → both come back.
   Test: ExportTests.pinsThatDifferOnlyAfterTheHashAreBothRestored
 - A new Mac's first space, of the same name and with nothing pinned → takes the backup's look and pages, not a second copy.
