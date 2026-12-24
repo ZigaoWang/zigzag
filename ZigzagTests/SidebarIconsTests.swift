@@ -1138,6 +1138,25 @@ struct SidebarIconsTests {
         }
     }
 
+    /// ⌃ held shows the spaces' numbers over their keys, and none over the widened column, which has no keys for them
+    /// (#1057).
+    @Test func widenedNoSpaceNumbersShow() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                let sidebar = controller.sidebar, hints = try #require(controller.numberHints)
+                hints.debugShowSpaces()
+                #expect(sidebar.showsSpaceNumbers, "the open sidebar has them")
+                hints.hideSpaces()
+                fold(controller)
+                rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+                try #require(sidebar.isWidened)
+                hints.debugShowSpaces()
+                #expect(!hints.areSpacesShown && !sidebar.showsSpaceNumbers)
+                controller.root.debugEdgePointer(nil)
+            }
+        }
+    }
+
     /// A split favorite widened: one row with a line a page, each page's own name beside its icon, the icons where the
     /// column has them, and the page's × where a row has its, at the line's end; no × on the corner (#1010).
     @Test(arguments: [(2, false), (3, false), (4, false), (2, true), (4, true)])

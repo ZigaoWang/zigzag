@@ -1242,8 +1242,9 @@ final class SidebarView: NSView {
                                 width: view.width, height: height).integral
         }
     }
-    /// Whether the space keys are there to show numbers on: more than one space, in a window that switches them.
-    var hasSpaceKeys: Bool { !isPrivate && dots.count > 1 }
+    /// Whether the space keys are there to show numbers on: more than one space, in a window that switches them, and
+    /// not the folded column, which has the current space's alone.
+    var hasSpaceKeys: Bool { !isFolded && !isPrivate && dots.count > 1 }
     /// The spaces its window lists (`TabManager.listedSpaces`): all, unless it keeps to one profile.
     var listedSpaces: () -> [SpaceInfo] = { Library.shared.yourSpaces }
     /// A private window keeps to one space and makes none: no dots to switch, no button to add one.

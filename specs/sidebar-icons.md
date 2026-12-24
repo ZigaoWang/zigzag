@@ -341,6 +341,8 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsShots.spaceMenuShots
 - ⌃1–⌃9 and ⌥⌘← / ⌥⌘→ → as always; the column shows the new space's tiles.
   No test yet.
+- ⌃ held, widened too → no space numbers: the column has only the key of the space you're in.
+  Test: SidebarIconsTests.widenedNoSpaceNumbersShow
 - Swipe sideways on the column, two fingers on the trackpad or one on a touch screen → the space swipe as on the
   sidebar, with the column as the sidebar: each space's tiles slide inside the column, clipped to it; the lights
   stay put; the page card slides as it does today; the space key gives way to the next space's as far as the
