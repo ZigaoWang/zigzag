@@ -111,6 +111,95 @@ extension CrossSiteCookiesTests {
         return condition()
     }
 
+    private func cookieNames(in store: WKWebsiteDataStore) async -> [String] {
+        await store.httpCookieStore.allCookies().map(\.name).sorted()
+    }
+
+    private func waitForCookieNames(in store: WKWebsiteDataStore, until condition: @escaping (Set<String>) -> Bool,
+                                    timeout: TimeInterval = 5) async -> [String] {
+        let end = Date().addingTimeInterval(timeout)
+        var names: [String] = []
+        while Date() < end {
+            names = await cookieNames(in: store)
+            if condition(Set(names)) { return names }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return names
+    }
+
+    private func clearCookies(in store: WKWebsiteDataStore) async {
+        for cookie in await store.httpCookieStore.allCookies() {
+            await store.httpCookieStore.deleteCookie(cookie)
+        }
+    }
+
+    private func waitForFrames(_ count: Int, in webView: WKWebView, timeout: TimeInterval = 5) async -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if let text = (try? await webView.evaluateJavaScript("String(window.frameReady || 0)")) as? String,
+               let ready = Int(text), ready >= count { return true }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return false
+    }
+
+    private func configuredWebView(store: WKWebsiteDataStore, profile: UUID) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = store
+        SiteCookiePolicy.attach(to: configuration, profile: profile)
+        return WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
+    }
+
+    private func startRuntimePages() async throws -> (server: LocalPageServer, port: UInt16) {
+        let port = TestPort()
+        let server = try LocalPageServer { _, path in
+            let p = port.value
+            switch path {
+            case "/top":
+                return .init(headers: ["Content-Type": "text/html", "Set-Cookie": "top=1; Path=/"], body: Data("""
+                <!doctype html><script>
+                window.frameReady = 0;
+                addEventListener('message', e => { if (e.data === 'ready') window.frameReady++ });
+                document.cookie = 'topjs=1';
+                </script>
+                <iframe src="http://127.0.0.1:\(p)/frame"></iframe>
+                <iframe src="http://localhost:\(p)/same"></iframe>
+                """.utf8))
+            case "/frame":
+                return .init(headers: ["Content-Type": "text/html", "Set-Cookie": "frame=1; Path=/"], body: Data("""
+                <!doctype html><script>document.cookie = 'js=1'; top.postMessage('ready', '*');</script>
+                <iframe src="http://127.0.0.1:\(p)/nested"></iframe>
+                """.utf8))
+            case "/nested":
+                return .init(headers: ["Content-Type": "text/html", "Set-Cookie": "nested=1; Path=/"], body: Data("""
+                <!doctype html><script>document.cookie = 'nestedjs=1'; top.postMessage('ready', '*');</script>
+                """.utf8))
+            case "/same":
+                return .init(headers: ["Content-Type": "text/html", "Set-Cookie": "same=1; Path=/"], body: Data("""
+                <!doctype html><script>document.cookie = 'samejs=1'; top.postMessage('ready', '*');</script>
+                """.utf8))
+            case "/reverse":
+                return .init(headers: ["Content-Type": "text/html", "Set-Cookie": "retop=1; Path=/"], body: Data("""
+                <!doctype html><script>
+                window.frameReady = 0;
+                addEventListener('message', e => { if (e.data === 'ready') window.frameReady++ });
+                document.cookie = 'retopjs=1';
+                </script>
+                <iframe src="http://localhost:\(p)/reverse-frame"></iframe>
+                """.utf8))
+            case "/reverse-frame":
+                return .init(headers: ["Content-Type": "text/html", "Set-Cookie": "reverseframe=1; Path=/"], body: Data("""
+                <!doctype html><script>document.cookie = 'reversejs=1'; top.postMessage('ready', '*');</script>
+                """.utf8))
+            default:
+                return .html("")
+            }
+        }
+        let base = try await server.start()
+        port.value = UInt16(try #require(base.port))
+        return (server, port.value)
+    }
+
     @Test func prepareRulesWaitsForQueuedAllowanceLog() async throws {
         try await withScratchPolicy { profile in
             let store = WKWebsiteDataStore.nonPersistent()
@@ -506,5 +595,194 @@ extension CrossSiteCookiesTests {
         try? await Task.sleep(for: .milliseconds(300))
         let defaultAgain = await loadCookieNames()
         #expect(defaultAgain == localOnly, "\(defaultAgain)")
+    }
+
+    @Test func blockedFrameCookieGuardReadsAsNative() async throws {
+        try await withScratchPolicy { profile in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossSiteCookiesTests-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            SiteCookiePolicy.ruleStore = try #require(WKContentRuleListStore(url: folder))
+            let storeID = UUID()
+            let store = WKWebsiteDataStore(forIdentifier: storeID)
+            defer { Task { try? await WKWebsiteDataStore.remove(forIdentifier: storeID) } }
+            WebKitSetup.scopeCrossSiteCookies(in: store)
+            try? await Task.sleep(for: .milliseconds(200))
+            let port = TestPort()
+            let server = try LocalPageServer { _, path in
+                let p = port.value
+                switch path {
+                case "/top":
+                    return .init(headers: ["Content-Type": "text/html"], body: Data("""
+                    <!doctype html><script>addEventListener('message', e => { if (e.data.startsWith('{')) window.guard = e.data })</script>
+                    <iframe src="http://127.0.0.1:\(p)/frame"></iframe>
+                    """.utf8))
+                case "/frame":
+                    return LocalPageServer.Reply.html("""
+                    <!doctype html><script>
+                    (() => {
+                      const proto = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')?.get ? Document.prototype
+                        : (Object.getOwnPropertyDescriptor(HTMLDocument.prototype, 'cookie')?.get ? HTMLDocument.prototype : document);
+                      const d = Object.getOwnPropertyDescriptor(proto, 'cookie') || {};
+                      const getter = d.get, setter = d.set;
+                      const text = (f) => f ? Function.prototype.toString.call(f) : '';
+                      const nl = String.fromCharCode(10);
+                      const nativeCookie = 'function cookie() {' + nl + '    [native code]' + nl + '}';
+                      const nativeToString = 'function toString() {' + nl + '    [native code]' + nl + '}';
+                      const info = {
+                        has: !!getter && !!setter,
+                        native: getter ? getter.name === 'get cookie' && getter.length === 0 && text(getter) === nativeCookie && String(getter) === text(getter) : false,
+                        name: getter ? getter.name : '',
+                        length: getter ? getter.length : -1,
+                        setterNative: setter ? setter.name === 'set cookie' && setter.length === 1 && text(setter) === nativeCookie && String(setter) === text(setter) : false,
+                        setterName: setter ? setter.name : '',
+                        setterLength: setter ? setter.length : -1,
+                        toStringNative: Function.prototype.toString.name === 'toString' && text(Function.prototype.toString) === nativeToString
+                      };
+                      parent.postMessage(JSON.stringify(info), '*');
+                    })();
+                    </script>
+                    """)
+                default:
+                    return .html("")
+                }
+            }
+            let base = try await server.start()
+            defer { server.stop() }
+            let number = UInt16(try #require(base.port))
+            port.value = number
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "localhost", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            let webView = configuredWebView(store: store, profile: profile)
+            let load = PageLoad()
+            await load.load(try #require(URL(string: "http://localhost:\(number)/top")), in: webView)
+            var json: String?
+            let end = Date().addingTimeInterval(5)
+            while Date() < end {
+                if let value = (try? await webView.evaluateJavaScript("window.guard || ''")) as? String, !value.isEmpty {
+                    json = value
+                    break
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            let data = try #require(json?.data(using: .utf8))
+            let info = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+            #expect(info["has"] as? Bool == true)
+            #expect(info["name"] as? String == "get cookie")
+            #expect((info["length"] as? NSNumber)?.intValue == 0)
+            #expect(info["setterName"] as? String == "set cookie")
+            #expect((info["setterLength"] as? NSNumber)?.intValue == 1)
+            #expect(info["native"] as? Bool == true, "\(info)")
+            #expect(info["setterNative"] as? Bool == true, "\(info)")
+            #expect(info["toStringNative"] as? Bool == true)
+        }
+    }
+
+    @Test func moreSpecificAllowBeneathStrictParentWorks() async throws {
+        try await withScratchPolicy { profile in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossSiteCookiesTests-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            SiteCookiePolicy.ruleStore = try #require(WKContentRuleListStore(url: folder))
+            let storeID = UUID()
+            let store = WKWebsiteDataStore(forIdentifier: storeID)
+            defer { Task { try? await WKWebsiteDataStore.remove(forIdentifier: storeID) } }
+            SiteCookiePolicy.storeIfMade = { _ in store }
+            SiteCookiePolicy.storeForRevoke = { _ in store }
+            SiteCookiePolicy.logInteraction = { url, store, done in
+                WebKitPrivateAPI.logUserInteraction(for: url, in: store, completion: done)
+            }
+            SiteCookiePolicy.openTopSites = { _ in [] }
+            WebKitSetup.scopeCrossSiteCookies(in: store)
+            try? await Task.sleep(for: .milliseconds(300))
+            let (server, number) = try await startRuntimePages()
+            defer { server.stop() }
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "localhost", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "sub.localhost", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            let localOnly: Set<String> = ["same", "samejs", "top", "topjs"]
+            let all: Set<String> = ["frame", "js", "nested", "nestedjs", "same", "samejs", "top", "topjs"]
+            @MainActor func loadNames(host: String, frames: Int, expected: Set<String>) async throws -> [String] {
+                let webView = configuredWebView(store: store, profile: profile)
+                let load = PageLoad()
+                await load.load(try #require(URL(string: "http://\(host):\(number)/top")), in: webView)
+                #expect(await waitForFrames(frames, in: webView))
+                _ = await waitForCookieNames(in: store, until: { $0.isSuperset(of: expected) })
+                try? await Task.sleep(for: .milliseconds(200))
+                return await cookieNames(in: store)
+            }
+            let blocked = try await loadNames(host: "localhost", frames: 3, expected: localOnly)
+            #expect(Set(blocked) == localOnly, "\(blocked)")
+            await clearCookies(in: store)
+            let allowed = try await loadNames(host: "sub.localhost", frames: 3, expected: all)
+            #expect(Set(allowed) == all, "\(allowed)")
+        }
+    }
+
+    @Test func defaultAfterInteractionAllowsNonTrackerFrames() async throws {
+        try await withScratchPolicy { profile in
+            let storeID = UUID()
+            let store = WKWebsiteDataStore(forIdentifier: storeID)
+            defer { Task { try? await WKWebsiteDataStore.remove(forIdentifier: storeID) } }
+            WebKitSetup.scopeCrossSiteCookies(in: store)
+            try? await Task.sleep(for: .milliseconds(300))
+            let (server, number) = try await startRuntimePages()
+            defer { server.stop() }
+            let localOnly: Set<String> = ["same", "samejs", "top", "topjs"]
+            let all: Set<String> = ["frame", "js", "nested", "nestedjs", "same", "samejs", "top", "topjs"]
+            @MainActor func loadNames(expected: Set<String>) async -> [String] {
+                let webView = configuredWebView(store: store, profile: profile)
+                let load = PageLoad()
+                await load.load(URL(string: "http://localhost:\(number)/top")!, in: webView)
+                #expect(await waitForFrames(3, in: webView))
+                _ = await waitForCookieNames(in: store, until: { $0.isSuperset(of: expected) }, timeout: 4)
+                try? await Task.sleep(for: .milliseconds(200))
+                return await cookieNames(in: store)
+            }
+            let blocked = await loadNames(expected: localOnly)
+            #expect(Set(blocked) == localOnly, "\(blocked)")
+            await clearCookies(in: store)
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                WebKitPrivateAPI.logUserInteraction(for: URL(string: "https://localhost")!, in: store) { done.resume() }
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+            let allowed = await loadNames(expected: all)
+            #expect(Set(allowed) == all, "\(allowed)")
+        }
+    }
+
+    @Test func allowSignInLetsNestedFramesAndLeavesOtherSitesAlone() async throws {
+        try await withScratchPolicy { profile in
+            let storeID = UUID()
+            let store = WKWebsiteDataStore(forIdentifier: storeID)
+            defer { Task { try? await WKWebsiteDataStore.remove(forIdentifier: storeID) } }
+            SiteCookiePolicy.storeIfMade = { _ in store }
+            SiteCookiePolicy.storeForRevoke = { _ in store }
+            SiteCookiePolicy.logInteraction = { url, store, done in
+                WebKitPrivateAPI.logUserInteraction(for: url, in: store, completion: done)
+            }
+            SiteCookiePolicy.openTopSites = { _ in [] }
+            WebKitSetup.scopeCrossSiteCookies(in: store)
+            try? await Task.sleep(for: .milliseconds(300))
+            let (server, number) = try await startRuntimePages()
+            defer { server.stop() }
+            #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "localhost", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            let all: Set<String> = ["frame", "js", "nested", "nestedjs", "same", "samejs", "top", "topjs"]
+            let reverseTop: Set<String> = ["retop", "retopjs"]
+            @MainActor func loadNames(host: String, path: String, frames: Int, expected: Set<String>) async -> [String] {
+                let webView = configuredWebView(store: store, profile: profile)
+                let load = PageLoad()
+                await load.load(URL(string: "http://\(host):\(number)/\(path)")!, in: webView)
+                #expect(await waitForFrames(frames, in: webView))
+                _ = await waitForCookieNames(in: store, until: { $0.isSuperset(of: expected) }, timeout: 4)
+                try? await Task.sleep(for: .milliseconds(200))
+                return await cookieNames(in: store)
+            }
+            let allowed = await loadNames(host: "localhost", path: "top", frames: 3, expected: all)
+            #expect(Set(allowed) == all, "\(allowed)")
+            await clearCookies(in: store)
+            let other = await loadNames(host: "127.0.0.1", path: "reverse", frames: 1, expected: reverseTop)
+            #expect(Set(other) == reverseTop, "\(other)")
+        }
     }
 }

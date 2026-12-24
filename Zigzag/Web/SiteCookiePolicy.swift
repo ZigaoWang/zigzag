@@ -329,8 +329,22 @@ enum SiteCookiePolicy {
           if (!active || active.choice !== 'block') return;
           const ownHost = location.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
           if (covers(ownHost, active.scope)) return;
-          const noCookie = { configurable: true, enumerable: true, get() { return ''; }, set(value) {} };
-          try { Object.defineProperty(Document.prototype, 'cookie', noCookie); }
+          \(PageGuard.nativeLook)
+          const getter = function () { return ''; };
+          const setter = function (value) {};
+          Object.defineProperty(getter, 'name', { configurable: true, value: 'get cookie' });
+          Object.defineProperty(setter, 'name', { configurable: true, value: 'set cookie' });
+          let proto = typeof Document !== 'undefined' ? Document.prototype : document;
+          let original = Object.getOwnPropertyDescriptor(proto, 'cookie');
+          if (!original && typeof HTMLDocument !== 'undefined' && HTMLDocument.prototype) {
+            const html = Object.getOwnPropertyDescriptor(HTMLDocument.prototype, 'cookie');
+            if (html) { proto = HTMLDocument.prototype; original = html; }
+          }
+          if (!original) { proto = document; original = Object.getOwnPropertyDescriptor(proto, 'cookie'); }
+          const noCookie = { configurable: original ? original.configurable : true, enumerable: original ? original.enumerable : true, get: getter, set: setter };
+          if (original && original.get) looksNative(getter, original.get);
+          if (original && original.set) looksNative(setter, original.set);
+          try { Object.defineProperty(proto, 'cookie', noCookie); }
           catch (e) { try { Object.defineProperty(document, 'cookie', noCookie); } catch (e2) {} }
         })();
         """
