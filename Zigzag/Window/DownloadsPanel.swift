@@ -414,10 +414,10 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         }
         let quiet = (item?.state == .finished || item?.state == .handedOff) && !fileMissing
         actionButton.isHidden = quiet && !isHovered && !hasKeyboardFocus && !actionButton.hasKeyboardFocus
-        // Once clicked, the glyph stays and takes the accent, so the click shows it was taken.
+        // Once clicked, the glyph stays and takes the bar's accent, so the click shows it was taken.
         let promised = item?.opensWhenFinished == true
         promiseMark.isHidden = !canPromise || (!promised && !isHovered && !hasKeyboardFocus)
-        promiseMark.contentTintColor = promised ? Brand.Theme.for(self).accent : Tokens.Color.textTertiary
+        promiseMark.contentTintColor = promised ? Tokens.Color.accent : Tokens.Color.textTertiary
         let tip = promised
             ? String(localized: "Opens When It Finishes", comment: "Tooltip of the glyph on a download under way in the downloads panel, once its row was clicked: the file opens when it finishes.")
             : String(localized: "Open When It Finishes", comment: "Tooltip of the glyph on a download under way in the downloads panel, before a click on its row: a click opens the file when it finishes.")

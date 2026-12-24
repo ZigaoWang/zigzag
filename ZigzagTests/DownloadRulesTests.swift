@@ -2133,8 +2133,18 @@ struct DownloadsOpenWhenFinishedTests {
         #expect(opened.url == nil)
     }
 
-    /// The glyph that says what a click would do is gray; once clicked it takes the accent and says the file opens.
+    /// The glyph that says what a click would do is gray; once clicked it takes the front space's accent, as the bar,
+    /// and says the file opens. The row is in no browser window, as over the screen edge's sidebar.
     @Test func theGlyphTakesTheAccentOnceClicked() throws {
+        let before = Library.shared.snapshot
+        let fern = Library.shared.addSpace(name: "Glyph Fern", color: .fern)
+        let front = WindowManager.shared.newWindow(spaceID: fern.id, showCommandBar: false, placement: .behind)
+        WindowManager.shared.debugTarget = front
+        defer {
+            WindowManager.shared.debugTarget = nil
+            front.window?.close()
+            Library.shared.restore(before)
+        }
         let download = item("zz-open-\(UUID().uuidString).pdf")
         let row = DownloadRowView(frame: NSRect(x: 0, y: 0, width: 316, height: DownloadRowView.height))
         func tint() throws -> NSColor { try #require(row.debugPromiseMark.tint?.usingColorSpace(.sRGB)) }
@@ -2148,7 +2158,7 @@ struct DownloadsOpenWhenFinishedTests {
         row.configure(download)
         row.isHovered = false
         #expect(row.debugPromiseShown)
-        #expect(try tint() == Brand.Theme.for(row).accent.usingColorSpace(.sRGB))
+        #expect(try tint() == Brand.Theme.of(fern).accent.usingColorSpace(.sRGB))
         #expect(row.debugPromiseMark.toolTip == "Opens When It Finishes")
     }
 
