@@ -117,19 +117,41 @@ final class SidebarContainer: NSView {
 
     // MARK: Dropping links and files
 
-    /// The links and files a drag from another app carries, the ones Zigzag opens: shared with the page area.
+    /// The links and files a drag carries, from another app or out of a page, the ones Zigzag opens: shared with the
+    /// page area.
     static func droppedURLs(_ info: NSDraggingInfo) -> [URL] {
         let board = info.draggingPasteboard
-        // A tab being moved inside Zigzag is its own kind of drag, handled by the list.
-        if let source = info.draggingSource as? NSView, source.window?.windowController is BrowserWindowController { return [] }
+        let page = info.draggingSource as? WKWebView
+        // A download or a capture dragged out of a browser window is a file for another app.
+        if page == nil, let source = info.draggingSource as? NSView, source.window?.windowController is BrowserWindowController { return [] }
+        // A page can name any address in its drag: a file only when it's a file itself.
+        let takesFiles = page.map { $0.url?.isFileURL == true } ?? true
         if let urls = board.readObjects(forClasses: [NSURL.self], options: nil) as? [URL], !urls.isEmpty {
-            return urls.filter { ["http", "https", "file"].contains($0.scheme?.lowercased() ?? "") }
+            return urls.filter { url in
+                let scheme = url.scheme?.lowercased() ?? ""
+                return ["http", "https"].contains(scheme) || (scheme == "file" && takesFiles)
+            }
         }
-        if let text = board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
-           let url = URL(string: text), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host() != nil {
+        return droppedLinks(in: board.string(forType: .string) ?? "")
+    }
+
+    /// The links in dropped text: a list of them, one a line; an address with spaces in its path; or the link the text
+    /// begins with.
+    static func droppedLinks(in text: String) -> [URL] {
+        if let links = LinkList.links(in: text) { return links.map { $0.url } }
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        func link(_ url: URL?) -> [URL] {
+            guard let url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host() != nil else { return [] }
             return [url]
         }
-        return []
+        guard let first = text.split(whereSeparator: \.isWhitespace).first else { return [] }
+        // Past the space there's more of a path or a file's ending: one address, as the command bar takes it.
+        if first.endIndex < text.endIndex, !text.contains(where: \.isNewline),
+           text[first.endIndex...].range(of: #"/|\.[A-Za-z0-9]{1,5}$"#, options: .regularExpression) != nil,
+           let whole = CommandRanker.destination(from: text) {
+            return link(whole.url)
+        }
+        return link(URL(string: String(first)))
     }
 
     private func showDropRing(_ on: Bool) { Self.showDropRing(dropRing, on, around: bounds.insetBy(dx: 4, dy: 4), in: self) }
@@ -1708,6 +1730,8 @@ final class BrowserRootView: SpaceFrameView {
     /// An extension's side panel, docked right of the page while open.
     let sidePanel = ExtensionSidePanelView()
     private(set) var showsSidePanel = false
+    /// While the page glides back over the room a side panel had.
+    private var sidePanelCloses = false
 
     /// The panel is in its place, or gone, at once; the page glides to make room for it or take it back.
     func setSidePanelShown(_ shown: Bool) {
@@ -1719,8 +1743,13 @@ final class BrowserRootView: SpaceFrameView {
             sidePanel.layoutSubtreeIfNeeded()
         }
         guard changes else { return }
+        sidePanelCloses = !shown
         needsLayout = true
-        Tokens.Motion.animate(Tokens.Motion.snappy, evenFromKeyboard: true, moves: true) { self.layoutSubtreeIfNeeded() }
+        Tokens.Motion.animate(Tokens.Motion.snappy, evenFromKeyboard: true, moves: true, { self.layoutSubtreeIfNeeded() }, completion: { [weak self] in
+            guard let self, self.sidePanelCloses, !self.showsSidePanel else { return }
+            self.sidePanelCloses = false
+            self.refreshGlassFrame()
+        })
     }
 
     /// The sidebar docked along the window's edge, whole or folded to its column of icons (#737).
@@ -2583,8 +2612,14 @@ final class BrowserRootView: SpaceFrameView {
 
     private let pageDropRing = CALayer()
 
+    /// What a drag brings to the page area: a link let go beside the page it came out of stays there.
+    private func droppedURLs(_ sender: NSDraggingInfo) -> [URL] {
+        if let page = sender.draggingSource as? WKWebView, page.window === window { return [] }
+        return SidebarContainer.droppedURLs(sender)
+    }
+
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard !SidebarContainer.droppedURLs(sender).isEmpty else { return [] }
+        guard !droppedURLs(sender).isEmpty else { return [] }
         SidebarContainer.showDropRing(pageDropRing, true, around: cardFrame.insetBy(dx: 4, dy: 4), in: self)
         return .copy
     }
@@ -2595,7 +2630,7 @@ final class BrowserRootView: SpaceFrameView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         SidebarContainer.showDropRing(pageDropRing, false, around: cardFrame.insetBy(dx: 4, dy: 4), in: self)
-        return SidebarContainer.open(SidebarContainer.droppedURLs(sender), in: window)
+        return SidebarContainer.open(droppedURLs(sender), in: window)
     }
 
     override var mouseDownCanMoveWindow: Bool { true }
@@ -3371,8 +3406,9 @@ final class BrowserRootView: SpaceFrameView {
         if chromeBarShown, !barCoversFrame { return bounds }
         // Liquid Glass reads all behind it: one shape always, or the sidebar's frost shifted as a swipe landed (#736).
         if windowGlass?.isClear == true { return bounds }
-        // A split view's seam between its two pages shows the frame: glass under all of it then.
-        guard chromeSidebarShown, card.isAttached, !card.isHidden,
+        // A split view's seam between its two pages shows the frame, and so does the one beside a side panel: glass
+        // under all of it then.
+        guard chromeSidebarShown, card.isAttached, !card.isHidden, !showsSidePanel, !sidePanelCloses,
               extraCards.allSatisfy({ $0.isHidden || $0.alphaValue == 0 }) else { return bounds }
         return Self.mirrored(NSRect(x: 0, y: 0, width: min(bounds.width, dockedWidth + max(Tokens.Radius.attached, PageCardView.attachedRadius(in: window)) * 2), height: bounds.height),
                              in: bounds, if: sidebarOnRight)

@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// A link, an address or words dropped on an address field (#182): what the page goes to.
@@ -49,5 +50,93 @@ struct AddressDropTests {
         #expect(go("   \n ") == nil)
         #expect(go("javascript:alert(1)", urls: [URL(string: "javascript:alert(1)")!]) == nil)
         #expect(go("about:blank") == nil)
+    }
+}
+
+/// Links and files dropped on the sidebar and the page area: which of a drag's they take (#1057).
+@MainActor
+struct DroppedLinksTests {
+    private let a = URL(string: "https://a.example/1")!, b = URL(string: "https://b.example/2")!
+
+    private func drag(_ source: Any?, urls: [URL] = [], text: String? = nil) -> Drag {
+        let drag = Drag(source: source)
+        if !urls.isEmpty { drag.draggingPasteboard.writeObjects(urls.map { $0 as NSURL }) }
+        if let text { drag.draggingPasteboard.setString(text, forType: .string) }
+        return drag
+    }
+
+    @Test func textGivesTheLinksInIt() {
+        let plan = "https://files.example/Shared Documents/Plan.pdf"
+        for (text, links) in [
+            ("https://a.example/1", [a.absoluteString]), ("  https://a.example/1\n", [a.absoluteString]),
+            ("https://a.example/1\nhttps://b.example/2\n", [a.absoluteString, b.absoluteString]),
+            ("- One https://a.example/1\n- Two https://b.example/2", [a.absoluteString, b.absoluteString]),
+            ("https://a.example/1 is worth a read", [a.absoluteString]), ("https://a.example/1\nis worth a read", [a.absoluteString]),
+            (plan, ["https://files.example/Shared%20Documents/Plan.pdf"]),
+            ("two words", []), ("see https://a.example/1", []), ("", []), ("javascript:alert(1)", [])
+        ] {
+            #expect(SidebarContainer.droppedLinks(in: text).map { $0.absoluteString } == links, "\(text)")
+        }
+    }
+
+    /// A link out of a page opens on the sidebar of its own window and any other, and beside the page only in another.
+    @Test func aLinkOutOfAPageOpensOnTheSidebar() throws {
+        let space = Library.shared.spaces[0].id
+        func window() -> (TabManager, BrowserWindowController) {
+            let manager = TabManager(spaceID: space, isPrivate: true)
+            manager.select(manager.newTab(url: nil, spaceID: space))
+            return (manager, BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 700)))
+        }
+        let (manager, controller) = window(), (others, other) = window()
+        defer { for shown in [controller, other] { shown.window?.close() }; manager.invalidate(); others.invalidate() }
+        let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
+        controller.root.card.addSubview(page)
+        defer { page.removeFromSuperview() }
+        let local = URL(string: "http://127.0.0.1:9/dropped")!
+        let link = drag(page, urls: [local]), file = drag(page, urls: [URL(fileURLWithPath: "/tmp/dropped.txt")])
+        for root in [controller.root, other.root] {
+            #expect(root.sidebarContainer.draggingEntered(link) == .copy)
+            root.sidebarContainer.draggingExited(link)
+            #expect(root.sidebarContainer.draggingEntered(file).isEmpty, "a page on the web names no files")
+        }
+        #expect(controller.root.draggingEntered(link).isEmpty, "let go beside its own page")
+        #expect(other.root.draggingEntered(link) == .copy)
+        other.root.draggingExited(link)
+        // What Zigzag itself gives to other apps stays out; another app's file comes in.
+        #expect(SidebarContainer.droppedURLs(drag(controller.root.card, urls: [a])).isEmpty)
+        #expect(SidebarContainer.droppedURLs(drag(nil, urls: [URL(fileURLWithPath: "/tmp/dropped.txt")])).count == 1)
+
+        let before = manager.currentTabs.count
+        #expect(controller.root.sidebarContainer.performDragOperation(link))
+        #expect(manager.currentTabs.count == before + 1)
+        #expect(manager.selectedTab?.url == local)
+    }
+
+    /// A drag with a pasteboard of its own.
+    private final class Drag: NSObject, NSDraggingInfo {
+        let draggingSource: Any?
+        let draggingPasteboard = NSPasteboard(name: NSPasteboard.Name("zigzag-drop-\(UUID().uuidString)"))
+
+        init(source: Any?) {
+            draggingSource = source
+            super.init()
+            draggingPasteboard.clearContents()
+        }
+
+        var draggingDestinationWindow: NSWindow? { nil }
+        var draggingSourceOperationMask: NSDragOperation { .copy }
+        var draggingLocation: NSPoint { .zero }
+        var draggedImageLocation: NSPoint { .zero }
+        var draggedImage: NSImage? { nil }
+        var draggingSequenceNumber: Int { 1 }
+        var draggingFormation: NSDraggingFormation = .default
+        var animatesToDestination = false
+        var numberOfValidItemsForDrop = 1
+        var springLoadingHighlight: NSSpringLoadingHighlight { .none }
+        func slideDraggedImage(to screenPoint: NSPoint) {}
+        func resetSpringLoading() {}
+        func enumerateDraggingItems(options enumOpts: NSDraggingItemEnumerationOptions, for view: NSView?, classes classArray: [AnyClass],
+                                    searchOptions: [NSPasteboard.ReadingOptionKey: Any],
+                                    using block: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
     }
 }

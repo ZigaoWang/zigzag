@@ -18,6 +18,10 @@
   Test: SplitDropTests.aSplitIsNeverBrokenByADrop
 - Drop a link or file on the page → it opens as a tab, not a split.
   Test: SplitCloseTests.aLinkDroppedOnThePageOpensATabNotASplit
+- Drag a link out of a page onto the sidebar, its own window's or another's → it opens as a tab there; let go beside the page it came from, it does nothing.
+  Test: DroppedLinksTests.aLinkOutOfAPageOpensOnTheSidebar
+- Drop text on the sidebar → a list of links, one a line, opens them all, up to 20; a link with words after it opens the link.
+  Test: DroppedLinksTests.textGivesTheLinksInIt
 - Open in Split View in a tab's sidebar menu or the command bar → it opens on the right of the current page.
   Test: SplitCloseTests.openInSplitViewFromTheMenuOpensOnTheRight
   Test: EverydayFlowsTests.splitViewOpensClosesOnePageAndSeparates

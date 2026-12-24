@@ -2265,8 +2265,8 @@ struct ExtensionSidePanelTests {
         return met()
     }
 
-    /// A browser window and an extension with a panel to open in it.
-    private func inWindow(_ body: (BrowserWindowController, BridgeSidePanel, String) async throws -> Void) async throws {
+    /// A browser window, on an empty tab or `page`, and an extension with a panel to open in it.
+    private func inWindow(on page: URL? = nil, _ body: (BrowserWindowController, BridgeSidePanel, String) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("side-panel-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -2285,7 +2285,7 @@ struct ExtensionSidePanelTests {
         let space = Library.shared.spaces[0].id
         let manager = TabManager(spaceID: space)
         defer { manager.invalidate() }
-        let tab = Tab(url: nil, title: "Page", spaceID: space)
+        let tab = Tab(url: page, title: "Page", spaceID: space)
         manager.adopt([tab], in: space)
         manager.select(tab)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1200, height: 700))
@@ -2329,6 +2329,26 @@ struct ExtensionSidePanelTests {
             Tokens.Motion.debugReduceMotion = true
             #expect(bridge.open(id, in: controller))
             #expect(root.card.frame.maxX <= panel.frame.minX && !glides(root.card) && !glides(panel))
+        }
+    }
+
+    /// The seam beside the panel shows the frame, so the glass is under all of it; the page alone needs it only beside
+    /// the sidebar.
+    @Test(.animationsOn) func theGlassReachesTheSeamBesideThePanel() async throws {
+        let whole = BrowserRootView.isBorderless
+        BrowserRootView.isBorderless = true
+        defer { BrowserRootView.isBorderless = whole }
+        // An empty tab shows the glass through all of the window as it is.
+        try await inWindow(on: URL(string: "about:blank")) { controller, bridge, id in
+            let root = controller.root
+            root.layoutSubtreeIfNeeded()
+            let alone = root.glassFrame
+            try #require(alone.width < root.bounds.width / 2)
+            #expect(bridge.open(id, in: controller))
+            #expect(root.glassFrame == root.bounds)
+            root.sidePanel.onClose?()
+            #expect(root.glassFrame == root.bounds, "the page is still on its way over the seam")
+            #expect(await until { root.glassFrame == alone })
         }
     }
 
