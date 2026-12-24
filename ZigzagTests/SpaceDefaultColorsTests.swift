@@ -715,6 +715,9 @@ struct SpaceEditorTests {
         #expect(SpaceEditorPanel.current?.spaceID == space.id)
         try Self.click(row)
         #expect(SpaceEditorPanel.current == nil)
+        try Self.click(row)
+        try Self.click(row, count: 2)
+        #expect(SpaceEditorPanel.current?.spaceID == space.id)
     }
 
     /// The editor open on `space`, laid out.

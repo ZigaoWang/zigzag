@@ -1361,6 +1361,11 @@ final class SpaceSettingsRow: CarriedSettingsRow {
             (row as? SpaceSettingsRow)?.openEditor()
         }
         delete.isEnabled = Library.shared.yourSpaces.count > 1
+        onDoubleClick = { [weak self] in
+            // The first click may have opened it: asked for again, it would close.
+            guard let self, SpaceEditorPanel.current?.spaceID != self.spaceID else { return }
+            self.openEditor()
+        }
         // The row opens the same editor the sidebar uses.
         onRightClick = { [weak self] _ in self?.actionsMenu() }
         delete.onClick = { [weak self] _ in
