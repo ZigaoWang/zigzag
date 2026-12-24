@@ -1993,8 +1993,16 @@ final class SidebarView: NSView {
             if glidesDots, dot.frame.size == frame.size { Tokens.Motion.glide(dot, to: frame) } else { dot.frame = frame }
             x += dotSize
         }
-        if let current = dots.first(where: \.isSelected) { dotStrip.reveal(current.frame) }
+        guard let current = dots.first(where: \.isSelected) else { return }
+        let place = CurrentDot(space: current.spaceID, frame: current.frame, rowWidth: dotStrip.bounds.width)
+        guard place != revealedDot else { return }
+        revealedDot = place
+        dotStrip.reveal(current.frame)
     }
+
+    /// The current space's dot as last brought into sight: a row you scroll stays put until one of these changes.
+    private struct CurrentDot: Equatable { let space: UUID, frame: NSRect, rowWidth: CGFloat }
+    private var revealedDot: CurrentDot?
 
     /// The foot's buttons as rows while the column is widened (#1010): the space you're in, Zigzag Mini and Downloads,
     /// each where the column has it.

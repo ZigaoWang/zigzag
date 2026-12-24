@@ -307,6 +307,41 @@ struct SpaceSwitchLookTests {
         #expect(sidebar.debugChromeBlendShare == nil)
     }
 
+    /// A sidebar in the last of more spaces than its row shows, the row scrolled back to the first.
+    private func crowdedRow() throws -> (sidebar: SidebarView, spaces: [SpaceInfo], row: NSView, strip: NSView) {
+        for i in 1...14 { _ = Library.shared.addSpace(name: "Row \(i)") }
+        let spaces = Library.shared.yourSpaces
+        let sidebar = SidebarView(frame: NSRect(x: 0, y: 0, width: 240, height: 600))
+        sidebar.listedSpaces = { spaces }
+        sidebar.reloadSpaces(current: spaces[spaces.count - 1].id)
+        sidebar.layoutSubtreeIfNeeded()
+        let row = try #require(sidebar.dot(for: spaces[0].id)?.superview), strip = try #require(row.superview)
+        try #require(row.frame.minX < 0, "the space you're in is in sight")
+        strip.scrollWheel(with: try #require(scroll(1000, phase: 2)))
+        try #require(row.frame.minX == 0)
+        return (sidebar, spaces, row, strip)
+    }
+
+    /// A row of spaces you scrolled stays where you put it as pages load and play, until you go to another space or
+    /// the sidebar's width changes (#1057).
+    @Test func aScrolledRowOfSpacesStaysPut() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (sidebar, spaces, row, strip) = try crowdedRow()
+        // What a tab's new address or sound does to the sidebar.
+        sidebar.setNowPlaying([])
+        sidebar.layoutSubtreeIfNeeded()
+        #expect(row.frame.minX == 0)
+        sidebar.reloadSpaces(current: spaces[spaces.count - 2].id)
+        #expect(row.frame.minX < 0, "another space comes into sight")
+        strip.scrollWheel(with: try #require(scroll(1000, phase: 2)))
+        try #require(row.frame.minX == 0)
+        sidebar.frame.size.width = 230
+        sidebar.needsLayout = true
+        sidebar.layoutSubtreeIfNeeded()
+        #expect(row.frame.minX < 0, "at another width the space you're in comes into sight")
+    }
+
     /// OKLab lightness of an opaque color.
     private func lightness(_ c: [CGFloat]) -> Double {
         OKLab.lab(r: OKLab.decode(c[0]), g: OKLab.decode(c[1]), b: OKLab.decode(c[2])).l
