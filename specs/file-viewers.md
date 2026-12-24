@@ -122,6 +122,8 @@
   Test: FileViewerShots.aPDFOnYourMacHasOpenAndShowInFinderNotDownload
 - Download or ⌘S on a PDF from the web → saved under the name its server gives it, else its address's, ending in .pdf; one with neither is Document.pdf.
   Test: MiniPDFTests.aDownloadedPDFKeepsItsServersName
+- A PDF or document that can't be saved → a message says so, and why when it's something you can fix, in Zigzag Mini and an installed app's window as in a tab.
+  Test: MiniPDFTests.aFileThatCantBeSavedSaysSoInZigzagMini
 
 ## Office and Apple documents
 - Open a Word, Excel, PowerPoint, Pages, Numbers, Keynote or RTF file on your Mac → it shows read-only in the tab in macOS's own Quick Look view, and the address bar names the file.

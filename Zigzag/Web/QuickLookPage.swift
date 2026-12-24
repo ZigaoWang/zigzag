@@ -520,11 +520,11 @@ final class QuickLookViewerView: NSView {
 
     private func save() async -> URL? {
         guard let window, let data = await bytes() else { return nil }
-        let controller = WindowManager.shared.controller(for: window)
+        let host = WindowManager.shared.promptHost(for: window)
         do {
             return try await DownloadManager.shared.save(data, named: name, from: source, isPrivate: isPrivate, profile: profile, window: window)?.destination
         } catch {
-            if let controller { Toast.show(SaveFailure.message(String(localized: "Couldn’t download the document", comment: "Toast when downloading an Office or Apple document shown in a tab fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4, in: controller) }
+            host?.promptToast(SaveFailure.message(String(localized: "Couldn’t download the document", comment: "Toast when downloading an Office or Apple document shown in a tab fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4)
             return nil
         }
     }

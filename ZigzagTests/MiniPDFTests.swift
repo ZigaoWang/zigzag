@@ -7,7 +7,8 @@ import WebKit
 /// there (#901); find, zoom and ⌘0 go to the viewer.
 @MainActor @Suite(.serialized)
 struct MiniPDFTests {
-    /// A server with a PDF at /paper.pdf, the same one inline at an address without a file name, and a page linking to it.
+    /// A server with a PDF at /paper.pdf, the same one inline at an address without a file name, a document at /notes.rtf,
+    /// and a page linking to the PDF.
     private final class Site {
         let server: LocalPageServer
         let base: URL
@@ -19,6 +20,8 @@ struct MiniPDFTests {
                     return LocalPageServer.Reply(headers: ["Content-Type": "application/pdf"], body: pdf)
                 case "/report":
                     return LocalPageServer.Reply(headers: ["Content-Type": "application/pdf", "Content-Disposition": "inline; filename=\"Report.pdf\""], body: pdf)
+                case "/notes.rtf":
+                    return LocalPageServer.Reply(headers: ["Content-Type": "text/rtf"], body: Data("{\\rtf1\\ansi Notes}".utf8))
                 default:
                     return .html("<a id=\"paper\" href=\"/paper.pdf\">Paper</a>")
                 }
@@ -141,6 +144,30 @@ struct MiniPDFTests {
                 let file = folder.appendingPathComponent("Report.pdf")
                 for _ in 0..<100 where !FileManager.default.fileExists(atPath: file.path) { try await Task.sleep(for: .milliseconds(50)) }
                 #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { !$0.hasPrefix(".") } == ["Report.pdf"])
+            }
+        }
+    }
+
+    /// A PDF or document that can't be saved says so in Zigzag Mini, as it does in a tab.
+    @Test func aFileThatCantBeSavedSaysSoInZigzagMini() async throws {
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let mini = MiniWindowController.open(url: site.url("paper.pdf"))
+            defer { mini.window?.close() }
+            let viewer = try await viewer(in: mini.tab)
+            try await withDownloadsFolder { folder in
+                try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+                defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
+                @MainActor func said() -> String { mini.overlay.subviews.compactMap { $0 as? ToastView }.first?.label.stringValue ?? "" }
+                viewer.save()
+                for _ in 0..<100 where said().isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(said().hasPrefix("Couldn’t download the PDF"), "\(said())")
+                mini.tab.load(site.url("notes.rtf"))
+                for _ in 0..<200 where mini.tab.quickLookViewer?.file == nil { try await Task.sleep(for: .milliseconds(50)) }
+                try #require(mini.tab.quickLookViewer).download()
+                for _ in 0..<100 where !said().contains("document") { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(said().hasPrefix("Couldn’t download the document"), "\(said())")
             }
         }
     }

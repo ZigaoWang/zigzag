@@ -479,7 +479,7 @@ final class PDFViewerView: NSView {
     func save() {
         guard let data, let window else { return }
         let name = Self.fileName(of: url, serverName: serverName)
-        let controller = WindowManager.shared.controller(for: window)
+        let host = WindowManager.shared.promptHost(for: window)
         if url.isFileURL {
             let panel = NSSavePanel()
             panel.allowedContentTypes = [.pdf]
@@ -488,7 +488,7 @@ final class PDFViewerView: NSView {
                 guard response == .OK, let target = panel.url else { return }
                 MainActor.assumeIsolated {
                     do { try data.write(to: target) } catch {
-                        if let controller { Toast.show(SaveFailure.message(String(localized: "Couldn’t save the PDF", comment: "Toast when saving a copy of a PDF fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4, in: controller) }
+                        host?.promptToast(SaveFailure.message(String(localized: "Couldn’t save the PDF", comment: "Toast when saving a copy of a PDF fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4)
                     }
                 }
             }
@@ -503,7 +503,7 @@ final class PDFViewerView: NSView {
                 // The saved copy, opened later, opens on the same page.
                 if !self.isPrivate { Self.setPlace(page, for: file) }
             } catch {
-                if let controller { Toast.show(SaveFailure.message(String(localized: "Couldn’t download the PDF", comment: "Toast when downloading a PDF fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4, in: controller) }
+                host?.promptToast(SaveFailure.message(String(localized: "Couldn’t download the PDF", comment: "Toast when downloading a PDF fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4)
             }
         }
     }
