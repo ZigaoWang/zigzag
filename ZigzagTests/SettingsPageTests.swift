@@ -1625,6 +1625,8 @@ struct SettingsListDragTests {
         let library = Library.shared
         let before = library.snapshot
         defer { library.restore(before) }
+        // With one space there are no rules to show.
+        while library.yourSpaces.count < 2 { library.addSpace(name: "Rules") }
         let made = ["dragtest-apple.example", "between.example", "dragtest-mango.example", "after.example"].map { SiteRoutes.Route(site: $0, spaceID: library.spaces[0].id) }
         made.forEach(library.saveRoute)
         let (settings, window) = settings(.spaces)
