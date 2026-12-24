@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import os
 import Testing
+import UniformTypeIdentifiers
 import WebKit
 @testable import Zigzag
 
@@ -9,6 +10,16 @@ import WebKit
 /// files: what the HTML holds, what it leaves out, and the page in a real tab.
 @MainActor
 struct FileViewerTests {
+    /// ⌘O offers every kind of file a tab can show.
+    @Test func openFileOffersEveryKindATabShows() {
+        for name in ["html", "xhtml", "pdf", "png", "svg", "webarchive", "md", "txt", "log", "json", "jsonl", "geojson", "csv", "tsv", "docx", "xlsx", "pptx",
+                     "pages", "numbers", "key", "rtf", "yaml", "toml", "go", "rs", "swift", "py", "mp4", "mp3"] {
+            let type = UTType(filenameExtension: name)
+            #expect(type.map { type in FilePages.openableTypes.contains { type.conforms(to: $0) } } == true, "\(name): \(String(describing: type))")
+        }
+        #expect(!FilePages.openableTypes.contains { UTType.zip.conforms(to: $0) || UTType.application.conforms(to: $0) })
+    }
+
     private let fileBase = URL(fileURLWithPath: "/tmp/notes/main.swift")
 
     /// The lines, without their numbers.

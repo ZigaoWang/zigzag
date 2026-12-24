@@ -151,8 +151,8 @@
   Test: WebAppWindowTests.theAppsMenuBarPrintsItsPage
 - ⌘S → Save Page As: a web archive, or the file itself for a PDF, image or text.
   No test yet.
-- ⌘O → pick a file; it opens in a new tab.
-  No test yet.
+- ⌘O → pick a file; it opens in a new tab. Every kind of file a tab can show can be picked: JSON, CSV, code, Word, Excel and PowerPoint files too.
+  Test: FileViewerTests.openFileOffersEveryKindATabShows
 - ⌥⌘I (or F12) → Web Inspector opens, or closes if open, in Zigzag Mini too.
   Test: DeveloperToolsTests.developerMenuHasChromesKeys
 - ⇧⌘2 → Capture dims the page; ⇧⌘2 again or Esc leaves it, and so does going to another tab.

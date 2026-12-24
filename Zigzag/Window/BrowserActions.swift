@@ -106,7 +106,7 @@ extension BrowserWindowController: NSMenuItemValidation {
     @objc func openDocument(_ sender: Any?) {
         guard let window else { return }
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.html, .pdf, .webArchive, .image, .plainText, .svg]
+        panel.allowedContentTypes = FilePages.openableTypes
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
             self?.tabManager.newTab(url: url)

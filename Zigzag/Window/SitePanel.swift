@@ -453,7 +453,8 @@ final class SitePanel: FloatingPanelView {
         let share = String(localized: "Share", comment: "Action in the site panel: shares the page.")
         specs.append(("square.and.arrow.up", share, share, false, { [weak self] in
             guard let self else { return }
-            let opener = self.opener, url = self.url
+            // The file's own address, never its viewer's.
+            let opener = self.opener, url = FilePages.source(of: self.url) ?? self.url
             self.close()
             if let controller = self.controller { controller.sharePage(nil); return }
             guard let opener else { return }

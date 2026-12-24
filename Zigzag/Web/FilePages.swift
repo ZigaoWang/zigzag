@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 /// What Zigzag's file viewers have in common (#566): each shows a file at zigzag://<viewer>?url=<the file>, and the
 /// address bar, history and copied links use the file's own address.
@@ -7,6 +8,14 @@ enum FilePages {
     nonisolated static func source(of page: URL?) -> URL? {
         FilePage.source(of: page) ?? QuickLookPage.source(of: page) ?? FolderPage.source(of: page)
     }
+
+    /// What Open File (⌘O) lets you pick: everything a tab can show. A name macOS has no type for goes by its extension.
+    nonisolated static let openableTypes: [UTType] = {
+        let types: [UTType] = [.html, .pdf, .webArchive, .image, .svg, .text, .json, .mpeg4Movie, .quickTimeMovie, .mp3, .mpeg4Audio, .wav]
+        let named = ["xhtml", "webm", "json", "jsonl", "ndjson", "geojson", "webmanifest", "csv", "tsv", "md", "markdown"]
+        let extensions = QuickLookPage.extensions.union(Languages.byExtension.keys).union(Languages.plainExtensions).union(named)
+        return types + extensions.sorted().compactMap { UTType(filenameExtension: $0) }.filter { type in !types.contains { type.conforms(to: $0) } }
+    }()
 
     /// A viewer's address for `source`, without its fragment, with `extra` after it.
     nonisolated static func address(host: String, for source: URL, extra: [(String, String)] = []) -> URL {
