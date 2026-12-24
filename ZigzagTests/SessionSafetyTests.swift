@@ -368,6 +368,7 @@ import Testing
             [oldest, used, newest, secret].map { $0.tabManager.allTabs.contains { $0.url?.path == path } }
         }
         #expect(MiniQuickOpen.tabs === used.tabManager)
+        if #available(macOS 15.4, *) { #expect(ExtensionHost.windowForPages === used) }
         windows.openHandedOff(URL(string: "http://127.0.0.1:9/session/link")!)
         #expect(has("/session/link") == [false, true, false, false])
         let page = ArcImporter.OpenPage(url: URL(string: "http://127.0.0.1:9/session/imported")!, title: "Imported")

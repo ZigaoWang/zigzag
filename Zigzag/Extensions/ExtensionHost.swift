@@ -1465,8 +1465,7 @@ final class ExtensionHost: NSObject {
                                           tabsBefore: tabsBefore, tabsNow: tabsNow, tabLoadedAt: self.tabLoads[item.id],
                                           listensForClicks: self.bridge.actionClicks.listening.contains(item.id)) else { return }
             // This profile's copy of its options, in a space on this profile, never in a private window.
-            let key = WindowManager.shared.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 }
-            guard let options = context.optionsPageURL, let controller = key ?? self.openWindows.first,
+            guard let options = context.optionsPageURL, let controller = Self.windowForPages,
                   let profile = self.profile, let space = controller.tabManager.space(for: profile) else { return }
             ExtensionLog.write("click did nothing; opening its options")
             controller.tabManager.newTab(url: options, spaceID: space)
@@ -1664,8 +1663,14 @@ final class ExtensionHost: NSObject {
         controller.didFocusWindow(window?.tabManager.isPrivate == true && !runsInPrivate ? nil : window)
     }
 
-    /// Everyday windows, where what an extension opens goes.
+    /// Everyday windows, where an extension's questions are asked.
     private var openWindows: [BrowserWindowController] { WindowManager.shared.controllers.filter { !$0.tabManager.isPrivate } }
+
+    /// Where a page an extension opens goes: the everyday window in front, else the one used last.
+    static var windowForPages: BrowserWindowController? {
+        let windows = WindowManager.shared
+        return windows.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 } ?? windows.lastUsedWindow
+    }
 
     /// The windows this extension may see: private ones only when it's allowed in them.
     private func openWindows(for context: WKWebExtensionContext) -> [BrowserWindowController] {
@@ -1829,11 +1834,10 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
     func webExtensionController(_ controller: WKWebExtensionController, openNewTabUsing configuration: WKWebExtension.TabConfiguration,
                                 for extensionContext: WKWebExtensionContext, completionHandler: @escaping ((any WKWebExtensionTab)?, (any Error)?) -> Void) {
         // Into a private window only when it names one, which only an extension allowed there can; else everyday browsing.
-        let key = WindowManager.shared.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 }
         let named = (configuration.window as? BrowserWindowController).flatMap {
             PrivateAccess.sees(isPrivate: $0.tabManager.isPrivate, allowed: extensionContext.hasAccessToPrivateData) ? $0 : nil
         }
-        let window = named ?? key ?? openWindows.last
+        let window = named ?? Self.windowForPages
             ?? WindowManager.shared.restoreIfNoWindows() ?? WindowManager.shared.newWindow(showCommandBar: false)
         // In a space on this profile: the page is the extension's, with this profile's sign-ins. A profile with no
         // space yet has nowhere to put it: better not opened than opened in another profile.
@@ -1896,8 +1900,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
     func webExtensionController(_ controller: WKWebExtensionController, openOptionsPageFor extensionContext: WKWebExtensionContext,
                                 completionHandler: @escaping ((any Error)?) -> Void) {
         // Never in a private window, where extensions don't run: their options page would be a blank one there.
-        let key = WindowManager.shared.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 }
-        guard let url = extensionContext.optionsPageURL, let window = key ?? openWindows.first else { completionHandler(nil); return }
+        guard let url = extensionContext.optionsPageURL, let window = Self.windowForPages else { completionHandler(nil); return }
         guard let profile, let space = window.tabManager.space(for: profile) else { completionHandler(Self.noSpace); return }
         window.tabManager.newTab(url: url, spaceID: space, title: extensionContext.webExtension.displayName)
         completionHandler(nil)
