@@ -600,7 +600,7 @@ struct InPageMiniHostTests {
             let onStrip = NSPoint(x: root.bounds.midX, y: 4), away = NSPoint(x: root.bounds.midX, y: root.bounds.midY)
             var now = (point: away, leftDown: true)
             root.heldPointer = { now }
-            func press(at point: NSPoint) throws {
+            @MainActor func press(at point: NSPoint) throws {
                 window.sendEvent(try mouse(.leftMouseDown, at: root.convert(point, to: nil), in: window))
             }
             let empty = root.convert(try emptySpot(on: root.strip), from: nil)
@@ -1043,10 +1043,10 @@ struct InPageMiniHostTests {
     @Test(.animationsOn) func anEdgePreviewClosedAsItOpensFoldsFromWhereItIs() async throws {
         try await inWindowAsync(pageAt: "https://example.test/slide-back") { browser, tab in
             let host = SlidingDockHost(browser: browser)
-            func open() throws -> MiniWindowController {
+            @MainActor func open() throws -> MiniWindowController {
                 try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: host))
             }
-            func fold(_ mini: MiniWindowController) throws -> CGFloat {
+            @MainActor func fold(_ mini: MiniWindowController) throws -> CGFloat {
                 mini.closeInPage(focusBack: false, animated: true)
                 let slide = try #require(mini.root.layer?.mask?.animation(forKey: "pageSlideOut") as? CABasicAnimation)
                 return try #require(slide.fromValue as? CGFloat)
