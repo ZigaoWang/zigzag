@@ -544,6 +544,14 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Several rows picked and dropped in another window land together where its line is, and moving a pinned split to a space on another profile asks about both its pages. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A favorite’s or a pinned tile can be dropped into a closed folder, and a pinned tile onto the page to open beside it or onto the bookmarks bar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Move to Space on a pinned page or a tab group says where it went, with Undo, as it does for a tab. Remove from Split View on a split you aren’t on leaves you where you are, and pages you remove from History go from every open History page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Word, Excel and rich text files print and save as PDF the way they show, and Find searches Word and Excel files. Print, zoom and copy items are gray where there’s no page for them. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌘S saves pictures, video, sound and text files as themselves and pages as web archives, whatever their address ends in. If replacing a file fails, the old one stays as it was. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Part of a page in Zigzag Mini comes back as that part after an update, or once an offline page loads. It follows light and dark, typing in it works on more sites, and Zoom in Site Controls resizes it without changing the site’s zoom. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Drag a link out of a page onto the sidebar to open it as a tab, or drop a list of links there to open them all. A tab dropped where a minimized window would be opens in a new window. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Site Controls keeps up while it’s open: Copy Link, the zoom and your extensions show how the page is now. Esc drops a zoom you’re typing, Apps on this Mac works as soon as you turn it on, and the page has the keyboard back afterwards. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A View Source tab keeps its text when you reload or duplicate it, reopen it or let it sleep, and View Source works for HTML files on your Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Look Up on a link to a file no longer saves it: it offers a Download button instead. Short pages that are dark already aren’t darkened again. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- With Split View bars hidden, a page’s bar comes over Reader and Settings too, and Change Icon… works on every page of a pinned Split View. The command bar opens clear of a Zigzag Mini or an icon grid, and the loading line keeps its own window’s color. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
