@@ -94,6 +94,44 @@ struct SettingsLayoutTests {
         withExtendedLifetime((flipped, plain)) {}
     }
 
+    /// Words beside a field, a pill or an icon, or alone in a strip, have their capitals on its middle, within a pixel's rounding.
+    @Test func wordsAreLevelWithWhatTheyreBeside() throws {
+        guard (NSScreen.main?.backingScaleFactor ?? 1) >= 2 else { return }
+        /// `root`, which counts down, holds both.
+        func expectLevel(_ text: NSTextField, with view: NSView, in root: NSView, sourceLocation: SourceLocation = #_sourceLocation) {
+            let line = text.convert(text.bounds, to: root), box = view.convert(view.bounds, to: root)
+            let caps = line.midY + Label.capsBelowMiddle(of: text.font ?? Tokens.Font.body(), lineHeight: line.height)
+            #expect(root.isFlipped && !box.isEmpty && abs(caps - box.midY) <= 0.26, "\(text.stringValue): \(caps) in \(box)", sourceLocation: sourceLocation)
+        }
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 700))
+        let sheet = SiteSearchSheet.show(.builtIn(SiteSearch.builtIn[0]), in: host)
+        defer { sheet.close() }
+        sheet.layoutSubtreeIfNeeded()
+        let name = try #require(sheet.selfAndDescendants(of: FilledField.self).first)
+        let label = try #require(sheet.selfAndDescendants(of: Label.self).first { $0.stringValue == name.field.accessibilityLabel() })
+        expectLevel(label, with: name, in: sheet)
+        expectLevel(name.field, with: name, in: sheet)
+        let address = try #require(sheet.selfAndDescendants(of: AddressField.self).first)
+        let pill = try #require(address.subviews.first { $0 is AddressField.Pill })
+        for text in address.selfAndDescendants(of: Label.self) { expectLevel(text, with: pill, in: sheet) }
+
+        let header = PopupHeaderView(frame: NSRect(x: 0, y: 0, width: 480, height: PopupWindowController.headerHeight))
+        header.show(url: URL(string: "https://example.com/"), secure: true)
+        header.layoutSubtreeIfNeeded()
+        expectLevel(try #require(header.subviews.compactMap { $0 as? Label }.first), with: header, in: header)
+
+        let card = TabThumbnailView(frame: NSRect(x: 0, y: 0, width: 240, height: 180))
+        card.configure(Tab(url: URL(string: "https://example.com/"), title: "Example", spaceID: UUID()))
+        card.layoutSubtreeIfNeeded()
+        expectLevel(card.title, with: card.icon, in: card)
+
+        let hint = SplitDropHint(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        hint.show(TileDrop(kind: .place(region: .left, regions: [.right]), frame: CGRect(x: 0, y: 0, width: 400, height: 600)))
+        hint.layoutSubtreeIfNeeded()
+        let place = try #require(hint.subviews.first { $0 is FloatingPanelView })
+        expectLevel(try #require(place.subviews.compactMap { $0 as? Label }.first { !$0.isHidden }), with: place, in: hint)
+    }
+
     /// Row explanations are measured at their drawn width, so one that fits one line gets one line's height.
     @Test func rowsKeepRoomOnlyForTheLinesTheyDraw() {
         let detail = "A small window for a quick look at a page. Esc closes it, and ⌘O moves it into your browser window to keep it."

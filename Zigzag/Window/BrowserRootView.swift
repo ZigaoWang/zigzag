@@ -4996,10 +4996,9 @@ final class SplitDropHint: NSView {
     private func layoutCard() {
         let p = Self.padding
         if incoming == nil {
-            let h = label.lineHeight
             label.alignment = .center
-            label.frame = NSRect(x: Tokens.Space.x4 - Label.inset, y: (card.bounds.height - h) / 2,
-                                 width: max(0, card.bounds.width - Tokens.Space.x4 * 2 + Label.inset * 2), height: h)
+            label.frame = NSRect(x: Tokens.Space.x4 - Label.inset, y: label.centeredY(in: card.bounds.height),
+                                 width: max(0, card.bounds.width - Tokens.Space.x4 * 2 + Label.inset * 2), height: label.lineHeight)
             return
         }
         label.alignment = .left

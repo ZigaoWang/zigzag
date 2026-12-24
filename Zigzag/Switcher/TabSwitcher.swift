@@ -601,8 +601,8 @@ final class TabThumbnailView: InteractiveView {
         let total = iconSize + Tokens.Space.x2 + ink + speaker
         let x = area.minX + max(Tokens.Space.x1, (area.width - total) / 2)
         icon.frame = NSRect(x: x, y: area.minY + (area.height - iconSize) / 2, width: iconSize, height: iconSize)
-        let h = title.lineHeight, textX = icon.frame.maxX + Tokens.Space.x2
-        title.frame = NSRect(x: textX - Label.inset, y: area.minY + (area.height - h) / 2, width: ink + Label.inset * 2, height: h)
+        let textX = icon.frame.maxX + Tokens.Space.x2
+        title.frame = NSRect(x: textX - Label.inset, y: area.minY + title.centeredY(in: area.height), width: ink + Label.inset * 2, height: title.lineHeight)
         if audio {
             let size = Tokens.Metric.compactIconButton
             audioButton.frame = NSRect(x: textX + ink + Tokens.Space.x1, y: area.minY + (area.height - size) / 2, width: size, height: size)

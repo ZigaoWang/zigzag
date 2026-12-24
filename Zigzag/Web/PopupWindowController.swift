@@ -1407,7 +1407,7 @@ final class PopupHeaderView: NSView {
         let x = max(leading, (bounds.width - total) / 2)
         let h = ceil(textSize.height)
         lock.frame = NSRect(x: x, y: 0, width: lockWidth, height: bounds.height)
-        label.frame = NSRect(x: lock.frame.maxX + gap, y: (bounds.height - h) / 2, width: max(0, min(ceil(textSize.width), bounds.width - x - Tokens.Space.x4 - trailingInset)), height: h)
+        label.frame = NSRect(x: lock.frame.maxX + gap, y: label.centeredY(in: bounds.height), width: max(0, min(ceil(textSize.width), bounds.width - x - Tokens.Space.x4 - trailingInset)), height: h)
         if let fullAddress { FullAddress.show(fullAddress, in: label, room: label.frame.width - Label.inset * 2) }
         hit.frame = label.frame.insetBy(dx: -Tokens.Space.x1, dy: 0)
         hit.frame.origin.y = 0

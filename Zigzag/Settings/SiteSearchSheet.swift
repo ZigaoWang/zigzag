@@ -222,7 +222,7 @@ final class AddressField: NSView, FormSheetSizing {
         let pillWidth = pill.intrinsicContentSize.width
         let afterWidth = min(after.inkWidth + Label.inset * 2, max(0, width * 0.3))
         let beforeWidth = min(before.inkWidth + Label.inset * 2, max(0, width - pillWidth - afterWidth - Tokens.Space.x1 * 2 + Label.inset * 2))
-        let textY = y + round((Pill.height - before.lineHeight) / 2)
+        let textY = y + before.centeredY(in: Pill.height)
         before.frame = NSRect(x: -Label.inset, y: textY, width: beforeWidth, height: before.lineHeight)
         pill.frame = NSRect(x: before.frame.maxX - Label.inset + Tokens.Space.x1, y: y, width: pillWidth, height: Pill.height)
         after.frame = NSRect(x: pill.frame.maxX + Tokens.Space.x1 - Label.inset, y: textY, width: afterWidth, height: after.lineHeight)

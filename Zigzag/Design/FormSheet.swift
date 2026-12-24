@@ -494,7 +494,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
             } else if let label {
                 let lh = ceil(label.intrinsicContentSize.height)
                 // Beside a tall field, the label lines up with its first line.
-                let labelY = height > Tokens.Metric.controlHeight ? label.centeredY(in: Tokens.Metric.controlHeight) : round((height - lh) / 2)
+                let labelY = label.centeredY(in: min(height, Tokens.Metric.controlHeight))
                 let room = toggle.map { rowsWidth - $0.width - Tokens.Space.x3 } ?? labelWidth
                 label.frame = NSRect(x: -Label.inset, y: rowY + labelY, width: room + Label.inset, height: lh)
                 if let toggle {
