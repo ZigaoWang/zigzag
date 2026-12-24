@@ -4415,6 +4415,7 @@ extension BrowserWindowController: TabHost {
     func tabWantsToBeShown(_ tab: Tab) {
         // In AI apps' window only the app picks the tab in front, and the window never comes forward.
         guard !isOutOfSight else { return }
+        if EdgeSidebar.shared.pageShowWaits(for: window) { return }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
         // The overview would cover the page: it steps aside, as for a card you click.

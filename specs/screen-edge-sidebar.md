@@ -165,7 +165,11 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.expandingTheEdgePreviewLeavesAnIndependentMini
 - The page of an open pinned tab or favorite → its strip has no Expand: the page stays with its pin or favorite.
   Test: EdgeSidebarTests.expandIsOfferedOnlyWhereThePageCanLeave
-- A page out beside the sidebar that asks to be shown by itself, like a video's Return or a close prompt, while nobody has clicked into it → nothing comes forward: the browser window and Zigzag stay as they were. Only a click or a chosen action brings the browser forward.
+- A page out beside the sidebar, or in the browser window behind it, that asks to be shown by itself, like a video's Return or a close prompt, while nobody has clicked into it → nothing comes forward: the browser window and Zigzag stay as they were. Only a click or a chosen action brings the browser forward.
   Test: EdgeSidebarTests.aPreviewedPageNeverBringsTheBrowserForwardByItself
+  Test: EdgeSidebarTests.aCardPreviewNeverBringsTheBrowserForwardByItself
+  Test: EdgeSidebarTests.aPictureInPictureCardNeverBringsTheBrowserForwardByItself
+  Test: EdgeSidebarTests.aBookmarkPreviewNeverBringsZigzagForwardByItself
+  Test: EdgeSidebarTests.aPageInTheBrowserWindowNeverBringsItForwardWhileTheEdgeSidebarIsOut
 - Extensions hear nothing of the preview: it is a tab the browser already has.
   Test: EdgeSidebarTests.thePreviewIsNoWindowForExtensions

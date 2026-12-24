@@ -276,6 +276,11 @@ final class EdgeSidebar {
         return preview.map(pageHasKeyboard) == true || panel?.isKeyWindow == true
     }
 
+    /// A page asking to be shown waits while the edge sidebar is out, unless its own window was clicked into.
+    func pageShowWaits(for window: NSWindow?) -> Bool {
+        isShowing && window?.isKeyWindow != true
+    }
+
     /// The pointer on screen: every read of it here comes through this.
     private var pointer: NSPoint {
         #if DEBUG

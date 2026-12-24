@@ -3481,8 +3481,9 @@ extension MiniWindowController: TabHost {
         closeInPage(asking: true, fromBack: true)
     }
     func tabWantsToBeShown(_ tab: Tab) {
-        // A page beside the screen-edge sidebar that hasn't been clicked into has no business bringing Zigzag forward.
-        if isBorrowingPage, isDockedInPage, window?.isKeyWindow != true { return }
+        // A page beside the screen-edge sidebar, or in a Mini behind it, that hasn't been clicked into has no business
+        // bringing Zigzag forward.
+        if EdgeSidebar.shared.pageShowWaits(for: window) { return }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
     }

@@ -795,8 +795,98 @@ struct EdgeSidebarTests {
         let window = try #require(mini.window)
         #expect(!window.isKeyWindow)
         mini.tabWantsToBeShown(tabs[1])
+        #expect(StayBehind.madeKey !== window)
         #expect(!window.isKeyWindow)
         #expect(EdgeSidebar.shared.isShowing)
+    }
+
+    /// A preview clicked into has the keyboard already: its page asking to be shown comes forward with it.
+    @Test func aClickedPreviewStillLetsItsPageComeForward() throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/second"])
+        defer { done() }
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        let window = try #require(mini.window)
+        (window as? BrowserWindow)?.debugActsKey = true
+        defer { (window as? BrowserWindow)?.debugActsKey = false }
+        mini.tabWantsToBeShown(tabs[1])
+        #expect(StayBehind.madeKey === window)
+        #expect(EdgeSidebar.shared.isShowing)
+    }
+
+    /// A card preview of a loaded page that was never shown keeps the page in the browser window; the page asking to be
+    /// shown by itself never brings that window forward.
+    @Test func aCardPreviewNeverBringsTheBrowserForwardByItself() async throws {
+        let server = try LocalPageServer { _, _ in .html(Self.startsWhenSeen) }
+        let base = try await server.start()
+        defer { server.stop() }
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/first"])
+        defer { done() }
+        let tab = manager.newTab(url: base, select: false)
+        #expect(await until { tab.title == "Starts when seen" && !tab.isLoading })
+        #expect(tab.webView?.hasBeenShown == false)
+        let webView = try #require(tab.webView)
+
+        EdgeSidebar.shared.previewNow(tab, in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.tab === tab && mini.asleepCardTitle != nil)
+        #expect(tab.host === controller)
+        tab.webViewFullscreenMayReturnToInline(webView)
+        #expect(StayBehind.madeKey !== controller.window)
+        #expect(EdgeSidebar.shared.isShowing)
+        #expect(EdgeSidebar.shared.pagePreview === mini)
+        #expect(mini.asleepCardTitle != nil)
+    }
+
+    /// A Picture in Picture card keeps the page in the browser window; WebKit's Return asking to show it never brings
+    /// the browser window forward.
+    @Test func aPictureInPictureCardNeverBringsTheBrowserForwardByItself() throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip", "https://example.test/b"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
+        let webView = try #require(tabs[0].webView)
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.asleepCardTitle == tabs[0].displayTitle)
+        #expect(tabs[0].host === controller)
+        tabs[0].webViewFullscreenMayReturnToInline(webView)
+        #expect(StayBehind.madeKey !== controller.window && StayBehind.madeKey !== mini.window)
+        #expect(EdgeSidebar.shared.isShowing)
+        #expect(EdgeSidebar.shared.pagePreview === mini)
+        #expect(mini.asleepCardTitle != nil)
+    }
+
+    /// An unloaded pinned page's card is not borrowing a page, and the page asking to be shown by itself never brings
+    /// Zigzag or the card forward.
+    @Test func aBookmarkPreviewNeverBringsZigzagForwardByItself() async throws {
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/first"])
+        defer { done() }
+        let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/unloaded-show")!,
+                                                          title: "Unloaded Show", to: manager.currentSpaceID))
+        EdgeSidebar.shared.hover(nil, bookmark: mark, in: controller)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview?.previewBookmark?.id == mark.id })
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(!mini.isBorrowingPage)
+        mini.tabWantsToBeShown(mini.tab)
+        #expect(StayBehind.madeKey !== mini.window && StayBehind.madeKey !== controller.window)
+        #expect(EdgeSidebar.shared.isShowing)
+        #expect(EdgeSidebar.shared.pagePreview === mini)
+        #expect(mini.asleepCardTitle == mark.title)
+    }
+
+    /// Another page in the browser window behind the panel asking to be shown by itself never brings that window
+    /// forward while the edge sidebar is out.
+    @Test func aPageInTheBrowserWindowNeverBringsItForwardWhileTheEdgeSidebarIsOut() throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/behind", "https://example.test/preview"])
+        defer { done() }
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        #expect(EdgeSidebar.shared.pagePreview?.tab === tabs[1])
+        controller.tabWantsToBeShown(tabs[0])
+        #expect(StayBehind.madeKey !== controller.window)
+        #expect(EdgeSidebar.shared.isShowing)
+        #expect(EdgeSidebar.shared.pagePreview?.tab === tabs[1])
+        #expect(manager.selectedTab === tabs[0])
     }
 
     /// A pinned page with no live tab shows a clickable not-loaded card in the panel, without opening or waking a
