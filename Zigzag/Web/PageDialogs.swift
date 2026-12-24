@@ -19,9 +19,9 @@ enum PageDialogs {
         blocked[ObjectIdentifier(webView)] = nil
     }
 
-    /// Asks in Zigzag's own sheet. A page whose dialogs were blocked gets its quiet default at once, until it
-    /// loads again.
-    private static func ask(_ frame: WKFrameInfo, window: NSWindow?, message: String, fields: [PageDialogSheet.Field] = [],
+    /// Asks in Zigzag's own sheet, titled with `name`, or the frame's site without one. A page whose dialogs were
+    /// blocked gets its quiet default at once, until it loads again.
+    private static func ask(_ frame: WKFrameInfo, window: NSWindow?, name: String?, message: String, fields: [PageDialogSheet.Field] = [],
                             showsCancel: Bool) async -> PageDialogSheet.Result {
         guard let window else { return .cancelled }
         let page = frame.webView.map(ObjectIdentifier.init)
@@ -32,7 +32,7 @@ enum PageDialogs {
             count = shown[page].map { $0.url == url ? $0.count + 1 : 1 } ?? 1
             shown[page] = (url, count)
         }
-        let result = await PageDialogSheet.ask(in: window, title: String(localized: "\(originText(frame)) says", comment: "Title of a page's JavaScript alert, confirm or prompt sheet. The placeholder is the site's host name, or “This page”."), message: message, fields: fields,
+        let result = await PageDialogSheet.ask(in: window, title: String(localized: "\(name ?? originText(frame)) says", comment: "Title of a page's JavaScript alert, confirm or prompt sheet. The placeholder is the site's host name, or “This page”."), message: message, fields: fields,
                                                showsCancel: showsCancel, offersBlock: count >= 2, page: frame.webView)
         if case .blocked = result, let page { blocked[page] = true }
         if case .blocked = result {
@@ -41,17 +41,17 @@ enum PageDialogs {
         return result
     }
 
-    static func alert(message: String, frame: WKFrameInfo, window: NSWindow?) async {
-        _ = await ask(frame, window: window, message: message, showsCancel: false)
+    static func alert(message: String, frame: WKFrameInfo, window: NSWindow?, name: String? = nil) async {
+        _ = await ask(frame, window: window, name: name, message: message, showsCancel: false)
     }
 
-    static func confirm(message: String, frame: WKFrameInfo, window: NSWindow?) async -> Bool {
-        if case .confirmed = await ask(frame, window: window, message: message, showsCancel: true) { return true }
+    static func confirm(message: String, frame: WKFrameInfo, window: NSWindow?, name: String? = nil) async -> Bool {
+        if case .confirmed = await ask(frame, window: window, name: name, message: message, showsCancel: true) { return true }
         return false
     }
 
-    static func prompt(message: String, defaultText: String?, frame: WKFrameInfo, window: NSWindow?) async -> String? {
-        let result = await ask(frame, window: window, message: message, fields: [.init(placeholder: "", value: defaultText ?? "")], showsCancel: true)
+    static func prompt(message: String, defaultText: String?, frame: WKFrameInfo, window: NSWindow?, name: String? = nil) async -> String? {
+        let result = await ask(frame, window: window, name: name, message: message, fields: [.init(placeholder: "", value: defaultText ?? "")], showsCancel: true)
         if case .confirmed(let values) = result { return values.first ?? "" }
         return nil
     }
@@ -118,7 +118,15 @@ enum PageDialogs {
         PageDialogSheet.cancel(tag: formTag(webView))
     }
 
+    #if DEBUG
+    /// Tests: the files chosen, instead of a real panel over the window.
+    static var debugChooseFiles: ((NSWindow?) -> [URL]?)?
+    #endif
+
     static func openPanel(parameters: WKOpenPanelParameters, window: NSWindow?) async -> [URL]? {
+        #if DEBUG
+        if let debugChooseFiles { return debugChooseFiles(window) }
+        #endif
         let panel = NSOpenPanel()
         // A page that asks for a folder gets a folder; one that asks for files gets files.
         panel.canChooseFiles = !parameters.allowsDirectories

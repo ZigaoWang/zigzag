@@ -1430,23 +1430,28 @@ final class BridgeOffscreen: BridgeNamespace {
 }
 
 /// Keeps a side panel or offscreen page on extension pages, since they have no address bar. Clicked links open in a
-/// tab (`onLink`). Frames may still show sites, as in Chrome.
+/// tab (`onLink`). Frames may still show sites, as in Chrome. A side panel's page also gets dialogs and a file picker
+/// over its window.
 @MainActor
-final class ExtensionPageGuard: NSObject, WKNavigationDelegate {
+final class ExtensionPageGuard: NSObject, WKNavigationDelegate, WKUIDelegate {
     let base: URL
+    /// The extension's name, for a side panel's dialogs. Nil for a page never shown, which asks nothing.
+    private let name: String?
     var onLink: ((URL) -> Void)?
     fileprivate var loaded: PageLoad?
     private static var key = 0
 
-    fileprivate init(base: URL, loaded: PageLoad? = nil, onLink: ((URL) -> Void)? = nil) {
+    fileprivate init(base: URL, name: String? = nil, loaded: PageLoad? = nil, onLink: ((URL) -> Void)? = nil) {
         self.base = base
+        self.name = name
         self.loaded = loaded
         self.onLink = onLink
     }
 
-    /// Navigation delegate, retained for the page's lifetime.
+    /// The page's delegate, retained for the page's lifetime.
     func attach(to page: WKWebView) {
         page.navigationDelegate = self
+        if name != nil { page.uiDelegate = self }
         objc_setAssociatedObject(page, &Self.key, self, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
@@ -1460,10 +1465,48 @@ final class ExtensionPageGuard: NSObject, WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard action.targetFrame?.isMainFrame ?? true else { return .allow }
         if Self.staysInExtension(action.request.url, base: base) { return .allow }
-        if action.navigationType == .linkActivated, let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
-            onLink?(url)
-        }
+        if action.navigationType == .linkActivated, let url = action.request.url, Self.isWeb(url) { onLink?(url) }
         return .cancel
+    }
+
+    private static func isWeb(_ url: URL) -> Bool { ["http", "https"].contains(url.scheme?.lowercased() ?? "") }
+
+    /// A site the page opens in a new window at your click goes to a tab, as its links do.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction,
+                 windowFeatures: WKWindowFeatures) -> WKWebView? {
+        let isPrivate = WindowManager.shared.controller(for: webView.window)?.tabManager.isPrivate ?? false
+        if let url = action.request.url, Self.isWeb(url), PopupNotice.isClicked(action, in: webView, isPrivate: isPrivate) { onLink?(url) }
+        return nil
+    }
+
+    /// Only the extension's own pages ask in its name; a site's frame asks in the site's.
+    private func name(for frame: WKFrameInfo) -> String? {
+        let origin = frame.securityOrigin
+        return Self.staysInExtension(URL(string: "\(origin.protocol)://\(origin.host)"), base: base) ? name : nil
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
+        await PageDialogs.alert(message: message, frame: frame, window: webView.window, name: name(for: frame))
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
+        await PageDialogs.confirm(message: message, frame: frame, window: webView.window, name: name(for: frame))
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
+        await PageDialogs.prompt(message: prompt, defaultText: defaultText, frame: frame, window: webView.window, name: name(for: frame))
+    }
+
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
+        // With no window, the panel would open alone mid-screen.
+        guard let window = webView.window else { return nil }
+        return await PageDialogs.openPanel(parameters: parameters, window: window)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        // A click on the page before doesn't let this one open a tab.
+        PopupNotice.forgetInput(in: webView)
+        PageDialogs.pageLoaded(webView)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { loaded?.webView(webView, didFinish: navigation) }
@@ -2221,7 +2264,7 @@ nonisolated private final class ExtensionWriteTransfer: NSObject, URLSessionData
 /// sign-in) has no Zigzag equivalent and says so.
 @available(macOS 15.4, *)
 @MainActor
-final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, NSWindowDelegate {
+final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
     static let name = "identity"
     static let permission = "identity"
     /// The extensions it answers: one profile's.
@@ -2271,6 +2314,8 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, NSW
             made.contentView = webView
             made.isReleasedWhenClosed = false
             made.delegate = self
+            // Only a page you can see asks.
+            webView.uiDelegate = self
             if let parent = WindowManager.shared.keyController?.window {
                 made.setFrameOrigin(NSPoint(x: parent.frame.midX - 240, y: parent.frame.midY - 320))
                 made.joinSpace(of: parent)
@@ -2325,6 +2370,36 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, NSW
     /// Shows the current site as the sign-in moves between sites, so a page can't pass as the provider.
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         flows[ObjectIdentifier(webView)]?.window?.subtitle = Self.shownAddress(webView.url)
+        // A click on the page before doesn't let this one open a pop-up.
+        PopupNotice.forgetInput(in: webView)
+        PageDialogs.pageLoaded(webView)
+    }
+
+    /// A window the page opens at your click ("Continue with Google") is a pop-up of its own, the page its opener.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction,
+                 windowFeatures: WKWindowFeatures) -> WKWebView? {
+        let target = PopupNotice.popupTarget(action.request.url)
+        guard let window = webView.window, target.isBlank || ["http", "https"].contains(target.url.scheme?.lowercased() ?? ""),
+              PopupNotice.isClicked(action, in: webView, isPrivate: false) else { return nil }
+        return PopupWindowController.open(configuration: configuration, features: windowFeatures, parent: window, opener: nil)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
+        await PageDialogs.alert(message: message, frame: frame, window: webView.window)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
+        await PageDialogs.confirm(message: message, frame: frame, window: webView.window)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
+        await PageDialogs.prompt(message: prompt, defaultText: defaultText, frame: frame, window: webView.window)
+    }
+
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
+        // With no window, the panel would open alone mid-screen.
+        guard let window = webView.window else { return nil }
+        return await PageDialogs.openPanel(parameters: parameters, window: window)
     }
 
     /// Site shown for a URL: host for https, scheme and host otherwise.
@@ -2468,13 +2543,14 @@ final class BridgeSidePanel: BridgeNamespace {
         if root.showsSidePanel, host.showsSidePanel(of: extensionID, in: controller), root.sidePanel.webView?.url == url,
            root.sidePanel.tabID == panelTab { return true }
         let webView = WKWebView(frame: .zero, configuration: configuration)
-        ExtensionPageGuard(base: context.baseURL, onLink: { [weak controller] link in
+        let name = context.webExtension.displayName
+            ?? String(localized: "Extension", comment: "Name on an extension's side panel when the extension has none.")
+        ExtensionPageGuard(base: context.baseURL, name: name, onLink: { [weak controller] link in
             _ = controller?.tabManager.newTab(url: link)
         }).attach(to: webView)
         webView.load(URLRequest(url: url))
         let image = context.webExtension.icon(for: NSSize(width: 32, height: 32))
-        root.sidePanel.show(webView, extensionID: extensionID, name: context.webExtension.displayName
-                                ?? String(localized: "Extension", comment: "Name on an extension's side panel when the extension has none."), image: image, tabID: panelTab)
+        root.sidePanel.show(webView, extensionID: extensionID, name: name, image: image, tabID: panelTab)
         root.sidePanel.onClose = { [weak self, weak controller] in if let controller { self?.hide(in: controller) } }
         Tokens.Motion.animate(Tokens.Motion.snappy, evenFromKeyboard: true, moves: true) {
             root.showsSidePanel = true

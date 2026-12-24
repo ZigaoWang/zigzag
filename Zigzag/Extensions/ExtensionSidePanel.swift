@@ -42,7 +42,7 @@ final class ExtensionSidePanelView: NSView {
 
     /// Shows an extension's page in the panel, replacing whatever was there.
     func show(_ webView: WKWebView, extensionID: String, name: String, image: NSImage?, tabID: Int? = nil) {
-        self.webView?.removeFromSuperview()
+        removePage()
         self.webView = webView
         self.extensionID = extensionID
         self.tabID = tabID
@@ -67,10 +67,17 @@ final class ExtensionSidePanelView: NSView {
     }
 
     func clear() {
-        webView?.removeFromSuperview()
-        webView = nil
+        removePage()
         extensionID = nil
         tabID = nil
+    }
+
+    /// Its page goes: what it was asking answers "cancel".
+    private func removePage() {
+        guard let webView else { return }
+        PageDialogSheet.cancel(for: webView)
+        webView.removeFromSuperview()
+        self.webView = nil
     }
 
     override func layout() {

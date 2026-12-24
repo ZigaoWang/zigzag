@@ -340,9 +340,24 @@
 - The window state and focus asked for → placed as Chrome places them; a minimized window stays minimized whatever `focused` says.
   Test: ExtensionWindowTests.aMinimizedOrUnfocusedWindowIsPlacedAsInChrome
 
+## Side panels
+- An extension's page in the side panel asks something (alert, confirm, prompt) → Zigzag's own sheet over the panel, in the extension's name; a site's frame in it asks in the site's.
+  Test: ExtensionSidePanelTests.aQuestionComesUpInTheExtensionsNameAndIsAnswered
+- Its page asks for files → the file picker opens over the window, and the page gets what you choose.
+  Test: ExtensionSidePanelTests.aFileChosenReachesThePage
+- A site its page opens in a new window at your click → opens in a tab, as a link there does.
+  Test: ExtensionSidePanelTests.aSiteOpenedInANewWindowOpensInATab
+- Close the panel while its page asks → the page hears Cancel.
+  Test: ExtensionSidePanelTests.outOfItsWindowThePageHearsCancel
+
 ## Sign-in windows
 - An extension's sign-in window (`identity.launchWebAuthFlow`) from a window in full screen → opens over it in the same Space, as a site's own sign-in pop-up does.
   Test: ExtensionSignInTests.itOpensOverAFullScreenWindowInItsSpace
+- The page in it asks something, or for files → as in a tab, in the site's name.
+  Test: ExtensionSignInTests.aQuestionComesUpInTheSitesNameAndIsAnswered
+- A window that page opens at your click, as “Continue with Google” does → a pop-up window that can answer the page; without a click, nothing opens.
+  Test: ExtensionSignInTests.aClickedPopUpOpensWithThePageAsItsOpener
+  Test: ExtensionSignInTests.aPopUpWithoutAClickOpensNothing
 
 ## Keyboard shortcuts
 - An extension with commands → its own box under Extensions in Settings › Shortcuts, each command with its keys; the one that opens its button is called Open the extension. Its box in Settings › Extensions has Keyboard Shortcuts, whose Change… opens that box.

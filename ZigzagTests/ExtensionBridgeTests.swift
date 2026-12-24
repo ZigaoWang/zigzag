@@ -1912,7 +1912,9 @@ struct ExtensionSignInTests {
     /// A sign-in up in its own window, over a browser window `prepare` has set up.
     private func signIn(over prepare: (NSWindow) -> Void = { _ in },
                         _ body: (BridgeIdentity, NSWindow, WKWebView) async throws -> Void) async throws {
-        let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title><p>\(path)</p>") }
+        let server = try LocalPageServer { _, path in
+            .html("<!doctype html><title>\(path)</title>" + (path == "/unasked" ? "<script>document.title = 'opened ' + window.open('/google')</script>" : ""))
+        }
         let site = try await server.start()
         defer { server.stop() }
         let before = Library.shared.snapshot
@@ -1947,6 +1949,149 @@ struct ExtensionSignInTests {
         }
         try await signIn(over: { $0.collectionBehavior = [] }) { _, window, _ in
             #expect(!window.collectionBehavior.contains(.fullScreenAuxiliary))
+        }
+    }
+
+    @Test func aQuestionComesUpInTheSitesNameAndIsAnswered() async throws {
+        try await signIn { _, _, page in
+            page.evaluateJavaScript("document.title = String(confirm('Use this account?'))", completionHandler: nil)
+            #expect(await until { PageDialogSheet.isUp(on: page) })
+            #expect(PageDialogSheet.debugState().first?["title"] as? String == "127.0.0.1 says")
+            PageDialogSheet.debugConfirm()
+            #expect(await until { page.title == "true" })
+        }
+    }
+
+    /// Zigzag's own scripts count as a click to WebKit.
+    @Test func aClickedPopUpOpensWithThePageAsItsOpener() async throws {
+        try await signIn { _, window, page in
+            _ = try await page.evaluateJavaScript("window.open('/google', '', 'width=400,height=300'); 1")
+            func popup() -> PopupWindowController? { PopupWindowController.all.first { $0.parentWindow === window } }
+            #expect(await until { popup()?.webView.title == "/google" })
+            let opened = try #require(popup())
+            defer { opened.window?.close() }
+            #expect(try await opened.webView.evaluateJavaScript("window.opener !== null") as? Bool == true)
+        }
+    }
+
+    @Test func aPopUpWithoutAClickOpensNothing() async throws {
+        try await signIn { _, window, page in
+            page.load(URLRequest(url: try #require(URL(string: "/unasked", relativeTo: page.url)?.absoluteURL)))
+            #expect(await until { page.title == "opened null" })
+            #expect(!PopupWindowController.all.contains { $0.parentWindow === window })
+        }
+    }
+}
+
+/// An extension's page in the side panel, one made in place from a folder.
+@MainActor
+@Suite(.serialized)
+struct ExtensionSidePanelTests {
+    private func until(_ seconds: Double = 10, _ met: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds * 50) {
+            if met() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return met()
+    }
+
+    /// A browser window with an extension's panel open in it.
+    private func panel(_ body: (BrowserWindowController, WKWebView, BridgeSidePanel) async throws -> Void) async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("side-panel-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data(#"{"manifest_version":3,"name":"Assistant","version":"1.0"}"#.utf8).write(to: folder.appendingPathComponent("manifest.json"))
+        try Data("<!doctype html><title>panel</title><input type=file id=file>".utf8).write(to: folder.appendingPathComponent("panel.html"))
+        let context = WKWebExtensionContext(for: try await WKWebExtension(resourceBaseURL: folder))
+        let id = context.uniqueIdentifier
+        let profile = Profile(id: UUID())
+        defer { try? FileManager.default.removeItem(at: profile.folder) }
+        while !profile.extensions.finishedLoading { await Task.yield() }
+        try profile.extensions.debugAdopt(context)
+        defer { profile.extensions.unload(id) }
+
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: nil, title: "Page", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1200, height: 700))
+        defer { controller.window?.close() }
+
+        let bridge = profile.extensions.bridge.sidePanel
+        _ = try await bridge.call("setOptions", args: [["path": "panel.html"]], extensionID: id)
+        #expect(bridge.open(id, in: controller))
+        let page = try #require(controller.root.sidePanel.webView)
+        #expect(await until { page.title == "panel" && !page.isLoading })
+        try await body(controller, page, bridge)
+    }
+
+    @Test func aQuestionComesUpInTheExtensionsNameAndIsAnswered() async throws {
+        try await panel { controller, page, _ in
+            page.evaluateJavaScript("document.title = String(confirm('Delete chat?'))", completionHandler: nil)
+            #expect(await until { PageDialogSheet.isUp(on: page) })
+            #expect(PageDialogSheet.isShowing(in: controller.window))
+            #expect(PageDialogSheet.debugState().first?["title"] as? String == "Assistant says")
+            PageDialogSheet.debugConfirm()
+            #expect(await until { page.title == "true" })
+        }
+    }
+
+    @Test func aFileChosenReachesThePage() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("side-panel-\(UUID().uuidString).txt")
+        try Data("hi".utf8).write(to: file)
+        var asked: NSWindow?
+        PageDialogs.debugChooseFiles = { asked = $0; return [file] }
+        defer {
+            PageDialogs.debugChooseFiles = nil
+            try? FileManager.default.removeItem(at: file)
+        }
+        try await panel { controller, page, _ in
+            _ = try await page.evaluateJavaScript("""
+                const input = document.getElementById('file');
+                input.addEventListener('change', () => { document.title = input.files[0].name; });
+                input.click(); 1
+                """)
+            #expect(await until { page.title == file.lastPathComponent })
+            #expect(asked != nil && asked === controller.window)
+        }
+    }
+
+    /// Zigzag's own scripts count as a click to WebKit.
+    @Test func aSiteOpenedInANewWindowOpensInATab() async throws {
+        let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        try await panel { controller, page, _ in
+            let link = site.appendingPathComponent("account")
+            _ = try await page.evaluateJavaScript("window.open('\(link.absoluteString)'); 1")
+            #expect(await until { controller.tabManager.allTabs.contains { $0.url == link } })
+            #expect(page.title == "panel")
+        }
+    }
+
+    /// With the panel gone from its window there's no one to ask: Cancel, and no panel alone on screen.
+    @Test func outOfItsWindowThePageHearsCancel() async throws {
+        var asked = false
+        PageDialogs.debugChooseFiles = { _ in asked = true; return nil }
+        defer { PageDialogs.debugChooseFiles = nil }
+        try await panel { controller, page, bridge in
+            page.evaluateJavaScript("document.title = String(confirm('Delete chat?'))", completionHandler: nil)
+            #expect(await until { PageDialogSheet.isUp(on: page) })
+            controller.root.sidePanel.onClose?()
+            #expect(controller.root.sidePanel.webView == nil && page.window == nil)
+            #expect(await until { page.title == "false" })
+            #expect(try await page.evaluateJavaScript("confirm('Delete chat?')") as? Bool == false)
+            _ = try await page.evaluateJavaScript("""
+                const input = document.getElementById('file');
+                input.addEventListener('cancel', () => { document.title = 'canceled'; });
+                input.click(); 1
+                """)
+            #expect(await until { page.title == "canceled" })
+            #expect(!asked)
         }
     }
 }
