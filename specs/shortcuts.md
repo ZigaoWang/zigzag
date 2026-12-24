@@ -141,10 +141,13 @@
   Test: MenuShortcutsTests.keysWithShiftAndASignAreTakenFromTheItemThatHasThem
 - An item's row says which one its keys were taken from → until the next change to a shortcut, on whichever row.
   Test: MenuShortcutsTests.whereKeysWereTakenFromIsSaidUntilTheNextChange
-- Give an item ⇧ with a number or a sign → it has the key as the menu bar writes it (⇧⌘2, though ⇧2 types @). An item with the same keys loses them however it writes them, an extension's command with them keeps them and is named, and a shortcut saved as typed (⇧⌘@) keeps working.
+- Give an item ⇧ with a number or a sign → it has the key as the menu bar writes it (⇧⌘2, though ⇧2 types @). An item with the same keys loses them however it writes them, and a shortcut saved as typed (⇧⌘@) keeps working.
   Test: MenuShortcutsTests.aSignWithShiftIsGivenAsTheMenuBarWritesIt
   Test: MenuShortcutsTests.aShortcutSavedAsASignStillWorks
   Test: MenuShortcutsTests.theSpaceListStepsOnItsOwnKeysWithShiftAndANumber
+- Give an item keys an extension's command runs on → the command keeps them and is named. On a U.S. keyboard that's ⇧⌘, but not ⇧⌘2, which a command never gets there.
+  Test: ExtensionShortcutsTests.onlyKeysAnExtensionRunsOnAreKeptFromAnItem
+- Give an extension's command keys an item has → it isn't taken, however the item writes them, and the row names the item.
   Test: ExtensionShortcutsTests.keysWithShiftAndANumberAreRefusedHoweverTheyreWritten
 - Give an item or an extension's command ⌃Tab, with other modifiers too → it isn't taken, as the tab switcher always gets it, and the row says what ⌃Tab does now.
   Test: TabNavigationTests.controlTabCantBeGivenToACommand

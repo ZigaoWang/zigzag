@@ -144,33 +144,52 @@ struct ExtensionShortcutsTests {
         }
     }
 
-    /// ⇧⌘2 as a U.S. keyboard types it, "@": refused to an extension while Zigzag's menu writes it as 2, and to a menu
-    /// item while an extension does.
+    /// A key as a keyboard sends it: `code` is its place, `typed` what it types there, ⇧ counted.
+    private func press(_ code: UInt16, _ modifiers: NSEvent.ModifierFlags, typed: String) throws -> NSEvent {
+        try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil,
+                                      characters: typed, charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
+    }
+
+    /// ⇧⌘2 as a U.S. keyboard types it, "@": refused to an extension while Zigzag's menu writes it as 2.
     @Test func keysWithShiftAndANumberAreRefusedHoweverTheyreWritten() async throws {
         try await clean {
-            let profile = Profiles.shared.default
             let id = "keys-shift-\(UUID().uuidString.prefix(6))"
-            let (context, folder) = try await makeExtension(id, name: "Shifted", toggleKey: "Ctrl+Shift+2")
+            let (context, folder) = try await makeExtension(id, name: "Shifted")
             defer { try? FileManager.default.removeItem(at: folder) }
-            let press = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0,
-                                                      context: nil, characters: "@", charactersIgnoringModifiers: "@", isARepeat: false, keyCode: 19))
-            let keys = Shortcuts.spellings(of: press)
+            let keys = Shortcuts.spellings(of: try press(19, [.command, .shift], typed: "@"))
             #expect(throws: ExtensionShortcuts.Refusal.zigzag("Capture")) {
                 try ExtensionShortcuts.set(keys[0], alsoWritten: Array(keys.dropFirst()), for: "_execute_action", of: id,
                                            in: [("Shifted", context)], menu: MainMenu.build())
             }
             #expect(ExtensionShortcuts.combo(of: try command("_execute_action", in: context)).key == "y")
+        }
+    }
 
+    /// An extension's ⇧⌘, runs on ⇧⌘, so it keeps the keys and is named. Its ⇧⌘9 never runs where ⇧9 types "(", so
+    /// Show Reader can have ⇧⌘9.
+    @Test(arguments: [("9", 25, "(", false), ("Comma", 43, "<", true), ("Period", 47, ">", true)] as [(String, UInt16, String, Bool)])
+    func onlyKeysAnExtensionRunsOnAreKeptFromAnItem(shipped: String, code: UInt16, typed: String, runs: Bool) async throws {
+        try await clean {
+            let profile = Profiles.shared.default
+            let (context, folder) = try await makeExtension("keys-runs-\(UUID().uuidString.prefix(6))", name: "Shifted", toggleKey: "Ctrl+Shift+" + shipped)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let event = try press(code, [.command, .shift], typed: typed)
+            #expect((context.command(for: event) != nil) == runs)
             try profile.extensions.debugAdopt(context)
             defer { profile.extensions.unload(context.uniqueIdentifier) }
-            let reader = try #require(Shortcuts.item(for: #selector(BrowserWindowController.toggleReader(_:)))), before = Shortcuts.combo(of: reader)
-            let row = ShortcutRow(title: "Show Reader", item: reader)
-            row.debugRecord()
-            row.debugPress(press)
-            #expect(row.debugField == "Used by “Shifted”")
-            #expect(Shortcuts.combo(of: reader) == before)
-            row.debugPress(try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
-                                                         characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)))
+            try MenuShortcutsTests.changingShortcuts {
+                let reader = try #require(Shortcuts.item(for: #selector(BrowserWindowController.toggleReader(_:)))), before = Shortcuts.combo(of: reader)
+                let row = ShortcutRow(title: "Show Reader", item: reader)
+                row.debugRecord()
+                row.debugPress(event)
+                if runs {
+                    #expect(row.debugField == "Used by “Shifted”")
+                    #expect(Shortcuts.combo(of: reader) == before)
+                    row.debugPress(try press(53, [], typed: "\u{1b}"))
+                } else {
+                    #expect(reader.keyEquivalent == "9" && reader.keyEquivalentModifierMask == [.command, .shift])
+                }
+            }
         }
     }
 

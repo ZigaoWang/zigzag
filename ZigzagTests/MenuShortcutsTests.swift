@@ -296,7 +296,7 @@ import Testing
     }
 
     /// Runs on the menu bar's own items, then puts back their keys and the shortcuts saved.
-    private func changingShortcuts(_ body: () throws -> Void) rethrows {
+    static func changingShortcuts(_ body: () throws -> Void) rethrows {
         let store = "ShortcutOverrides", saved = UserDefaults.standard.object(forKey: store)
         let before = Shortcuts.allItems.map { ($0, $0.keyEquivalent, $0.keyEquivalentModifierMask) }
         defer {
@@ -318,7 +318,7 @@ import Testing
     /// A U.S. keyboard's ⇧2 types "@". Given to Show Reader, ⇧⌘2 is Reader's as the menu bar writes it, and Capture…,
     /// which had it, is left with none and named on the row; so are ⇧⌘\'s and ⌃⇧='s items.
     @Test func keysWithShiftAndASignAreTakenFromTheItemThatHasThem() throws {
-        try changingShortcuts {
+        try Self.changingShortcuts {
             let reader = try item(#selector(BrowserWindowController.toggleReader(_:)))
             for (code, modifiers, typed, key, owner) in [
                 (19, [.command, .shift], "@", "2", #selector(BrowserWindowController.takePageScreenshot(_:))),
@@ -367,7 +367,7 @@ import Testing
     /// ⌘⌫ given to Show Reader is written as the menu bar has ⌫, U+0008, and one saved before is too; Zigzag still
     /// reads it as ⌘⌫. ⌘⌦ keeps the key it types, which the menu bar takes.
     @Test func commandDeleteRunsTheItemItsGivenTo() throws {
-        try changingShortcuts {
+        try Self.changingShortcuts {
             let reader = try item(#selector(BrowserWindowController.toggleReader(_:)))
             let delete = try press(51, .command, typed: "\u{7F}")
             let row = ShortcutRow(title: "Show Reader", item: reader)
@@ -427,7 +427,7 @@ import Testing
     /// "Taken from “Pin Tab”" stays on Show Reader's row until the next change to a shortcut, on whichever row: other
     /// keys, a reset or a removal.
     @Test func whereKeysWereTakenFromIsSaidUntilTheNextChange() throws {
-        try changingShortcuts {
+        try Self.changingShortcuts {
             let reader = try item(#selector(BrowserWindowController.toggleReader(_:))), pin = try item(#selector(BrowserWindowController.toggleBookmark(_:)))
             func readersNote() -> String? {
                 let row = ShortcutRow(title: "Show Reader", item: reader)
@@ -463,7 +463,7 @@ import Testing
     @Test func theSpaceListStepsOnItsOwnKeysWithShiftAndANumber() async throws {
         try await inWindow([nil]) { controller, _ in
             while Library.shared.yourSpaces.count < 2 { _ = Library.shared.addSpace(name: "Keys") }
-            try changingShortcuts {
+            try Self.changingShortcuts {
                 let item = try item(#selector(BrowserWindowController.showSpaceSwitcher(_:)))
                 (item.keyEquivalent, item.keyEquivalentModifierMask) = ("2", [.command, .shift])
                 let switcher = controller.spaceSwitcher

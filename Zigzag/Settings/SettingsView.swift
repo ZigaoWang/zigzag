@@ -4678,7 +4678,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 entries.map { entry -> FoldRow in
                     let editor = ShortcutRow.Editor(isCustom: {
                         ExtensionShortcuts.isCustom(commandID: entry.id, of: extensionID)
-                    }, set: { keys in
+                    }, set: { press in
+                        let keys = press.map(Shortcuts.spellings(of:)) ?? [.none]
                         do {
                             try ExtensionShortcuts.set(keys[0], alsoWritten: Array(keys.dropFirst()), for: entry.id, of: extensionID, in: ExtensionShortcuts.contexts(in: ExtensionCenter.loadedHosts))
                             return .done(takenFrom: nil)
@@ -7316,9 +7317,8 @@ final class ShortcutRow: InteractiveView, FoldRow {
     private let editor: Editor?
     struct Editor {
         let isCustom: () -> Bool
-        /// Gives the keys, in each of their `Shortcuts.spellings`; the name of the command they were taken from, or why
-        /// they can't be had.
-        let set: ([Shortcuts.Combo]) -> Outcome
+        /// Gives the keys pressed, or none; the name of the command they were taken from, or why they can't be had.
+        let set: (NSEvent?) -> Outcome
         let reset: () -> Void
     }
     enum Outcome { case done(takenFrom: String?), refused(String) }
@@ -7340,11 +7340,12 @@ final class ShortcutRow: InteractiveView, FoldRow {
 
     /// A row for a menu item, which you can change.
     convenience init(title text: String, item: NSMenuItem) {
-        let editor = Editor(isCustom: { Shortcuts.isCustom(item) }, set: { keys in
+        let editor = Editor(isCustom: { Shortcuts.isCustom(item) }, set: { press in
+            let keys = press.map(Shortcuts.spellings(of:)) ?? [.none]
             if let fixed = keys.lazy.compactMap({ Shortcuts.reserved($0) }).first {
                 return .refused(String(localized: "Used for “\(fixed)”", comment: "In Settings › Shortcuts while recording, when the keys belong to a fixed command; its name."))
             }
-            if #available(macOS 15.4, *), let other = keys.lazy.compactMap({ ExtensionShortcuts.extensionUsing($0) }).first {
+            if #available(macOS 15.4, *), let other = press.flatMap(ExtensionShortcuts.combo(from:)).flatMap({ ExtensionShortcuts.extensionUsing($0) }) {
                 return .refused(ExtensionShortcuts.message(for: .otherExtension(other)))
             }
             let taken = Shortcuts.set(keys, for: item)
@@ -7369,7 +7370,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
         }
         removeButton.onClick = { [weak self] _ in
             guard let self, let editor = self.editor else { return }
-            _ = editor.set([.none])
+            _ = editor.set(nil)
             self.finish(taken: nil)
         }
     }
@@ -7563,16 +7564,15 @@ final class ShortcutRow: InteractiveView, FoldRow {
             let plain = modifiers.isEmpty
             if plain && event.keyCode == 53 { stopRecording(); return nil }
             if plain && (event.keyCode == 51 || event.keyCode == 117) {
-                _ = editor.set([.none])
+                _ = editor.set(nil)
                 finish(taken: nil)
                 return nil
             }
-            let keys = Shortcuts.spellings(of: event)
-            guard !keys.isEmpty else {
+            guard Shortcuts.combo(from: event) != nil else {
                 refuse(String(localized: "Add ⌘, ⌥ or ⌃", comment: "In Settings › Shortcuts while recording, when the keys need a modifier."), holding: modifiers)
                 return nil
             }
-            switch editor.set(keys) {
+            switch editor.set(event) {
             case .refused(let why):
                 refuse(why, holding: modifiers)
             case .done(let taken):

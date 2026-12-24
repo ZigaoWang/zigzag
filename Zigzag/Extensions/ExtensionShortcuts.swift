@@ -41,6 +41,14 @@ enum ExtensionShortcuts {
         return Shortcuts.Combo(key: key.lowercased(), modifiers: flags.rawValue)
     }
 
+    /// A press as WebKit matches it to a command's keys: the key as typed, or a comma or period by its place. ⇧2 types
+    /// "@" on a U.S. keyboard, so a command on ⇧⌘2 never runs there.
+    static func combo(from event: NSEvent) -> Shortcuts.Combo? {
+        let place = event.keyCode == 43 ? "," : event.keyCode == 47 ? "." : nil
+        let keys = Shortcuts.spellings(of: event)
+        return keys.first { $0.key == place } ?? keys.first
+    }
+
     private static func write(_ combo: Shortcuts.Combo, to command: WKWebExtension.Command) {
         command.activationKey = combo.key.isEmpty ? nil : combo.key
         command.modifierFlags = combo.key.isEmpty ? [] : combo.flags
