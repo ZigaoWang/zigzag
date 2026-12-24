@@ -1431,9 +1431,12 @@ private final class ImportHero: NSView {
 /// No other browser on this Mac: said plainly, on a faint panel where the browsers would be, with what can still
 /// come over from a file.
 final class ImportEmptyState: NSView {
-    private let heading = NSTextField(wrappingLabelWithString: String(localized: "No other browsers found on this Mac", comment: "Import window, when no other browser was found."))
-    private let note = NSTextField(wrappingLabelWithString: String(localized: "You can still bring passwords from an exported .csv file, bookmarks from an exported .html file, or bookmarks and history from Safari’s export (a .zip file).",
-                                                                   comment: "Import window, under “No other browsers found on this Mac”: what can still come over from a file."))
+    /// Said here and on the welcome's import step.
+    static let headingText = String(localized: "No other browsers found on this Mac", comment: "Import window, when no other browser was found.")
+    static let noteText = String(localized: "You can still bring passwords from an exported .csv file, bookmarks from an exported .html file, or bookmarks and history from Safari’s export (a .zip file).",
+                                 comment: "Import window, under “No other browsers found on this Mac”: what can still come over from a file.")
+    private let heading = NSTextField(wrappingLabelWithString: ImportEmptyState.headingText)
+    private let note = NSTextField(wrappingLabelWithString: ImportEmptyState.noteText)
 
     override init(frame: NSRect) {
         super.init(frame: frame)

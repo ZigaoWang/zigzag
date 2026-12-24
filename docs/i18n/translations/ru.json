@@ -7820,12 +7820,6 @@
         "value": "На этом Mac не найдено других браузеров"
       }
     },
-    "No other browsers with something to bring were found on this Mac.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "На этом Mac не найдено других браузеров, из которых можно что-то перенести."
-      }
-    },
     "No pages in your history match “%@”.": {
       "stringUnit": {
         "state": "translated",

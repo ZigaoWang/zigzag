@@ -8053,12 +8053,6 @@
         "value": "Nessun altro browser trovato su questo Mac"
       }
     },
-    "No other browsers with something to bring were found on this Mac.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Su questo Mac non sono stati trovati altri browser con qualcosa da importare."
-      }
-    },
     "No pages in your history match “%@”.": {
       "stringUnit": {
         "state": "translated",

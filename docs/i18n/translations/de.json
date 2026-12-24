@@ -7214,12 +7214,6 @@
         "value": "Keine anderen Browser auf diesem Mac gefunden"
       }
     },
-    "No other browsers with something to bring were found on this Mac.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Auf diesem Mac wurden keine anderen Browser mit übernehmbaren Daten gefunden."
-      }
-    },
     "No pages in your history match “%@”.": {
       "stringUnit": {
         "state": "translated",

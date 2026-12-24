@@ -7819,12 +7819,6 @@
         "value": "이 Mac에서 다른 브라우저를 찾을 수 없음"
       }
     },
-    "No other browsers with something to bring were found on this Mac.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "이 Mac에서 가져올 항목이 있는 다른 브라우저를 찾을 수 없습니다."
-      }
-    },
     "No pages in your history match “%@”.": {
       "stringUnit": {
         "state": "translated",

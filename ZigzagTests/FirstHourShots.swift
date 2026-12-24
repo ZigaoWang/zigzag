@@ -256,7 +256,8 @@ struct FirstHourShots {
         }
     }
 
-    /// No other browser on this Mac: the import step still offers a file, inside the card, under its line.
+    /// No other browser on this Mac: the import step says so and what can still come over, with a button for a file,
+    /// all inside the card. A chosen file takes the note's place.
     @Test func welcomeWithNoBrowsers() throws {
         let detect = OnboardingView.detectSources
         defer { OnboardingView.detectSources = detect }
@@ -271,17 +272,19 @@ struct FirstHourShots {
             window.contentView = view
             view.show(.bring, animated: false)
             Self.pump(0.4)
-            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
-            let link = try #require(all(view).compactMap { $0 as? PillButton }.first { $0.title == String(localized: "Choose File…", comment: "Button in the Import window: choose a passwords export or Safari export file.") })
-            #expect(!link.isHidden)
-            let card = try #require(link.superview?.superview)
-            let frame = link.convert(link.bounds, to: card)
-            #expect(card.bounds.contains(frame), "the link \(frame) runs out of its card \(card.bounds)")
+            let title = String(localized: "Choose File…", comment: "Button in the Import window: choose a passwords export or Safari export file.")
+            func shown() -> PillButton? { PanelPolishShots.all(view).compactMap { $0 as? PillButton }.first { $0.title == title && !$0.isHidden } }
+            func says(_ words: String) -> Bool { PanelPolishShots.all(view).contains { ($0 as? NSTextField)?.stringValue == words && !$0.isHidden } }
+            let button = try #require(shown())
+            #expect(button.style == .plain)
+            #expect(says(ImportEmptyState.headingText) && says(ImportEmptyState.noteText))
+            let card = try #require(button.superview?.superview)
+            let box = card.convert(card.bounds, to: view), frame = button.convert(button.bounds, to: view)
+            #expect(box.contains(frame), "the button \(frame) runs out of its card \(box)")
             try save(view, "welcome-bring-none-\(dark ? "dark" : "light")")
-            // Measured in the picture: the words keep equal room above and below on the card, and start on one column.
+            // Measured in the picture: as much room above the heading as below the button, and one leading edge.
             let url = Self.shots.appendingPathComponent("first-welcome-bring-none-\(dark ? "dark" : "light").png")
             let rep = try #require(NSBitmapImageRep(data: try Data(contentsOf: url)))
-            let box = card.convert(card.bounds, to: view)
             let s: CGFloat = 2
             let (x0, x1) = (Int((box.minX + 12) * s), Int((box.maxX - 12) * s))
             let (y0, y1) = (Int((box.minY + 12) * s), Int((box.maxY - 12) * s))
@@ -291,14 +294,19 @@ struct FirstHourShots {
                 return abs(c.brightnessComponent - paper.brightnessComponent) > 0.25
             }
             let rows = (y0..<y1).filter { y in (x0..<x1).contains { ink($0, y) } }
-            let top = try #require(rows.first), bottom = try #require(rows.last)
-            let above = CGFloat(top) / s - box.minY, below = box.maxY - CGFloat(bottom + 1) / s
-            #expect(abs(above - below) <= 2, "\(dark ? "dark" : "light"): \(above) above the words, \(below) below")
-            // The first ink of the line's top row band and of the link's.
+            let top = try #require(rows.first)
+            let above = CGFloat(top) / s - box.minY, below = box.maxY - frame.maxY
+            #expect(abs(above - below) <= 2, "\(dark ? "dark" : "light"): \(above) above the words, \(below) below the button")
+            // The heading's first ink, in its own band of rows.
             let gap = try #require(zip(rows, rows.dropFirst()).first { $1 - $0 > 4 })
-            func left(_ band: ClosedRange<Int>) -> Int? { (x0..<x1).first { x in band.contains { ink(x, $0) } } }
-            let lineLeft = try #require(left(top...gap.0)), linkLeft = try #require(left(gap.1...bottom))
-            #expect(abs(lineLeft - linkLeft) <= 2, "the line starts at \(lineLeft), the link at \(linkLeft) (pixels)")
+            let left = try #require((x0..<x1).first { x in (top...gap.0).contains { ink(x, $0) } })
+            #expect(abs(CGFloat(left) / s - frame.minX) <= 2, "the heading starts at \(CGFloat(left) / s), the button at \(frame.minX)")
+
+            view.debugBring(URL(fileURLWithPath: "/tmp/zigzag-passwords.csv"))
+            Self.pump(0.3)
+            #expect(button.isHidden && !says(ImportEmptyState.headingText) && !says(ImportEmptyState.noteText))
+            #expect(shown() != nil, "nothing to choose another file with")
+            try save(view, "welcome-bring-file-\(dark ? "dark" : "light")")
         }
     }
 

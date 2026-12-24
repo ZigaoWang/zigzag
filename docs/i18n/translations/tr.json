@@ -8047,12 +8047,6 @@
         "value": "Bu Mac’te başka tarayıcı bulunamadı"
       }
     },
-    "No other browsers with something to bring were found on this Mac.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Bu Mac’te aktarılacak bir şeyi olan başka tarayıcı bulunamadı."
-      }
-    },
     "No pages in your history match “%@”.": {
       "stringUnit": {
         "state": "translated",
