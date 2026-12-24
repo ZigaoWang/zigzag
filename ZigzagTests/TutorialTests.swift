@@ -221,8 +221,8 @@ struct TutorialTests {
 
     // MARK: In a window
 
-    /// A browser window of the owner's size, off screen, with the guide's progress in a scratch suite.
-    private func inWindow(_ body: (BrowserWindowController) throws -> Void) rethrows {
+    /// A browser window, the owner's size unless given, off screen, with the guide's progress in a scratch suite.
+    private func inWindow(size: NSSize = NSSize(width: 1470, height: 940), _ body: (BrowserWindowController) throws -> Void) rethrows {
         let name = "TutorialTests.\(UUID().uuidString)"
         let saved = Tutorial.store
         Tutorial.store = UserDefaults(suiteName: name)!
@@ -241,9 +241,9 @@ struct TutorialTests {
         _ = manager.newTab(url: URL(string: "about:blank"), spaceID: space)
         // On the screen, as a Zigzag Mini over it is: a window off screen has its Mini put back on the screen, away from it.
         let area = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: area.minX, y: area.minY, width: 1470, height: 940))
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: area.minX, y: area.minY, width: size.width, height: size.height))
         defer { controller.window?.close() }
-        controller.root.frame = NSRect(x: 0, y: 0, width: 1470, height: 940)
+        controller.root.frame = NSRect(origin: .zero, size: size)
         controller.root.layoutSubtreeIfNeeded()
         try body(controller)
     }
@@ -461,6 +461,30 @@ struct TutorialTests {
             press(tour.debugEnd)
             press(tour.debugEndTour)
             #expect(Tutorial.isHidden && tour.debugIsEnding)
+        }
+    }
+
+    @Test func aStackedCardIsAsWideAsItsWords() throws {
+        // No room for one row, more than enough for the words on a line of their own.
+        try inWindow(size: NSSize(width: 800, height: 700)) { controller in
+            let tour = try start(at: "newTab", in: controller)
+            let room = controller.root.cardFrame.width - Tokens.Space.x8 * 2
+            var widths: Set<CGFloat> = [], widest: CGFloat = 0
+            for task in Tutorial.tasks {
+                tour.debugShowCard(keys: task.keys, title: task.title, note: task.note, count: "Step 1 of 7")
+                #expect(tour.debugRowTop > 0, "\(task.id) on one row")
+                for words in tour.debugWords {
+                    #expect(words.fitsOneLine(words.frame.width), "\(task.id) “\(words.stringValue)” wraps")
+                    widest = max(widest, words.inkWidth)
+                }
+                widths.insert(tour.debugCardFrame.width)
+            }
+            let wanted = widest + Tokens.Tour.stackLead * 2
+            #expect(widths == [wanted] && wanted < room, "cards \(widths), words \(widest), room \(room)")
+            // The question × asks is as wide.
+            press(tour.debugEnd)
+            tour.debugTick()
+            #expect(tour.debugAsksToEnd && widths == [tour.debugCardFrame.width], "question \(tour.debugCardFrame), steps \(widths)")
         }
     }
 

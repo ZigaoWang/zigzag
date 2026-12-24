@@ -670,25 +670,24 @@ final class GuidedTour: NSView {
     private var stacked = false
 
     /// The card's size, no wider than `room` (the page, less its margins): where one row doesn't fit, the card stacks,
-    /// so every word still reads and the card stays over the page and off the sidebar. The count gives way only where
-    /// even a line of its own has no room.
+    /// as wide as the steps' words, so every word still reads and the card stays over the page and off the sidebar. The
+    /// count gives way only where even a line of its own has no room.
     private func pillSize(_ d: Display, room: CGFloat) -> NSSize {
         guard !d.isFinal else { return pillSize(d) }
         step.isHidden = !countShown
         stacked = false
         var size = pillSize(d)
+        let width = max(Tokens.Tour.minCardWidth, min(stepsWidths.stacked, floor(room)))
         if d.asksToEnd {
             // Over a stacked card, or with no room for one row: the words on top, the answers in a row under them.
             if askedHeight > 0 || size.width > room {
                 stacked = true
-                let width = max(Tokens.Tour.minCardWidth, min(size.width, floor(room)))
                 // Its own height, not the step's: no gap between the words and the answers. The card glides to it.
                 let extra = answersStack(width) ? Tokens.Tour.controlSide + Tokens.Tour.answerGap : 0
                 size = NSSize(width: width, height: stackedHeight(d, width: width) + extra)
             }
         } else if size.width > room {
             stacked = true
-            let width = max(Tokens.Tour.minCardWidth, floor(room))
             if ceil(step.inkWidth) > width - Tokens.Tour.inset * 2 { step.isHidden = true }
             size = NSSize(width: width, height: stackedHeight(d, width: width))
         }
@@ -751,14 +750,14 @@ final class GuidedTour: NSView {
         }
         if d.asksToEnd {
             // As wide as the card it asks over, and as every step's.
-            return NSSize(width: max(ceil(askWidth(text: max(title.inkWidth, note.inkWidth))), stepsWidth, askedWidth), height: Tokens.Tour.rowHeight)
+            return NSSize(width: max(ceil(askWidth(text: max(title.inkWidth, note.inkWidth))), stepsWidths.row, askedWidth), height: Tokens.Tour.rowHeight)
         }
         let text = max(title.inkWidth, d.note.isEmpty ? 0 : note.inkWidth)
         let width = cardWidth(lead: leadWidth(d), text: text, skips: !skip.isHidden, ends: !close.isHidden,
                               count: step.isHidden ? nil : step.inkWidth)
         let row = d.note.isEmpty ? Tokens.Tour.rowHeight : Tokens.Tour.rowWithNoteHeight
         // One width for every step, so the card never jumps; only a longer hint grows it.
-        return NSSize(width: max(ceil(width), stepsWidth), height: row)
+        return NSSize(width: max(ceil(width), stepsWidths.row), height: row)
     }
 
     /// A step card's width for its keys (or check), its words, and what's at its end.
@@ -777,25 +776,30 @@ final class GuidedTour: NSView {
         return T.inset + text + T.wordsGap + keepGoing.fittingWidth + T.answerGap + endTour.fittingWidth + T.inset
     }
 
-    /// The widest step's card in this language, at least `cardWidth` and the question × asks: every step's card is this wide.
-    private lazy var stepsWidth: CGFloat = {
+    /// The widest step's card in this language, on one row (at least `cardWidth`) and stacked, the question × asks
+    /// included: every step's card is this wide.
+    private lazy var stepsWidths: (row: CGFloat, stacked: CGFloat) = {
         let key = Label("", font: Tokens.Font.heading(.medium), color: Tokens.Color.textPrimary)
         let words = Label("", font: title.font ?? Tokens.Font.title(), color: Tokens.Color.textPrimary)
         let under = Label("", font: note.font ?? Tokens.Font.body(), color: Tokens.Color.textPrimary)
         let count = Label("", font: step.font ?? Tokens.Font.small(), color: Tokens.Color.textPrimary)
         let steps = Tutorial.tasks.count
-        let widest = Tutorial.tasks.enumerated().map { index, task in
+        var row = Self.cardWidth, stacked: CGFloat = 0
+        for (index, task) in Tutorial.tasks.enumerated() {
             let keys = task.keys.map { k -> CGFloat in key.stringValue = k; return max(Tokens.Tour.keySide, key.inkWidth + Tokens.Space.x4) }.reduce(0, +)
                 + CGFloat(max(task.keys.count - 1, 0)) * Tokens.Tour.keyGap
             words.stringValue = task.title
             under.stringValue = task.note
             count.stringValue = String(localized: "Step \(index + 1) of \(steps)", comment: "Which step of the getting-started guide, a card in the window this is, like Step 2 of 7.")
-            return ceil(cardWidth(lead: keys, text: max(words.inkWidth, task.note.isEmpty ? 0 : under.inkWidth), skips: true, ends: true, count: count.inkWidth))
-        }.reduce(Self.cardWidth, max)
-        // The question × asks fits in it too.
+            let text = max(words.inkWidth, task.note.isEmpty ? 0 : under.inkWidth)
+            row = max(row, ceil(cardWidth(lead: keys, text: text, skips: true, ends: true, count: count.inkWidth)))
+            // Stacked, the words have a line of their own, over the row of keys, Skip and ×.
+            stacked = max(stacked, text + Tokens.Tour.stackLead * 2, ceil(cardWidth(lead: keys, text: 0, skips: true, ends: true, count: nil)))
+        }
         words.stringValue = Self.askTitle
         under.stringValue = Self.askNote
-        return max(widest, ceil(askWidth(text: max(words.inkWidth, under.inkWidth))))
+        let ask = max(words.inkWidth, under.inkWidth)
+        return (max(row, ceil(askWidth(text: ask))), max(stacked, ask + Tokens.Tour.stackLead * 2))
     }()
 
     private func layoutTour(_ d: Display, animated: Bool, movesCard: Bool = true) {
