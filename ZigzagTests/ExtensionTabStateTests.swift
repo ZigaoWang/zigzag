@@ -367,7 +367,7 @@ struct ExtensionTabStateTests {
             });
             chrome.downloads.onChanged.addListener((delta) => note('download', delta.id));
             """) { page, _, _, context, profile in
-            func heard(_ expected: String) async throws -> String {
+            @MainActor func heard(_ expected: String) async throws -> String {
                 var heard = ""
                 for _ in 0..<300 where heard != expected {
                     heard = try await run("return (await browser.storage.local.get({ heard: [] })).heard", in: page)
@@ -377,7 +377,7 @@ struct ExtensionTabStateTests {
             }
             let bridge = profile.extensions.bridge, id = context.uniqueIdentifier
             let key = ExtensionNotificationKey(profile: profile.id, extensionID: id, id: "mail").string
-            func listens() -> Bool {
+            @MainActor func listens() -> Bool {
                 ["notifications.onClicked", "notifications.onClosed", "downloads.onChanged"].allSatisfy { bridge.isListened($0, by: id) }
             }
             try await context.loadBackgroundContent()
