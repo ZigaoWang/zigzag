@@ -722,15 +722,11 @@ final class DownloadManager: NSObject {
             webView.resumeDownload(fromResumeData: data, completionHandler: attach)
         } else if let url = item.sourceURL {
             // Starting over: the new copy goes to the same file.
-            if let file = item.partial ?? item.destination { restarts[url] = file }
             item.completedBytes = 0
             item.fractionCompleted = 0
             webView.startDownload(using: URLRequest(url: url), completionHandler: attach)
         }
     }
-
-    /// Downloads started over after a pause, by address, and the file each one already had.
-    private var restarts: [URL: URL] = [:]
 
     /// A web view to resume in: one from a window of the same kind, else a hidden one on the download's own data
     /// store, kept until the download ends.
@@ -1071,8 +1067,8 @@ extension DownloadManager: WKDownloadDelegate {
         var destination = Self.uniqueDestination(for: name, avoiding: inProgress)
         let window = windows.removeValue(forKey: identifier)
         let startedAt = origins.removeValue(forKey: identifier)
-        if let url = download.originalRequest?.url, let earlier = restarts.removeValue(forKey: url) {
-            // A paused download started over: it replaces its own partial file.
+        if let item = item(for: download), let earlier = item.partial ?? item.destination {
+            // It has its file already: a paused download started over, which replaces its own partial file.
             try? FileManager.default.removeItem(at: earlier)
             return earlier
         }

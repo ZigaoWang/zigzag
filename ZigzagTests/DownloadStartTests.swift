@@ -427,15 +427,29 @@ struct DownloadStartTests {
     /// Whether `/held/` downloads stop partway; a test lets them through to finish.
     nonisolated private final class Gate: @unchecked Sendable {
         private let lock = NSLock()
-        private var holding = true
+        private var holding = true, silent = false, unanswered = 0
         var isHolding: Bool {
             get { lock.withLock { holding } }
             set { lock.withLock { holding = newValue } }
+        }
+        /// The server takes requests and never answers them.
+        var isSilent: Bool {
+            get { lock.withLock { silent } }
+            set { lock.withLock { silent = newValue } }
+        }
+        /// How many it left without an answer.
+        var ignored: Int { lock.withLock { unanswered } }
+        func ignores() -> Bool {
+            lock.withLock {
+                if silent { unanswered += 1 }
+                return silent
+            }
         }
     }
 
     nonisolated private static func inParts(_ gate: Gate) -> @Sendable (String, String) -> LocalPageServer.Reply? {
         { _, path in
+            if gate.ignores() { return nil }
             let name = (path as NSString).lastPathComponent
             var reply = LocalPageServer.Reply(headers: ["Content-Type": "application/octet-stream",
                                                         "Content-Disposition": "attachment; filename=\"\(name)\""],
@@ -560,6 +574,69 @@ struct DownloadStartTests {
         #expect(item.state == .finished)
         #expect(parts.names == [parts.name])
         #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+    }
+
+    /// Resumed on a server that can't pick up partway, then canceled before it answers: Try Again is a download like
+    /// any other, with its place, its Pause and its own name in the end.
+    @Test func aRestartThatStoppedLeavesTryAgainItsOwnName() async throws {
+        let parts = try await Parts()
+        let manager = DownloadManager.shared
+        let item = await parts.download("held")
+        defer {
+            manager.items.filter { $0.sourceURL == item.sourceURL }.forEach(manager.remove)
+            parts.end()
+        }
+        try await parts.wait { manager.canPause(item) }
+        manager.pause(item)
+        try await Task.sleep(for: .milliseconds(300))
+        parts.gate.isSilent = true
+        manager.resume(item)
+        try await parts.wait { parts.gate.ignored > 0 }
+        #expect(parts.gate.ignored > 0)
+        manager.cancel(item)
+        try await parts.wait { item.state == .cancelled }
+        #expect(item.state == .cancelled)
+
+        parts.gate.isSilent = false
+        #expect(manager.retry(item))
+        try await parts.wait { manager.items.contains { $0.sourceURL == item.sourceURL && $0 !== item && manager.canPause($0) } }
+        let again = try #require(manager.items.first { $0.sourceURL == item.sourceURL })
+        #expect(again !== item)
+        #expect(manager.canPause(again))
+        #expect(parts.names == [parts.name + ".download"])
+        manager.pause(again)
+        try await Task.sleep(for: .milliseconds(300))
+        parts.gate.isHolding = false
+        manager.resume(again)
+        try await parts.wait { again.state == .finished }
+        #expect(again.state == .finished)
+        #expect(again.destination?.lastPathComponent == parts.name)
+        #expect(parts.names == [parts.name])
+        #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+    }
+
+    /// Two paused downloads of one address, both started over: each goes on into its own file.
+    @Test func twoPausedDownloadsOfOneAddressKeepTheirFiles() async throws {
+        let parts = try await Parts()
+        defer { parts.end() }
+        let manager = DownloadManager.shared
+        let first = await parts.download("held")
+        try await parts.wait { manager.canPause(first) }
+        let second = await parts.download("held")
+        try await parts.wait { manager.canPause(second) }
+        let names = [first, second].map { $0.destination?.lastPathComponent }
+        #expect(Set(names).count == 2)
+        for item in [first, second] { manager.pause(item) }
+        try await Task.sleep(for: .milliseconds(300))
+        parts.gate.isHolding = false
+        for item in [first, second] { manager.resume(item) }
+        try await parts.wait { first.state == .finished && second.state == .finished }
+        #expect(first.state == .finished && second.state == .finished)
+        #expect([first, second].map { $0.destination?.lastPathComponent } == names)
+        #expect(parts.names == names.compactMap { $0 }.sorted())
+        for item in [first, second] {
+            #expect(item.destination.flatMap { try? Data(contentsOf: $0) }?.count == Self.partBody.count)
+        }
     }
 
     /// The hidden page a download is fetched again on goes with it: given up on, removed or cleared.
