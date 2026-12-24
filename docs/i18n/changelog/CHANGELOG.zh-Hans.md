@@ -19,6 +19,14 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 更改
 - 在页面内 Mini 的历史记录开头后退，现在会关闭这个 Mini，按住 ⇧ 点按链接打开的 Mini 也一样。后退按钮、它的快捷键和轻扫都可以。以前在这里后退没有任何反应。感谢 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 - 设置里多了单独的“边栏”部分，原来在“外观”里的边栏设置都在这里；“外观”则分成窗口、地址栏和网站几组。所有设置都还在，也保持你原来的选择。 ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
+- 截图时拖选区域，工具栏会保持不动，松手后再平滑展开，露出“截图”按钮。以前一开始拖，它就会突然变宽。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 按住 ⇧ 固定页面时，询问固定到哪里的面板现在以带标签的“名称”栏开头，文件夹和新文件夹的名称在它下面对齐。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 添加空间规则时，规则覆盖的范围现在就写在“匹配”下面，按钮也从“存储”改成了“添加”。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在“设置 › 开发者”和“设置 › 翻译”里，现在点按小小的 × 就能把网站、语言、网页尺寸或服务器从列表中移除，和设置里的其他列表一样。以前每一行都是一个更大的“移除”按钮。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 设置里“⌘ 点按的链接放在来源标签页下”“网站下载文件前先询问”和“为这些网站保留 Cookie”下面的说明，现在直接说清楚每一项的作用。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在命令栏里输入时，结果中已经打开的标签页旁边会显示“切换到标签页”，和要新打开的页面一眼就能分清。标题较长时，也会用上短地址留下的空间。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 书签页面上的文件夹现在和设置里的各个部分样式一致，文件夹图标也和书签栏里的一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 登录栏下面的密码菜单里，最底下打开已存储密码的链接现在叫“管理密码”。以前它叫“密码”，和上面打开 Mac 自己列表的“密码…”几乎一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ### 修复
 - 点按从屏幕边缘拉出的边栏旁的页面后，把指针移开，页面收起时浏览器窗口会留在原处，不再跑到最前。 ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
@@ -81,6 +89,26 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 对固定页面旁边的标签页选择“添加到收藏”，只会添加这个标签页，固定的页面仍然固定。以前两个都会进收藏。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 把固定页面旁边的标签页移到另一个空间后，你会留在固定的页面上。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 会跟随当前标签页的扩展，现在在你切换到另一个空间时也能跟上。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 深色模式下，文件上方的“预览”和“原始”、“设置 › 网络”里的“代理”这类切换选项，现在会和浅色模式一样，把选中的一项显示得更亮、微微凸起。以前很难看出选的是哪一项。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在标签页中打开文件时，“已拷贝链接”这类提示和查找栏现在会显示在带文件名的那条栏下方，不再挡住上面的按钮。Zigzag Mini 里也一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 CSV 文件中，数字列的表头现在和数字一样靠右对齐。Markdown 文件里已勾选的任务和 Zigzag 自己的复选框样式一致，并使用当前空间的颜色。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 错误页面上，“详细信息”里的文字现在在任何语言下都不会超出较窄的页面；“拷贝”显示“已拷贝”后片刻就会恢复；“设置 › 网络”这样的位置也不会再被拆成两行。日语里越过证书警告的按钮现在也和其他语言一样写明“仍然”。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网站请求使用摄像头、位置或通知时，图标现在和问题的其他部分对齐，允许之后的提示也用同样的细线图标。在“网站设置”里，网站获准的内容更容易看清，“重置权限”也和上面的各项权限隔开了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 对内部滚动的页面截整个页面后，点“拷贝”时，“已拷贝”不会再挡住“存储”；说明只截到屏幕上那部分的文字，在什么页面上都看得清。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在下载面板中，正在下载的项目下方的进度条现在能看清还差多少，已取消或文件已不在的下载也和其他项目一样清楚。点按正在下载的项目，让它完成后打开，它的标记现在会变成当前空间的颜色。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在下载规则、空间规则等表单中，菜单现在和字段一样宽，还有内容可以滚动时会显示一条细线。下载规则的说明就在它所解释的设置正下方。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “入门”的第一步“打开一个新标签页”，圆环现在圈出边栏里的“新建标签页”，不再圈住地址。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “入门”的卡片在深色模式下不再和页面混在一起，和空间编辑器之间也留出了间距。一行放不下时，卡片只有文字那么宽，不再横跨整个页面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 边栏折叠成图标时，分屏浏览的几个页面现在共用一块底色，和收藏里的分屏浏览一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 边栏里分屏浏览的那一行，在显示页面标题时，现在也能看出 AI 应用正在使用哪个页面，标记是和单个标签页一样的小指针。交给 AI 应用的页面也有标记。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 把 Zigzag Mini 拉窄时，当前网站会在工具栏上保留得更久：先隐藏“在…中打开”上的快捷键，再缩短过长的空间名称。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在浅色视频上，小播放器的按钮更容易看清了：暂停时的播放按钮，以及指针所指的按钮。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在欢迎窗口中，如果 Mac 上没有其他浏览器，导入步骤现在会说明可以导入哪些文件，并显示醒目的“选取文件…”按钮。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 导入窗口会在每个未选中的浏览器旁显示一个空心圆圈，让你知道可以选它。停止导入时，不再说密码在边栏中；“撤销”也会清楚说明移除了什么。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 新标签页里，边栏地址框中的文字不会再被截断，任何语言都一样，折叠的边栏展开变宽时也是如此。在页面上方的栏里，地址现在位于地址框正中。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 窗口或分屏较窄时，书签页面列表上方的文件夹名称现在是一个菜单，可以选择任意文件夹。以前文件夹列表会消失，其他文件夹只能靠搜索找到。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Chrome 网上应用店里扩展页面上方的提示条，不再在你添加之前就说这个扩展可在 Zigzag 中使用；只有再试一次可能有用时，才会出现“再试一次”。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 一些较淡的文字和线条更容易看清了：历史记录、归档和书签里的网站和时间，命令栏里的附加信息，空复选框的边框，以及两个页面并排时你不在的那一页的顶栏。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

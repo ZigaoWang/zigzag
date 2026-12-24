@@ -16,6 +16,14 @@
 ### 變更
 - 在頁面內 Mini 的瀏覽記錄開頭回上一頁，現在會關閉這個 Mini，按住 ⇧ 按連結打開的 Mini 也一樣。上一頁按鈕、它的快速鍵和輕掃都可以。以前在這裡回上一頁沒有任何反應。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 - 設定裡多了獨立的「側邊欄」部分，原本在「外觀」裡的側邊欄設定都在這裡；「外觀」則分成視窗、網址列和網站幾組。所有設定都還在，也保持你原本的選擇。 ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
+- 截圖時拖選區域，工具列會保持不動，放開後再平滑展開，露出「截圖」按鈕。以前一開始拖，它就會突然變寬。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 按住 ⇧ 固定網頁時，詢問固定到哪裡的面板現在以有標籤的「名稱」欄位開頭，資料夾和新資料夾的名稱在它下面對齊。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 新增空間規則時，規則涵蓋的範圍現在就寫在「符合」下面，按鈕也從「儲存」改成了「新增」。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在「設定 › 開發者」和「設定 › 翻譯」裡，現在按一下小小的 × 就能把網站、語言、網頁尺寸或伺服器從列表中移除，和設定裡的其他列表一樣。以前每一行都是一個更大的「移除」按鈕。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 設定裡「⌘ 點一下的連結放在來源分頁下」「網站下載檔案前先詢問」和「為這些網站保留 Cookie」下面的說明，現在直接說清楚每一項的作用。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在指令列裡輸入時，結果中已經開啟的分頁旁邊會顯示「切換到分頁」，和要新開啟的網頁一眼就能分清。標題較長時，也會用上短網址留下的空間。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 書籤頁面上的資料夾現在和設定裡的各個部分樣式一致，資料夾圖示也和書籤列裡的一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 登入欄位下方的密碼選單裡，最底下開啟已儲存密碼的連結現在叫「管理密碼」。以前它叫「密碼」，和上面開啟 Mac 本身清單的「密碼…」幾乎一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ### 修正
 - 點按從螢幕邊緣拉出的側邊欄旁的網頁後，把指標移開，網頁收起時瀏覽器視窗會留在原處，不再跑到最前。 ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
@@ -78,6 +86,26 @@
 - 對已固定網頁旁邊的分頁選擇「新增到收藏」，只會加入這個分頁，已固定的網頁仍然固定。以前兩個都會進收藏。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 把已固定網頁旁邊的分頁移到另一個空間後，你會留在已固定的網頁上。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 會跟隨目前分頁的延伸功能，現在在你切換到另一個空間時也能跟上。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 深色模式下，檔案上方的「預覽」和「原始」、「設定 › 網路」裡的「代理」這類切換選項，現在會和淺色模式一樣，把選取的一項顯示得更亮、微微凸起。以前很難看出選的是哪一項。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在分頁中開啟檔案時，「已複製連結」這類提示和尋找列現在會顯示在帶有檔案名稱的那條列下方，不再擋住上面的按鈕。Zigzag Mini 裡也一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 CSV 檔案中，數字欄的標題現在和數字一樣靠右對齊。Markdown 檔案裡已勾選的工作和 Zigzag 自己的勾選框樣式一致，並使用目前空間的顏色。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 錯誤頁面上，「詳細資訊」裡的文字現在在任何語言下都不會超出較窄的頁面；「複製」顯示「已複製」後片刻就會恢復；「設定 › 網路」這樣的位置也不會再被拆成兩行。日文裡略過憑證警告的按鈕現在也和其他語言一樣寫明「仍要」。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網站要求使用相機、位置或通知時，圖示現在和問題的其他部分對齊，允許之後的提示也用同樣的細線圖示。在「網站設定」裡，網站獲准的內容更容易看清，「重設權限」也和上面的各項權限隔開了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 對內部捲動的網頁截整個網頁後，按「複製」時，「已複製」不會再擋住「儲存」；說明只截到螢幕上那部分的文字，在什麼網頁上都看得清楚。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在下載面板中，正在下載的項目下方的進度列現在能看清還差多少，已取消或檔案已不在的下載也和其他項目一樣清楚。點按正在下載的項目，讓它完成後開啟，它的標記現在會變成目前空間的顏色。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在下載規則、空間規則等表單中，選單現在和欄位一樣寬，還有內容可以捲動時會顯示一條細線。下載規則的說明就在它所解釋的設定正下方。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 「入門」的第一步「開啟一個新分頁」，圓環現在圈出側邊欄裡的「新增分頁」，不再圈住網址。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 「入門」的卡片在深色模式下不再和頁面混在一起，和空間編輯器之間也留出了間距。一行放不下時，卡片只有文字那麼寬，不再橫跨整個頁面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 側邊欄摺疊成圖示時，分割顯示的幾個頁面現在共用一塊底色，和收藏裡的分割顯示一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 側邊欄裡分割顯示的那一列，在顯示頁面標題時，現在也能看出 AI App 正在使用哪個頁面，標記是和單一分頁一樣的小指標。交給 AI App 的頁面也有標記。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 把 Zigzag Mini 拉窄時，目前的網站會在工具列上保留得更久：先隱藏「在…中開啟」上的快速鍵，再縮短過長的空間名稱。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在淺色影片上，小播放器的按鈕更容易看清了：暫停時的播放按鈕，以及指標所指的按鈕。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在歡迎視窗中，如果 Mac 上沒有其他瀏覽器，匯入步驟現在會說明可以匯入哪些檔案，並顯示醒目的「選取檔案…」按鈕。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 匯入視窗會在每個未選取的瀏覽器旁顯示一個空心圓圈，讓你知道可以選它。停止匯入時，不再說密碼在側邊欄中；「復原」也會清楚說明移除了什麼。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 新分頁裡，側邊欄網址欄位中的文字不會再被截斷，任何語言都一樣，摺疊的側邊欄展開變寬時也是如此。在網頁上方的列裡，網址現在位於欄位正中。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 視窗或分割畫面較窄時，書籤頁面列表上方的資料夾名稱現在是一個選單，可以選擇任何資料夾。以前資料夾列表會消失，其他資料夾只能靠搜尋找到。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Chrome 線上應用程式商店裡延伸功能頁面上方的提示列，不再在你新增之前就說這個延伸功能可在 Zigzag 中使用；只有再試一次可能有用時，才會出現「再試一次」。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 一些較淡的文字和線條更容易看清了：瀏覽記錄、封存和書籤裡的網站和時間，指令列裡的附加資訊，空勾選框的邊框，以及兩個網頁並排時你不在的那一頁的頂列。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
