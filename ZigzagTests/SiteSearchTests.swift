@@ -227,6 +227,28 @@ import WebKit
         }
     }
 
+    /// Out of a site by Esc or Backspace: the list is for the text given back, its suggestions asked for again. The next
+    /// ⌘T asks for nothing (#1057).
+    @Test func leavingASiteBringsBackSuggestionsForWhatWasTyped() async throws {
+        try await searchingASite { controller, bar in
+            let fetcher = bar.debugFetcher
+            @MainActor func titles() -> [String] { bar.debugResults.map(\.title) }
+            #expect(titles() == ["lofi", "lofi songs"])
+            bar.debugEscape()
+            #expect(bar.debugState["typed"] as? String == "zqt" && fetcher.debugAsked.last == "zqt")
+            #expect(titles().contains("zqt songs") && !titles().contains("lofi songs"))
+            bar.debugTab()
+            bar.debugBackspace()
+            #expect(bar.debugState["typed"] as? String == "zqt" && titles().contains("zqt songs"))
+            // Closed while still in the site.
+            bar.debugTab()
+            bar.dismiss(restoringFocus: false)
+            let asked = fetcher.debugAsked
+            controller.newTab(nil)
+            #expect(fetcher.debugAsked == asked && !titles().contains("zqt songs"))
+        }
+    }
+
     /// ⌘T after a site search: the bar is simply there, with none of the motion Esc has leaving one (#1057).
     @Test func theNextBarOpensWithoutTheLastSiteLeavingIt() async throws {
         Tokens.Motion.debugAnimationsOn = true

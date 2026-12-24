@@ -1112,6 +1112,12 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// `animated` false: the last site's name goes at once, for a bar that opens afresh.
     private func setScope(_ site: SiteSearch?, animated: Bool = true) { applyScope(site: site, keyword: nil, animated: animated) }
 
+    /// Esc, or Backspace with nothing typed: back to what was typed before, with suggestions for it.
+    private func leaveScope() {
+        setScope(nil)
+        fetchSuggestions()
+    }
+
     /// Into an extension's keyword. `text`: what followed the keyword and its space; `typedBefore`: what Esc gives back.
     private func setKeyword(_ keyword: OmniboxKeyword, text: String = "", typedBefore: String) {
         applyScope(site: nil, keyword: keyword, text: text, typedBefore: typedBefore)
@@ -1154,6 +1160,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             // Back to exactly what you'd typed, cursor at its end: Tab by mistake costs nothing.
             field.stringValue = typedBeforeScope
             typed = typedBeforeScope
+            suggestions = []
             (field.currentEditor() as? NSTextView)?.selectedRange = NSRange(location: (typedBeforeScope as NSString).length, length: 0)
         }
         let font = field.font ?? Tokens.Font.title(.regular)
@@ -1342,8 +1349,14 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         refreshHint()
         refreshResults(animated: true, source: "typed")
+        fetchSuggestions()
+    }
+
+    /// Asks the search engine for suggestions for what's typed.
+    private func fetchSuggestions() {
         // Searching history stays on this Mac: nothing you type there goes to the search engine. Nor does a list of links.
         guard mode != .history, linkList == nil else { fetcher.cancel(); return }
+        let text = typed
         fetcher.fetch(text) { [weak self] list in
             guard let self, self.isVisible, self.typed == text else { return }
             self.suggestions = list
@@ -1428,7 +1441,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             select(0)
             return true
         case #selector(NSResponder.cancelOperation(_:)) where isScoped:
-            setScope(nil)
+            leaveScope()
             return true
         case #selector(NSResponder.cancelOperation(_:)):
             // The first Esc takes back the completion, leaving what you typed; the next closes the bar.
@@ -1458,7 +1471,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             step(-1)
             return true
         case #selector(NSResponder.deleteBackward(_:)) where isScoped && field.stringValue.isEmpty:
-            setScope(nil)
+            leaveScope()
             return true
         // → and End take the completion as typed, caret after it. (End scrolls a text view rather than moving the caret.)
         case #selector(NSResponder.moveRight(_:)), #selector(NSResponder.moveToEndOfLine(_:)), #selector(NSResponder.moveToRightEndOfLine(_:)),
