@@ -505,6 +505,33 @@ struct BookmarksPageTests {
         #expect(controller.root.overlay.subviews.contains { $0 is ConfirmSheet })
     }
 
+    /// In the folder's order wherever new tabs go, all loading behind the tab you're on; opened again, after the first lot
+    /// or, at the top, above it.
+    @Test(arguments: ["next", "top", "bottom", "sameSite"])
+    func openAllKeepsTheFoldersOrder(_ place: String) async throws {
+        await BookmarkStoreTests.loaded()
+        let defaults = UserDefaults.standard, keys = ["NewTabPlace", "NewTabPlaceOtherwise"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
+        defaults.set(place, forKey: keys[0])
+        defaults.removeObject(forKey: keys[1])
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let manager = controller.tabManager, here = manager.newTab(url: URL(string: "http://localhost:9/here"), select: true)
+        let urls = (0..<4).map { URL(string: "http://127.0.0.1:9/order/\($0)")! }
+        var folder = UUID()
+        BookmarkStore.shared.update(controller.bookmarkProfile) { tree in
+            folder = tree.folder(named: "Order", in: tree.other)
+            for url in urls { tree.add(.page(url, title: url.lastPathComponent), to: folder) }
+        }
+        func opened() -> [Tab] { manager.currentTabs.filter { $0.url.map(urls.contains) == true } }
+        controller.openAllBookmarks(in: folder)
+        #expect(opened().map(\.url) == urls)
+        #expect(manager.selectedTab === here && opened().allSatisfy { $0.webView != nil })
+        controller.openAllBookmarks(in: folder)
+        #expect(opened().map(\.url) == urls + urls)
+    }
+
     @Test func openAllIsOneUndo() async throws {
         await BookmarkStoreTests.loaded()
         let (controller, done) = BookmarkStoreTests.window()

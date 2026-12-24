@@ -588,12 +588,14 @@ final class TabManager {
     }
 
     /// Pages as new tabs side by side in this order, where one new tab would go (Open All in Tabs, #343). All start
-    /// loading right away; the first shows.
+    /// loading right away; the first shows, or with `select` off they all open behind the tab you're on.
     @discardableResult
-    func newTabs(_ pages: [(url: URL?, title: String?)]) -> [Tab] {
+    func newTabs(_ pages: [(url: URL?, title: String?)], select: Bool = true) -> [Tab] {
         guard let first = pages.first else { return [] }
+        // Behind, each goes with the tabs from its own site when that's the choice.
+        if !select, Self.newTabPlace == .sameSite { return pages.map { newTab(url: $0.url, select: false, title: $0.title) } }
         let space = currentSpaceID
-        let place = newTabPlacement(in: space, opener: nil, select: true, site: first.url)
+        let place = newTabPlacement(in: space, opener: nil, select: select, site: first.url)
         let anchor = selectedTab?.spaceID == space ? selectedTab : nil
         let joins = anchor?.groupID.flatMap { group in place.index > 0 && tabs(in: space)[place.index - 1].groupID == group ? group : nil }
         let made = pages.map { page in
@@ -607,14 +609,14 @@ final class TabManager {
         }
         tabsBySpace[space, default: []].insert(contentsOf: made, at: place.index)
         unfold(place.parent)
-        placedBeside = nil
+        placedBeside = !select && Self.newTabPlace == .next ? PlacedBeside(anchor: selectedTab, last: made.last) : nil
         if #available(macOS 15.4, *) { made.forEach { ExtensionCenter.tabOpened($0) } }
         structureChanged()
-        for tab in made.dropFirst().reversed() {
+        for tab in select ? made.dropFirst().reversed() : made {
             recentTabIDs.insert(tab.id, at: min(1, recentTabIDs.count))
             if tab.url != nil { tab.ensureWebView() }
         }
-        select(made[0])
+        if select { self.select(made[0]) }
         return made
     }
 

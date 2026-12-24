@@ -180,8 +180,8 @@ extension BrowserWindowController {
         // One change, so a single ⌘Z closes them all again.
         let open = { [weak self] in
             guard let self else { return }
-            self.pageChange(String(localized: "Open All in Tabs", comment: "Item in a folder's context menu in the sidebar: opens every page in the folder and the folders inside it as new tabs.")) {
-                pages.forEach { self.open($0, disposition: .backgroundTab, allowSwitch: false) }
+            self.pageChange(String(localized: "Open All in Tabs", comment: "Item in a folder's context menu in the sidebar: opens every page in the folder and the folders inside it as new tabs.")) { [tabManager] in
+                tabManager.newTabs(pages.map { ($0, nil) }, select: false)
             }
         }
         guard pages.count > Self.openAllAsksPast else { open(); return }

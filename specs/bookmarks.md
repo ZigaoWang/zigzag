@@ -67,6 +67,7 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.aRowsMenuOffersWhatItCanDo
 - Open All in Tabs → every bookmark in the folder and its folders opens in tabs behind, in order; past 10 it asks first.
   Test: BookmarksPageTests.openAllAsksPastTen
+  Test: BookmarksPageTests.openAllKeepsTheFoldersOrder
 - Open All in Tabs from a bookmarks folder → one ⌘Z closes every tab it opened.
   Test: BookmarksPageTests.openAllIsOneUndo
 - New Folder → a folder named New Folder at the top of the folder shown, its name ready to change.
