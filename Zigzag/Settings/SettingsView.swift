@@ -5003,6 +5003,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugUnlistedRows: [NSView] { unlistedGroup.rows }
     /// Settings › Profiles' rows, the first profile's first.
     var debugProfileRows: [ProfileSettingsRow] { profileRows }
+    var debugSpaceRows: [SpaceSettingsRow] { spaceRows }
+    var debugRouteRows: [SiteRouteRow] { routeRows.map(\.row) }
 
     /// flags find <text> | all | top: Settings › Developer › Feature Flags searched, Show All opened, or scrolled to.
     func debugFlags(_ arg: String) {
@@ -6092,10 +6094,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private func beginDrag(_ row: SpaceSettingsRow, event: NSEvent) -> Bool {
         SpaceEditorPanel.current?.close()
         let spaceID = row.spaceID
-        let others = spaceRows.map(\.spaceID).filter { $0 != spaceID }
-        return carry(row, among: spaceRows, in: spacesGroup, event: event, drop: { target in
+        return carry(row, among: spaceRows.map { ($0.spaceID, $0) }, in: spacesGroup, event: event, drop: { next in
             BrowserWindowController.changeLibrary(String(localized: "Move Space", comment: "What Edit › Undo undoes after a space is dragged to a new place.")) {
-                Library.shared.moveSpace(spaceID, before: target < others.count ? others[target] : nil)
+                Library.shared.moveSpace(spaceID, before: next)
             }
         }, reload: { [weak self] in
             self?.reloadSpaces()
@@ -6106,8 +6107,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// A profile drags as a space does, among the profiles after the first, which stays first.
     private func beginProfileDrag(_ row: ProfileSettingsRow, event: NSEvent) -> Bool {
         let profileID = row.profileID
-        return carry(row, among: Array(profileRows.dropFirst()), in: profilesGroup, event: event, drop: { target in
-            Library.shared.moveProfile(profileID, to: target)
+        return carry(row, among: profileRows.dropFirst().map { ($0.profileID, $0) }, in: profilesGroup, event: event, drop: { next in
+            let others = Library.shared.profiles.dropFirst().map(\.id).filter { $0 != profileID }
+            Library.shared.moveProfile(profileID, to: next.flatMap(others.firstIndex(of:)) ?? others.count)
         }, reload: { [weak self] in
             self?.reloadProfiles()
             return self?.profileRows.first { $0.profileID == profileID }
@@ -6115,13 +6117,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }
 
     /// Carries `row` among `rows` in `group`: it stays faint in place, a see-through copy follows the pointer, and a
-    /// line marks where it lands. `drop` hears its new index among `rows`; `reload` rebuilds the list and gives the
-    /// row the copy lands on.
-    private func carry(_ row: CarriedSettingsRow, among rows: [CarriedSettingsRow], in group: NSView, event: NSEvent,
-                       drop: (Int) -> Void, reload: () -> CarriedSettingsRow?) -> Bool {
-        guard let window, let startIndex = rows.firstIndex(where: { $0 === row }) else { return false }
+    /// line marks where it lands. `drop` hears which of `rows` it now goes before, nil at the end; `reload` rebuilds the
+    /// list and gives the row the copy lands on.
+    private func carry(_ row: CarriedSettingsRow, among rows: [(id: UUID, row: CarriedSettingsRow)], in group: NSView, event: NSEvent,
+                       drop: @escaping (UUID?) -> Void, reload: @escaping () -> CarriedSettingsRow?) -> Bool {
+        // A row a search hides keeps an old frame: only those shown are places to land.
+        let shown = rows.filter { !$0.row.isHidden }
+        guard let window, shown.count > 1, let startIndex = shown.firstIndex(where: { $0.row === row }) else { return false }
+        let id = shown[startIndex].id
         CarriedSettingsRow.isReordering = true
-        rows.forEach { $0.isHovered = false }
+        rows.forEach { $0.row.isHovered = false }
         // Lifted for its picture: its own solid card, so the copy reads off the list.
         row.isLifted = true
         let copy = CarriedCopy(of: row, picture: CarriedCopy.picture(of: row), grabbedAt: window.convertPoint(toScreen: event.locationInWindow),
@@ -6132,25 +6137,33 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let line = InsertionLineView()
         line.isHidden = true
         group.addSubview(line)
-        let others = rows.filter { $0 !== row }
+        let others = shown.filter { $0.row !== row }
         var target = startIndex
-        let released = CarriedCopy.track(in: window) { event in
-            copy.follow(window.convertPoint(toScreen: event.locationInWindow))
-            self.documentView.autoscroll(with: event)
+        follow(copy, in: window, moved: { point in
             // Its new place: after every other row whose middle is above the pointer.
-            let y = group.convert(event.locationInWindow, from: nil).y
-            target = Self.carriedTarget(at: y, middles: others.map(\.frame.midY))
+            target = Self.carriedTarget(at: group.convert(point, from: nil).y, middles: others.map(\.row.frame.midY))
             line.isHidden = target == startIndex
-            Tokens.Motion.withoutAnimation { line.frame = Self.carriedLine(target: target, others: others.map(\.frame), width: group.bounds.width) }
-        }
-        line.removeFromSuperview()
-        CarriedSettingsRow.isReordering = false
-        if released != nil, target != startIndex { drop(target) }
-        let landing = reload()
-        layoutSubtreeIfNeeded()
-        row.alphaValue = 1
-        copy.land(on: landing) { [weak self] in self?.syncRowHover() }
+            Tokens.Motion.withoutAnimation { line.frame = Self.carriedLine(target: target, others: others.map(\.row.frame), width: group.bounds.width) }
+        }, ended: { [self] released in
+            line.removeFromSuperview()
+            CarriedSettingsRow.isReordering = false
+            if released, target != startIndex { drop(SpaceReorder.next(id, at: target, among: others.map(\.id), in: rows.map(\.id))) }
+            let landing = reload()
+            layoutSubtreeIfNeeded()
+            row.alphaValue = 1
+            copy.land(on: landing) { [weak self] in self?.syncRowHover() }
+        })
         return true
+    }
+
+    /// Follows the pointer with `copy` until it's let go: `moved` hears each place it's at in the window, `ended`
+    /// whether it was let go, not called off.
+    private func follow(_ copy: CarriedCopy, in window: NSWindow, moved: @escaping (NSPoint) -> Void, ended: @escaping (Bool) -> Void) {
+        CarriedCopy.carry(in: window, moved: { [documentView] event in
+            copy.follow(window.convertPoint(toScreen: event.locationInWindow))
+            documentView.autoscroll(with: event)
+            moved(event.locationInWindow)
+        }, ended: { ended($0 != nil) })
     }
 
     /// Where a carried row lands: after every other row whose middle is above `y`.
@@ -6176,7 +6189,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Drags like a space: the rule stays faint in place, a translucent copy follows the pointer, and a line marks the
     /// drop. Nothing moves until drop.
     private func beginDownloadRuleDrag(_ row: FoldBox, event: NSEvent) -> Bool {
-        guard let window, let startIndex = downloadRuleRows.firstIndex(where: { $0.row === row }) else { return false }
+        let order = downloadRuleRows
+        let visible = order.filter { !$0.row.isHidden }
+        guard let window, visible.count > 1, let startIndex = visible.firstIndex(where: { $0.row === row }) else { return false }
+        let id = visible[startIndex].id
         // The box is its own card for the drag image.
         let copy = CarriedCopy(of: row, picture: CarriedCopy.picture(of: row), grabbedAt: window.convertPoint(toScreen: event.locationInWindow),
                                ground: nil, radius: FoldStyle.radius)
@@ -6185,29 +6201,26 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let line = InsertionLineView()
         line.isHidden = true
         downloadRulesGroup.addSubview(line)
-        let others = downloadRuleRows.filter { $0.row !== row }
+        let others = visible.filter { $0.row !== row }
         var target = startIndex
-        let released = CarriedCopy.track(in: window) { event in
-            copy.follow(window.convertPoint(toScreen: event.locationInWindow))
-            self.documentView.autoscroll(with: event)
+        follow(copy, in: window, moved: { [downloadRulesGroup] point in
             // New index: after every other rule whose middle is above the pointer.
-            let y = self.downloadRulesGroup.convert(event.locationInWindow, from: nil).y
-            target = others.filter { $0.row.frame.midY < y }.count
+            target = Self.carriedTarget(at: downloadRulesGroup.convert(point, from: nil).y, middles: others.map(\.row.frame.midY))
             line.isHidden = target == startIndex
             // The line sits in the gap between two boxes.
             let edge = target < others.count ? others[target].row.frame.minY - FoldStyle.gap / 2 : (others.last?.row.frame.maxY ?? 0) + FoldStyle.gap / 2
-            Tokens.Motion.withoutAnimation { line.frame = NSRect(x: 0, y: round(edge) - 3, width: self.downloadRulesGroup.bounds.width, height: 6) }
-        }
-        line.removeFromSuperview()
-        let ruleID = downloadRuleRows[startIndex].id
-        if released != nil, target != startIndex {
-            // The store's change signal rebuilds the list. The list shows only handoff rules, so move before the target
-            // rule's id, not an index.
-            DownloadRulesStore.shared.move(ruleID, before: target < others.count ? others[target].id : nil)
-        }
-        layoutSubtreeIfNeeded()
-        row.alphaValue = 1
-        copy.land(on: downloadRuleRows.first { $0.id == ruleID }?.row)
+            Tokens.Motion.withoutAnimation { line.frame = NSRect(x: 0, y: round(edge) - 3, width: downloadRulesGroup.bounds.width, height: 6) }
+        }, ended: { [self] released in
+            line.removeFromSuperview()
+            if released, target != startIndex {
+                // The store's change signal rebuilds the list. The list shows only handoff rules, so move before the target
+                // rule's id, not an index.
+                DownloadRulesStore.shared.move(id, before: SpaceReorder.next(id, at: target, among: others.map(\.id), in: order.map(\.id)))
+            }
+            layoutSubtreeIfNeeded()
+            row.alphaValue = 1
+            copy.land(on: downloadRuleRows.first { $0.id == id }?.row)
+        })
         return true
     }
 
@@ -6231,32 +6244,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         routesGroup.addSubview(line)
         let others = visible.filter { $0.row !== row }
         var target = startIndex
-        let released = CarriedCopy.track(in: window) { event in
-            copy.follow(window.convertPoint(toScreen: event.locationInWindow))
-            self.documentView.autoscroll(with: event)
+        follow(copy, in: window, moved: { [routesGroup] point in
             // Its new place: after every other visible row whose middle is above the pointer.
-            let y = self.routesGroup.convert(event.locationInWindow, from: nil).y
-            target = others.filter { $0.row.frame.midY < y }.count
+            target = Self.carriedTarget(at: routesGroup.convert(point, from: nil).y, middles: others.map(\.row.frame.midY))
             line.isHidden = target == startIndex
-            let edge = target < others.count ? others[target].row.frame.minY : others.last?.row.frame.maxY ?? 0
-            Tokens.Motion.withoutAnimation { line.frame = NSRect(x: 0, y: round(edge) - 3, width: self.routesGroup.bounds.width, height: 6) }
-        }
-        line.removeFromSuperview()
-        row.alphaValue = originalOpacity
-        if released != nil, target != startIndex {
-            // In search results the last visible row can have hidden rows below it. Drop just after that row.
-            let before: UUID?
-            if target < others.count {
-                before = others[target].id
-            } else if let last = others.last, let index = order.firstIndex(where: { $0.id == last.id }) {
-                before = order.dropFirst(index + 1).first(where: { $0.id != id })?.id
-            } else {
-                before = nil
+            Tokens.Motion.withoutAnimation { line.frame = Self.carriedLine(target: target, others: others.map(\.row.frame), width: routesGroup.bounds.width) }
+        }, ended: { [self] released in
+            line.removeFromSuperview()
+            row.alphaValue = originalOpacity
+            if released, target != startIndex {
+                Library.shared.moveRoute(id, before: SpaceReorder.next(id, at: target, among: others.map(\.id), in: order.map(\.id)))
             }
-            Library.shared.moveRoute(id, before: before)
-        }
-        layoutSubtreeIfNeeded()
-        copy.land(on: routeRows.first { $0.id == id }?.row)
+            layoutSubtreeIfNeeded()
+            copy.land(on: routeRows.first { $0.id == id }?.row)
+        })
         return true
     }
 

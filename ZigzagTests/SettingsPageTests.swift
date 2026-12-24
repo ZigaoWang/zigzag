@@ -1499,3 +1499,141 @@ struct ProfileListSettingsTests {
         #expect(note.isHidden)
     }
 }
+
+/// Rows carried in Settings' lists of spaces, profiles and rules.
+@MainActor
+struct SettingsListDragTests {
+    private func settings(_ pane: SettingsPane, height: CGFloat = 776) -> (SettingsView, NSWindow) {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let settings = SettingsView(pane: pane)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: height)
+        window.contentView?.addSubview(settings)
+        settings.layoutSubtreeIfNeeded()
+        settings.debugReadNow()
+        settings.layoutSubtreeIfNeeded()
+        return (settings, window)
+    }
+
+    /// Settings with only what `words` find shown.
+    private func find(_ words: String, in settings: SettingsView) {
+        settings.debugFind(words)
+        settings.layoutSubtreeIfNeeded()
+    }
+
+    private func middle(_ view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil) }
+
+    /// The finger carrying `row`, picked up by its middle; nil when the row doesn't come.
+    private func pickUp(_ row: InteractiveView, in window: NSWindow) throws -> TouchCarry? {
+        window.contentView?.layoutSubtreeIfNeeded()
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: middle(row), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        defer { TouchCarry.starting = nil }
+        return row.onDragStart?(down) == true ? finger : nil
+    }
+
+    /// Carries `row` to just under or just over the middle of `other` and lets go.
+    private func carry(_ row: InteractiveView, under: Bool, _ other: NSView, in window: NSWindow) throws {
+        let finger = try #require(try pickUp(row, in: window))
+        let place = middle(other)
+        finger.release(at: NSPoint(x: place.x, y: place.y + (under ? -4 : 4)))
+    }
+
+    @Test func aSpaceFoundByASearchLandsAmongTheRowsShown() throws {
+        let library = Library.shared
+        let before = library.snapshot
+        defer { library.restore(before) }
+        let made = Set(["Dragtest apple", "Between", "Dragtest mango", "Dragtest zebra", "After"].map { library.addSpace(name: $0).id })
+        let (settings, window) = settings(.spaces)
+        defer { window.close() }
+        func order() -> [String] { library.yourSpaces.filter { made.contains($0.id) }.map(\.name) }
+        func row(_ name: String) throws -> SpaceSettingsRow { try #require(settings.debugSpaceRows.first { $0.name.stringValue == name }) }
+
+        // The only one shown: a slip of the hand in a click picks nothing up.
+        find("zebra", in: settings)
+        #expect(settings.debugSpaceRows.filter { !$0.isHidden }.map(\.name.stringValue) == ["Dragtest zebra"])
+        let slipped = try pickUp(try row("Dragtest zebra"), in: window)
+        #expect(slipped == nil)
+
+        find("dragtest", in: settings)
+        #expect(settings.debugSpaceRows.filter { !$0.isHidden }.map(\.name.stringValue) == ["Dragtest apple", "Dragtest mango", "Dragtest zebra"])
+        // Last of those shown, right after the one before it: what the search hides keeps its place.
+        try carry(try row("Dragtest apple"), under: true, try row("Dragtest zebra"), in: window)
+        #expect(order() == ["Between", "Dragtest mango", "Dragtest zebra", "Dragtest apple", "After"])
+        try carry(try row("Dragtest zebra"), under: false, try row("Dragtest mango"), in: window)
+        #expect(order() == ["Between", "Dragtest zebra", "Dragtest mango", "Dragtest apple", "After"])
+    }
+
+    @Test func aProfileFoundByASearchLandsAmongTheRowsShown() throws {
+        let library = Library.shared
+        let made = ["Dragtest apple", "Between", "Dragtest mango", "After"].map { library.addProfile(name: $0).id }
+        defer {
+            for id in made {
+                library.removeProfile(id)
+                library.finishedRemovingProfile(id)
+            }
+        }
+        let (settings, window) = settings(.profiles)
+        defer { window.close() }
+        find("dragtest", in: settings)
+        let rows = settings.debugProfileRows.filter { !$0.isHidden }
+        try #require(rows.map(\.profileID) == [made[0], made[2]])
+        try carry(rows[0], under: true, rows[1], in: window)
+        #expect(library.profiles.map(\.id).filter(made.contains) == [made[1], made[2], made[0], made[3]])
+    }
+
+    @Test func aSpaceRuleFoundByASearchLandsAmongTheRowsShown() throws {
+        let library = Library.shared
+        let before = library.snapshot
+        defer { library.restore(before) }
+        let made = ["dragtest-apple.example", "between.example", "dragtest-mango.example", "after.example"].map { SiteRoutes.Route(site: $0, spaceID: library.spaces[0].id) }
+        made.forEach(library.saveRoute)
+        let (settings, window) = settings(.spaces)
+        defer { window.close() }
+        find("dragtest", in: settings)
+        let rows = settings.debugRouteRows.filter { !$0.isHidden }
+        try #require(rows.count == 2)
+        try carry(rows[0], under: true, rows[1], in: window)
+        let order = library.siteRoutes.map(\.id).filter { id in made.contains { $0.id == id } }
+        #expect(order == [made[1].id, made[2].id, made[0].id, made[3].id])
+    }
+
+    /// Download rules named `names`, in place of the ones there, for `body`.
+    private func withRules(_ names: [String], _ body: (SettingsView, NSWindow) throws -> Void) throws {
+        let store = DownloadRulesStore.shared
+        let kept = store.rules
+        defer { store.replace(kept) }
+        store.replace(names.enumerated().map { DownloadRule(name: $1, pattern: "rule\($0).example", action: DownloadRuleAction(kind: .openURL)) })
+        let (settings, window) = settings(.downloads)
+        defer { window.close() }
+        try body(settings, window)
+    }
+
+    @Test func aDownloadRuleFoundByASearchLandsAmongTheRowsShown() throws {
+        try withRules(["Dragtest apple", "Between", "Dragtest mango", "After"]) { settings, window in
+            find("mango", in: settings)
+            let only = try #require(settings.debugRuleBoxes.first { !$0.isHidden })
+            let slipped = try pickUp(only.header, in: window)
+            #expect(slipped == nil)
+
+            find("dragtest", in: settings)
+            let boxes = settings.debugRuleBoxes.filter { !$0.isHidden }
+            try #require(boxes.map(\.headerRow.debugTitle) == ["Dragtest apple", "Dragtest mango"])
+            try carry(boxes[0].header, under: true, boxes[1], in: window)
+            #expect(DownloadRulesStore.shared.rules.map(\.name) == ["Between", "Dragtest mango", "Dragtest apple", "After"])
+        }
+    }
+
+    /// Rules that go while one is carried (another window, a restored backup) leave nothing to move.
+    @Test func rulesGoneWhileOneIsCarriedStayGone() throws {
+        try withRules(["Dragtest apple", "Dragtest mango"]) { settings, window in
+            let boxes = settings.debugRuleBoxes, first = middle(boxes[0])
+            let finger = try #require(try pickUp(boxes[1].header, in: window))
+            DownloadRulesStore.shared.replace([])
+            finger.release(at: first)
+            #expect(DownloadRulesStore.shared.rules.isEmpty && settings.debugRuleBoxes.isEmpty)
+        }
+    }
+}

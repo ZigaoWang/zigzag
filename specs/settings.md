@@ -21,6 +21,15 @@
 - Feature Flags in Settings › Developer → a box for each kind (Stable, Preview and the rest), headed by how many flags it has, folded when it has more than three; its own search opens the boxes to the flags that match.
   No test yet.
 
+## Lists in your order
+- Drag a space, a profile, a space rule or a download rule while Find a setting shows only some of its list → it lands where the line shows among the rows found, and the ones the search hides keep their places. With only one row found, nothing is picked up.
+  Test: SettingsListDragTests.aSpaceFoundByASearchLandsAmongTheRowsShown
+  Test: SettingsListDragTests.aProfileFoundByASearchLandsAmongTheRowsShown
+  Test: SettingsListDragTests.aSpaceRuleFoundByASearchLandsAmongTheRowsShown
+  Test: SettingsListDragTests.aDownloadRuleFoundByASearchLandsAmongTheRowsShown
+- A download rule deleted elsewhere while it's carried → let go, it changes nothing.
+  Test: SettingsListDragTests.rulesGoneWhileOneIsCarriedStayGone
+
 ## Search
 - Settings › Search → under Your Sites the sites you added, under Learned from Your Searches the sites you searched on, under Built In Zigzag's own in one box headed by how many, folded, and a Restore Zigzag’s sites row once any is deleted or changed, saying how many of each. An empty list says in a line how it fills.
   Test: SiteSearchTests.settingsListsYourSitesThenZigzagsOwn
