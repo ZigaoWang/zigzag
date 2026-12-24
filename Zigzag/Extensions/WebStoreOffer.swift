@@ -48,6 +48,9 @@ final class WebStoreOffer: FloatingPanelView {
         current.place()
     }
 
+    /// For tests: a stage, as an install reports it.
+    static func debugStage(_ stage: BrowserWindowController.InstallStage) { current?.follow(stage, name: "") }
+
     static var debugCurrent: WebStoreOffer? { current }
     var debugLine: Label { line }
     var debugButton: PillButton { add }
@@ -99,48 +102,50 @@ final class WebStoreOffer: FloatingPanelView {
         name.stringValue = clean.isEmpty || clean.contains("chromewebstore") ? String(localized: "This extension", comment: "Stands in for an extension's name on the bar over a Chrome Web Store page, before the page has a title.") : clean
     }
 
-    /// Each stage on the bar itself: downloading, then the review sheet, then adding, then done or what failed.
     private func install() {
         let shown = name.stringValue
-        controller?.installExtension(id) { [weak self] stage in
-            guard let self else { return }
-            // The review sheet is the one thing to look at while it's up: the bar steps aside, and comes back
-            // with whatever you chose.
-            self.step(aside: stage.isReviewing)
-            switch stage {
-            case .downloading: self.busy(String(localized: "Downloading…", comment: "On the bar over a Chrome Web Store page while the extension downloads."))
-            case .reviewing:
-                self.busy(String(localized: "Review what it can do, then Add", comment: "On the bar over a Chrome Web Store page while the install sheet is up. Add is the sheet's button."))
-                self.spinner.stopAnimation(nil)
-            case .adding: self.busy(String(localized: "Adding to Zigzag…", comment: "On the bar over a Chrome Web Store page while the extension installs."))
-            case .added(let added):
-                self.spinner.stopAnimation(nil)
-                self.add.isHidden = true
-                self.done.isHidden = false
-                self.name.stringValue = added.isEmpty ? shown : added
-                self.line.stringValue = String(localized: "Added. Find it in Site Controls, by the address.", comment: "On the bar over a Chrome Web Store page once the extension is installed. Site controls is the panel by the address.")
-                self.line.textColor = Tokens.Color.textSecondary
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { Self.hide() }
-            case .failed(let message):
-                self.spinner.stopAnimation(nil)
-                self.add.isHidden = false
-                self.add.title = String(localized: "Try Again", comment: "Button on the bar over a Chrome Web Store page after installing failed.")
-                self.line.stringValue = message
-                self.line.textColor = Tokens.Color.caution
-            case .cancelled:
-                self.spinner.stopAnimation(nil)
-                self.add.isHidden = false
-                self.line.stringValue = String(localized: "Works in Zigzag", comment: "On the bar over a Chrome Web Store page for an extension that works in Zigzag.")
-                self.line.textColor = Tokens.Color.textSecondary
-            case .theme:
-                // The store's page is a theme, not an extension: the bar stops offering Add and says so (#454).
-                self.spinner.stopAnimation(nil)
-                self.add.isHidden = true
-                self.line.stringValue = ExtensionStore.InstallError.theme.reason
-                self.line.textColor = Tokens.Color.caution
-            }
-            self.place()
+        controller?.installExtension(id) { [weak self] stage in self?.follow(stage, name: shown) }
+    }
+
+    /// Each stage on the bar itself: downloading, then the review sheet, then adding, then done or what failed.
+    /// `shown`: the name on the bar when you pressed.
+    private func follow(_ stage: BrowserWindowController.InstallStage, name shown: String) {
+        // The review sheet is the one thing to look at while it's up: the bar steps aside, and comes back
+        // with whatever you chose.
+        step(aside: stage.isReviewing)
+        switch stage {
+        case .downloading: busy(String(localized: "Downloading…", comment: "On the bar over a Chrome Web Store page while the extension downloads."))
+        case .reviewing:
+            busy(String(localized: "Review what it can do, then Add", comment: "On the bar over a Chrome Web Store page while the install sheet is up. Add is the sheet's button."))
+            spinner.stopAnimation(nil)
+        case .adding: busy(String(localized: "Adding to Zigzag…", comment: "On the bar over a Chrome Web Store page while the extension installs."))
+        case .added(let added):
+            spinner.stopAnimation(nil)
+            add.isHidden = true
+            done.isHidden = false
+            name.stringValue = added.isEmpty ? shown : added
+            line.stringValue = String(localized: "Added. Find it in Site Controls, by the address.", comment: "On the bar over a Chrome Web Store page once the extension is installed. Site controls is the panel by the address.")
+            line.textColor = Tokens.Color.textSecondary
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { Self.hide() }
+        case .failed(let message, let canRetry):
+            spinner.stopAnimation(nil)
+            add.isHidden = !canRetry
+            add.title = String(localized: "Try Again", comment: "Button on the bar over a Chrome Web Store page after installing failed.")
+            line.stringValue = message
+            line.textColor = Tokens.Color.caution
+        case .cancelled:
+            spinner.stopAnimation(nil)
+            add.isHidden = false
+            line.stringValue = String(localized: "Works in Zigzag", comment: "On the bar over a Chrome Web Store page for an extension that works in Zigzag.")
+            line.textColor = Tokens.Color.textSecondary
+        case .theme:
+            // The store's page is a theme, not an extension: the bar stops offering Add and says so (#454).
+            spinner.stopAnimation(nil)
+            add.isHidden = true
+            line.stringValue = ExtensionStore.InstallError.theme.reason
+            line.textColor = Tokens.Color.caution
         }
+        place()
     }
 
     private func step(aside: Bool) {

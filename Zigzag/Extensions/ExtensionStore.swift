@@ -582,6 +582,13 @@ enum ExtensionStore {
         case oldCRX
         /// A file named .crx that isn't one.
         case notCRX
+        /// Whether installing it again could go differently.
+        var canRetry: Bool {
+            switch self {
+            case .download, .verification, .unpack: true
+            case .notListed, .unsupported, .theme, .tampered, .oldCRX, .notCRX: false
+            }
+        }
         /// What to tell the person, in plain words.
         var message: String {
             switch self {

@@ -178,10 +178,28 @@ struct SmallSurfaceShots {
         }
     }
 
+    /// The store bar offers Try Again only where the store or WebKit could answer differently the next time.
+    @Test func webStoreOfferTriesAgainOnlyWhereItCanHelp() throws {
+        let (controller, _, done) = window(dark: false)
+        defer { WebStoreOffer.hide(); done() }
+        WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller)
+        let offer = try #require(WebStoreOffer.debugCurrent)
+        let failures: [(ExtensionStore.InstallError, Bool)] = [(.download, true), (.notListed, false), (.verification, true), (.unsupported, false), (.unpack, true)]
+        for (error, helps) in failures {
+            WebStoreOffer.debugStage(.failed(error.message, canRetry: error.canRetry))
+            #expect(offer.debugButton.isHidden == !helps, "\(error)")
+            #expect(offer.debugLine.stringValue == error.message)
+        }
+        // The profile went away meanwhile: another press adds it to the one you're in.
+        WebStoreOffer.debugStage(.failed("Nothing was added."))
+        #expect(!offer.debugButton.isHidden)
+    }
+
     @Test func webStoreOfferNotListedShot() throws {
+        let error = ExtensionStore.InstallError.notListed
         try shoot("web-store-offer-not-listed") { controller, _, _ in
             WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller)
-            WebStoreOffer.debugSay(ExtensionStore.InstallError.notListed.message, button: Bundle.main.localizedString(forKey: "Try Again", value: nil, table: nil))
+            WebStoreOffer.debugStage(.failed(error.message, canRetry: error.canRetry))
         }
         WebStoreOffer.hide()
         // The narrowest window: the line wraps and the bar grows.
@@ -192,7 +210,7 @@ struct SmallSurfaceShots {
             controller.root.sidebarWidth = Tokens.Metric.sidebarMinWidth
             controller.root.layoutSubtreeIfNeeded()
             WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller)
-            WebStoreOffer.debugSay(ExtensionStore.InstallError.notListed.message, button: Bundle.main.localizedString(forKey: "Try Again", value: nil, table: nil))
+            WebStoreOffer.debugStage(.failed(error.message, canRetry: error.canRetry))
         }
         WebStoreOffer.hide()
     }
