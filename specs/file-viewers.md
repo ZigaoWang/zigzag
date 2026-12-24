@@ -118,6 +118,8 @@
   Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
 - A PDF scrolled anywhere and left still, at any window size or zoom → what's on screen is drawn sharp and stays so, with nothing redrawn while it rests.
   Test: PDFPagesAtRestTests.aPDFAtRestAsksForNothingMore
+- A PDF opened again → on the page you left; PDFs told apart only by what follows ? in their address each keep their own page, and what follows ? is never saved.
+  Test: SafePDFTests.pdfsAtOneAddressKeepTheirOwnPlaces
 - A PDF on your Mac → the same bar at the top, with Open in its app and Show in Finder, and no Download in the PDF's own bar; a PDF from the web keeps Download there.
   Test: FileViewerShots.aPDFOnYourMacHasOpenAndShowInFinderNotDownload
 - Download or ⌘S on a PDF from the web → saved under the name its server gives it, else its address's, ending in .pdf; one with neither is Document.pdf.

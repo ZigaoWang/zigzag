@@ -1027,6 +1027,44 @@ import WebKit
         #expect(await PDFViewerView.load(URL(string: "ftp://example.com/a.pdf")!, from: webView, userAgent: nil) == nil)
     }
 
+    /// The viewer showing `data` as the PDF at `address`, in a window out of sight.
+    @MainActor private func viewer(_ address: String, _ data: Data) async throws -> (PDFViewerView, NSWindow) {
+        let viewer = PDFViewerView(url: try #require(URL(string: address)), isPrivate: false)
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = viewer
+        let (document, info) = try #require(await PDFViewerView.open(data))
+        viewer.show(document, info: info)
+        return (viewer, window)
+    }
+
+    /// The saved places in PDFs, put back as they were after `body`.
+    @MainActor private func withPlaces(_ body: () async throws -> Void) async rethrows {
+        let before = PDFViewerView.takePlaces()
+        defer { _ = PDFViewerView.takePlaces(); PDFViewerView.putBackPlaces(before) }
+        try await body()
+    }
+
+    /// PDFs told apart only by the address's query each open where you left them, and the query is never saved.
+    @Test @MainActor func pdfsAtOneAddressKeepTheirOwnPlaces() async throws {
+        try await withPlaces {
+            func places() -> [String: Any] { (UserDefaults.standard.dictionary(forKey: "pdfPlaces") ?? [:]).filter { $0.key.hasPrefix("https://example.com/pdf") } }
+            let paper = Self.pdf(pages: 4), other = Self.pdf(pages: 5)
+            let (read, first) = try await viewer("https://example.com/pdf?id=AAA&token=secret", paper)
+            defer { first.close() }
+            read.pdfView.go(toPage: 2, y: nil, animated: false)
+            for _ in 0..<60 where !places().values.contains(where: { ($0 as? [Any])?.first as? Int == 2 }) { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(places().count == 1 && places().keys.allSatisfy { !$0.contains("AAA") && !$0.contains("secret") })
+            let (unread, second) = try await viewer("https://example.com/pdf?id=BBB", other)
+            defer { second.close() }
+            #expect(unread.pdfView.currentPage == 0)
+            // The same file again, signed in anew.
+            let (again, third) = try await viewer("https://example.com/pdf?id=AAA&token=newer", paper)
+            defer { third.close() }
+            #expect(again.pdfView.currentPage == 2)
+        }
+    }
+
     /// A file past the limit isn't read in to find out: its size says so. (A sparse file: nothing written.)
     @Test @MainActor func aFileTooBigIsntRead() async throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".pdf")

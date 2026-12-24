@@ -172,7 +172,7 @@ final class PDFViewerView: NSView {
         twoPagesButton.showsFillAtRest = Self.twoPages
         // Dark from its first draw, if that's how you read PDFs.
         applyDarkPages()
-        let saved = Self.place(for: url).flatMap { $0 < info.pageSizes.count ? $0 : nil } ?? 0
+        let saved = Self.place(for: url, size: document.data.count).flatMap { $0 < info.pageSizes.count ? $0 : nil } ?? 0
         pdfView.show(document, info: info, startPage: saved)
         thumbnails.pages = pdfView
         contents.outline = info.outline
@@ -413,11 +413,15 @@ final class PDFViewerView: NSView {
     private static let placesKey = "pdfPlaces"
 
     /// The PDF's address without what follows `?` or `#`: a web PDF's query often carries a sign-in token, which
-    /// has no business sitting in your settings.
-    private static func key(for url: URL) -> String {
+    /// has no business sitting in your settings. The file's size stands in for it: the query may be all that tells
+    /// one PDF from another.
+    private static func key(for url: URL, size: Int) -> String {
         var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
         parts?.fragment = nil
-        if !url.isFileURL { parts?.query = nil }
+        if !url.isFileURL, parts?.query != nil {
+            parts?.query = nil
+            parts?.fragment = String(size)
+        }
         return parts?.string ?? url.absoluteString
     }
 
@@ -441,15 +445,15 @@ final class PDFViewerView: NSView {
         all.filter { (($0.value as? [Any])?.last as? Double ?? 0) < date.timeIntervalSince1970 }
     }
 
-    private static func place(for url: URL) -> Int? {
-        (UserDefaults.standard.dictionary(forKey: placesKey)?[key(for: url)] as? [Any])?.first as? Int
+    private static func place(for url: URL, size: Int) -> Int? {
+        (UserDefaults.standard.dictionary(forKey: placesKey)?[key(for: url, size: size)] as? [Any])?.first as? Int
     }
 
     /// The page you're on, kept a moment after you stop (not while scrolling past), for the last 200 PDFs.
     private func rememberPlace(_ index: Int) {
-        guard !isPrivate, pdfView.document != nil else { return }
+        guard !isPrivate, let data else { return }
         saveWork?.cancel()
-        let key = Self.key(for: url)
+        let key = Self.key(for: url, size: data.count)
         let work = DispatchWorkItem {
             var all = UserDefaults.standard.dictionary(forKey: Self.placesKey) ?? [:]
             all[key] = [index, Date().timeIntervalSince1970]
@@ -501,7 +505,7 @@ final class PDFViewerView: NSView {
                 guard let item = try await DownloadManager.shared.save(data, named: name, from: self.url, isPrivate: self.isPrivate, profile: self.profile, window: window),
                       let file = item.destination else { return }
                 // The saved copy, opened later, opens on the same page.
-                if !self.isPrivate { Self.setPlace(page, for: file) }
+                if !self.isPrivate { Self.setPlace(page, for: file, size: data.count) }
             } catch {
                 host?.promptToast(SaveFailure.message(String(localized: "Couldn’t download the PDF", comment: "Toast when downloading a PDF fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4)
             }
@@ -516,9 +520,9 @@ final class PDFViewerView: NSView {
         return url.lastPathComponent.lowercased().hasSuffix(".pdf") ? url.lastPathComponent : "Document.pdf"
     }
 
-    private static func setPlace(_ index: Int, for url: URL) {
+    private static func setPlace(_ index: Int, for url: URL, size: Int) {
         var all = UserDefaults.standard.dictionary(forKey: placesKey) ?? [:]
-        all[key(for: url)] = [index, Date().timeIntervalSince1970]
+        all[key(for: url, size: size)] = [index, Date().timeIntervalSince1970]
         UserDefaults.standard.set(all, forKey: placesKey)
     }
 
