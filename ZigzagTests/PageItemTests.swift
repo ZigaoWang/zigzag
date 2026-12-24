@@ -520,6 +520,29 @@ import Testing
         }
     }
 
+    /// A double-click on a live folder's page starts no rename, its feed names it; on any other pinned page it does.
+    @Test func aDoubleClickNeverRenamesALiveFoldersPage() throws {
+        try inWindow { controller, space in
+            let window = try #require(controller.window)
+            let folder = try #require(Library.shared.addLiveFolder(named: "News", source: .feed(URL(string: "https://example.com/item/feed")!), limit: 25,
+                                                                   namedByFeed: false, in: space))
+            LiveFolders.shared.apply(.entries([LiveFeed.Entry(key: "n1", url: address("feed", 0), title: "N1")], title: nil, feed: nil,
+                                              validators: .init()), to: folder.id)
+            Library.shared.setFolderOpen(folder.id, true)
+            let live = try #require(Library.shared.folder(folder.id)?.bookmarkIDs.first)
+            let pin = try make(1, at: .pinned, named: "p", in: controller, space)[0].id
+            Library.shared.showAsTile(false, [pin])
+            let list = laidOutList(controller, space)
+            for (id, renames) in [(live, false), (pin, true)] {
+                let row = try #require(list.row(forBookmark: id) as? TabRowView)
+                let middle = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+                row.mouseDown(with: try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: middle, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 2, pressure: 1)))
+                #expect(row.isRenaming == renames)
+            }
+        }
+    }
+
     /// Remove from Split View takes out the page whose menu it is, in Pinned and in Favorites, and ⌘Z puts it back.
     @Test(arguments: [Place.pinned, .folder, .favorites], [0, 1, 2]) func removeFromSplitViewTakesOutThePageClicked(place: Place, part: Int) throws {
         try inWindow { controller, space in

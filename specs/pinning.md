@@ -272,6 +272,7 @@
   Test: LiveFoldersTests.gitHubListsComeFromItsSearchAndWaitWhenAsked
 - A live folder's page's menu → the one any pinned page in a folder has, made from what the page can do: Mark as Read or Mark as Unread, Copy Link, Bookmark Page…, Add to Favorites and Open in Split View, and once its page is loaded Reload Page, Suspend Page, Duplicate Tab, Mute Tab and Unload Page. Nothing renames, files, moves or removes it: its feed does.
   Test: ItemConsistencyTests.aFeedsPageHasTheItemsMenu
+  Test: PageItemTests.aDoubleClickNeverRenamesALiveFoldersPage
   Test: SidebarRowMenuTests.aLiveFoldersMenuReadsRefreshesEditsAndDeletes
 - A live folder's menu → first a line that can't be clicked saying when it last fetched, like Updated 5 Minutes Ago, or Updating… while it fetches; the last good time stays after a failure and is kept on disk.
   Test: LiveFoldersTests.itSaysWhenItWasLastUpdated

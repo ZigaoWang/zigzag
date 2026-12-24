@@ -1676,8 +1676,10 @@ final class SidebarListView: NSView {
             row.onDoubleClick = { [weak self, weak row] in
                 guard let row else { return }
                 let point = Self.pointer(in: row)
-                // A private window never renames your pins; a tab split beside one still takes a name.
-                if self?.manager?.isPrivate == true, !(point.flatMap(row.page(at:)).map { $0.bookmarkID == nil } ?? false) { return }
+                // A private window never renames your pins, and a live folder's page is named by its feed; a tab split
+                // beside either still takes a name.
+                if self?.manager?.isPrivate == true || Library.shared.isLivePage(id),
+                   !(point.flatMap(row.page(at:)).map { $0.bookmarkID == nil } ?? false) { return }
                 row.beginRename(at: point)
             }
             row.onRename = { [weak self, weak row] name in
