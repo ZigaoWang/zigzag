@@ -16,7 +16,8 @@ struct SiteSignInTests {
 
     private func challenge(method: String = NSURLAuthenticationMethodHTTPBasic, url: String = "http://127.0.0.1:8123/private/page?x=1",
                            realm: String? = "Test Area", proxy: Bool = false, failures: Int = 0) -> URLAuthenticationChallenge {
-        let space = proxy ? URLProtectionSpace(proxyHost: "127.0.0.1", port: 8123, type: NSURLProtectionSpaceHTTPProxy, realm: realm, authenticationMethod: method)
+        // macOS leaves a proxy's realm out, and what one is given holds until Zigzag quits: each realm here is a proxy of its own.
+        let space = proxy ? URLProtectionSpace(proxyHost: realm ?? "127.0.0.1", port: 8123, type: NSURLProtectionSpaceHTTPProxy, realm: realm, authenticationMethod: method)
             : URLProtectionSpace(host: "127.0.0.1", port: 8123, protocol: NSURLProtectionSpaceHTTP, realm: realm, authenticationMethod: method)
         let response = HTTPURLResponse(url: URL(string: url)!, statusCode: 401, httpVersion: "HTTP/1.1",
                                        headerFields: ["WWW-Authenticate": "Basic realm=\"Test Area\"", "Content-Length": "0"])
