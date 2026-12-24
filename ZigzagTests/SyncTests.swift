@@ -1226,6 +1226,41 @@ extension SyncLibrary {
         #expect(defaults.object(forKey: "SiteIcons") == nil)
     }
 
+    @Test func aWholeZoomIsntSentAgainNorUndoesAnotherMacsZoom() throws {
+        let suite = "SyncTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removeScratchSuite(suite) }
+        // As each Mac reads the zooms it saved.
+        func zooms(_ levels: [String: Double]) -> SettingValue? {
+            defaults.set(levels, forKey: "ZoomLevels")
+            return SyncPreferences.read(from: defaults, profiles: [])["ZoomLevels"]
+        }
+        let one = try #require(zooms(["news.example": 2]))
+        #expect(try JSONDecoder().decode(SettingValue.self, from: JSONEncoder().encode(one)) == one)
+        let (_, a, b) = twoMacs(Sample.library([Sample.space("Personal")]))
+        a.edit { $0.settings["ZoomLevels"] = one }
+        // Its own save comes back, and nothing changed since.
+        a.sync(); b.sync(); a.sync()
+        let sent = a.sent
+        a.clock += 10
+        a.session.localChanged()
+        a.sync()
+        #expect(a.sent == sent)
+        // B's zoom arrives after more changes on A, and stays on both.
+        let both = try #require(zooms(["news.example": 2, "docs.example": 1.5]))
+        b.clock = a.clock
+        b.edit { $0.settings["ZoomLevels"] = both }
+        b.sync()
+        a.clock = b.clock + 10
+        a.edit { $0.settings["ReaderSize"] = .int(20) }
+        a.sync(); b.sync(); a.sync()
+        for mac in [a, b] { #expect(mac.library.settings["ZoomLevels"] == both) }
+        // Zigzag reads a whole zoom from another Mac as its own.
+        defaults.set(both.object, forKey: "ZoomLevels")
+        #expect(defaults.dictionary(forKey: "ZoomLevels") as? [String: Double] == ["news.example": 2, "docs.example": 1.5])
+        #expect(settledSettings(a, b))
+    }
+
     /// A Mac's pictures alone read as an empty list, which mustn't undo an icon another Mac set.
     @Test func aMacWithOnlyPicturesSendsNoSiteIcons() {
         let icon = SettingValue.dictionary(["new.example": .string("🚀")])

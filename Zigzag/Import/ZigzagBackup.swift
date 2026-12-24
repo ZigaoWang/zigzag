@@ -655,7 +655,8 @@ nonisolated indirect enum SettingValue: Codable, Equatable, Sendable {
         switch object {
         case let number as NSNumber:
             if CFGetTypeID(number) == CFBooleanGetTypeID() { self = .bool(number.boolValue) }
-            else if CFNumberIsFloatType(number) { self = .double(number.doubleValue) }
+            // JSON has no 2.0, only 2: a whole number is an Int before and after it.
+            else if CFNumberIsFloatType(number) { self = Int(exactly: number.doubleValue).map(Self.int) ?? .double(number.doubleValue) }
             else { self = .int(number.intValue) }
         case let string as String: self = .string(string)
         case let data as Data: self = .data(data)

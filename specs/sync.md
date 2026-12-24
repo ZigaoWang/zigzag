@@ -211,6 +211,8 @@
   Test: SyncTests.aMoveAndAnInsertAtOnceBothKeepTheirPlaces
 - Preferences changed on two Macs → each keeps the later value of each preference.
   Test: SyncTests.preferencesMeetKeyByKey
+- A site zoomed to a whole 200% or 300% → counts from when you zoomed it, like any other zoom, so it isn't sent again unchanged and doesn't undo a later zoom from another Mac.
+  Test: SyncTests.aWholeZoomIsntSentAgainNorUndoesAnotherMacsZoom
 - Site rules or pinned splits changed on two Macs at once → each Mac's changes are kept, rule by rule and split by split.
   Test: SyncTests.siteRulesAndSplitsEditedOnTwoMacsKeepBoth
 - Many pages added at one spot → only the places around it change, never the whole list's, so other Macs' edits to the rest aren't overwritten.
