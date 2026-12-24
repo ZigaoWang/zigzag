@@ -13,9 +13,16 @@ nonisolated struct SiteDataKinds: OptionSet, Sendable, Hashable {
     static let cacheTypes: Set<String> = [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeFetchCache,
                                           WKWebsiteDataTypeOfflineWebApplicationCache]
 
+    /// The Mac's note of time spent on a site, not something the site keeps: a site with nothing else isn't listed.
+    static let unlistedTypes: Set<String> = {
+        guard #available(macOS 26.0, *) else { return [] }
+        return [WKWebsiteDataTypeScreenTime]
+    }()
+
     init(rawValue: Int) { self.rawValue = rawValue }
 
     init(types: Set<String>) {
+        let types = types.subtracting(Self.unlistedTypes)
         var kinds: SiteDataKinds = []
         if types.contains(WKWebsiteDataTypeCookies) { kinds.insert(.cookies) }
         if !types.isDisjoint(with: Self.cacheTypes) { kinds.insert(.cache) }
@@ -58,7 +65,7 @@ nonisolated enum SiteDataListing {
         SiteIdentity(host: name)?.site ?? name.lowercased()
     }
 
-    /// The records by site, sorted by name.
+    /// The records by site, sorted by name; none for a site that keeps nothing.
     static func group(_ records: [SiteDataRecord]) -> [SiteDataEntry] {
         var bySite: [String: (kinds: SiteDataKinds, size: Int64?, names: [String])] = [:]
         for record in records where !record.name.isEmpty {
@@ -69,7 +76,7 @@ nonisolated enum SiteDataListing {
             entry.names.append(record.name)
             bySite[site] = entry
         }
-        return sort(bySite.map { SiteDataEntry(site: $0.key, kinds: $0.value.kinds, size: $0.value.size, names: $0.value.names) }, by: .name)
+        return sort(bySite.filter { !$0.value.kinds.isEmpty }.map { SiteDataEntry(site: $0.key, kinds: $0.value.kinds, size: $0.value.size, names: $0.value.names) }, by: .name)
     }
 
     /// By name, as Finder sorts (a2 before a10); or largest first, sites with no size known last, by name.

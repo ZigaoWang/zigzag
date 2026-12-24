@@ -206,6 +206,9 @@
   Test: SiteDataListTests.aBoxIsADisclosureTriangleWithItsKindsInside
 - Clearing one kind → the site stays listed with what's left, and goes once nothing is.
   Test: SiteDataListTests.clearingOneKindLeavesTheRestListed
+- Clearing a site's cookies and its cache → nothing it stored is left, media keys and device IDs included. A site of which only Screen Time's own note is left isn't listed.
+  Test: SiteDataListTests.clearingBothKindsLeavesNothingToList
+  Test: SiteDataListTests.aSiteThatKeepsNothingIsntListed
 
 ## Apps on This Mac
 - Out of the box → off; no site can reach programs listening on this Mac.

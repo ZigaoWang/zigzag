@@ -90,6 +90,28 @@ struct SiteDataListTests {
         #expect(SiteDataRow.describe([.cookies, .cache]) == String(localized: "Cookies and cache", comment: "Under a site in Settings › Privacy › Site Data: what it keeps on this Mac. A label, no full stop."))
     }
 
+    /// Clear Cookies and Clear Cache take between them every type WebKit lists, so a cleared site doesn't come back
+    /// with something no Clear… reaches. A type a new WebKit adds shows here.
+    @Test func clearingBothKindsLeavesNothingToList() {
+        let left = WKWebsiteDataStore.allWebsiteDataTypes().subtracting(WebsiteData.Kind.cookies.types).subtracting(WebsiteData.Kind.cache.types)
+        #expect(left.isSubset(of: SiteDataKinds.unlistedTypes), "\(left.sorted())")
+        #expect(SiteDataKinds(types: left).isEmpty)
+    }
+
+    /// A site of which only the Mac's own note is left isn't listed; one that keeps something is removed with all its
+    /// records.
+    @Test func aSiteThatKeepsNothingIsntListed() {
+        let noted = SiteDataKinds(types: SiteDataKinds.unlistedTypes)
+        #expect(noted.isEmpty)
+        let entries = SiteDataListing.group([
+            SiteDataRecord(name: "a.example", kinds: noted),
+            SiteDataRecord(name: "b.example", kinds: .cookies),
+            SiteDataRecord(name: "cdn.b.example", kinds: noted),
+        ])
+        #expect(entries.map(\.site) == ["b.example"])
+        #expect(Set(entries.first?.names ?? []) == ["b.example", "cdn.b.example"])
+    }
+
     @Test func namesSortAsFinderDoesAndSizesLargestFirst() {
         let entries = [SiteDataEntry(site: "a10.com", kinds: .cookies, size: 1, names: []),
                        SiteDataEntry(site: "a2.com", kinds: .cookies, size: nil, names: []),
