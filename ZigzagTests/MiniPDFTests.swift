@@ -164,7 +164,8 @@ struct MiniPDFTests {
                 for _ in 0..<100 where said().isEmpty { try await Task.sleep(for: .milliseconds(50)) }
                 #expect(said().hasPrefix("Couldn’t download the PDF"), "\(said())")
                 mini.tab.load(site.url("notes.rtf"))
-                for _ in 0..<200 where mini.tab.quickLookViewer?.file == nil { try await Task.sleep(for: .milliseconds(50)) }
+                // On screen too: with no window yet there's nowhere to say it.
+                for _ in 0..<200 where mini.tab.quickLookViewer?.file == nil || mini.tab.quickLookViewer?.window == nil { try await Task.sleep(for: .milliseconds(50)) }
                 try #require(mini.tab.quickLookViewer).download()
                 for _ in 0..<100 where !said().contains("document") { try await Task.sleep(for: .milliseconds(50)) }
                 #expect(said().hasPrefix("Couldn’t download the document"), "\(said())")
