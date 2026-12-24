@@ -30,6 +30,11 @@ enum Headless {
     /// Running for AI apps alone: no Dock icon, menu bar or window until you open Zigzag.
     private(set) static var isBackgroundOnly = false
 
+    #if DEBUG
+    /// As if opened with `--headless`.
+    static func runAloneForTesting() { isBackgroundOnly = true }
+    #endif
+
     /// Work deferred until you open Zigzag (updates, Dock download progress, launch offers). Runs once.
     static var whenOpened: (() -> Void)?
 

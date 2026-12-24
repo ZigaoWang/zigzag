@@ -13,6 +13,8 @@ then work in an unseen window of their own, on the AI Apps profile.
   Test: HeadlessTests.notAskedForWhileOff
 - `--headless` with both on and Zigzag closed → no Dock icon or window; your windows wait until you open Zigzag.
   Test: HeadlessTests.yourWindowsWait
+- Running for AI apps alone, open a link, a file, an installed site or a page handed off from another device → Zigzag is yours again, with its Dock icon and menus, and no longer quits by itself.
+  Test: HeadlessTests.aHandedOffPageOrAFileMakesItYours
 - Running for AI apps alone, nothing asked for 30 minutes and nothing downloading → Zigzag quits.
   Test: HeadlessTests.goesAfterAWhileWithNothingToDo
 

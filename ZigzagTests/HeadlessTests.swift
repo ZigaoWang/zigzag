@@ -123,6 +123,38 @@ struct HeadlessTests {
         #expect(!Headless.isBackgroundOnly && !Headless.openedByYou())
     }
 
+    /// A page handed off from your iPhone, or a file opened from Finder, while it runs for AI apps alone makes it yours,
+    /// as a link does: it no longer quits by itself with your windows open.
+    @Test func aHandedOffPageOrAFileMakesItYours() throws {
+        let page = try #require(URL(string: "http://127.0.0.1:9/handed-off"))
+        let delegate = AppDelegate(), windows = WindowManager.shared, policy = NSApp.activationPolicy()
+        delegate.launched = true
+        let controller = windows.newWindow(url: URL(string: "http://127.0.0.1:9/"), showCommandBar: false, placement: .behind)
+        windows.debugTarget = controller
+        defer {
+            Headless.becomeRegular()
+            NSApp.setActivationPolicy(policy)
+            windows.debugTarget = nil
+            controller.window?.close()
+            windows.forgetClosedForTesting()
+        }
+        Headless.runAloneForTesting()
+        let activity = NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb)
+        activity.webpageURL = page
+        #expect(delegate.application(NSApp, continue: activity, restorationHandler: { _ in }))
+        #expect(!Headless.isBackgroundOnly)
+        #expect(controller.tabManager.selectedTab?.url == page)
+
+        // An extension that isn't there: only its notice comes up.
+        Headless.runAloneForTesting()
+        delegate.application(NSApp, open: [URL(fileURLWithPath: "/nonexistent/example.crx")])
+        #expect(!Headless.isBackgroundOnly)
+        // An address Zigzag doesn't open changes nothing.
+        Headless.runAloneForTesting()
+        delegate.application(NSApp, open: [try #require(URL(string: "zigzag://nothing"))])
+        #expect(Headless.isBackgroundOnly)
+    }
+
     /// Opened for AI apps alone, your windows wait (as for Zigzag Mini alone): nothing saves over them.
     @Test func yourWindowsWait() {
         let plan = UpdateRelaunch.plan(relaunch: nil, now: Date(), needsOnboarding: false, miniOnly: false, webAppOnly: false, backgroundOnly: true)

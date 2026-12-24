@@ -27,7 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Zigzag backups opened from Finder before launch finished.
     private var pendingBackups: [URL] = []
     private var pendingExtensionFiles: [URL] = []
-    private var launched = false
+    /// Set at the end of launch: what's opened from then on goes to its window at once. Tests set their own.
+    var launched = false
     private var blockerToken: SignalToken?
     private var extensionsToken: SignalToken?
     private var developerToken: SignalToken?
@@ -219,8 +220,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Opened by a site installed as an app: only its window comes up, as Chrome's apps do; the browser windows
         // wait until you ask for them.
         let webAppOnly = pendingURLs.isEmpty && !pendingWebApps.isEmpty && !WindowManager.needsOnboarding
-        // With --headless alone it runs for AI apps; a link or an installed site makes it the regular app.
-        if Headless.isBackgroundOnly, !pendingURLs.isEmpty || !pendingWebApps.isEmpty { Headless.becomeRegular() }
+        // With --headless alone it runs for AI apps; a link, a file or an installed site makes it the regular app.
+        if !pendingURLs.isEmpty || !pendingWebApps.isEmpty || !pendingBackups.isEmpty || !pendingExtensionFiles.isEmpty {
+            Headless.becomeRegular()
+        }
         let backgroundOnly = Headless.isBackgroundOnly
         // Zigzag restarted itself: exactly what was open comes back, Zigzag Mini windows and installed apps too.
         let relaunch = backgroundOnly ? nil : UpdateRelaunch.take()
@@ -653,7 +656,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// backup goes to the Import window, which asks before restoring it.
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
-            switch Self.documentRoute(url) {
+            let route = Self.documentRoute(url)
+            // A file opened while it ran for AI apps alone: you're here.
+            if launched, route != .ignore { Headless.becomeRegular() }
+            switch route {
             case .restore:
                 if launched { ImportWindowController.restore(url) } else { pendingBackups.append(url) }
             case .installExtension:
@@ -760,6 +766,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             pendingHandoffs.insert(url)
             return true
         }
+        // Handed off while it ran for AI apps alone: you're here.
+        Headless.becomeRegular()
         WindowManager.shared.openHandedOff(url)
         NSApp.activate()
         return true
