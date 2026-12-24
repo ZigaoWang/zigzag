@@ -229,6 +229,30 @@ import WebKit
         }
     }
 
+    /// Closed again from another tab, a page still asking comes back with its question, and nothing closes unanswered.
+    @Test func closingAgainShowsTheQuestionStillWaiting() async throws {
+        try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager
+            let window = try #require(controller.window)
+            try await use([tabs[1]], in: manager)
+            controller.closeOtherTabs(nil)
+            #expect(await until { asking(controller) && manager.selectedTab === tabs[1] })
+            let again: [(way: String, close: () -> Void)] = [("Close Other Tabs", { controller.closeOtherTabs(nil) }),
+                                                             ("the window's close button", { _ = controller.windowShouldClose(window) })]
+            for (way, close) in again {
+                manager.select(tabs[0])
+                #expect(manager.selectedTab === tabs[0])
+                close()
+                #expect(await until { asking(controller) && manager.selectedTab === tabs[1] }, "\(way)")
+                #expect(tabs.allSatisfy { !$0.isClosed }, "\(way)")
+            }
+            PageDialogSheet.debugConfirm()
+            #expect(await until { tabs[1].isClosed && tabs[2].isClosed })
+            #expect(!controller.windowClosed)
+            #expect(manager.selectedTab === tabs[0])
+        }
+    }
+
     @Test func removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt() async throws {
         try await inWindow(["/plain", "/draft", "/letter"]) { controller, tabs in
             let manager = controller.tabManager

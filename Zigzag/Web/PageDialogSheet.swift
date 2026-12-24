@@ -341,6 +341,11 @@ final class PageDialogSheet: NSView {
         return open.contains { $0.sheet?.isUp == true && $0.sheet?.window === window }
     }
 
+    /// `page` has a dialog waiting, also while its tab is out of sight.
+    static func isUp(on page: WKWebView) -> Bool {
+        open.contains { $0.sheet?.page === page && $0.sheet?.isUp == true }
+    }
+
     /// The page closed (its tab, or a new process): its dialogs answer "cancel" and go.
     static func cancel(for page: WKWebView) {
         for box in open where box.sheet?.page === page { box.sheet?.finish(.cancelled) }

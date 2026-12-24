@@ -4237,11 +4237,23 @@ extension Tab: WKUIDelegate {
 
     /// Asks the page whether it may close, as Safari does before closing a tab: a page with changes it may lose asks
     /// "Leave this page?" first. At once without a page (a sleeping tab) or when the page has no beforeunload handler.
-    /// `done(false)`: you chose to stay, or it's already asking.
+    /// `done(false)`: you chose to stay, or it's already asking, and then its question comes back in front of you.
     func askToLeave(_ done: @escaping (Bool) -> Void) {
-        guard leaveAnswer == nil else { done(false); return }
+        guard leaveAnswer == nil else {
+            // Only once the question is up: a page still deciding may close without one.
+            if let webView, PageDialogSheet.isUp(on: webView) { showQuestion() }
+            done(false)
+            return
+        }
         guard let webView, !webView.tryClose() else { done(true); return }
         leaveAnswer = done
+    }
+
+    /// Its tab comes to the front, so what it asks as it closes isn't asked out of sight.
+    private func showQuestion() {
+        guard !isUnattended else { return }
+        ComingForward.asks("a page asking before it closes")
+        host?.tabWantsToBeShown(self)
     }
 
     /// Several pages, one after another; `done(false)` at the first that stays.
@@ -4329,11 +4341,7 @@ extension Tab: WKUIDelegate {
     @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
-        // Asked as it closes: its tab comes to the front, so the question isn't asked out of sight.
-        if leaveAnswer != nil, !isUnattended {
-            ComingForward.asks("a page asking before it closes")
-            host?.tabWantsToBeShown(self)
-        }
+        if leaveAnswer != nil { showQuestion() }
         // With no one there it leaves, as WebKit did without asking, and the app is told.
         noteUnanswered(.leave, message)
         Task { @MainActor in
