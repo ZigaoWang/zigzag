@@ -397,4 +397,44 @@ struct AppAndMiniLinkTests {
             }
         }
     }
+
+    // MARK: Searching for selected text
+
+    /// Runs `body` with a search engine that goes nowhere off this Mac.
+    private func withSearchEngine(_ body: () async throws -> Void) async throws {
+        let library = Library.shared, engine = library.searchEngine
+        let key = "CustomSearchTemplate", template = UserDefaults.standard.string(forKey: key)
+        SearchEngine.customTemplate = "http://127.0.0.1:9/search?q=%s"
+        library.searchEngine = .custom
+        defer {
+            library.searchEngine = engine
+            if let template { UserDefaults.standard.set(template, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        try await body()
+    }
+
+    /// WebKit's own item for searching, which Zigzag's menu makes Search with the engine you chose.
+    private func searchItem() -> NSMenuItem {
+        let item = NSMenuItem(title: "Search Web", action: nil, keyEquivalent: "")
+        item.identifier = NSUserInterfaceItemIdentifier("WKMenuItemIdentifierSearchWeb")
+        return item
+    }
+
+    @Test(arguments: Page.allCases)
+    func searchingForSelectedTextOpensATabInTheBrowserWindow(_ page: Page) async throws {
+        try await besideAWindow { browser, work in
+            try await withSearchEngine {
+                try await withPage("<p id='words'>two words</p>") { site in
+                    let (host, tab) = try open(page, site, in: work)
+                    defer { host.hostWindow?.close() }
+                    let webView = try await loaded(tab)
+                    _ = try await webView.evaluateJavaScript("getSelection().selectAllChildren(document.getElementById('words')); 1")
+                    try choose("searchSelection:", from: [searchItem()], in: webView)
+                    #expect(await until { browser.tabManager.selectedTab?.url?.query() == "q=two%20words" })
+                    #expect(browser.tabManager.currentSpaceID == work)
+                    #expect(tab.webView === webView && webView.title == "page")
+                }
+            }
+        }
+    }
 }

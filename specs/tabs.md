@@ -303,6 +303,8 @@
   Test: AppAndMiniLinkTests.aLinkStaysInTheSpaceOnScreenWhenItsOnThePagesProfile
 - A click in an installed app that opens a blank window, for the page to write in or send to an address later → a tab in the browser window, as from a tab, and the page can reach it.
   Test: AppAndMiniLinkTests.aBlankWindowFromAnAppIsATabItCanWriteIn
+- Search with… in the right-click menu of text selected in Zigzag Mini or an installed app → the search opens where that page's links in front do: a new tab in the browser window, or the Mini itself while it's over the page.
+  Test: AppAndMiniLinkTests.searchingForSelectedTextOpensATabInTheBrowserWindow
 - Settings › Zigzag Mini › Open ⇧-clicked links in the page off, as it starts → ⇧-click opens the standalone Zigzag Mini as above.
   Test: InPageMiniPolicyTests.theSettingIsOffUntilTurnedOn
   Test: InPageMiniHostTests.withTheSettingOffAShiftClickIsTheStandaloneMini

@@ -894,9 +894,14 @@ final class BrowserWebView: WKWebView {
         runOwnScript("window.getSelection().toString()") { [weak self] answer in
             let result = try? answer.get()
             MainActor.assumeIsolated {
-                guard let self, let text = (result as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
-                      let controller = WindowManager.shared.controller(for: self.window) else { return }
-                controller.open(Library.shared.searchEngine.searchURL(text), disposition: .foregroundTab, opener: self.owner, allowSwitch: false)
+                guard let self, let text = (result as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
+                let url = Library.shared.searchEngine.searchURL(text)
+                if let controller = WindowManager.shared.controller(for: self.window) {
+                    controller.open(url, disposition: .foregroundTab, opener: self.owner, allowSwitch: false)
+                } else if let owner = self.owner {
+                    // Zigzag Mini or an installed app: where its page's links in front open.
+                    owner.host?.tab(owner, openURL: url, disposition: .foregroundTab, by: .zigzag)
+                }
             }
         }
     }
