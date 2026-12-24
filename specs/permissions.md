@@ -8,6 +8,10 @@
 - A site asks while you type in the command bar, in a window or in Zigzag Mini → the bar stays as it is, and the card comes up once it closes.
   Test: PageQuestionsTests.aQuestionWaitsForTheCommandBar
   Test: PageQuestionsTests.aQuestionInZigzagMiniWaitsForTheCommandBar
+- A click on the page with a card up → puts the question off, as Esc and × do, but not in its first half second (a second for an AI app's): the second click of a double-click that brought it up leaves it there.
+  Test: PageQuestionsTests.aDoubleClickLeavesTheQuestionItBroughtUp
+- Both pages of a split ask, and you answer one → the other's card stays up.
+  Test: PageQuestionsTests.answeringOnePanesQuestionLeavesTheOthers
 - A site asks to use WebRTC with Protect IP address from WebRTC on → the same card as the rest, Don't Allow and Allow with Remember, and the page reloads into its answer. Allow takes effect on that reload; a page that already has `RTCPeerConnection` can't be handed it back. Allow without Remember holds for that tab until it closes, since the reload that gives it is a new page; a kept Block wins over it, as over every tab's own answer.
   Test: WebRTCChoiceTests.aFreshSiteReadsAsk
   Test: WebRTCChoiceTests.aKeptChoiceReadsBack

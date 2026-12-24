@@ -1104,8 +1104,8 @@ final class PermissionPrompt: FloatingPanelView {
     /// on the same host.
     private var askingOrigin: String?
     /// When it came up. Allow takes no click for the first half second, so a page can't ask just as you click
-    /// (a "click fast" game) and catch that click on Allow.
-    private var shownAt = Date.distantFuture
+    /// (a "click fast" game) and catch that click on Allow; nor does a click outside put it off that soon.
+    var shownAt = Date.distantFuture
     var acceptsAllow: Bool { Date().timeIntervalSince(shownAt) > allowDelay }
     /// How long Allow takes no click; an AI app's question waits a second, as its others do.
     private var allowDelay: TimeInterval = 0.5
@@ -1373,25 +1373,8 @@ final class PermissionPrompt: FloatingPanelView {
                     prompt.finish(nil)
                 }
             }
-            // A click anywhere else, outside it and the address it hangs from, puts it off too.
-            prompt.clickMonitor = TouchPress.addMonitor(matching: [.leftMouseDown, .rightMouseDown]) { [weak prompt, weak controller] event in
-                guard let prompt, !prompt.isHidden, event.window === prompt.window else { return event }
-                // The command bar over it has its own clicks.
-                if controller?.promptIsCovered == true { return event }
-                // The card's dropdown menu draws past the card; clicks on it aren't clicks away.
-                if let menu = MenuPanel.current, menu.window === prompt.window,
-                   menu.bounds.contains(menu.convert(event.locationInWindow, from: nil)) { return event }
-                let inside = prompt.bounds.contains(prompt.convert(event.locationInWindow, from: nil))
-                let address = controller?.promptAnchor
-                let onAddress = address.map { $0.bounds.contains($0.convert(event.locationInWindow, from: nil)) } ?? false
-                if !inside && !onAddress { prompt.finish(nil) }
-                // A click in the card gives it the keyboard, so Return answers.
-                if inside, !prompt.hasFocus {
-                    DispatchQueue.main.async { [weak prompt] in
-                        guard let prompt, prompt.answer != nil, !prompt.hasFocus else { return }
-                        prompt.window?.makeFirstResponder(prompt)
-                    }
-                }
+            prompt.clickMonitor = TouchPress.addMonitor(matching: [.leftMouseDown, .rightMouseDown]) { [weak prompt] event in
+                prompt?.clicked(event)
                 return event
             }
             prompt.monitor = EventMonitors.add(matching: .keyDown) { [weak prompt] event in
@@ -1534,6 +1517,33 @@ final class PermissionPrompt: FloatingPanelView {
         case 48: return .next(back: shift)
         default: return .pass
         }
+    }
+
+    /// A click while the card is up: anywhere outside it and the address it hangs from puts it off too.
+    func clicked(_ event: NSEvent) {
+        guard !isHidden, let window, event.window === window else { return }
+        // The command bar over it has its own clicks.
+        if controller?.promptIsCovered == true { return }
+        // The card's dropdown menu draws past the card; clicks on it aren't clicks away.
+        if let menu = MenuPanel.current, menu.window === window, menu.bounds.contains(menu.convert(event.locationInWindow, from: nil)) { return }
+        guard bounds.contains(convert(event.locationInWindow, from: nil)) else {
+            let onAddress = controller?.promptAnchor.map { $0.bounds.contains($0.convert(event.locationInWindow, from: nil)) } ?? false
+            // Nor does the second of a double-click whose first brought it up, or an answer to the other pane's question.
+            if !onAddress, acceptsAllow, !isOnAnotherQuestion(event) { finish(nil) }
+            return
+        }
+        // A click in the card gives it the keyboard, so Return answers.
+        guard !hasFocus else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.answer != nil, !self.hasFocus else { return }
+            self.window?.makeFirstResponder(self)
+        }
+    }
+
+    private func isOnAnotherQuestion(_ event: NSEvent) -> Bool {
+        guard let overlay = controller?.promptOverlay else { return false }
+        let spot = NSRect(origin: overlay.convert(event.locationInWindow, from: nil), size: NSSize(width: 1, height: 1))
+        return PageQuestions.showing(in: overlay, except: self, over: spot) != nil
     }
 
     /// A key while the card is up.

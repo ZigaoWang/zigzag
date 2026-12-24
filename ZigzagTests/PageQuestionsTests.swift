@@ -97,6 +97,64 @@ struct PageQuestionsTests {
         await expectItWaits(for: mini.commandBar, .editCurrent, mini.tab, in: mini)
     }
 
+    /// A press at `point`, in the overlay's coordinates.
+    private func press(at point: NSPoint, in controller: BrowserWindowController) throws -> NSEvent {
+        let window = try #require(controller.window)
+        return try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: controller.promptOverlay.convert(point, to: nil), modifierFlags: [], timestamp: 0,
+                                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+    }
+
+    /// The second click of a double-click that brought a question up leaves it there; a later one puts it off.
+    @Test func aDoubleClickLeavesTheQuestionItBroughtUp() async throws {
+        let (controller, tabs, done) = window(tabs: 1)
+        defer { done() }
+        let asked = ask(tabs[0], in: controller)
+        #expect(await until { PermissionPrompt.isShowing(in: controller) })
+        let card = try #require(cards(in: controller).first)
+        let page = try press(at: NSPoint(x: card.frame.midX, y: card.frame.maxY + 40), in: controller)
+        card.shownAt = Date()
+        card.clicked(page)
+        #expect(PermissionPrompt.isShowing(in: controller))
+        card.shownAt = Date(timeIntervalSinceNow: -2)
+        card.clicked(page)
+        #expect(!PermissionPrompt.isShowing(in: controller))
+        #expect(await asked.value == nil)
+    }
+
+    /// With both pages of a split asking, a click on one's card leaves the other's up; one on a page puts both off.
+    @Test func answeringOnePanesQuestionLeavesTheOthers() async throws {
+        let server = try LocalPageServer { _, _ in LocalPageServer.Reply.html("<!doctype html><title>page</title>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let (controller, tabs, done) = window(tabs: 2)
+        defer { done() }
+        for tab in tabs.reversed() {
+            controller.tabManager.select(tab)
+            _ = tab.load(site)
+            let page = tab.ensureWebView()
+            #expect(await until { !page.isLoading && page.title == "page" })
+        }
+        controller.tabManager.makeSplit(tabs[0], with: tabs[1])
+        controller.root.layoutSubtreeIfNeeded()
+        #expect(await until {
+            guard let one = controller.pageFrame(showing: tabs[0]), let other = controller.pageFrame(showing: tabs[1]) else { return false }
+            return !one.isEmpty && !other.isEmpty && !one.intersects(other)
+        })
+        let asked = tabs.map { ask($0, in: controller) }
+        func up() -> [PermissionPrompt] { cards(in: controller).filter { !$0.isHidden } }
+        #expect(await until { up().count == 2 })
+        let both = up()
+        try #require(both.count == 2)
+        for card in both { card.shownAt = Date(timeIntervalSinceNow: -2) }
+        let onOne = try press(at: NSPoint(x: both[0].frame.midX, y: both[0].frame.midY), in: controller)
+        for card in both { card.clicked(onOne) }
+        #expect(up().count == 2)
+        let onPage = try press(at: NSPoint(x: both[0].frame.midX, y: both[0].frame.maxY + 40), in: controller)
+        for card in both { card.clicked(onPage) }
+        #expect(up().isEmpty)
+        for answer in asked { #expect(await answer.value == nil) }
+    }
+
     @Test func aToastGoesUnderWhatsAtTheTop() {
         let page = NSRect(x: 300, y: 40, width: 900, height: 700)
         // Nothing there: the whole page.
