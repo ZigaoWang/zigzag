@@ -337,7 +337,7 @@ final class ImportUndo {
     private func takeBackProfiles(_ report: inout Report) async {
         await withCheckedContinuation { done in BookmarkStore.shared.whenLoaded { done.resume() } }
         for id in addedProfiles {
-            guard Library.shared.spaces(in: id).isEmpty, Library.shared.favorites(in: id).isEmpty, BookmarkStore.shared.tree(id).count == 0 else { continue }
+            guard Library.shared.spaces(in: id).isEmpty, Library.shared.favorites(in: id).isEmpty else { continue }
             guard Profiles.shared.listed(id) != nil else { continue }
             // Bookmarks still in it aren't the import's, and they'd be deleted with it.
             let removed = BookmarkStore.shared.tree(id).count == 0 ? await Profiles.shared.remove(id) : false
