@@ -3650,7 +3650,8 @@ final class TabManager {
 extension TabManager.ClosedTab {
     /// A tab as it closed, at `index` in its space's list, with the tabs that were under it.
     init(_ tab: Tab, at index: Int, split pair: TabManager.SplitPair? = nil, childIDs: [UUID] = []) {
-        self.init(id: tab.id, url: tab.url, title: tab.displayTitle, spaceID: tab.spaceID, index: index,
+        // A name you gave it is kept apart from its page's title, which is there again once ⌘Z takes the name off.
+        self.init(id: tab.id, url: tab.url, title: tab.customTitle?.isEmpty == false ? tab.title : tab.displayTitle, spaceID: tab.spaceID, index: index,
                   interactionState: tab.interactionStateForSaving, customTitle: tab.customTitle, customIcon: tab.customIcon, split: pair,
                   lastActivated: tab.lastActivated, parentID: tab.parentID, childIDs: childIDs, isCollapsed: tab.isCollapsed,
                   isMuted: tab.isMuted, groupID: tab.groupID, bookmarkID: tab.bookmarkID)
