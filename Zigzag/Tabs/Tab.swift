@@ -1359,6 +1359,7 @@ final class Tab: NSObject {
         isLoading = false
         isLeavingPage = false
         extensionWait = nil
+        awaitedLoad = nil
         isPlayingAudio = false
         reloadWhenShown = false
         forgetPageErrors()
@@ -1502,8 +1503,13 @@ final class Tab: NSObject {
     private var showsExtensionPage = false
     /// Held while its address, an extension's page, waits for that extension to load. Any other load ends it.
     private var extensionWait: SignalToken?
-    /// A navigation the page started is on its way: its address waits until it commits (see followAddress).
-    private var addressWaitsForCommit = false
+    /// The load the page started that is on its way: its address waits until it commits (see followAddress).
+    private var awaitedLoad: AwaitedLoad?
+    private struct AwaitedLoad {
+        /// Nil where WebKit doesn't say which it is.
+        let navigation: WKNavigation?
+        let url: URL
+    }
     /// A click on AMO's file link, from the click until its response.
     private var addonsClick: ExtensionStore.AddonsClick?
     /// That file, checked against AMO's API, until it becomes a download.
@@ -1743,10 +1749,17 @@ final class Tab: NSObject {
         FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask) + [DownloadManager.folder]
     }
 
+    /// The awaited load came or failed. The end of one it took the place of doesn't end the wait.
+    private func endAddressWait(by navigation: WKNavigation?) {
+        if let awaited = awaitedLoad?.navigation, awaited !== navigation { return }
+        awaitedLoad = nil
+    }
+
     /// Takes the web view's address as the tab's: the page shown now, or one Zigzag itself is loading.
     private func followAddress(of wv: WKWebView) {
         Freezes.mark("address change")
-        guard let url = wv.url else { return }
+        // `url` can already be the awaited load's.
+        guard let url = awaitedLoad == nil ? wv.url : WebKitPrivateAPI.committedURL(of: wv) ?? wv.url else { return }
         let siteChanged = FaviconStore.siteKey(for: url) != self.url.flatMap { FaviconStore.siteKey(for: $0) }
         if url != self.url, self.isArticle { self.isArticle = false; self.changed.send(.reader) }
         // Not loading: a route of the same page, which a translated page keeps translating.
@@ -2269,12 +2282,13 @@ final class Tab: NSObject {
         }
         // A file page's switch is its own page: its address shows at once, Back's too.
         if webView === self.webView, FilePage.isViewer(webView.url) {
-            addressWaitsForCommit = false
+            awaitedLoad = nil
             if webView.url != url { followAddress(of: webView) }
         }
         // A route the page took over itself (the Navigation API) never commits: with no load on its way, it's here (#611).
-        if webView === self.webView, addressWaitsForCommit, !isLeavingPage {
-            addressWaitsForCommit = false
+        // At another address, the awaited load has yet to start.
+        if webView === self.webView, let awaited = awaitedLoad, !isLeavingPage {
+            if (WebKitPrivateAPI.committedURL(of: webView) ?? webView.url) == awaited.url { awaitedLoad = nil }
             if webView.url != url { followAddress(of: webView) }
         }
         if type == 3, webView === self.webView, webView === restoredHistory { loadRouteIfNotDrawn(in: webView) }
@@ -2723,7 +2737,7 @@ final class Tab: NSObject {
                     // What you chose for this tab with the developer tools is for a development page: the page the
                     // web view is going to gets it, or goes without, before it starts.
                     if let self, !self.developer.isUnchanged { self.applyDeveloperState() }
-                    guard let self, !(self.addressWaitsForCommit && wv.isLoading), !(self.openedByPage && self.ownLoadPending != nil) else { return }
+                    guard let self, !(self.awaitedLoad != nil && wv.isLoading), !(self.openedByPage && self.ownLoadPending != nil) else { return }
                     self.followAddress(of: wv)
                 }
             },
@@ -3274,8 +3288,11 @@ extension Tab: WKNavigationDelegate {
             // Set WebRTC for the destination before its page is created (`WebRTCProtection`).
             WebRTCProtection.apply(to: webView, for: url, in: self)
             // Only back/forward and own loads show the address before commit. Reloads wait too: a redirect that never
-            // commits mustn't show its name.
-            addressWaitsForCommit = openedByPage || (!ownLoad && navigationAction.navigationType != .backForward)
+            // commits mustn't show its name. A new window's load isn't this page's.
+            if decidesMainFrame {
+                let waits = openedByPage || (!ownLoad && navigationAction.navigationType != .backForward)
+                awaitedLoad = waits ? AwaitedLoad(navigation: WebKitPrivateAPI.mainFrameNavigation(of: navigationAction), url: url) : nil
+            }
         }
         // The community lists' scriptlets for the document's site, in place before it starts (a frame's follow the
         // page it's in, as the blocklist does).
@@ -3770,7 +3787,7 @@ extension Tab: WKNavigationDelegate {
         // A click on the page before doesn't let this one open a pop-up.
         PopupNotice.forgetInput(in: webView)
         // The new page is here: its address shows.
-        addressWaitsForCommit = false
+        endAddressWait(by: navigation)
         // Before the address updates, so a pinned page isn't marked as moved on.
         noteLanding(webView.url)
         if webView.url != url { followAddress(of: webView) }
@@ -3898,7 +3915,6 @@ extension Tab: WKNavigationDelegate {
         }
         // The page is all here now: what the developer tools put into it is too.
         if !developer.isUnchanged { applyDeveloperStateToPage() }
-        addressWaitsForCommit = false
         noteLanding(webView.url)
         checkForPDF(webView)
         refreshFavicon()
@@ -3977,7 +3993,7 @@ extension Tab: WKNavigationDelegate {
             awaitsReload = false
             showPage(in: webView)
         }
-        addressWaitsForCommit = false
+        endAddressWait(by: navigation)
         // Failed load: clear rule-opened and declined state.
         openedByRule = false
         declinedRuleDownload = false

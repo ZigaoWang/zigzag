@@ -35,6 +35,10 @@
   empty tab the prompt.
   Test: AddressOptionsTests.pagesWithNoSiteKeepTheirName
   Test: AddressOptionsTests.theNotSecureMarkStaysBeforeTheSite
+- Click a link, or a page moves on by itself → the address stays that of the page you see until the next page arrives,
+  also when you click another link before it does.
+  Test: SecurityFixesTests.theAddressIsThePagesUntilAnotherArrives
+  Test: SecurityFixesTests.aPageChangingItsAddressKeepsTheNextOneWaiting
 - Clicking the address, ⌘L and copying it → the whole address, as before, whatever it shows.
   No test yet.
 - Pages in a split → their strips show the full address either way, as the only thing telling two pages of one site
