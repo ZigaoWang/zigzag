@@ -2159,6 +2159,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var profileRows: [ProfileSettingsRow] = []
     /// Download rule boxes in order with their rule ids, for drag reordering.
     private var downloadRuleRows: [(id: UUID, row: FoldBox)] = []
+    /// The profiles whose answers about the rules, and whose trusted certificates, are listed.
+    private var downloadRulesProfile: UUID?
+    private var certificatesProfile: UUID?
     private var token: SignalToken?
     private var extensionsToken: SignalToken?
     private var engineToken: SignalToken?
@@ -3515,6 +3518,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             reloadBlocking()
             reloadPasswords()
             reloadTranslation()
+            // An answer about handing off may have been given in another tab.
+            if isBuilt(.downloads) { reloadDownloadRules() }
             if showsWebsiteData { reloadPrivacy(); reloadListedSiteData() }
             layoutDocument()
         }
@@ -3595,10 +3600,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             refreshProfilePicker()
             reloadExtensions()
             reloadBlocking()
-            if isBuilt(.network) { proxyRows.show(profile: profile.id) }
             if showsWebsiteData { reloadPrivacy(); reloadListedSiteData() }
             reloadPasswords()
-            reloadTrustedCertificates()
+            followShownProfile()
             layoutDocument()
         }
     }
@@ -3661,6 +3665,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             needsLayout = true
         }
         refreshProfilePicker()
+        followShownProfile()
+    }
+
+    /// The proxy, the download rules' answers and the trusted certificates, read again only for another profile: the
+    /// library changes often, and what's being typed or dragged there stays.
+    private func followShownProfile() {
+        let id = profile.id
+        if isBuilt(.network), proxyRows.profile != id { proxyRows.show(profile: id) }
+        if isBuilt(.downloads), downloadRulesProfile != id { reloadDownloadRules() }
+        if isBuilt(.developer), certificatesProfile != id { reloadTrustedCertificates() }
     }
 
     /// Whether the section shown has what websites keep, which is read when it's looked at.
@@ -5538,6 +5552,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         downloadRulesGroup.removeAllRows()
         // A rule's saved site answers are each profile's (#802): the boxes show and forget the profile Settings is on.
         let profile = self.profile
+        downloadRulesProfile = profile.id
         downloadRuleRows = []
         // File types have their own list below; only handoff rules here.
         let rules = DownloadRulesStore.shared.rules.filter { !$0.action.kind.isDestination }
@@ -7052,6 +7067,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private func reloadTrustedCertificates() {
         trustedCertificatesGroup.removeAllRows()
         let profileID = profile.id
+        certificatesProfile = profileID
         let sites = CertificateExceptions.rememberedSites(in: profileID)
         // Empty, it says so as the lists beside it do, rather than leaving a gap under its heading.
         if sites.isEmpty {

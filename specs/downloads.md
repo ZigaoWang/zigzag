@@ -194,6 +194,8 @@
   Test: SettingsLazyBuildTests.eachDownloadRuleIsABoxWithItsAnswersInside
 - × on a saved answer in a rule's box → that answer alone is forgotten, and the rules stay where they are, ready for the next click.
   Test: SettingsLazyBuildTests.forgettingARulesAnswerKeepsTheListLaidOut
+- Another profile chosen in Settings → each rule's box lists that profile's answers, and × forgets the one listed.
+  Test: SettingsLazyBuildTests.theRulesListTheAnswersOfTheProfileChosen
 - A rule that hands downloads to an app, a script or a service → asks first: Don't Allow, Save in Zigzag or Hand Off.
   No test yet.
 - Always for the rule on that question → the answer holds on every site.

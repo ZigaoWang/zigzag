@@ -20,6 +20,8 @@
   Test: ProxyCheckTests.theReportSaysWhichProxiesAreOn
 - A profile's Proxy in Settings › Network → System unless you change it, so the lines above hold as they are. With Direct or Manual, where they say pages go by the Mac's settings, they go by the profile's setting.
   Test: ProfileProxyTests.systemLeavesTheStoresProxiesEmpty
+- The profile shown in Settings › Network is deleted → the rows show the profile that's shown instead, and a change there is that profile's.
+  Test: SettingsPageTests.aDeletedProfilesProxyRowsGoToTheProfileShown
 - Direct → pages connect without a proxy, even one the Mac's settings name.
   Test: ProfileProxyTests.directSetsNoProxyAndIgnoresTheMacs
 - Manual → pages go through the HTTP, HTTPS or SOCKS5 server entered, signing in with the username and password kept in this Mac's Keychain. A host or port Zigzag can't use is marked and not kept; until there's a server, pages go by the Mac's settings.

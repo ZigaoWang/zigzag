@@ -201,6 +201,37 @@ struct SettingsPageTests {
         #expect(settings.debugFound.contains("Proxy"))
     }
 
+    /// The profile chosen in the column is deleted: Proxy goes to the profile then shown, and a change there is
+    /// never kept for the one that's gone (#1057).
+    @Test func aDeletedProfilesProxyRowsGoToTheProfileShown() throws {
+        let suite = "SettingsPageTests-\(UUID().uuidString)"
+        let saved = ProxySettings.defaults
+        ProxySettings.defaults = try #require(UserDefaults(suiteName: suite))
+        let library = Library.shared
+        let work = library.addProfile(name: "Network test work")
+        defer {
+            if library.removeProfile(work.id) { library.finishedRemovingProfile(work.id) }
+            ProxySettings.defaults.removeScratchSuite(suite)
+            ProxySettings.defaults = saved
+        }
+        ProxySettings.set(ProxySetting(mode: .direct), for: work.id)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+        let settings = SettingsView(pane: .network)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+        window.contentView?.addSubview(settings)
+        settings.layoutSubtreeIfNeeded()
+        let rows = settings.debugProxyRows, before = rows.profile
+        settings.choose(profile: work.id)
+        #expect(rows.profile == work.id && rows.debugMode.selectedIndex == 1)
+        // Another change to the library leaves what's being typed alone.
+        rows.debugHost.stringValue = "half.typed"
+        library.changed.send()
+        #expect(rows.profile == work.id && rows.debugHost.stringValue == "half.typed")
+        #expect(library.removeProfile(work.id))
+        library.finishedRemovingProfile(work.id)
+        #expect(rows.profile == before && rows.debugMode.selectedIndex == 0 && rows.debugHost.stringValue.isEmpty)
+    }
+
     @Test func theNetworkPaneShowsSecureDNS() throws {
         let suite = "SettingsPageTests-\(UUID().uuidString)"
         let saved = ProxySettings.defaults
@@ -1297,6 +1328,31 @@ struct SettingsLazyBuildTests {
     }
 
     private func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+
+    /// Another profile chosen in the column: the rules list its answers, and × forgets the one it lists (#1057).
+    @Test func theRulesListTheAnswersOfTheProfileChosen() throws {
+        let rule = DownloadRule(name: "Shared", pattern: "shared.example", action: DownloadRuleAction(kind: .openURL))
+        let library = Library.shared
+        let work = library.addProfile(name: "Download rules test work")
+        defer {
+            _ = library.removeProfile(work.id)
+            library.finishedRemovingProfile(work.id)
+        }
+        try withRules([rule]) {
+            let subject = PermissionSubject.handoff(rule.id)
+            SitePermissions.remember("handOff", subject: subject, origin: "https://home.example", profile: Profile.defaultID)
+            SitePermissions.remember("handOff", subject: subject, origin: "https://work.example", profile: work.id)
+            let settings = settings(.downloads)
+            func listed() -> [String] { settings.debugRuleBoxes.flatMap(\.rows).map(\.debugDetail.stringValue) }
+            #expect(listed().count == 1 && listed()[0].contains("home.example"))
+            settings.choose(profile: work.id)
+            #expect(listed().count == 1 && listed()[0].contains("work.example"))
+            let row = try #require(settings.debugRuleBoxes.first?.rows.first)
+            #expect(try #require(all(row.control).compactMap { $0 as? IconButton }.first).accessibilityPerformPress())
+            #expect(SitePermissions.decisions(prefix: subject, profile: work.id).isEmpty)
+            #expect(SitePermissions.decisions(prefix: subject, profile: Profile.defaultID).count == 1)
+        }
+    }
 
     /// × on a rule's saved answer takes that answer, and the list keeps its room, its note and its clicks (#1057).
     @Test func forgettingARulesAnswerKeepsTheListLaidOut() throws {
