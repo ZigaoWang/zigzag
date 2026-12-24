@@ -7940,7 +7940,7 @@
         "value": "Перенесено не всё."
       }
     },
-    "Not in the Chrome Web Store any more.": {
+    "Not in the Chrome Web Store anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "Больше нет в Chrome Web Store."
@@ -12246,7 +12246,7 @@
         "value": "Лента слишком большая."
       }
     },
-    "The feed isn’t there any more.": {
+    "The feed isn’t there anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "Ленты больше нет."
@@ -12636,7 +12636,7 @@
         "value": "Этого расширения здесь нет"
       }
     },
-    "This extension isn’t in the Chrome Web Store any more.": {
+    "This extension isn’t in the Chrome Web Store anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "Этого расширения больше нет в Chrome Web Store."
@@ -16396,7 +16396,7 @@
         "value": "использует камеру или микрофон"
       }
     },
-    "“%@” isn’t there any more": {
+    "“%@” isn’t there anymore": {
       "stringUnit": {
         "state": "translated",
         "value": "Папки «%@» больше нет"

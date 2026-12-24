@@ -328,7 +328,7 @@ final class DownloadManager: NSObject {
             if let disk = WebApps.volumeRoot(of: folder.path), !(mounted ?? WebApps.mountedVolumes()).contains(disk) {
                 return String(localized: "“\(name)” is on a disk that isn’t connected", comment: "Why a download failed, under its name in the downloads panel: its folder, named in quotes, is on an external disk that isn't connected now, like “Downloads” is on a disk that isn’t connected.")
             }
-            return String(localized: "“\(name)” isn’t there any more", comment: "Why a download failed, under its name in the downloads panel: its folder, named in quotes, was moved or deleted, like “Downloads” isn’t there any more.")
+            return String(localized: "“\(name)” isn’t there anymore", comment: "Why a download failed, under its name in the downloads panel: its folder, named in quotes, was moved or deleted, like “Downloads” isn’t there anymore.")
         }
         guard isFolder.boolValue else {
             return String(localized: "“\(name)” isn’t a folder", comment: "Why a download failed, under its name in the downloads panel: what's at its folder's place, named in quotes, is a file, like “Movies” isn’t a folder.")

@@ -104,7 +104,7 @@ nonisolated enum LiveProblem: Codable, Equatable, Sendable {
 
     var message: String {
         switch self {
-        case .status(404), .status(410): String(localized: "The feed isn’t there any more.", comment: "Why a live folder couldn't refresh, in its menu in the sidebar.")
+        case .status(404), .status(410): String(localized: "The feed isn’t there anymore.", comment: "Why a live folder couldn't refresh, in its menu in the sidebar.")
         case .status(let code): String(localized: "The site answered with error \(code).", comment: "Why a live folder couldn't refresh, in its menu in the sidebar. The number is the HTTP status, like 500.")
         case .notAFeed: String(localized: "This address isn’t a feed.", comment: "Why a live folder couldn't refresh, in its menu in the sidebar, and under the address in the New Live Folder sheet.")
         case .noFeedOnPage: String(localized: "This page doesn’t link to a feed.", comment: "Why a live folder couldn't refresh, in its menu in the sidebar, and under the address in the New Live Folder sheet.")

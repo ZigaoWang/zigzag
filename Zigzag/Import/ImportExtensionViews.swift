@@ -73,7 +73,7 @@ final class ImportExtensionsRow: NSView, ImportListItem {
             if !failed.isEmpty {
                 lines.append(String(localized: "Couldn’t add these:", comment: "Import window, under Extensions, before the ones that couldn't be added, each on its own line with why."))
                 lines += failed.map {
-                    String(localized: "import.extension-failure", defaultValue: "\($0.found.name): \($0.reason)", comment: "Import window, one extension that couldn't be added: its name, then why, like “Not in the Chrome Web Store any more.”")
+                    String(localized: "import.extension-failure", defaultValue: "\($0.found.name): \($0.reason)", comment: "Import window, one extension that couldn't be added: its name, then why, like “Not in the Chrome Web Store anymore.”")
                 }
             }
             detail.stringValue = lines.joined(separator: "\n")

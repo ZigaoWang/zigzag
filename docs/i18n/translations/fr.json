@@ -7334,7 +7334,7 @@
         "value": "Tout n’a pas encore été importé."
       }
     },
-    "Not in the Chrome Web Store any more.": {
+    "Not in the Chrome Web Store anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "N’est plus disponible dans le Chrome Web Store."
@@ -11580,7 +11580,7 @@
         "value": "Le flux est trop volumineux."
       }
     },
-    "The feed isn’t there any more.": {
+    "The feed isn’t there anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "Le flux n’existe plus."
@@ -11970,7 +11970,7 @@
         "value": "Cette extension est introuvable"
       }
     },
-    "This extension isn’t in the Chrome Web Store any more.": {
+    "This extension isn’t in the Chrome Web Store anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "Cette extension n’est plus disponible dans le Chrome Web Store."
@@ -15688,7 +15688,7 @@
         "value": "utilise la caméra ou le micro"
       }
     },
-    "“%@” isn’t there any more": {
+    "“%@” isn’t there anymore": {
       "stringUnit": {
         "state": "translated",
         "value": "« %@ » n’existe plus"

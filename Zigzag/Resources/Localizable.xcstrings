@@ -140292,7 +140292,7 @@
         }
       }
     },
-    "Not in the Chrome Web Store any more." : {
+    "Not in the Chrome Web Store anymore." : {
       "comment" : "One line beside an extension's name when the Chrome Web Store no longer has it. Chrome Web Store is Google's name.",
       "localizations" : {
         "de" : {
@@ -195514,7 +195514,7 @@
         }
       }
     },
-    "This extension isn’t in the Chrome Web Store any more." : {
+    "This extension isn’t in the Chrome Web Store anymore." : {
       "comment" : "Shown when an extension couldn't be installed because the Chrome Web Store no longer has it. Chrome Web Store is Google's name.",
       "localizations" : {
         "de" : {
@@ -223583,7 +223583,7 @@
       }
     },
     "import.extension-failure" : {
-      "comment" : "Import window, one extension that couldn't be added: its name, then why, like “Not in the Chrome Web Store any more.”",
+      "comment" : "Import window, one extension that couldn't be added: its name, then why, like “Not in the Chrome Web Store anymore.”",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "de" : {
@@ -237082,7 +237082,7 @@
         }
       }
     },
-    "The feed isn’t there any more." : {
+    "The feed isn’t there anymore." : {
       "comment" : "Why a live folder couldn't refresh, in its menu in the sidebar.",
       "localizations" : {
         "de" : {
@@ -246557,8 +246557,8 @@
         }
       }
     },
-    "“%@” isn’t there any more" : {
-      "comment" : "Why a download failed, under its name in the downloads panel: its folder, named in quotes, was moved or deleted, like “Downloads” isn’t there any more.",
+    "“%@” isn’t there anymore" : {
+      "comment" : "Why a download failed, under its name in the downloads panel: its folder, named in quotes, was moved or deleted, like “Downloads” isn’t there anymore.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

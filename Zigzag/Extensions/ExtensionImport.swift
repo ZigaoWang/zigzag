@@ -8,7 +8,7 @@ import Foundation
 enum ExtensionImport {
     struct Failure: Hashable {
         let found: ChromiumExtensions.Found
-        /// One plain line ("Not in the Chrome Web Store any more.").
+        /// One plain line ("Not in the Chrome Web Store anymore.").
         let reason: String
     }
 

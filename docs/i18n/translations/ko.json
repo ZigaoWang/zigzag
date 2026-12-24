@@ -7939,7 +7939,7 @@
         "value": "아직 모든 항목을 가져오지 못했습니다."
       }
     },
-    "Not in the Chrome Web Store any more.": {
+    "Not in the Chrome Web Store anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "더 이상 Chrome 웹 스토어에 없습니다."
@@ -11831,7 +11831,7 @@
         "value": "이 확장 프로그램이 없음"
       }
     },
-    "This extension isn’t in the Chrome Web Store any more.": {
+    "This extension isn’t in the Chrome Web Store anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "이 확장 프로그램은 더 이상 Chrome 웹 스토어에 없습니다."
@@ -14685,7 +14685,7 @@
         "value": "피드가 너무 큽니다."
       }
     },
-    "The feed isn’t there any more.": {
+    "The feed isn’t there anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "피드가 더 이상 없습니다."
@@ -15285,7 +15285,7 @@
         "value": "카메라 또는 마이크 사용 중"
       }
     },
-    "“%@” isn’t there any more": {
+    "“%@” isn’t there anymore": {
       "stringUnit": {
         "state": "translated",
         "value": "‘%@’ 폴더가 더 이상 없음"

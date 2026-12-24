@@ -35,14 +35,14 @@ struct DownloadFolderTests {
     @Test func aMissingFolderIsNamedAndSaysWhy() {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Gone-\(UUID().uuidString)", isDirectory: true)
         let name = folder.lastPathComponent
-        #expect(DownloadManager.folderProblem(folder) == "“\(name)” isn’t there any more")
+        #expect(DownloadManager.folderProblem(folder) == "“\(name)” isn’t there anymore")
     }
 
     /// A folder under /Volumes whose disk is mounted but the folder itself is gone: moved or deleted, not a disk out.
     @Test func aMissingFolderOnAConnectedDiskIsNotBlamedOnTheDisk() {
         let disk = "/Volumes/Backup-\(UUID().uuidString)"
         let folder = URL(fileURLWithPath: "\(disk)/Downloads", isDirectory: true)
-        #expect(DownloadManager.folderProblem(folder, mounted: [disk]) == "“Downloads” isn’t there any more")
+        #expect(DownloadManager.folderProblem(folder, mounted: [disk]) == "“Downloads” isn’t there anymore")
         #expect(DownloadManager.folderProblem(folder, mounted: []) == "“Downloads” is on a disk that isn’t connected")
     }
 
@@ -103,7 +103,7 @@ struct DownloadFolderTests {
         #expect(DownloadManager.failure(offline, savingInto: dir) == "You’re offline")
         try FileManager.default.removeItem(at: dir)
         let webKit = NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotWriteToFile)
-        #expect(DownloadManager.failure(webKit, savingInto: dir) == "“\(name)” isn’t there any more")
+        #expect(DownloadManager.failure(webKit, savingInto: dir) == "“\(name)” isn’t there anymore")
         #expect(DownloadManager.failure(webKit, savingInto: nil) == "Couldn’t save it in that folder")
     }
 

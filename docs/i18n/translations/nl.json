@@ -8167,7 +8167,7 @@
         "value": "Nog niet alles is overgenomen."
       }
     },
-    "Not in the Chrome Web Store any more.": {
+    "Not in the Chrome Web Store anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "Niet meer in de Chrome Web Store."
@@ -12077,7 +12077,7 @@
         "value": "Deze extensie is er niet"
       }
     },
-    "This extension isn’t in the Chrome Web Store any more.": {
+    "This extension isn’t in the Chrome Web Store anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "Deze extensie staat niet meer in de Chrome Web Store."
@@ -14967,7 +14967,7 @@
         "value": "De feed is te groot."
       }
     },
-    "The feed isn’t there any more.": {
+    "The feed isn’t there anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "De feed bestaat niet meer."
@@ -15639,7 +15639,7 @@
         "value": "gebruikt camera of microfoon"
       }
     },
-    "“%@” isn’t there any more": {
+    "“%@” isn’t there anymore": {
       "stringUnit": {
         "state": "translated",
         "value": "“%@” bestaat niet meer"

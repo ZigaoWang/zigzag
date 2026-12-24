@@ -8395,7 +8395,7 @@
         "value": "Aún no se ha traído todo."
       }
     },
-    "Not in the Chrome Web Store any more.": {
+    "Not in the Chrome Web Store anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "Ya no está en Chrome Web Store."
@@ -12323,7 +12323,7 @@
         "value": "Esta extensión no está aquí"
       }
     },
-    "This extension isn’t in the Chrome Web Store any more.": {
+    "This extension isn’t in the Chrome Web Store anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "Esta extensión ya no está en Chrome Web Store."
@@ -15249,7 +15249,7 @@
         "value": "El feed es demasiado grande."
       }
     },
-    "The feed isn’t there any more.": {
+    "The feed isn’t there anymore.": {
       "stringUnit": {
         "state": "translated",
         "value": "El feed ya no está."
@@ -15981,7 +15981,7 @@
         "value": "usando la cámara o el micrófono"
       }
     },
-    "“%@” isn’t there any more": {
+    "“%@” isn’t there anymore": {
       "stringUnit": {
         "state": "translated",
         "value": "“%@” ya no está"

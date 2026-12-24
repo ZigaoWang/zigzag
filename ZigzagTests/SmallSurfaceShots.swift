@@ -137,7 +137,7 @@ struct SmallSurfaceShots {
     /// window, a middle one and a wide one, wraps or widens the bar until all of it shows.
     @Test func webStoreOfferLineFits() throws {
         let lines = ["Works in Zigzag", "Downloading…", "Review what it can do, then Add", "Adding to Zigzag…",
-                     "Added. Find it in Site Controls, by the address.", "This extension isn’t in the Chrome Web Store any more.",
+                     "Added. Find it in Site Controls, by the address.", "This extension isn’t in the Chrome Web Store anymore.",
                      "Couldn’t download this extension. Check your connection and try again.",
                      "This extension’s package couldn’t be verified, so it wasn’t installed.",
                      "This extension’s package is damaged, so it wasn’t installed.", "This extension doesn’t work in Zigzag yet.",
