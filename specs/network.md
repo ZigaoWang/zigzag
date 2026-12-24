@@ -35,6 +35,10 @@
   Test: SettingsPageTests.theNetworkPaneShowsTheProxyRows
 - An address on Manual's bypass list → goes around the proxy, by the Mac's settings, and its error page doesn't blame the proxy.
   Test: ProfileProxyTests.bypassedAddressesGoAroundTheProxy
+- A range on it, like 192.168.0.0/16 or 10.* → the field is marked and the line under it names what isn't used; the rest of the list works.
+  Test: SettingsPageTests.aRangeOnTheBypassListIsNamedAsNotUsed
+- Another profile chosen while you type in a field → what you typed is kept for the profile you typed it for.
+  Test: SettingsPageTests.whatsBeingTypedIsKeptForItsOwnProfile
 - An extension that sets a proxy → in control over the profile's own setting, as in Chrome, and Settings › Network names the extension. Once it's turned off, removed or clears its setting, the profile's setting applies again.
   Test: ProfileProxyTests.anExtensionsProxyWinsOverTheProfiles
 - Zigzag's own fetches for a page (site icons, dark pages, certificate details, installed sites' icons, extensions' requests and sockets) → go the way the profile's pages go.

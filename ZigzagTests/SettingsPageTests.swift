@@ -413,6 +413,70 @@ struct SettingsPageTests {
         #expect(rows.debugDNS.selectedIndex == 2 && rows.debugHost.isInvalid && rows.debugHost.stringValue == "not a host")
     }
 
+    /// A proxy's rows over a profile of their own, in a window, with `body` told the profile.
+    private func withProxyRows(_ body: (ProxySettingsRows, UUID, UUID) throws -> Void) throws {
+        let suite = "zigzag-tests-proxy-rows"
+        let saved = ProxySettings.defaults
+        ProxySettings.defaults = try #require(UserDefaults(suiteName: suite))
+        let work = UUID(), other = UUID()
+        defer {
+            [work, other].forEach { ProxySignIns.set(nil, for: $0) }
+            ProxySettings.defaults.removeScratchSuite(suite)
+            ProxySettings.defaults = saved
+        }
+        ProxySettings.set(ProxySetting(mode: .manual, host: "proxy.example", port: 8080), for: work)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        let rows = ProxySettingsRows()
+        rows.group.frame = NSRect(x: 0, y: 0, width: 720, height: 600)
+        window.contentView?.addSubview(rows.group)
+        rows.show(profile: work)
+        rows.group.layoutSubtreeIfNeeded()
+        try body(rows, work, other)
+    }
+
+    @Test func whatsBeingTypedIsKeptForItsOwnProfile() throws {
+        try withProxyRows { rows, work, other in
+            let window = try #require(rows.group.window)
+            #expect(window.makeFirstResponder(rows.debugPort.field))
+            let editor = try #require(rows.debugPort.field.currentEditor() as? NSTextView)
+            editor.insertText("1080", replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+            rows.show(profile: other)
+            #expect(rows.debugPort.stringValue.isEmpty)
+            #expect(ProxySettings.setting(for: work).port == 1080)
+            #expect(ProxySettings.setting(for: other) == ProxySetting())
+            rows.show(profile: work)
+            #expect(rows.debugPort.stringValue == "1080")
+        }
+    }
+
+    @Test func aRangeOnTheBypassListIsNamedAsNotUsed() throws {
+        try withProxyRows { rows, work, other in
+            let usual = rows.bypassRow.detailText
+            rows.debugBypass.stringValue = "192.168.0.0/16, 10.0.0.1, *.example.com, 10.*"
+            rows.debugCommitServer()
+            #expect(rows.debugBypass.isInvalid)
+            #expect(rows.bypassRow.detailText.contains("192.168.0.0/16") && rows.bypassRow.detailText.contains("10.*"))
+            #expect(!rows.bypassRow.detailText.contains("10.0.0.1"))
+            // Kept as typed, and said again the next time it shows.
+            #expect(ProxySettings.setting(for: work).bypass.count == 4)
+            rows.show(profile: other)
+            #expect(!rows.debugBypass.isInvalid && rows.bypassRow.detailText == usual)
+            rows.show(profile: work)
+            #expect(rows.debugBypass.isInvalid && rows.bypassRow.detailText != usual)
+            rows.debugBypass.stringValue = "10.0.0.1, *.example.com"
+            rows.debugCommitServer()
+            #expect(!rows.debugBypass.isInvalid && rows.bypassRow.detailText == usual)
+        }
+    }
+
+    @Test func eachProxyFieldSaysWhichItIs() throws {
+        try withProxyRows { rows, _, _ in
+            let labels = [rows.debugHost, rows.debugPort, rows.debugUsername, rows.debugPassword, rows.debugBypass, rows.debugDNSAddress]
+                .map { $0.field.accessibilityLabel() ?? "" }
+            #expect(Set(labels).count == labels.count && !labels.contains(""), "\(labels)")
+        }
+    }
+
     /// The profile chosen in the column is deleted: Proxy goes to the profile then shown, and a change there is
     /// never kept for the one that's gone (#1057).
     @Test func aDeletedProfilesProxyRowsGoToTheProfileShown() throws {

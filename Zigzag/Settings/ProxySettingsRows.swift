@@ -50,9 +50,11 @@ final class ProxySettingsRows: NSObject {
                                            detail: String(localized: "The username and password are kept in your Keychain on this Mac only.", comment: "Explanation under the proxy's Username in Settings › Network."),
                                            control: username)
     private lazy var passwordRow = FormRow(title: String(localized: "Password", comment: "Label of the proxy's password field in Settings › Network."), control: password)
-    private lazy var bypassRow = FormRow(title: String(localized: "Don’t use the proxy for", comment: "A setting in Settings › Network, with Manual chosen: addresses that connect directly instead of through the proxy."),
-                                         detail: String(localized: "Separate addresses with commas. *.example.com also covers its subdomains.", comment: "Explanation under “Don’t use the proxy for” in Settings › Network."),
-                                         control: bypass)
+    private(set) lazy var bypassRow = FormRow(title: String(localized: "Don’t use the proxy for", comment: "A setting in Settings › Network, with Manual chosen: addresses that connect directly instead of through the proxy."),
+                                         detail: Self.bypassDetail, control: bypass)
+    private static var bypassDetail: String {
+        String(localized: "Separate addresses with commas. *.example.com also covers its subdomains.", comment: "Explanation under “Don’t use the proxy for” in Settings › Network.")
+    }
     private var manualRows: [FormRow] { [kindRow, serverRow, usernameRow, passwordRow, bypassRow] }
 
     private let dns = DropdownButton()
@@ -80,6 +82,10 @@ final class ProxySettingsRows: NSObject {
         kind.onChange = { [weak self] _ in self?.save() }
         for field in [host, port, bypass] { watch(field, action: #selector(serverChanged)) }
         for field in [username, password] { watch(field, action: #selector(signInChanged)) }
+        // Two placeholders say the same; VoiceOver says which field it is.
+        for (row, field) in [(serverRow, host), (usernameRow, username), (passwordRow, password), (bypassRow, bypass), (dnsAddressRow, dnsAddress)] {
+            field.field.setAccessibilityLabel(row.titleText)
+        }
         token = ProxySettings.changed.observe { [weak self] id in
             guard let self, id == self.profile else { return }
             self.follow()
@@ -101,8 +107,9 @@ final class ProxySettingsRows: NSObject {
         field.field.cell?.sendsActionOnEndEditing = true
     }
 
-    /// Shows a profile's setting.
+    /// Shows a profile's setting. What's being typed is kept for the one it was typed for.
     func show(profile id: UUID) {
+        if id != profile, fields.contains(where: { $0.field.currentEditor() != nil }) { group.window?.makeFirstResponder(nil) }
         profile = id
         shown = Kept.of(id)
         showChoices()
@@ -243,6 +250,11 @@ final class ProxySettingsRows: NSObject {
         } else {
             serverDetail = ""
         }
+        let unusable = ProxyRules.unusable(setting.bypass)
+        bypass.isInvalid = !unusable.isEmpty
+        let bypassDetail = unusable.isEmpty ? Self.bypassDetail
+            : String(localized: "Not used: \(ListFormatter.localizedString(byJoining: unusable)). Only single addresses and names work here, like 192.168.1.1 or *.example.com.",
+                     comment: "Under “Don’t use the proxy for” in Settings › Network when some of what was entered can't be used. The placeholder is those entries, like 192.168.0.0/16 and 10.*.")
         let custom = ProxySettings.secureDNS(for: profile).mode == .custom
         if dnsAddressRow.isAvailable != custom {
             dnsAddressRow.isAvailable = custom
@@ -252,10 +264,11 @@ final class ProxySettingsRows: NSObject {
         let dnsAddressDetail = dnsAddress.isInvalid
             ? String(localized: "Enter an https address, like https://dns.example/dns-query.", comment: "Under DNS server in Settings › Network when the address can't be used.")
             : ""
-        if modeRow.detailText != modeDetail || serverRow.detailText != serverDetail || dnsRow.detailText != dnsDetail
+        if modeRow.detailText != modeDetail || serverRow.detailText != serverDetail || bypassRow.detailText != bypassDetail || dnsRow.detailText != dnsDetail
             || dnsAddressRow.detailText != dnsAddressDetail { changed = true }
         modeRow.detailText = modeDetail
         serverRow.detailText = serverDetail
+        bypassRow.detailText = bypassDetail
         dnsRow.detailText = dnsDetail
         dnsAddressRow.detailText = dnsAddressDetail
         if changed { onLayoutChange?() }

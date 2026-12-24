@@ -459,6 +459,11 @@ enum ProxyRules {
         return domains.filter { seen.insert($0).inserted }
     }
 
+    /// The rules in a bypass list that can't be said to WebKit, as they were written.
+    static func unusable(_ bypassList: [String]) -> [String] {
+        bypassList.filter { !["<local>", "<-loopback>"].contains($0.lowercased()) && domain($0.lowercased()) == nil }
+    }
+
     /// Whether WebKit sends `host` around the proxy: one of the excluded domains, or under one.
     static func excludes(_ domains: [String], host: String) -> Bool {
         let address = LocalAddress(host)

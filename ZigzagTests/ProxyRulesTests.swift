@@ -76,6 +76,11 @@ struct ProxyRulesTests {
         #expect(BridgeProxy.setting(from: Data(#"{"mode":"auto_detect"}"#.utf8)) == nil)
         #expect(BridgeProxy.setting(from: Data(#"{"mode":"fixed_ser"#.utf8)) == nil)
     }
+
+    @Test func whatABypassListCantSayIsNamed() {
+        #expect(ProxyRules.unusable(["localhost", "<local>", "<-loopback>", "192.168.1.1", "10.0.0.1/32", "[::1]:80", "*.Example.com", "example.com:8080"]) == [])
+        #expect(ProxyRules.unusable(["10.0.0.0/8", "example.com", "192.168.*", "Fe80::/10"]) == ["10.0.0.0/8", "192.168.*", "Fe80::/10"])
+    }
 }
 
 /// Whose proxy pages use (#647): the Mac's own unless an extension that's on sets one, and never one left behind.

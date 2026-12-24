@@ -29572,6 +29572,89 @@
         }
       }
     },
+    "Not used: %@. Only single addresses and names work here, like 192.168.1.1 or *.example.com." : {
+      "comment" : "Under “Don’t use the proxy for” in Settings › Network when some of what was entered can't be used. The placeholder is those entries, like 192.168.0.0/16 and 10.*.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verwendet: %@. Hier funktionieren nur einzelne Adressen und Namen wie 192.168.1.1 oder *.example.com."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se usa: %@. Aquí solo funcionan direcciones individuales y nombres, como 192.168.1.1 o *.example.com."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non pris en compte : %@. Seuls les adresses uniques et les noms fonctionnent ici, comme 192.168.1.1 ou *.example.com."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non usato: %@. Qui funzionano solo singoli indirizzi e nomi, come 192.168.1.1 o *.example.com."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用されません: %@。ここで使えるのは、192.168.1.1や*.example.comのような個別のアドレスと名前だけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용되지 않음: %@. 여기에는 192.168.1.1이나 *.example.com 같은 개별 주소와 이름만 쓸 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet gebruikt: %@. Hier werken alleen losse adressen en namen, zoals 192.168.1.1 of *.example.com."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pominięto: %@. Działają tu tylko pojedyncze adresy i nazwy, na przykład 192.168.1.1 lub *.example.com."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não usado: %@. Aqui só funcionam endereços individuais e nomes, como 192.168.1.1 ou *.example.com."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не используется: %@. Здесь работают только отдельные адреса и имена, например 192.168.1.1 или *.example.com."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanılmıyor: %@. Burada yalnızca 192.168.1.1 veya *.example.com gibi tek adresler ve adlar çalışır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未使用：%@。这里只能用单个地址和名称，例如 192.168.1.1 或 *.example.com。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未使用：%@。這裡只能用單一位址和名稱，例如 192.168.1.1 或 *.example.com。"
+          }
+        }
+      }
+    },
     "Restore “%@”?" : {
       "comment" : "Title of the question in the Import window when a Zigzag backup is opened from Finder. The placeholder is the file's name.",
       "localizations" : {
