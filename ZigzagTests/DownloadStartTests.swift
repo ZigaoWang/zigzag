@@ -834,6 +834,137 @@ struct DownloadStartTests {
         #expect(partial.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path)
     }
 
+    // MARK: Tried again
+
+    /// A download listed alone, with nothing to go on from, so trying it again starts it over.
+    private func listed(_ state: DownloadItem.State, from parts: Parts) -> DownloadItem {
+        let item = DownloadItem(filename: parts.name, sourceURL: parts.site.appendingPathComponent("whole/" + parts.name), isPrivate: false)
+        DownloadManager.shared.debugSetDestination(parts.folder.appendingPathComponent("gone.dmg"), of: item)
+        DownloadManager.shared.debugSetState(state, of: item)
+        DownloadManager.shared.debugReplaceItems(with: [item])
+        return item
+    }
+
+    /// Download Again in the panel of the window opened second: that window shows the download, and its panel stays.
+    @Test func downloadAgainShowsInTheWindowItWasClickedIn() async throws {
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let parts = try await Parts()
+        defer { parts.end() }
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer {
+            manager.items.forEach { manager.remove($0) }
+            manager.debugReplaceItems(with: others)
+        }
+        let space = Library.shared.spaces[0].id
+        let first = TabManager(spaceID: space), second = TabManager(spaceID: space)
+        defer { first.invalidate(); second.invalidate() }
+        let a = BrowserWindowController(tabManager: first, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        let b = BrowserWindowController(tabManager: second, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { a.window?.close(); b.window?.close() }
+        b.root.layoutSubtreeIfNeeded()
+        try closeLeftoverPanels(over: b)
+        let gone = listed(.finished, from: parts)
+        var shown: [NSWindow?] = []
+        let token = manager.started.observe { _, window in shown.append(window) }
+        defer { token.cancel() }
+
+        DownloadsPanel.show(from: b.sidebar.downloadsAnchor, in: b)
+        defer { DownloadsPanel.closeCurrent() }
+        let panel = try #require(b.root.overlay.subviews.compactMap { $0 as? DownloadsPanelView }.last)
+        let row = try #require(panel.debugRows.first { $0.item === gone })
+        row.onAction?()
+        try await parts.wait { manager.items.contains { $0 !== gone && $0.state == .finished } }
+        #expect(parts.names == [parts.name])
+        #expect(shown.count == 1)
+        #expect(shown.compactMap { $0 }.first === b.window)
+        #expect(DownloadsPanel.isOpen(in: b.window))
+        #expect(panel.superview != nil && !panel.dismissing)
+    }
+
+    /// Try Again in the edge sidebar's panel, which is in a window of its own: with Ask Each Time, the save sheet is on
+    /// the browser window behind it.
+    @Test func tryAgainInTheEdgeSidebarAsksOnTheBrowserWindow() async throws {
+        let parts = try await Parts()
+        defer { parts.end() }
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        let tabs = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { tabs.invalidate() }
+        let controller = BrowserWindowController(tabManager: tabs, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        try closeLeftoverPanels(over: controller)
+        let edge = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 600), styleMask: [.borderless], backing: .buffered, defer: true)
+        edge.isReleasedWhenClosed = false
+        defer { edge.close() }
+        let host = FlippedView(frame: NSRect(x: 0, y: 0, width: 300, height: 600))
+        edge.contentView = host
+        let button = NSView(frame: NSRect(x: 8, y: 560, width: 28, height: 28))
+        host.addSubview(button)
+        let failed = listed(.failed, from: parts)
+        DownloadManager.asksWhereToSave = true
+        var asked: [NSWindow?] = []
+        DownloadManager.debugAskWhere = { _, window in
+            asked.append(window)
+            return nil
+        }
+        defer {
+            DownloadManager.debugAskWhere = nil
+            DownloadManager.asksWhereToSave = false
+        }
+
+        DownloadsPanel.show(from: button, in: controller, host: host, lane: host.bounds, receding: [])
+        defer { DownloadsPanel.closeCurrent() }
+        let panel = try #require(host.subviews.compactMap { $0 as? DownloadsPanelView }.last)
+        let row = try #require(panel.debugRows.first { $0.item === failed })
+        row.onAction?()
+        try await parts.wait { !asked.isEmpty && manager.items.isEmpty }
+        #expect(asked.count == 1)
+        #expect(asked.compactMap { $0 }.first === controller.window)
+        #expect(manager.items.isEmpty)
+    }
+
+    /// Try Again on the notice over the window opened second: that window shows the download.
+    @Test func tryAgainOnTheNoticeShowsInItsWindow() async throws {
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let parts = try await Parts()
+        defer { parts.end() }
+        let manager = DownloadManager.shared, windows = WindowManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer {
+            manager.items.forEach { manager.remove($0) }
+            manager.debugReplaceItems(with: others)
+        }
+        let space = Library.shared.spaces[0].id
+        let first = windows.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        let second = windows.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        windows.debugTarget = second
+        defer {
+            windows.debugTarget = nil
+            [first, second].forEach { $0.window?.close() }
+            windows.forgetClosedForTesting()
+        }
+        try closeLeftoverPanels(over: second)
+        DockProgress.shared.start()
+        defer { DockProgress.shared.debugStop() }
+        var shown: [NSWindow?] = []
+        let token = manager.started.observe { _, window in shown.append(window) }
+        defer { token.cancel(); DownloadsPanel.closeCurrent() }
+
+        manager.debugChanged(listed(.failed, from: parts))
+        let notice = try #require(second.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing })
+        // It takes no click for its first half second.
+        try await Task.sleep(for: .milliseconds(600))
+        notice.actionButton.onClick?(NSEvent())
+        try await parts.wait { manager.items.contains { $0.state == .finished } }
+        #expect(parts.names == [parts.name])
+        #expect(shown.count == 1)
+        #expect(shown.compactMap { $0 }.first === second.window)
+    }
+
     /// Pictures of the panel a landing opens, with the sidebar on the left, hidden and on the right, written to
     /// build/test-logs/shots for review.
     @Test func shotsOfTheLandingPanel() async throws {

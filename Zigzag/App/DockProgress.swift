@@ -55,7 +55,7 @@ final class DockProgress {
                 Toast.show(String(localized: "Couldn’t download \(item.filename)", comment: "Toast when a download fails; the file's name."),
                            symbol: "exclamationmark.triangle",
                            action: DownloadManager.shared.canRetry(item)
-                               ? (String(localized: "Try Again", comment: "Button in the toast when a download fails."), { DownloadManager.shared.retry(item) }) : nil,
+                               ? (String(localized: "Try Again", comment: "Button in the toast when a download fails."), { [weak controller] in DownloadManager.shared.retry(item, in: controller?.window) }) : nil,
                            duration: 5, in: controller)
             } else {
                 Toast.show(String(localized: "Downloaded \(item.filename)", comment: "Toast when a download finishes; the file's name."),

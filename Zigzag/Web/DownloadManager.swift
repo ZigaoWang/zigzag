@@ -893,19 +893,20 @@ final class DownloadManager: NSObject {
     }
 
     /// Fetches a finished file again after it was deleted or moved, in the same place in the list.
-    /// False when it can't be fetched again (not from the web, or a private window that's gone).
+    /// False when it can't be fetched again (not from the web, or a private window that's gone). `window`: where it was
+    /// asked for, which shows it.
     @discardableResult
-    func downloadAgain(_ item: DownloadItem) -> Bool {
+    func downloadAgain(_ item: DownloadItem, in window: NSWindow?) -> Bool {
         guard let url = item.sourceURL, ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let webView = webView(for: item) else { return false }
-        webView.startDownload(using: URLRequest(url: url), completionHandler: replace(item, from: webView))
+        webView.startDownload(using: URLRequest(url: url), completionHandler: replace(item, from: webView, in: window))
         return true
     }
 
     /// Starts a failed or cancelled download again: from where it stopped when the server allows, in the same row
     /// and into the same file (WebKit doesn't ask where to save a resumed download), else from the start, the new
-    /// attempt taking the old row's place.
+    /// attempt taking the old row's place and shown in `window`, where it was asked for.
     @discardableResult
-    func retry(_ item: DownloadItem) -> Bool {
+    func retry(_ item: DownloadItem, in window: NSWindow? = nil) -> Bool {
         // A new attempt hasn't been handed off.
         item.handoffLine = nil
         guard canRetry(item), let webView = webView(for: item) else { return false }
@@ -922,21 +923,21 @@ final class DownloadManager: NSObject {
                 }
             }
         } else if let url = item.sourceURL {
-            webView.startDownload(using: URLRequest(url: url), completionHandler: replace(item, from: webView))
+            webView.startDownload(using: URLRequest(url: url), completionHandler: replace(item, from: webView, in: window))
         }
         return true
     }
 
     /// The new attempt takes the old row's place, keeping the hidden page it runs on (if any) until it's done.
-    private func replace(_ item: DownloadItem, from webView: WKWebView) -> @MainActor (WKDownload) -> Void {
-        { [weak self] download in
+    private func replace(_ item: DownloadItem, from webView: WKWebView, in window: NSWindow?) -> @MainActor (WKDownload) -> Void {
+        { [weak self, weak window] download in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let helper = self.helpers.removeValue(forKey: item.id)
                 // Started over: the part a failed or cancelled attempt left goes, so its name is free again.
                 if [.failed, .cancelled].contains(item.state) { self.discardPartial(item) }
                 self.items.removeAll { $0 === item }
-                let new = self.track(download, window: webView.window)
+                let new = self.track(download, window: window ?? webView.window)
                 if let helper { self.helpers[new.id] = helper }
             }
         }

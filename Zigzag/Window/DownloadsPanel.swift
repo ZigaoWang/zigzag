@@ -852,21 +852,23 @@ final class DownloadsPanelView: FloatingPanelView {
                 DownloadManager.shared.open(item)
             }
         }
-        row.onAction = { [weak row] in
+        row.onAction = { [weak self, weak row] in
             guard let item = row?.item else { return }
+            // The browser window, also when the panel is in the edge sidebar's own.
+            let window = self?.controller?.window
             switch item.state {
             case .downloading, .paused: DownloadManager.shared.cancel(item)
             case .finished, .handedOff:
                 // A handed-off link has no file: its button is hidden and does nothing (#699).
                 guard item.destination != nil else { return }
                 if item.fileIsMissing {
-                    if !DownloadManager.shared.downloadAgain(item) { DownloadManager.shared.remove(item) }
+                    if !DownloadManager.shared.downloadAgain(item, in: window) { DownloadManager.shared.remove(item) }
                 } else {
                     DownloadManager.shared.reveal(item)
                 }
             default:
                 // Fetched on the download's own data store, so a private one never uses your cookies.
-                if !DownloadManager.shared.retry(item) { DownloadManager.shared.remove(item) }
+                if !DownloadManager.shared.retry(item, in: window) { DownloadManager.shared.remove(item) }
             }
         }
         row.pauseButton.onClick = { [weak row] _ in

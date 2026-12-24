@@ -100,6 +100,10 @@
 - A download starting → as it lands in the Downloads button, the panel opens on just that one with its progress, and Show All Downloads for the rest, in the window it was clicked in, key yet or not; it closes six seconds after the file is done unless you're using it. Over the command bar or another panel it doesn't open, and a panel left open in another window or on its way out gives way to it.
   Test: DownloadStartTests.aLandingDownloadOpensThePanelOnIt
   Test: DownloadStartTests.aLandingOpensThePanelInItsOwnWindow
+- Download Again, or a Try Again that starts over → flies, shows in the panel and asks where to save in the window it was clicked in, as a new download does, whichever window opened first; from the edge sidebar, in the browser window behind it.
+  Test: DownloadStartTests.downloadAgainShowsInTheWindowItWasClickedIn
+  Test: DownloadStartTests.tryAgainInTheEdgeSidebarAsksOnTheBrowserWindow
+  Test: DownloadStartTests.tryAgainOnTheNoticeShowsInItsWindow
 - A download clicked on a site slow to answer → shown at once (with Ask Each Time, once its place is chosen), before the site sends the file, its row saying Starting…; it isn't shown a second time when its file is chosen.
   Test: DownloadStartTests.aClickedDownloadShowsBeforeTheServerAnswers
 - The same download clicked again in the same tab while it's still starting → no second download; the panel shows the one already coming. In a pop-up window, no second download either.
