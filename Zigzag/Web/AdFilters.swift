@@ -68,11 +68,14 @@ nonisolated enum AdFilterSources {
                                                   "https://ublockorigin.github.io/uAssetsCDN/filters/quick-fixes.min.txt",
                                                   "https://ublockorigin.pages.dev/filters/quick-fixes.min.txt",
                                                   "https://cdn.jsdelivr.net/gh/uBlockOrigin/uAssetsCDN@main/filters/quick-fixes.min.txt"), trusted: true),
-        List(id: "ublock-unbreak", urls: urls("https://ublockorigin.github.io/uAssetsCDN/filters/unbreak.min.txt",
-                                              "https://ublockorigin.pages.dev/filters/unbreak.min.txt",
-                                              "https://cdn.jsdelivr.net/gh/uBlockOrigin/uAssetsCDN@main/filters/unbreak.min.txt"), trusted: true),
+        unbreak,
         zigzagFixes,
     ]
+
+    /// uBlock Origin's exceptions to its own lists, for the sites those break.
+    static let unbreak = List(id: "ublock-unbreak", urls: urls("https://ublockorigin.github.io/uAssetsCDN/filters/unbreak.min.txt",
+                                                               "https://ublockorigin.pages.dev/filters/unbreak.min.txt",
+                                                               "https://cdn.jsdelivr.net/gh/uBlockOrigin/uAssetsCDN@main/filters/unbreak.min.txt"), trusted: true)
 
     /// Zigzag's own site fixes, last, so they can make exceptions to the lists before them.
     static let zigzagFixes = List(id: "zigzag-fixes", urls: urls("https://zigzagbrowser.com/filters/zigzag-fixes.txt"),
@@ -170,7 +173,7 @@ nonisolated final class AdEngine: @unchecked Sendable {
 
     private let fetchScriptlets: ScriptletFetcher
     private let watchNetwork: NetworkWatcher
-    /// How long to wait before asking again for pinned scriptlets that didn't come, by try; the last repeats.
+    /// How long to wait before asking again for lists or pinned scriptlets that didn't come, by try; the last repeats.
     private let retryDelays: [TimeInterval]
 
     /// List and scriptlet downloads announce the same user agent a page here sends, not the app.
@@ -274,25 +277,38 @@ nonisolated final class AdEngine: @unchecked Sendable {
         (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
     }
 
+    /// A list as it is here: downloaded, or the copy in the app until it is.
+    private func data(of list: AdFilterSources.List) -> Data? { (try? Data(contentsOf: listFile(list.id))) ?? list.bundledData }
+
+    /// Whether a list hasn't come yet and has no copy in the app.
+    private var needsLists: Bool { listFiles.withLock { AdFilterSources.lists.contains { data(of: $0) == nil } } }
+
     /// The downloaded lists and scriptlets as they are now (Zigzag's own list from the app until it's downloaded), or
-    /// nil while a list is missing. Without pinned scriptlets the lists are used with none.
-    private func inputs() -> (lists: [String], trusted: [Bool], scriptlets: String, checksum: String)? {
+    /// nil while a list is missing, unless `partial`: then those that are here. Without pinned scriptlets the lists are
+    /// used with none.
+    private func inputs(partial: Bool) -> (lists: [String], trusted: [Bool], scriptlets: String, checksum: String)? {
         // Read as one consistent set, never mixed with a download in progress.
         listFiles.lock()
         defer { listFiles.unlock() }
+        var here = AdFilterSources.lists.compactMap { list in data(of: list).map { (list: list, data: $0) } }
+        if here.count < AdFilterSources.lists.count {
+            guard partial else { return nil }
+            // uBlock Origin's lists break sites without its own exceptions to them.
+            if !here.contains(where: { $0.list.id == AdFilterSources.unbreak.id }) { here.removeAll(where: \.list.trusted) }
+        }
         var lists: [String] = []
         var hash = SHA256()
         // How the lists are read, so an engine saved by a release that read them otherwise is built again.
         hash.update(data: Data(Self.readingRevision.utf8))
-        for list in AdFilterSources.lists {
-            guard let data = (try? Data(contentsOf: listFile(list.id))) ?? list.bundledData, let text = String(data: data, encoding: .utf8) else { return nil }
+        for (_, data) in here {
+            guard let text = String(data: data, encoding: .utf8) else { return nil }
             lists.append(text)
             hash.update(data: data)
         }
         let data = pinnedScriptlets()?.data ?? Data(Self.noScriptlets.utf8)
         guard let scriptlets = String(data: data, encoding: .utf8) else { return nil }
         hash.update(data: data)
-        return (lists, AdFilterSources.lists.map(\.trusted), scriptlets, hash.finalize().map { String(format: "%02x", $0) }.joined())
+        return (lists, here.map(\.list.trusted), scriptlets, hash.finalize().map { String(format: "%02x", $0) }.joined())
     }
 
     /// Changed whenever ad-engine.js changes what it keeps of the lists.
@@ -316,7 +332,7 @@ nonisolated final class AdEngine: @unchecked Sendable {
             guard let context = makeContext() else { return }
             self.context = context
             let version = context.evaluateScript("ZigzagAdEngine.version()")?.toInt32() ?? -1
-            if let inputs = inputs(), let info = try? Data(contentsOf: engineInfoFile),
+            if let inputs = inputs(partial: true), let info = try? Data(contentsOf: engineInfoFile),
                let saved = try? JSONDecoder().decode(EngineInfo.self, from: info),
                saved.version == version, saved.checksum == inputs.checksum {
                 // Already being built by an earlier download.
@@ -375,7 +391,8 @@ nonisolated final class AdEngine: @unchecked Sendable {
     /// A set of lists the engine can't take leaves the one in use as it was.
     private func rebuild() {
         building.async { [self] in
-            guard let inputs = inputs(), take(inputs.checksum) else { return }
+            // Before the first look for updates is over, a missing list may still be on its way.
+            guard let inputs = inputs(partial: hasLooked.withLock { $0 }), take(inputs.checksum) else { return }
             guard let builder = makeContext() else { release(inputs.checksum); return }
             let started = Date()
             builder.exception = nil
@@ -457,16 +474,28 @@ nonisolated final class AdEngine: @unchecked Sendable {
     // MARK: Updating
 
     private let refreshing = OSAllocatedUnfairLock(initialState: false)
+    /// Whether a look for updates has ended since launch.
+    private let hasLooked = OSAllocatedUnfairLock(initialState: false)
     private var timer: DispatchSourceTimer?
 
     /// Downloads whatever has expired (all of it, the first time) and builds from it if anything changed. `start`
-    /// looks every hour, so a Mac that slept through an update time catches up when it wakes.
+    /// looks every hour, so a Mac that slept through an update time catches up when it wakes. With a list still missing,
+    /// the ones here are used, and it's asked for again as missing scriptlets are.
     func refresh(force: Bool = false) {
         guard refreshing.withLock({ busy in defer { busy = true }; return !busy }) else { return }
         Task.detached(priority: .utility) { [self] in
             let changed = await update(force: force)
             refreshing.withLock { $0 = false }
-            if changed { rebuild() }
+            hasLooked.withLock { $0 = true }
+            let isMissingList = needsLists
+            withRetry { $0.isMissingList = isMissingList }
+            if changed {
+                rebuild()
+            } else if isMissingList {
+                // Once `start` has taken the saved engine, if there is one.
+                queue.async { [self] in if !status.ready { rebuild() } }
+            }
+            if isMissingList { retryLater() } else if !needsScriptlets { stopRetrying() }
         }
     }
 
@@ -523,6 +552,8 @@ nonisolated final class AdEngine: @unchecked Sendable {
     }
 
     private struct Retry {
+        /// Whether the last look for updates left a list missing.
+        var isMissingList = false
         var attempt = 0
         var pending: DispatchWorkItem?
         var watch: AnyObject?
@@ -604,7 +635,12 @@ nonisolated final class AdEngine: @unchecked Sendable {
 
     private func retried() {
         withRetry { $0.pending = nil }
+        askAgain()
+    }
+
+    private func askAgain() {
         ensureScriptlets()
+        if withRetry({ $0.isMissingList }) { refresh() }
     }
 
     /// Back online: asked for at once, and the waits start short again.
@@ -614,13 +650,16 @@ nonisolated final class AdEngine: @unchecked Sendable {
             return state.pending
         }
         pending?.cancel()
-        ensureScriptlets()
+        askAgain()
     }
 
+    /// The scriptlets are here: nothing more is asked for, unless a list is still missing.
     private func stopRetrying() {
         // The watch goes outside the lock: letting it go stops it.
         let (pending, watch) = withRetry { state -> (DispatchWorkItem?, AnyObject?) in
-            defer { state.pending = nil; state.attempt = 0; state.watch = nil; state.running = false }
+            state.running = false
+            guard !state.isMissingList else { return (nil, nil) }
+            defer { state.pending = nil; state.attempt = 0; state.watch = nil }
             return (state.pending, state.watch)
         }
         pending?.cancel()
@@ -641,7 +680,7 @@ nonisolated final class AdEngine: @unchecked Sendable {
     var listsChecked: Date? { readFetched().values.map(\.checked).max() }
 }
 
-/// Tells the ad engine when the Mac comes back online, while it waits for scriptlets that couldn't download: only a
+/// Tells the ad engine when the Mac comes back online, while it waits for lists or scriptlets that couldn't download: only a
 /// change from offline to online, not the watch's first word on how things are.
 nonisolated final class ScriptletNetworkWatch: @unchecked Sendable {
     private let monitor = NWPathMonitor()

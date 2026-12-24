@@ -51,13 +51,22 @@ struct AdFiltersTests {
     nonisolated final class Server: URLProtocol, @unchecked Sendable {
         /// `delay`: response latency.
         struct Answer { var status: Int; var body: Data; var headers: [String: String] = [:]; var delay: TimeInterval = 0 }
-        nonisolated(unsafe) static var answers: [String: Answer] = [:]
-        nonisolated(unsafe) static var asked: [URLRequest] = []
+        private static let lock = NSLock()
+        nonisolated(unsafe) private static var served: [String: Answer] = [:]
+        nonisolated(unsafe) private static var log: [URLRequest] = []
+        static var answers: [String: Answer] {
+            get { lock.withLock { served } }
+            set { lock.withLock { served = newValue } }
+        }
+        static var asked: [URLRequest] {
+            get { lock.withLock { log } }
+            set { lock.withLock { log = newValue } }
+        }
 
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
         override func startLoading() {
-            Self.asked.append(request)
+            Self.lock.withLock { Self.log.append(request) }
             let answer = Self.answers[request.url?.absoluteString ?? ""] ?? Answer(status: 404, body: Data())
             // A copy that's still current: the publisher's validator came back.
             let current = answer.headers["ETag"].map { $0 == request.value(forHTTPHeaderField: "If-None-Match") } ?? false
@@ -381,6 +390,57 @@ struct AdFiltersTests {
         try await until { engine.status.scriptlets == 54 }
         #expect(engine.status.scriptlets == 54)
         #expect(FileManager.default.fileExists(atPath: engine.scriptletsFile(revision: old).path))
+    }
+
+    // MARK: Lists that don't come
+
+    private static func timesAsked(_ list: AdFilterSources.List) -> Int { Server.asked.count { $0.url == list.urls[0] } }
+
+    /// No network at the first launch: the lists are asked for again, longer after each time, and at once when it's back.
+    @Test func listsThatDidntComeAreAskedForAgain() async throws {
+        Self.serveEverything()
+        let served = Server.answers
+        for list in AdFilterSources.lists { Server.answers[list.urls[0].absoluteString] = nil }
+        let fake = FakeScriptlets(), network = FakeNetwork()
+        fake.serve(Self.scriptlets, for: Self.pinned[0])
+        let (engine, directory) = makeEngine(fetchScriptlets: fake.fetch, watchNetwork: network.watch, retryDelays: [0.05, 3_600])
+        defer { try? FileManager.default.removeItem(at: directory) }
+        engine.start()
+        let first = AdFilterSources.lists[0]
+        try await until { Self.timesAsked(first) == 2 }
+        // The next wait is the long one, though the scriptlets are here.
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(Self.timesAsked(first) == 2)
+        #expect(network.watching)
+
+        Server.answers = served
+        network.comeBack()
+        try await waitUntilEverythingIsIn(engine, for: URL(string: "https://www.youtube.com/")!)
+        #expect(await engine.injection(for: URL(string: "https://www.youtube.com/")!).page.count == 1)
+        #expect(Self.timesAsked(first) == 3)
+        try await until { !network.watching }
+        #expect(!network.watching)
+    }
+
+    /// With one of the lists out of reach, the others run: uBlock Origin's only with its own exceptions, Zigzag's always.
+    @Test(arguments: [(missing: 1, youTube: 1), (missing: 2, youTube: 0)])
+    func aMissingListLeavesTheOthersRunning(missing: Int, youTube: Int) async throws {
+        Self.serveEverything()
+        Server.answers[AdFilterSources.lists[missing].urls[0].absoluteString] = nil
+        let network = FakeNetwork()
+        let (engine, directory) = makeEngine(watchNetwork: network.watch, retryDelays: [3_600])
+        defer { try? FileManager.default.removeItem(at: directory) }
+        engine.start()
+        try await waitUntilReady(engine)
+        #expect(await engine.injection(for: URL(string: "https://example.net/")!).page.first?.contains("ours") == true)
+        #expect(await engine.injection(for: URL(string: "https://www.youtube.com/")!).page.count == youTube)
+        #expect(await engine.injection(for: URL(string: "https://example.org/")!).isEmpty)
+
+        // The next launch has them ready-built.
+        let (again, _) = makeEngine(in: directory, watchNetwork: network.watch, retryDelays: [3_600])
+        again.start()
+        try await waitUntilReady(again)
+        #expect(again.status.builtIn == 0)
     }
 
     /// A list names a scriptlet and hands it strings, nothing more: an argument that tries to close the scriptlet's

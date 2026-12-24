@@ -99,3 +99,7 @@
   Test: ServiceTransportTests.zigzagsOwnServicesAreHTTPSOnly
 - Ad-filter and scriptlet downloads, and the icons fetched while setting up → sent with the user agent a page here sends, never the app's name.
   Test: AdFiltersTests.listDownloadsSendThePageUserAgent
+- An ad-filter list that can't be downloaded, as when Zigzag first opens with no network → asked for again after a while, longer each time, and as soon as the network is back.
+  Test: AdFiltersTests.listsThatDidntComeAreAskedForAgain
+- Until it comes → the lists that are here run: Zigzag's own always, uBlock Origin's only with its unbreak list among them.
+  Test: AdFiltersTests.aMissingListLeavesTheOthersRunning
