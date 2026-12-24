@@ -179,7 +179,7 @@ final class PageDialogSheet: NSView {
             sheet.page = page
             sheet.matchPage()
             // The page turned dark or light while it asks: the sheet turns with it.
-            sheet.pageToken = (page?.uiDelegate as? Tab)?.changed.observe { [weak sheet] change in
+            sheet.pageToken = sheet.pageTab?.changed.observe { [weak sheet] change in
                 if [.themeColor, .darkPage, .pdf, .settings, .webView].contains(change) { sheet?.matchPage() }
             }
             sheet.answers = tag
@@ -194,7 +194,9 @@ final class PageDialogSheet: NSView {
                     sheet.finish(.cancelled)
                 }
             }
-            sheet.frame = host.bounds
+            // A page not shown yet is transparent, and all in it (`Tab.hidePage`): its sheet lies over it instead.
+            let unseen = page?.alphaValue == 0 ? page?.superview : nil
+            sheet.frame = unseen == nil ? host.bounds : host.frame
             sheet.autoresizingMask = [.width, .height]
             sheet.layer?.backgroundColor = sheet.cgColor(Tokens.Color.scrim)
             // Return answers (the page asked, and is waiting); Escape cancels. Only while it's on screen, and only when
@@ -224,11 +226,15 @@ final class PageDialogSheet: NSView {
             // A background tab's sheet waits until the tab is in front (`viewDidMoveToWindow` shows it). In front,
             // What's New makes way for it.
             WhatsNewSheet.makeRoom(in: host.window)
-            host.addSubview(sheet)
+            (unseen ?? host).addSubview(sheet)
+            if sheet.liesOverPage { sheet.pageTab?.standInChanged() }
         }
     }
 
     private var pageToken: SignalToken?
+    private var pageTab: Tab? { page?.uiDelegate as? Tab }
+    /// Over a page not shown yet, rather than in it.
+    private var liesOverPage: Bool { superview != nil && superview === page?.superview }
 
     /// Light or dark as the page it covers, as the site's question card is (`PermissionPrompt.look`, #300): a light
     /// space's window doesn't put a light sheet on a dark page. Without a page, the window's.
@@ -341,9 +347,9 @@ final class PageDialogSheet: NSView {
         return open.contains { $0.sheet?.isUp == true && $0.sheet?.window === window }
     }
 
-    /// `page` has a dialog waiting, also while its tab is out of sight.
+    /// A dialog of this page's is up, also while its tab is out of sight.
     static func isUp(on page: WKWebView) -> Bool {
-        open.contains { $0.sheet?.page === page && $0.sheet?.isUp == true }
+        open.contains { $0.sheet?.isUp == true && $0.sheet?.page === page }
     }
 
     /// The page closed (its tab, or a new process): its dialogs answer "cancel" and go.
@@ -363,6 +369,7 @@ final class PageDialogSheet: NSView {
         }
         let completion = self.completion
         self.completion = { _ in }
+        let pageTab = liesOverPage ? self.pageTab : nil
         // Fades out faster than it appeared and passes clicks through at once; instantly when hidden (tab behind,
         // window closing).
         if window != nil {
@@ -372,6 +379,7 @@ final class PageDialogSheet: NSView {
         } else {
             removeFromSuperview()
         }
+        pageTab?.standInChanged()
         completion(result)
     }
 

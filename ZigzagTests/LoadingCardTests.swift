@@ -147,6 +147,25 @@ struct LoadingCardTests {
         }
     }
 
+    /// The page asks before any of it shows (a site's sign-in): its sheet is seen, with no card over it.
+    @Test func aQuestionTakesTheCardsPlace() async throws {
+        try await waiting { controller, _, tab, _ in
+            let window = try #require(controller.window), page = try #require(tab.webView), holder = try #require(tab.pageHolder)
+            let card = try #require(controller.root.card.debugLoadingCard)
+            #expect(tab.isAwaited && !card.isHidden && page.alphaValue == 0)
+            let asked = Task { await PageDialogSheet.ask(in: window, title: "Sign in", message: "Name and password", showsCancel: true, offersBlock: false, page: page) }
+            try await until(3) { PageDialogSheet.isUp(on: page) }
+            let sheet = try #require(holder.subviews.first { $0 is PageDialogSheet }, "in the page, which can't be seen")
+            #expect(sheet.frame == page.frame && PageDialogSheet.isShowing(in: window))
+            try await until(1) { card.isHidden }
+            #expect(!tab.isAwaited && card.isHidden)
+            PageDialogSheet.debugCancel()
+            _ = await asked.value
+            try await until(1) { !card.isHidden }
+            #expect(tab.isAwaited && !card.isHidden)
+        }
+    }
+
     /// Gone to when it has been on its way behind the others for a while: its name is there at once, with no fade.
     @Test func aTabGoneToLateSaysItsNameAtOnce() async throws {
         try await waiting("ffe0c0") { controller, manager, _, address in

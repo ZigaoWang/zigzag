@@ -2119,8 +2119,12 @@ final class Tab: NSObject {
         webView != nil && !drawsItself && readerWebView == nil && (!pageShows || showsErrorDocument) && pageHolder?.picture == nil
     }
 
-    /// Nothing of the page is there yet, nor a picture of it: its card says what's coming (`LoadingCardView`).
-    var isAwaited: Bool { showsSpaceSurface && !pageShows }
+    /// Nothing of the page is there yet, nor a picture of it, nor a question it asks: its card says what's coming
+    /// (`LoadingCardView`).
+    var isAwaited: Bool {
+        guard showsSpaceSurface, !pageShows, let webView else { return false }
+        return !PageDialogSheet.isUp(on: webView)
+    }
 
     /// Shown now, the card's own ground would be in the page's place: a page not shown yet with no picture to stand in,
     /// or Zigzag's error page. A space swipe draws it so, as the landing shows it.
