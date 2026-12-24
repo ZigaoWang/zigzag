@@ -10,6 +10,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - Choose Stay on “Leave this page?” and the page now always stays, however busy your Mac is, and a page that's slow to answer still gets to ask before it closes. Before, either could close at once and take what you typed with it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Close a tab, or quit, while its page already asks “Leave this page?” for a link or a reload, and that question now comes up. Before, the page could close all the same, and what you typed was gone. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A page that crashes while it asks “Leave this page?” now keeps its tab and loads again. Before, the tab closed. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Back in a tab a link opened closes that tab, and it now asks “Leave this page?” first if the page has changes it may lose, as ⌘W does. Stay keeps the tab open. Before, it closed without asking. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - With a Zigzag Mini open over a page, going to another tab or space, or pressing ⌘T in the Mini, now asks “Leave this page?” if the Mini’s page has changes it may lose. Stay keeps the Mini and takes you back to it. Before, it closed without asking. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Closing a window now also asks “Leave this page?” for a Zigzag Mini open over its page, and closing a private window for its Zigzag Minis and pop-ups, if they have changes they may lose. Stay keeps the window open. Before, they closed with the window without asking. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

@@ -14,6 +14,8 @@
 
 ### 修正
 - 在「要離開此頁面嗎？」中選「留下」，現在無論 Mac 有多忙，頁面都會保持開啟；反應慢的頁面在關閉前也會先詢問。以前這兩種情況下頁面都可能直接關閉，你輸入的內容也會遺失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 頁面因為點了連結或重新載入已經在詢問「要離開此頁面嗎？」時，關閉分頁或結束 Zigzag，現在會顯示這個詢問。以前頁面可能照樣關閉，你輸入的內容也會遺失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 頁面在詢問「要離開此頁面嗎？」時當掉，分頁現在會保持開啟並重新載入。以前分頁會被關閉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在由連結開啟的分頁中回上一頁會關閉這個分頁；如果頁面有可能遺失的變更，現在會像 ⌘W 一樣先詢問「要離開此頁面嗎？」，選「留下」分頁就保持開啟。以前會不問就關閉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 頁面上開著 Zigzag Mini 時，如果 Mini 裡的頁面有可能遺失的變更，切換到別的分頁或空間，或在 Mini 中按 ⌘T，現在會詢問「要離開此頁面嗎？」。選「留下」會保留 Mini 並帶你回到那裡。以前會不問就關閉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 關閉視窗時，如果頁面上開著的 Zigzag Mini 有可能遺失的變更，現在也會詢問「要離開此頁面嗎？」；關閉私密瀏覽視窗時，它的 Zigzag Mini 和彈出式視窗也一樣。選「留下」視窗就保持開啟。以前它們會不問就隨視窗一起關閉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
