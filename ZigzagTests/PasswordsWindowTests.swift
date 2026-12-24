@@ -276,6 +276,28 @@ import Testing
         #expect(names == ["bob", "sam"])
     }
 
+    /// Only a password you changed is written; one a page updated since the fields opened stays (#1057).
+    @Test func savingANoteKeepsAPasswordUpdatedMeanwhile() async throws {
+        let edited = try await save("a.test", password: "Correct-Horse-1")
+        let (window, view) = try await openEditing(edited)
+        defer { window.close() }
+        try await vault.update(edited, password: SecretString("Correct-Horse-2"))
+        fields(view)[2].stringValue = "a note"
+        try press("Save", in: view)
+        _ = await until { fields(view).isEmpty }
+        let notes = try await vault.all().map(\.notes)
+        #expect(notes == ["a note"])
+        let kept = try await vault.password(for: edited.id)
+        #expect(kept.matches(SecretString("Correct-Horse-2")))
+        _ = await until { shown(in: view).contains("a note") }
+        try await beginEditing(in: view)
+        fields(view)[1].stringValue = "Correct-Horse-3"
+        try press("Save", in: view)
+        _ = await until { fields(view).isEmpty }
+        let changed = try await vault.password(for: edited.id)
+        #expect(changed.matches(SecretString("Correct-Horse-3")))
+    }
+
     private func question(in view: PasswordsView) throws -> ConfirmSheet {
         try #require(view.subviews.lazy.compactMap { $0 as? ConfirmSheet }.last, "no question")
     }

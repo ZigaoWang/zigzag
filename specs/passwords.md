@@ -84,6 +84,8 @@
   Test: PasswordsWindowTests.aUsernameTheSiteAlreadyHasSaysSo
 - The list changes while you edit a login → its fields keep what you typed, and the cursor.
   Test: PasswordsWindowTests.theCursorStaysInTheFieldWhileTheListUpdates
+- A page updates a login's password while you edit the login → saving a username or a note keeps the new password.
+  Test: PasswordsWindowTests.savingANoteKeepsAPasswordUpdatedMeanwhile
 - Delete → the login goes from the list at once and the next one is chosen; a second press right after deletes nothing. Allow Saving, and a password no longer weak or reused, go on to the next one too.
   Test: PasswordsWindowTests.deletingGoesOnToTheNextLogin
   Test: PasswordsWindowTests.allowingASiteGoesOnToTheNextOne

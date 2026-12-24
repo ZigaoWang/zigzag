@@ -1068,7 +1068,7 @@ private final class DetailView: NSView, NSTextFieldDelegate {
 
     /// `then` goes on once they're saved; if they can't be, the fields stay open.
     func saveEdits(then: (() -> Void)? = nil) {
-        guard var edited = credential else { return }
+        guard var edited = credential, let loaded else { return }
         let newPassword = SecretString(passwordField.stringValue)
         guard !newPassword.isEmpty else { toast(String(localized: "A password can’t be empty.", comment: "Toast when saving a login with its password cleared.")); return }
         edited.username = usernameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1077,9 +1077,11 @@ private final class DetailView: NSView, NSTextFieldDelegate {
         edited.isPendingGenerated = false
         edited.generatedFor = ""
         edited.modified = Date()
+        // Left alone, it isn't written back: a page may have updated it since the fields opened.
+        let changesPassword = !loaded.password.matches(newPassword)
         Task { @MainActor in
             do {
-                try await vault.update(edited, password: newPassword)
+                try await vault.update(edited, password: changesPassword ? newPassword : nil)
                 // Still showing the login that was saved: its fields close. Another one chosen meanwhile is left as it is.
                 if credential?.id == edited.id {
                     revealed = nil
