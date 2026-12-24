@@ -20,7 +20,7 @@ final class CapturePreview: FloatingPanelView {
     private let thumbnail: CaptureThumbnail
     private let note: Label?
     /// The note's dark band along the picture's foot, always showing.
-    private let noteBand = NoteBand(color: PictureButton.shade)
+    private let noteBand = NoteBand()
     /// What shows under the pointer: the dimmed picture, the actions and the corner buttons.
     private let controls = CaptureControls()
     private let copyButton: PillButton
@@ -75,9 +75,10 @@ final class CapturePreview: FloatingPanelView {
             note.lineBreakMode = .byWordWrapping
             note.cell?.wraps = true
             noteBand.addSubview(note)
-            addSubview(noteBand)
         }
         addSubview(controls)
+        // Over the controls, whose dim would make the note harder to read.
+        if note != nil { addSubview(noteBand) }
         addSubview(copiedBadge)
         controls.alphaValue = 0
         controls.isActive = false
@@ -464,23 +465,34 @@ final class CaptureControls: NSView {
     }
 }
 
-/// A band over the picture that leaves presses to it, to drag it out.
-final class NoteBand: ColorView {
+/// The dark blurred band a note's words go on; it leaves presses to the picture, to drag it out.
+final class NoteBand: NSView {
+    private let blur = PictureButton.darkBlur()
+    private let shade = ColorView(color: PictureButton.shade)
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        addSubview(blur)
+        addSubview(shade)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        blur.frame = bounds
+        shade.frame = bounds
+    }
 }
 
 /// Copied with a checkmark, white on a dark blurred capsule.
 final class CopiedBadge: NSView {
-    private let blur: NSVisualEffectView = {
-        let view = NSVisualEffectView()
-        view.material = .hudWindow
-        view.blendingMode = .withinWindow
-        view.state = .active
-        view.appearance = NSAppearance(named: .darkAqua)
-        view.wantsLayer = true
-        view.layer?.masksToBounds = true
-        return view
-    }()
+    private let blur = PictureButton.darkBlur()
     private let shade = ColorView(color: PictureButton.shade)
     private let check = NSImageView()
     private let label: Label
@@ -665,7 +677,8 @@ nonisolated enum CaptureDragFiles {
 /// any picture. `symbol` nil draws the ×.
 final class PictureButton: InteractiveView {
     static let shade = NSColor(white: 0, alpha: 0.45)
-    private let blur: NSVisualEffectView = {
+    /// The blur that goes under `shade`, for everything dark on the picture.
+    static func darkBlur() -> NSVisualEffectView {
         let view = NSVisualEffectView()
         view.material = .hudWindow
         view.blendingMode = .withinWindow
@@ -674,7 +687,8 @@ final class PictureButton: InteractiveView {
         view.wantsLayer = true
         view.layer?.masksToBounds = true
         return view
-    }()
+    }
+    private let blur = PictureButton.darkBlur()
     private let fill = ColorView()
     private let cross = CrossView()
     private let icon = NSImageView()

@@ -816,7 +816,8 @@ struct PanelPolishShots {
                     card.layoutSubtreeIfNeeded()
                     host.display()
                     Self.pump(0.2)
-                    try Self.savePNG(try Self.render(host), "polish-capture-card-note-\(hover ? "hover-\(shape)-" : "")\(dark ? "dark" : "light")")
+                    let rep = try Self.render(host)
+                    try Self.savePNG(rep, "polish-capture-card-note-\(hover ? "hover-\(shape)-" : "")\(dark ? "dark" : "light")")
                     let band = try #require(Self.all(card).first { $0 is NoteBand }).frame
                     let badge = card.debugBadge.frame, corners = card.debugCorners.map(\.frame), actions = card.debugActions.map(\.frame)
                     #expect(band.maxY == card.bounds.maxY && band.width == card.bounds.width, "\(name) \(band)")
@@ -826,6 +827,9 @@ struct PanelPolishShots {
                     // The actions between that line and the note, as far from one as from the other.
                     let above = actions[0].minY - badge.maxY, below = band.minY - actions[1].maxY
                     #expect(above > 0 && below > 0 && abs(above - below) <= 1, "\(name) \(above) above, \(below) below")
+                    // The note's white words read over the page's white.
+                    let ground = try #require(rep.colorAt(x: Int((card.frame.minX + 6) * 2), y: Int((card.frame.minY + band.midY) * 2)))
+                    #expect(Brand.contrast(.white, ground) >= 4.5, "\(name) \(ground)")
                 }
             }
         }
