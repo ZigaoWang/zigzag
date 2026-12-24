@@ -244418,85 +244418,85 @@
         }
       }
     },
-    "Its keyword no longer searches it from the address bar." : {
+    "Its shortcut no longer searches it from the address bar." : {
       "comment" : "Message of the sheet that deletes a site from Site Search in Settings › Search.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Schlüsselwort durchsucht die Website dann nicht mehr aus der Adressleiste."
+            "value" : "Das Kürzel durchsucht die Website dann nicht mehr aus der Adressleiste."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Su palabra clave dejará de buscar en él desde la barra de direcciones."
+            "value" : "Su atajo dejará de buscar en él desde la barra de direcciones."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son mot-clé ne lancera plus de recherche sur ce site depuis la barre d’adresse."
+            "value" : "Son raccourci ne lancera plus de recherche sur ce site depuis la barre d’adresse."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La sua parola chiave non cercherà più nel sito dalla barra degli indirizzi."
+            "value" : "La sua scorciatoia non cercherà più nel sito dalla barra degli indirizzi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キーワードを入力しても、アドレスバーからこのサイト内を検索しなくなります。"
+            "value" : "ショートカットを入力しても、アドレスバーからこのサイト内を検索しなくなります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "키워드로 더 이상 주소 막대에서 이 사이트를 검색하지 않습니다."
+            "value" : "단축어로 더 이상 주소 막대에서 이 사이트를 검색하지 않습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het trefwoord zoekt dan niet meer op de website vanuit de adresbalk."
+            "value" : "De snelkoppeling zoekt dan niet meer op de website vanuit de adresbalk."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Słowo kluczowe nie będzie już przeszukiwać tej witryny z paska adresu."
+            "value" : "Skrót nie będzie już przeszukiwać tej witryny z paska adresu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A palavra-chave deixará de buscar no site pela barra de endereço."
+            "value" : "O atalho deixará de buscar no site pela barra de endereço."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ключевое слово больше не будет искать на этом сайте из адресной строки."
+            "value" : "Сокращение больше не будет искать на этом сайте из адресной строки."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anahtar sözcüğü artık adres çubuğundan bu sitede arama yapmaz."
+            "value" : "Kısayolu artık adres çubuğundan bu sitede arama yapmaz."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其关键词将不再从地址栏搜索该网站。"
+            "value" : "其快捷词将不再从地址栏搜索该网站。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其關鍵字將不再從網址列搜尋該網站。"
+            "value" : "其快捷詞將不再從網址列搜尋該網站。"
           }
         }
       }

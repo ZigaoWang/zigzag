@@ -31,7 +31,7 @@ enum SiteSearchSheet {
         case .custom(let custom):
             if let ask { return ask(custom) }
             ConfirmSheet.show(in: host, title: String(localized: "Delete “\(custom.name)” from Site Search?", comment: "Title of the sheet that deletes a site from Site Search in Settings › Search. The placeholder is its name."),
-                              message: String(localized: "Its keyword no longer searches it from the address bar.", comment: "Message of the sheet that deletes a site from Site Search in Settings › Search."),
+                              message: String(localized: "Its shortcut no longer searches it from the address bar.", comment: "Message of the sheet that deletes a site from Site Search in Settings › Search."),
                               confirmTitle: deleteTitle, destructive: true) { confirmed in
                 if confirmed { SiteSearches.remove(custom.id) }
             }
