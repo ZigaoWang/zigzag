@@ -125,7 +125,7 @@
   Test: SidebarIconsTests.theClosedFormIsHideUntilChangedAndKept
 - Dark pages Off or When the Mac Is Dark → a page's light or dark (`prefers-color-scheme`) follows the Mac as it changes, in every tab, whatever the window's space.
   Test: DarkPagesTests.aPagesLightOrDarkFollowsTheMacLive
-- Dark pages at work on a light page whose background fades when it changes → the page is dark from its first frame and stays dark, never flashing light; when a site fades from its dark theme to its light one, no white shows first. Anything moving on the page keeps moving.
+- Dark pages at work on a light page whose background fades when it changes → the page is dark from its first frame and stays dark, never flashing light; when a site fades from its dark theme to its light one, no white shows first. A slide or an opacity fade under way goes on while Zigzag looks at the page again, unless the site has just switched its theme.
   Test: DarkReaderTests.aLightPageThatFadesItsBackgroundStaysDark
   Test: DarkReaderTests.aSiteFadingToItsLightThemeIsNeverDrawnWhite
   Test: DarkReaderTests.aSlideGoesOnAsADarkenedPageIsLookedAt
