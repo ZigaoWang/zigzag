@@ -1200,6 +1200,56 @@ extension PageTranslatorTests {
         try await body(controller, manager, front, address)
     }
 
+    /// A page that loaded in the background is offered when you go to its tab: once, until another page is in it.
+    @Test func aPageLoadedInTheBackgroundIsOfferedWhenYouGoToIt() async throws {
+        try await inWindow(pages: ["/nl": Self.dutchPage]) { controller, manager, front, address in
+            let tab = manager.newTab(url: address.appendingPathComponent("nl"), select: false)
+            #expect(await waitFor(10) { tab.foreignLanguage != nil })
+            #expect(toast(in: controller) == nil)
+            manager.select(tab)
+            #expect(Toast.owner(in: controller) === tab)
+            manager.select(front)
+            #expect(toast(in: controller) == nil)
+            manager.select(tab)
+            #expect(toast(in: controller) == nil)
+            manager.select(front)
+            tab.reload()
+            #expect(await waitFor(10) { tab.translationOffer == .due })
+            manager.select(tab)
+            #expect(Toast.owner(in: controller) === tab)
+        }
+    }
+
+    /// The page of a split you weren't in is offered as you go to it.
+    @Test func theOtherPageOfASplitIsOfferedWhenYouGoToIt() async throws {
+        try await inWindow(pages: ["/nl": Self.dutchPage]) { controller, manager, front, address in
+            let tab = manager.newTab(url: address.appendingPathComponent("nl"), select: false)
+            manager.makeSplit(front, with: tab)
+            manager.select(front)
+            #expect(await waitFor(10) { tab.foreignLanguage != nil })
+            #expect(toast(in: controller) == nil)
+            manager.select(tab)
+            #expect(Toast.owner(in: controller) === tab)
+        }
+    }
+
+    /// With Always Translate it's translated as you go to it, and Show Original stays when you leave and come back.
+    @Test func aPageLoadedInTheBackgroundIsTranslatedWhenYouGoToIt() async throws {
+        try await inWindow(always: ["nl"], pages: ["/nl": Self.dutchPage]) { controller, manager, front, address in
+            let tab = manager.newTab(url: address.appendingPathComponent("nl"), select: false)
+            #expect(await waitFor(10) { tab.foreignLanguage != nil })
+            #expect(!tab.isTranslated)
+            manager.select(tab)
+            #expect(await waitFor(10) { tab.isTranslated })
+            controller.translatePage()
+            #expect(!tab.isTranslated)
+            manager.select(front)
+            manager.select(tab)
+            let again = await waitFor(1) { tab.isTranslated }
+            #expect(!again)
+        }
+    }
+
     /// A link followed just as its page is being read: what was read is of the page before, so the new one isn't
     /// taken as translated, and it's translated on its own.
     @Test func aPageArrivingWhileOneIsReadIsntTakenAsTranslated() async throws {

@@ -1355,6 +1355,7 @@ final class Tab: NSObject {
         webView.removeFromSuperview()
         self.webView = nil
         PageRetirement.retire(webView)
+        translationOffer = .unread
         isLoading = false
         isLeavingPage = false
         isPlayingAudio = false
@@ -1381,7 +1382,9 @@ final class Tab: NSObject {
     /// as translated (#197).
     /// `sameDocument`: the page moved to another of its own routes (pushState); it stays as it's shown.
     private func leavePage(for url: URL, sameDocument: Bool = false) {
-        guard url != self.url, !(sameDocument && isTranslated), foreignLanguage != nil || isTranslated else { return }
+        guard url != self.url, !(sameDocument && isTranslated) else { return }
+        translationOffer = .unread
+        guard foreignLanguage != nil || isTranslated else { return }
         foreignLanguage = nil
         isTranslated = false
         changed.send(.language)
@@ -1483,6 +1486,15 @@ final class Tab: NSObject {
     fileprivate var languageCheck = 0
     /// The page's text is shown translated.
     var isTranslated = false
+    /// Where the page is with being offered for translation, or translated on its own, which happens once a page.
+    enum TranslationOffer {
+        /// Not known to be in another language.
+        case unread
+        /// In another language, and no window has acted on it yet.
+        case due
+        case made
+    }
+    var translationOffer = TranslationOffer.unread
 
     /// True while the web view was built for an extension's own pages (settings, dashboards).
     private var showsExtensionPage = false
@@ -3732,6 +3744,7 @@ extension Tab: WKNavigationDelegate {
         forgetPageErrors()
         // A new document, even at the same address: nothing translated is in it.
         isTranslated = false
+        translationOffer = .unread
         changed.send(.document)
         // A click on the page before doesn't let this one open a pop-up.
         PopupNotice.forgetInput(in: webView)
@@ -3912,6 +3925,7 @@ extension Tab: WKNavigationDelegate {
             let language = await PageTranslator.foreign(seen.language)
             guard self.languageCheck == check, self.webView === webView, webView.url == url, !self.isTranslated else { return }
             self.foreignLanguage = language
+            if language != nil, self.translationOffer == .unread { self.translationOffer = .due }
             self.changed.send(.language)
             if !seen.enough, retries > 0 { self.checkLanguage(of: webView, after: 2, retries: retries - 1) }
         }
@@ -4023,6 +4037,7 @@ extension Tab: WKNavigationDelegate {
         let stop = PageStop(webKitReason: reason, lowOnMemoryAgo: MemoryPressure.shared.warningAgo)
         let site = (url ?? webView.url)?.host()
         stoppedFor = stop
+        translationOffer = .unread
         awaitsReload = false
         placingCommit = nil
         placedCommit = nil

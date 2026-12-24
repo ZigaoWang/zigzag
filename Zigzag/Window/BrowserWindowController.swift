@@ -2710,6 +2710,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         guard let tab = tabManager.selectedTab, let language = tab.foreignLanguage, !tab.isTranslated,
               PageTranslator.readsLanguage(of: tab.url, errorPage: tab.showsErrorPage),
               let site = ContentBlocker.site(of: tab.url) else { return }
+        tab.translationOffer = .made
         switch PageTranslator.Choices().automatic(language: language, site: site, translatedHere: translatedSites[site] != nil,
                                                   neverHere: neverTranslatedHere, offers: PageTranslator.offers,
                                                   declined: translationDeclined.contains(site)) {
@@ -2837,6 +2838,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             return
         }
         guard !isPlanningTranslation(tab) else { return }
+        tab.translationOffer = .made
         let site = ContentBlocker.site(of: tab.url)
         if tab.isTranslated {
             PageTranslator.follow(webView, nil)
@@ -2916,6 +2918,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let tab = tabManager.selectedTab, page = Toast.owner(in: self) as? WKWebView
         if let page, page !== tab?.webView { Toast.hide(for: page, in: self) }
         if let tab, page !== tab.webView, let run = translations.run(for: ObjectIdentifier(tab)), !run.quiet { showTranslating(run) }
+        // Loaded while you were on another tab: translated or offered now.
+        if tab?.translationOffer == .due { offerTranslation() }
     }
 
     /// `quiet`: a round for text a translated page added or changed, from `source`, the page's language.

@@ -25,6 +25,13 @@
 - The offer asks "Translate this page from Dutch?", with Translate, a … menu (Always Translate Dutch, Never Translate Dutch, Never Translate This Site, Translation Settings…) and ×, on one line at the top of the page.
   Test: PageTranslatorTests.theOfferAsksToTranslateFromThePagesLanguage
   Test: PageTranslatorTests.theOfferAndTheTranslatedNoteFitOnOneLine
+- A page loads in a tab you aren't on, or in a page of a split you aren't in → nothing shows; go to it and it's offered, or translated with Always Translate, as if it had loaded in front of you.
+  Test: PageTranslatorTests.aPageLoadedInTheBackgroundIsOfferedWhenYouGoToIt
+  Test: PageTranslatorTests.theOtherPageOfASplitIsOfferedWhenYouGoToIt
+  Test: PageTranslatorTests.aPageLoadedInTheBackgroundIsTranslatedWhenYouGoToIt
+- Leave the tab and come back → it's not offered or translated again, also after Show Original, until another page or a reload is in it.
+  Test: PageTranslatorTests.aPageLoadedInTheBackgroundIsOfferedWhenYouGoToIt
+  Test: PageTranslatorTests.aPageLoadedInTheBackgroundIsTranslatedWhenYouGoToIt
 
 ## A page that changes
 - Text added or changed while a page shows translated (more of a feed, comments opened) → translated too, only what's new; code, fields, what you're editing and `translate="no"` stay as they are, and Zigzag's own translations never come back to be translated again.
