@@ -467,9 +467,9 @@ import WebKit
 
     private func asking(_ mini: MiniWindowController) -> Bool { PageDialogSheet.isShowing(in: mini.window) }
 
-    /// A Zigzag Mini on the test server's draft page, used: over `tab`'s page, or in a window of its own.
-    private func openMini(from tab: Tab, in controller: BrowserWindowController, overPage: Bool = true) async throws -> MiniWindowController {
-        let url = try #require(URL(string: "/draft", relativeTo: tab.webView?.url)?.absoluteURL)
+    /// A Zigzag Mini on the test server's `path`, used: over `tab`'s page, or in a window of its own.
+    private func openMini(_ path: String = "/draft", from tab: Tab, in controller: BrowserWindowController, overPage: Bool = true) async throws -> MiniWindowController {
+        let url = try #require(URL(string: path, relativeTo: tab.webView?.url)?.absoluteURL)
         let mini = MiniWindowController.open(fromPage: url, configuration: nil, opener: tab, in: controller, by: .page, dockedIn: overPage ? controller : nil)
         if overPage { controller.inPageMini.debugAdopt(mini, from: tab) }
         #expect(await until { mini.tab.webView?.isLoading == false && mini.tab.webView?.title == "draft" })
@@ -541,6 +541,20 @@ import WebKit
             PageDialogSheet.debugConfirm()
             #expect(await until { mini.tab.isClosed })
             #expect(manager.selectedTab === tabs[0])
+        }
+    }
+
+    /// The × of its row closes a page with a Mini over it: the Mini goes, so the question can be seen.
+    @Test func aPageThatAsksUnderAMiniShowsItsQuestion() async throws {
+        try await inWindow(["/draft"]) { controller, tabs in
+            try click(tabs[0], y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            let mini = try await openMini("/plain", from: tabs[0], in: controller)
+            controller.listClose(tabs[0])
+            #expect(await until { asking(controller) && mini.tab.isClosed })
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!tabs[0].isClosed)
         }
     }
 

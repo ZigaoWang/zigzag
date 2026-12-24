@@ -4418,6 +4418,7 @@ extension Tab: WKUIDelegate {
         guard !isUnattended else { return }
         ComingForward.asks("a page asking before it closes")
         host?.tabWantsToBeShown(self)
+        (host as? BrowserWindowController)?.inPageMini.makeWay(for: self)
     }
 
     /// Several pages, one after another; `done(false)` at the first that stays.

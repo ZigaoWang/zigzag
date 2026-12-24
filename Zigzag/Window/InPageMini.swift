@@ -160,6 +160,12 @@ final class InPageMiniHost {
         }
     }
 
+    /// `tab` asks before it closes, and the Mini over it would cover the question: the Mini closes, asking first too.
+    func makeWay(for tab: Tab) {
+        guard record?.hostTabID == tab.id else { return }
+        closeShown(asking: true)
+    }
+
     func tabsChanged() {
         guard let record, record.hostTab?.isClosed != false || record.tab.isClosed else { return }
         closeShown(animated: false)
