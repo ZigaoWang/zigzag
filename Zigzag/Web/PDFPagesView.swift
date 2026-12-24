@@ -335,15 +335,23 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
 
     // MARK: Where you are
 
-    /// The page at the top of the view.
+    /// The page at the top of the view, or the last one at the end of the pages: it may be too short to reach the top.
     var currentPage: Int {
+        if pageCount > 0, visible.minY > 0, visible.maxY >= canvas.frame.height - 1 { return pageCount - 1 }
         let point = CGPoint(x: visible.midX, y: visible.minY + 40)
         return pageLayout.page(at: point) ?? 0
     }
 
-    /// Scrolls to a page (and a place down it, in its points), in one smooth move rather than a cut.
-    func go(toPage page: Int, y: CGFloat?, animated: Bool) {
-        guard pageLayout.frames.indices.contains(page) else { return }
+    /// The page ← goes to: the row before, past any the view can't scroll up to.
+    private var pageBefore: Int {
+        let step = spread ? 2 : 1
+        var page = max(currentPage - step, 0)
+        while page > 0, origin(ofPage: page).y > visible.minY - 1 { page = max(page - step, 0) }
+        return page
+    }
+
+    /// Where the view scrolls to for a page (or a place down it, in its points) at its top, as far as the pages go.
+    private func origin(ofPage page: Int, y: CGFloat? = nil) -> CGPoint {
         let frame = pageLayout.frames[page]
         let target = frame.minY + (y.map { min(max($0, 0), pageSizes[page].height) * scale } ?? 0) - Tokens.Space.x3
         var origin = visible.origin
@@ -353,14 +361,21 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         let clip = scrollView.contentView
         origin.x = min(max(origin.x, 0), max(0, canvas.frame.width - clip.bounds.width))
         origin.y = min(max(origin.y, 0), max(0, canvas.frame.height - clip.bounds.height))
+        return origin
+    }
+
+    /// Scrolls to a page (and a place down it, in its points), in one smooth move rather than a cut.
+    func go(toPage page: Int, y: CGFloat?, animated: Bool) {
+        guard pageLayout.frames.indices.contains(page) else { return }
+        let target = origin(ofPage: page, y: y), clip = scrollView.contentView
         guard animated, !Tokens.Motion.reduceMotion else {
-            scroll(to: origin)
+            scroll(to: target)
             return
         }
         NSAnimationContext.runAnimationGroup { context in
             context.duration = Tokens.Motion.snappy.duration
             context.timingFunction = Tokens.Motion.drawer
-            clip.animator().setBoundsOrigin(origin)
+            clip.animator().setBoundsOrigin(target)
         } completionHandler: { [weak self, weak clip] in
             MainActor.assumeIsolated {
                 guard let self, let clip else { return }
@@ -454,7 +469,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         case 125: origin.y = command ? .greatestFiniteMagnitude : origin.y + line // down
         case 126: origin.y = command ? 0 : origin.y - line // up
         case 123: // left: sideways when zoomed in, else the page before
-            if sidewaysRoom.left || sidewaysRoom.right { origin.x -= line } else { go(toPage: max(currentPage - (spread ? 2 : 1), 0), y: nil, animated: true); return }
+            if sidewaysRoom.left || sidewaysRoom.right { origin.x -= line } else { go(toPage: pageBefore, y: nil, animated: true); return }
         case 124:
             if sidewaysRoom.left || sidewaysRoom.right { origin.x += line } else { go(toPage: min(currentPage + (spread ? 2 : 1), pageCount - 1), y: nil, animated: true); return }
         case 121: origin.y += page // page down

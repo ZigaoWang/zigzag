@@ -1038,6 +1038,32 @@ import WebKit
         return (viewer, window)
     }
 
+    /// At the end of the pages you're on the last one, however short it is, and ← goes to the page before it, or the
+    /// first before it that isn't already as near the top as it gets.
+    @Test(arguments: [(700.0, 4), (1000.0, 3)]) @MainActor func theEndOfAPDFIsItsLastPage(height: Double, before: Int) async throws {
+        let document = SafePDF(data: Self.pdf(pages: 6))
+        let info = try #require(await document.open())
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 332, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = ZigzagPDFView()
+        view.bottomInset = 56
+        view.frame = NSRect(x: 0, y: 0, width: 332, height: height)
+        window.contentView?.addSubview(view)
+        view.show(document, info: info, startPage: 0)
+        #expect(view.currentPage == 0)
+        view.go(toPage: 5, y: nil, animated: false)
+        #expect(view.currentPage == 5)
+        let left = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                                 characters: "\u{F702}", charactersIgnoringModifiers: "\u{F702}", isARepeat: false, keyCode: 123))
+        view.keyDown(with: left)
+        let top = PDFLayout.margin + CGFloat(before) * (400 * view.scale + PDFLayout.gap) - Tokens.Space.x3
+        let clip = view.scrollView.contentView
+        for _ in 0..<60 where abs(clip.bounds.minY - top) > 1 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(abs(clip.bounds.minY - top) <= 1, "\(clip.bounds.minY), not \(top)")
+        #expect(view.currentPage == before)
+    }
+
     /// The sidebar opens with the page you're on in sight, and so does Pages when you come back from Contents.
     @Test @MainActor func theSidebarOpensAtThePageYoureOn() async throws {
         let (shown, window) = try await viewer("https://example.com/long.pdf", Self.pdf(pages: 40), isPrivate: true)
