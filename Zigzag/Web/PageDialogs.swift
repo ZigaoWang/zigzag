@@ -13,10 +13,14 @@ enum PageDialogs {
     private static var shown: [ObjectIdentifier: (url: URL?, count: Int)] = [:]
     private static var blocked: [ObjectIdentifier: Bool] = [:]
 
-    /// A page loaded (a reload included): its count and any block are forgotten, as in Safari.
+    /// A page loaded (a reload included): its count and any block are forgotten, as in Safari, and what the page before
+    /// it still asks goes.
     static func pageLoaded(_ webView: WKWebView) {
         shown[ObjectIdentifier(webView)] = nil
         blocked[ObjectIdentifier(webView)] = nil
+        endFormQuestion(webView, overtaken: true)
+        AuthenticationPrompt.end(on: webView)
+        PageDialogSheet.cancel(for: webView, as: .left)
     }
 
     /// Asks in Zigzag's own sheet, titled with `name`, or the frame's site without one. A page whose dialogs were
@@ -551,9 +555,14 @@ enum AuthenticationPrompt {
                 PageDialogSheet.answer(tag: key, with: [username, password])
                 return (.useCredential, URLCredential(user: username, password: password, persistence: .forSession))
             }
-            return await asking.task?.value ?? (.cancelAuthenticationChallenge, nil)
+            let answer = await asking.task?.value ?? (.cancelAuthenticationChallenge, nil)
+            guard asking.ended, asking.page !== page, answer.1 == nil else { return answer }
+            // Asked on another page that went before you answered: this one asks for itself.
+            if signingIn[key] === asking { signingIn[key] = nil }
+            return await respond(to: challenge, window: window, store: store, page: page, tab: tab)
         }
         let attempt = SigningIn()
+        attempt.page = page
         signingIn[key] = attempt
         // While the sheet asks, an extension's late name and password signs in with it (#387).
         let late = BridgeWebRequest.LateAnswer { username, password in
@@ -567,10 +576,7 @@ enum AuthenticationPrompt {
             case .cancel:
                 return (.cancelAuthenticationChallenge, nil)
             case .none:
-                return await ask(challenge, window: window, page: page, tag: key, offersYours: offersYours) {
-                    attempt.sheetShown = true
-                    return attempt.early
-                }
+                return await ask(challenge, for: attempt, window: window, page: page, tag: key, offersYours: offersYours)
             }
         }
         attempt.task = task
@@ -598,7 +604,7 @@ enum AuthenticationPrompt {
         let attempt = SigningIn()
         signingIn[key] = attempt
         let task = Task { @MainActor () -> (URLSession.AuthChallengeDisposition, URLCredential?) in
-            await ask(challenge, window: window, page: page, tag: key, offersYours: false, proxy: true) { nil }
+            await ask(challenge, for: attempt, window: window, page: page, tag: key, offersYours: false, proxy: true)
         }
         attempt.task = task
         let answer = await task.value
@@ -628,6 +634,10 @@ enum AuthenticationPrompt {
 
     /// One sign-in being answered, by extensions and then the sheet.
     @MainActor private final class SigningIn {
+        /// The page it's asked on; none for a proxy's, which every page waits for.
+        weak var page: WKWebView?
+        /// Its page went.
+        var ended = false
         var task: Task<(URLSession.AuthChallengeDisposition, URLCredential?), Never>?
         var sheetShown = false
         /// An extension's name and password that came before the sheet showed.
@@ -635,6 +645,14 @@ enum AuthenticationPrompt {
     }
 
     @MainActor private static var signingIn: [String: SigningIn] = [:]
+
+    /// Another page is in `page`'s place: the sign-in it asks for goes, also before its sheet shows.
+    @MainActor static func end(on page: WKWebView) {
+        for (key, attempt) in signingIn where attempt.page === page {
+            attempt.ended = true
+            PageDialogSheet.cancel(tag: key)
+        }
+    }
 
     /// Extensions' onAuthRequired listeners, asked as Chrome asks them before its own dialog. After a wrong password
     /// they're asked once more, as in Chrome; after that only the sheet asks, so a wrong answer can't go round and round.
@@ -650,8 +668,8 @@ enum AuthenticationPrompt {
     @MainActor
     /// `offersYours`: whether your saved passwords for the site are offered in the sheet.
     /// `proxy`: the proxy pages go through asks, not the site.
-    private static func ask(_ challenge: URLAuthenticationChallenge, window: NSWindow,
-                            page: WKWebView?, tag: String, offersYours: Bool, proxy: Bool = false, shown: () -> [String]?) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+    private static func ask(_ challenge: URLAuthenticationChallenge, for attempt: SigningIn, window: NSWindow,
+                            page: WKWebView?, tag: String, offersYours: Bool, proxy: Bool = false) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         let isPrivate = page?.configuration.websiteDataStore.isPersistent != true
         let asker = proxy ? "Proxy" : "Site"
         Diagnostics.note(challenge.previousFailureCount > 0 ? "\(asker) sign-in didn’t work" : "\(asker) asked to sign in", site: proxy ? nil : challenge.protectionSpace.host,
@@ -673,11 +691,12 @@ enum AuthenticationPrompt {
             prefilled = login
         }
         let offered = saved.flatMap { prefilled != nil && $0.logins.count == 1 ? nil : $0 }
-        // The tab or window may have gone while extensions and saved passwords were asked: nothing to put a sheet on,
+        // The page, tab or window may have gone while extensions and saved passwords were asked: nothing to put a sheet on,
         // and a sheet on nothing would never be answered, leaving the site's next sign-in waiting on it.
-        guard window.isVisible, page.map({ $0.window === window }) ?? true else { return (.cancelAuthenticationChallenge, nil) }
+        guard !attempt.ended, window.isVisible, page.map({ $0.window === window }) ?? true else { return (.cancelAuthenticationChallenge, nil) }
         // An extension answered while saved passwords were read: no sheet.
-        if let early = shown(), early.count == 2 { return (.useCredential, URLCredential(user: early[0], password: early[1], persistence: .forSession)) }
+        attempt.sheetShown = true
+        if let early = attempt.early, early.count == 2 { return (.useCredential, URLCredential(user: early[0], password: early[1], persistence: .forSession)) }
         let host = proxy ? ProxyCheck.address(challenge.protectionSpace.host, port: challenge.protectionSpace.port) : challenge.protectionSpace.host
         let result = await PageDialogSheet.ask(in: window, title: String(localized: "Sign in to \(host)", comment: "Title of the sheet a site's HTTP sign-in asks with. The placeholder is the site's host name."), message: Words.sentences(message, unencrypted),
                                                fields: fields, confirmTitle: String(localized: "Sign In", comment: "Button in a site's HTTP sign-in sheet."), showsCancel: true, offersBlock: false, page: page,

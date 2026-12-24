@@ -275,7 +275,8 @@ enum ClientCertificates {
                                                        showsCancel: true, offersBlock: false, page: page, choices: rows,
                                                        remember: store.isPersistent ? String(localized: "Always use this certificate for \(host)", comment: "Choice in the sheet a site asks for a certificate with. The placeholder is the site's host name.") : nil)
                 guard case .chose(let index, let always) = result, candidates.indices.contains(index) else {
-                    noteDeclined(host: host, store: store)
+                    // Gone unanswered isn't a no: the site asks again when you're back.
+                    if case .cancelled = result { noteDeclined(host: host, store: store) }
                     return (.rejectProtectionSpace, nil)
                 }
                 let found = candidates[index]

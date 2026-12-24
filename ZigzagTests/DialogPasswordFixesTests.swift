@@ -137,6 +137,42 @@ struct DialogPasswordFixesTests {
         #expect(!page.subviews.contains { $0 is PageDialogSheet })
     }
 
+    /// What a page asks goes as another page takes its place, and what waits behind it is never shown (#1057).
+    @Test(arguments: [false, true]) func anotherPageTakesThePagesQuestionsAway(popUp: Bool) async throws {
+        var tab: Tab?
+        let page: WKWebView, window: NSWindow
+        if popUp {
+            page = PopupWindowController.open(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(), parent: nil, opener: nil)
+            window = try #require(page.window)
+        } else {
+            let made = Tab(url: nil, spaceID: Library.shared.spaces[0].id)
+            tab = made
+            page = made.ensureWebView()
+            window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: true)
+            window.isReleasedWhenClosed = false
+            window.contentView?.addSubview(page)
+        }
+        defer {
+            PageDialogSheet.cancel(for: page)
+            tab?.close()
+            window.close()
+        }
+        let questions = ["First", "Second"].map { title in
+            Task { await PageDialogSheet.ask(in: window, title: title, message: "Hello", showsCancel: true, offersBlock: false, page: page) }
+        }
+        try await until { PageDialogSheet.isUp(on: page) }
+        #expect(PageDialogSheet.isUp(on: page))
+        page.loadHTMLString("<title>next</title>", baseURL: URL(string: "https://example.com/"))
+        for _ in 0..<250 where page.title != "next" { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(page.title == "next")
+        try #require(!PageDialogSheet.isUp(on: page), "still over the next page")
+        for question in questions {
+            let result = await question.value
+            if case .left = result {} else { Issue.record("expected no answer, got \(result)") }
+        }
+        #expect(!PageDialogSheet.isUp(on: page))
+    }
+
     /// A site's sign-in has its fields as tall as every other form's.
     @Test func pageSignInFieldsAreAsTallAsEveryForms() async throws {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: true)

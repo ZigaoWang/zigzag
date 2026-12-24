@@ -1,6 +1,7 @@
-import Foundation
+import AppKit
 import JavaScriptCore
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// A site's own sign-in (HTTP Basic and the like), offered to extensions' webRequest.onAuthRequired listeners as
@@ -199,6 +200,57 @@ struct SiteSignInTests {
 
     @Test func noOneToAskIsNoAnswer() async {
         #expect(await BridgeWebRequest(host: Profiles.shared.default.extensions).ask([:], of: [], timeout: .seconds(5)) == .none)
+    }
+
+    // MARK: The sheet and the page it's on (#1057)
+
+    private func until(_ condition: () -> Bool) async throws -> Bool {
+        for _ in 0..<250 where !condition() { try await Task.sleep(for: .milliseconds(20)) }
+        return condition()
+    }
+
+    /// Two tabs side by side in a window out of sight, both on the site that asks.
+    private func sideBySide(_ body: (NSWindow, [Tab]) async throws -> Void) async throws {
+        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: 800, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.orderBack(nil)
+        let tabs = [0, 400].map { x in
+            let tab = Tab(url: nil, spaceID: Library.shared.spaces[0].id)
+            let page = tab.ensureWebView()
+            page.frame = NSRect(x: x, y: 0, width: 400, height: 300)
+            window.contentView?.addSubview(page)
+            page.loadHTMLString("<title>router</title>", baseURL: URL(string: "http://127.0.0.1:8123/"))
+            return tab
+        }
+        defer {
+            for tab in tabs { tab.close() }
+            window.orderOut(nil)
+        }
+        #expect(try await until { tabs.allSatisfy { $0.webView?.title == "router" && $0.webView?.isLoading == false } })
+        try await body(window, tabs)
+    }
+
+    private func signIn(on page: WKWebView, in window: NSWindow) -> Task<URLSession.AuthChallengeDisposition, Never> {
+        Task { await AuthenticationPrompt.respond(to: challenge(), window: window, store: page.configuration.websiteDataStore, page: page).0 }
+    }
+
+    /// Both ask for the same sign-in, on the first. That one goes elsewhere, and the other asks for itself.
+    @Test func aPageStillWaitingAsksOnceTheOneThatAskedHasGone() async throws {
+        try await sideBySide { window, tabs in
+            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            let firstAnswer = signIn(on: first, in: window)
+            #expect(try await until { PageDialogSheet.isUp(on: first) })
+            let secondAnswer = signIn(on: second, in: window)
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(!PageDialogSheet.isUp(on: second))
+            first.loadHTMLString("<title>elsewhere</title>", baseURL: URL(string: "https://example.com/"))
+            #expect(try await until { first.title == "elsewhere" })
+            try #require(!PageDialogSheet.isUp(on: first), "still over the next page")
+            #expect(await firstAnswer.value == .cancelAuthenticationChallenge)
+            try #require(try await until { PageDialogSheet.isUp(on: second) }, "never asked")
+            PageDialogSheet.debugConfirm()
+            #expect(await secondAnswer.value == .useCredential)
+        }
     }
 
     // MARK: The bridge script's side

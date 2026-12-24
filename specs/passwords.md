@@ -117,3 +117,5 @@
   Test: PasswordSafetyTests.signInSheetFillsInOnlyThisAddresssLogin
 - An extension that answers sign-ins (1Password) → its name and password sign in, before the sheet or while it's up.
   Test: SiteSignInTests.aLateNameAndPasswordFillsTheSheet
+- Go to another page with the sheet up → it goes, unanswered, once that page arrives. A page beside it waiting for the same sign-in then asks for itself.
+  Test: SiteSignInTests.aPageStillWaitingAsksOnceTheOneThatAskedHasGone

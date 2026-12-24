@@ -15,6 +15,8 @@ final class PageDialogSheet: NSView {
     enum Result {
         case confirmed([String])
         case cancelled
+        /// Nobody answered: the page it was about went.
+        case left
         /// Don't show this page's dialogs any more (until it loads something new).
         case blocked
         /// The picked index, and whether "always" was on.
@@ -154,20 +156,24 @@ final class PageDialogSheet: NSView {
         guard let host = page ?? window.contentView else { return .cancelled }
         // One at a time on a page: a second question (two sign-ins at once) waits for the first, never stacks on it.
         let key = ObjectIdentifier(host)
-        let before = queue[key]
+        let before = queue[key]?.last
         let task = Task { @MainActor in
             _ = await before?.value
+            // Its page went while it waited.
+            guard !Task.isCancelled else { return Result.left }
             return await present(in: window, host: host, title: title, message: message, fields: fields, confirmTitle: confirmTitle,
                                  cancelTitle: cancelTitle, showsCancel: showsCancel, offersBlock: offersBlock, page: page, savedLogins: savedLogins, tag: tag,
                                  choices: choices, remember: remember)
         }
-        queue[key] = task
+        queue[key, default: []].append(task)
         let result = await task.value
-        if queue[key] == task { queue[key] = nil }
+        queue[key]?.removeAll { $0 == task }
+        if queue[key]?.isEmpty == true { queue[key] = nil }
         return result
     }
 
-    private static var queue: [ObjectIdentifier: Task<Result, Never>] = [:]
+    /// Each page's questions, the one up first and then those waiting for it.
+    private static var queue: [ObjectIdentifier: [Task<Result, Never>]] = [:]
 
     @MainActor
     private static func present(in window: NSWindow, host: NSView, title: String, message: String, fields: [Field], confirmTitle: String,
@@ -283,9 +289,9 @@ final class PageDialogSheet: NSView {
         return !tagged.isEmpty
     }
 
-    /// Nothing is left to ask: the sheet tagged so answers "cancel" and goes.
+    /// Nothing is left to ask: the sheet tagged so goes unanswered.
     static func cancel(tag: String) {
-        for box in open where box.sheet?.answers == tag && box.sheet?.isUp == true { box.sheet?.finish(.cancelled) }
+        for box in open where box.sheet?.answers == tag && box.sheet?.isUp == true { box.sheet?.finish(.left) }
         open = open.filter { $0.sheet?.isUp == true }
     }
 
@@ -369,9 +375,11 @@ final class PageDialogSheet: NSView {
         open.contains { $0.sheet?.isUp == true && $0.sheet?.page === page }
     }
 
-    /// The page closed (its tab, or a new process): its dialogs answer "cancel" and go.
-    static func cancel(for page: WKWebView) {
-        for box in open where box.sheet?.page === page { box.sheet?.finish(.cancelled) }
+    /// The page closed (its tab, or a new process), or another is in its place (`left`): its dialogs answer `result` and
+    /// go, and those waiting their turn are never shown.
+    static func cancel(for page: WKWebView, as result: Result = .cancelled) {
+        queue[ObjectIdentifier(page)]?.forEach { $0.cancel() }
+        for box in open where box.sheet?.page === page { box.sheet?.finish(result) }
         open = open.filter { $0.sheet?.isUp == true }
     }
 

@@ -98,6 +98,8 @@
 - It asks while a PDF's viewer or Reader covers the page → the question is over that, Return and Esc answer it, and Cancel leaves the PDF or the article there. Close Reader meanwhile → the question is on the page.
   Test: LeavePageTests.callingOffBackLeavesAPDFInItsViewer
   Test: LeavePageTests.theQuestionShowsOverReader
+- Another page arrives while the one before still asks something (a message, a sign-in, which certificate to use) → its question goes with it, and one waiting behind that is never shown, in tabs and pop-ups.
+  Test: DialogPasswordFixesTests.anotherPageTakesThePagesQuestionsAway
 - Reload a page no form led to → it reloads, never asking.
   Test: LeavePageTests.aPageNoFormLedToReloadsWithoutAsking
 - Tab pictures (for previews, the switcher and tabs asleep) kept in memory past each tab's own → under a budget of about twelve screenfuls, 48 to 192 MB, the latest kept; memory short, or Zigzag in the background for 10 minutes, lets them go, and each is read back from disk.
