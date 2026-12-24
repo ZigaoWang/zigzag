@@ -356,6 +356,8 @@ final class ImportView: NSView {
         for index in summaries.indices { summaries[index].foundExtensions = [] }
         guard !found.isEmpty else { return }
         rowList.addSubview(extensionsRow)
+        // A stopped import hid it.
+        extensionsRow.isHidden = false
         extensionsRow.state = .preparing(0, of: found.count)
         needsLayout = true
         let steps = ExtensionImport.store(in: profile)

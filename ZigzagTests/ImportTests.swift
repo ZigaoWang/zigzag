@@ -1211,6 +1211,26 @@ struct ImportRetryTests {
         // Any other problem never asks about extensions a second time.
         #expect(ImportCoordinator.Choice.retrying([ImportProblem(message: "", fix: .retry)], else: all) == all.subtracting(.extensions))
     }
+
+    /// A stopped import hides its extensions; tried again, the window lists them, with why one couldn't be added.
+    @Test func tryAgainAfterAStopListsTheExtensions() async throws {
+        let file = ImportCoordinator.fileSource(FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-retry-\(UUID().uuidString).csv"))
+        let view = ImportView(presentation: .window, detect: { [file] })
+        var arc = ImportCoordinator.Summary(source: "Arc")
+        // Not an ID the Chrome Web Store has, so it fails without a download.
+        arc.foundExtensions = [ChromiumExtensions.Found(id: "none", name: "Dark Reader", source: "Arc")]
+        view.debugBeginImporting(summaries: [arc])
+        var kept = ImportCoordinator.Summary(source: file.name)
+        kept.problems = [ImportProblem(message: "macOS keeps it private.", fix: .fullDiskAccess)]
+        view.debugFinish(file.name, kept, data: [.bookmarks, .extensions])
+        view.debugFinishStopped()
+        #expect(view.debugExtensionsRowHidden)
+        #expect(try #require(button("Try Again", in: view)).accessibilityPerformPress())
+        let ended = await done(view)
+        #expect(ended)
+        #expect(!view.debugExtensionsRowHidden)
+        #expect(view.selfAndDescendants(of: NSTextField.self).contains { $0.stringValue.contains("Dark Reader") })
+    }
 }
 
 /// The welcome's steps, each opened on its own with nothing read from this Mac's browsers.

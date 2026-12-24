@@ -80,6 +80,8 @@
 - A browser macOS kept private → Open System Settings, with Try Again beside it for once it's allowed, which brings all of it over.
   Test: ImportRetryTests.aPrivateBrowserCanBeTriedAgain
   Test: ImportRetryTests.whatAPrivateBrowserBringsAgain
+- Tried again after a stopped import, with extensions to add → they're listed as they're got ready, with why any couldn't be added.
+  Test: ImportRetryTests.tryAgainAfterAStopListsTheExtensions
 - The same found by the welcome's import step → Allow Access asks for macOS's OK, and the import goes ahead once it's given.
   Test: WelcomeStepTests.allowingAccessBringsTheBrowserOver
 - Allowed, or tried again, in the welcome while another browser is still coming over → it says Waiting and comes over after that one, never both at once.
