@@ -160,9 +160,10 @@ enum SavePath {
                 id = saved
             }
         } else if let saved = alreadySaved(page, inEverySpace: false, profile: profile, space: place.spaceID) {
-            // A link saved again is the same page: filed where you said, never twice.
+            // A link saved again is the same page: filed where you said, never twice, its name kept unless you typed one.
             file(saved, into: place, folder: folder)
-            id = saved
+            if let typed = named(typed) { rename(saved, to: typed) }
+            return Library.shared.bookmark(saved)
         } else {
             // A link: saved where it would have been saved had it been opened, and never opened.
             guard let made = Library.shared.addBookmark(url: page.url, title: name, icon: page.icon, to: place.spaceID, at: place.index) else { return nil }

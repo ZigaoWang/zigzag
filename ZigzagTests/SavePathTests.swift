@@ -293,6 +293,21 @@ import Testing
         }
     }
 
+    /// A link pinned again keeps the name you gave its pin, whatever the link says; a name typed in the picker still takes.
+    @Test func aLinkPinnedAgainKeepsItsPinsName() throws {
+        try scratch { space, _, folder in
+            let once = try #require(SavePath.save(page("link", title: "Read more"), to: SavePath.quickPlace(in: space), in: nil))
+            library.updateBookmark(once.id, title: "My notes")
+            let again = SavePath.save(page("link", title: "here"), to: SavePath.quickPlace(in: space), in: nil)
+            #expect(again?.id == once.id)
+            #expect(again?.title == "My notes")
+            let typed = SavePath.save(page("link", title: "here"), to: SavePath.place(in: space, folder: folder.id), in: nil, name: "Weekend")
+            #expect(typed?.id == once.id)
+            #expect(typed?.title == "Weekend")
+            #expect(library.folderID(containing: once.id) == folder.id)
+        }
+    }
+
     // MARK: ⇧ asks where
 
     /// ⇧ on the star, on ⌘D's item and in a page's or a link's menu asks where, and ⇧⌘D is its own item that always
