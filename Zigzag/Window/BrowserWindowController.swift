@@ -482,6 +482,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// As above, for the group of `ids`: a group's pages, not just where its lines were, so ⌘Z after selecting another
     /// split leaves that one alone (#435).
     private func applyTileShape(_ shape: TileShape, undoTo inverse: TileShape?, in ids: [UUID]) {
+        let ids = ids.map(tabManager.reopenedID)
         // The group the drag was in, wherever it is: another split can be showing when ⌘Z runs, and the step must
         // still put its lines back rather than be used up doing nothing (#435).
         guard let group = tabManager.splits.first(where: { $0.ids == ids }) else { return }
@@ -4547,7 +4548,9 @@ extension BrowserWindowController: SidebarDelegate {
     private func registerReopenUndo(_ id: UUID) {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             guard let reopened = controller.tabManager.reopenClosedTab(id) else { return }
-            controller.sidebarUndo.registerUndo(withTarget: controller) { $0.closeWithUndo(reopened) }
+            controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
+                if let tab = controller.tabManager.tabNow(reopened.id) { controller.closeWithUndo(tab) }
+            }
             controller.sidebarUndo.setActionName(String(localized: "Close Tab", comment: "Undo action name, shown in the Edit menu as Undo Close Tab."))
         }
         sidebarUndo.setActionName(String(localized: "Close Tab", comment: "Undo action name, shown in the Edit menu as Undo Close Tab."))
@@ -5292,8 +5295,10 @@ extension BrowserWindowController: SidebarDelegate {
         if target.tabManager.selectedTab !== first { target.tabManager.select(first) }
         target.window?.makeKeyAndOrderFront(nil)
         target.sidebarUndo.registerUndo(withTarget: target) { target in
-            let back = places.filter { tab, _ in target.tabManager.tab(with: tab.id) === tab }
+            // One closed and brought back there since is another tab now.
+            let back = places.compactMap { tab, index in target.tabManager.tabNow(tab.id).map { ($0, index) } }
             guard !back.isEmpty else { return }
+            let left = left.map(target.tabManager.reopened)
             // Its window closed when they left: they come back in a window where it was, and so do tabs a later ⌘Z
             // sends back to it.
             let source: BrowserWindowController

@@ -1969,7 +1969,7 @@ final class TabManager {
     private func rejoin(_ tab: Tab, was oldID: UUID, in pair: SplitPair, space: UUID) {
         if pair.isGroup {
             let others = pair.ids.filter { $0 != oldID }
-            let now = others.map { reopenedAs[$0] ?? $0 }
+            let now = others.map(reopenedID)
             let pages = now.compactMap { self.tab(with: $0) }
             if pages.count == now.count, pages.allSatisfy({ $0.spaceID == space && $0.bookmarkID == nil }),
                let current = split(for: pages[0]), Set(current.ids) == Set(now) {
@@ -1982,7 +1982,7 @@ final class TabManager {
             return
         }
         let otherID = pair.left == oldID ? pair.right : pair.left
-        if let other = self.tab(with: reopenedAs[otherID] ?? otherID), other.spaceID == space, !splits.contains(where: { $0.contains(other.id) }),
+        if let other = tabNow(otherID), other.spaceID == space, !splits.contains(where: { $0.contains(other.id) }),
            canSplit(tab, with: other) {
             var restored = pair
             let onLeft = pair.left == oldID
@@ -1992,13 +1992,17 @@ final class TabManager {
         }
     }
 
-    /// The id a closed tab has now: itself, or the tab it reopened as (and so on, if that one closed and came back).
-    private func reopenedID(_ id: UUID) -> UUID {
+    /// The id a tab goes by now: its own while it's open, else that of the tab it reopened as (and so on, if that one
+    /// closed and came back).
+    func reopenedID(_ id: UUID) -> UUID {
         var id = id
         var seen: Set<UUID> = [id]
-        while let next = reopenedAs[id], seen.insert(next).inserted { id = next }
+        while tab(with: id) == nil, let next = reopenedAs[id], seen.insert(next).inserted { id = next }
         return id
     }
+
+    /// The tab that had this id: itself, or the one it reopened as.
+    func tabNow(_ id: UUID) -> Tab? { tab(with: reopenedID(id)) }
 
     /// Takes a tab out of its list (pinned, made a favorite, moved away): the tabs under it move up a level.
     private func removeFromList(_ tab: Tab) {
@@ -2943,6 +2947,7 @@ final class TabManager {
     /// putting it back). False if that group isn't on screen as `old` left it.
     @discardableResult
     func rearrange(_ old: SplitPair, to new: SplitPair) -> Bool {
+        let old = reopened(old), new = reopened(new)
         guard Set(old.ids) == Set(new.ids), let index = splits.firstIndex(where: { $0.ids == old.ids && $0.shape.regions == old.shape.regions }) else { return false }
         splits[index] = new
         rememberPinnedLayout(new)
@@ -3007,7 +3012,7 @@ final class TabManager {
             let ids = Set(tabs.keys)
             return lists.filter { !$0.value.isEmpty } == now.lists.mapValues { $0.filter(ids.contains) }.filter { !$0.value.isEmpty }
                 && pinned == now.pinned.filter { ids.contains($0.value) }
-                && pairs == now.pairs.filter { $0.allSatisfy(ids.contains) }
+                && Set(pairs) == Set(now.pairs.filter { $0.allSatisfy(ids.contains) })
                 && parents == now.parents.filter { ids.contains($0.key) }
                 && groupOf == now.groupOf.filter { ids.contains($0.key) }
                 && groupNames.allSatisfy { now.groups[$0.key]?.name == $0.value }
@@ -3029,12 +3034,49 @@ final class TabManager {
                            groups: groups)
     }
 
+    /// `old` with each tab that closed and came back since as the tab it is now, so ⌘Z still finds it.
+    private func reopened(_ old: Arrangement) -> Arrangement {
+        let ids = old.tabs.keys.reduce(into: [UUID: UUID]()) { ids, id in
+            let now = reopenedID(id)
+            if now != id { ids[id] = now }
+        }
+        guard !ids.isEmpty else { return old }
+        func now(_ id: UUID) -> UUID { ids[id] ?? id }
+        func byTab<Value>(_ values: [UUID: Value]) -> [UUID: Value] {
+            Dictionary(values.map { (now($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+        }
+        var tabs = byTab(old.tabs)
+        for id in ids.values { if let tab = tab(with: id) { tabs[id] = tab } }
+        return Arrangement(lists: old.lists.mapValues { $0.map(now) }, pinned: old.pinned.mapValues(now), pairs: old.pairs.map { $0.map(now) },
+                           splits: old.splits.map(reopened), tabs: tabs, spaces: byTab(old.spaces), selected: old.selected.mapValues(now),
+                           parents: byTab(old.parents.mapValues(now)), groupOf: byTab(old.groupOf), groups: old.groups)
+    }
+
+    /// The same for a split's or tile group's pages.
+    func reopened(_ pair: SplitPair) -> SplitPair {
+        pair.ids.reduce(into: pair) { $0.replace($1, with: reopenedID($1)) }
+    }
+
     /// Whether the tabs `done` placed are still where it left them.
-    func isUnchanged(since done: Arrangement) -> Bool { done.matches(arrangement) }
+    func isUnchanged(since done: Arrangement) -> Bool { reopened(done).matches(arrangement) }
+
+    /// Whether the change that led from `before` to `after`, undone since, can run again: the tabs it was made with are
+    /// still open, none closed and brought back as another.
+    func canRepeat(from before: Arrangement, to after: Arrangement) -> Bool {
+        after.tabs.keys.allSatisfy { tab(with: $0) != nil || (before.tabs[$0] == nil && reopenedID($0) == $0) }
+    }
+
+    /// Puts `target` back after ⌘Z took it away, leaving `done`: tabs it had opened come back from the closed ones first.
+    func redo(_ target: Arrangement, undoing done: Arrangement) {
+        let closed = target.tabs.keys.map(reopenedID).filter { tab(with: $0) == nil }
+        if !closed.isEmpty { together { for id in closed { reopenClosedTab(id, select: false) } } }
+        restore(target, undoing: done)
+    }
 
     /// Puts the tabs back as `target` had them, undoing `done`: tabs `done` made are closed, kept pages it closed open
     /// again at the page they were on, and tabs opened since stay.
     func restore(_ target: Arrangement, undoing done: Arrangement) {
+        let target = reopened(target), done = reopened(done)
         let now = arrangement
         let undone = allTabs.filter { target.tabs[$0.id] == nil && done.tabs[$0.id] != nil }
         if !undone.isEmpty {

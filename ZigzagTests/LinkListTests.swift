@@ -107,6 +107,31 @@ struct LinkListTests {
         }
     }
 
+    /// One of them closed and brought back before ⌘Z closes them all: ⇧⌘Z brings them back as they were, then closes
+    /// that one again.
+    @Test func redoAfterOneCameBackPutsThemAllBack() throws {
+        try inWindow { controller, manager in
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            func step(_ body: () -> Void) { undo.beginUndoGrouping(); body(); undo.endUndoGrouping() }
+            let before = manager.currentTabs.map(\.url)
+            let links = try #require(LinkList.links(in: Self.list(3)))
+            step { controller.openLinks(links) }
+            let opened = manager.currentTabs.map(\.url)
+            let one = try #require(manager.currentTabs.first { $0.url == links[1].url })
+            step { controller.closeWithUndo(one) }
+            let closed = manager.currentTabs.map(\.url)
+            undo.undo()
+            #expect(manager.currentTabs.map(\.url) == opened)
+            undo.undo()
+            #expect(manager.currentTabs.map(\.url) == before)
+            undo.redo()
+            #expect(manager.currentTabs.map(\.url) == opened)
+            undo.redo()
+            #expect(manager.currentTabs.map(\.url) == closed)
+        }
+    }
+
     @Test func plainTitledAndMarkdownLines() throws {
         let text = """
         https://example.com/a

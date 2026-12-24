@@ -79,7 +79,11 @@ extension BrowserWindowController {
         isInPageChange = false
         let after = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
         guard before.library != after.library || !before.tabs.isSame(as: after.tabs) else { return }
-        if puttingBack { registerPutBack(name, before: before, after: after, change); return }
+        if puttingBack { registerPutBack(name, before: before, after: after, change) } else { registerPageUndo(name, before: before, after: after, change) }
+    }
+
+    private func registerPageUndo(_ name: String, before: (library: Library.Snapshot, tabs: TabManager.Arrangement),
+                                  after: (library: Library.Snapshot, tabs: TabManager.Arrangement), _ change: @escaping () -> Void) {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             guard controller.libraryUnchanged(since: after.library), controller.tabsUnchanged(since: after.tabs) else { return }
             Library.shared.restore(before.library)
@@ -88,7 +92,11 @@ extension BrowserWindowController {
             let restored = (library: Library.shared.snapshot, tabs: controller.tabManager.arrangement)
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
                 guard controller.libraryUnchanged(since: restored.library), controller.tabsUnchanged(since: restored.tabs) else { return }
-                controller.pageChange(name, change)
+                // `change` holds the tabs it was made with: with one closed and back as another, what it did is put back.
+                guard !controller.tabManager.canRepeat(from: before.tabs, to: after.tabs) else { controller.pageChange(name, change); return }
+                Library.shared.restore(after.library)
+                controller.tabManager.redo(after.tabs, undoing: restored.tabs)
+                controller.registerPageUndo(name, before: before, after: (Library.shared.snapshot, after.tabs), change)
             }
             controller.sidebarUndo.setActionName(name)
         }
@@ -314,7 +322,7 @@ extension BrowserWindowController {
         onStateChange?()
         let id = tab.id
         sidebarUndo.registerUndo(withTarget: self) { controller in
-            guard let tab = controller.tabManager.tab(with: id) else { return }
+            guard let tab = controller.tabManager.tabNow(id) else { return }
             controller.setIconWithUndo(before, for: tab)
         }
         sidebarUndo.setActionName(Self.changeIconName)
@@ -575,7 +583,7 @@ extension BrowserWindowController {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             // By id, so a tab reopened meanwhile with ⇧⌘T doesn't make this bring back an unrelated one.
             var reopened: [Tab] = []
-            var selected = selectedID.flatMap { controller.tabManager.tab(with: $0) }
+            var selected = selectedID.flatMap(controller.tabManager.tabNow)
             controller.tabManager.together {
                 for id in ids.reversed() {
                     guard let tab = controller.tabManager.reopenClosedTab(id, select: false) else { continue }
@@ -584,7 +592,9 @@ extension BrowserWindowController {
                 }
             }
             if let selected { controller.tabManager.select(selected) }
-            controller.sidebarUndo.registerUndo(withTarget: controller) { $0.closeManyWithUndo(reopened) }
+            controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
+                controller.closeManyWithUndo(reopened.compactMap { controller.tabManager.tabNow($0.id) })
+            }
             controller.sidebarUndo.setActionName(String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs."))
         }
         sidebarUndo.setActionName(String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs."))
