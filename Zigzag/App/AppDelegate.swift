@@ -479,7 +479,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if NSApp.isHidden { NSApp.unhide(nil) }
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
-        if !NSApp.isActive { MiniLinkWake.activatingForOneWindow() }
+        if !NSApp.isActive {
+            // macOS may not activate Zigzag: the window still comes over the app in front.
+            window.orderFrontRegardless()
+            MiniLinkWake.activatingForOneWindow()
+        }
         NSApp.activate()
     }
 

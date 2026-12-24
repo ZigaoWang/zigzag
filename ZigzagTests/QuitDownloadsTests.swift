@@ -152,9 +152,14 @@ struct QuitDownloadsTests {
     private final class QuitWindow: NSWindow {
         var inDock = false
         var inSight: Bool?
+        var cameOverOtherApps = false
         override var isMiniaturized: Bool { inDock }
         override var isVisible: Bool { inSight ?? super.isVisible }
         override func deminiaturize(_ sender: Any?) { inDock = false }
+        override func orderFrontRegardless() {
+            cameOverOtherApps = true
+            super.orderFrontRegardless()
+        }
     }
 
     private func quitWindow(_ size: NSSize = NSSize(width: 900, height: 600)) -> QuitWindow {
@@ -183,13 +188,15 @@ struct QuitDownloadsTests {
         #expect(AppDelegate.windowToAsk([unseen], hidden: false) == nil)
     }
 
-    /// The window that asks comes out of the Dock, and closing it while it asks calls the quit off, once.
+    /// The window that asks comes out of the Dock, and over the app in front when Zigzag isn't. Closing it while it asks
+    /// calls the quit off, once.
     @Test func theWindowThatAsksComesOutOfTheDock() throws {
         let window = quitWindow()
         window.inDock = true
         AppDelegate.bringForwardToAsk(window)
         #expect(!window.inDock)
         #expect(window.isVisible)
+        #expect(window.cameOverOtherApps == !NSApp.isActive)
         let host = try #require(window.contentView)
         var quits: [Bool] = []
         AppDelegate.waitForQuitAnswer(in: host, of: window, pausing: 1, losing: 0) { quits.append($0) }
