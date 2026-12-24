@@ -2479,7 +2479,11 @@ final class SidebarView: NSView {
                     if let open = SpaceEditorPanel.current, open.spaceID == space.id, open.window === self.window { return }
                     self.onEditSpace?(space.id)
                 }
-                dot.onRightClick = { [weak self] _ in self?.delegate?.sidebarSpaceMenu(for: space.id) }
+                dot.onRightClick = { [weak self] _ in
+                    // A finger held on it: a right-click has closed the editor by now.
+                    self?.closeSpaceEditor()
+                    return self?.delegate?.sidebarSpaceMenu(for: space.id)
+                }
                 dot.onDragStart = { [weak self, weak dot] event in
                     guard let self, let dot else { return false }
                     return self.dragSpace(dot, event: event)
@@ -2590,7 +2594,7 @@ final class SidebarView: NSView {
 
     private func beginSpaceDrag(_ dot: SpaceDotView, at screenPoint: NSPoint) -> Bool {
         guard spaceDrag == nil, !isPrivate, dots.count > 1, let from = dots.firstIndex(where: { $0 === dot }) else { return false }
-        if let editor = SpaceEditorPanel.current, editor.window === window { editor.close() }
+        closeSpaceEditor()
         let copy = CarriedCopy(of: dot, picture: CarriedCopy.picture(of: dot), grabbedAt: screenPoint,
                                ground: Tokens.Color.panelBackground, radius: Tokens.Radius.control)
         dot.isHovered = false
@@ -2607,6 +2611,10 @@ final class SidebarView: NSView {
         }
         spaceDrag = drag
         return true
+    }
+
+    private func closeSpaceEditor() {
+        if let editor = SpaceEditorPanel.current, editor.window === window { editor.close() }
     }
 
     /// Whether a pointer at this window point is on the row: anywhere along the bar, a little above and below it

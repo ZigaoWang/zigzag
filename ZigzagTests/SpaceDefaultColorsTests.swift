@@ -675,6 +675,35 @@ struct SpaceEditorTests {
         }
     }
 
+    /// A finger held on `view` with the editor open: its landing leaves the editor, its menu closes it, and Edit Space…
+    /// opens it again.
+    private func holdFinger(on view: InteractiveView, editing space: UUID) throws {
+        let window = try #require(view.window)
+        let point = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+        let landing = try #require(TouchPress.mouseDown(at: point, in: window))
+        _ = SpaceEditorPanel.current?.handle(landing)
+        #expect(SpaceEditorPanel.current?.spaceID == space)
+        let held = try #require(TouchGestures.rightMouseDown(at: point, in: window))
+        let menu = try #require(view.onRightClick?(held))
+        #expect(SpaceEditorPanel.current == nil)
+        let edit = try #require(menu.items.firstIndex { $0.title == "Edit Space…" })
+        menu.performActionForItem(at: edit)
+        #expect(SpaceEditorPanel.current?.spaceID == space)
+    }
+
+    /// A finger held on the space's dot, or on its row in Settings, has the menu a right-click has there (#1057).
+    @Test func aFingersMenuClosesItToo() async throws {
+        try await inWindow { controller, space in
+            let dot = try #require(controller.sidebar.dot(for: space) as? SpaceDotView)
+            try Self.click(dot)
+            try holdFinger(on: dot, editing: space)
+        }
+        try inSettings { row in
+            try Self.click(row)
+            try holdFinger(on: row, editing: row.spaceID)
+        }
+    }
+
     /// Only the dot of the space you're in: another's closes the editor and goes there, and carrying a dot closes it.
     @Test func anotherSpacesDotClosesItAndGoesThere() async throws {
         try await inWindow { controller, space in
@@ -695,8 +724,8 @@ struct SpaceEditorTests {
         }
     }
 
-    /// The row in Settings › Spaces that opened it closes it (#1057).
-    @Test func itsRowInSettingsClosesIt() throws {
+    /// The row in Settings › Spaces of a space called Work, in a window off screen.
+    private func inSettings(_ body: (SpaceSettingsRow) throws -> Void) throws {
         let before = Library.shared.snapshot
         let space = Library.shared.addSpace(name: "Work")
         let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 500, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -711,13 +740,20 @@ struct SpaceEditorTests {
         window.contentView?.addSubview(row)
         window.orderBack(nil)
         window.layoutIfNeeded()
-        try Self.click(row)
-        #expect(SpaceEditorPanel.current?.spaceID == space.id)
-        try Self.click(row)
-        #expect(SpaceEditorPanel.current == nil)
-        try Self.click(row)
-        try Self.click(row, count: 2)
-        #expect(SpaceEditorPanel.current?.spaceID == space.id)
+        try body(row)
+    }
+
+    /// The row in Settings › Spaces that opened it closes it (#1057).
+    @Test func itsRowInSettingsClosesIt() throws {
+        try inSettings { row in
+            try Self.click(row)
+            #expect(SpaceEditorPanel.current?.spaceID == row.spaceID)
+            try Self.click(row)
+            #expect(SpaceEditorPanel.current == nil)
+            try Self.click(row)
+            try Self.click(row, count: 2)
+            #expect(SpaceEditorPanel.current?.spaceID == row.spaceID)
+        }
     }
 
     /// The editor open on `space`, laid out.

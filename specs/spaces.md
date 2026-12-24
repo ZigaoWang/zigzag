@@ -12,6 +12,8 @@
   Test: SpaceEditorTests.itsSpacesDotClosesIt
   Test: SpaceEditorTests.itsRowInSettingsClosesIt
   Test: EdgeSidebarTests.theSpacesDotClosesItsEditorInThePanel
+- Open that dot's menu, or the row's, with the editor open → the editor closes, and Edit Space… in the menu opens it again; with a finger held as with a right-click.
+  Test: SpaceEditorTests.aFingersMenuClosesItToo
 - Delete the whole name in the space editor → the space has the name it had when the editor opened, not its first letter; a profile made for it there too.
   Test: SpaceEditorTests.anEmptiedNameIsTheOneItHad
 - Rename a space in another window or on another Mac while its editor is open → the editor shows the new name, and closing it keeps that name. A space just made stays too, even when Esc closes its editor.

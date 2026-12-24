@@ -1367,7 +1367,11 @@ final class SpaceSettingsRow: CarriedSettingsRow {
             self.openEditor()
         }
         // The row opens the same editor the sidebar uses.
-        onRightClick = { [weak self] _ in self?.actionsMenu() }
+        onRightClick = { [weak self] _ in
+            // A finger held on it: a right-click has closed the editor by now.
+            if let self, let editor = SpaceEditorPanel.current, editor.window === self.window { editor.close() }
+            return self?.actionsMenu()
+        }
         delete.onClick = { [weak self] _ in
             guard let self, let host = self.host else { return }
             SpaceSettingsRow.confirmDelete(self.spaceID, in: host)
