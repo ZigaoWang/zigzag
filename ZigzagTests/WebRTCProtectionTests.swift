@@ -300,6 +300,53 @@ struct WebRTCProtectionTests {
         }
     }
 
+    /// An ad's frame is named on the card, its answer can't be remembered, and what you say to it isn't said to the
+    /// site; a reset lets both ask again.
+    @Test func aFrameFromAnotherSiteAsksAsItself() async throws {
+        guard WebRTCProtection.isAvailable else { return }
+        try await withDefaults {
+            WebRTCProtection.isOn = true
+            let server = try LocalPageServer { _, _ in .html("<!doctype html><title>news</title>") }
+            let site = try await server.start()
+            defer { server.stop() }
+            let origin = try #require(SiteOrigin.of(site)), space = Library.shared.spaces[0].id, profile = Profile.defaultID
+            let controller = WindowManager.shared.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+            defer {
+                controller.window?.close()
+                WindowManager.shared.forgetClosedForTesting()
+            }
+            let tab = controller.tabManager.newTab(url: site, spaceID: space)
+            @MainActor func until(_ done: () -> Bool) async throws -> Bool {
+                for _ in 0..<200 where !done() { try await Task.sleep(for: .milliseconds(25)) }
+                return done()
+            }
+            #expect(try await until { tab.title == "news" })
+            /// Asks, checks the card's words and answers it.
+            @MainActor func card(for frame: String?, answer: PermissionAnswer?) async throws -> String {
+                let asked = Task { await WebRTCProtection.offer(in: tab, frame: frame) }
+                #expect(try await until { PermissionPrompt.debugShowing(in: controller) != nil })
+                let words = PermissionPrompt.debugShowing(in: controller) ?? ""
+                PermissionPrompt.debugAnswer(answer, in: controller)
+                #expect(await asked.value == false)
+                #expect(try await until { PermissionPrompt.debugShowing(in: controller) == nil })
+                return words
+            }
+            let ad = "https://ads.example"
+            #expect(try await card(for: ad, answer: PermissionAnswer(action: "deny", remember: false)).contains("ads.example"))
+            // Neither that ad nor another asks again here, on the next page either, and the site has no answer from it.
+            tab.permissionAnswers.forget()
+            #expect(await WebRTCProtection.offer(in: tab, frame: "https://other.example") == false)
+            #expect(SitePermissions.webRTC(origin: origin, profile: profile) == nil && tab.webRTCHere[origin] == nil)
+            // The site's own question still comes, and one put away stays away until you reset it.
+            #expect(try await !card(for: nil, answer: nil).contains("ads.example"))
+            tab.permissionAnswers.forget()
+            #expect(await WebRTCProtection.offer(in: tab, frame: origin) == false)
+            SitePermissions.reset(origin: origin, profile: profile, tabs: [])
+            #expect(try await !card(for: origin, answer: nil).contains("ads.example"))
+            #expect(try await card(for: ad, answer: nil).contains("ads.example"))
+        }
+    }
+
     /// Loads a fresh page and reads `typeof RTCPeerConnection`.
     private static func peerConnectionType(in webView: WKWebView) async throws -> String? {
         let token = UUID().uuidString

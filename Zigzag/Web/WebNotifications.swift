@@ -126,6 +126,9 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
 
     private static func state(_ allowed: Bool?) -> String { allowed.map { $0 ? "granted" : "denied" } ?? "default" }
 
+    /// Set to Ask, or reset: a question put off in any tab may come again.
+    func forgetPutOff(origin: String) { putOff = putOff.filter { !$0.hasSuffix("|\(origin)") } }
+
     /// The answer for `origin` changed: its page in `webView` hears it in every frame, since a page told no never asks
     /// again by itself, and a question put off there may come again.
     func answerChanged(in webView: WKWebView, origin: String, profile: UUID) {

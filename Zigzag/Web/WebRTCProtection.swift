@@ -87,6 +87,7 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     /// Ask in Site Controls for `tab`: its own answer goes, and outside a private window the site's kept one too.
     static func ask(origin: String, in tab: Tab) {
         tab.webRTCHere[origin] = nil
+        forgetPutAway(origin: origin)
         if !tab.isPrivate { forget(origin: origin, profile: tab.profile.id) }
     }
 
@@ -261,19 +262,23 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
             if let tab { Self.notice(in: tab, isMainFrame: message.frameInfo.isMainFrame) }
             return
         }
+        // A frame with no site of its own (a sandboxed one) can't be named, so it doesn't get to ask.
+        let frame = message.frameInfo.isMainFrame ? nil : SiteOrigin.of(message.frameInfo.securityOrigin)
+        guard message.frameInfo.isMainFrame || frame != nil else { return }
         if let tab {
-            Task { _ = await Self.offer(in: tab) }
+            Task { _ = await Self.offer(in: tab, frame: frame) }
         } else if let popup = PopupWindowController.all.first(where: { $0.webView === webView }) {
             // A call in a pop-up asks in its opener tab's window and follows its private choices.
-            Task { _ = await Self.offer(in: popup) }
+            Task { _ = await Self.offer(in: popup, frame: frame) }
         }
     }
 
     /// "Use WebRTC for calls?" once per page while it's off. Allow keeps it for the site (a private window: the tab)
-    /// and reloads. Returns whether it was allowed.
+    /// and reloads. Returns whether it was allowed. `frame`: the frame that asks, when it isn't the page itself; one from
+    /// another site is named, and its Allow is only ever for this tab.
     @discardableResult
-    static func offer(in tab: Tab) async -> Bool {
-        guard let (origin, remember) = await ask(for: page(of: tab), in: tab) else { return false }
+    static func offer(in tab: Tab, frame: String? = nil) async -> Bool {
+        guard let (origin, remember) = await ask(for: page(of: tab), frame: frame, in: tab) else { return false }
         guard SiteOrigin.of(page(of: tab)) == origin else { return false }
         choose(true, origin: origin, in: tab, remember: remember, profile: tab.profile.id)
         return true
@@ -281,8 +286,8 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
 
     /// For a pop-up, asked in its opener tab's window; Allow reloads the pop-up.
     @discardableResult
-    static func offer(in popup: PopupWindowController) async -> Bool {
-        guard let tab = popup.opener, let (origin, remember) = await ask(for: popup.webView.url, in: tab, bringingForward: true) else { return false }
+    static func offer(in popup: PopupWindowController, frame: String? = nil) async -> Bool {
+        guard let tab = popup.opener, let (origin, remember) = await ask(for: popup.webView.url, frame: frame, in: tab, bringingForward: true) else { return false }
         keep(true, origin: origin, in: tab, remember: remember, profile: tab.profile.id)
         let webView = popup.webView
         guard SiteOrigin.of(webView.url) == origin else { return true }
@@ -293,23 +298,26 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     }
 
     /// Returns the allowed origin and whether Remember was checked, or nil.
-    private static func ask(for here: URL?, in tab: Tab, bringingForward: Bool = false) async -> (String, Bool)? {
-        guard isAvailable, !allows(here, in: tab), let origin = SiteOrigin.of(here),
-              tab.permissionAnswers.answer(key: origin, kind: kind) == nil,
+    private static func ask(for here: URL?, frame: String?, in tab: Tab, bringingForward: Bool = false) async -> (String, Bool)? {
+        guard isAvailable, !allows(here, in: tab), let origin = SiteOrigin.of(here) else { return nil }
+        // Frames from other sites share one question a page, apart from the page's own: what you say to an ad isn't
+        // said to the site.
+        let isEmbedded = frame != nil && frame != origin, key = isEmbedded ? embeds(on: origin) : origin
+        guard tab.permissionAnswers.answer(key: key, kind: kind) == nil,
               // Never asks again once you chose (Block or Don't Allow) or put the question away this session; Site
               // Controls has the switch.
-              SitePermissions.webRTC(origin: origin, profile: tab.profile.id) == nil, !putAway.contains(origin) else { return nil }
+              SitePermissions.webRTC(origin: origin, profile: tab.profile.id) == nil, !putAway.contains(key) else { return nil }
         // Once per page whatever the answer.
-        tab.permissionAnswers.note(false, key: origin, kind: kind)
+        tab.permissionAnswers.note(false, key: key, kind: kind)
         SitePermissions.noteAsked(.webRTC, origin: origin, isPrivate: tab.isPrivate, profile: tab.profile.id)
         hideNotice(in: tab)
         guard let controller = WindowManager.shared.promptHost(for: tab.host?.hostWindow) else { return nil }
         // Bring the asking window forward so the question isn't behind the pop-up.
         if bringingForward { controller.window?.makeKeyAndOrderFront(nil) }
-        let answer = await PermissionPrompt.ask(host: SitePermissions.askerName(origin), origin: origin, answerKey: origin, what: "WebRTC", symbol: "phone.fill", in: controller, tab: tab,
+        let answer = await PermissionPrompt.ask(host: SitePermissions.askerName(frame: frame ?? origin, page: origin), origin: origin, answerKey: key, what: "WebRTC", symbol: "phone.fill", in: controller, tab: tab,
                                                 title: String(localized: "Use WebRTC for calls", comment: "A site's permission question, without its question mark: WebRTC is off for the site (Settings › Privacy › Protect IP address from WebRTC), and it tried to start a call. WebRTC is a name: keep it as it is."),
                                                 actions: [.deny, .allow],
-                                                canRemember: true,
+                                                canRemember: !isEmbedded,
                                                 rememberTitle: String(localized: "Remember for this site", comment: "Checkbox on the question to use WebRTC for calls on a site: keeps the answer for the site, so it isn't asked again."))
         switch answer?.action {
         case "allow":
@@ -317,12 +325,21 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
             return (origin, answer?.remember == true)
         case "deny":
             if answer?.remember == true { keep(false, origin: origin, in: tab, profile: tab.profile.id) }
-            else { tab.permissionAnswers.note(false, key: origin, kind: kind) }
+            else if isEmbedded { putAway.insert(key) }
             return nil
         // Put away (×, Esc, navigated): not asked again until relaunch.
-        default: putAway.insert(origin)
+        default: putAway.insert(key)
         }
         return nil
+    }
+
+    /// What the question of frames from other sites on a site's pages goes under.
+    private static func embeds(on origin: String) -> String { "\(origin)|embed" }
+
+    /// Set to Ask, or reset: a question or notice you put away may come again, on the site's next load.
+    static func forgetPutAway(origin: String) {
+        putAway.subtract([origin, embeds(on: origin)])
+        noticed.remove(origin)
     }
 
     /// Sites whose question or notice was dismissed without an answer this session.

@@ -663,6 +663,8 @@ enum SitePermissions {
             now["\(origin)|\(permission.primaryKind)"] = action
         }
         setStored(now, in: profile)
+        if choice == .ask, permission == .webRTC { WebRTCProtection.forgetPutAway(origin: origin) }
+        if choice == .ask, permission == .notifications { WebNotifications.shared.forgetPutOff(origin: origin) }
         tellChange(permission, origin: origin, profile: profile)
     }
 
@@ -711,6 +713,8 @@ enum SitePermissions {
         forgetEverything(origin: origin, profile: profile)
         WebNotifications.shared.removeAll(origin: origin, profile: profile)
         ExternalLinks.forgetAnswers(origin: origin)
+        WebRTCProtection.forgetPutAway(origin: origin)
+        WebNotifications.shared.forgetPutOff(origin: origin)
     }
 
     #if DEBUG

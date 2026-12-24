@@ -19,6 +19,8 @@
   Test: WebRTCChoiceTests.aKeptChoiceReadsBack
   Test: WebRTCChoiceTests.allowWithoutRememberHoldsForTheTab
   Test: WebRTCProtectionTests.theDecision
+- A frame from another site, like an ad, asks to use WebRTC → the card names it and the page it's on, as for the camera, with no Remember: Allow holds for that tab, and Don't Allow keeps such frames on that site from asking again until Zigzag restarts. The site's own question and answer stay its own.
+  Test: WebRTCProtectionTests.aFrameFromAnotherSiteAsksAsItself
 - A page calls `Notification.requestPermission()` → it gets a promise of the answer, never an error, even as it loads.
   Test: WebNotificationsTests.askingReturnsAPromise
 - A notification or WebRTC question follows only your own click or key in that page, within five seconds: a page that asks on its own, or right after you used another tab or window, gets no question. A private window still never shows notifications.
@@ -131,7 +133,7 @@
   Test: DarkReaderTests.aPageHearsNoOldProxyEvent
 - Changed to Allow → location works again on the open page; the camera and microphone are given on the page's next request, and WebRTC on its next load.
   Test: LocationBlockTests.theGuardComesOffAgainForAnAllowedSite
-- Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request, except for location after a Block, below. Reset Permissions also forgets every open tab's own WebRTC answer for the site.
+- Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request, except for location after a Block, below. Reset Permissions also forgets every open tab's own WebRTC answer for the site. A notification or WebRTC question you put off may come again.
   Test: LivePermissionsTests.onlyABlockTakesSomethingAway
   Test: LiveBlockTests.resetForgetsEveryTabsOwnWebRTCAnswer
 - Forget on a site, or Reset All…, in Settings › Privacy → the site's open pages hear it at once, as when each permission is changed to Ask. An answer given for one page only stays, and so does a tab's own WebRTC answer.
