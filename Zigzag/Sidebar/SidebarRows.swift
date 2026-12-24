@@ -119,7 +119,9 @@ class SidebarRowView: InteractiveView {
         } else if isPressed {
             base = Tokens.Chrome.pressed
         } else if showsOpenCard {
-            base = Tokens.Chrome.openWash(isHovered ? .hover : .rest, on: washGrounds)
+            let step: Tokens.Chrome.OpenStep = isHovered ? .hover : .rest
+            // A folded split's fill is a tile's: it lies on the closed one, so it never falls under it.
+            base = restsOnTile ? Tokens.Chrome.tileWash(step, on: washGrounds) : Tokens.Chrome.openWash(step, on: washGrounds)
         } else if isHovered {
             base = Tokens.Chrome.hover
         } else {

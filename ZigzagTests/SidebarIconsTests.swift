@@ -1094,6 +1094,11 @@ struct SidebarIconsTests {
                 split.isHovered = false
                 split.debugPoint(atPart: nil)
                 #expect(fill(tabs[0], is: Tokens.Chrome.tile))
+                // A pinned one with its pages loaded has a loaded tile's fill, never fainter than a closed one's.
+                split.showsOpenCard = true
+                #expect(fill(tabs[0], is: Tokens.Chrome.tileWash(.rest, on: split.washGrounds)))
+                split.showsOpenCard = false
+                #expect(fill(tabs[0], is: Tokens.Chrome.tile))
                 // Chosen, it has the card alone: nothing under it while the card slides there.
                 split.holdsCardBack = true
                 split.isSelected = true
