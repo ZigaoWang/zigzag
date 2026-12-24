@@ -205,7 +205,8 @@ final class LinkPreviewHost: MiniDockHosting {
     var dockParentWindow: NSWindow? { page.window }
     var dockPageView: NSView { page }
     var dockPageFrame: NSRect { page.visibleRect }
-    var dockIsCovered: Bool { false }
+    /// The browser's sidebar or bar over the page: the preview steps aside, as the in-page Mini does.
+    var dockIsCovered: Bool { (page.window?.windowController as? BrowserWindowController)?.root.coversInPageMini == true }
     var dockHasShadow: Bool { true }
     var dockFollowsParentLevel: Bool { true }
     var dockIsFullScreen: Bool { page.window?.styleMask.contains(.fullScreen) == true }
@@ -264,17 +265,17 @@ final class LinkPreviewHost: MiniDockHosting {
             }
             return event
         }
-        for (name, object) in [(NSApplication.didResignActiveNotification, NSApp as AnyObject?),
-                               (NSWindow.willCloseNotification, page.window),
-                               (NSWindow.willMiniaturizeNotification, page.window)] {
+        for (name, object, pageGone) in [(NSApplication.didResignActiveNotification, NSApp as AnyObject?, false),
+                                         (NSWindow.willCloseNotification, page.window, true),
+                                         (NSWindow.willMiniaturizeNotification, page.window, false)] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.dismiss() }
+                MainActor.assumeIsolated { self?.dismiss(pageGone: pageGone) }
             })
         }
     }
 
     /// Let the full view hierarchy settle before converting the source rect to screen coordinates.
-    private func scheduleLayout() {
+    func scheduleLayout() {
         guard !layoutPending else { return }
         layoutPending = true
         DispatchQueue.main.async { [weak self] in
@@ -315,9 +316,10 @@ final class LinkPreviewHost: MiniDockHosting {
         }
     }
 
-    func dismiss() {
+    /// `pageGone`: the source page left its window, so there is nothing to stay beside and nothing is asked.
+    func dismiss(pageGone: Bool = false) {
         guard let controller, page.linkPopup === self else { return }
-        controller.closeInPage(focusBack: false, animated: false, asking: controller.previewActivation == .interactive)
+        controller.closeInPage(focusBack: false, animated: false, asking: !pageGone && controller.previewActivation == .interactive)
     }
 
     func stop() {

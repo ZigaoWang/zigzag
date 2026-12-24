@@ -111,6 +111,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.onLayoutChange = { [weak self] in
             guard let self else { return }
             self.layoutTrafficLights()
+            self.linkPreview?.scheduleLayout()
             self.commandBar.reposition()
             self.findBar.reposition()
             self.capture.reposition()
@@ -126,11 +127,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         root.onInPageMiniLayout = { [weak self] _ in self?.inPageMini.browserLayoutChanged() }
         root.inPageMiniFrame = { [weak self] in
-            guard let self, let window = self.window, let frame = self.inPageMini.record?.controller.dockedScreenFrame else { return nil }
+            guard let self, let window = self.window, let frame = (self.inPageMini.record?.controller ?? self.linkPreview?.controller)?.dockedScreenFrame else { return nil }
             return self.root.convert(window.convertFromScreen(frame), from: nil)
         }
         root.onInPageMiniSlide = { [weak self] show, duration in
             self?.inPageMini.sidebarSlid(show: show, duration: duration)
+            self?.linkPreview?.controller?.sidebarSlid(show: show, duration: duration)
             self?.miniPlayer.sidebarSlid(show: show, duration: duration)
         }
         // Only a docked Mini needs the window's Esc monitor: with the setting off, none is installed.
@@ -5902,6 +5904,8 @@ extension BrowserWindowController: CommandBarHost {
         ReaderOptions.closeCurrent()
         SpaceEditorPanel.current?.close()
         previews.hide()
+        // A window of its own, it would cover the bar.
+        linkPreview?.dismiss()
         linkStatus.show(nil, in: root.cardFrame)
         // The sidebar slid out over the page steps aside too: the bar would open over its edge, and typing is no
         // time for it. Not while something holds it out (the guide pointing into it), nor when the bar opens on the

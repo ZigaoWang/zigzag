@@ -229,7 +229,7 @@ final class BrowserWebView: WKWebView {
         if window != nil { Self.debugLastMoveIn = ContinuousClock.now - start }
         #endif
         // Its tab went to the back mid-swipe: the swipe can't finish here any more.
-        if window == nil { linkPopup?.dismiss(); swipe.leftWindow() }
+        if window == nil { linkPopup?.dismiss(pageGone: true); swipe.leftWindow() }
         // In sight again: the pages one swipe away are drawn ready.
         if window != nil { snapshots.settle() }
         holdsFocusRequests((window as? BrowserWindow)?.fieldHasKeys == true)

@@ -3248,6 +3248,7 @@ extension MiniWindowController: CommandBarHost {
 
     func commandBarWillShow() {
         linkStatus.hide()
+        tab.webView?.linkPopup?.dismiss()
         strip.title.isHidden = true
         strip.isEditing = true
         chromeActivityChanged()
@@ -3773,6 +3774,7 @@ final class MiniStripView: TitlebarStrip {
         let crowded = isEditing && fieldRight - fieldLeft < Self.narrowestField
         for view in [wholePageButton, siteButton, pinButton, copyButton, openButton] as [NSView] {
             view.isHidden = crowded || (view === pinButton && hidesPin) || (view === wholePageButton && !showsWholePage)
+                || (!popupClose.isHidden && (view === siteButton || view === copyButton))
         }
         if crowded {
             spaceChip.isHidden = true
@@ -3784,7 +3786,6 @@ final class MiniStripView: TitlebarStrip {
         let fieldX = min(max(fieldLeft, round(bounds.midX - fieldWidth / 2)), fieldRight - fieldWidth)
         anchor.frame = NSRect(x: fieldX, y: y, width: fieldWidth, height: h)
     }
-                || (!popupClose.isHidden && (view === siteButton || view === copyButton))
 
     #if DEBUG
     /// minihover <name>|off: shows one of the strip's controls as under the pointer, for screenshots.
