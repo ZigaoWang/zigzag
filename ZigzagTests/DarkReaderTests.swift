@@ -465,6 +465,38 @@ struct DarkReaderTests {
         }
     }
 
+    /// With dark pages off, a site that fades its background through a custom property has the bar end on the color it
+    /// fades to, not one from halfway (#1057).
+    @Test func theBarEndsOnTheColorAFadedPropertyEndsOn() async throws {
+        try await withDefaults { () async throws in
+            DarkPages.mode = .off
+            let html = """
+            <html data-theme="dark"><head><style>
+            @property --bg { syntax: '<color>'; inherits: true; initial-value: #111111; }
+            html { --bg: #111111; transition: --bg 1s; }
+            html[data-theme=light] { --bg: #ffffff; }
+            body { margin: 0; min-height: 600px; background: var(--bg); color: #888; }
+            </style></head><body><p>Theme.</p></body></html>
+            """
+            let window = offScreenWindow()
+            defer { window.orderOut(nil) }
+            let webView = await page(html, in: window)
+            let dark = await until { (try? await state(webView))?["native"] as? Bool == true }
+            #expect(dark)
+            let told = hearWhatIsTold(webView)
+            // Between the looks two and five seconds after a page has loaded.
+            _ = try await webView.callAsyncJavaScript("""
+            const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+            await wait(2300);
+            const ended = new Promise((done) => addEventListener('transitionend', done, { once: true }));
+            document.documentElement.dataset.theme = 'light';
+            await Promise.race([ended, wait(2000)]);
+            await wait(300);
+            """, arguments: [:], in: nil, contentWorld: DarkPages.world)
+            #expect(told.colors.last == "#ffffff")
+        }
+    }
+
     /// A site that marks its dark theme on the root after load, as YouTube does with `dark`, is let go of (#712).
     @Test func aSiteMarkingItsDarkAfterLoadIsLetGoOf() async throws {
         try await withDefaults { () async throws in
@@ -518,6 +550,14 @@ struct DarkReaderTests {
         }
     }
 
+    private func hearWhatIsTold(_ webView: WKWebView) -> Told {
+        let told = Told()
+        let controller = webView.configuration.userContentController
+        controller.removeScriptMessageHandler(forName: DarkPages.messageName, contentWorld: DarkPages.world)
+        controller.add(told, contentWorld: DarkPages.world, name: DarkPages.messageName)
+        return told
+    }
+
     /// Counts the page script's looks from here on: each reads the page's color-scheme once.
     private func countLooks(_ webView: WKWebView) async throws {
         _ = try await webView.callAsyncJavaScript("""
@@ -542,10 +582,7 @@ struct DarkReaderTests {
             let webView = await page("<html><body style='background:#111;color:#eee;margin:0;min-height:600px'><p>Dark.</p></body></html>", in: window)
             let dark = await until { (try? await state(webView))?["native"] as? Bool == true }
             #expect(dark)
-            let told = Told()
-            let controller = webView.configuration.userContentController
-            controller.removeScriptMessageHandler(forName: DarkPages.messageName, contentWorld: DarkPages.world)
-            controller.add(told, contentWorld: DarkPages.world, name: DarkPages.messageName)
+            let told = hearWhatIsTold(webView)
             try await countLooks(webView)
             _ = try await js(webView, """
             for (let i = 0; i < 120; i++) {

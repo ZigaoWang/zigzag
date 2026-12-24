@@ -659,9 +659,9 @@
       headContent.observe(watchedHead, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'rel', 'media', 'disabled', 'content'] });
     }
   };
-  // A fade of the root's or body's background, once it's done.
+  // A fade of the root's or body's background, or of a custom property it may be drawn with, once it's done.
   addEventListener('transitionend', (e) => {
-    if ((e.target === document.documentElement || e.target === document.body) && /^(background|color|all)/.test(e.propertyName)) checkSoon(30);
+    if ((e.target === document.documentElement || e.target === document.body) && /^(background|color|all|--)/.test(e.propertyName)) checkSoon(30);
   }, true);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkSoon(100); });
   // While the page comes in it's looked at just before each frame is drawn (`requestAnimationFrame` runs then), until
