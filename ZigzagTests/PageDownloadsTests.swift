@@ -52,6 +52,11 @@ struct PageDownloadsTests {
         form.method = 'post'; form.action = '/attachment/posted.docx';
         document.body.append(form); form.submit();
       },
+      otherSitesFile(origin) { location.href = origin + '/attachment/other.docx'; },
+      async blankWindow() {
+        const made = window.open('');
+        window.loads = await made.fetch(location.origin + '/ads/one').then(() => true, () => false);
+      },
       crossOrigin(origin) {
         const a = anchor(origin + '/plain', 'cross.txt');
         document.body.append(a); a.click();
@@ -260,6 +265,35 @@ struct PageDownloadsTests {
         defer { setup.end() }
         try await setup.click("formPost", in: setup.tab())
         #expect(try await setup.saved("posted.docx") == "attachment posted.docx")
+    }
+
+    /// A page with ad blocking off for its site keeps it off when a file from another site downloads.
+    @Test func anotherSitesFileLeavesThePagesOwnBlocking() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        try await TestLists.using(allowed: ["127.0.0.1"]) {
+            let tab = try await setup.tab()
+            try await setup.click("otherSitesFile", in: tab)
+            #expect(try await setup.saved("other.docx") == "attachment other.docx")
+            #expect(try await TestLists.loadsAds(in: tab.ensureWebView()))
+        }
+    }
+
+    /// A blank window such a page writes into itself goes without the lists too, though the tab had them before.
+    @Test func aBlankWindowGoesWithoutTheListsAsItsPageDoes() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        try await TestLists.using(allowed: ["127.0.0.1"]) {
+            let tab = try await setup.tab()
+            let page = tab.ensureWebView()
+            for site in [setup.otherSite, setup.site] {
+                tab.load(site.appending(path: "page"))
+                for _ in 0..<100 where page.isLoading || page.url?.host() != site.host() { try await Task.sleep(for: .milliseconds(50)) }
+            }
+            try await setup.click("blankWindow", in: tab)
+            #expect(setup.host.tabs.count == 2)
+            #expect(try await page.callAsyncJavaScript("return window.loads", contentWorld: .page) as? Bool == true)
+        }
     }
 
     /// The download attribute only names same-origin files; another origin's link opens, as in Chrome and Safari.

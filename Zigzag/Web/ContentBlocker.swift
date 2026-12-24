@@ -70,6 +70,12 @@ enum ContentBlocker {
         }
     }
 
+    /// The bundled lists' version. It's in their compiled names, so an app update with new lists compiles them once.
+    private static let version: String? = Bundle.main.url(forResource: "blocklist.info", withExtension: "json")
+        .flatMap { try? Data(contentsOf: $0) }.map { String($0.hashValueStable, radix: 36) }
+
+    private static let fallbackID = "zigzag-trackers-" + String(Data(fallbackJSON.utf8).hashValueStable, radix: 36)
+
     /// Looks up the compiled lists, compiling the bundled ones if this version hasn't been compiled yet.
     static func prepare() {
         AdEngine.shared.onChange = { DispatchQueue.main.async { changed.send() } }
@@ -77,7 +83,6 @@ enum ContentBlocker {
         let store = WKContentRuleListStore.default()!
         // The small built-in list, until the full one is ready: compiled once per version, then looked up. Compiling
         // it on every launch held the main thread for a few hundred milliseconds as Zigzag started (#89).
-        let fallbackID = "zigzag-trackers-" + String(Data(fallbackJSON.utf8).hashValueStable, radix: 36)
         let useFallback: @MainActor (WKContentRuleList?) -> Void = { list in
             fallbackList = list
             if ruleLists.isEmpty, list != nil { changed.send() }
@@ -94,10 +99,7 @@ enum ContentBlocker {
                 }
             }
         }
-        guard let info = Bundle.main.url(forResource: "blocklist.info", withExtension: "json"),
-              let infoData = try? Data(contentsOf: info) else { return }
-        // The identifiers carry the lists' version, so an app update with new lists compiles them once.
-        let version = String(infoData.hashValueStable, radix: 36)
+        guard let version else { return }
         Task {
             guard let blocking = await compiled(.blocking, version: version) else { return }
             let hiding = await compiled(.hiding, version: version)
@@ -133,7 +135,31 @@ enum ContentBlocker {
     // MARK: Applying
 
     /// The lists a page should be blocked with right now, if any.
-    static var activeLists: [WKContentRuleList] { ruleLists.isEmpty ? [fallbackList].compactMap { $0 } : ruleLists }
+    static var activeLists: [WKContentRuleList] {
+        #if DEBUG
+        if let debugLists { return debugLists }
+        #endif
+        return ruleLists.isEmpty ? [fallbackList].compactMap { $0 } : ruleLists
+    }
+
+    /// Every list a web view may have from Zigzag.
+    private static var everyList: [WKContentRuleList] {
+        let lists = ruleLists + [fallbackList].compactMap { $0 }
+        #if DEBUG
+        if let debugLists { return lists + debugLists }
+        #endif
+        return lists
+    }
+
+    #if DEBUG
+    /// For tests: small lists in place of the bundled ones, which the test host doesn't compile.
+    static var debugLists: [WKContentRuleList]?
+    #endif
+
+    /// The names of Zigzag's lists, those still compiling too: a page left without them stays so when they're ready.
+    private static var listNames: Set<String> {
+        Set(everyList.compactMap(\.identifier) + [fallbackID] + (version.map { [Bundled.blocking.prefix + $0, Bundled.hiding.prefix + $0] } ?? []))
+    }
 
     // MARK: Site filters
 
@@ -177,17 +203,56 @@ enum ContentBlocker {
         BlockedScriptStandIns.apply(true, to: configuration.userContentController)
     }
 
-    /// Puts the right lists on a page's web view for where it's going: none if blocking is off or the site
-    /// is allowed, otherwise the full ones (or the short one until they're ready).
-    static func apply(to webView: WKWebView, for url: URL?) {
-        let controller = webView.configuration.userContentController
-        let wanted = blocks(on: url) ? activeLists : []
-        for list in ruleLists + [fallbackList].compactMap({ $0 }) where !wanted.contains(list) {
-            controller.remove(list)
+    /// Readies a web view for the page it's going to: the full lists (or the short one until they're ready), or none
+    /// for that page alone if its site is allowed. The page it's on, which may stay (a download), and other tabs with
+    /// the same lists (a page's new window has its opener's) keep what they have.
+    static func prepare(_ webView: WKWebView, for url: URL, preferences: WKWebpagePreferences) {
+        guard isEnabled, WebKitPrivateAPI.canLeaveOutRuleLists else { return apply(to: webView, for: url) }
+        let blocked = blocks(on: url)
+        if blocked {
+            put(activeLists, on: webView)
+        } else {
+            leaveOut(of: preferences)
         }
-        for list in wanted { controller.add(list) }
+        applyScripts(to: webView, for: url, lists: blocked && !activeLists.isEmpty)
+    }
+
+    /// Loads one page without the lists its web view has; extensions' rules stay.
+    static func leaveOut(of preferences: WKWebpagePreferences) {
+        WebKitPrivateAPI.leaveOutRuleLists(listNames, of: preferences)
+    }
+
+    /// Puts the right lists on a web view for the page it shows: none if blocking is off or the site is allowed,
+    /// unless another tab with the same lists still needs them.
+    static func apply(to webView: WKWebView, for url: URL?) {
+        let blocked = blocks(on: url)
+        put(blocked || isNeededByOthers(webView) ? activeLists : [], on: webView)
+        applyScripts(to: webView, for: url, lists: blocked && !activeLists.isEmpty)
+    }
+
+    /// A page left without the lists has arrived: they come off, so a blank window it opens goes without them too.
+    static func pageArrived(in webView: WKWebView, at url: URL?) {
+        guard !blocks(on: url), !isNeededByOthers(webView) else { return }
+        put([], on: webView)
+    }
+
+    private static func put(_ lists: [WKContentRuleList], on webView: WKWebView) {
+        let controller = webView.configuration.userContentController
+        for list in everyList where !lists.contains(list) { controller.remove(list) }
+        for list in lists { controller.add(list) }
+    }
+
+    /// Whether another tab with this web view's lists shows, or is going to, a page that's blocked. Without WebKit's
+    /// choice per page, the page loading decides for them all.
+    private static func isNeededByOthers(_ webView: WKWebView) -> Bool {
+        WebKitPrivateAPI.canLeaveOutRuleLists && PageImages.sharing(with: webView).contains { other in
+            blocks(on: other.url) || blocks(on: WebKitPrivateAPI.committedURL(of: other) ?? other.url)
+        }
+    }
+
+    private static func applyScripts(to webView: WKWebView, for url: URL?, lists: Bool) {
         // A library the lists stop that a site needs to start gets a harmless stand-in, where they're on.
-        BlockedScriptStandIns.apply(!wanted.isEmpty, to: controller)
+        BlockedScriptStandIns.apply(lists, to: webView.configuration.userContentController)
         applyFilters(to: webView, for: url)
     }
 

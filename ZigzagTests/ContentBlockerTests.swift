@@ -4,8 +4,52 @@ import Testing
 import WebKit
 @testable import Zigzag
 
-/// The ad and tracker lists in the app (scripts/update_blocklists.sh): what they stop, and that pages themselves open.
+/// A small list in place of the bundled ones, which the test host doesn't compile: it stops /ads/ and hides .ad.
 @MainActor
+enum TestLists {
+    private static let rules = """
+    [{"trigger": {"url-filter": "/ads/"}, "action": {"type": "block"}},
+     {"trigger": {"url-filter": ".*"}, "action": {"type": "css-display-none", "selector": ".ad"}}]
+    """
+
+    static func compiled(_ name: String, in store: WKContentRuleListStore) async throws -> WKContentRuleList {
+        try #require(try await store.compileContentRuleList(forIdentifier: name, encodedContentRuleList: rules))
+    }
+
+    /// A rule list store of the test's own.
+    static func withStore(_ body: (WKContentRuleListStore) async throws -> Void) async throws {
+        let folder = try FileManager.default.scratchFolder("zigzag-lists")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try await body(try #require(WKContentRuleListStore(url: folder)))
+    }
+
+    /// Ad blocking on with that list, except on the `allowed` sites.
+    static func using(allowed: Set<String>, _ body: () async throws -> Void) async throws {
+        try await withStore { store in
+            let list = try await compiled("zigzag-test-list", in: store)
+            let enabled = ContentBlocker.isEnabled, sites = ContentBlocker.allowedSites
+            defer {
+                ContentBlocker.debugLists = nil
+                ContentBlocker.isEnabled = enabled
+                ContentBlocker.allowedSites = sites
+            }
+            ContentBlocker.debugLists = [list]
+            ContentBlocker.isEnabled = true
+            ContentBlocker.allowedSites = allowed
+            try await body()
+        }
+    }
+
+    /// Whether a request the list stops gets through.
+    static func loadsAds(in page: WKWebView) async throws -> Bool {
+        try await page.callAsyncJavaScript("return await fetch('/ads/' + Math.random()).then(() => true, () => false)", contentWorld: .page) as? Bool == true
+    }
+}
+
+/// The ad and tracker lists in the app (scripts/update_blocklists.sh): what they stop, and that pages themselves open;
+/// and each page's own ad blocking.
+@MainActor
+@Suite(.serialized)
 struct ContentBlockerTests {
     private typealias Rule = [String: [String: Any]]
 
@@ -85,6 +129,69 @@ struct ContentBlockerTests {
         // A rule meant for pages still stops one.
         let stopped = await Loading.load(address.appending(path: "popup/ad"), in: webView)
         #expect(stopped?.domain == "WebKitErrorDomain" && stopped?.code == 104)
+    }
+
+    // MARK: Each page's own
+
+    private static func pages() throws -> LocalPageServer {
+        try LocalPageServer { _, _ in .html("<!doctype html><title>page</title>") }
+    }
+
+    /// The same server under another name, another site to Zigzag.
+    private static func localhost(_ site: URL) throws -> URL {
+        try #require(URL(string: site.absoluteString.replacingOccurrences(of: "127.0.0.1", with: "localhost")))
+    }
+
+    private static func arrived(_ url: URL, in page: WKWebView) async throws {
+        for _ in 0..<200 where page.isLoading || page.title != "page" || page.url?.path != url.path { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(page.title == "page" && page.url?.path == url.path)
+    }
+
+    /// A tab with the page at `url`; with an opener, on its set of lists, as a page's new window is.
+    private static func tab(at url: URL, openedBy opener: Tab? = nil) async throws -> Tab {
+        let tab = Tab(url: nil, spaceID: UUID(), configuration: opener?.ensureWebView().configuration)
+        tab.load(url)
+        try await arrived(url, in: tab.ensureWebView())
+        return tab
+    }
+
+    @Test func aTabAPageOpensLeavesThePagesOwnBlocking() async throws {
+        let server = try Self.pages()
+        let site = try await server.start(), allowed = try Self.localhost(site)
+        defer { server.stop() }
+        try await TestLists.using(allowed: ["localhost"]) {
+            let app = try await Self.tab(at: allowed.appending(path: "app"))
+            defer { app.close() }
+            #expect(try await TestLists.loadsAds(in: app.ensureWebView()))
+            let opened = try await Self.tab(at: site.appending(path: "opened"), openedBy: app)
+            defer { opened.close() }
+            #expect(try await TestLists.loadsAds(in: opened.ensureWebView()) == false)
+            #expect(try await TestLists.loadsAds(in: app.ensureWebView()))
+            // The first page loading again leaves the other's on.
+            let again = allowed.appending(path: "again")
+            app.load(again)
+            try await Self.arrived(again, in: app.ensureWebView())
+            #expect(try await TestLists.loadsAds(in: app.ensureWebView()))
+            #expect(try await TestLists.loadsAds(in: opened.ensureWebView()) == false)
+        }
+    }
+
+    /// Where WebKit has no choice per page, the lists still come off the web view for an allowed site.
+    @Test func anAllowedSiteLoadsWithoutTheListsOnAnyWebKit() async throws {
+        let server = try Self.pages()
+        let site = try await server.start(), url = site.appending(path: "page")
+        defer { server.stop() }
+        try await TestLists.using(allowed: ["127.0.0.1"]) {
+            let configuration = WebKitPrivateAPITests.ephemeralConfiguration()
+            ContentBlocker.attach(to: configuration)
+            let page = WKWebView(frame: .zero, configuration: configuration)
+            WebKitPrivateAPI.$debugUnavailable.withValue(["_setContentRuleListsEnabled:exceptions:"]) {
+                ContentBlocker.prepare(page, for: url, preferences: WKWebpagePreferences())
+            }
+            page.load(URLRequest(url: url))
+            try await Self.arrived(url, in: page)
+            #expect(try await TestLists.loadsAds(in: page))
+        }
     }
 
     /// The lists reach people only with a release, so scripts/release.sh warns when they're over two weeks old.

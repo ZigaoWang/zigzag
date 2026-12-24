@@ -3430,7 +3430,7 @@ extension Tab: WKNavigationDelegate {
             loadIsGet = (navigationAction.request.httpMethod ?? "GET").uppercased() == "GET"
             // The page's ad blocking follows where it's going: allowed sites load without it. Only now, once it's
             // going there.
-            if !showsExtensionPage { ContentBlocker.apply(to: webView, for: url) }
+            if !showsExtensionPage { ContentBlocker.prepare(webView, for: url, preferences: preferences) }
             // The site's zapped elements, hidden from document start (`PageBoosts`).
             PageBoosts.prepare(webView, for: showsExtensionPage ? nil : url, privateStore: privateStore,
                                errorPage: isErrorPage)
@@ -3649,6 +3649,10 @@ extension Tab: WKNavigationDelegate {
         // WebRTC follows the shown page after redirects; a response that isn't shown changes nothing.
         if navigationResponse.isForMainFrame {
             WebRTCProtection.apply(to: webView, for: policy == .allow ? response.url : webView.url, in: self)
+            // The page that stays gets its own ad blocking back.
+            if policy != .allow, !showsExtensionPage {
+                ContentBlocker.apply(to: webView, for: WebKitPrivateAPI.committedURL(of: webView) ?? url)
+            }
         }
         // A file blocked by `DownloadPolicy`, a frame's too: a refused export never goes without a word.
         if policy == .cancel {
@@ -3990,6 +3994,7 @@ extension Tab: WKNavigationDelegate {
             // The same page loaded again keeps its Reader button until it's read.
             if webView.url?.withoutFragment != committedURL?.withoutFragment { setArticle(false) }
         }
+        if !showsExtensionPage { ContentBlocker.pageArrived(in: webView, at: webView.url) }
         // The page that landed is the page the door is for: it stays for an allowed origin, and a page that went
         // somewhere else has it taken out, so the dev page it became keeps its own fetch, XHR and HMR socket.
         if let landed = webView.url {

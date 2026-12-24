@@ -307,6 +307,9 @@
 ## Compatibility mode
 - Compatibility mode on for a site in Site Controls → extensions, ad blocking, cookie banners, zapped elements and custom style are all off there and on its subdomains; other sites keep theirs.
   Test: SiteCompatibilityTests.onSetsEverythingAsideForThatSiteOnly
+- A page without ad blocking (Compatibility mode, or Ad blocking off for its site) that opens another site in a new tab, or downloads a file from one → stays without it until it's reloaded; the new tab follows its own site.
+  Test: ContentBlockerTests.aTabAPageOpensLeavesThePagesOwnBlocking
+  Test: PageDownloadsTests.anotherSitesFileLeavesThePagesOwnBlocking
 - Turned off again → the site's own choices for each come back exactly as they were; none of them changed while it was on.
   Test: SiteCompatibilityTests.offRestoresTheChoicesExactly
 - Turned off on a subdomain of a site it's on for → off for that site too, as allowing ads is.
