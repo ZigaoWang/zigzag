@@ -43,6 +43,35 @@ struct CommandBarPlacementTests {
         #expect(p.origin(for: .standard).x == floor(600 - p.width / 2))
     }
 
+    /// The right half of the page, 8pt from the left one, or its bottom quarter.
+    private func inPane(_ width: CGFloat, _ height: CGFloat = 900, sidebar: CGFloat = 240, quarter: Bool = false) -> (bar: CommandBarPlacement, pane: NSRect) {
+        let one = placement(width, height, sidebar: sidebar), page = one.page
+        let x = page.minX + floor((page.width - 8) / 2) + 8, y = quarter ? page.minY + floor((page.height - 8) / 2) + 8 : page.minY
+        let pane = NSRect(x: x, y: y, width: page.maxX - x, height: page.maxY - y)
+        return (CommandBarPlacement(bounds: one.bounds, page: page, minimumHeight: Self.minimum, pane: pane), pane)
+    }
+
+    /// New Split View's bar: centered in the empty pane, its margins kept, as high in it as over a page.
+    @Test func inAPaneItIsCenteredInIt() {
+        for (width, bar) in [(1440, 524), (1800, 640), (2400, 640)] as [(CGFloat, CGFloat)] {
+            let (p, pane) = inPane(width)
+            #expect(p.width == bar, "\(width)")
+            #expect(abs(p.guideX - pane.midX) <= 1, "\(width)")
+            #expect(p.defaultTop == pane.minY + floor(pane.height * 0.18))
+        }
+        let (p, pane) = inPane(1440, quarter: true)
+        #expect(p.defaultTop == pane.minY + floor(pane.height * 0.18))
+    }
+
+    /// In a narrow pane it keeps the width it has over the narrowest page, whole inside the page.
+    @Test func inANarrowPaneItKeepsItsWidth() {
+        for width in [560, 620, 700, 760, 820, 900] as [CGFloat] {
+            let (p, pane) = inPane(width, sidebar: 216), x = p.origin(for: .standard).x
+            #expect(p.width == min(max(CommandBarPlacement.minimumWidth, pane.width - 64), p.page.width - 64), "\(width)")
+            #expect(x >= p.page.minX + CommandBarPlacement.edgeMargin && x + p.width <= p.page.maxX - CommandBarPlacement.edgeMargin, "\(width)")
+        }
+    }
+
     @Test func nearAGuideSnapsOntoIt() {
         let p = placement(1440, 900)
         let home = p.origin(for: .standard)
