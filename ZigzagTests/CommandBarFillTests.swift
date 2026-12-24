@@ -517,6 +517,22 @@ import Testing
         }
     }
 
+    /// A server you've been to, typed with its port: it comes first, with the search still the next row.
+    @Test func aServerYouHaveBeenToKeepsItsSearch() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        await addFavorite("https://zqnas:5000/")
+        let host = Host()
+        let (bar, _, _) = try bar(host)
+        defer { bar.dismiss(restoringFocus: false) }
+        bar.debugType("zqnas:5000")
+        await historyAnswered()
+        let server = URL(string: "https://zqnas:5000")!
+        #expect(bar.debugResults.prefix(2).map(\.kind) == [.open(server), .search("zqnas:5000")])
+        bar.debugEnter()
+        #expect(host.opened == [.open(server)])
+    }
+
     /// Over the address (⌘L), a suggestion fills the same way.
     @Test func theAddressFillsTheSameWay() throws {
         let host = Host()

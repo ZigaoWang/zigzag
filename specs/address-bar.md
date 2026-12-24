@@ -95,6 +95,7 @@
   Test: LinkListTests.aLinkAndWordsFromSeveralLinesAreSearched
 - A server's short name with a port, or with a slash right after it and nothing more (nas:5000, router/) → it opens over http, with the web search for it in the next row; pasted with Paste and Go or dropped on an address, it opens too. A word alone, and/or, 16:9 and 10:30 are searched.
   Test: AddressTests.aServersShortNameTakesAPortOrASlash
+  Test: CommandBarFillTests.aServerYouHaveBeenToKeepsItsSearch
   Test: AddressDropTests.textThatReadsAsAnAddressLoads
 - Either of these selected in a page's text → no Open for it in the right-click menu.
   Test: AddressTests.aFullAddressMayHaveSpacesInIt
