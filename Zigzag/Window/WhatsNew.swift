@@ -573,7 +573,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
     func handle(_ event: NSEvent) -> NSEvent? {
         let mods = event.modifierFlags.intersection([.command, .option, .control])
         let key = Shortcuts.latinKey(of: event)
-        if mods == .command, key == "q" { return event }
+        if mods == .command && key == "q" || AppDelegate.isQuitKey(event) { return event }
         if mods == .command, key == "c", window?.firstResponder is NSTextView { return event }
         if mods.isEmpty && [36, 76, 53].contains(event.keyCode) || mods == .command && key == "w" { close(); return nil }
         guard mods.isEmpty || mods == .command else { return nil }

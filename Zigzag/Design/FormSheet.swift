@@ -211,6 +211,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
 
     /// Every key while the form is up goes through here.
     func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
+        // Quit's shortcut as it is now asks about quitting itself.
+        if AppDelegate.isQuitKey(event) { return event }
         // A dropdown's menu, open over the form, has the keys while it's up.
         if MenuPanel.current != nil { return event }
         // So does an icon grid opened from its heading.

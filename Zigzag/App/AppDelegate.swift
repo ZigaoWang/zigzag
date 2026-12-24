@@ -372,7 +372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Quit Zigzag's shortcut as it is now, after Settings › Shortcuts; ⌘Q before the menu bar is built.
     static var quitCombo: Shortcuts.Combo {
-        Shortcuts.allItems.first { $0.action == #selector(quitFromMenu(_:)) }.map(Shortcuts.combo(of:))
+        Shortcuts.item(for: #selector(quitFromMenu(_:))).map(Shortcuts.combo(of:))
             ?? Shortcuts.Combo(key: "q", modifiers: NSEvent.ModifierFlags.command.rawValue)
     }
 

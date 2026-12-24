@@ -145,6 +145,9 @@
 - ⌘C, ⌘V, ⌘X, ⌘A or ⌘Z in a form's field → they edit the text, on a keyboard without Latin letters too (Russian, Greek, Hebrew).
   Test: FormSheetTests.typingAndEditingReachTheField
   Test: FormSheetTests.editingKeysWorkOnALayoutWithoutLatinLetters
+- Quit's shortcut with a form or a question up, whichever keys it has → quits as anywhere else; again while Zigzag asks before quitting → yes.
+  Test: QuitDownloadsTests.theQuitKeyAgainQuits
+  Test: QuitDownloadsTests.aChangedQuitKeyAgainQuits
 
 ## Menus
 - Settings or the getting-started guide naming a shortcut (New Tab, Next Tab and Previous Tab, Zigzag Mini's Open in) → the keys it has now; changed in Settings › Shortcuts, the words follow; without keys, the words leave them out.

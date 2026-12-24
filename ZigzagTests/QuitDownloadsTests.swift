@@ -251,4 +251,28 @@ struct QuitDownloadsTests {
         #expect(!host.subviews.contains { $0 is ConfirmSheet })
         #expect(EventMonitors.counts["AppDelegate", default: 0] == monitors)
     }
+
+    /// Quit given other keys in Settings › Shortcuts: those keys get past a form and a question, and pressed again
+    /// while it asks they mean yes.
+    @Test func aChangedQuitKeyAgainQuits() throws {
+        let item = try #require(Shortcuts.item(for: #selector(AppDelegate.quitFromMenu(_:)))), shipped = Shortcuts.combo(of: item)
+        item.keyEquivalentModifierMask = [.command, .option]
+        defer { item.keyEquivalentModifierMask = shipped.flags }
+        let window = quitWindow()
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        let key = try NSEvent.key(12, [.command, .option], typed: "q", in: window)
+        try #require(AppDelegate.isQuitKey(key))
+        let form = FormSheet.show(in: host, title: "Edit", rows: [], confirmTitle: "Save") { _ in }
+        #expect(form.handle(key, in: window) === key)
+        form.close()
+
+        var quits: [Bool] = []
+        AppDelegate.waitForQuitAnswer(in: host, of: window, pausing: 0, losing: 0) { quits.append($0) }
+        let sheet = try #require(host.subviews.last as? ConfirmSheet)
+        #expect(sheet.handle(key, in: window) === key)
+        #expect(AppDelegate.quitKeyAgain(key, in: host) == nil)
+        #expect(quits == [true])
+        #expect(!AppDelegate.isAskingToQuit)
+    }
 }

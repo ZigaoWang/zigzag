@@ -159,6 +159,8 @@ final class ConfirmSheet: NSView {
 
     /// Every key while it's up goes through here; ⌘W and other shortcuts don't reach the page behind it.
     func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
+        // Quit's shortcut as it is now: it asks about quitting or, pressed again, means yes.
+        if AppDelegate.isQuitKey(event) { return event }
         let focused = (window.firstResponder as? InteractiveView).flatMap { $0.isDescendant(of: panel) && $0.hasKeyboardFocus ? $0 : nil }
         switch Self.keyAction(keyCode: event.keyCode, modifiers: event.modifierFlags, characters: Shortcuts.latinKey(of: event),
                               destructive: isDestructive, buttonFocused: focused != nil, confirmFocused: focused === confirm) {
