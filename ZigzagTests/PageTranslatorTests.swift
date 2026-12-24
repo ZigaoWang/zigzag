@@ -1161,6 +1161,13 @@ extension PageTranslatorTests {
         controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing }
     }
 
+    /// Another message, with its Undo.
+    private func showUndo(in controller: BrowserWindowController) {
+        Toast.show("Closed", action: ("Undo", {}), duration: 30, in: controller)
+    }
+
+    private func showsUndo(_ controller: BrowserWindowController) -> Bool { toast(in: controller)?.label.stringValue == "Closed" }
+
     /// "Translating…" is up: the one translation toast with no button.
     private func saysTranslating(_ controller: BrowserWindowController) -> Bool {
         toast(in: controller).map { $0.symbol == "translate" && $0.actionButton.isHidden } ?? false
@@ -1207,16 +1214,54 @@ extension PageTranslatorTests {
             #expect(await waitFor(10) { tab.foreignLanguage != nil })
             #expect(toast(in: controller) == nil)
             manager.select(tab)
-            #expect(Toast.owner(in: controller) === tab)
+            #expect(await waitFor { Toast.owner(in: controller) === tab })
             manager.select(front)
             #expect(toast(in: controller) == nil)
             manager.select(tab)
-            #expect(toast(in: controller) == nil)
+            let again = await waitFor(0.5) { toast(in: controller) != nil }
+            #expect(!again)
             manager.select(front)
             tab.reload()
             #expect(await waitFor(10) { tab.translationOffer == .due })
             manager.select(tab)
-            #expect(Toast.owner(in: controller) === tab)
+            #expect(await waitFor { Toast.owner(in: controller) === tab })
+        }
+    }
+
+    /// Undo stays up when you go to a page still to be offered, or one loads in front of you: the offer comes once
+    /// Undo has gone.
+    @Test func anOfferWaitsUntilAnotherToastHasGone() async throws {
+        try await inWindow(pages: ["/nl": Self.dutchPage]) { controller, manager, _, address in
+            let page = address.appendingPathComponent("nl")
+            let behind = manager.newTab(url: page, select: false)
+            #expect(await waitFor(10) { behind.foreignLanguage != nil })
+            showUndo(in: controller)
+            manager.select(behind)
+            let replaced = await waitFor(0.5) { !showsUndo(controller) }
+            #expect(!replaced)
+            Toast.hide(in: controller)
+            #expect(await waitFor(10) { Toast.owner(in: controller) === behind })
+            showUndo(in: controller)
+            let opened = manager.newTab(url: page)
+            #expect(await waitFor(10) { opened.foreignLanguage != nil })
+            #expect(showsUndo(controller))
+            Toast.hide(in: controller)
+            #expect(await waitFor(10) { Toast.owner(in: controller) === opened })
+        }
+    }
+
+    /// Tabs closed onto a page still to be offered: "Closed 2 tabs" has its time, and the offer isn't lost under it.
+    @Test func closingTabsOntoAnotherPageOffersItAfterUndo() async throws {
+        try await inWindow(pages: ["/nl": Self.dutchPage]) { controller, manager, front, address in
+            let page = address.appendingPathComponent("nl")
+            let tab = manager.newTab(url: page, select: false), other = manager.newTab(url: page, select: false)
+            #expect(await waitFor(10) { tab.foreignLanguage != nil })
+            controller.closeManyWithUndoToast([front, other])
+            #expect(manager.selectedTab === tab)
+            let replaced = await waitFor(0.5) { toast(in: controller)?.symbol != "xmark.circle" }
+            #expect(!replaced)
+            Toast.hide(in: controller)
+            #expect(await waitFor(10) { Toast.owner(in: controller) === tab })
         }
     }
 
@@ -1229,7 +1274,7 @@ extension PageTranslatorTests {
             #expect(await waitFor(10) { tab.foreignLanguage != nil })
             #expect(toast(in: controller) == nil)
             manager.select(tab)
-            #expect(Toast.owner(in: controller) === tab)
+            #expect(await waitFor { Toast.owner(in: controller) === tab })
         }
     }
 

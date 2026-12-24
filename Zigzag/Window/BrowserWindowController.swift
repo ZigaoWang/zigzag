@@ -2687,6 +2687,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
+    /// Whether a toast that isn't about `tab`'s translation, like Undo, is up where its own would show.
+    private func showsAnotherToast(than tab: Tab) -> Bool {
+        Toast.showsAnother(than: tab, tab.webView, over: translationMini(tab)?.overlay ?? root.overlay)
+    }
+
     /// Takes down the translation toast about the page in `webView`, here or over its Zigzag Mini.
     private func hideTranslationToast(for webView: WKWebView) {
         Toast.hide(for: webView, in: self)
@@ -2710,14 +2715,22 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         guard let tab = tabManager.selectedTab, let language = tab.foreignLanguage, !tab.isTranslated,
               PageTranslator.readsLanguage(of: tab.url, errorPage: tab.showsErrorPage),
               let site = ContentBlocker.site(of: tab.url) else { return }
-        tab.translationOffer = .made
         switch PageTranslator.Choices().automatic(language: language, site: site, translatedHere: translatedSites[site] != nil,
                                                   neverHere: neverTranslatedHere, offers: PageTranslator.offers,
                                                   declined: translationDeclined.contains(site)) {
         case .translate: translatePage(asked: false)
         case .offer:
             showTranslationOffer(tab, language: language)
-        case .nothing: break
+        case .nothing: tab.translationOffer = .made
+        }
+    }
+
+    /// Offers or translates the page in view if that's still due. A turn later: closing tabs selects the next one
+    /// before its own toast is up.
+    private func offerDueTranslation() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.tabManager.selectedTab?.translationOffer == .due else { return }
+            self.offerTranslation()
         }
     }
 
@@ -2738,6 +2751,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             Toast.show(text, symbol: "translate", action: translate, options: options, duration: 6, closes: true, over: mini.overlay, area: mini.overlay.bounds, onClose: declined)
             return
         }
+        // Another toast, like Undo, stays up: the offer comes once it has gone.
+        guard !showsAnotherToast(than: tab) else {
+            tab.translationOffer = .due
+            Toast.onceGone(in: self) { [weak self] in self?.offerDueTranslation() }
+            return
+        }
+        tab.translationOffer = .made
         translationOfferPage = tab.url
         Toast.show(text, symbol: "translate", action: translate, options: options, duration: 6, closes: true, owner: tab, onClose: declined, in: self)
     }
@@ -2902,8 +2922,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// A translation just `asked` for takes the place of any toast; otherwise another one that's up, like Undo, stays
     /// until it goes.
     private func showTranslating(_ run: PageTranslation, asked: Bool = false, announces: Bool = true) {
-        guard let tab = run.tab, let webView = run.webView,
-              asked || !Toast.showsAnother(than: webView, over: translationMini(tab)?.overlay ?? root.overlay) else { return }
+        guard let tab = run.tab, asked || !showsAnotherToast(than: tab) else { return }
         let percent = PageTranslator.percent(run.fraction)
         let text = percent > 0
             ? String(localized: "Translating from \(run.name)… \(percent)%", comment: "Toast while a page is translated, with how much is done. The language is its name, like French; then a percent, like 40%.")
@@ -2919,7 +2938,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if let page, page !== tab?.webView { Toast.hide(for: page, in: self) }
         if let tab, page !== tab.webView, let run = translations.run(for: ObjectIdentifier(tab)), !run.quiet { showTranslating(run) }
         // Loaded while you were on another tab: translated or offered now.
-        if tab?.translationOffer == .due { offerTranslation() }
+        offerDueTranslation()
     }
 
     /// `quiet`: a round for text a translated page added or changed, from `source`, the page's language.

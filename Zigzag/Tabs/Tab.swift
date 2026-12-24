@@ -1490,8 +1490,9 @@ final class Tab: NSObject {
     enum TranslationOffer {
         /// Not known to be in another language.
         case unread
-        /// In another language, and no window has acted on it yet.
+        /// In another language, and still to be offered or translated.
         case due
+        /// Offered, translated, or left alone as your choices say.
         case made
     }
     var translationOffer = TranslationOffer.unread

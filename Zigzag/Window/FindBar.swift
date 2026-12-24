@@ -1048,6 +1048,8 @@ final class ToastView: FloatingPanelView {
     let spinner = Spinner()
     /// The symbol it shows, to tell a new message from an update of the one up.
     var symbol: String?
+    /// Runs when it has left the screen.
+    var onGone: (() -> Void)?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -1071,6 +1073,13 @@ final class ToastView: FloatingPanelView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        guard superview == nil, let onGone else { return }
+        self.onGone = nil
+        onGone()
+    }
 
     static let height = Tokens.Metric.toastHeight
 
@@ -1206,11 +1215,17 @@ enum Toast {
         hide(over: host)
     }
 
-    /// Whether a toast other than `owner`'s is up over `host`.
-    static func showsAnother(than owner: AnyObject, over host: NSView) -> Bool {
+    /// Whether a toast that none of `owners` owns is up over `host`.
+    static func showsAnother(than owners: AnyObject?..., over host: NSView) -> Bool {
         let state = state(for: host)
         guard let toast = state.toast, toast.superview === host, !toast.dismissing else { return false }
-        return state.owner !== owner
+        guard let owner = state.owner else { return true }
+        return !owners.contains { $0 === owner }
+    }
+
+    /// Runs `work` once this window's toast has left the screen; another message shown in it meanwhile puts that off.
+    static func onceGone(in controller: BrowserWindowController, _ work: @escaping () -> Void) {
+        state(for: controller.root.overlay).toast?.onGone = work
     }
 
     /// The owner of this window's current toast, if any.
