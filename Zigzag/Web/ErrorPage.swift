@@ -627,7 +627,7 @@ enum ErrorPage {
     }
 
     /// What an error page's colors come from.
-    private struct Look: Equatable {
+    struct Look: Equatable {
         var space: SpaceInfo?
         var highContrast: Bool
 
@@ -636,7 +636,7 @@ enum ErrorPage {
             highContrast = Tokens.Contrast.isHigh(webView.effectiveAppearance)
         }
     }
-    private final class Colored {
+    final class Colored {
         let look: Look
         init(_ look: Look) { self.look = look }
     }

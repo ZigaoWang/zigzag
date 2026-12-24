@@ -175,6 +175,7 @@ enum BookmarksPage {
             "EXPORT": HTMLEscape.text(BookmarkExchange.exportTitle),
             "WORDS": words,
             "STYLE": PageStyle.css(theme: HistoryPage.theme(for: webView)),
+            "ICON": PageStyle.iconScript,
             "TITLE": PageStyle.title(pageTitle),
             "SEARCH": PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search bookmarks", comment: "Placeholder of the search field on the Bookmarks page."))),
             "MARK": WordmarkView.svg(class: "mark", label: nil),
@@ -296,7 +297,6 @@ mark { background: none; color: inherit; font-weight: 600; }
 .empty { text-align: center; padding: var(--no-match-top) 0; color: var(--muted); }
 .empty.quiet svg { display: none; }
 .empty svg { width: var(--empty-mark); height: auto; color: var(--text); opacity: var(--empty-mark-opacity); display: block; margin: 0 auto var(--empty-gap); }
-.empty #emptyText { max-width: var(--empty-width); margin: 0 auto; text-wrap: balance; }
 .empty .button { margin-top: var(--empty-action-gap); }
 #more { height: 1px; }
 </style>
@@ -343,11 +343,7 @@ const svg = (path, cls) => { const s = document.createElementNS('http://www.w3.o
 const barPath = '<path d="M2 3.2h12M4.6 7.2h6.8M4.6 10.2h6.8M2.6 5.6v7.2c0 .4.3.6.6.6h9.6c.3 0 .6-.2.6-.6V5.6" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>';
 const chevronPath = '<path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const icon = (url) => {
-  const img = new Image(); img.alt = ''; img.loading = 'lazy'; img.src = 'zigzag://icon/?u=' + encodeURIComponent(url);
-  img.onerror = () => img.replaceWith(el('span', 'dot'));
-  return img;
-};
+%ICON%
 const where = (url) => { const short = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''); try { return decodeURI(short); } catch { return short; } };
 
 // Matches are marked as the search finds them: case, accents and full-width letters aside.
@@ -412,7 +408,7 @@ function row(item) {
     r.href = item.url; r.title = item.url;
     const title = el('span', item.nameless ? 'title nameless' : 'title'); title.append(marked(item.title));
     const address = el('span', 'where'); address.append(marked(where(item.url)));
-    r.append(icon(item.url), title, address);
+    r.append(icon(item.url, true), title, address);
     r.addEventListener('click', (e) => {
       if (e.shiftKey) return;
       e.preventDefault();

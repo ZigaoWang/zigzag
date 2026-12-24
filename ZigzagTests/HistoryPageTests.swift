@@ -237,8 +237,23 @@ struct HistoryPageTests {
         return (webView, window, browser)
     }
 
+    /// Has an icon for every site but news.com.
+    private final class Icons: NSObject, WKURLSchemeHandler {
+        func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+            guard let url = task.request.url, !url.absoluteString.contains("news.com"), let png = HistoryPage.globe else {
+                task.didFailWithError(URLError(.fileDoesNotExist))
+                return
+            }
+            task.didReceive(URLResponse(url: url, mimeType: "image/png", expectedContentLength: png.count, textEncodingName: nil))
+            task.didReceive(png)
+            task.didFinish()
+        }
+        func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
+    }
+
     private func open(_ browser: Browser, injecting extra: String = "") -> (WKWebView, NSWindow) {
         let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(Icons(), forURLScheme: HistoryPage.scheme)
         configuration.websiteDataStore = .nonPersistent()
         configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: HistoryPage.Bridge.messageName)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 800), styleMask: [.titled], backing: .buffered, defer: false)
@@ -484,6 +499,33 @@ struct HistoryPageTests {
         #expect(try await run(webView, "return list.style.minHeight") as? String == "")
         try await press(webView, "ArrowDown")
         #expect(try await rows(webView).filter { $0.hasSuffix("*") } == ["GitHub 301*"])
+        withExtendedLifetime(window) {}
+    }
+
+    /// The page turns dark while it's open: its icons are the ones for dark at once, one in a single ink never stays
+    /// dark on dark, and back again. A site with none keeps the globe (#1057).
+    @Test func iconsFollowThePagesLook() async throws {
+        let (webView, window, _) = try await load()
+        window.appearance = NSAppearance(named: .aqua)
+        let icons = "[...document.querySelectorAll('#list .row img')]"
+        try await wait(webView, for: "\(icons).length === 3 && \(icons).every((i) => i.complete && i.naturalWidth > 0 && !i.currentSrc.includes('dark'))")
+        #expect(try await run(webView, "return document.querySelectorAll('#list .row .dot').length") as? Int == 1)
+        window.appearance = NSAppearance(named: .darkAqua)
+        try await wait(webView, for: "\(icons).length === 3 && \(icons).every((i) => i.complete && i.naturalWidth > 0 && i.currentSrc.endsWith('&dark=1'))")
+        window.appearance = NSAppearance(named: .aqua)
+        try await wait(webView, for: "\(icons).every((i) => !i.currentSrc.includes('dark'))")
+        #expect(try await run(webView, "const [i] = \(icons); const r = i.getBoundingClientRect(); return [r.width, r.height, getComputedStyle(i).gridColumnStart].join()") as? String == "16,16,2")
+    }
+
+    /// A search for a long address that matches nothing says so in a block as wide as the other pages' (#1057).
+    @Test func aLongSearchWithNoMatchStaysInItsColumn() async throws {
+        let (webView, window, _) = try await load()
+        let long = "https://example.com/" + String(repeating: "abcdefghij", count: 30)
+        _ = try await run(webView, "const q = document.getElementById('query'); q.value = '\(long)'; q.dispatchEvent(new Event('input', { bubbles: true }));")
+        try await wait(webView, for: "document.getElementById('emptyText').textContent.includes('abcdefghij') && !document.getElementById('empty').hidden")
+        let fits = "const e = document.getElementById('emptyText'); return [e.getBoundingClientRect().width, e.scrollWidth - e.clientWidth]"
+        let size = try #require(try await run(webView, fits) as? [Double])
+        #expect(size[0] <= Double(Tokens.EmptyState.textWidth) && size[1] <= 0, "\(size)")
         withExtendedLifetime(window) {}
     }
 

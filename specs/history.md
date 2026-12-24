@@ -97,6 +97,12 @@
 ## Look
 - History and the Archive → light or dark with the window, as Settings is, never with the Mac alone, and never darkened as a web page.
   Test: HistoryPageTests.ownPagesFollowTheWindow
+- The window turns dark or light with History, the Archive or Bookmarks open → its icons turn with it: one in a single ink (GitHub, ChatGPT) is never dark on dark.
+  Test: HistoryPageTests.iconsFollowThePagesLook
+- The space's color changes, or Increase Contrast turns on, with one of these pages, a folder or a file open → the page takes it at once, one in a space you've left too.
+  Test: InternalPageTests.anOpenPageTakesItsSpacesNewColor
+- A search that matches nothing, however long → says so in lines no wider than the other pages' empty line, a long address broken where it must be.
+  Test: HistoryPageTests.aLongSearchWithNoMatchStaysInItsColumn
 
 ## The page itself
 - History, the Archive and the Bookmarks page → read under a policy that runs only the page's own script, loads nothing from the network, and takes pictures only from Zigzag and `data:`.

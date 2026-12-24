@@ -58,8 +58,8 @@ enum HistoryPage {
             if url.host() == QuickLookPage.host { QuickLookPage.serve(task, in: webView); return }
             let data: Data
             let type: String
-            if url.host() == "icon", let target = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first?.value.flatMap(URL.init(string:)),
-               let png = HistoryPage.icon(for: target, dark: webView.effectiveAppearance.isDark) {
+            if url.host() == "icon", let asked = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems, let target = asked.first?.value.flatMap(URL.init(string:)),
+               let png = HistoryPage.icon(for: target, dark: asked.contains { $0.name == "dark" }) {
                 data = png
                 type = "image/png"
             } else if url.host() == "history" {
@@ -408,8 +408,36 @@ enum HistoryPage {
 
     // MARK: The page
 
-    /// The space this page is in, for its accent and the wordmark's color.
+    /// The space this page is in, for its accent and the wordmark's color, as the page is made. Once it's open it's
+    /// given its colors again as its space's or the contrast changes.
     static func theme(for webView: WKWebView) -> Brand.Theme {
+        _ = themeToken
+        colored.setObject(ErrorPage.Colored(ErrorPage.Look(of: webView)), forKey: webView)
+        return themeNow(for: webView)
+    }
+
+    /// The look each page was last styled in.
+    private static let colored = NSMapTable<WKWebView, ErrorPage.Colored>.weakToStrongObjects()
+    private static let themeToken = Brand.themeChanged.observe {
+        // Another space coming in front says so too: only a page whose own space looks different is styled again.
+        for case let webView as WKWebView in colored.keyEnumerator().allObjects
+        where isInternal(webView.url) && colored.object(forKey: webView)?.look != ErrorPage.Look(of: webView) { recolor(webView) }
+    }
+
+    /// Gives a page already open its space's colors as they are now.
+    static func recolor(_ webView: WKWebView, _ done: (() -> Void)? = nil) {
+        colored.setObject(ErrorPage.Colored(ErrorPage.Look(of: webView)), forKey: webView)
+        guard let style = try? JSONEncoder().encode([PageStyle.recolor(theme: themeNow(for: webView))]) else { done?(); return }
+        webView.evaluateJavaScript("""
+        { let e = document.getElementById('zigzag-colors');
+          if (!e) { e = document.createElement('style'); e.id = 'zigzag-colors'; document.head.append(e); }
+          e.textContent = \(String(decoding: style, as: UTF8.self))[0]; }
+        """) { _, _ in done?() }
+    }
+
+    private static func themeNow(for webView: WKWebView) -> Brand.Theme {
+        // A private window's own space isn't the library's.
+        if let tab = (webView as? BrowserWebView)?.owner, !tab.isPrivate, let space = Library.shared.space(tab.spaceID) { return Brand.Theme.of(space) }
         let controller = WindowManager.shared.controller(for: webView.window) ?? WindowManager.shared.keyController
         return controller.map { Brand.Theme.of($0.tabManager.currentSpace) } ?? .brand
     }
@@ -442,6 +470,7 @@ enum HistoryPage {
             "ALL": HTMLEscape.text(String(localized: "All History…", comment: "Item in the Clear History menu on the History page.")),
             "WORDS": words,
             "STYLE": PageStyle.css(theme: theme(for: webView)),
+            "ICON": PageStyle.iconScript,
             "TITLE": PageStyle.title(heading),
             "SEARCH": PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search history", comment: "Placeholder of the search field on the History page."))),
             "MARK": WordmarkView.svg(class: "mark", label: nil),
@@ -616,11 +645,7 @@ const where = (url) => {
 };
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const icon = (url) => {
-  const img = new Image(); img.alt = ''; img.src = 'zigzag://icon/?u=' + encodeURIComponent(url);
-  img.onerror = () => img.replaceWith(el('span', 'dot'));
-  return img;
-};
+%ICON%
 // The × is for the pointer. It sits inside its row, and a control inside another can't be reached with VoiceOver or
 // Tab, so it's left out for them: the row itself takes Delete instead.
 const removeButton = (label, action) => {

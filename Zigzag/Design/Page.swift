@@ -338,6 +338,24 @@ enum PageStyle {
             + #"<input id="\#(id)" type="search" placeholder="\#(placeholder)" aria-label="\#(placeholder)" autocomplete="off" autofocus></label>"#
     }
 
+    /// `icon(url)` for a page's script: the site's icon, or the globe where there's none. One in a single ink is drawn
+    /// for light and for dark, and the page takes the other as its look changes. Uses the page's `el`.
+    static let iconScript = """
+    const icon = (url, lazy) => {
+      const picture = el('picture'), dark = el('source'), img = new Image(), address = '\(HistoryPage.scheme)://icon/?u=' + encodeURIComponent(url);
+      dark.media = '(prefers-color-scheme: dark)'; dark.srcset = address + '&dark=1';
+      img.alt = ''; if (lazy) img.loading = 'lazy';
+      img.onerror = () => picture.replaceWith(el('span', 'dot'));
+      picture.append(dark, img); img.src = address;
+      return picture;
+    };
+    """
+
+    /// The colors alone, both looks: what a page already open takes when its space's color or the contrast changes.
+    static func recolor(theme: Brand.Theme) -> String {
+        ":root { \(colors(theme: theme, .aqua)) } @media (prefers-color-scheme: dark) { :root { \(colors(theme: theme, .darkAqua)) } }"
+    }
+
     private static func color(_ color: NSColor, _ appearance: NSAppearance.Name) -> String {
         var out = "transparent"
         NSAppearance(named: appearance)?.performAsCurrentDrawingAppearance {
@@ -408,6 +426,8 @@ enum PageStyle {
                  -webkit-font-smoothing: antialiased; -webkit-user-select: none; cursor: default; }
     ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
     button { appearance: none; border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: default; }
+    picture { display: contents; }
+    .empty #emptyText { max-width: var(--empty-width); margin: 0 auto; text-wrap: balance; overflow-wrap: anywhere; }
     /* Keyboard focus: a ring in the accent just outside the control, never the system's blue. */
     :focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) var(--focus), transparent); outline-offset: 2px; }
 

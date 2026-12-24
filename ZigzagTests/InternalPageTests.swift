@@ -81,6 +81,33 @@ struct InternalPageTests {
         }
     }
 
+    /// The space's color changes with History open, in front or in a space you've left: the page takes it at once, in
+    /// light and in dark (#1057).
+    @Test func anOpenPageTakesItsSpacesNewColor() async throws {
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let manager = controller.tabManager, home = manager.currentSpaceID
+        let tab = try #require(InternalPage.history.open(in: controller)), page = tab.ensureWebView()
+        func mark() async -> String { await (try? page.evaluateJavaScript("getComputedStyle(document.documentElement).getPropertyValue('--mark').trim()") as? String) ?? "" }
+        func becomes(_ test: (String) -> Bool) async -> String {
+            for _ in 0..<200 {
+                let now = await mark()
+                if test(now) { return now }
+                try? await Task.sleep(for: .milliseconds(25))
+            }
+            return await mark()
+        }
+        let first = await becomes { !$0.isEmpty }
+        #expect(!first.isEmpty)
+        let colors: [SpaceColor] = [.sky, .fern].filter { $0 != Library.shared.space(home)?.color }
+        Library.shared.setColor(try #require(colors.first), for: home)
+        let second = await becomes { $0 != first }
+        #expect(second != first)
+        manager.switchToSpace(Library.shared.addSpace(name: "Other", color: .ink).id)
+        Library.shared.setColor(.ink, for: home)
+        #expect(await becomes { $0 != second } != second)
+    }
+
     @Test func aPrivateWindowSendsHistoryToANormalOne() throws {
         let (normal, doneNormal) = BookmarkStoreTests.window()
         defer { doneNormal() }
