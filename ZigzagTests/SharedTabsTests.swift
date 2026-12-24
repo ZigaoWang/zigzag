@@ -192,6 +192,28 @@ import Testing
         }
     }
 
+    /// The pinned page a window is on, beside a tab, moved to another space by any window or by sync: that window goes on
+    /// to the tab, not to the page it was on before.
+    @Test func aPinnedPageMovedToAnotherSpaceLeavesTheTabBesideIt() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try shared { a, b in
+            let other = Library.shared.addSpace(name: "Other").id
+            let tabs = (0..<3).map { _ in a.newTab(url: nil, spaceID: space, select: false) }
+            let pinned = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/shared/pinned")!, title: "Pinned", to: space))
+            a.select(tabs[0])
+            b.openBookmark(pinned)
+            let page = try #require(b.bookmarkTab(for: pinned.id))
+            b.makeSplit(page, with: tabs[1])
+            b.select(tabs[2])
+            b.select(page)
+            Library.shared.moveBookmark(pinned.id, to: 0, in: other)
+            #expect(page.spaceID == other)
+            #expect(b.currentSpaceID == space && b.selectedTab === tabs[1])
+            #expect(a.selectedTab === tabs[0])
+        }
+    }
+
     // MARK: Turning it on and off
 
     @Test func turningSharingOnJoinsTheListsAndLosesNoTab() {

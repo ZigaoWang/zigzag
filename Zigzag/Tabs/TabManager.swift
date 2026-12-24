@@ -1201,7 +1201,8 @@ final class TabManager {
         // Each window handles library changes itself; nothing is relayed.
         isRelaying = true
         defer { isRelaying = false }
-        let beside = selectedTab.flatMap { partner(of: $0) }
+        // From the last draw: a window sharing these tabs may have ended the split already.
+        let beside = shownLastTime.compactMap { tab(with: $0) }.first { $0 !== selectedTab }
         let spaceIDs = Set(Library.shared.spaces.map(\.id))
         // A removed space takes its tabs with it, kept as closed tabs as deleting it here does, so ⇧⌘T brings them back.
         for (id, tabs) in tabsBySpace where !spaceIDs.contains(id) {
@@ -1279,7 +1280,8 @@ final class TabManager {
             if let space = space(for: tab.homeProfile) { tab.setSpace(space) }
         }
         for tab in allTabs { tab.settleProfile() }
-        if store.isShared { settleSelection() }
+        // A selected page that only moved to another space is handled below.
+        if store.isShared { settleSelection(here: selectedTab == nil) }
         if reselected { selectionChanged() }
         structureChanged()
         // The pinned page you're on moved to another space: on to the tab it was beside, else where closing it would go.

@@ -13,6 +13,7 @@
   Test: ItemConsistencyTests.moveToSpaceIsOneItemInEveryMenu
 - Move to Space on the pinned page you're on → you stay in this space, on the tab that was beside it, else the page you were on before, as when it closes; ⌘Z brings it back in front.
   Test: TabCloseSelectionTests.movingThePinnedPageYouAreOnToAnotherSpaceGoesOnAsClosingItDoes
+  Test: SharedTabsTests.aPinnedPageMovedToAnotherSpaceLeavesTheTabBesideIt
 - Touch and hold an item, a row or a tile, folded or not → the menu beside the finger is the menu of the page held; moving away puts it away and picks the item up, as a row's does.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - Remove from Favorites, or a pinned page removed, with its pages open → ⌘Z puts it back with those pages open again, at the page each was on; ⇧⌘Z takes it out again.
