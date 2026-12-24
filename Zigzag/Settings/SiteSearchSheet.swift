@@ -177,7 +177,7 @@ final class AddressField: NSView, FormSheetSizing {
     let field = FilledField(placeholder: "https://www.youtube.com/results?search_query=\(SiteSearchSheet.exampleWords)")
     private let guide = NSTextField.dialogText(String(localized: "1. Search the site for anything.\n2. Copy the address of the results page and paste it here.",
                                                       comment: "Under the address field of the sheet that adds a site in Settings › Search: how to fill it, in two numbered steps on two lines."),
-                                               font: Tokens.Font.detail())
+                                               font: Tokens.Font.figures(Tokens.TypeSize.label))
     private let before = Label("", font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
     private let pill = Pill()
     private let after = Label("", font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)

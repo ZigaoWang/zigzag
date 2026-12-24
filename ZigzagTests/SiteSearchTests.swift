@@ -963,6 +963,14 @@ import WebKit
         #expect(placeholder == "https://www.youtube.com/results?search_query=\(SiteSearchSheet.exampleWords)")
     }
 
+    /// The two steps under the address field start their words on one line: their numbers are as wide as each other.
+    @Test func theStepsNumbersAreOneWidth() throws {
+        let guide = try #require(AddressField().subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue.hasPrefix("1.") })
+        let font = try #require(guide.font)
+        func width(_ number: String) -> CGFloat { (number as NSString).size(withAttributes: [.font: font]).width }
+        #expect(width("1. ") == width("2. "))
+    }
+
     /// Searching a learned site again changes nothing sync carries (#710).
     @Test func usingALearnedSiteWritesNothingSynced() async throws {
         try await withStore {
