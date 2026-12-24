@@ -201,7 +201,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     var bottomInset: CGFloat = 0
 
     private var pageLayout = PDFLayout(sizes: [], scale: 1, twoUp: false, width: 0)
-    private var laidOutWidth: CGFloat = -1
+    private var laidOutSize = CGSize(width: -1, height: -1)
 
     init() {
         super.init(frame: .zero)
@@ -260,8 +260,8 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         isRelayingOut = true
         scrollView.frame = bounds
         isRelayingOut = false
-        // Only a new width moves the pages.
-        if laidOutWidth != scrollView.contentSize.width { relayout(keeping: anchor) }
+        // A new height alone keeps the pages where they are, and shows more or less of them.
+        if laidOutSize != scrollView.contentSize { relayout(keeping: anchor) }
     }
 
     /// A place in a page (in its points), and where it sits in the visible area: kept still when the pages change size.
@@ -291,11 +291,11 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         guard !pageSizes.isEmpty else { return }
         isRelayingOut = true
         defer { isRelayingOut = false }
-        let width = scrollView.contentSize.width
-        laidOutWidth = width
+        laidOutSize = scrollView.contentSize
+        let width = laidOutSize.width
         if autoScales { scale = PDFLayout.fitScale(sizes: pageSizes, twoUp: spread, width: width) }
         pageLayout = PDFLayout(sizes: pageSizes, scale: scale, twoUp: spread, width: width, bottom: bottomInset)
-        canvas.frame = CGRect(origin: .zero, size: CGSize(width: pageLayout.size.width, height: max(pageLayout.size.height, scrollView.contentSize.height)))
+        canvas.frame = CGRect(origin: .zero, size: CGSize(width: pageLayout.size.width, height: max(pageLayout.size.height, laidOutSize.height)))
         if let anchor, pageLayout.frames.indices.contains(anchor.page) {
             let frame = pageLayout.frames[anchor.page]
             let point = CGPoint(x: frame.minX + anchor.point.x * scale, y: frame.minY + anchor.point.y * scale - anchor.above)
@@ -318,9 +318,9 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         // Mid-layout: once it's done, as the pages' new size can show or hide a scroller.
         if isRelayingOut { DispatchQueue.main.async { [weak self] in self?.clipResized() }; return }
         let width = scrollView.contentSize.width
-        guard laidOutWidth >= 0, width != laidOutWidth, !pageSizes.isEmpty else { return }
+        guard laidOutSize.width >= 0, width != laidOutSize.width, !pageSizes.isEmpty else { return }
         // Wider only if the pages fitted to it still need no scroller, or it would come and go forever.
-        if width > laidOutWidth, autoScales {
+        if width > laidOutSize.width, autoScales {
             let fit = PDFLayout.fitScale(sizes: pageSizes, twoUp: spread, width: width)
             if PDFLayout(sizes: pageSizes, scale: fit, twoUp: spread, width: width, bottom: bottomInset).size.height > scrollView.contentSize.height { return }
         }

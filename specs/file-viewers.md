@@ -118,6 +118,8 @@
   Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
 - A PDF scrolled anywhere and left still, at any window size or zoom → what's on screen is drawn sharp and stays so, with nothing redrawn while it rests.
   Test: PDFPagesAtRestTests.aPDFAtRestAsksForNothingMore
+- A PDF's window made taller at the same width → the pages fill it at once, drawn sharp; made shorter → a page that fits has nothing blank to scroll into.
+  Test: PDFPagesAtRestTests.aNewHeightAloneShowsMoreOrLessOfThePages
 - A PDF's Pages and Contents sidebar → opens with the page you're on in sight, and so does Pages when you come back from Contents.
   Test: SafePDFTests.theSidebarOpensAtThePageYoureOn
 - At the end of a PDF → its last page is the one you're on, in the bar and the sidebar, even with pages before it still in view; ← from there goes to the nearest page before it that the view can still scroll up to.

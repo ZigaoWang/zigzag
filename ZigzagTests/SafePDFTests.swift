@@ -1646,4 +1646,44 @@ struct PDFPagesAtRestTests {
         }
         #expect(restless.isEmpty, "\(restless)")
     }
+
+    /// `data`'s pages in a view of this size, on a screen of one pixel a point.
+    private func shown(_ data: Data, width: CGFloat, height: CGFloat) async throws -> (ZigzagPDFView, NSWindow) {
+        let document = SafePDF(data: data)
+        let info = try #require(await document.open())
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: width, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let view = ZigzagPDFView()
+        view.debugBacking = 1
+        view.frame = NSRect(x: 0, y: 0, width: width, height: height)
+        window.contentView?.addSubview(view)
+        view.show(document, info: info, startPage: 0)
+        return (view, window)
+    }
+
+    /// Up to 10 seconds for all the view asked for to come.
+    private func quiet(_ view: ZigzagPDFView) async {
+        for _ in 0..<200 where !view.debugIsIdle { try? await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    /// Made taller at the same width, the view is filled with pages, drawn sharp; made shorter, a page that fits has
+    /// nothing blank to scroll into.
+    @Test func aNewHeightAloneShowsMoreOrLessOfThePages() async throws {
+        let (view, window) = try await shown(Self.paper(), width: 1000, height: 500)
+        defer { window.close() }
+        await quiet(view)
+        view.frame.size.height = 1700
+        window.layoutIfNeeded()
+        let drawn = try #require(view.scrollView.documentView?.layer?.sublayers?.map(\.frame.maxY).max())
+        #expect(drawn >= view.scrollView.contentView.bounds.maxY)
+        await quiet(view)
+        #expect(view.debugIsSharp)
+
+        let (page, other) = try await shown(SafePDFTests.pdf(pages: 1), width: 332, height: 900)
+        defer { other.close() }
+        #expect(page.scrollView.documentView?.frame.height == 900)
+        page.frame.size.height = 700
+        other.layoutIfNeeded()
+        #expect(page.scrollView.documentView?.frame.height == 700)
+    }
 }
