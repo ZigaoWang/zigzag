@@ -1314,9 +1314,19 @@ final class SitePanel: FloatingPanelView {
                 let choices = SiteCookiePolicy.choices
                 let selected = choices.firstIndex(of: control.crossSiteCookieChoice(in: context)) ?? 0
                 let tab = tab
+                let context = context
+                let ask = DropdownButton.Action(
+                    title: String(localized: "Ask About Cookies…", comment: "Action at the foot of the Third-party cookies menu in Site Controls: opens a question to choose the site's third-party cookie setting."),
+                    symbol: "questionmark.circle") {
+                        Task { @MainActor in
+                            guard let host = WindowManager.shared.promptHost(holding: tab) else { return }
+                            await SiteCookiePrompt.ask(in: context, tab: tab, host: host)
+                        }
+                    }
                 rows.append(PanelRow.choice(control.title,
                                             options: choices.map { SiteCookiePolicy.title(for: $0) },
                                             selected: selected,
+                                            actions: [ask],
                                             status: { index in SiteCookiePolicy.detail(for: choices[index]) }) { index in
                     control.write(.crossSiteCookies(choices[index]), in: context, tab: tab)
                 })

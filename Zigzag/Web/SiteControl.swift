@@ -361,3 +361,84 @@ enum SiteControl: String, CaseIterable {
         }
     }
 }
+
+/// The optional, user-triggered prompt for a site's third-party cookie choice (#801): opened only from Site Controls'
+/// explicit Ask About Cookies… action, never on its own. Answers keep the same per-site choice the rows do; the rows
+/// remain the source of truth and the place to change or clear it.
+@MainActor
+enum SiteCookiePrompt {
+    struct Question {
+        let title: String
+        let detail: String
+        let symbol: String
+        let actions: [PermissionAction]
+        let canRemember: Bool
+    }
+
+    /// The privacy symbol used for the prompt and its toast.
+    static let symbol = "hand.raised"
+
+    static func question(forSite site: String) -> Question {
+        Question(
+            title: String(localized: "Third-party cookies on this site", comment: "Title of the user-triggered prompt for a site's third-party cookie choice."),
+            detail: String(localized: "Choose for \(site). You can change this later in Site Controls.", comment: "Under the user-triggered third-party cookies prompt: the choice is kept for this site and can be changed in Site Controls. The placeholder is the site, like example.com."),
+            symbol: symbol,
+            actions: [
+                PermissionAction(id: PermissionAction.cancel.id,
+                                 title: String(localized: "Not now", comment: "Button on the user-triggered third-party cookies prompt: closes it without changing the site's choice."),
+                                 isDeny: true, isProminent: false),
+                PermissionAction(id: SiteCookiePolicy.Choice.blockThirdParty.rawValue,
+                                 title: SiteCookiePolicy.Choice.blockThirdParty.title,
+                                 isDeny: false, isProminent: false),
+                PermissionAction(id: SiteCookiePolicy.Choice.allowSignIn.rawValue,
+                                 title: SiteCookiePolicy.Choice.allowSignIn.title,
+                                 isDeny: false, isProminent: true),
+            ],
+            canRemember: false
+        )
+    }
+
+    /// The persistent choice an answer asks for; nil for Not now (cancel), dismissal, or anything unknown.
+    static func choice(for answer: PermissionAnswer?) -> SiteCookiePolicy.Choice? {
+        guard let answer else { return nil }
+        return SiteCookiePolicy.Choice(rawValue: answer.action)
+    }
+
+    /// The toast after a choice is kept, naming where it can be changed. Not now shows none.
+    static func toastLine(for choice: SiteCookiePolicy.Choice) -> String {
+        switch choice {
+        case .allowSignIn:
+            String(localized: "Allowed embedded sign-in. You can change this in Site Controls.", comment: "Toast after the user-triggered third-party cookies prompt chooses Allow embedded sign-in; names where to change it.")
+        case .blockThirdParty:
+            String(localized: "Third-party cookies are blocked. You can change this in Site Controls.", comment: "Toast after the user-triggered third-party cookies prompt chooses Block all; names where to change it.")
+        }
+    }
+
+    /// Shown over the page once a prompt answer chooses a setting; tests replace it to see what would show.
+    static var presentToast: (SiteCookiePolicy.Choice, PromptHost, Tab?) -> Void = { choice, host, _ in
+        Toast.show(toastLine(for: choice), symbol: symbol, duration: Toast.confirmationDuration,
+                   over: host.promptToastPlace.over, area: host.promptToastPlace.area)
+    }
+
+    /// When the prompt may ask: not in private windows, and only where the Third-party cookies row is offered.
+    static func canAsk(in context: SiteControl.Context, tab: Tab?, host: PromptHost) -> Bool {
+        !context.isPrivate && !context.page.isPrivate && tab?.isPrivate != true && !host.promptIsPrivate
+            && SiteControl.crossSiteCookies.isAvailable(in: context)
+    }
+
+    /// Asks for `context.site`'s third-party cookie choice, keeps the answer through the shared control model, and
+    /// confirms it with a toast. Nil for Not now, dismissal, or a private window (which is never asked).
+    @discardableResult
+    static func ask(in context: SiteControl.Context, tab: Tab?, host: PromptHost) async -> SiteCookiePolicy.Choice? {
+        guard canAsk(in: context, tab: tab, host: host) else { return nil }
+        let question = question(forSite: context.site)
+        let answer = await PermissionPrompt.ask(host: context.site, origin: context.url.flatMap(SiteOrigin.of),
+                                                what: SiteControl.crossSiteCookies.title, symbol: question.symbol,
+                                                in: host, tab: tab, title: question.title, actions: question.actions,
+                                                canRemember: false, detail: question.detail)
+        guard let choice = choice(for: answer) else { return nil }
+        SiteControl.crossSiteCookies.write(.crossSiteCookies(choice), in: context, tab: tab)
+        presentToast(choice, host, tab)
+        return choice
+    }
+}
