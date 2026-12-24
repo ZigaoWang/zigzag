@@ -168,6 +168,21 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// A docked Mini's window goes with its page, and a question in it too: only an expanded one asks about quitting (#1057).
+    @Test func quittingNeverAsksInADockedMini() throws {
+        try inWindow { browser, tab in
+            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
+                                                in: browser, by: .page, dockedIn: browser)
+            let window = try #require(mini.window)
+            defer { window.close() }
+            #expect(mini.isDockedInPage)
+            #expect(!AppDelegate.otherWindows.contains(window))
+            mini.promoteFromPage()
+            #expect(!mini.isDockedInPage)
+            #expect(AppDelegate.otherWindows.contains(window))
+        }
+    }
+
     @Test func theDockedMiniFollowsThePageCard() throws {
         try inWindow { browser, tab in
             let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,

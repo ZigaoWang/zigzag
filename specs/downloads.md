@@ -271,9 +271,10 @@
 - A download that can't be kept (a file the page made itself, one still waiting for its place, or a private window's) → the quit sheet says it will be cancelled instead of promising it resumes, and AI apps' downloads are never counted.
   Test: QuitDownloadsTests.theQuitSheetCountsOnlyDownloadsThatComeBack
   Test: QuitDownloadsTests.theQuitSheetSaysWhatWillBeLost
-- Quit from another app, with Zigzag hidden or with its windows in the Dock, while files download → Zigzag comes to the front and a window back out of the Dock, to ask there. With no browser window, a Zigzag Mini, an installed app's window or a pop-up asks. With no window at all it quits.
+- Quit from another app, with Zigzag hidden or with its windows in the Dock, while files download → Zigzag comes to the front and a window back out of the Dock, to ask there. With no browser window in sight, a Zigzag Mini, an installed app's window or a pop-up that is asks, never a Mini over a page or beside the edge sidebar. With no window at all it quits.
   Test: QuitDownloadsTests.theQuitSheetFindsAWindowYouCanSee
   Test: QuitDownloadsTests.theWindowThatAsksComesOutOfTheDock
+  Test: InPageMiniHostTests.quittingNeverAsksInADockedMini
 - Close the window that asks before quitting → the quit is called off.
   Test: QuitDownloadsTests.theWindowThatAsksComesOutOfTheDock
 - A list save that fails at quit → tried once more, so a disk busy for a moment doesn't lose the list.

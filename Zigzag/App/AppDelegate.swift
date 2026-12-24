@@ -330,9 +330,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ([WindowManager.shared.keyController] + WindowManager.shared.controllers.reversed()).compactMap { $0?.window }
     }
 
-    /// Zigzag Minis, installed apps' windows and pop-ups, the one you're in first.
-    private static var otherWindows: [NSWindow] {
-        let controllers: [[NSWindowController]] = [MiniWindowController.all, WebAppWindowController.all, PopupWindowController.all]
+    /// Zigzag Minis, installed apps' windows and pop-ups, the one you're in first. Not a Mini over a page or beside the
+    /// edge sidebar, whose window goes with them.
+    static var otherWindows: [NSWindow] {
+        let minis = MiniWindowController.all.filter { !$0.isDockedInPage }
+        let controllers: [[NSWindowController]] = [minis, WebAppWindowController.all, PopupWindowController.all]
         let windows = controllers.joined().compactMap(\.window)
         return windows.filter(\.isKeyWindow) + windows
     }
