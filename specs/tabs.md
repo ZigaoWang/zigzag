@@ -584,6 +584,8 @@
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
 - A link that goes through a tracker's address, as newsletters' and emails' often do → the page it leads to opens; what pages load from that address is still blocked.
   Test: ContentBlockerTests.aLinkThroughAClickTrackerOpensThePage
+- A page stopped by a blocker while Zigzag's ad blocking is on for it → its error page says to turn off Ad blocking in Site Controls; in a private window or a pop-up, which don't have that switch, it says to allow the site in the blocker.
+  Test: SiteControlTests.aBlockedPageNamesAdBlockingWhereItsSwitchIs
 - Details on the error page → the reason, the system's own words, Copy and, where it's offered, Visit this site anyway open under the actions; nothing above them moves or widens, and a second press closes them. From the keyboard and VoiceOver too, which says whether they're open.
   Test: PageSurfaceTests.detailsOpenWithoutMovingThePage
 - Copy under Details → the system's own words are on the clipboard, and the button says Copied for a moment; nothing beside it moves.

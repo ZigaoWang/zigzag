@@ -293,6 +293,24 @@ struct SiteControlTests {
         }
     }
 
+    /// A page a blocker stopped names the Ad blocking switch only where it's on and Site Controls has it.
+    @Test func aBlockedPageNamesAdBlockingWhereItsSwitchIs() throws {
+        try withStores {
+            let blank = URL(string: "about:blank")!
+            let everyday = Tab(url: blank, title: "Everyday", spaceID: UUID()), privateTab = Tab(url: blank, title: "Private", spaceID: UUID())
+            privateTab.privateStore = .nonPersistent()
+            defer { everyday.close(); privateTab.close() }
+            let blocked = NSError(domain: "WebKitErrorDomain", code: 104)
+            @MainActor func namesIt(_ tab: Tab) -> Bool {
+                ErrorPage.describe(blocked, url: url, adBlocking: ErrorPage.adBlocking(on: url, in: tab.ensureWebView())).1.contains(SiteControl.adBlocking.title)
+            }
+            #expect(namesIt(everyday))
+            #expect(!namesIt(privateTab))
+            SiteControl.adBlocking.write(.adBlocking(false), in: pageContext())
+            #expect(!namesIt(everyday))
+        }
+    }
+
     /// Settings' rows show the same names and values, and changing them there goes through the same model.
     @Test func settingsRowsShareNamesValuesAndWrites() throws {
         try withStores {

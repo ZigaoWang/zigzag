@@ -219599,6 +219599,89 @@
         }
       }
     },
+    "Zigzag’s ad blocking or an extension doesn’t let this page load. If you trust the site, turn off Ad blocking in Site Controls, then try again." : {
+      "comment" : "Message on the page Zigzag shows when a content blocker kept a page from loading and Zigzag's own ad blocking is on for the site. Ad blocking is the row's name in Site Controls.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Werbeblocker von Zigzag oder eine Erweiterung lässt diese Seite nicht laden. Wenn du der Website vertraust, schalte „Werbeblocker“ in den Website-Einstellungen aus und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bloqueo de anuncios de Zigzag o una extensión no deja cargar esta página. Si confías en el sitio, desactiva Bloqueo de anuncios en Ajustes del sitio y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le blocage des publicités de Zigzag ou une extension empêche le chargement de cette page. Si vous faites confiance à ce site, désactivez Blocage des publicités dans Réglages du site, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il blocco pubblicità di Zigzag o un’estensione impedisce il caricamento di questa pagina. Se ti fidi del sito, disattiva Blocco pubblicità nei Controlli del sito, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzagの広告ブロックまたは機能拡張がこのページの読み込みを許可していません。サイトを信頼できる場合は、サイトコントロールで「広告ブロック」をオフにしてから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag의 광고 차단 또는 확장 프로그램이 이 페이지를 로드하지 못하게 합니다. 사이트를 신뢰한다면 사이트 제어에서 ‘광고 차단’을 끈 다음 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De advertentieblokkering van Zigzag of een extensie laat deze pagina niet laden. Vertrouw je de website, zet dan “Advertenties blokkeren” uit in de website-instellingen en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blokowanie reklam w Zigzag lub rozszerzenie nie pozwala wczytać tej strony. Jeśli ufasz witrynie, wyłącz „Blokowanie reklam” w panelu „Ustawienia witryny”, a następnie spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bloqueio de anúncios do Zigzag ou uma extensão não deixa esta página carregar. Se você confia no site, desative Bloqueio de anúncios em Ajustes do site e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Блокировка рекламы в Zigzag или расширение не даёт загрузить эту страницу. Если вы доверяете сайту, выключите параметр «Блокировка рекламы» в настройках сайта и повторите попытку."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag’in reklam engellemesi veya bir genişletme bu sayfanın yüklenmesine izin vermiyor. Siteye güveniyorsanız Site Ayarları’nda “Reklam engelleme” seçeneğini kapatın, sonra yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 的广告拦截或某个扩展不允许载入此页面。如果你信任这个网站，请在网站设置中关闭“广告拦截”，然后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 的廣告阻擋或某個延伸功能不允許載入此網頁。如果你信任這個網站，請在網站設定中關閉「廣告阻擋」，然後再試一次。"
+          }
+        }
+      }
+    },
     "Zigzag’s icon in the Dock and the app switcher takes the color of the space you’re in. Private windows leave it as it is." : {
       "comment" : "Explanation under “Dock icon follows the space” in Settings › Appearance.",
       "localizations" : {

@@ -112,7 +112,7 @@ enum ErrorPage {
         let canGoBack = webView.url == nil ? false : webView.url == url ? webView.canGoBack : true
         let nonce = UUID().uuidString
         let page = html(error: error, url: url, canGoBack: canGoBack, proceedLink: proceed, noWayPast: proceed == nil ? noWayPast : nil, proxy: proxy,
-                        style: style(for: webView), nonce: nonce)
+                        adBlocking: adBlocking(on: url, in: webView), style: style(for: webView), nonce: nonce)
         if kind == .offline { OfflineRetry.wait(webView, for: url) } else { OfflineRetry.forget(webView) }
         // WebKit won't show anything at an address of an extension it doesn't have, so that page has none.
         if ExtensionOrigin.isExtensionURL(url) {
@@ -246,10 +246,18 @@ enum ErrorPage {
         }
     }
 
+    /// Whether Zigzag's ad blocking is on for `url` and Site Controls has its switch: not in a private window, and a
+    /// pop-up has no Site Controls.
+    static func adBlocking(on url: URL, in webView: WKWebView) -> Bool {
+        guard let tab = (webView as? BrowserWebView)?.owner, !tab.isPrivate else { return false }
+        return ContentBlocker.blocks(on: url)
+    }
+
     /// The title and message for an error, in plain words. Never the system's own text, which reads like a log, and
     /// never the site's name, which the page shows whole on a line of its own. `proxy`: the proxy pages go through,
-    /// which is then the likelier cause than the network or the site.
-    static func describe(_ error: NSError, url: URL, proxy: ProxyCheck.Route? = nil) -> (String, String) {
+    /// which is then the likelier cause than the network or the site. `adBlocking`: whether a blocked page
+    /// names Zigzag's own switch (`adBlocking(on:in:)`).
+    static func describe(_ error: NSError, url: URL, proxy: ProxyCheck.Route? = nil, adBlocking: Bool = false) -> (String, String) {
         let kind = Self.kind(of: error, url: url, proxy: proxy)
         switch kind {
         case .proxy:
@@ -311,7 +319,8 @@ enum ErrorPage {
                     String(localized: "The address uses a port kept for other things, like email, so browsers don’t open it.", comment: "Message on the page Zigzag shows when a page can't load."))
         case .blocked:
             return (String(localized: "A blocker stopped this page", comment: "Title of the page Zigzag shows when a content blocker kept a page from loading."),
-                    String(localized: "A content blocker doesn’t let this page load. If you trust the site, allow it in the blocker, then try again.", comment: "Message on the page Zigzag shows when a content blocker kept a page from loading."))
+                    adBlocking ? String(localized: "Zigzag’s ad blocking or an extension doesn’t let this page load. If you trust the site, turn off Ad blocking in Site Controls, then try again.", comment: "Message on the page Zigzag shows when a content blocker kept a page from loading and Zigzag's own ad blocking is on for the site. Ad blocking is the row's name in Site Controls.")
+                    : String(localized: "A content blocker doesn’t let this page load. If you trust the site, allow it in the blocker, then try again.", comment: "Message on the page Zigzag shows when a content blocker kept a page from loading."))
         case .filtered:
             return (String(localized: "This site is blocked on this Mac", comment: "Title of the page Zigzag shows when Screen Time or a content filter blocks a site."),
                     String(localized: "Screen Time or a content filter on this Mac doesn’t allow it.", comment: "Message on the page Zigzag shows when Screen Time or a content filter blocks a site."))
@@ -547,9 +556,9 @@ enum ErrorPage {
 
     /// The whole page, everything on it escaped, its one script allowed by `nonce` and nothing loaded from anywhere.
     static func html(error: NSError, url: URL, canGoBack: Bool, proceedLink: URL?, noWayPast: NoWayPast? = nil, proxy: ProxyCheck.Route? = nil,
-                     style: String, nonce: String) -> String {
+                     adBlocking: Bool = false, style: String, nonce: String) -> String {
         let kind = Self.kind(of: error, url: url, proxy: proxy)
-        let (title, message) = describe(error, url: url, proxy: proxy)
+        let (title, message) = describe(error, url: url, proxy: proxy, adBlocking: adBlocking)
         let site = siteName(for: url)
         let actions = Self.actions(for: kind, canGoBack: canGoBack)
         let buttons = actions.enumerated().map { i, action in
