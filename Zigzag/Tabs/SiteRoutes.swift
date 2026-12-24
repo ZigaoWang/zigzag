@@ -158,6 +158,14 @@ enum SiteRoutes {
 
     static func site(of url: URL?) -> String? { host(of: url)?.withoutWWW }
 
+    /// The site meant by what's typed or pasted where a whole site is asked for: a page's address, or one written
+    /// "*.example.com". A rule's own entry is stricter (`entry`).
+    static func site(typed text: String) -> String? {
+        var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        for lead in ["*.", "."] where text.hasPrefix(lead) { text.removeFirst(lead.count) }
+        return site(of: address(text))
+    }
+
     static func covers(_ entry: String, _ site: String) -> Bool { site == entry || site.hasSuffix("." + entry) }
 
     static func address(_ text: String) -> URL? {

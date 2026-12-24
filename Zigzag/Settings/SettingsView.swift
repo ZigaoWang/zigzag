@@ -1217,8 +1217,8 @@ enum ExtensionSiteAccessRows {
                                   : String(localized: "It can read and change pages on this site and its subdomains.", comment: "Under the title of the sheet that adds a site an extension may use, from Settings › Extensions."),
                               rows: [FormSheet.Row(label: nil, view: field)],
                               confirmTitle: String(localized: "Add", comment: "Button that adds the site, in the sheet that adds a site an extension may use."),
-                              canConfirm: { [weak field] in SiteRoutes.entry(from: field?.stringValue ?? "") != nil }) { confirmed in
-            guard confirmed, let site = SiteRoutes.entry(from: field.stringValue) else { return }
+                              canConfirm: { [weak field] in SiteRoutes.site(typed: field?.stringValue ?? "") != nil }) { confirmed in
+            guard confirmed, let site = SiteRoutes.site(typed: field.stringValue) else { return }
             if list == .excluded { installs.addExcludedSite(id, site) } else { installs.addAccessSite(id, site) }
             added(site)
         }
@@ -3525,6 +3525,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     func show(_ pane: SettingsPane) {
         let pane = pane.shown(manyProfiles: Library.shared.hasManyProfiles)
         self.pane = pane
+        extensionToShow = nil
         settingSearch.stringValue = ""
         buildIfNeeded([pane])
         items.forEach { $0.isSelected = $0.pane == pane }
@@ -3639,10 +3640,19 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         folds[key] = true
         show(.extensions)
         reloadExtensions()
-        DispatchQueue.main.async { [weak self] in
-            guard let box = self?.extensionsGroup.rows.lazy.compactMap({ $0 as? FoldBox }).first(where: { $0.key == key }) else { return }
-            box.scrollToVisible(box.bounds)
-        }
+        extensionToShow = key
+        DispatchQueue.main.async { [weak self] in self?.scrollToAskedExtension() }
+    }
+
+    /// The extension asked for, until its box has been scrolled to: the list may still have to be read.
+    private var extensionToShow: String?
+
+    private func scrollToAskedExtension() {
+        guard let key = extensionToShow, isRead(.extensions) else { return }
+        extensionToShow = nil
+        guard let box = extensionsGroup.rows.lazy.compactMap({ $0 as? FoldBox }).first(where: { $0.key == key }) else { return }
+        documentView.layoutSubtreeIfNeeded()
+        box.scrollToVisible(box.bounds)
     }
 
     /// Another profile is the one shown: everything that's about one profile is read again.
@@ -3777,6 +3787,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             }
             layoutDocument()
         }
+        scrollToAskedExtension()
     }
 
     private func counted(_ read: String) {

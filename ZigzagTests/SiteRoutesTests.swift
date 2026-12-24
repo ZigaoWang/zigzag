@@ -37,6 +37,15 @@ struct SiteRoutesTests {
         #expect(!SiteRoutes.covers("m.youtube.com", "youtube.com"))
     }
 
+    @Test func aPagesAddressIsItsSiteWhereASiteIsAskedFor() {
+        #expect(SiteRoutes.site(typed: "https://mail.google.com/mail/u/0/#inbox") == "mail.google.com")
+        #expect(SiteRoutes.site(typed: " *.github.com ") == "github.com")
+        #expect(SiteRoutes.site(typed: ".example.com") == "example.com")
+        #expect(SiteRoutes.site(typed: "www.example.com/a?b=c") == "example.com")
+        #expect(SiteRoutes.site(typed: "http://localhost:3000/") == "localhost")
+        for text in ["", "two words", "*foo.com", "ftp://example.com", "https://me@example.com"] { #expect(SiteRoutes.site(typed: text) == nil) }
+    }
+
     @Test func orderedDomainRules() {
         #expect(SiteRoutes.route(for: url("https://www.youtube.com/"), in: routes)?.spaceID == media)
         #expect(SiteRoutes.route(for: url("https://m.youtube.com/"), in: routes)?.spaceID == media)
