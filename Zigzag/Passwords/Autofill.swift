@@ -6,10 +6,26 @@ protocol PageOwner: AnyObject {
     /// The profile whose password choices count there.
     var passwordProfile: Profile { get }
     var isPrivate: Bool { get }
+    var isClosed: Bool { get }
+    var passwordPage: WKWebView? { get }
+    /// The address of the page on screen.
+    var passwordPageURL: URL? { get }
+    func observePasswordPageURL(_ body: @escaping () -> Void) -> SignalToken
+    /// Asks whether to save or update a login a site took on its page.
+    func askToSave(_ kind: SavePasswordPrompt.Kind, origin: Origin, password: SecretString)
 }
 
 extension Tab: PageOwner {
     var passwordProfile: Profile { profile }
+    var passwordPage: WKWebView? { webView }
+    var passwordPageURL: URL? { url }
+    func observePasswordPageURL(_ body: @escaping () -> Void) -> SignalToken {
+        changed.observe { if $0 == .url { body() } }
+    }
+    func askToSave(_ kind: SavePasswordPrompt.Kind, origin: Origin, password: SecretString) {
+        guard !isClosed else { return }
+        SavePasswordPrompt.show(kind, origin: origin, password: password, in: self)
+    }
 }
 
 /// Offers saved logins when a sign-in field is focused, and fills the one picked. Only logins saved for the
@@ -620,8 +636,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
                 // change loses nothing. It replaces the saved one once the site accepts the form; another for the same
                 // form replaces it (`PasswordCapture.filledGenerated`).
                 try await PasswordCapture.shared.filledGenerated(password, origin: origin, username: username,
-                                                                 sameForm: result?["sameForm"] as? Bool == true,
-                                                                 in: (webView as? BrowserWebView)?.owner)
+                                                                 sameForm: result?["sameForm"] as? Bool == true, in: Self.owner(of: webView))
                 Self.tellGenerated(saved: true, on: origin, in: webView)
             } catch {
                 Self.tellGenerated(saved: false, on: origin, in: webView)

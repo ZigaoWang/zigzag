@@ -2,8 +2,8 @@ import AppKit
 
 /// "Save password for github.com?" A calm panel at the top of the page, under the address. The username can be
 /// corrected before saving; Never is remembered (and synced) so it never asks there again. It belongs to the tab
-/// that signed in: it steps aside while another tab is in front, comes back with that tab, and goes once the tab
-/// goes to another site or closes, so it never names the wrong site over someone else's page.
+/// that signed in, or whose pop-up did: it steps aside while another tab is in front, comes back with that tab, and goes
+/// once the tab goes to another site or closes, so it never names the wrong site over someone else's page.
 final class SavePasswordPrompt: FloatingPanelView {
     enum Kind {
         case save(username: String)
@@ -37,7 +37,7 @@ final class SavePasswordPrompt: FloatingPanelView {
     /// The tab that signed in, and the window it's in.
     private weak var tab: Tab?
     private weak var controller: PromptHost?
-    /// The site it's about: the tab going anywhere else ends the question.
+    /// The site it's about, or for a pop-up's login the one its tab is on: the tab going anywhere else ends the question.
     private var site = ""
     private var tabsToken: SignalToken?
     private var urlToken: SignalToken?
@@ -90,8 +90,9 @@ final class SavePasswordPrompt: FloatingPanelView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Shows the prompt for a captured login in its tab's window.
-    @MainActor static func show(_ kind: Kind, origin: Origin, password: SecretString, in tab: Tab) {
+    /// Shows the prompt for a captured login in its tab's window. `fromPopUp`: it was sent in a pop-up window `tab`'s page
+    /// opened, so the prompt goes once the tab leaves the site it's on, not the pop-up's.
+    @MainActor static func show(_ kind: Kind, origin: Origin, password: SecretString, in tab: Tab, fromPopUp: Bool = false) {
         guard let controller = WindowManager.shared.promptHost(holding: tab) else { return }
         current?.close(saved: false)
         let prompt = SavePasswordPrompt(kind: kind, origin: origin)
@@ -127,7 +128,7 @@ final class SavePasswordPrompt: FloatingPanelView {
         prompt.saveButton.onClick = { [weak prompt] _ in prompt?.close(saved: true) }
         prompt.tab = tab
         prompt.controller = controller
-        prompt.site = Self.site(of: origin.host)
+        prompt.site = Self.site(of: (fromPopUp ? tab.url?.host() : nil) ?? origin.host)
         // It slides down from the top edge of its page, like every question a page asks.
         prompt.slidesFromTop = true
         prompt.isHidden = true

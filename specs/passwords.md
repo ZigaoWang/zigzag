@@ -58,14 +58,19 @@
 ## Saving
 - Sign in with a password you typed → once the site takes it, Save password? (or Update password?) at the top of the page; a wrong one, the form back empty, is never offered.
   Test: DialogPasswordFixesTests.failedSignInIsDropped
+- Sign in on a site's pop-up window → once the site takes it, or the pop-up closes itself, the same question comes up as the pop-up closes, over the page that opened it, and stays while that page is on its own site. A pop-up closed by you, or by its own Cancel, before the site answered → nothing is offered.
+  Test: PasswordMenuTests.aSignInPopUpThatClosesItselfOffersToSave
+  Test: PasswordMenuTests.aPopUpYouCloseOnceSignedInOffersToSave
+  Test: PasswordMenuTests.aPopUpClosedBeforeTheSiteAnswersOffersNothing
 - A page that fills and sends its own password → nothing is offered.
   Test: PasswordSafetyTests.aPageCantOfferItsOwnPasswordForSaving
 - Never → that site isn't asked again.
   Test: PasswordStoreTests.remembersNeverSaveForASite
-- A private window → nothing is offered for saving, and a filled login isn't marked as used.
-  No test yet.
+- A private window, its pop-ups included → nothing is offered for saving, and a filled login isn't marked as used.
+  Test: PasswordMenuTests.aPrivateWindowsPopUpOffersNothingToSave
 - Use Strong Password → filled and saved at once as a pending login; the account's old password is replaced only after you say Update.
   Test: StrongPasswordTests.aStrongPasswordAsksBeforeReplacingTheOldOne
+  Test: PasswordMenuTests.aStrongPasswordInAPopUpSettlesAsItCloses
 
 ## The Passwords window
 - A login saved, changed or deleted, or a site you chose Never for, while the window is open and unlocked → the list has it at once, however long ago you unlocked.

@@ -536,6 +536,122 @@ struct PasswordMenuTests {
         }
     }
 
+    // MARK: Saving from a pop-up window
+
+    private func form(password: String, button: String) -> String {
+        """
+        <form onsubmit="event.preventDefault()"><input id="u" name="email" autocomplete="username">
+        <input id="p" type="password" autocomplete="\(password)"><button id="go">\(button)</button></form>
+        """
+    }
+
+    /// Runs `body` with a pop-up on a page of `html`, which an installed app's page on another site opened, and an empty
+    /// vault in place of yours.
+    private func withPopUp(_ html: String, store: WKWebsiteDataStore? = nil,
+                           _ body: (_ app: WebAppWindowController, _ popup: PopupWindowController, _ vault: PasswordStore) async throws -> Void) async throws {
+        try await withPage(html) { url in
+            let vault = PasswordStore(label: "Zigzag Test memory", synchronizable: false), yours = PasswordCapture.shared.store
+            PasswordCapture.shared.store = vault
+            defer { PasswordCapture.shared.store = yours }
+            let app = try openApp(url)
+            defer { app.window?.close() }
+            let port = try #require(url.port)
+            let site = try #require(URL(string: "http://localhost:\(port)"))
+            let popup = try await openPopUp(site, from: app.tab, store: store)
+            defer { popup.window?.close() }
+            defer { SavePasswordPrompt.debugClose() }
+            try await body(app, popup, vault)
+        }
+    }
+
+    /// Fills the form as the menu does and presses its button.
+    private func signIn(_ webView: WKWebView) async throws {
+        let site = try #require(Origin(webView.url))
+        _ = try await webView.callAsyncJavaScript(Autofill.filler, arguments: ["username": "sam@example.com", "password": "fake-pass",
+                                                                               "expectedOrigin": site.description],
+                                                  in: nil, contentWorld: .defaultClient)
+        #expect(await value("p", in: webView) == "fake-pass")
+        let (x, y) = try await spot("#go", in: webView)
+        try await click(webView, x: x, y: y)
+    }
+
+    private func asksToSave(in host: PromptHost) -> Bool {
+        host.promptOverlay.subviews.contains { ($0 as? SavePasswordPrompt)?.dismissing == false }
+    }
+
+    /// A login sent in a sign-in pop-up was never offered: the pop-up closes before anything could ask in it.
+    @Test func aSignInPopUpThatClosesItselfOffersToSave() async throws {
+        try await withPopUp(form(password: "current-password", button: "Sign in")) { app, popup, _ in
+            try await signIn(popup.webView)
+            #expect(!asksToSave(in: app))
+            popup.webViewDidClose(popup.webView)
+            #expect(popup.isClosed)
+            #expect(await until { asksToSave(in: app) })
+            // The page that opened it goes on, signed in: it's still asked there.
+            app.tab.load(try #require(app.tab.url).appendingPathComponent("home"))
+            #expect(await until { app.tab.url?.path == "/home" && app.tab.webView?.isLoading == false })
+            #expect(asksToSave(in: app))
+        }
+    }
+
+    /// Signed in, and the pop-up stays open until you close it.
+    @Test func aPopUpYouCloseOnceSignedInOffersToSave() async throws {
+        try await withPopUp(form(password: "current-password", button: "Sign in")) { app, popup, _ in
+            try await signIn(popup.webView)
+            _ = try await popup.webView.evaluateJavaScript("document.querySelector('form').remove(); history.pushState({}, '', '/home')")
+            #expect(await until(10) { popup.debugAsksOnClose })
+            #expect(!asksToSave(in: app))
+            popup.window?.close()
+            #expect(await until { asksToSave(in: app) })
+        }
+    }
+
+    /// Closed by you, or by its own Cancel, with the sign-in unanswered: the password may be wrong.
+    @Test(arguments: [false, true]) func aPopUpClosedBeforeTheSiteAnswersOffersNothing(byItsCancel: Bool) async throws {
+        try await withPopUp(form(password: "current-password", button: "Sign in")) { app, popup, _ in
+            try await signIn(popup.webView)
+            if byItsCancel {
+                PageInput.notePress(in: popup.webView, at: ProcessInfo.processInfo.systemUptime + 2)
+                popup.webViewDidClose(popup.webView)
+            } else {
+                popup.window?.close()
+            }
+            #expect(popup.isClosed)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!asksToSave(in: app))
+        }
+    }
+
+    @Test func aPrivateWindowsPopUpOffersNothingToSave() async throws {
+        try await withPopUp(form(password: "current-password", button: "Sign in"), store: .nonPersistent()) { app, popup, vault in
+            try await signIn(popup.webView)
+            popup.webViewDidClose(popup.webView)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!asksToSave(in: app))
+            #expect(try await vault.all().isEmpty)
+        }
+    }
+
+    /// Use Strong Password in a sign-up pop-up: the account's login once the pop-up closes itself, no longer a pending one.
+    @Test func aStrongPasswordInAPopUpSettlesAsItCloses() async throws {
+        try await withPopUp(form(password: "new-password", button: "Sign up")) { app, popup, vault in
+            let webView = popup.webView, site = try #require(Origin(webView.url))
+            #expect(try await fillStrong(webView, origin: site.description)?["index"] as? Int == 0)
+            try await PasswordCapture.shared.filledGenerated(SecretString("Strong-1-abc"), origin: site, username: "new@example.com", sameForm: false, in: popup)
+            #expect(try await vault.all().map(\.isPendingGenerated) == [true])
+            let (x, y) = try await spot("#go", in: webView)
+            try await click(webView, x: x, y: y)
+            popup.webViewDidClose(webView)
+            for _ in 0..<250 {
+                if try await vault.all().first?.isPendingGenerated == false { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            let saved = try await vault.all()
+            #expect(saved.map(\.username) == ["new@example.com"] && saved.map(\.isPendingGenerated) == [false])
+            #expect(!asksToSave(in: app))
+        }
+    }
+
     // MARK: Filling
 
     private func fill(_ webView: WKWebView, focusing id: String) async throws -> [String: Any]? {
