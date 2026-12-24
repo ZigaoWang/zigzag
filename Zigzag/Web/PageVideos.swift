@@ -518,7 +518,7 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
       const id = Math.random().toString(36).slice(2);
       const kinds = ['AudioScheduledSourceNode', 'MediaElementAudioSourceNode', 'MediaStreamTrackAudioSourceNode']
         .map((n) => window[n]).filter((k) => typeof k === 'function');
-      const StreamSource = window.MediaStreamAudioSourceNode, Worklet = window.AudioWorkletNode, Processor = window.ScriptProcessorNode;
+      const FileSource = window.MediaElementAudioSourceNode, StreamSource = window.MediaStreamAudioSourceNode, Worklet = window.AudioWorkletNode, Processor = window.ScriptProcessorNode;
       const captured = new WeakSet(), fed = new WeakSet(), infos = new WeakMap(), seen = new WeakSet();
       const contexts = [], played = [], roots = [];
       let timer = 0, last = '';
@@ -584,13 +584,21 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
       };
       // What plays live, a stream or Web Audio, as the tab is paused from its Now Playing card.
       const play = HTMLMediaElement.prototype.play, resume = AudioContext.prototype.resume;
-      let live = [], refused = null;
+      let live = [], quiet = [], refused = null;
       const start = (how, what) => { try { call(then, call(how, what), null, () => {}); } catch (e) {} };
       const hold = () => {
         let file = false;
         live = [];
+        quiet = [];
         refused = null;
-        each(contexts, (c) => { if (c.state === 'running') call(push, live, () => start(resume, c)); });
+        each(contexts, (c) => {
+          if (c.state !== 'running') return;
+          const info = call(get, infos, c);
+          let own = !info || info.live;
+          if (info) each(info.processors, (p) => { if (!call(has, fed, p)) own = true; });
+          // One that only carries a file's sound goes on with the file.
+          call(push, own ? live : quiet, () => start(resume, c));
+        });
         media((m) => {
           if (m.paused || m.ended) return;
           if (typeof MediaStream !== 'undefined' && m.srcObject instanceof MediaStream) call(push, live, () => start(play, m));
@@ -600,9 +608,13 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
       };
       const goOn = (withRefused) => {
         for (let i = 0; i < live.length; i++) live[i]();
-        if (withRefused && refused) start(play, refused);
+        if (withRefused && refused) { start(play, refused); playing(); }
         live = [];
         refused = null;
+      };
+      const playing = () => {
+        for (let i = 0; i < quiet.length; i++) quiet[i]();
+        quiet = [];
       };
       const say = (heard) => {
         if (heard === last || !post) return;
@@ -621,7 +633,7 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
       const infoOf = (context) => {
         let info = call(get, infos, context);
         if (!info) {
-          info = { other: false, capture: false, processors: [] };
+          info = { other: false, capture: false, live: false, processors: [] };
           call(put, infos, context, info);
           keep(contexts, context);
           try { call(listen, context, 'statechange', schedule); } catch (e) {}
@@ -632,9 +644,11 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         if (target instanceof AudioNode) call(add, fed, target);
         const info = infoOf(node.context);
         if (StreamSource && node instanceof StreamSource) {
+          info.live = true;
           if (isCapture(node.mediaStream)) info.capture = true; else info.other = true;
         } else if (kinds.some((k) => node instanceof k)) {
           info.other = true;
+          if (!(FileSource && node instanceof FileSource)) info.live = true;
         } else if ((Worklet && node instanceof Worklet) || (Processor && node instanceof Processor)) {
           if (!call(has, seen, node)) { call(add, seen, node); keep(info.processors, node); }
         }
@@ -678,12 +692,13 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         if (self.paused && navigator.userActivation?.isActive && post) {
           refused = self;
           try { call(post, handler, { id, refused: true }); } catch (e) {}
-        }
+        } else if (!self.paused) playing();
         schedule();
         return result;
       });
       wrap(Element.prototype, 'attachShadow', (self, args, root) => { keep(roots, root); return root; });
       for (const kind of ['play', 'pause', 'ended', 'volumechange', 'emptied']) call(listen, document, kind, schedule, true);
+      call(listen, document, 'play', () => playing(), true);
       call(listen, window, 'pagehide', () => say(''));
     })();
     """, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)
