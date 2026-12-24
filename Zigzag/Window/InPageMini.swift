@@ -163,22 +163,22 @@ final class InPageMiniHost {
 enum LinkPreviewPresentation: String, CaseIterable {
     case popover, inPageMini, standaloneMini
 
-    static func selected(in defaults: UserDefaults = .standard) -> Self {
+    static func selected(in defaults: UserDefaults = InPageMiniSettings.defaults) -> Self {
         defaults.string(forKey: "LinkPreviewPresentation").flatMap(Self.init(rawValue:)) ?? .popover
     }
 
-    func select(in defaults: UserDefaults = .standard) {
+    func select(in defaults: UserDefaults = InPageMiniSettings.defaults) {
         defaults.set(rawValue, forKey: "LinkPreviewPresentation")
     }
 
-    func activation(in defaults: UserDefaults = .standard) -> LinkPreviewActivation {
+    func activation(in defaults: UserDefaults = InPageMiniSettings.defaults) -> LinkPreviewActivation {
         let saved = defaults.string(forKey: "LinkPreviewActivation." + rawValue)
         // A former double-click preference should never turn a single page click into a tab change.
         if saved == "doubleClick" { return .interactive }
         return saved.flatMap(LinkPreviewActivation.init(rawValue:)) ?? (self == .popover ? .singleClick : .interactive)
     }
 
-    func setActivation(_ activation: LinkPreviewActivation, in defaults: UserDefaults = .standard) {
+    func setActivation(_ activation: LinkPreviewActivation, in defaults: UserDefaults = InPageMiniSettings.defaults) {
         defaults.set(activation.rawValue, forKey: "LinkPreviewActivation." + rawValue)
     }
 }
