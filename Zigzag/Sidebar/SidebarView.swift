@@ -1271,8 +1271,8 @@ final class SidebarView: NSView {
             dots.forEach { $0.isHidden = isPrivate }
         }
     }
-    /// Hairline under the space name while the list is scrolled, like a Mac scroll edge.
-    private let topSeparator = ColorView(color: Tokens.Color.separator)
+    /// Hairline under the space name while the list is scrolled, like a Mac scroll edge. Folded, there's no name.
+    let topSeparator = ColorView(color: Tokens.Color.separator)
     /// Width reserved on the left of the top row for the traffic lights.
     var trafficLightsWidth: CGFloat = 52 { didSet { needsLayout = true } }
     /// The sidebar is on the window's right: its toggle's glyph shows that, and while the bar above the page holds the
@@ -1808,7 +1808,7 @@ final class SidebarView: NSView {
         let inset = Tokens.Sidebar.edge + (isFolded ? Tokens.Space.x1 : Tokens.Sidebar.edge)
         let line = NSRect(x: inset, y: scrollView.frame.minY + list.headerHeight, width: bounds.width - inset * 2, height: Tokens.Metric.hairline)
         if topSeparator.frame != line { topSeparator.frame = line }
-        let shows = scrollView.contentView.bounds.minY > 1
+        let shows = !isFolded && scrollView.contentView.bounds.minY > 1
         if (topSeparator.alphaValue > 0) != shows {
             Tokens.Motion.animate(Tokens.Motion.feedback) { self.topSeparator.animator().alphaValue = shows ? 1 : 0 }
         }

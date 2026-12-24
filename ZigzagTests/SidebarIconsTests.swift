@@ -3788,6 +3788,29 @@ struct SidebarIconsTests {
         }
     }
 
+    /// The line a scrolled list has under its space's name: the column has no name, so no line either.
+    @Test func aScrolledColumnHasNoLineAtItsTop() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                let sidebar = controller.sidebar
+                for i in 0..<30 { _ = controller.tabManager.newTab(url: URL(string: "about:blank"), spaceID: tabs[0].spaceID, title: "Tab \(i)") }
+                settle(controller)
+                func scroll() throws {
+                    let clip = try #require(sidebar.list.enclosingScrollView).contentView
+                    clip.scroll(to: .zero)
+                    clip.scroll(to: NSPoint(x: 0, y: 60))
+                    #expect(clip.bounds.minY == 60)
+                    pump(0.3)
+                }
+                try scroll()
+                #expect(sidebar.topSeparator.alphaValue == 1)
+                fold(controller)
+                try scroll()
+                #expect(sidebar.topSeparator.alphaValue == 0)
+            }
+        }
+    }
+
     // MARK: The column is the sidebar shown
 
     @Test func foldedIsTheSidebarShownNarrow() throws {
