@@ -2666,7 +2666,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard let self, let tab, tab.isTranslated, tab.webView === webView else { return }
             if groups.isEmpty {
                 // All of it already in your language, or in one that can't be translated here: on to the rest.
-                if (text.more ?? 0) > 0, !text.pieces.isEmpty { self.translateMore(tab, from: source) }
+                if (text.more ?? 0) > 0, !text.pieces.isEmpty {
+                    self.translateMore(tab, from: source)
+                } else if self.readerAwaitsTranslation, self.readerTab === tab {
+                    self.readerAwaitsTranslation = false
+                    self.readAgain(in: tab)
+                }
                 return
             }
             self.startTranslating(tab, webView: webView, pieces: text.pieces, shown: Set(text.shown ?? []), groups: groups,
@@ -2890,6 +2895,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if tab.isTranslated {
             PageTranslator.follow(webView, nil)
             PageTranslator.restore(in: webView)
+            readAgain(in: tab)
             tab.isTranslated = false
             if let site { translatedSites[site] = nil }
             updateTranslateButton()
@@ -3011,6 +3017,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 if let site = run.site, let source = run.source { self.translatedSites[site] = source }
                 self.updateTranslateButton()
                 self.followTranslation(tab, webView: webView, from: run.source)
+                if self.readerTab === tab { self.readerAwaitsTranslation = true }
+                self.readAgain(in: tab)
                 // Another toast, like Undo, stays up: the translate button shows it's translated.
                 guard inView, !self.showsAnotherToast(than: tab) else { return }
                 self.translationToast(tab, String(localized: "Translated from \(run.name)", comment: "Toast after a page is translated. The language is its name, like French."), symbol: "translate",
@@ -3020,6 +3028,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             case .failure:
                 // Half done is no use to read: the page goes back to how it was.
                 if let webView = tab.webView { PageTranslator.restore(in: webView) }
+                self.readAgain(in: tab)
                 guard inView else { return }
                 self.showTranslationFailed(tab, from: groups.map(\.source), into: target)
             }
@@ -3064,6 +3073,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             // A round for new text gives up quietly: what's translated stays.
             guard !run.quiet else { return }
             if let webView = run.webView, run.onItsPage { PageTranslator.restore(in: webView) }
+            self.readAgain(in: tab)
             guard self.translationInView(tab) else { return }
             self.showTranslationFailed(tab, from: run.source.map { [$0] } ?? [], into: PageTranslator.readerLanguage)
         }
@@ -3250,6 +3260,25 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         readerRead = nil
     }
 
+    /// Reader's article was read, or will be, before all of its page was translated: read once more when it is.
+    private var readerAwaitsTranslation = false
+
+    /// `tab`'s page was translated, or shows its original again: so does its article, if Reader is up over it.
+    private func readAgain(in tab: Tab) {
+        guard reader != nil, readerTab === tab, let webView = tab.webView, let page = Reader.Page(tab: tab, webView: webView) else { return }
+        endReaderRead()
+        let read = ReaderRead(page: page, tab: tab, webView: webView)
+        readerRead = read
+        read.task = Task { [weak self, weak read] in
+            guard let self else { return }
+            let article = await self.readArticle(in: webView)
+            guard let read, self.readerRead === read else { return }
+            self.readerRead = nil
+            guard !Task.isCancelled, read.isCurrent, let article else { return }
+            self.reader?.replace(article)
+        }
+    }
+
     /// Reader over `tab`'s card with `article`, once it's been read from the page.
     func showReader(_ article: Reader.Article, in tab: Tab, from url: URL, store: WKWebsiteDataStore) {
         let view = ReaderView(store: store)
@@ -3266,6 +3295,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         view.show(article, from: url, icon: tab.favicon)
         reader = view
         readerTab = tab
+        let key = ObjectIdentifier(tab)
+        readerAwaitsTranslation = translations.run(for: key) != nil || followingTranslation.contains(key)
         tab.readerWebView = view.webView
         readerURL = url
         let card = readerPane ?? root.card

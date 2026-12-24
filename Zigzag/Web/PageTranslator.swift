@@ -687,9 +687,11 @@ enum PageTranslator {
         }
     }
 
-    static func apply(_ translations: [Int: String], in webView: WKWebView) async {
-        guard let data = try? JSONEncoder().encode(translations.mapKeys(String.init)), let json = String(data: data, encoding: .utf8) else { return }
-        _ = try? await webView.runOwnScript(script("apply(\(json))"))
+    /// The page is marked with the language it shows in, which Reader goes by.
+    static func apply(_ translations: [Int: String], in webView: WKWebView, into language: Locale.Language = readerLanguage) async {
+        guard let data = try? JSONEncoder().encode(translations.mapKeys(String.init)), let json = String(data: data, encoding: .utf8),
+              let tag = try? JSONEncoder().encode(language.maximalIdentifier) else { return }
+        _ = try? await webView.runOwnScript(script("apply(\(json), \(String(decoding: tag, as: UTF8.self)))"))
     }
 
     static func restore(in webView: WKWebView) {
@@ -913,7 +915,7 @@ enum PageTranslator {
           settle();
           return handout(limit);
         },
-        apply: (translations) => {
+        apply: (translations, language) => {
           for (const [index, text] of Object.entries(translations)) {
             const node = nodes[+index];
             if (!node || node.nodeValue !== expected[+index]) continue;
@@ -929,7 +931,22 @@ enum PageTranslator {
             written = new Set([...written].filter((node) => node.isConnected));
             pruneAt = Math.max(2000, written.size * 2);
           }
-          document.documentElement.setAttribute('data-zigzag-translated', '');
+          document.documentElement.setAttribute('data-zigzag-translated', language);
+        },
+        // The page's heading as it reads now, when its own words are most of `title` and begin it.
+        headline: (title) => {
+          const plain = (text) => text.replace(/\\s+/g, ' ').trim();
+          for (const heading of document.querySelectorAll('h1, h2')) {
+            const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+            let own = '';
+            while (walker.nextNode()) {
+              const node = walker.currentNode;
+              own += ours.get(node) === node.nodeValue ? originals.get(node) : node.nodeValue;
+            }
+            own = plain(own);
+            if (own.length * 2 > title.length && plain(title).startsWith(own)) return plain(heading.textContent);
+          }
+          return title;
         },
         restore: () => {
           stop();
@@ -1063,7 +1080,7 @@ final class TranslationHost {
         let samePage = samePage ?? { [weak webView] in webView?.url == url }
         #if DEBUG
         if PageTranslator.fakesTranslation {
-            fake(webView, pieces: pieces, shown: shown, groups: groups, samePage: samePage, progress: progress, completion: completion)
+            fake(webView, pieces: pieces, shown: shown, groups: groups, into: target, samePage: samePage, progress: progress, completion: completion)
             return
         }
         #endif
@@ -1074,8 +1091,8 @@ final class TranslationHost {
 
     #if DEBUG
     /// The same batches, a moment apart, each piece marked "[en]".
-    private func fake(_ webView: WKWebView, pieces: [String], shown: Set<Int>, groups: [PageTranslator.Group], samePage: @escaping () -> Bool,
-                      progress: @escaping (Double) -> Void, completion: @escaping (Result<Void, Error>) -> Void) {
+    private func fake(_ webView: WKWebView, pieces: [String], shown: Set<Int>, groups: [PageTranslator.Group], into target: Locale.Language,
+                      samePage: @escaping () -> Bool, progress: @escaping (Double) -> Void, completion: @escaping (Result<Void, Error>) -> Void) {
         let total = groups.reduce(0) { $0 + $1.pieces.count }
         Task { @MainActor [weak self, weak webView] in
             var done = 0
@@ -1084,7 +1101,7 @@ final class TranslationHost {
                     try? await Task.sleep(for: .milliseconds(120))
                     guard let self, !self.model.isCancelled else { return }
                     guard let webView, samePage() else { completion(.failure(Cancelled())); return }
-                    await PageTranslator.apply(Dictionary(uniqueKeysWithValues: chunk.map { ($0, "[en] " + pieces[$0]) }), in: webView)
+                    await PageTranslator.apply(Dictionary(uniqueKeysWithValues: chunk.map { ($0, "[en] " + pieces[$0]) }), in: webView, into: target)
                     done += chunk.count
                     progress(Double(done) / Double(max(total, 1)))
                 }
@@ -1150,7 +1167,7 @@ final class TranslationHost {
             }
             var finished = known.count
             if !known.isEmpty {
-                await PageTranslator.apply(known, in: webView)
+                await PageTranslator.apply(known, in: webView, into: job.target)
                 if isCancelled { return }
                 job.progress(Double(job.done + finished) / Double(max(job.total, 1)))
             }
@@ -1174,7 +1191,7 @@ final class TranslationHost {
                     // Cancelled meanwhile: quietly, with nothing more put in the page.
                     if isCancelled { return }
                     guard job.samePage() else { throw Cancelled() }
-                    await PageTranslator.apply(translated, in: webView)
+                    await PageTranslator.apply(translated, in: webView, into: job.target)
                     finished += chunk.reduce(0) { $0 + (places[job.pieces[$1]]?.count ?? 0) }
                     job.progress(Double(job.done + finished) / Double(max(job.total, 1)))
                 }

@@ -46,6 +46,10 @@
   Test: PageTranslatorTests.aLongPageIsTranslatedAllTheWayDownWhatsOnScreenFirst
 
 ## While a page is translated
+- Reader on a translated page → the article in translation, its title too. Translate or Show Original with Reader up → the article follows, at the place you're reading.
+  Test: PageTranslatorTests.readerShowsATranslatedPageTranslated
+  Test: PageTranslatorTests.theArticleInReaderIsTranslatedWithItsPage
+  Test: PageTranslatorTests.theTitleInReaderIsTheTranslatedHeading
 - A formula (MathML) on a page → it stays as it is, as code does, and so do the styles inside a drawing (SVG); a drawing's labels are translated.
   Test: PageTranslatorTests.formulasAndADrawingsStylesAreLeftAlone
 - Another page arrives in the tab while the one before is still being read → it isn't taken as translated; it's translated or offered on its own.

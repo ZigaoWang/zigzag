@@ -13,8 +13,10 @@ struct PageTranslatorTests {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done?.resume(); done = nil }
     }
 
-    private func page(_ html: String) async -> (WKWebView, Loading) {
-        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+    private func page(_ html: String, scripts: [WKUserScript] = []) async -> (WKWebView, Loading) {
+        let configuration = WKWebViewConfiguration()
+        scripts.forEach(configuration.userContentController.addUserScript)
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
         let loading = Loading()
         webView.navigationDelegate = loading
         await withCheckedContinuation { done in
@@ -1389,5 +1391,103 @@ extension PageTranslatorTests {
             count = try await webView.evaluateJavaScript(caughtUp) as? Int ?? 0
             #expect(count < 300, "caught up before the tab was left")
         }
+    }
+
+    // MARK: Reader
+
+    private static let dutchTitle = "Een wandeling door de oude binnenstad"
+    /// A story long enough to be translated in a few requests, its title with the site's name after it.
+    private static let dutchStory: String = {
+        let text = (0..<60).map { "<p>Dit is alinea \($0) van een lang verhaal over de oude binnenstad, haar markten, en de mensen die er wonen.</p>" }
+        return "<html lang=\"nl\"><head><title>\(dutchTitle) - De Krant</title></head><body><article><h1>\(dutchTitle)</h1>\(text.joined())</article></body></html>"
+    }()
+
+    /// Whether Reader comes to show what's `wanted` of its language, title, and first and last paragraphs.
+    private func readerShows(_ controller: BrowserWindowController, _ wanted: ([String]) -> Bool) async -> Bool {
+        let read = "[document.documentElement.lang, ...['h1.title', 'article p', 'article p:last-of-type'].map((s) => document.querySelector(s)?.textContent ?? '')]"
+        for _ in 0..<500 {
+            let shown = (try? await controller.debugReaderWebView?.runOwnScript(read)) as? [String] ?? []
+            if shown.count == 4, wanted(shown) { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    /// Waits for `script`, in Zigzag's own world, to answer true.
+    private func becomesTrue(_ script: String, in webView: WKWebView) async -> Bool {
+        for _ in 0..<500 {
+            if (try? await webView.runOwnScript(script)) as? Bool == true { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    /// Reader on a translated page has the translation, not what was read ahead as the page loaded, and follows Show
+    /// Original and Translate.
+    @Test func readerShowsATranslatedPageTranslated() async throws {
+        try await inWindow(offers: false, pages: ["/nl": Self.dutchStory]) { controller, manager, _, address in
+            let tab = manager.newTab(url: address.appendingPathComponent("nl"))
+            #expect(await waitFor(10) { tab.foreignLanguage != nil && tab.webView?.isLoading == false })
+            let webView = try #require(tab.webView)
+            Reader.prepare(webView)
+            #expect(await becomesTrue("!!(window.__zigzagReader && window.__zigzagReader.cached)", in: webView))
+            controller.translatePage()
+            #expect(await waitFor(10) { tab.isTranslated })
+            controller.toggleReader()
+            #expect(await readerShows(controller) {
+                $0[0].hasPrefix("en") && $0[1] == "[en] " + Self.dutchTitle && $0[2].hasPrefix("[en] Dit is alinea 0 ") && $0[3].hasPrefix("[en] Dit is alinea 59 ")
+            })
+            let reader = controller.debugReaderWebView
+            controller.translatePage()
+            #expect(await readerShows(controller) { $0[0] == "nl" && $0[1] == Self.dutchTitle && $0[2].hasPrefix("Dit is alinea 0 ") })
+            controller.translatePage()
+            #expect(await readerShows(controller) { $0[0].hasPrefix("en") && $0[2].hasPrefix("[en] ") })
+            #expect(controller.debugReaderWebView === reader)
+        }
+    }
+
+    /// Translate with Reader up: the article turns into the translation where you are in it, with what the page added
+    /// while it was translated.
+    @Test func theArticleInReaderIsTranslatedWithItsPage() async throws {
+        try await inWindow(offers: false, pages: ["/nl": Self.dutchStory]) { controller, manager, _, address in
+            let tab = manager.newTab(url: address.appendingPathComponent("nl"))
+            #expect(await waitFor(10) { tab.foreignLanguage != nil && tab.webView?.isLoading == false })
+            let webView = try #require(tab.webView)
+            controller.toggleReader()
+            #expect(await readerShows(controller) { $0[2].hasPrefix("Dit is alinea 0 ") })
+            controller.window?.layoutIfNeeded()
+            let reader = try #require(controller.debugReaderWebView)
+            let paragraphs = "[...document.querySelectorAll('article p')]"
+            #expect(await becomesTrue("innerHeight > 100 && (\(paragraphs)[30].scrollIntoView({ block: 'start', behavior: 'instant' }), scrollY > 0)", in: reader))
+            controller.translatePage()
+            #expect(await becomesTrue("document.documentElement.hasAttribute('data-zigzag-translated')", in: webView))
+            _ = try await webView.evaluateJavaScript("""
+                const p = document.createElement('p');
+                p.textContent = 'Later kwam deze alinea erbij, over de haven, en de schepen die er aanleggen.';
+                document.querySelector('article').append(p); 0
+                """)
+            #expect(await readerShows(controller) { $0[2].hasPrefix("[en] ") && $0[3].hasPrefix("[en] Later kwam ") })
+            #expect(controller.debugReaderWebView === reader)
+            #expect(await becomesTrue("\(paragraphs).findIndex((p) => p.getBoundingClientRect().bottom > 1) === 30", in: reader))
+        }
+    }
+
+    /// Reader's title is the page's heading in translation, once, and its text is set in the language translated into.
+    @Test func theTitleInReaderIsTheTranslatedHeading() async throws {
+        let (webView, loading) = await page(Self.dutchStory, scripts: Reader.scripts)
+        defer { _ = loading }
+        let text = await PageTranslator.text(in: webView)
+        var words: [Int: String] = [:]
+        for (index, piece) in text.pieces.enumerated() {
+            words[index] = piece == Self.dutchTitle ? "A walk through the old town" : "Paragraph \(index) of a long story about the old town, its markets, and the people who live there."
+        }
+        await PageTranslator.apply(words, in: webView, into: Self.english)
+        let translated = try #require(await Reader.article(in: webView))
+        #expect(translated.title == "A walk through the old town")
+        #expect(translated.content.contains("Paragraph 1 of") && !translated.content.contains("A walk through"))
+        #expect(translated.lang.hasPrefix("en"))
+        PageTranslator.restore(in: webView)
+        let original = try #require(await Reader.article(in: webView))
+        #expect(original.title == Self.dutchTitle && original.lang == "nl")
     }
 }
