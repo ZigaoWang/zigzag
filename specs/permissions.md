@@ -107,6 +107,8 @@
 - Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request. Reset Permissions also forgets every open tab's own WebRTC answer for the site.
   Test: LivePermissionsTests.onlyABlockTakesSomethingAway
   Test: LiveBlockTests.resetForgetsEveryTabsOwnWebRTCAnswer
+- Forget on a site, or Reset All…, in Settings › Privacy → reaches the site's open pages as Reset Permissions does.
+  Test: LivePermissionsTests.forgettingInSettingsReachesTheOpenPages
 - Location changed to Block, then to Ask → an open page that hasn't asked for it since it loaded asks on its next request, without a reload. One that has stays refused until it loads again, so an earlier Allow never comes back without a question.
   Test: LocationBlockTests.askAfterABlockLetsThePageAskAgain
   Test: LocationBlockTests.askAfterABlockNeverBringsBackAnEarlierAllow

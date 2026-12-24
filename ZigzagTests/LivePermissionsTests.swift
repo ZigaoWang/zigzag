@@ -64,6 +64,28 @@ struct LivePermissionsTests {
         #expect(heard.contains { $0.0 == .location && $0.1 == site })
     }
 
+    /// Forget and Reset All… in Settings reach the open pages as Reset Permissions does.
+    @Test func forgettingInSettingsReachesTheOpenPages() async throws {
+        let suite = "zigzag-live-permissions-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let was = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer {
+            SitePermissions.defaults = was
+            defaults.removePersistentDomain(forName: suite)
+        }
+        for forget in [{ SitePermissions.forgetEverything(origin: site, profile: Profile.defaultID) },
+                       { SitePermissions.forgetAll(profile: Profile.defaultID) }] {
+            SitePermissions.setChoice(.block, for: .location, origin: site, profile: Profile.defaultID)
+            var heard: [(SitePermission, String)] = []
+            let token = SitePermissions.choiceChanged.observe { heard.append(($0, $1)) }
+            defer { token.cancel() }
+            forget()
+            #expect(heard.contains { $0.0 == .location && $0.1 == site })
+            #expect(LivePermissions.isAllowedNow(.location, origin: site, profile: Profile.defaultID) == nil)
+        }
+    }
+
     @Test func onlyABlockTakesSomethingAway() async throws {
         // Ask and Reset Permissions end nothing the page holds: it's asked on its next request. A Block cuts, an
         // Allow hands back.

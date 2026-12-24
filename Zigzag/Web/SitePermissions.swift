@@ -414,6 +414,12 @@ enum SitePermissions {
         for k in now.keys where k.hasPrefix(origin + "|") { now[k] = nil }
         setStored(now, in: profile)
         asked[profile] = asked[profile]?.filter { !$0.hasPrefix(origin + "|") }
+        tellPages(of: origin)
+    }
+
+    /// Nothing is kept for the site now: every open page of it loses what that kept away.
+    private static func tellPages(of origin: String) {
+        for permission in SitePermission.allCases { choiceChanged.send((permission, origin)) }
     }
 
     /// Sites (origins) with a remembered choice of any kind.
@@ -422,12 +428,14 @@ enum SitePermissions {
     }
 
     static func forgetAll(profile: UUID) {
+        let origins = sites(profile: profile)
         defaults.removeObject(forKey: key(in: profile))
         defaults.removeObject(forKey: actionsKey(in: profile))
         cached[profile] = nil
         held?[profile] = nil
         asked[profile] = nil
         changed.send()
+        origins.forEach(tellPages)
     }
 
     /// A site's answer about your location, if it ever asked.
@@ -665,8 +673,6 @@ enum SitePermissions {
         forgetEverything(origin: origin, profile: profile)
         WebNotifications.shared.removeAll(origin: origin, profile: profile)
         ExternalLinks.forgetAnswers(origin: origin)
-        // Nothing is kept for the site now: every open page of it loses what that kept away.
-        for permission in SitePermission.allCases { choiceChanged.send((permission, origin)) }
     }
 
     #if DEBUG
