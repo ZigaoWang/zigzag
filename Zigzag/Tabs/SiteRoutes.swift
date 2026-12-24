@@ -350,15 +350,17 @@ extension BrowserWindowController {
         return target.flatMap { Library.shared.space($0) != nil ? $0 : nil }
     }
 
-    /// Opens the page as a new tab in its routed space (or switches to an existing tab there) and shows a toast. False
-    /// when no route applies. `keepsCommandBar`: an AI app's doing, so the bar you may be typing in stays.
+    /// Opens the page as a new tab in its routed space (or switches to its tab or pinned page there) and shows a toast.
+    /// False when no route applies. `keepsCommandBar`: an AI app's doing, so the bar you may be typing in stays.
     @discardableResult
     func openRouted(_ url: URL, arrival: SiteRoutes.Arrival, from tab: Tab? = nil, inBackground: Bool = false, keepsCommandBar: Bool = false,
                     by sender: Tab.LoadSender, httpFallback: Bool = false) -> Bool {
         guard let space = routedSpace(for: url, arrival: arrival, from: tab) else { return false }
         if commandBar.isVisible, !keepsCommandBar { commandBar.dismiss(restoringFocus: false) }
         let key = TabManager.normalize(url)
-        if !inBackground, let open = tabManager.tabs(in: space).first(where: { $0.url.map(TabManager.normalize) == key && TabManager.isAtPart(of: url, $0.url) }) {
+        // Its pinned pages too, not favorites: one opens in the space you're in, never this one.
+        let pages = tabManager.tabs(in: space) + Library.shared.bookmarks(in: space).compactMap { tabManager.bookmarkTab(for: $0.id) }
+        if !inBackground, let open = pages.first(where: { $0.url.map(TabManager.normalize) == key && TabManager.isAtPart(of: url, $0.url) }) {
             tabManager.select(open)
         } else {
             if !inBackground { tabManager.switchToSpace(space) }

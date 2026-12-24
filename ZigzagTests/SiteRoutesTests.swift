@@ -433,6 +433,24 @@ struct SiteRoutesTests {
         }
     }
 
+    /// Pinned and open in the rule's space, the page comes forward instead of a second one beside it.
+    @Test func aRoutedLinkGoesToTheOpenPinnedPage() throws {
+        try inWindow { controller, manager, ruled in
+            let home = manager.currentSpaceID
+            let page = url("http://127.0.0.1:9/pinned")
+            let pin = try #require(Library.shared.addBookmark(url: page, title: "Pinned", to: ruled))
+            manager.openBookmark(pin)
+            let pinned = try #require(manager.bookmarkTab(for: pin.id))
+            manager.switchToSpace(home)
+            #expect(controller.openRouted(page, arrival: .otherApp, by: .zigzag))
+            #expect(manager.currentSpaceID == ruled && manager.selectedTab === pinned && manager.tabs(in: ruled).isEmpty)
+            // A page that isn't open there opens in a tab.
+            manager.switchToSpace(home)
+            #expect(controller.openRouted(url("http://127.0.0.1:9/other"), arrival: .otherApp, by: .zigzag))
+            #expect(manager.tabs(in: ruled).count == 1 && manager.selectedTab === manager.tabs(in: ruled).first)
+        }
+    }
+
     // MARK: Keeping them
 
     @Test func legacyDomainsMigrateInStoredOrderWithSubdomainsFirst() throws {
