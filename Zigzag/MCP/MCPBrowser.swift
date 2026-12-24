@@ -114,7 +114,8 @@ enum MCPBrowser {
             return .data(info(tab, in: found.controller))
         case .reload:
             tab.reload()
-            await waitForLoad(tab, from: nil, expectStart: true)
+            // A document is read again with no page load to wait for.
+            if tab.quickLookViewer == nil { await waitForLoad(tab, from: nil, expectStart: true) }
             return .data(info(tab, in: found.controller))
         case .read(_, let maxChars):
             return await page(tab, since: generation) { webView in

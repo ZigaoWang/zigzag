@@ -146,6 +146,64 @@ struct FileViewerTests {
         }
     }
 
+    /// Reload, and going to the same document again, read it from disk once more, at the zoom it had.
+    @Test func aReloadShowsADocumentAsItIsNow() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("Report.docx")
+        try wordDocument().write(to: file)
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(file)
+        var viewer = try await previewing(in: tab)
+        viewer.setZoom(1.5)
+        let ways: [(String, @MainActor () -> Void)] = [("Reload", { tab.reload() }), ("Reload from origin", { tab.reloadFromOrigin() }), ("Opened again", { tab.load(file) })]
+        for (name, again) in ways {
+            try wordDocument(name).write(to: file)
+            again()
+            let next = try await previewing(in: tab)
+            #expect(next !== viewer, "\(name)")
+            #expect(viewer.preview == nil && viewer.file == nil, "\(name)")
+            #expect(next.file == file && next.zoom == 1.5, "\(name)")
+            #expect(tab.shownURL == file, "\(name)")
+            viewer = next
+        }
+        // Read once for each: its page arriving under it changes nothing.
+        let page = tab.ensureWebView()
+        for _ in 0..<100 where page.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(tab.quickLookViewer === viewer)
+    }
+
+    @Test func aReloadFetchesAWebDocumentAgain() async throws {
+        nonisolated final class Count: @unchecked Sendable { var asked = 0 }
+        let count = Count()
+        let document = try wordDocument()
+        let server = try LocalPageServer { _, path in
+            guard path == "/report.docx" else { return .init(status: "404 Not Found", body: Data()) }
+            count.asked += 1
+            // WebKit's request gets the document; the viewer's own fetch fails the first time.
+            if count.asked == 2 { return .init(status: "503 Service Unavailable", body: Data()) }
+            return .init(headers: ["Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"], body: document)
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let address = site.appendingPathComponent("report.docx")
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        // Its web view first, so WebKit asks for the address once.
+        tab.ensureWebView()
+        tab.load(address)
+        for _ in 0..<200 where tab.quickLookViewer?.showsMessage != true { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(tab.quickLookViewer?.showsMessage == true)
+        #expect(count.asked == 2)
+        tab.reload()
+        let viewer = try await previewing(in: tab)
+        #expect(!viewer.showsMessage)
+        #expect(await viewer.debugDownloadBytes() == document)
+        #expect(tab.shownURL == address)
+        #expect(count.asked == 3)
+    }
+
     @Test func responsesThatOpenInQuickLook() {
         func http(_ path: String, _ mime: String, status: Int = 200, headers: [String: String] = [:]) -> URLResponse {
             HTTPURLResponse(url: URL(string: "https://example.com" + path)!, statusCode: status, httpVersion: "HTTP/1.1",
@@ -1099,8 +1157,8 @@ struct FileViewerTests {
     }
 
     /// A Word document, written by macOS's own converter.
-    private func wordDocument() throws -> Data {
-        let text = NSAttributedString(string: "Quarterly report\n\nEverything is on track.", attributes: [.font: NSFont.systemFont(ofSize: 14)])
+    private func wordDocument(_ words: String = "Quarterly report\n\nEverything is on track.") throws -> Data {
+        let text = NSAttributedString(string: words, attributes: [.font: NSFont.systemFont(ofSize: 14)])
         return try text.data(from: NSRange(location: 0, length: text.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML])
     }
 

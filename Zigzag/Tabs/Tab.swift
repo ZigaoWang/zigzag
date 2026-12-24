@@ -1498,12 +1498,13 @@ final class Tab: NSObject {
             self.url = url
             changed.send(.url)
         }
+        let showedDocument = quickLookViewer != nil
         let webView = ensureWebView()
         let navigation = load(url, in: webView, by: sender, httpFallback: httpFallback)
         // Nothing went to WebKit to be decided.
         if navigation == nil { pendingLoadWaits = false }
         refreshSettingsPage()
-        refreshQuickLook()
+        refreshQuickLook(fresh: showedDocument && url == self.url)
         refreshFileHeader()
         return navigation
     }
@@ -1928,9 +1929,13 @@ final class Tab: NSObject {
         startsQuietly = false
         // A reload isn't asked for again (`asksAgain`), so a user agent chosen since goes on first.
         applyUserAgent()
-        if webView.url == nil, let url { loadOwn(url, in: webView) } else { webView.reload() }
+        if webView.url == nil, let url { loadOwn(url, in: webView) } else if quickLookViewer == nil { webView.reload() }
+        // The page under a document is blank: the document is read again instead.
+        if quickLookViewer != nil { refreshQuickLook(fresh: true) }
     }
-    func reloadFromOrigin() { webView?.reloadFromOrigin() }
+    func reloadFromOrigin() {
+        if quickLookViewer != nil { refreshQuickLook(fresh: true) } else { webView?.reloadFromOrigin() }
+    }
     func stopLoading() {
         webView?.stopLoading()
         if let webView { PageDialogs.loadStopped(webView) }
@@ -4779,12 +4784,13 @@ extension Tab {
 
 extension Tab {
     /// Quick Look comes and goes with the tab's address: an Office or Apple document's viewer over its blank page.
-    fileprivate func refreshQuickLook() {
+    /// `fresh`: Reload, or going to the same document again, which reads it again even if it's showing.
+    fileprivate func refreshQuickLook(fresh: Bool = false) {
         guard let webView, let source = QuickLookPage.source(of: url) else {
             setQuickLookViewer(nil)
             return
         }
-        guard quickLookViewer?.source != source else { return }
+        guard fresh || quickLookViewer?.source != source else { return }
         let viewer = QuickLookViewerView(source: source, name: QuickLookPage.name(of: url), isPrivate: isPrivate, profile: profile.id)
         viewer.setZoom(documentZooms[source] ?? 1)
         viewer.onZoom = { [weak self] zoom in self?.documentZooms[source] = zoom }
