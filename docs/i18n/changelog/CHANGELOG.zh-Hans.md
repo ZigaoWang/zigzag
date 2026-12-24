@@ -519,6 +519,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 刚切换空间就拖动标签页，现在也能正常放下。在无痕浏览窗口的边栏上左右滑动，不会再拉出它去不了的空间。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “要存储密码吗？”不会再问这几种密码：点了“忘记密码？”或其他链接就丢下的、已经存过的，以及用户名后来改正过的。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在 iCloud 里重新打开收藏或空间的同步，不会再让你在另一台 Mac 上移除的内容回来，也不会让在那边改过名的空间变成两个。有固定的页面太大、放不进 iCloud 时，第二台 Mac 也不会一直停在“正在同步…”。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 把收藏或分屏浏览里的一个页面拖到很长的标签页列表上时，现在可以用触控板滚动列表，停在顶部或底部附近时列表也会自己滚动。拖着标签页停在另一个窗口的列表边缘，那边也会一直滚动。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 离线时，或关着 iCloud 同步时移除的固定页面、收藏或空间，现在不会再回来。如果之后你在另一台 Mac 上改过它，就保留那次改动。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 个人资料里有几千个 Cookie 时，刚登录的网站在下次打开 Zigzag 时仍保持登录。以前，更早的 Cookie 可能会把它挤掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

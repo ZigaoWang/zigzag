@@ -512,6 +512,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A tab you drag right after switching spaces can be dropped as usual. Swiping sideways on a private window's sidebar no longer pulls in a space it can't go to. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Save password? no longer asks about a password you left behind for Forgot password? or another link, one that's already saved, or a username you've since corrected. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Turning favorites or spaces back on for iCloud no longer brings back what you removed on another Mac, or doubles a space you renamed there. A pinned page too big for iCloud no longer keeps a second Mac on Syncing…. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Drag a favorite, or one page out of a split, over a long tab list, and the list now scrolls with the trackpad or when you hold the drag near its top or bottom. Holding a tab there in another window keeps that list scrolling too. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A pinned page, favorite or space you remove while offline, or while iCloud sync is off, now stays removed. If you changed it on another Mac after that, the change is kept instead. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In a profile with thousands of cookies, a site you just signed in to is still signed in when Zigzag opens again. Before, older cookies could take its place. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -511,6 +511,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Un onglet que vous faites glisser juste après avoir changé d’espace peut être déposé normalement. Balayer de côté sur la barre latérale d’une fenêtre privée ne fait plus venir un espace où elle ne peut pas aller. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - « Enregistrer le mot de passe ? » n’apparaît plus pour un mot de passe abandonné en cliquant sur « Mot de passe oublié ? » ou un autre lien, pour un mot de passe déjà enregistré, ni pour un nom d’utilisateur corrigé depuis. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Réactiver les favoris ou les espaces dans iCloud ne fait plus revenir ce que vous avez supprimé sur un autre Mac, et ne crée plus de double d’un espace renommé là-bas. Une page épinglée trop volumineuse pour iCloud ne bloque plus un deuxième Mac sur « Synchronisation… ». ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quand vous faites glisser un favori, ou une page d’une Split View, au-dessus d’une longue liste d’onglets, la liste défile désormais avec le trackpad ou si vous restez près du haut ou du bas. Un onglet maintenu là dans une autre fenêtre fait aussi défiler sa liste. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Une page épinglée, un favori ou un espace que vous supprimez hors ligne, ou quand la synchronisation iCloud est désactivée, reste désormais supprimé. Si vous l’avez modifié ensuite sur un autre Mac, c’est la modification qui est conservée. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Dans un profil qui contient des milliers de cookies, un site auquel vous venez de vous connecter reste connecté quand Zigzag s’ouvre à nouveau. Avant, des cookies plus anciens pouvaient prendre sa place. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

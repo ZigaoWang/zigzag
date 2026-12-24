@@ -511,6 +511,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Una pestaña que arrastras justo después de cambiar de espacio se puede soltar como siempre. Deslizar hacia un lado en la barra lateral de una ventana privada ya no trae un espacio al que no puede ir. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - «¿Guardar contraseña?» ya no pregunta por una contraseña que dejaste atrás al pulsar «¿Has olvidado la contraseña?» u otro enlace, por una que ya está guardada ni por un nombre de usuario que has corregido. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Volver a activar los favoritos o los espacios en iCloud ya no trae de vuelta lo que quitaste en otro Mac ni duplica un espacio al que cambiaste el nombre allí. Una página fijada demasiado grande para iCloud ya no deja a un segundo Mac en «Sincronizando…». ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al arrastrar un favorito, o una página de Split View, sobre una lista de pestañas larga, la lista ahora se desplaza con el trackpad o si te quedas cerca del borde superior o inferior. Si dejas una pestaña ahí en otra ventana, su lista también sigue desplazándose. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Una página fijada, un favorito o un espacio que quitas sin conexión, o con la sincronización de iCloud desactivada, ahora sigue quitado. Si después lo cambiaste en otro Mac, se conserva ese cambio. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- En un perfil con miles de cookies, un sitio en el que acabas de iniciar sesión sigue con la sesión iniciada cuando Zigzag se vuelve a abrir. Antes, otras cookies más antiguas podían ocupar su lugar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

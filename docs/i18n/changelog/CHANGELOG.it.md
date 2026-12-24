@@ -511,6 +511,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un pannello che trascini subito dopo aver cambiato spazio si può rilasciare come sempre. Scorrere di lato sulla barra laterale di una finestra privata non fa più entrare uno spazio in cui non può andare. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “Salvare la password?” non chiede più di una password che hai abbandonato per “Password dimenticata?” o un altro link, di una già salvata o di un nome utente che nel frattempo hai corretto. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Riattivare i preferiti o gli spazi per iCloud non fa più tornare ciò che hai rimosso su un altro Mac, né duplica uno spazio che hai rinominato lì. Una pagina fissata troppo grande per iCloud non lascia più un secondo Mac su “Sincronizzazione…”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se trascini un preferito, o una pagina di una vista divisa, su un lungo elenco di pannelli, ora l’elenco scorre con il trackpad o quando resti vicino al bordo superiore o inferiore. Tenendo lì un pannello in un’altra finestra, anche quell’elenco continua a scorrere. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Una pagina fissata, un preferito o uno spazio che rimuovi quando sei offline, o con la sincronizzazione iCloud disattivata, ora resta rimosso. Se in seguito l’hai modificato su un altro Mac, viene invece mantenuta la modifica. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In un profilo con migliaia di cookie, un sito a cui hai appena effettuato l’accesso resta collegato quando Zigzag si riapre. Prima, cookie più vecchi potevano prenderne il posto. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

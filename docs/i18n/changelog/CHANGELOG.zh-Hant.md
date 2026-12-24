@@ -508,14 +508,17 @@
 - 延伸功能的請求被重新導向到別的網站時，登入權杖不會再跟著送過去，和 Chrome 一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - VoiceOver 現在能讀出 PDF 的頁面和連結，也能選側邊欄裡的頁面縮圖。以前 PDF 完全讀不出來。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 為資料夾命名時，從螢幕邊緣拉出的側邊欄不會再收回去，名稱也會留下。在裡面做的操作可以用 ⌘Z 復原，「新增分頁」用你改過的快速鍵也能開啟。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- 從別的視窗把釘選的網頁往下拖，會落在線標出的位置，不會再低一列。分頁拖到那邊的即時資料夾上放開，會回到原來的列；每到一個新位置，觸控板會輕震一下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 從別的視窗把固定的網頁往下拖，會落在線標出的位置，不會再低一列。分頁拖到那邊的即時資料夾上放開，會回到原來的列；每到一個新位置，觸控板會輕震一下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 用 iCloud 同步開啟的分頁時，在另一台 Mac 上關掉分頁，不會再中斷這邊正在進行的通話或螢幕分享。在另一台 Mac 上改名或收合的分頁群組，就算在第二個視窗裡，這邊也會跟著變。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 開啟「減少動態效果」後，更新卡片上的進度列不再來回動。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 視窗較矮時，空間編輯器裡的顏色和圖示可以捲動，「個人資料」和它下面的內容都點得到。視窗較窄時，延伸功能的按鈕不會再把網址擠出網址列。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 收藏多出或少了一列、有內容開始或停止播放、更新卡片出現或消失時，分頁列表會平順移動，不再跳一下。分頁放不下時，最下面的又會漸淡。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 剛切換空間就拖移分頁，現在也能正常放下。在私密瀏覽視窗的側邊欄上左右滑動，不會再拉出它去不了的空間。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 「要儲存密碼嗎？」不會再問這幾種密碼：按了「忘記密碼？」或其他連結就留下的、已經儲存過的，以及使用者名稱後來改正過的。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- 在 iCloud 裡重新開啟收藏或空間的同步，不會再讓你在另一台 Mac 上移除的內容回來，也不會讓在那邊改過名的空間變成兩個。有釘選的網頁太大、放不進 iCloud 時，第二台 Mac 也不會一直停在「正在同步…」。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 iCloud 裡重新開啟收藏或空間的同步，不會再讓你在另一台 Mac 上移除的內容回來，也不會讓在那邊改過名的空間變成兩個。有固定的網頁太大、放不進 iCloud 時，第二台 Mac 也不會一直停在「正在同步…」。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 把收藏或分割顯示裡的一個網頁拖到很長的分頁列表上時，現在可以用觸控板捲動列表，停在頂端或底部附近時列表也會自己捲動。拖著分頁停在另一個視窗的列表邊緣，那邊也會一直捲動。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 離線時，或關著 iCloud 同步時移除的固定網頁、收藏或空間，現在不會再回來。如果之後你在另一台 Mac 上改過它，就保留那次改動。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 個人資料裡有幾千個 Cookie 時，剛登入的網站在下次打開 Zigzag 時仍保持登入。以前，更早的 Cookie 可能會把它擠掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

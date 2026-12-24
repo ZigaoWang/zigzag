@@ -511,6 +511,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma aba arrastada logo depois de trocar de espaço pode ser solta normalmente. Deslizar para o lado na barra lateral de uma janela privada não puxa mais um espaço para o qual ela não pode ir. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “Salvar senha?” não pergunta mais sobre uma senha que você deixou para trás ao clicar em “Esqueceu a senha?” ou em outro link, uma que já está salva ou um nome de usuário que você corrigiu depois. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Reativar os favoritos ou os espaços no iCloud não traz mais de volta o que você removeu em outro Mac, nem duplica um espaço que você renomeou lá. Uma página fixada grande demais para o iCloud não deixa mais um segundo Mac em “Sincronizando…”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao arrastar um favorito, ou uma página de uma Split View, sobre uma lista longa de abas, a lista agora rola com o trackpad ou quando você para perto da borda de cima ou de baixo. Segurar uma aba ali em outra janela também mantém aquela lista rolando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Uma página fixada, um favorito ou um espaço que você remove offline, ou com a sincronização do iCloud desativada, agora continua removido. Se você o alterou depois em outro Mac, a alteração é mantida. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Em um perfil com milhares de cookies, um site em que você acabou de iniciar sessão continua com a sessão iniciada quando o Zigzag abre de novo. Antes, cookies mais antigos podiam tomar o lugar dele. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

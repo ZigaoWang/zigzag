@@ -511,6 +511,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Kartę przeciągniętą tuż po zmianie przestrzeni można upuścić jak zwykle. Przesunięcie w bok na pasku bocznym prywatnego okna nie wciąga już przestrzeni, do której nie może ono przejść. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - „Zachować hasło?” nie pyta już o hasło porzucone dla „Nie pamiętasz hasła?” lub innego łącza, o już zachowane ani o nazwę użytkownika, którą od tego czasu poprawiono. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ponowne włączenie ulubionych lub przestrzeni w iCloud nie przywraca już tego, co usunięto na innym Macu, ani nie dubluje przestrzeni, której nazwę tam zmieniono. Przypięta strona za duża dla iCloud nie zatrzymuje już drugiego Maca na „Synchronizowanie…”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy przeciągasz ulubioną albo jedną stronę ze Split View nad długą listą kart, lista przewija się teraz gładzikiem lub gdy przytrzymasz ją przy górnej albo dolnej krawędzi. Karta przytrzymana tam w innym oknie też stale przewija jego listę. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Przypięta strona, ulubiona lub przestrzeń usunięta offline albo przy wyłączonej synchronizacji iCloud pozostaje teraz usunięta. Jeśli później zmieniono ją na innym Macu, zostaje zmiana. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- W profilu z tysiącami plików cookie witryna, do której właśnie się zalogowano, pozostaje zalogowana po ponownym otwarciu Zigzag. Wcześniej jej miejsce mogły zająć starsze pliki cookie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

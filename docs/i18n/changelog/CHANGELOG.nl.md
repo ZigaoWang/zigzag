@@ -511,6 +511,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een tabblad dat je meteen na het wisselen van space sleept, kun je gewoon neerzetten. Zijwaarts vegen op de navigatiekolom van een privévenster haalt geen space meer binnen waar het niet heen kan. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ‘Wachtwoord bewaren?’ vraagt niet meer naar een wachtwoord dat je achterliet voor ‘Wachtwoord vergeten?’ of een andere link, dat al bewaard is, of met een gebruikersnaam die je intussen hebt verbeterd. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als je favorieten of spaces weer aanzet voor iCloud, komt niet meer terug wat je op een andere Mac hebt verwijderd, en een space die je daar hebt hernoemd verschijnt niet dubbel. Een vastgezette pagina die te groot is voor iCloud houdt een tweede Mac niet meer op ‘Bezig met synchroniseren…’. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Sleep je een favoriet, of één pagina uit een Split View, over een lange tabbladlijst, dan scrolt de lijst nu met het trackpad of als je bij de boven- of onderrand blijft. Houd je een tabblad daar in een ander venster, dan blijft ook die lijst scrollen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Een vastgezette pagina, favoriet of space die je offline verwijdert, of terwijl iCloud-synchronisatie uit staat, blijft nu verwijderd. Heb je die daarna op een andere Mac gewijzigd, dan blijft de wijziging bewaard. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In een profiel met duizenden cookies ben je bij een site waar je net bent ingelogd nog steeds ingelogd als Zigzag weer opengaat. Voorheen konden oudere cookies de plaats ervan innemen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

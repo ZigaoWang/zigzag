@@ -511,6 +511,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Space değiştirdikten hemen sonra sürüklediğiniz sekme her zamanki gibi bırakılabiliyor. Özel bir pencerenin kenar çubuğunda yana kaydırmak, artık gidemeyeceği bir Space’i içeri çekmiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “Parola kaydedilsin mi?” artık “Parolanızı mı unuttunuz?” ya da başka bir bağlantı için bıraktığınız parolayı, zaten kayıtlı olanı veya sonradan düzelttiğiniz kullanıcı adını sormuyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Favorileri ya da Space’leri iCloud için yeniden açmak artık başka bir Mac’te kaldırdıklarınızı geri getirmiyor, orada adını değiştirdiğiniz Space’i de ikilemiyor. iCloud için fazla büyük olan sabitlenmiş bir sayfa ikinci Mac’i “Eşzamanlanıyor…” durumunda bırakmıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir favoriyi ya da Bölünmüş Görünümden tek bir sayfayı uzun bir sekme listesinin üzerine sürüklediğinizde, liste artık izleme dörtgeniyle veya üst ya da alt kenarda beklediğinizde kayıyor. Bir sekmeyi başka bir pencerede orada tuttuğunuzda o liste de kaymayı sürdürüyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Çevrimdışıyken ya da iCloud eşzamanlaması kapalıyken kaldırdığınız sabitlenmiş sayfa, favori veya Space artık kaldırılmış kalıyor. Sonradan başka bir Mac’te değiştirdiyseniz onun yerine değişiklik korunuyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Binlerce çerez olan bir profilde, yeni giriş yaptığınız site Zigzag yeniden açıldığında da oturumunuzu koruyor. Eskiden daha eski çerezler onun yerini alabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
