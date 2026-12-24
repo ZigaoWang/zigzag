@@ -220,8 +220,9 @@
   Test: AddressTests.theOverflowMenuListsExactlyTheHiddenPinsInOrder
   Test: AddressTests.choosingAHiddenPinDoesWhatItsButtonDoes
   Test: SidebarPolishShots.theOverflowButtonInTheAddress
-- With » showing, a field too narrow for the pins left → the pin furthest from Site Controls joins the menu, after the others. Three or fewer pinned give way in a narrow field as before, with no ».
+- With » showing, a field too narrow for the pins left → the pin furthest from Site Controls joins the menu, after the others. Three or fewer pinned give way in a narrow field as before, with no ». With the address above the page, the same: the site always keeps room to be read and clicked.
   Test: AddressTests.theOverflowMenuListsExactlyTheHiddenPinsInOrder
+  Test: TopBarTests.extensionButtonsLeaveTheSiteItsRoom
 - A pin behind » that needs attention → » wears the attention dot, as a pin's button does, and its row in the menu has it too.
   Test: AddressTests.aHiddenPinNeedingAttentionDotsTheOverflowButton
 - A chrome-extension://<id>/… address, typed or given by an extension → opens that extension's page; an extension that isn't installed → "This extension isn't here".

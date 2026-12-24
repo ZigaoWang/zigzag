@@ -383,6 +383,10 @@ final class TopBarView: NSView {
             tools = accessory.width(fitting: max(0, frames(accessory: 0, alone: true).address.width - (holdsAddress ? Self.addressMinWidth + Tokens.Space.x2 : 0)))
         }
         accessory?.isHidden = tools <= 0
+        // Extension buttons give way before the site does, as in the sidebar's field.
+        if holdsAddress, let address = address as? AddressView {
+            address.buttonsRoom = max(0, frames(accessory: tools, alone: true).address.width - Tokens.Pane.addressMinWidth - Tokens.Space.x2)
+        }
         let frames = frames(accessory: tools)
         var places: [(view: NSView, frame: NSRect)] = []
         if let accessory, let rect = frames.accessory { places.append((accessory, rect)) }

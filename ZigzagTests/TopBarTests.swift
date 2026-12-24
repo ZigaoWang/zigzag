@@ -231,6 +231,34 @@ struct TopBarTests {
         #expect(bar.pill.isHidden)
     }
 
+    /// In a small window the extension buttons give way before the site does, and come back with the room.
+    @Test func extensionButtonsLeaveTheSiteItsRoom() throws {
+        let sidebar = SidebarView()
+        let root = BrowserRootView(sidebar: sidebar)
+        root.frame = NSRect(x: 0, y: 0, width: 1000, height: 600)
+        sidebar.holdsAddress = false
+        let bar = root.topBar, address = sidebar.address
+        bar.hold(buttons: sidebar.addressButtons, address: address)
+        root.showsTopBar = true
+        bar.showPage(url: URL(string: "https://fontsinuse.com"), notSecure: false)
+        address.setReader(available: true, active: false)
+        address.setSaved(false, canSave: true)
+        func pin(_ id: String) -> AddressView.Pin { AddressView.Pin(id: id, image: nil, label: id, action: { _ in }, menu: { nil }) }
+        address.setPins([pin("c"), pin("d"), pin("e")], hidden: [pin("a"), pin("b")], animated: false)
+        func showing() -> Int { ["c", "d", "e"].filter { address.pinButton(for: $0)?.isHidden == false }.count }
+        root.layoutSubtreeIfNeeded()
+        #expect(showing() == 3 && bar.pill.frame.width == bar.pill.fittingWidth)
+        for width in stride(from: 640.0, through: 560, by: -10) {
+            root.frame.size.width = width
+            root.layoutSubtreeIfNeeded()
+            #expect(!bar.pill.isHidden && bar.pill.frame.width >= Tokens.Pane.addressMinWidth, "\(width): \(bar.pill.frame.width)")
+            #expect(bar.pill.frame.maxX <= address.frame.minX && address.frame.width == address.buttonsWidth)
+        }
+        root.frame.size.width = 1000
+        root.layoutSubtreeIfNeeded()
+        #expect(showing() == 3)
+    }
+
     @Test func narrowBarNeverGivesTheAddressANegativeWidth() {
         let frames = TopBarView.frames(width: 40, buttons: 3, trafficLightsWidth: 52, trailingInset: 6)
         #expect(frames.address.width == 0)

@@ -674,11 +674,16 @@ final class AddressView: InteractiveView {
         (starInPill ? [siteControlsButton] : [saveButton, siteControlsButton]).filter { !$0.isHidden }
     }
 
-    /// Width of the unframed buttons with every pin showing (`buttonsOnly`).
+    /// The most the unframed buttons may take (`buttonsOnly`), which leaves the site room beside them: pins past it
+    /// give way, as they do in the field.
+    var buttonsRoom: CGFloat = .infinity
+
+    /// Width of the unframed buttons with every pin `buttonsRoom` has room for (`buttonsOnly`).
     var buttonsWidth: CGFloat {
-        let count = (wantsTranslate ? 1 : 0) + (wantsReader ? 1 : 0) + (wantsCamera ? 1 : 0) + (wantsMicrophone ? 1 : 0) + pinEntries.count
+        let others = (wantsTranslate ? 1 : 0) + (wantsReader ? 1 : 0) + (wantsCamera ? 1 : 0) + (wantsMicrophone ? 1 : 0)
             + (overflowPins.isEmpty ? 0 : 1) + endButtons.count
-        return CGFloat(count) * Self.pinStep - 2
+        let pins = buttonsRoom.isFinite ? Self.pinsThatFit(count: pinEntries.count, otherButtons: others, room: buttonsRoom + 2, text: nil) : pinEntries.count
+        return CGFloat(others + pins) * Self.pinStep - 2
     }
 
     /// What `show` last put up: the site's name, whether it's marked not secure, and the full address if that's shown.
