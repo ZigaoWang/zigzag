@@ -135,6 +135,20 @@ struct UpdateReadyTests {
         #expect(offer.available == nil)
     }
 
+    /// Downloaded on its own, but macOS wants an administrator's password to install it.
+    @Test func anUpdateThatNeedsAPasswordWaitsForAClick() {
+        var offer = UpdateOffer()
+        #expect(offer.found(found, automatic: true, getting: false, background: true, downloaded: true) == .offer)
+        #expect(offer.available == found)
+        // Update on the card, or a check you asked for.
+        #expect(offer.found(found, automatic: true, getting: true, background: false, downloaded: true) == .install)
+        #expect(offer.found(found, automatic: true, getting: false, background: false, downloaded: true) == .install)
+        // Skip lets the download go.
+        offer.skip()
+        #expect(offer.found(found, automatic: true, getting: false, background: true, downloaded: true) == .skip)
+        #expect(offer.available == nil)
+    }
+
     @Test func withAutomaticInstallsOffAFindIsOfferedNotDownloaded() {
         var offer = UpdateOffer()
         #expect(offer.found(found, automatic: false, getting: false, background: true) == .offer)

@@ -193,6 +193,10 @@
 - An installed app deleted from a disk that is connected, or from the startup disk → it leaves the list the next time Settings shows it.
   Test: WebAppTests.anAppGoneFromAConnectedDiskLeaves
 
+## Updates
+- An update downloaded on its own that macOS won't install without an administrator's password (a standard account, or a Zigzag.app that isn't yours to change) → the update card offers it with Update and Skip, and the password is asked for only after Update or Check for Updates….
+  Test: UpdateReadyTests.anUpdateThatNeedsAPasswordWaitsForAClick
+
 ## Going back after an update
 - An update about to install → the app it replaces is copied once to Previous in Zigzag's data folder, signature and all, replacing the copy from the update before: one copy (about 65 MB), left out of Time Machine, named without .app so macOS never opens it as a second Zigzag.
   Test: PreviousAppTests.keepsOneCopyPerBuildAndReplacesTheOlderOne

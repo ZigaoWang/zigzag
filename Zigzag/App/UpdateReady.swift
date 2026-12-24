@@ -103,7 +103,8 @@ nonisolated enum UpdateCardState: Equatable, Sendable {
     }
 }
 
-/// An update found while automatic installs are off (#492): offered on the card until you get it or skip it.
+/// An update found while automatic installs are off (#492), or one that needs an administrator's password: offered on
+/// the card until you get it or skip it.
 nonisolated struct UpdateOffer: Equatable, Sendable {
     enum Choice: Equatable, Sendable {
         /// Download it (and install, as before).
@@ -119,10 +120,11 @@ nonisolated struct UpdateOffer: Equatable, Sendable {
     /// Build you skipped, until Sparkle records the skip on its next background check.
     private(set) var skipping: String?
 
-    /// What to do with an update Sparkle found that isn't downloaded yet. `getting` is a click on Update; `background`
-    /// is a check you didn't ask for.
-    mutating func found(_ update: UpdateReadiness.Staged, automatic: Bool, getting: Bool, background: Bool) -> Choice {
-        if automatic || getting { return .install }
+    /// What to do with an update Sparkle found that isn't staged yet. `getting` is a click on Update; `background`
+    /// is a check you didn't ask for. `downloaded`: macOS wants an administrator's password to install it, so it's
+    /// installed only after a click.
+    mutating func found(_ update: UpdateReadiness.Staged, automatic: Bool, getting: Bool, background: Bool, downloaded: Bool = false) -> Choice {
+        if getting || (automatic && !(downloaded && background)) { return .install }
         if background, update.build == skipping {
             skipping = nil
             return .skip

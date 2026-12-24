@@ -58,7 +58,7 @@ final class Updater {
         didSet { if activity?.differsVisibly(from: oldValue) ?? (oldValue != nil) { Self.changed.send() } }
     }
 
-    /// Found with automatic installs off, not downloaded yet.
+    /// Found with automatic installs off, or downloaded but only installable with an administrator's password.
     private(set) var offer = UpdateOffer() {
         didSet { if offer.available != oldValue.available { Self.changed.send() } }
     }
@@ -254,14 +254,35 @@ final class Updater {
 
     // MARK: What Sparkle says
 
-    /// An already staged update installs now for Restart; from a background check it's compared with the feed and
-    /// dropped if outdated. Anything else downloads, in the background unless manual.
+    /// An already staged or downloaded update found by a background check is compared with the feed and dropped if
+    /// outdated: Sparkle doesn't read the feed again while it holds one.
     fileprivate func found(_ item: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
         let update = UpdateReadiness.Staged(version: item.displayVersionString, build: item.versionString)
         found = update
         if item.isInformationOnlyUpdate { reply(.dismiss); return }
+        guard state.stage != .notDownloaded, !state.userInitiated, restart != .running else {
+            take(update, state: state, reply: reply)
+            return
+        }
+        newestOnFeed { [weak self] newest in
+            guard let self else { return }
+            if let newest, UpdateReadiness.isNewer(newest.build, than: update.build) {
+                // Outdated: Sparkle drops it, then downloads the newer one.
+                self.readiness.clear()
+                self.fetchesAfterCycle = true
+                reply(.skip)
+            } else {
+                self.take(update, state: state, reply: reply)
+            }
+        }
+    }
+
+    /// A staged update installs now for Restart and otherwise waits. Anything else downloads, in the background unless
+    /// manual, or is offered on the card.
+    private func take(_ update: UpdateReadiness.Staged, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
         guard state.stage == .installing else {
-            switch offer.found(update, automatic: Self.installsAutomatically, getting: restart == .running, background: !state.userInitiated) {
+            switch offer.found(update, automatic: Self.installsAutomatically, getting: restart == .running, background: !state.userInitiated,
+                               downloaded: state.stage == .downloaded) {
             case .install:
                 // Manual, or Restart or Update fetching it: the card replaces the toast.
                 if manualCheck || restart == .running {
@@ -277,19 +298,8 @@ final class Updater {
             return
         }
         if restart == .running { reply(.install); return }
-        if state.userInitiated { stage(update); reply(.dismiss); return }
-        newestOnFeed { [weak self] newest in
-            guard let self else { return }
-            if let newest, UpdateReadiness.isNewer(newest.build, than: update.build) {
-                // Outdated: Sparkle drops it, then downloads the newer one.
-                self.readiness.clear()
-                self.fetchesAfterCycle = true
-                reply(.skip)
-            } else {
-                self.stage(update)
-                reply(.dismiss)
-            }
-        }
+        stage(update)
+        reply(.dismiss)
     }
 
     /// Ready to install: staged until Restart or quit.
