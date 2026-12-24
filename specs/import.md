@@ -26,6 +26,8 @@
   Test: ImportStopTests.undoWithNothingToTakeBackSaysSo
 - Stopping also ends what is still waiting: browsers not started yet are not run, and extensions being prepared or downloaded are discarded rather than added.
   Test: ExtensionImportQueueTests.stoppingWhilePreparingThrowsAwayReadyAndInFlightAndStopsTheRest
+- Stop while a Zigzag backup is being restored → what is being written is finished and nothing more begins; its settings, which can't be taken back, come last and aren't put in.
+  Test: ExportTests.aStoppedRestoreLeavesYourSettingsAlone
 
 ## History
 - A browser's history, however long → written off the main thread, so the window keeps answering and Stop can be pressed meanwhile.

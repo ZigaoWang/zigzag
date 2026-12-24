@@ -849,8 +849,8 @@ import Testing
         return lines(tree.bar, 0) + ["Other"] + lines(tree.other, 0)
     }
 
-    /// A profile of its own, and a backup file with the bookmarks above in it.
-    private func bookmarksBackup() async throws -> (file: URL, profile: UUID, tree: BookmarkTree, done: () -> Void) {
+    /// A profile of its own, and a backup file with the bookmarks above in it, and what `add` puts there.
+    private func bookmarksBackup(_ add: (inout ZigzagBackup, UUID) -> Void = { _, _ in }) async throws -> (file: URL, profile: UUID, tree: BookmarkTree, done: () -> Void) {
         await BookmarkStoreTests.loaded()
         let folder = try temporaryExportFolder(), library = Library.shared, store = BookmarkStore.shared
         let before = store.snapshot
@@ -859,6 +859,7 @@ import Testing
         backup.profiles = [ProfileInfo(id: Profile.defaultID), work]
         let tree = bookmarks()
         backup.bookmarks = [BookmarkStore.Stored.Profile(profile: work.id, tree: tree)]
+        add(&backup, work.id)
         let file = folder.appendingPathComponent("Bookmarks.zigzagbackup")
         try backup.encoded().write(to: file)
         return (file, work.id, tree, {
@@ -942,6 +943,35 @@ import Testing
         let report = await undo.undo()
         #expect(report.takenBack.contains { $0.contains("4") })
         #expect(store.tree(profile) == mine)
+    }
+
+    /// Stopped as its bookmarks land: the History after them doesn't come and your settings stay, and Undo It takes the
+    /// bookmarks back.
+    @Test func aStoppedRestoreLeavesYourSettingsAlone() async throws {
+        let key = "sidebarDoubleClickNewTab", saved = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(false, forKey: key)
+        defer { if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
+        let (file, profile, _, done) = try await bookmarksBackup { backup, profile in
+            backup.history = [ZigzagBackup.ProfileHistory(profile: profile, visits: [
+                ZigzagBackup.Visit(url: URL(string: "https://example.com/visited")!, title: "Visited", count: 1, lastVisit: Date()),
+            ])]
+            backup.settings = ZigzagBackup.Settings(values: [key: .bool(true)])
+        }
+        defer { done() }
+        let store = BookmarkStore.shared, before = store.tree(profile)
+        let undo = ImportUndo()
+        var restoring: Task<ImportCoordinator.Summary, Never>?
+        let token = store.changed.observe { if $0 == profile { restoring?.cancel() } }
+        restoring = Task { await ZigzagBackup.restore(file, settings: true, undo: undo) }
+        let summary = await restoring?.value
+        token.cancel()
+        #expect(summary?.bookmarks == 4)
+        #expect(summary?.history == 0)
+        #expect(Profiles.shared.profile(profile).history.recent(limit: 1).isEmpty)
+        #expect(UserDefaults.standard.bool(forKey: key) == false)
+        let report = await undo.undo()
+        #expect(report.stayed.isEmpty)
+        #expect(store.tree(profile) == before)
     }
 
     /// On a new Mac no ID matches: a folder goes into the one of its name in the same place, and an ID in use for

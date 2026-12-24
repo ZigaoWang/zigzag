@@ -284,7 +284,8 @@ extension ZigzagBackup {
 
     /// File › Import with a backup chosen: merges it in, opens its open tabs (they wait to load), adds its history and,
     /// with `settings`, puts in its settings. `undo`: the library and tabs it writes are recorded around the write and
-    /// the restored window's tabs; its bookmarks and history are recorded as they are added.
+    /// the restored window's tabs; its bookmarks and history are recorded as they are added. Cancelled, it finishes what
+    /// it's writing and begins nothing more; the settings, which can't be taken back, come last.
     static func restore(_ url: URL, settings useSettings: Bool, undo: ImportUndo? = nil) async -> ImportCoordinator.Summary {
         var summary = ImportCoordinator.Summary(source: url.lastPathComponent)
         let backup: ZigzagBackup
@@ -308,6 +309,7 @@ extension ZigzagBackup {
         let (icons, iconsSkipped) = await restoredIcons(backup.pageIcons)
         let (backgrounds, backgroundsSkipped) = await restoredBackgrounds(backup.backgrounds)
         skipped += iconsSkipped + backgroundsSkipped
+        guard !Task.isCancelled else { return summary }
         let library = Library.shared
         let merge = backup.merged(into: library.contents, icons: icons, backgrounds: backgrounds)
         // Marked here, after the await above and just before the write: edits made while icons were restored are
@@ -332,22 +334,23 @@ extension ZigzagBackup {
         // Held while their bookmarks and history are written, so none is removed meanwhile.
         let held = Set(merge.profileIDs.values).filter { Profiles.shared.hold($0) }
         defer { for id in held { Profiles.shared.done(id) } }
-        for profile in backup.bookmarks ?? [] {
+        for profile in backup.bookmarks ?? [] where !Task.isCancelled {
             let here = merge.profileIDs[profile.profile] ?? Profile.defaultID
             let added = await BookmarkExchange.restore(profile.tree, into: here)
             summary.bookmarks += added.count
             undo?.recordBookmarks(profile: here, added: added)
         }
-        for profile in backup.history ?? [] {
+        for profile in backup.history ?? [] where !Task.isCancelled {
             let here = merge.profileIDs[profile.profile] ?? Profile.defaultID
             let entries = await Task.detached(priority: .userInitiated) {
                 profile.visits.map { ($0.url, $0.title, $0.count, $0.lastVisit) }
             }.value
+            guard !Task.isCancelled else { break }
             let (result, changes) = await Profiles.shared.profile(here).history.importVisits(entries, limit: .max, recording: undo != nil)
             summary.addHistory(result)
             undo?.record(history: changes, in: here)
         }
-        if useSettings, let settings = backup.settings {
+        if useSettings, !Task.isCancelled, let settings = backup.settings {
             let defaults = UserDefaults.standard
             func current(_ key: String) -> SettingValue? { defaults.object(forKey: key).flatMap(SettingValue.init) }
             let before: [String: SettingValue?] = Dictionary(uniqueKeysWithValues: settings.values.keys.map { ($0, current($0)) })
