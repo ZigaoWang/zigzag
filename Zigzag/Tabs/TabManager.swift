@@ -814,6 +814,12 @@ final class TabManager {
         watch(tab)
     }
 
+    /// The order this window's tabs were last used in, as saved; a tab it doesn't name stays after them.
+    func restoreRecents(_ order: [UUID]) {
+        let first = order.filter { tab(with: $0) != nil }, named = Set(first)
+        recentTabIDs = first + recentTabIDs.filter { !named.contains($0) }
+    }
+
     func restoreSelection(_ selection: [UUID: UUID], currentSpaceID: UUID) {
         // Only tabs it has (a shared window chose among others', #162).
         selectedBySpace = selection.filter { tab(with: $0.value) != nil }

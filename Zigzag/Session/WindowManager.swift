@@ -52,6 +52,8 @@ nonisolated struct SessionState: Codable, Sendable {
         var tabGroups: [TabGroup]? = nil
         /// The window used last, in front when the session comes back; nil for the others and in older sessions.
         var isFront: Bool? = nil
+        /// Its tabs from the one used last, for ⌃Tab; nil in older sessions.
+        var recentTabIDs: [UUID]? = nil
     }
 
     var windows: [WindowState]
@@ -679,7 +681,8 @@ final class WindowManager {
                                         spaces: spaces, bookmarkTabs: bookmarkTabs,
                                         isFullScreen: controller.savesFullScreen,
                                         splits: withTabs ? manager.splits : nil,
-                                        tabGroups: Self.savedGroups(spaces, in: manager))
+                                        tabGroups: Self.savedGroups(spaces, in: manager),
+                                        recentTabIDs: manager.recentTabIDs)
     }
 
     /// Saved tabs' groups, top to bottom; nil when none.
@@ -1088,6 +1091,7 @@ final class WindowManager {
             // Splits and selection before the window is created, so its first frame shows them; otherwise it briefly
             // drew a blank address and no page.
             manager.restoreSplits(windowState.splits ?? [])
+            manager.restoreRecents((windowState.recentTabIDs ?? []).map { sameAs[$0] ?? $0 })
             manager.restoreSelection(selection.mapValues { sameAs[$0] ?? $0 }, currentSpaceID: windowState.currentSpaceID)
             return (manager, allIDs)
     }

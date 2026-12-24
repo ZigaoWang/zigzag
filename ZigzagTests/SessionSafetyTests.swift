@@ -123,6 +123,39 @@ import Testing
         #expect(window.root.overlay.subviews.contains { $0 is ToastView })
     }
 
+    // MARK: The order tabs were used
+
+    /// shortcuts.md: "Quit and open again → ⌃Tab goes through the tabs in the order you used them, whatever space they're
+    /// in, pinned pages and favorites included".
+    @Test func recentTabsComeBackInTheOrderTheyWereUsed() async throws {
+        let windows = WindowManager.shared, before = Library.shared.snapshot
+        defer { windows.forgetClosedForTesting(); Library.shared.restore(before) }
+        try await closeLeftoverWindows(windows)
+        try #require(!windows.freshStartUnused && !windows.sessionWaiting)
+        let spaces = [Library.shared.spaces[0].id, Library.shared.addSpace(name: "Second").id, Library.shared.addSpace(name: "Third").id]
+        let address = URL(string: "http://127.0.0.1:9/recent")!
+        let pinned = try #require(Library.shared.addBookmark(url: address, title: "Pinned", to: spaces[1]))
+        let window = windows.newWindow(url: address.appendingPathComponent("0"), spaceID: spaces[0], showCommandBar: false, placement: .behind)
+        defer { everyday(windows).forEach { $0.window?.close() } }
+        let manager = window.tabManager
+        let first = try #require(manager.selectedTab)
+        let others = spaces.map { manager.newTab(url: address.appendingPathComponent($0.uuidString), spaceID: $0, select: false) }
+        // Back and forth between the spaces and a pinned page, ending in the first one.
+        for tab in [others[1], others[0], others[2]] { manager.select(tab) }
+        manager.openBookmark(pinned)
+        for tab in [others[2], first] { manager.select(tab) }
+        // One that came from another Mac since: here, but never used.
+        manager.adopt([Tab(url: address.appendingPathComponent("synced"), title: "Synced", spaceID: spaces[1])], in: spaces[1])
+        let used = manager.recentTabs.map(\.id)
+        try #require(used.count == 6)
+        window.window?.close()
+        await settle()
+        try #require(everyday(windows).isEmpty)
+        windows.reopen()
+        let back = try #require(everyday(windows).first)
+        #expect(back.tabManager.recentTabs.map(\.id) == used)
+    }
+
     // MARK: Several windows
 
     /// A window out of the way with one tab, at `/session/<name>`.
