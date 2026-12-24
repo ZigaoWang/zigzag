@@ -565,14 +565,33 @@ struct PasswordMenuTests {
     }
 
     /// Fills the form as the menu does and presses its button.
-    private func signIn(_ webView: WKWebView) async throws {
+    private func signIn(_ webView: WKWebView, password: String = "fake-pass") async throws {
         let site = try #require(Origin(webView.url))
-        _ = try await webView.callAsyncJavaScript(Autofill.filler, arguments: ["username": "sam@example.com", "password": "fake-pass",
+        _ = try await webView.callAsyncJavaScript(Autofill.filler, arguments: ["username": "sam@example.com", "password": password,
                                                                                "expectedOrigin": site.description],
                                                   in: nil, contentWorld: .defaultClient)
-        #expect(await value("p", in: webView) == "fake-pass")
+        #expect(await value("p", in: webView) == password)
         let (x, y) = try await spot("#go", in: webView)
         try await click(webView, x: x, y: y)
+    }
+
+    /// The site takes what was sent, as a page that signs in by script does: the form goes and the address changes.
+    private func takeLogin(_ webView: WKWebView, to path: String) async throws {
+        _ = try await webView.evaluateJavaScript("document.querySelector('form').remove(); history.pushState({}, '', '\(path)')")
+    }
+
+    /// Another form on the same page, after `takeLogin`.
+    private func show(_ form: String, in webView: WKWebView) async throws {
+        _ = try await webView.callAsyncJavaScript("document.body.insertAdjacentHTML('afterbegin', form); return 1", arguments: ["form": form],
+                                                  in: nil, contentWorld: .page)
+    }
+
+    private func waitForLogin(in vault: PasswordStore, _ isDone: (Credential) -> Bool) async throws {
+        for _ in 0..<500 {
+            if let login = try await vault.all().first, isDone(login) { return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        Issue.record("the vault never changed")
     }
 
     private func asksToSave(in host: PromptHost) -> Bool {
@@ -598,11 +617,73 @@ struct PasswordMenuTests {
     @Test func aPopUpYouCloseOnceSignedInOffersToSave() async throws {
         try await withPopUp(form(password: "current-password", button: "Sign in")) { app, popup, _ in
             try await signIn(popup.webView)
-            _ = try await popup.webView.evaluateJavaScript("document.querySelector('form').remove(); history.pushState({}, '', '/home')")
-            #expect(await until(10) { popup.debugAsksOnClose })
+            try await takeLogin(popup.webView, to: "/home")
+            #expect(await until(10) { PasswordCapture.shared.debugAsks(onClosing: popup) })
             #expect(!asksToSave(in: app))
             popup.window?.close()
             #expect(await until { asksToSave(in: app) })
+        }
+    }
+
+    /// Signed in, then the password changed to a strong one: Save password? came up with the old one as the pop-up
+    /// closed, and Save put it over the strong one.
+    @Test func aStrongPasswordTakenSinceLeavesNothingToAsk() async throws {
+        try await withPopUp(form(password: "current-password", button: "Sign in")) { app, popup, vault in
+            let webView = popup.webView, site = try #require(Origin(webView.url))
+            try await signIn(webView)
+            try await takeLogin(webView, to: "/home")
+            #expect(await until(10) { PasswordCapture.shared.debugAsks(onClosing: popup) })
+
+            try await show(form(password: "new-password", button: "Change password"), in: webView)
+            #expect(try await fillStrong(webView, origin: site.description)?["index"] as? Int == 0)
+            try await PasswordCapture.shared.filledGenerated(SecretString("Strong-1-abc"), origin: site, username: "sam@example.com", sameForm: false, in: popup)
+            let (x, y) = try await spot("#go", in: webView)
+            try await click(webView, x: x, y: y)
+            try await takeLogin(webView, to: "/changed")
+            try await waitForLogin(in: vault) { !$0.isPendingGenerated }
+
+            popup.window?.close()
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!asksToSave(in: app))
+            let saved = try await vault.all()
+            #expect(saved.map(\.username) == ["sam@example.com"])
+            let kept = try await vault.password(for: try #require(saved.first).id)
+            #expect(kept.matches(SecretString("Strong-1-abc")))
+        }
+    }
+
+    /// A wrong password on the way to a page without a form, then the saved one: Update password? came up with the wrong
+    /// one as the pop-up closed.
+    @Test func aLaterSignInLeavesNothingToAsk() async throws {
+        let html = form(password: "current-password", button: "Sign in")
+        try await withPopUp(html) { app, popup, vault in
+            let webView = popup.webView, site = try #require(Origin(webView.url))
+            try await vault.save(origin: site, username: "sam@example.com", password: SecretString("right-pass"))
+            try await signIn(webView, password: "wrong-one")
+            try await takeLogin(webView, to: "/code")
+            #expect(await until(10) { PasswordCapture.shared.debugAsks(onClosing: popup) })
+
+            try await show(html, in: webView)
+            try await signIn(webView, password: "right-pass")
+            try await takeLogin(webView, to: "/home")
+            try await waitForLogin(in: vault) { $0.lastUsed != nil }
+            popup.window?.close()
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!asksToSave(in: app))
+        }
+    }
+
+    /// The account got a newer password elsewhere while the pop-up stayed open.
+    @Test func aLoginChangedSinceIsNotAskedAbout() async throws {
+        try await withPopUp(form(password: "current-password", button: "Sign in")) { app, popup, vault in
+            let site = try #require(Origin(popup.webView.url))
+            try await signIn(popup.webView)
+            try await takeLogin(popup.webView, to: "/home")
+            #expect(await until(10) { PasswordCapture.shared.debugAsks(onClosing: popup) })
+            try await vault.save(origin: site, username: "sam@example.com", password: SecretString("newer-pass"))
+            popup.window?.close()
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!asksToSave(in: app))
         }
     }
 
@@ -642,10 +723,7 @@ struct PasswordMenuTests {
             let (x, y) = try await spot("#go", in: webView)
             try await click(webView, x: x, y: y)
             popup.webViewDidClose(webView)
-            for _ in 0..<250 {
-                if try await vault.all().first?.isPendingGenerated == false { break }
-                try await Task.sleep(for: .milliseconds(20))
-            }
+            try await waitForLogin(in: vault) { !$0.isPendingGenerated }
             let saved = try await vault.all()
             #expect(saved.map(\.username) == ["new@example.com"] && saved.map(\.isPendingGenerated) == [false])
             #expect(!asksToSave(in: app))

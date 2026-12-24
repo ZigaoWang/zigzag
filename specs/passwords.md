@@ -62,6 +62,10 @@
   Test: PasswordMenuTests.aSignInPopUpThatClosesItselfOffersToSave
   Test: PasswordMenuTests.aPopUpYouCloseOnceSignedInOffersToSave
   Test: PasswordMenuTests.aPopUpClosedBeforeTheSiteAnswersOffersNothing
+- A pop-up that stays open after a sign-in → only the last login sent there is asked about as it closes, and not if that account was saved or changed since.
+  Test: PasswordMenuTests.aStrongPasswordTakenSinceLeavesNothingToAsk
+  Test: PasswordMenuTests.aLaterSignInLeavesNothingToAsk
+  Test: PasswordMenuTests.aLoginChangedSinceIsNotAskedAbout
 - A page that fills and sends its own password → nothing is offered.
   Test: PasswordSafetyTests.aPageCantOfferItsOwnPasswordForSaving
 - Never → that site isn't asked again.

@@ -97,8 +97,6 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     /// Called when the page closes the held pop-up while its question is up.
     var onClose: (() -> Void)?
     private(set) var isClosed = false
-    /// Save password? for a login taken here, asked once the window has closed.
-    private var askOnClose: (() -> Void)?
     /// Waiting on the page's answer to whether it may close (`askToLeave`).
     private let leaving = LeaveAsk()
     /// For its alerts, confirms and prompts: none while it's asked whether it may close, as in a tab.
@@ -557,8 +555,6 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         keepOnTopToken = nil
         if #available(macOS 15.4, *), !isPrivate, Self.open.contains(self) { ExtensionCenter.popupClosed(self) }
         Self.open.remove(self)
-        askOnClose?()
-        askOnClose = nil
     }
 
     // MARK: Permissions, as a tab's
@@ -1145,7 +1141,6 @@ extension PopupWindowController {
          "selected": (window?.firstResponder as? NSTextView)?.string ?? ""]
     }
     func debugSelectAddress() { header.selectAddress() }
-    var debugAsksOnClose: Bool { askOnClose != nil }
 }
 #endif
 
@@ -1181,12 +1176,8 @@ extension PopupWindowController: PageOverlay, PageOwner {
         let observation = webView.observe(\.url) { _, _ in MainActor.assumeIsolated { body() } }
         return SignalToken { observation.invalidate() }
     }
-    /// Over the page that opened the pop-up, once this window is out of the way: most close as soon as you've signed in.
+    /// Over the page that opened the pop-up; `PasswordCapture` asks once this window has closed.
     func askToSave(_ kind: SavePasswordPrompt.Kind, origin: Origin, password: SecretString) {
-        guard isClosed else {
-            askOnClose = { [weak self] in self?.askToSave(kind, origin: origin, password: password) }
-            return
-        }
         guard let tab = opener ?? WindowManager.shared.promptHost(for: parentWindow)?.promptFrontTab, !tab.isClosed, !tab.isPrivate else { return }
         SavePasswordPrompt.show(kind, origin: origin, password: password, in: tab, fromPopUp: true)
     }
