@@ -13,6 +13,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     private static var open: Set<PopupWindowController> = []
     /// Every popup window, for extensions: 1Password fills sign-in popups as it does tabs.
     static var all: [PopupWindowController] { Array(open) }
+    /// The one showing `webView`, while it's open.
+    static func showing(_ webView: WKWebView) -> PopupWindowController? { open.first { $0.webView === webView && !$0.isClosed } }
     /// The private pop-ups that close with `window`, and with them the ones they opened.
     static func closing(with window: NSWindow) -> [PopupWindowController] {
         open.filter { $0.parentObserver != nil && $0.parentWindow === window }
@@ -51,7 +53,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     static var openInTabTitle: String {
         String(localized: "Open in New Tab", comment: "Button in a pop-up window's top strip, its right-click menu and the File menu while it's in front: moves its page into a tab of the browser window.")
     }
-    /// Over the page, for the find bar and toasts.
+    /// Over the page, for the find bar, the password menu and toasts.
     private let overlay = PassthroughView()
     /// ⌘F: made the first time it's asked for.
     private var madeFindBar: FindBarController?
@@ -541,6 +543,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         // Closed another way while asked: whoever asked doesn't close it again.
         leaving.callOff()
         madeFindBar?.hide()
+        Autofill.shared.forget(webView)
         noteClosed()
         observations.forEach { $0.invalidate() }
         webView.stopLoading()
@@ -882,6 +885,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         hasStopped = false
         // A click on the page before doesn't let this one open a pop-up.
         PopupNotice.forgetInput(in: webView)
+        Autofill.shared.pageChanged(in: webView)
         PageDialogs.pageLoaded(webView)
         shownURL = webView.url
         errorShownFor = ErrorPage.committed(navigation, in: webView) ? webView.url : nil
@@ -1117,6 +1121,12 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         completion(PageWindowFrame.frame(of: webView, hostWindow: window))
     }
 
+    /// The key icon macOS 27 shows in sign-in fields, clicked, as in a tab.
+    @objc(_webView:didClickAutoFillButtonWithUserInfo:)
+    func webView(_ webView: WKWebView, didClickAutoFillButtonWithUserInfo userInfo: Any?) {
+        Autofill.shared.keyIconClicked(in: webView)
+    }
+
     func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         await AuthenticationPrompt.respond(to: challenge, window: window, store: webView.configuration.websiteDataStore, page: webView, tab: isPrivate ? nil : tab)
     }
@@ -1151,6 +1161,13 @@ extension PopupWindowController: NSMenuItemValidation {
         default: return true
         }
     }
+}
+
+extension PopupWindowController: PageOverlay, PageOwner {
+    var promptOverlay: NSView { overlay }
+    var promptToastPlace: (over: NSView, area: NSRect) { (overlay, overlay.bounds) }
+    /// The one its page was made in; in a private window, the opener's, whose choices count there too.
+    var passwordProfile: Profile { profile ?? opener?.profile ?? Profiles.shared.default }
 }
 
 extension PopupWindowController: FindBarHost {

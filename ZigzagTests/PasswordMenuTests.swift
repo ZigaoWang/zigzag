@@ -373,7 +373,7 @@ struct PasswordMenuTests {
         return try #require(tab.webView)
     }
 
-    private func menuIsUp(in host: PromptHost) -> Bool {
+    private func menuIsUp(in host: PageOverlay) -> Bool {
         host.promptOverlay.subviews.contains { ($0 as? AutofillMenu)?.dismissing == false }
     }
 
@@ -430,7 +430,7 @@ struct PasswordMenuTests {
         return try #require(heard.frame)
     }
 
-    private func toast(in host: PromptHost) -> String? {
+    private func toast(in host: PageOverlay) -> String? {
         host.promptOverlay.subviews.lazy.compactMap { $0 as? ToastView }.first { !$0.dismissing }?.label.stringValue
     }
 
@@ -453,6 +453,86 @@ struct PasswordMenuTests {
                 Autofill.tellGenerated(saved: false, on: here, in: webView)
                 #expect(toast(in: host) == "Couldn’t save the new password. Copy it before you leave this page.")
             }
+        }
+    }
+
+    // MARK: Pop-up windows
+
+    /// A pop-up `tab`'s page opened, on a page of `site`, once it's laid out; `store`: another store than the tab's own.
+    private func openPopUp(_ site: URL, from tab: Tab, store: WKWebsiteDataStore? = nil) async throws -> PopupWindowController {
+        let opener = try await loaded(tab), configuration = opener.configuration
+        if let store { configuration.websiteDataStore = store }
+        let webView = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: opener.window, opener: tab)
+        let popup = try #require(PopupWindowController.showing(webView))
+        await load(site.appendingPathComponent("signin"), in: webView)
+        return popup
+    }
+
+    private func load(_ url: URL, in webView: WKWebView) async {
+        webView.load(URLRequest(url: url))
+        #expect(await until { !webView.isLoading && webView.title == "page" && webView.url?.path == url.path })
+        for _ in 0..<250 {
+            if let width = try? await webView.evaluateJavaScript("innerWidth") as? Double, width > 0 { return }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        Issue.record("the page never got its size")
+    }
+
+    @Test func aFieldInAPopUpGetsTheMenu() async throws {
+        try await withPage(details) { url in
+            let app = try openApp(url)
+            defer { app.window?.close() }
+            let popup = try await openPopUp(url, from: app.tab)
+            defer { popup.window?.close() }
+            let webView = popup.webView
+            #expect(Autofill.isInFront(webView))
+            try await clickDetails(webView)
+            #expect(await until { menuIsUp(in: popup) })
+            #expect(!menuIsUp(in: app))
+            if #available(macOS 27, *) { #expect(AutofillKeyIcon.shows(in: webView) == AutofillKeyIcon.shows(in: app.tab.webView)) }
+
+            // It goes with the page it was for, and with the window.
+            await load(url.appendingPathComponent("next"), in: webView)
+            #expect(await until { !menuIsUp(in: popup) })
+            try await clickDetails(webView)
+            #expect(await until { menuIsUp(in: popup) })
+            popup.window?.close()
+            #expect(!menuIsUp(in: popup))
+            #expect(!Autofill.isInFront(webView))
+        }
+    }
+
+    /// A fill for another site than the pop-up's own puts nothing in, and says so over it.
+    @Test func whatAFillHasToSayShowsInAPopUp() async throws {
+        try await withPage("<form><input id='u' name='email' autocomplete='username'><input id='p' type='password'></form>") { url in
+            let app = try openApp(url)
+            defer { app.window?.close() }
+            let popup = try await openPopUp(url, from: app.tab)
+            defer { popup.window?.close() }
+            let webView = popup.webView
+            let frame = try await mainFrame(of: webView)
+            let here = try #require(Origin(webView.url)), elsewhere = try #require(Origin(URL(string: "https://other.example")))
+            Autofill.shared.fillFromSystem(username: SecretString("sam"), password: SecretString("fake-pass"), into: (webView, frame, elsewhere))
+            #expect(toast(in: popup) == "This page changed before Zigzag could fill it. Click the field again.")
+            #expect(await value("p", in: webView) == "")
+            Autofill.shared.fillFromSystem(username: SecretString(""), password: SecretString("fake-pass"), into: (webView, frame, here))
+            #expect(await until { toast(in: popup) == "Only the password was filled. Type your username." })
+            #expect(await value("p", in: webView) == "fake-pass")
+        }
+    }
+
+    /// A private window's pop-up was taken for an everyday page: it has no tab to say otherwise.
+    @Test func aPrivateWindowsPopUpIsPrivate() async throws {
+        try await withPage(details) { url in
+            let app = try openApp(url)
+            defer { app.window?.close() }
+            let popup = try await openPopUp(url, from: app.tab, store: .nonPersistent())
+            defer { popup.window?.close() }
+            #expect(Autofill.isPrivate(popup.webView))
+            // Your card is offered in no private window.
+            try await clickDetails(popup.webView)
+            #expect(await clicksReach(popup.webView, "n"))
+            #expect(!menuIsUp(in: popup))
         }
     }
 

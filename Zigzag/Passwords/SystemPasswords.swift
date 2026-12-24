@@ -698,8 +698,8 @@ enum AutofillKeyIcon {
 
     /// `shows` for a page, in its profile.
     @MainActor static func shows(in webView: WKWebView?) -> Bool {
-        guard let webView = webView as? BrowserWebView else { return false }
-        let profile = Profiles.shared.profile(ofPage: webView)
+        guard let webView, Autofill.serves(webView) else { return false }
+        let profile = Autofill.profile(of: webView)
         return shows(fills: Autofill.isOn(in: profile), managerOn: PasswordManagers.active(in: profile) != nil,
                      panelAvailable: SystemAutoFillPanel.isAvailable)
     }

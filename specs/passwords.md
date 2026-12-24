@@ -7,6 +7,10 @@
   Test: PasswordMenuTests.aFieldOffThePageYouSeeGetsNoMenu
 - A field in Zigzag Mini or an installed app's window → the same menu as in a browser window, over that window's page.
   Test: PasswordMenuTests.aFieldInAnInstalledAppGetsTheMenu
+- A field in a site's pop-up window, like Sign in with… → the same menu as in a tab, over the pop-up's page, and the key icon where tabs have it. A private window's pop-up is private, one of an AI app's own pages gets nothing, and neither does an extension's own page in a pop-up.
+  Test: PasswordMenuTests.aFieldInAPopUpGetsTheMenu
+  Test: PasswordMenuTests.aPrivateWindowsPopUpIsPrivate
+  Test: NothingOfYoursTests.noPasswordsInAPopUp
 - A sign-in field inside a frame → no menu; only the page's own fields get one.
   No test yet.
 - What it offers → logins saved for this exact address, newest used first, then one row for other parts of the site, which lists them once you pick it; Passwords… is always last, alone when nothing is saved.
@@ -31,8 +35,9 @@
   Test: PasswordMenuTests.aPasswordFillsUnderItsPlaceholder
 - The page went to another site before the fill → nothing is filled, and a note says the page changed.
   Test: PasswordMenuTests.aPageThatMovedOnSaysSo
-- A fill that didn't happen, a strong password saved or not → a note over the page, in a browser window, Zigzag Mini or an installed app.
+- A fill that didn't happen, a strong password saved or not → a note over the page, in a browser window, Zigzag Mini, an installed app or a pop-up.
   Test: PasswordMenuTests.whatAFillHasToSayShowsInZigzagMiniAndInstalledApps
+  Test: PasswordMenuTests.whatAFillHasToSayShowsInAPopUp
 
 ## Passwords… (the Mac's list)
 - Passwords… → the Mac's own AutoFill list, opened on the field the menu was for.

@@ -1,6 +1,17 @@
 import AppKit
 import WebKit
 
+/// What a page belongs to where passwords are concerned: a tab, wherever it's shown, or a pop-up window.
+protocol PageOwner: AnyObject {
+    /// The profile whose password choices count there.
+    var passwordProfile: Profile { get }
+    var isPrivate: Bool { get }
+}
+
+extension Tab: PageOwner {
+    var passwordProfile: Profile { profile }
+}
+
 /// Offers saved logins when a sign-in field is focused, and fills the one picked. Only logins saved for the
 /// frame's exact origin (scheme, host and port) are offered, and the origin is checked again right before
 /// filling, so a page that navigated away in between gets nothing. Filling needs no Touch ID; showing or copying
@@ -43,7 +54,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
 
     private var menu: AutofillMenu?
     /// The frame and field the menu belongs to.
-    private var target: (webView: BrowserWebView, frame: WKFrameInfo, origin: Origin)?
+    private var target: (webView: WKWebView, frame: WKFrameInfo, origin: Origin)?
     /// Bumped on every focus change, so a slow vault lookup for an old field never shows a menu.
     private var generation = 0
     /// The page the last field was focused in, which a lookup under way is for.
@@ -64,9 +75,28 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         UserDefaults.standard.set(on, forKey: ProfileKey.fillsPasswords.name(in: profile.id))
     }
 
-    /// Whether a form in `tab` is offered your card from Contacts: not in a private window, nor in AI apps' profile.
-    static func fillsForms(in tab: Tab?) -> Bool {
-        ContactCard.isOn && !(tab?.isPrivate ?? false) && (tab?.profile.getsYourData ?? true)
+    /// Whether a form in `owner`'s page is offered your card from Contacts: not in a private window, nor in AI apps' profile.
+    static func fillsForms(in owner: PageOwner?) -> Bool {
+        ContactCard.isOn && !(owner?.isPrivate ?? false) && (owner?.passwordProfile.getsYourData ?? true)
+    }
+
+    /// A page the menu and the key icon are for: a tab's, or a website's in a pop-up window, not an extension's own there.
+    static func serves(_ webView: WKWebView) -> Bool {
+        webView is BrowserWebView || (PopupWindowController.showing(webView) != nil && Origin(webView.url) != nil)
+    }
+
+    static func owner(of webView: WKWebView) -> PageOwner? {
+        if let page = webView as? BrowserWebView { return page.owner }
+        return PopupWindowController.showing(webView)
+    }
+
+    /// The profile whose password choices count in `webView`.
+    static func profile(of webView: WKWebView) -> Profile {
+        owner(of: webView)?.passwordProfile ?? Profiles.shared.profile(ofPage: webView)
+    }
+
+    static func isPrivate(_ webView: WKWebView) -> Bool {
+        owner(of: webView)?.isPrivate ?? !webView.configuration.websiteDataStore.isPersistent
     }
 
     static var script: WKUserScript {
@@ -74,13 +104,13 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == Self.messageName, let webView = message.webView as? BrowserWebView,
+        guard message.name == Self.messageName, let webView = message.webView, Self.serves(webView),
               let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
         switch kind {
         case "focus":
             generation += 1
             focusedPage = webView
-            let profile = Profiles.shared.profile(ofPage: webView)
+            let profile = Self.profile(of: webView)
             let fills = Self.isOn(in: profile)
             debugLog("autofill focus main=\(message.frameInfo.isMainFrame) on=\(fills) form=\(body["isForm"] ?? "-") new=\(body["isNew"] ?? "-")")
             let security = message.frameInfo.securityOrigin
@@ -105,12 +135,12 @@ final class Autofill: NSObject, WKScriptMessageHandler {
             let current = generation
             // A name, email, phone or address field: offer your card from Contacts. Read only once you pick it.
             if body["isForm"] as? Bool == true {
-                guard fills, Self.fillsForms(in: webView.owner) else { hide(); return }
+                guard fills, Self.fillsForms(in: Self.owner(of: webView)) else { hide(); return }
                 show([.contact], under: field, in: webView, frame: frame, origin: origin)
                 return
             }
             let isNew = body["isNew"] as? Bool == true
-            let isPrivate = webView.owner?.isPrivate ?? false
+            let isPrivate = Self.isPrivate(webView)
             if isNew {
                 rules = PasswordGenerator.Rules(passwordRules: body["rules"] as? String ?? "", minLength: body["minLength"] as? Int ?? -1,
                                                 maxLength: body["maxLength"] as? Int ?? -1)
@@ -258,8 +288,8 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         return NSRect(x: x, y: y, width: width, height: height)
     }
 
-    private func show(_ items: [AutofillMenu.Item], under field: NSRect, in webView: BrowserWebView, frame: WKFrameInfo, origin: Origin) {
-        guard let overlay = Self.overlay(for: webView) else { return }
+    private func show(_ items: [AutofillMenu.Item], under field: NSRect, in webView: WKWebView, frame: WKFrameInfo, origin: Origin) {
+        guard let overlay = WindowManager.shared.pageOverlay(for: webView)?.promptOverlay else { return }
         // The page it was up for keeps handing over its arrow keys, Return and Esc until told the menu is gone.
         if let target, target.webView !== webView { hide() }
         self.field = field
@@ -278,7 +308,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         watchScrolls(in: webView)
     }
 
-    private func watchScrolls(in webView: BrowserWebView) {
+    private func watchScrolls(in webView: WKWebView) {
         if let scrollMonitor { EventMonitors.remove(scrollMonitor) }
         scrollMonitor = EventMonitors.add(matching: .scrollWheel) { [weak self, weak webView] event in
             MainActor.assumeIsolated {
@@ -293,14 +323,10 @@ final class Autofill: NSObject, WKScriptMessageHandler {
 
     var isShowing: Bool { menu != nil }
 
-    /// Where the menu floats over a page: the overlay of its browser window, Zigzag Mini or installed app.
-    private static func overlay(for webView: WKWebView) -> NSView? {
-        WindowManager.shared.promptHost(for: webView.window)?.promptOverlay
-    }
-
-    /// The page is the one on screen in its window: the selected tab's, or Zigzag Mini's or an installed app's only page.
-    /// The window needn't be key: the Mac's list and Touch ID take that while they're up.
+    /// The page is the one on screen in its window: the selected tab's, or Zigzag Mini's, an installed app's or a pop-up's
+    /// only page. The window needn't be key: the Mac's list and Touch ID take that while they're up.
     static func isInFront(_ webView: WKWebView) -> Bool {
+        if PopupWindowController.showing(webView) != nil { return true }
         let host = WindowManager.shared.promptHost(for: webView.window)
         if let controller = host as? BrowserWindowController { return controller.selectedWebView === webView }
         return host?.promptFrontTab?.webView === webView
@@ -309,7 +335,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     #if DEBUG
     private var lastFrame: WKFrameInfo?
     /// For the debug bridge: one of the hint rows under a spot on the page, with no vault involved.
-    func debugShow(_ kind: String, in webView: BrowserWebView) {
+    func debugShow(_ kind: String, in webView: WKWebView) {
         guard let origin = Origin(webView.url), let frame = lastFrame else { return }
         let item: AutofillMenu.Item = kind == "missing" ? .missing : .importFrom("Chrome")
         show([item], under: NSRect(x: 40, y: 120, width: 320, height: 32), in: webView, frame: frame, origin: origin)
@@ -529,16 +555,17 @@ final class Autofill: NSObject, WKScriptMessageHandler {
 
     /// A short word in the page's window about a fill that didn't happen, so a pick never just does nothing.
     private static func tell(_ text: String, about webView: WKWebView) {
-        if let host = WindowManager.shared.promptHost(for: webView.window) {
-            host.promptToast(text, symbol: "exclamationmark.triangle", duration: 4)
+        if let overlay = WindowManager.shared.pageOverlay(for: webView) {
+            overlay.promptToast(text, symbol: "exclamationmark.triangle", duration: 4)
         } else {
             AlertSound.beep()
         }
     }
 
     /// Says whether the strong password just filled was saved, in its tab's window even if you've switched tabs since.
-    static func tellGenerated(saved: Bool, on origin: Origin, in webView: BrowserWebView) {
-        let host = WindowManager.shared.promptHost(for: webView.window) ?? webView.owner.flatMap { WindowManager.shared.promptHost(holding: $0) }
+    static func tellGenerated(saved: Bool, on origin: Origin, in webView: WKWebView) {
+        let tab = (webView as? BrowserWebView)?.owner
+        let host: PageOverlay? = WindowManager.shared.pageOverlay(for: webView) ?? tab.flatMap { WindowManager.shared.promptHost(holding: $0) }
         if saved {
             host?.promptToast(String(localized: "Strong password saved for \(origin.displayName)", comment: "Toast after a strong password was filled and saved. The placeholder is a site, like github.com."), symbol: "key", duration: 2)
         } else {
@@ -593,7 +620,8 @@ final class Autofill: NSObject, WKScriptMessageHandler {
                 // change loses nothing. It replaces the saved one once the site accepts the form; another for the same
                 // form replaces it (`PasswordCapture.filledGenerated`).
                 try await PasswordCapture.shared.filledGenerated(password, origin: origin, username: username,
-                                                                 sameForm: result?["sameForm"] as? Bool == true, in: webView.owner)
+                                                                 sameForm: result?["sameForm"] as? Bool == true,
+                                                                 in: (webView as? BrowserWebView)?.owner)
                 Self.tellGenerated(saved: true, on: origin, in: webView)
             } catch {
                 Self.tellGenerated(saved: false, on: origin, in: webView)
@@ -614,7 +642,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         guard stillThere() else { return }
         Task {
             guard let values = await ContactCard.values() else {
-                WindowManager.shared.promptHost(for: target.webView.window)?
+                WindowManager.shared.pageOverlay(for: target.webView)?
                     .promptToast(String(localized: "Zigzag can’t read your card. Allow it in System Settings › Privacy & Security › Contacts, and set My Card in Contacts.", comment: "Toast when filling a form from Contacts isn't allowed. System Settings › Privacy & Security › Contacts and My Card are names macOS uses; match them."),
                                  symbol: "person.crop.circle.badge.exclamationmark", duration: 5)
                 return
@@ -631,13 +659,14 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     }
 
     /// The page Passwords… was chosen on, while the Mac's list is open.
-    private(set) var systemRequest: (webView: BrowserWebView, frame: WKFrameInfo, origin: Origin)?
+    private(set) var systemRequest: (webView: WKWebView, frame: WKFrameInfo, origin: Origin)?
 
     /// Passwords…: the Mac's own list, opened at the field. What you pick in it goes into the page only if it's still
     /// the site it was asked for, in the tab you're looking at; it's never saved, in Zigzag or anywhere.
     private func openSystemPasswords() {
         guard let target else { hide(); return }
-        guard Origin(target.webView.url) == target.origin, Self.isInFront(target.webView), let overlay = Self.overlay(for: target.webView) else {
+        guard Origin(target.webView.url) == target.origin, Self.isInFront(target.webView),
+              let overlay = WindowManager.shared.pageOverlay(for: target.webView)?.promptOverlay else {
             hide(); Self.tell(Self.pageMovedOn, about: target.webView); return
         }
         let request = target
@@ -661,7 +690,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     }
 
     /// Passwords… without the Mac's AutoFill panel: its list of passwords, opened on native fields over the page's.
-    private func openSystemList(over rect: NSRect, in overlay: NSView, for request: (webView: BrowserWebView, frame: WKFrameInfo, origin: Origin)) {
+    private func openSystemList(over rect: NSRect, in overlay: NSView, for request: (webView: WKWebView, frame: WKFrameInfo, origin: Origin)) {
         systemRequest = request
         watchSystemPasswords(for: request.webView)
         let watch = panelWatch
@@ -682,16 +711,22 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     /// macOS 27's key icon in a sign-in field, clicked (WebKit tells the page's UI delegate): the Mac's AutoFill
     /// panel on that field, in place of Zigzag's menu. Only for a click you just made in the page in front; where the
     /// panel can't open, the click on the field has brought Zigzag's menu as it always has.
-    func keyIconClicked(in webView: BrowserWebView) {
+    func keyIconClicked(in webView: WKWebView) {
         debugLog("autofill key icon clicked")
         // Only where Zigzag shows the key (`AutofillKeyIcon.shows`); fields marked before Fill passwords was turned off
         // do nothing.
-        guard #available(macOS 27, *), AutofillKeyIcon.shows(in: webView), Self.justClicked(webView.lastClickUp), Self.isInFront(webView),
+        guard #available(macOS 27, *), AutofillKeyIcon.shows(in: webView), Self.justClicked(in: webView), Self.isInFront(webView),
               let origin = Origin(webView.url) else { return }
         // Zigzag's menu for the same click, shown or on its way, makes room for the panel.
         generation += 1
         hide()
         Task { if await SystemAutoFillPanel.open(in: webView, frame: nil, origin: origin, inFront: Self.isInFront) { self.watchSystemPasswords(for: webView) } }
+    }
+
+    /// You clicked in the page a moment ago. A tab's page notes when each click ended; a pop-up's goes by `PageInput`.
+    private static func justClicked(in webView: WKWebView) -> Bool {
+        if let page = webView as? BrowserWebView { return justClicked(page.lastClickUp) }
+        return PageInput.since(in: webView).map { $0 >= 0 && $0 < 1 } ?? false
     }
 
     /// A click in the page ended (`clickUp`, system uptime) a moment ago.
@@ -700,7 +735,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     }
 
     /// Fills what the Mac's list gave into the page Passwords… was chosen on, then lets go of it.
-    func fillFromSystem(username: SecretString, password: SecretString, into request: (webView: BrowserWebView, frame: WKFrameInfo, origin: Origin)) {
+    func fillFromSystem(username: SecretString, password: SecretString, into request: (webView: WKWebView, frame: WKFrameInfo, origin: Origin)) {
         let webView = request.webView
         guard Self.systemFillAllowed(asked: request.origin, now: webView.url, inFront: Self.isInFront(webView)) else {
             PasswordsLog.write("page-fill", ["allowed": .flag(false)])
@@ -718,7 +753,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
             guard filled["password"] as? Bool == true || filled["username"] as? Bool == true else { Self.tell(Self.noPasswordField, about: webView); return }
             // Only a password came back, and the username field is still empty: say so, or it looks like a slip.
             if username.isEmpty, filled["usernameEmpty"] as? Bool == true {
-                WindowManager.shared.promptHost(for: webView.window)?
+                WindowManager.shared.pageOverlay(for: webView)?
                     .promptToast(String(localized: "Only the password was filled. Type your username.", comment: "Toast after a login picked from the Mac's list of passwords came back without a username."),
                                  symbol: "key", duration: 3)
             }
@@ -746,7 +781,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
               Self.isInFront(target.webView) else { Self.tell(Self.pageMovedOn, about: target.webView); return }
         Task {
             guard let password = try? await PasswordStore.shared.password(for: login.id) else {
-                WindowManager.shared.promptHost(for: target.webView.window)?
+                WindowManager.shared.pageOverlay(for: target.webView)?
                     .promptToast(String(localized: "Couldn’t open that password. Try again from the Passwords window.", comment: "Toast when a saved password couldn't be read to fill a form."), symbol: "exclamationmark.triangle", duration: 3)
                 return
             }
@@ -759,7 +794,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
             // first step that asks only for the username fills just that.)
             guard filled?["password"] as? Bool == true || filled?["username"] as? Bool == true else { Self.tell(Self.noPasswordField, about: target.webView); return }
             // Private windows leave no trace, not even "last used".
-            if !(target.webView.owner?.isPrivate ?? false) { try? await PasswordStore.shared.markUsed(login.id) }
+            if !Self.isPrivate(target.webView) { try? await PasswordStore.shared.markUsed(login.id) }
         }
     }
 

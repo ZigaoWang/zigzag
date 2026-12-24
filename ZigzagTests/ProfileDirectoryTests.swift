@@ -757,6 +757,17 @@ struct NothingOfYoursTests {
         }
     }
 
+    /// A pop-up of theirs is on their profile, even one a tab of yours opened.
+    @Test func noPasswordsInAPopUp() async throws {
+        try await withTabs { theirs, yours in
+            let webView = PopupWindowController.open(configuration: theirs.ensureWebView().configuration, features: WKWindowFeatures(), parent: nil, opener: yours)
+            let popup = try #require(PopupWindowController.showing(webView))
+            defer { popup.window?.close() }
+            #expect(Autofill.profile(of: webView) === theirs.profile)
+            #expect(!Autofill.fillsForms(in: popup))
+        }
+    }
+
     /// Their pages are told there are no passkeys, entitlement or not.
     @Test func noPasskeys() {
         for available in [true, false] {
