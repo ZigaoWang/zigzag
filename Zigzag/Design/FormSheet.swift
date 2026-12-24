@@ -129,6 +129,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         sheet.layoutSubtreeIfNeeded()
         sheet.panel.growsFrom = Tokens.Motion.sheetOrigin
         sheet.panel.present(arrival: .pop)
+        Announcement.post(Words.sentences(title, message), priority: .high)
         if let window = host.window {
             sheet.previousResponder = window.firstResponder
             // Straight into its first field, when it has one.

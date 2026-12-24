@@ -95,6 +95,8 @@ final class NoticeCard: FloatingPanelView {
     private var appearWork: DispatchWorkItem?
     private var hideWork: DispatchWorkItem?
     private var isUp = false
+    /// The last state VoiceOver was told.
+    private var announced: ScriptNotice?
     /// Dismissed with ×; the outcome is reported elsewhere.
     private var wasPutAway = false
 
@@ -152,7 +154,7 @@ final class NoticeCard: FloatingPanelView {
         // Only over its own tab: a background tab's result waits there, and its timeout starts once seen.
         if notice.isOver {
             // Resizes in place; a failure adds a detail line.
-            if isUp { rePlace { place(in: controller) } }
+            if isUp { rePlace { place(in: controller) }; announce() }
             followTab()
             if isUp, hideWork == nil { hideAfterWhile() }
         }
@@ -177,7 +179,15 @@ final class NoticeCard: FloatingPanelView {
         isUp = true
         slidesFromTop = true
         present()
+        announce()
         if notice.isOver, hideWork == nil { hideAfterWhile() }
+    }
+
+    /// Each state once, not again when its tab comes back.
+    private func announce() {
+        guard notice != announced else { return }
+        announced = notice
+        Announcement.post(Words.sentences(notice.title, notice.detail))
     }
 
     private func hideAfterWhile() {

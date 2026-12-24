@@ -112,6 +112,7 @@ final class ConfirmSheet: NSView {
         sheet.layoutSubtreeIfNeeded()
         sheet.panel.growsFrom = Tokens.Motion.sheetOrigin
         sheet.panel.present(arrival: .pop)
+        Announcement.post(Words.sentences(sheet.header.title.stringValue, sheet.message), priority: .high)
         // The keyboard comes to the sheet, so typing doesn't go on into the page or field behind it.
         if let window = host.window {
             sheet.previousResponder = window.firstResponder

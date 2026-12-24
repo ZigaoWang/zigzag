@@ -522,6 +522,7 @@ final class PageDialogSheet: NSView {
             Tokens.Motion.fadeBackdrop(self, entering: true)
             panel.growsFrom = Tokens.Motion.sheetOrigin
             panel.present(arrival: .pop)
+            Announcement.post(Words.sentences(header.title.stringValue, body.stringValue), priority: .high)
         }
         // The card puts the keyboard on the page as the tab comes in front; the dialog's field takes it after that.
         DispatchQueue.main.async { [weak self] in

@@ -105,9 +105,9 @@ struct DialogPasswordFixesTests {
 
     // MARK: Page dialogs
 
-    /// Waits up to two seconds for `condition`, running the main run loop.
-    private func until(_ condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(2)
+    /// Waits up to `seconds` for `condition`, running the main run loop.
+    private func until(_ seconds: TimeInterval = 2, _ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(seconds)
         while !condition(), Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
     }
 
@@ -310,6 +310,70 @@ struct DialogPasswordFixesTests {
         }
         #expect(window.makeFirstResponder(try #require(prompt.selfAndDescendants(of: FilledField.self).first).field))
         #expect(prompt.handle(enter) == nil)
+    }
+
+    // MARK: What VoiceOver says
+
+    /// A page's dialog, a confirmation and a form each say their words as they come up, a dialog not again with its tab.
+    @Test func voiceOverReadsASheetOnce() async throws {
+        var heard: [String] = []
+        let listening = Announcement.debugPosted.observe { heard.append($0) }
+        defer { listening.cancel() }
+        try await withDialog(message: "Delete 3 files?") { window, sheet, _ in
+            let page = try #require(sheet.superview)
+            page.removeFromSuperview()
+            window.contentView?.addSubview(page)
+            #expect(heard.filter { $0 == Words.sentences("example.com says", "Delete 3 files?") }.count == 1, "\(heard)")
+        }
+        let window = testWindow(), host = try #require(window.contentView)
+        defer { window.close() }
+        ConfirmSheet.show(in: host, title: "Read aloud?", message: "Once.", confirmTitle: "OK") { _ in }
+        #expect(heard.last == Words.sentences("Read aloud?", "Once."))
+        FormSheet.show(in: host, title: "Read a Form", message: "Once too.", rows: [], confirmTitle: "OK") { _ in }
+        #expect(heard.last == Words.sentences("Read a Form", "Once too."))
+    }
+
+    /// A site's question and Save password? are read as they slide in, not again as their tab comes back; a script's
+    /// notice as it starts and as it ends.
+    @Test func voiceOverReadsAQuestionOverThePageOnce() async throws {
+        let server = try LocalPageServer { _, _ in LocalPageServer.Reply.html("<!doctype html><title>page</title>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { SavePasswordPrompt.debugClose(); done() }
+        let space = Library.shared.spaces[0].id, tabs = (0..<2).map { _ in Tab(url: nil, spaceID: space) }
+        controller.tabManager.adopt(tabs, in: space)
+        controller.tabManager.select(tabs[0])
+        _ = tabs[0].load(site)
+        let page = tabs[0].ensureWebView()
+        try await until(5) { !page.isLoading && page.title == "page" }
+        var heard: [String] = []
+        let listening = Announcement.debugPosted.observe { heard.append($0) }
+        defer { listening.cancel() }
+        /// It's up, goes behind with its tab and comes back, and said `words` once.
+        func check(_ words: String, isUp: () -> Bool) async throws {
+            try await until(5, isUp)
+            controller.tabManager.select(tabs[1])
+            try await until(5) { !isUp() }
+            controller.tabManager.select(tabs[0])
+            try await until(5, isUp)
+            #expect(isUp())
+            #expect(heard.filter { $0 == words }.count == 1, "\(heard)")
+        }
+        let name = try #require(site.host())
+        let asked = Task { await PermissionPrompt.ask(host: name, what: "your camera", symbol: "video.fill", in: controller, tab: tabs[0], title: "Use your camera") }
+        try await check("\(name): Use your camera?") { PermissionPrompt.isShowing(in: controller) }
+        PermissionPrompt.debugAnswer(nil, in: controller)
+        _ = await asked.value
+        SavePasswordPrompt.debugPreview(in: controller)
+        let offer = try #require(controller.promptOverlay.subviews.compactMap { $0 as? SavePasswordPrompt }.first)
+        try await check(Words.sentences(String(localized: "Save password?"), "example.com")) { !offer.isHidden }
+        SavePasswordPrompt.debugClose()
+        let running = ScriptNotice(script: "resize.sh", state: .running), failed = ScriptNotice(script: "resize.sh", state: .failed("No such file."))
+        let card = NoticeCard.show(running, tab: tabs[0], in: controller)
+        try await until(5) { !card.isHidden }
+        #expect(card.say(failed))
+        #expect(heard.filter { $0.contains("resize.sh") } == [running.title, Words.sentences(failed.title, "No such file.")], "\(heard)")
     }
 
     /// A site's sign-in has its fields as tall as every other form's.

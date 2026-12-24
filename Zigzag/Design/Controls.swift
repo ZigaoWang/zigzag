@@ -3796,7 +3796,15 @@ nonisolated private final class SegmentElement: NSAccessibilityElement {
 /// Speaks a short line through VoiceOver (a toast, a match count, the row you moved to) without moving focus.
 /// Nothing is posted while VoiceOver is off.
 enum Announcement {
+    #if DEBUG
+    /// For tests: each line posted, with VoiceOver off too.
+    static let debugPosted = Signal<String>()
+    #endif
+
     static func post(_ text: String, priority: NSAccessibilityPriorityLevel = .medium) {
+        #if DEBUG
+        debugPosted.send(text)
+        #endif
         guard !text.isEmpty, NSWorkspace.shared.isVoiceOverEnabled else { return }
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
                              userInfo: [.announcement: text, .priority: priority.rawValue])

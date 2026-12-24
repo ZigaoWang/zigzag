@@ -1467,6 +1467,8 @@ final class PermissionPrompt: FloatingPanelView {
     /// In from above the page's top edge, eased to a stop, as every notice comes (`slidesFromTop`): something new
     /// arriving, seen now and then, not a key. It never fades up out of the page.
     private func slideIn() {
+        // Said once, not each time its tab comes back.
+        if shownAt == .distantFuture { Announcement.post(accessibilityLabel() ?? "", priority: .high) }
         shownAt = Date()
         slidesFromTop = true
         present()

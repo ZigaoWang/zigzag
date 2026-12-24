@@ -194,6 +194,10 @@ final class SavePasswordPrompt: FloatingPanelView {
                     guard PageQuestions.mayShow(self, in: controller.promptOverlay) else { return }
                     self.isHidden = false
                     self.present()
+                    // Said once, not each time its tab comes back.
+                    if self.hideWork == nil {
+                        Announcement.post(Words.sentences(self.header.title.stringValue, self.header.subtitle.stringValue), priority: .high)
+                    }
                     self.scheduleHide()
                     PageQuestions.cameUp(in: controller)
                 } else {

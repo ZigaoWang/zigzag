@@ -213,6 +213,9 @@
   Test: DialogPasswordFixesTests.theQuitKeyGetsPastTheSheetOnALayoutWithoutLatinLetters
   Test: QuitDownloadsTests.theQuitKeyAgainQuits
   Test: QuitDownloadsTests.aChangedQuitKeyAgainQuits
+- With VoiceOver on, a site's question, Save password?, a page's own dialog, a confirmation or a form comes up → its words are read once, and not again when its tab comes back. A download rule's script is read as it starts and as it ends.
+  Test: DialogPasswordFixesTests.voiceOverReadsASheetOnce
+  Test: DialogPasswordFixesTests.voiceOverReadsAQuestionOverThePageOnce
 
 ## Menus
 - Settings or the getting-started guide naming a shortcut (New Tab, Next Tab and Previous Tab, Zigzag Mini's Open in) → the keys it has now; changed in Settings › Shortcuts, the words follow; without keys, the words leave them out.
