@@ -46,7 +46,7 @@
   Test: SpaceSwipeShots.aSwipeIsOneSurface
 - The pages a space swipe slides in and out look exactly like the page card on every frame: its corner radius and curve, its edge and shadows, the content clipped to them, light and dark, with the sidebar docked left or right or hidden, and in a split.
   Test: SpaceSwitchLookTests.theSlidingPagesLookLikeThePageCardEveryFrame
-- While a switch slides the lists under a pointer that isn't moving, no row lights up or opens a preview, until the pointer moves.
+- While a switch slides the lists under a pointer that isn't moving, no row lights up or opens a preview, until the pointer moves; then the row under it lights, with its ×.
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
 - Press a row while a switch still slides the lists → it's the row of the space you went to, never one of the list sliding away.
   Test: SpaceSwitchLookTests.aPressMidSwitchLandsInTheSpaceYouWentTo

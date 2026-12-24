@@ -557,14 +557,28 @@ struct SpaceSwitchLookTests {
         shot(controller, "settled")
         #expect([sidebar.sidebarButton, sidebar.backButton, sidebar.forwardButton, sidebar.reloadButton, sidebar.downloadsButton].allSatisfy { $0.appearance == nil })
         // Still no hover until the pointer moves; then it's back.
-        let settled = try #require(allViews(sidebar.list).compactMap { $0 as? TabRowView }.first)
+        let settled = try #require(sidebar.list.row(for: other) as? TabRowView)
         settled.mouseEntered(with: try entered(settled))
         #expect(!settled.isHovered)
         let moved = try #require(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: .zero, mouseButton: .left))
         moved.setIntegerValueField(.mouseEventDeltaX, value: 3)
+        // The pointer is on the row already, so AppKit sends it no mouseEntered: the first move lights it.
+        controller.window?.orderFrontRegardless()
+        let pointer = settled.convert(NSPoint(x: settled.bounds.midX, y: settled.bounds.midY), to: nil)
+        let active = SidebarView.appIsActive, landed = TouchPress.landedAt
+        InteractiveView.debugPointerInWindow = { pointer }
+        InteractiveView.heldButtons = { 0 }
+        SidebarView.appIsActive = { true }
+        TouchPress.landedAt = nil
+        defer {
+            InteractiveView.debugPointerInWindow = nil
+            InteractiveView.heldButtons = { NSEvent.pressedMouseButtons }
+            SidebarView.appIsActive = active
+            TouchPress.landedAt = landed
+        }
         HoverHold.pointer(try #require(NSEvent(cgEvent: moved)))
-        settled.mouseEntered(with: try entered(settled))
         #expect(settled.isHovered)
+        #expect(!settled.closeButton.isHidden)
     }
 
     /// The pages a space swipe slides, the one coming in and the one leaving, wear the page card's corners (its radius

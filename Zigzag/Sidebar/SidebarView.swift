@@ -2275,7 +2275,7 @@ final class SidebarView: NSView {
     /// Every row, tile and button hovered as the pointer stands now (#1028): called as the column settles, so no
     /// hover a tracking event missed is left drawn.
     func refreshHover() {
-        guard let window, let superview else { return }
+        guard let window else { return }
         let point = Self.pointerInWindow?() ?? InteractiveView.pointer(in: window)
         for control in InteractiveView.hovered.allObjects where control.isDescendant(of: self) {
             // Out of sight, nothing is under the pointer.
@@ -2283,14 +2283,7 @@ final class SidebarView: NSView {
         }
         // No hover shows in an app that isn't in front; what was lit there has been looked at above.
         guard Self.appIsActive() else { return }
-        // Only what's under the pointer can take it: the rest is passed over whole, so a long list costs a look a row.
-        func light(_ view: NSView, at outside: NSPoint) {
-            guard !view.isHidden, view.frame.insetBy(dx: -Tokens.Space.x2, dy: -Tokens.Space.x2).contains(outside) else { return }
-            if let control = view as? InteractiveView { control.refreshHover(at: point) }
-            let inside = view.convert(outside, from: view.superview)
-            for child in view.subviews { light(child, at: inside) }
-        }
-        light(self, at: superview.convert(point, from: nil))
+        refreshHover(under: point)
     }
 
     /// A row or tile of its lists is being carried, by the button held down or a finger: not one whose end was lost.

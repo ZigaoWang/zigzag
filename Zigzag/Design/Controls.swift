@@ -155,6 +155,21 @@ extension NSView {
         }
         return false
     }
+
+    /// Every control in this view under `point` (window terms) looks at its hover again; with another app in front, only
+    /// one that hovers then.
+    func refreshHover(under point: NSPoint) {
+        guard let superview else { return }
+        let active = SidebarView.appIsActive()
+        // Only what's under the pointer can take it: the rest is passed over whole, so a long list costs a look a row.
+        func look(_ view: NSView, at outside: NSPoint) {
+            guard !view.isHidden, view.frame.insetBy(dx: -Tokens.Space.x2, dy: -Tokens.Space.x2).contains(outside) else { return }
+            if let control = view as? InteractiveView, active || control.tracksHoverWhileInactive { control.refreshHover(at: point) }
+            let inside = view.convert(outside, from: view.superview)
+            for child in view.subviews { look(child, at: inside) }
+        }
+        look(self, at: superview.convert(point, from: nil))
+    }
 }
 
 /// Base for everything clickable we draw ourselves: tracks hover, press, selection and enabled state.
@@ -163,6 +178,8 @@ extension NSView {
 @MainActor
 enum HoverHold {
     private static weak var holder: NSView?
+    /// Where hover is looked at again once no button is held.
+    private static weak var waiting: NSView?
     private static var monitor: Any?
     private static var settled: () -> Bool = { true }
 
@@ -173,8 +190,12 @@ enum HoverHold {
     static func hold(_ area: NSView, until done: @escaping () -> Bool) {
         settled = done
         holder = area
+        watch()
+    }
+
+    private static func watch() {
         guard monitor == nil else { return }
-        monitor = EventMonitors.add(matching: [.mouseMoved, .leftMouseDown, .rightMouseDown]) { event in
+        monitor = EventMonitors.add(matching: [.mouseMoved, .leftMouseDown, .rightMouseDown, .leftMouseUp, .rightMouseUp, .otherMouseUp]) { event in
             pointer(event)
             return event
         }
@@ -182,13 +203,40 @@ enum HoverHold {
 
     /// A click lets go at once; a move does once the switch has finished.
     static func pointer(_ event: NSEvent) {
-        if event.type != .mouseMoved || (settled() && (event.deltaX != 0 || event.deltaY != 0)) { release() }
+        guard let area = holder ?? waiting else { release(); return }
+        if holder != nil {
+            let isPress = event.type == .leftMouseDown || event.type == .rightMouseDown
+            guard isPress || (event.type == .mouseMoved && settled() && (event.deltaX != 0 || event.deltaY != 0)) else { return }
+            holder = nil
+        }
+        refresh(in: area)
     }
 
     static func release() {
         holder = nil
+        waiting = nil
+        stopWatching()
+    }
+
+    private static func stopWatching() {
         if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
+    }
+
+    /// Lights what's under the pointer in `area` after something else moved or went (a space switch, a menu, a panel):
+    /// the pointer is inside it already, so no tracking event comes. A held button lights nothing, so it waits for that
+    /// to lift; a finger never hovers.
+    static func refresh(in area: NSView) {
+        guard InteractiveView.heldButtons() == 0 else {
+            waiting = area
+            watch()
+            return
+        }
+        waiting = nil
+        if holder == nil { stopWatching() }
+        guard let window = area.window, window.isVisible, InteractiveView.isPointerOn(window),
+              !TouchPress.isTouchScroll(at: ProcessInfo.processInfo.systemUptime) else { return }
+        area.refreshHover(under: InteractiveView.pointer(in: window))
     }
 }
 
@@ -329,6 +377,11 @@ class InteractiveView: NSView, NSViewToolTipOwner {
 
     /// The pointer now, in `window`'s terms.
     static func pointer(in window: NSWindow) -> NSPoint { debugPointerInWindow?() ?? window.mouseLocationOutsideOfEventStream }
+
+    /// Whether the pointer is on `window` itself, with no other window over it there.
+    static func isPointerOn(_ window: NSWindow) -> Bool {
+        debugPointerInWindow?() != nil || NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0) == window.windowNumber
+    }
 
     /// The mouse buttons held now; tests stand in for them.
     static var heldButtons: () -> Int = { NSEvent.pressedMouseButtons }
