@@ -22,8 +22,8 @@ final class Updater {
         set {
             UserDefaults.standard.set(newValue, forKey: betaKey)
             // Look again at once, on the feed just chosen. Turned off, the check drops a beta waiting to install (`found`).
-            guard let updater = shared.updater else { return }
-            if updater.sessionInProgress { shared.fetchesAfterCycle = true } else { updater.checkForUpdatesInBackground() }
+            shared.fetchesAfterCycle = true
+            shared.whenSparkleIsFree({ shared.fetchAgain() }, tries: .max)
         }
     }
 
@@ -368,10 +368,14 @@ final class Updater {
         found = nil
         restoreSkip?()
         restoreSkip = nil
-        if fetchesAfterCycle {
-            fetchesAfterCycle = false
-            whenSparkleIsFree { [weak self] in self?.updater?.checkForUpdatesInBackground() }
-        }
+        whenSparkleIsFree { [weak self] in self?.fetchAgain() }
+    }
+
+    /// The check `fetchesAfterCycle` asks for.
+    private func fetchAgain() {
+        guard fetchesAfterCycle else { return }
+        fetchesAfterCycle = false
+        updater?.checkForUpdatesInBackground()
     }
 
     private func stage(_ update: UpdateReadiness.Staged) {
