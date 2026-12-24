@@ -374,6 +374,7 @@ final class LiveFolders {
     private(set) var isOnline = true
     /// Folders whose last fetch found the Mac offline. Not in `State`: an older Zigzag couldn't read the file.
     private var offline: Set<UUID> = []
+    private var libraryToken: SignalToken?
     private var running: Set<UUID> = []
     private var timer: Timer?
     private var monitor: NWPathMonitor?
@@ -384,6 +385,8 @@ final class LiveFolders {
         self.library = library
         self.fetcher = fetcher ?? LiveFetcher(configuration: LiveFetcher.configuration(userAgent: WebKitSetup.userAgent))
         states = JSONStore.load([UUID: State].self, from: file) ?? [:]
+        libraryToken = library.changed.observe { [weak self] in self?.startOverChangedSources() }
+        startOverChangedSources()
     }
 
     /// Starts the half-hourly fetches, and one now for any folder that's due.
@@ -413,11 +416,17 @@ final class LiveFolders {
         save()
     }
 
-    /// The folder's state, blank when its source changed since (on another Mac): that was about the one before.
-    func state(_ folderID: UUID) -> State {
-        guard let state = states[folderID] else { return State() }
-        guard let source = state.source, let now = library.folder(folderID)?.live?.source, !now.isSame(as: source) else { return state }
-        return State()
+    func state(_ folderID: UUID) -> State { states[folderID] ?? State() }
+
+    /// A folder whose source changed (on another Mac, or in its sheet) starts over: its pages went with the old one.
+    /// With only the feed found at its address missing, its dots stay as they were.
+    private func startOverChangedSources() {
+        for (id, state) in states {
+            guard let source = state.source, let now = library.folder(id)?.live?.source, now != source else { continue }
+            var fresh = State()
+            if now.isSame(as: source) { (fresh.unread, fresh.seen) = (state.unread, state.seen) }
+            reset(id, to: fresh)
+        }
     }
 
     /// Why the folder's last fetch failed, for its menu; nil when it didn't.
@@ -486,6 +495,7 @@ final class LiveFolders {
     /// A new source (the folder was edited): start over, or from the state it had with it before (⌘Z).
     func reset(_ folderID: UUID, to state: State = State()) {
         states[folderID] = state
+        offline.remove(folderID)
         save()
         changed.send()
     }
@@ -496,13 +506,15 @@ final class LiveFolders {
         changed.send()
         let before = state(folderID)
         let space = library.spaces.first { $0.folders?.contains { $0.id == folderID } == true }?.id
-        // At another count now, a 304 would leave the folder with the pages it had.
-        let validators = before.count == live.limit ? before.validators : .init()
+        // At another count now, or with none of its pages, a 304 would leave the folder as it is.
+        let validators = before.count == live.limit && !live.items.isEmpty ? before.validators : .init()
         let outcome = await LiveRefresh.run(live.source, validators: validators, limit: live.limit,
                                             fetcher: fetcher(for: space.map(library.profileID(ofSpace:))), now: now())
         running.remove(folderID)
-        // Edited or deleted while it was fetching: what came is for a source or a count it no longer has.
-        guard let current = library.folder(folderID)?.live, current.source == live.source, current.limit == live.limit else {
+        // Edited or deleted while it was fetching: what came is for a source or a count it no longer has, or had before
+        // it started over.
+        guard let current = library.folder(folderID)?.live, current.source == live.source, current.limit == live.limit,
+              state(folderID).source == before.source else {
             // It may have let go of pages: they're all fetched, changed or not.
             states[folderID]?.count = nil
             changed.send()
@@ -515,7 +527,6 @@ final class LiveFolders {
     func apply(_ outcome: LiveRefresh.Outcome, to folderID: UUID) {
         guard let live = library.folder(folderID)?.live else { return }
         var state = self.state(folderID)
-        state.source = live.source
         // Lowered since, the folder has let go of pages: set back, it needs them all again.
         if state.count != live.limit { state.count = nil }
         offline.remove(folderID)
@@ -546,6 +557,8 @@ final class LiveFolders {
             offline.insert(folderID)
             state.next = now.addingTimeInterval(LiveSchedule.firstRetry)
         }
+        // With the feed this fetch found.
+        state.source = library.folder(folderID)?.live?.source
         states[folderID] = state
         save()
         changed.send()

@@ -349,6 +349,68 @@ struct LiveFoldersTests {
         }
     }
 
+    /// Changed on another Mac and changed back before it was fetched here, the source's pages went all the same: it's
+    /// due, and asked for in full. The same during a fetch, and when only the feed found at its address went, where
+    /// the pages that were read still are.
+    @Test func aSourceChangedAndBackIsFetchedInFull() async throws {
+        let feed = URL(string: "https://example.com/back.xml")!, other = URL(string: "https://example.com/elsewhere.xml")!
+        try await withFolder(.feed(feed), limit: 10) { live, folder, _ in
+            let clock = Date(timeIntervalSince1970: 7_000_000)
+            live.now = { clock }
+            @MainActor func edit(_ source: LiveSource) { Library.shared.updateLiveFolder(folder.id, name: "Feed", namedByFeed: false, source: source, limit: 10) }
+            @MainActor func filled() async throws {
+                for _ in 0..<500 where titles(folder.id).isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+                #expect(titles(folder.id) == ["Two", "One"])
+            }
+            Server.answer(feed.absoluteString, .init(headers: ["ETag": "\"b\""], body: Self.rss([("2", "Two"), ("1", "One")])))
+            await live.refresh(folder.id)
+            live.markAllRead(folder.id)
+            edit(.feed(other))
+            edit(.feed(feed, found: feed))
+            #expect(titles(folder.id).isEmpty && live.state(folder.id) == .init())
+            live.refreshDue()
+            try await filled()
+            #expect(Server.requests.last?.value(forHTTPHeaderField: "If-None-Match") == nil)
+            #expect(live.unreadCount(folder.id) == 2)
+
+            live.markAllRead(folder.id)
+            edit(.feed(feed))
+            #expect(titles(folder.id).isEmpty)
+            live.refreshDue()
+            try await filled()
+            #expect(live.unreadCount(folder.id) == 0)
+
+            let gate = DispatchSemaphore(value: 0)
+            Server.gate = gate
+            defer { Server.gate = nil }
+            let fetch = Task { await live.refresh(folder.id) }
+            for _ in 0..<1000 where !live.isRefreshing(folder.id) { await Task.yield() }
+            #expect(live.isRefreshing(folder.id))
+            edit(.feed(other))
+            edit(.feed(feed, found: feed))
+            gate.signal()
+            gate.signal()
+            await fetch.value
+            try await filled()
+        }
+    }
+
+    /// Back without its pages (deleted on another Mac, then undone there), a folder isn't left empty by a feed that
+    /// says nothing changed.
+    @Test func aFolderBackWithoutItsPagesIsFetchedInFull() async throws {
+        let feed = URL(string: "https://example.com/again.xml")!
+        try await withFolder(.feed(feed, found: feed)) { live, folder, _ in
+            let empty = Library.shared.snapshot
+            Server.answer(feed.absoluteString, .init(headers: ["ETag": "\"a\""], body: Self.rss([("1", "One")])))
+            await live.refresh(folder.id)
+            #expect(titles(folder.id) == ["One"])
+            Library.shared.restore(empty)
+            #expect(titles(folder.id).isEmpty)
+            await live.refresh(folder.id)
+            #expect(titles(folder.id) == ["One"])
+        }
+    }
+
     /// Edited while it's being fetched, the folder is fetched again for what it's set to now, not at its next time.
     @Test func anEditDuringAFetchIsFetchedRightAfter() async throws {
         let old = URL(string: "https://example.com/before.xml")!, new = URL(string: "https://example.com/after.xml")!
