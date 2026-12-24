@@ -256,6 +256,57 @@ struct PageCaptureGeometryTests {
         #expect(!controller.capture.isActive)
     }
 
+    /// The toolbar holds still while an area is drawn and for a click that slips, opens for Capture as the drag ends,
+    /// keeps it while another area is drawn, and closes when there's none.
+    @Test func theToolbarOpensForCaptureWhenTheDragEnds() throws {
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: URL(string: "http://127.0.0.1:9/capture")!, title: "Capture", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1000, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        window.layoutIfNeeded()
+        controller.capture.begin(.area)
+        let shown = controller.root.overlay.subviews
+        let overlay = try #require(shown.compactMap { $0 as? CaptureOverlay }.first)
+        let toolbar = try #require(shown.compactMap { $0 as? CaptureToolbar }.first)
+        func send(_ type: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat) throws {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: overlay.convert(NSPoint(x: x, y: y), to: nil), modifierFlags: [], timestamp: 0,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            switch type {
+            case .leftMouseDown: overlay.mouseDown(with: event)
+            case .leftMouseDragged: overlay.mouseDragged(with: event)
+            default: overlay.mouseUp(with: event)
+            }
+        }
+        let still = toolbar.frame
+
+        try send(.leftMouseDown, 100, 100)
+        try send(.leftMouseDragged, 103, 102)
+        #expect(overlay.selection != nil && !toolbar.showsCapture && toolbar.frame == still)
+        try send(.leftMouseUp, 103, 102)
+        #expect(overlay.selection == nil && !toolbar.showsCapture && toolbar.frame == still)
+
+        try send(.leftMouseDown, 100, 100)
+        try send(.leftMouseDragged, 300, 200)
+        #expect(overlay.selection != nil && !toolbar.showsCapture && toolbar.frame == still)
+        try send(.leftMouseUp, 300, 200)
+        #expect(toolbar.showsCapture && toolbar.frame.width > still.width && abs(toolbar.frame.midX - still.midX) <= 1, "\(toolbar.frame) \(still)")
+        let body = try #require(toolbar.subviews.first { $0 is ColorView })
+        #expect(body.layer?.animation(forKey: "glideSize") != nil)
+
+        try send(.leftMouseDown, 400, 100)
+        try send(.leftMouseDragged, 402, 101)
+        #expect(toolbar.showsCapture)
+        try send(.leftMouseUp, 402, 101)
+        #expect(!toolbar.showsCapture && toolbar.frame == still, "\(toolbar.frame) \(still)")
+    }
+
     /// Russian types "ф" on the A key and "у" on E: the key picks the mode. AZERTY's A key types "q", which picks none.
     @Test func modeKeysWorkOnLayoutsWithoutLatinLetters() {
         #expect(PageCapture.mode(typed: "ф", keyCode: 0) == .area)

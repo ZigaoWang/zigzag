@@ -630,20 +630,22 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   part under the pointer is clear with the drop target's edge (1.5pt accent, `Radius.small`), gliding between parts in
   `highlightGlide`. The toolbar is a capsule floating panel near the page's foot, `captureToolbarHeight`: Area and
   Element (the chosen one the soft card), a hairline, Full Page and Visible, Capture (the one prominent pill, once an
-  area is drawn) and ×, names dropped for icons alone in a narrow pane; keys in the tooltips (A, E, F, V, Return,
-  Esc). After it, the picture floats as a floating panel of its own in the bottom right of the page it took, inside
-  the page card a toast's `Space.x3` from its right and bottom edges, above the getting-started card when that sits
-  under it (`PageCapture.previewFrame`), growing out of that corner and going back into it as the other floating cards
-  do (`present(arrival: .pop)`): the picture fills the panel, `capturePreviewWidth` wide at its own shape (a capture
-  taller than `capturePreviewMaxImage` is cut cleanly at its top; a short one is at least `capturePreviewMinImage`,
-  centered on a quiet backdrop), with a panel's `Radius.panel` corners, `panelEdge` hairline and `panelShadow`.
+  area is drawn) and ×, with a hairline before the × while Capture isn't there, names dropped for icons alone in a
+  narrow pane; keys in the tooltips (A, E, F, V, Return, Esc). Capture comes in when the drag ends, fading in as the bar
+  opens around it, and the bar closes the same way. After it, the picture floats as a floating panel of its own in the
+  bottom right of the page it took, inside the page card a toast's `Space.x3` from its right and bottom edges, above the
+  getting-started card when that sits under it (`PageCapture.previewFrame`), growing out of that corner and going back
+  into it as the other floating cards do (`present(arrival: .pop)`): the picture fills the panel,
+  `capturePreviewWidth` wide at its own shape (a capture taller than `capturePreviewMaxImage` is cut cleanly at its top;
+  a short one is at least `capturePreviewMinImage`, centered on a quiet backdrop), with a panel's `Radius.panel`
+  corners, `panelEdge` hairline and `panelShadow`.
   Just after the capture, Copied with a checkmark on a dark blurred capsule at its foot for 1.5 s. When Full Page could
   take only what's on screen, a note along the foot says so on the same dark blur, and Copied goes between the corner
   buttons. Under the pointer it dims under a dark blur, the note over it, and offers Copy and Save, near-white
   `captureActionHeight` capsules with dark semibold words on a soft `Shadow.raised…` shadow, stacked in its middle, or
   between the corner buttons and the note (side by side on a short one; wider for a long translation), with × and Share
-  as white-on-dark-blur `capturePictureButton` discs `Space.x2` in from its top corners, in light and dark alike, their
-  marks alike in size and stroke, all in the hover fade.
+  as white-on-dark-blur `capturePictureButton` discs `Space.x2` in from its top corners, in light and dark alike, the two
+  marks close in size and stroke, all in the hover fade.
   Dragging it out, in any direction, carries a real file under the capture's name (`CaptureDragFiles`:
   Caches/Captures, kept a day; a private window's own folder, emptied when it closes) and the PNG, and dims the
   picture left behind; dropped or not, the card stays, undimmed, its six seconds starting over. It goes after six
