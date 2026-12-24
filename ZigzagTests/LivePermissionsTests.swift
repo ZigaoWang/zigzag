@@ -64,7 +64,7 @@ struct LivePermissionsTests {
         #expect(heard.contains { $0.0 == .location && $0.1 == site })
     }
 
-    /// Forget and Reset All… in Settings reach the open pages as Reset Permissions does.
+    /// Forget and Reset All… in Settings reach the open pages, as a change to Ask does.
     @Test func forgettingInSettingsReachesTheOpenPages() async throws {
         let suite = "zigzag-live-permissions-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))

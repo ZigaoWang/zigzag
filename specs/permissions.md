@@ -84,7 +84,7 @@
   Test: LiveBlockTests.aRememberedDontAllowReachesOtherTabs
   Test: LocationBlockTests.theGuardStopsAPagesWatch
   Test: LocationBlockTests.aBlockEndsAWatchThatIsRunning
-- Allowed for this page only, then changed to Block → the page's own answer goes too, so changed to Ask later it's asked rather than let in.
+- The camera, microphone or notifications allowed for this page only, then changed to Block → the page's own answer goes too, so changed to Ask later it's asked rather than let in.
   Test: LivePermissionsTests.aBlockEndsTheAnswersGivenOnThePage
 - Allow with Remember for the site, with a Don't Allow kept for something embedded on its pages → the site's open pages get it, and the embedded one stays refused.
   Test: LivePermissionsTests.anEmbeddedFramesNoLeavesTheSitesAllow
@@ -105,10 +105,10 @@
   Test: DarkReaderTests.aPageHearsNoOldProxyEvent
 - Changed to Allow → location works again on the open page; the camera and microphone are given on the page's next request, and WebRTC on its next load.
   Test: LocationBlockTests.theGuardComesOffAgainForAnAllowedSite
-- Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request. Reset Permissions also forgets every open tab's own WebRTC answer for the site.
+- Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request, except for location after a Block, below. Reset Permissions also forgets every open tab's own WebRTC answer for the site.
   Test: LivePermissionsTests.onlyABlockTakesSomethingAway
   Test: LiveBlockTests.resetForgetsEveryTabsOwnWebRTCAnswer
-- Forget on a site, or Reset All…, in Settings › Privacy → reaches the site's open pages as Reset Permissions does.
+- Forget on a site, or Reset All…, in Settings › Privacy → the site's open pages hear it at once, as when each permission is changed to Ask. An answer given for one page only stays, and so does a tab's own WebRTC answer.
   Test: LivePermissionsTests.forgettingInSettingsReachesTheOpenPages
 - Location changed to Block, then to Ask → an open page that hasn't asked for it since it loaded asks on its next request, without a reload. One that has stays refused until it loads again, so an earlier Allow never comes back without a question.
   Test: LocationBlockTests.askAfterABlockLetsThePageAskAgain
