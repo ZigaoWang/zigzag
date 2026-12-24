@@ -164,11 +164,7 @@ final class Profiles {
         ProfileKey.forget(id)
         ProxySignIns.set(nil, for: id)
         try? FileManager.default.removeItem(at: profile.folder)
-        // A package no profile has any more goes too.
-        for id in had where ExtensionStore.profiles(with: id).isEmpty && !ExtensionStore.isUnpacked(id) {
-            try? FileManager.default.removeItem(at: ExtensionStore.folder(for: id))
-        }
-        ExtensionStore.forgetWhatWasRead()
+        Self.removeUnused(had)
         await Self.eraseStore(id)
         return true
     }
@@ -182,11 +178,17 @@ final class Profiles {
             for id in waiting { await erase(id) }
             ExtensionStore.forgetWhatWasRead()
             // A removal cut short didn't get to the packages only that profile had.
-            for id in ExtensionStore.packageIDs where ExtensionStore.profiles(with: id).isEmpty && !ExtensionStore.isUnpacked(id) {
-                try? FileManager.default.removeItem(at: ExtensionStore.folder(for: id))
-            }
-            ExtensionStore.forgetWhatWasRead()
+            removeUnused(ExtensionStore.packageIDs)
         }
+    }
+
+    /// For each of these extensions no profile has any more: forgets its shortcuts and removes its package (a folder's has none).
+    private static func removeUnused(_ ids: [String]) {
+        for id in ids where ExtensionStore.profiles(with: id).isEmpty {
+            ExtensionShortcuts.forget(id)
+            if !ExtensionStore.isUnpacked(id) { try? FileManager.default.removeItem(at: ExtensionStore.folder(for: id)) }
+        }
+        ExtensionStore.forgetWhatWasRead()
     }
 
     /// Erases what's on disk and in the backups under an ID that's written down as being removed

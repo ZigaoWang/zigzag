@@ -102,6 +102,23 @@ struct ExtensionShortcutsTests {
         }
     }
 
+    @Test func deletingTheLastProfileThatHasItForgetsItsKeys() async throws {
+        try await clean {
+            let work = try ExtensionFolderTests.Workspace(["action": [String: Any](),
+                                                           "commands": ["toggle": ["suggested_key": ["default": "Alt+Shift+K"], "description": "Toggle it"] as [String: Any]]])
+            defer { work.cleanUp() }
+            let first = await work.addProfile(), last = await work.addProfile(), id = work.id
+            for profile in [first, last] { #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) != nil) }
+            let new = Shortcuts.Combo(key: "j", modifiers: NSEvent.ModifierFlags([.command, .option]).rawValue)
+            try ExtensionShortcuts.set(new, for: "toggle", of: id, in: ExtensionShortcuts.contexts(in: [first.extensions, last.extensions]), menu: nil)
+
+            #expect(await Profiles.shared.remove(first.id))
+            #expect(ExtensionShortcuts.isCustom(commandID: "toggle", of: id))
+            #expect(await Profiles.shared.remove(last.id))
+            #expect(!ExtensionShortcuts.isCustom(commandID: "toggle", of: id))
+        }
+    }
+
     @Test func keysAnotherCommandAnswersToAreRefused() async throws {
         try await clean {
             let (first, a) = try await makeExtension("keys-first", name: "First")
