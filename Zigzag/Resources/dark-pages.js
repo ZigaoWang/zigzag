@@ -294,6 +294,11 @@
     } catch (e) { return null; }
   };
   const lightness = (c) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
+  // An element's background, or the one it's fading to: halfway it still reads as the theme it's leaving.
+  const ownBackground = (el, style) => {
+    const fade = el.getAnimations().find((a) => a.transitionProperty === 'background-color');
+    return rgba(fade ? fade.effect.getKeyframes().pop().backgroundColor : style.backgroundColor);
+  };
 
   // A full-size element's: as wide as the window, from above the first points looked at (`top`) to the page's end.
   const coversPage = (el, top) => {
@@ -332,7 +337,7 @@
     const solid = (el, style) => {
       const layer = layerOf(el);
       if (layer.over) return null;
-      const bg = rgba(style.backgroundColor);
+      const bg = ownBackground(el, style);
       return bg && bg.a * layer.opacity >= 0.9 ? bg : null;
     };
     const done = new Set();
@@ -367,8 +372,8 @@
       return bg && lightness(bg) < 0.5 && coversPage(e, Math.floor(stepY / 2));
     }) : null;
     if (ground && stacks.every((s) => s.includes(ground))) return true;
-    const root = rgba(rootStyle.backgroundColor);
-    const body = document.body ? rgba(getComputedStyle(document.body).backgroundColor) : { r: 0, g: 0, b: 0, a: 0 };
+    const root = ownBackground(document.documentElement, rootStyle);
+    const body = document.body ? ownBackground(document.body, getComputedStyle(document.body)) : { r: 0, g: 0, b: 0, a: 0 };
     if (!root || !body) return false;
     if (root.a === 0 && body.a === 0) {
       const text = rgba(rootStyle.color);
@@ -480,8 +485,8 @@
     wanted = choice();
     // Not wanted, it's still looked at, for the bar above it: a page dark on its own gives it its dark (#134).
     // A dark app over an unpainted root and body is dark at both the top and middle; a light page with a dark top bar
-    // (star-history.com) is light.
-    if (!wanted) { dropPrepaint(); releaseMark(); apply(false); if (styled()) native = isDarkOnItsOwn(settled) || !!quietDark(true); send(); return; }
+    // (star-history.com) is light. Never `settled`: that would end the page's own fades.
+    if (!wanted) { dropPrepaint(); releaseMark(); apply(false); if (styled()) native = looksDark() || !!quietDark(true); send(); return; }
     if (forced()) { native = null; apply(true); return; }
     if (styled()) { native = isDarkOnItsOwn(settled); dropPrepaint(); }
     // Until the page can be looked at it stays on its dark ground (`prepaint`), never white: Dark Reader goes to work
@@ -496,7 +501,7 @@
   const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
   const backgroundOf = (el) => {
     for (; el && el.nodeType === 1; el = el.parentElement) {
-      const c = rgba(getComputedStyle(el).backgroundColor);
+      const c = ownBackground(el, getComputedStyle(el));
       if (c && c.a > 0.6) return c;
     }
     return null;

@@ -400,6 +400,36 @@ struct DarkReaderTests {
         }
     }
 
+    /// With dark pages off, a site switching its theme keeps its fades, and the bar is told the theme's color at once
+    /// (#1057).
+    @Test func aSitesOwnFadesRunWithDarkPagesOff() async throws {
+        try await withDefaults { () async throws in
+            DarkPages.mode = .off
+            let html = """
+            <html data-theme="dark"><head><style>
+            html { transition: background-color 20s linear; }
+            html[data-theme=dark] { background: #14161a; color: #e6e6e6; }
+            html[data-theme=light] { background: #ffffff; color: #1a1a1a; }
+            body { margin: 0; min-height: 600px; }
+            #note { opacity: 0; transition: opacity 20s linear; }
+            </style></head><body><p>Theme.</p><p id="note">Light now.</p></body></html>
+            """
+            let window = offScreenWindow()
+            defer { window.orderOut(nil) }
+            let webView = await page(html, in: window)
+            let dark = await until { (try? await state(webView))?["native"] as? Bool == true }
+            #expect(dark)
+            _ = try await js(webView, "document.documentElement.dataset.theme = 'light'; document.getElementById('note').style.opacity = 1")
+            let light = await until(3) {
+                let s = try? await state(webView)
+                return s?["native"] as? Bool == false && s?["color"] as? String == "#ffffff"
+            }
+            #expect(light)
+            #expect(try await lightness(webView, "getComputedStyle(document.documentElement).backgroundColor") < 0.5)
+            #expect(try await js(webView, "return parseFloat(getComputedStyle(document.getElementById('note')).opacity)") as? Double ?? 1 < 0.5)
+        }
+    }
+
     /// A site that marks its dark theme on the root after load, as YouTube does with `dark`, is let go of (#712).
     @Test func aSiteMarkingItsDarkAfterLoadIsLetGoOf() async throws {
         try await withDefaults { () async throws in

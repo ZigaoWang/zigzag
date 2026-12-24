@@ -129,6 +129,8 @@
   Test: DarkReaderTests.aLightPageThatFadesItsBackgroundStaysDark
   Test: DarkReaderTests.aSiteFadingToItsLightThemeIsNeverDrawnWhite
   Test: DarkReaderTests.aSlideGoesOnAsADarkenedPageIsLookedAt
+- A site switches its own theme with dark pages off → its fades run as it made them; the bar above the page turns at once.
+  Test: DarkReaderTests.aSitesOwnFadesRunWithDarkPagesOff
 - Reduce motion while the Mac's own Reduce motion is on → shown on, can't be turned off, with a line saying the Mac's setting is on; Zigzag's own choice is kept for when the Mac's is off.
   Test: SettingsLayoutTests.reduceMotionShowsTheMacsSettingOn
 - Dock icon follows the space, off by default → Zigzag's icon in the Dock and ⌘Tab stays as it is. The choice is kept, and travels with Settings in iCloud sync and backups.
