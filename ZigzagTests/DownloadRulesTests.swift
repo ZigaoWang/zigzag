@@ -1674,6 +1674,34 @@ struct DownloadRuleTests {
         #expect(await DownloadHandoff.decide(rule, request: quiet, tab: tab, forDownload: true, profile: Profile.defaultID).gate == .cancel)
     }
 
+    /// Hand Off kept on a rule that still asks where to open: in a pop-up or a background tab, where that question
+    /// wouldn't be seen, the link or download carries on. With a place, or an address for another app, it's handed off.
+    @Test func aKeptHandOffThatAsksWhereNeedsItsQuestionSeen() async {
+        var action = DownloadRuleAction(kind: .openURL)
+        action.urlTemplate = "https://player.example/?u={encoded_link}"
+        var rule = DownloadRule(name: "Player", applies: .linksAndDownloads, match: .contains, pattern: "example.com", action: action)
+        rule.handoffAnswer = "handOff"
+        let behind = Tab(url: URL(string: "https://example.com/page")!, title: "Example", spaceID: UUID())
+        let asking = DownloadHandoff.Request(url: URL(string: "https://example.com/video")!, pageOrigin: "https://example.com")
+        var popup = asking
+        popup.mayAsk = false
+        func gates(_ rule: DownloadRule, forDownload: Bool) async -> [DownloadHandoff.HandoffGate] {
+            [await DownloadHandoff.decide(rule, request: asking, tab: behind, forDownload: forDownload, profile: Profile.defaultID).gate,
+             await DownloadHandoff.decide(rule, request: popup, forDownload: forDownload, profile: Profile.defaultID).gate]
+        }
+        #expect(await gates(rule, forDownload: false) == [.browser, .browser])
+        #expect(await gates(rule, forDownload: true) == [.browser, .browser])
+        // A File handoff asks once its file is saved, on its own tab.
+        rule.handoffType = .file
+        #expect(await gates(rule, forDownload: true) == [.handOff, .browser])
+        rule.handoffType = .url
+        rule.action.openIn = .newTab
+        #expect(await gates(rule, forDownload: false) == [.handOff, .handOff])
+        rule.action.openIn = .ask
+        rule.action.urlTemplate = "mpv://{link}"
+        #expect(await gates(rule, forDownload: false) == [.handOff, .handOff])
+    }
+
     // MARK: The App field's menu
 
     /// The App field lists Applications one level deep: bundles only, deduplicated, sorted.

@@ -99,6 +99,19 @@ enum DownloadHandoff {
         (tabIsInFront ?? true) && windowIsVisible && windowIsKey
     }
 
+    /// The window a question for `request` would be seen in. None for a pop-up's page, which never asks, a background
+    /// tab, a covered window or Zigzag in the background.
+    private static func questionHost(for request: Request, tab: Tab?) -> PromptHost? {
+        guard request.mayAsk,
+              let host = tab.flatMap({ WindowManager.shared.promptHost(holding: $0) })
+                ?? (request.window?.windowController as? PromptHost)
+                ?? WindowManager.shared.promptHost(for: request.window)
+                ?? WindowManager.shared.promptHost(for: NSApp?.keyWindow),
+              questionCanShow(tabIsInFront: tab.map { host.promptShows($0) }, windowIsVisible: host.window?.isVisible == true,
+                              windowIsKey: host.window?.isKeyWindow == true) else { return nil }
+        return host
+    }
+
     enum HandoffGate: Equatable { case handOff, browser, cancel }
 
     /// The answer, plus the place picked in the card (when offered). The place applies to this handoff only and is
@@ -163,31 +176,28 @@ enum DownloadHandoff {
         let origin = pageOrigin ?? SiteOrigin.of(request.url)
         let kind = handoffKind(rule)
         let subject = PermissionSubject.handoff(rule.id)
+        // An Open URL rule with no place yet asks for it: in the card below, or on its own once Hand Off is kept. That
+        // question has to be seen too, except after a File handoff's download, which holds nothing up.
+        let asksPlace = asksWhereToOpen(rule, request: request)
+        func keeping(_ gate: HandoffGate) -> Decision {
+            let hidden = gate == .handOff && asksPlace
+                && (defersToSavedFile(rule, forDownload: forDownload) ? !request.mayAsk : questionHost(for: request, tab: tab) == nil)
+            return Decision(gate: hidden ? .browser : gate)
+        }
         // The page's answer holds even in a background tab.
         if let pageOrigin, let tab, let kept = tab.permissionAnswers.action(key: pageOrigin, kind: kind),
            let answered = keptGate(kept) {
-            return Decision(gate: answered)
+            return keeping(answered)
         }
         // The site's kept answer doesn't apply in a private window.
         if !request.isPrivate, let pageOrigin, let kept = SitePermissions.action(subject, origin: pageOrigin, profile: profile),
            let answered = keptGate(kept) {
-            return Decision(gate: answered)
+            return keeping(answered)
         }
         // The rule's own answer applies in private windows that allow the rule.
-        if let kept = rule.handoffAnswer, let answered = keptGate(kept) { return Decision(gate: answered) }
-        // Pop-ups never ask; their links and downloads stay in Zigzag.
-        guard request.mayAsk else { return Decision(gate: .browser) }
-        guard let controller = tab.flatMap({ WindowManager.shared.promptHost(holding: $0) })
-                ?? (request.window?.windowController as? PromptHost)
-                ?? WindowManager.shared.promptHost(for: request.window)
-                ?? WindowManager.shared.promptHost(for: NSApp?.keyWindow) else { return Decision(gate: .browser) }
-        // Only ask where it can be seen: not a background tab, a covered window, a pop-up's window (not a prompt host
-        // yet) or Zigzag in the background. Otherwise carry on as if no rule matched.
-        let inFront = tab.map { controller.promptShows($0) }
-        guard questionCanShow(tabIsInFront: inFront, windowIsVisible: controller.window?.isVisible == true,
-                              windowIsKey: controller.window?.isKeyWindow == true) else { return Decision(gate: .browser) }
-        // An Open URL rule with no place yet asks for it in the same card, not a second one.
-        let asksPlace = asksWhereToOpen(rule, request: request)
+        if let kept = rule.handoffAnswer, let answered = keptGate(kept) { return keeping(answered) }
+        // Only ask where it can be seen. Otherwise carry on as if no rule matched.
+        guard let controller = questionHost(for: request, tab: tab) else { return Decision(gate: .browser) }
         // This time, the site (when there is one), then the rule. A private window can't keep a site answer, so only
         // the rule's is offered there.
         let siteMayKeep = !request.isPrivate && !controller.promptIsPrivate && pageOrigin != nil

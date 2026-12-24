@@ -674,6 +674,22 @@ struct PageDownloadsTests {
         }
     }
 
+    /// The same rule, still asking where to open: a pop-up never asks, so its file is saved in Zigzag, with no question
+    /// left over the window behind it.
+    @Test func aPopupsFileIsSavedWhenItsRuleStillAsksWhere() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        try await with(openingRule(setup, in: .ask), in: setup) { handedOff in
+            try await withPopup(setup) { controller, popup in
+                _ = try await popup.callAsyncJavaScript("cases.attachmentLink(origin)", arguments: ["origin": setup.site.absoluteString],
+                                                        contentWorld: .page)
+                #expect(try await setup.saved("linked.docx") == "attachment linked.docx")
+                #expect(handedOff().isEmpty)
+                #expect(!PermissionPrompt.isShowing(in: controller))
+            }
+        }
+    }
+
     /// The same rule for a link with no page at all, a magnet link kept in the sidebar.
     @Test func aLinkWithNoPageOpensInZigzagMini() async throws {
         let setup = try await Setup()
