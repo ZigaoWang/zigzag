@@ -478,6 +478,71 @@ import Testing
         #expect(a.library.contents.favorites.map(\.title) == ["fav-a", "fav-new"])
     }
 
+    /// A Mac that joined with a library of its own has its items under other IDs. A favorite removed elsewhere while
+    /// favorites were off here goes here too once they're on again.
+    @Test func aFavoriteRemovedWhileTheyWereOffStaysRemoved() {
+        var mine = library(), theirs = library()
+        mine.contents.favorites = [Sample.page("mail"), Sample.page("news")]
+        theirs.contents.favorites = [Sample.page("mail"), Sample.page("news")]
+        let (_, a, b) = twoMacs(mine, theirs)
+        #expect(a.library.contents.favorites.count == 2 && b.library.contents.favorites.count == 2)
+        #expect(Set(a.library.contents.favorites.map(\.id)).isDisjoint(with: b.library.contents.favorites.map(\.id)))
+        b.library.choices.favorites = false
+        a.edit { $0.contents.favorites.removeAll { $0.title == "mail" } }
+        a.sync(); b.sync()
+        b.library.choices.favorites = true
+        b.session.kindTurnedOn()
+        b.sync(); a.sync(); b.sync()
+        for mac in [a, b] { #expect(mac.library.contents.favorites.map(\.title) == ["news"]) }
+    }
+
+    /// Two kinds off, then on one after the other: the first doesn't forget what the second was matched to, so a space
+    /// renamed elsewhere meanwhile is still the same space.
+    @Test func turningOneKindOnKeepsTheMatchesOfAnother() {
+        var mine = library(), theirs = library()
+        mine.contents.favorites = [Sample.page("mail")]
+        theirs.contents.favorites = [Sample.page("mail")]
+        let (_, a, b) = twoMacs(mine, theirs)
+        #expect(a.library.contents.spaces[0].id != b.library.contents.spaces[0].id)
+        b.library.choices.favorites = false
+        b.library.choices.spaces = false
+        a.edit { $0.contents.spaces[0].name = "Home" }
+        a.sync(); b.sync()
+        #expect(b.library.contents.spaces.map(\.name) == ["Personal"])
+        b.library.choices.favorites = true
+        b.session.kindTurnedOn()
+        b.sync()
+        b.library.choices.spaces = true
+        b.session.kindTurnedOn()
+        b.sync(); a.sync(); b.sync()
+        for mac in [a, b] {
+            #expect(mac.library.contents.spaces.map(\.name) == ["Home"])
+            #expect(mac.library.urls(in: "Home") == ["pinned"])
+            #expect(mac.library.contents.favorites.map(\.title) == ["mail"])
+        }
+    }
+
+    /// A page too big for iCloud doesn't hold up the first sync: it's done once everything else is up, and a second Mac
+    /// gets the rest at once.
+    @Test func aPageTooBigForICloudDoesntHoldUpTheFirstSync() throws {
+        let big = Bookmark(url: try #require(URL(string: "data:text/plain," + String(repeating: "a", count: SyncSession.largestPayload + 10))), title: "big")
+        let mine = Sample.library([Sample.space("Personal", [Sample.page("a"), big, Sample.page("b")])])
+        let cloud = FakeCloud(), a = FakeMac(cloud, mine)
+        // A few at a time, so the last part may be the big one alone.
+        a.fetch()
+        for _ in 0..<40 where !a.saves.isEmpty { a.send(first: 1); a.fetch() }
+        #expect(a.session.tooBigNames == [SyncName.page(big.id)])
+        let claim = try #require(cloud.records[SyncName.claim])
+        #expect(try SyncBody.decoder().decode(SyncSession.SyncClaim.self, from: claim.payload).complete)
+        let sent = a.sent
+        a.sync()
+        #expect(a.sent == sent, "the claim isn't sent again")
+        let b = FakeMac(cloud, Sample.library([Sample.space("Personal")]), clock: a.clock)
+        b.sync()
+        #expect(b.session.state.merged && b.library.urls(in: "Personal") == ["a", "b"])
+        #expect(a.library.contents.spaces[0].bookmarks.count == 3)
+    }
+
     @Test func aPageOnlyHereStaysInItsFolderWhenSpacesAreTurnedOnAgain() {
         let page = Sample.page("f")
         let folder = BookmarkFolder(name: "F", bookmarkIDs: [page.id])

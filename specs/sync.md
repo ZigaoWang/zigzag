@@ -67,6 +67,9 @@
 - A kind turned on again → merged as a first sync is: nothing is removed, what's in both takes iCloud's version, what's only here is added; something another Mac removed meanwhile is removed here too.
   Test: SyncEverythingTests.favoritesTurnedOffNeitherGoUpNorComeDown
   Test: SyncEverythingTests.turningOpenTabsOnOnASecondMacAddsItsTabsAndClosesNothing
+  Test: SyncEverythingTests.aFavoriteRemovedWhileTheyWereOffStaysRemoved
+- Two kinds off, then turned on one after the other → each still matches what it did before they were off, even renamed on another Mac meanwhile.
+  Test: SyncEverythingTests.turningOneKindOnKeepsTheMatchesOfAnother
 - Open tabs belong to spaces → with Spaces and pinned tabs off, open tabs don't sync either and their switch is dimmed. Profiles travel while Spaces and pinned tabs or Favorites does.
   Test: SyncEverythingTests.spacesTurnedOffKeepThisMacsPinsAndItsTabs
 
@@ -273,6 +276,8 @@
   Test: SyncTests.aSmallerValueFromAnotherMacIsTakenWhileOverTheLimit
 - A pinned page too big for iCloud (a long data: address) → stays on this Mac and isn't sent, without asking iCloud again and again; under Last synced, Settings says how many of what stay on this Mac.
   Test: SyncTests.aRecordTooBigForICloudIsntSentAndStaysHere
+- One of those in a Mac's first sync → the first sync is done once everything else is up, so a second Mac gets the rest at once.
+  Test: SyncEverythingTests.aPageTooBigForICloudDoesntHoldUpTheFirstSync
 - Thousands removed within 30 days, more removal notes than one record holds (or site rules bigger than a record) → that record isn't sent from this Mac, and Settings says some of what syncs is too big to send; the removals themselves, pins and spaces still sync.
   Test: SyncTests.aRemovalsRecordTooBigIsntSentAndRemovalsStillArrive
 - Nothing changed → nothing is sent.

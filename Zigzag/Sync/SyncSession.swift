@@ -251,6 +251,8 @@ final class SyncSession {
             let new = tooBigNames.subtracting(oldValue)
             if !new.isEmpty { onEvent?("too big for iCloud, kept here", Array(new)) }
             onTooBig?()
+            // The last of the first sync, and it can't go up: that sync is done.
+            if !new.isEmpty, leftToSend.isEmpty { renewClaim() }
         }
     }
     /// Called when what's too big for iCloud changed.
@@ -935,11 +937,14 @@ final class SyncSession {
         onChange?()
     }
 
+    /// What this Mac's first sync still has to send: not the claim, a type iCloud doesn't know yet, or what's too big.
+    private var leftToSend: Set<String> { state.unsent.subtracting([SyncName.claim]).subtracting(heldNames).subtracting(tooBigNames) }
+
     /// After a part of this Mac's first sync went up: the claim is renewed before the next part, or, all gone up,
     /// marked complete.
     private func renewClaim() {
         guard state.claimed, state.merged, let device = state.device else { return }
-        let done = state.unsent.subtracting([SyncName.claim]).subtracting(heldNames).isEmpty
+        let done = leftToSend.isEmpty
         if done { state.claimed = false }
         state.base[SyncName.claim] = Self.claimItem(SyncClaim(device: device, complete: done))
         state.unsent.insert(SyncName.claim)
@@ -969,7 +974,7 @@ final class SyncSession {
         }
         clearIncoming()
         let merge = SyncMerge.merge(local: host.read(), server: server, previous: state.aliases, now: editedNow())
-        state.aliases = merge.aliases
+        state.aliases = merge.matches(keeping: state.aliases)
         state.base = server
         if server[SyncName.claim] == nil, let claim { state.base[SyncName.claim] = claim }
         // This Mac's own claim, saved before it could note that (a quit): its first sync carries on.
@@ -1035,7 +1040,7 @@ final class SyncSession {
             state.unsent.insert(SyncName.claim)
             queue(([SyncName.claim], []))
             mergeFirst()
-            if state.unsent.subtracting([SyncName.claim]).subtracting(heldNames).isEmpty { renewClaim() }
+            if leftToSend.isEmpty { renewClaim() }
             return
         }
         if records.contains(where: { $0.name != SyncName.claim }) { renewClaim() }

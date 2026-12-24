@@ -11,6 +11,18 @@ enum SyncMerge {
         var items: [String: SyncItem]
         /// How many of this Mac's items iCloud didn't have.
         var added: Int
+        /// This Mac's items it went through, by their IDs here: all but those of kinds that are off.
+        var seen: Set<UUID> = []
+
+        /// The matches made, with the `earlier` ones of items it didn't go through: a kind that's off is still matched
+        /// when it's turned on again.
+        func matches(keeping earlier: SyncAliases) -> SyncAliases {
+            var kept = aliases
+            for (local, server) in earlier.toServer where !seen.contains(local) && !seen.contains(server) && kept.local(server) == server {
+                kept.link(local: local, server: server)
+            }
+            return kept
+        }
     }
 
     private struct Node {
@@ -209,7 +221,9 @@ enum SyncMerge {
                 items[SyncName.settings] = SyncItem(.settings(SyncSettings(values: values)), modified: now)
             }
         }
-        return Result(aliases: aliases, items: items, added: added)
+        var seen = Set(localNodes.map(\.id))
+        if library.choices.syncsOpenTabs, let here = library.openTabs { seen.formUnion(here.spaces.values.flatMap { $0.map(\.id) }) }
+        return Result(aliases: aliases, items: items, added: added, seen: seen)
     }
 
     /// The record name an item has in iCloud.

@@ -147,10 +147,12 @@ extension SyncSession {
         var items = merge.items
         for name in items.keys where shown[name] == nil {
             guard let id = SyncName.id(name) else { continue }
-            let serverName = "\(name.prefix { $0 != "." }).\(merge.aliases.server(id).uuidString)"
+            // Under the ID it was matched to: what's gone from iCloud has no match in this merge.
+            let serverName = "\(name.prefix { $0 != "." }).\(state.aliases.server(id).uuidString)"
             if state.removed[serverName] != nil || state.removed[name] != nil { items[name] = nil }
         }
-        updateState { $0.aliases = merge.aliases }
+        let matches = merge.matches(keeping: state.aliases)
+        updateState { $0.aliases = matches }
         let onlyHere = Set(items.keys).subtracting(shown.keys)
         write(SyncMapping.apply(items, onto: host.read(), aliases: state.aliases, kept: state.keptProfiles, unsent: state.unsent.union(onlyHere), gone: gone,
                                 pictures: state.waitingPictures))
