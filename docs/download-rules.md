@@ -125,7 +125,8 @@ A JSON-RPC or XML-RPC rule also gets them only when its endpoint is on this Mac:
 the site's sign-in.
 
 The cookie file is made in a private temporary folder, readable by its owner only, and removed once the app or script
-has had its moment to read it.
+has had its moment to read it. A script's stays until it, and whatever it left running, is done; one left as Zigzag
+quit goes at a launch a day or more later.
 
 ### Before a handoff
 

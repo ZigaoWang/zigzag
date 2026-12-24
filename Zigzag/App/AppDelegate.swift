@@ -167,7 +167,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Icons clearing history set aside, if Zigzag didn't get to remove them when it quit.
         try? FileManager.default.removeItem(at: Paths.setAsideIcons)
         // Copies an import read through, if Zigzag stopped before removing them: they can hold passwords.
-        DispatchQueue.global(qos: .utility).async { ImportScratch.removeLeftovers() }
+        DispatchQueue.global(qos: .utility).async {
+            ImportScratch.removeLeftovers()
+            HandoffCookies.removeLeftovers()
+        }
         // Loads the Public Suffix List off the main thread before the first address shows. The HSTS list is searched in
         // place.
         DispatchQueue.global(qos: .userInitiated).async { _ = PublicSuffix.isLoaded }

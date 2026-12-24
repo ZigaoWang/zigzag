@@ -198,8 +198,8 @@ final class NoticeCard: FloatingPanelView {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.stay(notice.tone), execute: work)
     }
 
-    /// Dismissed with ×: the outcome isn't reported again here.
-    private func putAway() {
+    /// Dismissed with ×, or its script never started: the outcome isn't reported again here.
+    func putAway() {
         wasPutAway = true
         takeDown()
     }

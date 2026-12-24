@@ -564,25 +564,14 @@ enum DownloadHandoff {
         if !secret.isEmpty { environment["ZIGZAG_SECRET"] = secret }
         process.environment = environment
         process.standardOutput = FileHandle.nullDevice
-        let errorPipe = Pipe()
-        process.standardError = errorPipe
         process.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
-        let errors = ScriptErrors()
-        errorPipe.fileHandleForReading.readabilityHandler = { handle in
-            errors.append(handle.availableData)
-        }
         let cookieFile = values.cookieFile
         let link = values.link
         let isPrivate = request.isPrivate
         // Card over the page in the tab's window. Quick runs skip "running" and show only the result.
         let script = ScriptNotice(script: (path as NSString).lastPathComponent, state: .running)
         let card = handoffHost(for: request).map { NoticeCard.show(script, tab: request.tab, in: $0) }
-        process.terminationHandler = { finished in
-            errorPipe.fileHandleForReading.readabilityHandler = nil
-            errors.append(errorPipe.fileHandleForReading.readDataToEndOfFile())
-            if !cookieFile.isEmpty { HandoffCookies.removeFile(URL(fileURLWithPath: cookieFile)) }
-            let said = errors.text
-            let status = finished.terminationStatus
+        let ended: @Sendable (Int32, String) -> Void = { status, said in
             Task { @MainActor in
                 // Falls back to the notice below if the card is gone, so failures are never silent.
                 let ended: ScriptNotice.State = status == 0 ? .ran : .failed(said)
@@ -600,8 +589,12 @@ enum DownloadHandoff {
             }
         }
         do {
-            try process.run()
+            try RuleScript.run(process, ended: ended) {
+                if !cookieFile.isEmpty { HandoffCookies.removeFile(URL(fileURLWithPath: cookieFile)) }
+            }
         } catch {
+            // Never started, so nothing would end its card.
+            card?.putAway()
             return .failed(error.localizedDescription)
         }
         return .handedOff
@@ -803,11 +796,71 @@ final class HandoffsUnderWay {
     }
 }
 
+/// Runs a rule's script and listens to what it writes as errors.
+nonisolated enum RuleScript {
+    /// `ended`: once, as the script itself exits, with its status and the last line of its errors, whatever it left
+    /// running. `closed`: once that's done too, or let go of the script's errors: what it was lent can go. Gives back
+    /// where the errors are read, for tests.
+    @discardableResult
+    static func run(_ process: Process, ended: @escaping @Sendable (Int32, String) -> Void, closed: @escaping @Sendable () -> Void) throws -> FileHandle {
+        let pipe = Pipe(), errors = ScriptErrors()
+        // `written` until its errors are let go of; `all` until it has ended too.
+        let written = DispatchGroup(), all = DispatchGroup()
+        written.enter()
+        all.enter()
+        all.enter()
+        let letGo: @Sendable () -> Void = {
+            guard errors.close() else { return }
+            written.leave()
+            all.leave()
+        }
+        let reading = pipe.fileHandleForReading
+        reading.readabilityHandler = { handle in
+            let data = handle.availableData
+            // Closed: stop listening. Left in place, the handler fires again at once, forever, and keeps a core busy.
+            guard !data.isEmpty else {
+                handle.readabilityHandler = nil
+                letGo()
+                return
+            }
+            errors.append(data)
+        }
+        process.standardError = pipe
+        process.terminationHandler = { finished in
+            // Its last words may still be on their way; a player it started may hold them open for hours.
+            _ = written.wait(timeout: .now() + 0.5)
+            ended(finished.terminationStatus, errors.text)
+            all.leave()
+        }
+        do { try process.run() } catch {
+            reading.readabilityHandler = nil
+            process.terminationHandler = nil
+            letGo()
+            all.leave()
+            throw error
+        }
+        // Read until then, so what's still running never writes to a closed pipe.
+        all.notify(queue: .global(qos: .utility)) {
+            withExtendedLifetime(pipe) { closed() }
+        }
+        return reading
+    }
+}
+
 /// Tail of a script's stderr for its failure message. Locked: written on a background queue, read on main.
-private nonisolated final class ScriptErrors: @unchecked Sendable {
+fileprivate nonisolated final class ScriptErrors: @unchecked Sendable {
     private let lock = NSLock()
     private var data = Data()
+    private var isClosed = false
     private let limit = 2_000
+
+    /// True the first time only.
+    func close() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        defer { isClosed = true }
+        return !isClosed
+    }
 
     func append(_ chunk: Data) {
         guard !chunk.isEmpty else { return }

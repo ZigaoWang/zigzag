@@ -1,4 +1,5 @@
 import Foundation
+import os
 import WebKit
 import Testing
 @testable import Zigzag
@@ -424,6 +425,73 @@ struct DownloadRuleTests {
         let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
         #expect((attributes[.posixPermissions] as? NSNumber)?.intValue == 0o600)
         #expect((try? String(contentsOf: file, encoding: .utf8))?.contains("sid\tabc") == true)
+    }
+
+    /// One left as Zigzag quit goes at a later launch; a script that outlived it keeps its file for the day.
+    @Test func cookieFilesLeftBehindGoAfterADay() throws {
+        let file = try HandoffCookies.writeFile([HandoffCookie(name: "sid", value: "abc", domain: "example.com")])
+        defer { HandoffCookies.removeFile(file) }
+        let parent = file.deletingLastPathComponent().deletingLastPathComponent()
+        HandoffCookies.removeLeftovers(in: parent)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+        HandoffCookies.removeLeftovers(in: parent, now: Date().addingTimeInterval(25 * 3600))
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
+
+    // MARK: Scripts
+
+    private func shell(_ script: String) -> Process {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", script]
+        process.standardOutput = FileHandle.nullDevice
+        return process
+    }
+
+    nonisolated private final class Heard: @unchecked Sendable {
+        private let state = OSAllocatedUnfairLock(initialState: (ended: [(Int32, String)](), closed: 0))
+        var ended: [(Int32, String)] { state.withLock { $0.ended } }
+        var closed: Int { state.withLock { $0.closed } }
+        func end(_ status: Int32, _ said: String) { state.withLock { $0.ended.append((status, said)) } }
+        func close() { state.withLock { $0.closed += 1 } }
+    }
+
+    private func until(_ seconds: Double, _ condition: () -> Bool) async {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    /// A script says how it went as it ends, though a player it started plays on; what it was lent (its cookies) stays
+    /// until that has let go too.
+    @Test func aScriptEndsThoughWhatItStartedRunsOn() async throws {
+        let heard = Heard()
+        try RuleScript.run(shell("sleep 5 & echo starting >&2; echo 'no such video' >&2; exit 3"), ended: heard.end, closed: heard.close)
+        await until(4) { !heard.ended.isEmpty }
+        #expect(heard.ended.map(\.0) == [3])
+        #expect(heard.ended.map(\.1) == ["no such video"])
+        #expect(heard.closed == 0)
+        await until(12) { heard.closed == 1 }
+        #expect(heard.closed == 1 && heard.ended.count == 1)
+    }
+
+    /// One that sends its errors elsewhere isn't listened to any more, and keeps what it was lent while it runs.
+    @Test func aScriptThatClosesItsErrorsIsntListenedTo() async throws {
+        let heard = Heard()
+        let process = shell("exec 2>/dev/null; sleep 2")
+        let reading = try RuleScript.run(process, ended: heard.end, closed: heard.close)
+        await until(1.5) { reading.readabilityHandler == nil }
+        #expect(reading.readabilityHandler == nil)
+        #expect(process.isRunning && heard.closed == 0)
+        await until(6) { heard.closed == 1 }
+        #expect(heard.ended.map(\.0) == [0] && heard.closed == 1)
+    }
+
+    @Test func aScriptThatCantStartThrows() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/nowhere/script")
+        let heard = Heard()
+        #expect(throws: (any Error).self) { try RuleScript.run(process, ended: heard.end, closed: heard.close) }
+        #expect(heard.ended.isEmpty && heard.closed == 0)
     }
 
     // MARK: Service bodies
