@@ -181,6 +181,37 @@ struct ExtensionTabStateTests {
         }
     }
 
+    /// The tab in front changes with the space, by a switch or by going to a tab of another space: the extension hears
+    /// each, once.
+    @Test func anExtensionHearsTheTabYoureOnChangeWithTheSpace() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium) { _, manager, tabs, context, profile in
+            let home = manager.currentSpaceID
+            let other = Library.shared.addSpace(name: "Tab state 2", profile: profile.id).id
+            let open = manager.newTab(url: context.baseURL.appendingPathComponent("page.html"), spaceID: other, select: true)
+            #expect(await until { open.hasLoadedOnce && open.webView?.isLoading == false })
+            #expect(manager.currentSpaceID == other)
+            let page = try #require(open.webView)
+            #expect(try await run("""
+                \(Self.byPath)
+                globalThis.d = (await at('/d')).id;
+                globalThis.heard = [];
+                browser.tabs.onActivated.addListener(({ tabId }) => heard.push(tabId === d ? 'd' : 'page'));
+                return heard;
+                """, in: page) == "[]")
+            manager.switchToSpace(home)
+            #expect(manager.selectedTab === tabs[3])
+            manager.switchToSpace(other)
+            manager.select(tabs[3])
+            var heard = ""
+            for _ in 0..<100 where heard != #"["d","page","d"]"# {
+                heard = try await run("return heard", in: page)
+                try await Task.sleep(for: .milliseconds(30))
+            }
+            #expect(heard == #"["d","page","d"]"#)
+        }
+    }
+
     /// WebKit leaves a tab's address and title empty on a site the extension can't reach, whatever it may see (#1043).
     @Test(arguments: [true, false])
     func theTabsPermissionTellsAddressesAndNothingElseDoes(allowed: Bool) async throws {

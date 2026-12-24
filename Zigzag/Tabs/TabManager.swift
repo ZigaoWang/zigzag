@@ -210,10 +210,18 @@ final class TabManager {
         return [tab.id] + (split(for: tab)?.ids ?? [])
     }
 
+    /// The tab extensions were last told you're on in this window; nil on the empty page.
+    private weak var toldActive: Tab?
+
     /// Selection changed. Pages this window stopped showing appear in any shared window waiting for them.
     private func selectionChanged() {
         let before = shownLastTime
         shownLastTime = shownSignature
+        if #available(macOS 15.4, *), selectedTab !== toldActive {
+            let previous = toldActive.flatMap { self.tab(with: $0.id) }
+            toldActive = selectedTab
+            if let tab = selectedTab { SwitchSteps.time("extensions told") { ExtensionCenter.tabActivated(tab, previous: previous) } }
+        }
         changed.send(.selection)
         let released = Set(before).subtracting(shownLastTime)
         guard !released.isEmpty, !isInvalidated, store.isShared else { return }
@@ -805,6 +813,8 @@ final class TabManager {
         selectedBySpace = selection.filter { tab(with: $0.value) != nil }
         if Library.shared.space(currentSpaceID) != nil { self.currentSpaceID = currentSpaceID }
         if let tab = selectedTab { promote(tab) }
+        // Extensions hear of the window once it's made, with this tab the active one.
+        toldActive = selectedTab
         structureChanged()
         changed.send(.space)
         selectionChanged()
@@ -844,7 +854,6 @@ final class TabManager {
         SwitchSteps.time("web view") { _ = tab.ensureWebView() }
         tab.reloadIfItStopped()
         tab.shown()
-        if #available(macOS 15.4, *), previous !== tab { SwitchSteps.time("extensions told") { ExtensionCenter.tabActivated(tab, previous: previous) } }
         selectionChanged()
         // After the pages arrive, so the losing window sees them gone.
         for loser in losers { loser.pageTaken() }

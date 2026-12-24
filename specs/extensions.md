@@ -245,6 +245,10 @@
 - An extension reading aloud (`chrome.tts`) while macOS's speech service doesn't answer → Zigzag never waits on it and stays responsive; after 3 seconds the utterance ends with an `onEvent` of type error saying the speech service didn't answer, and the next one speaks on a fresh voice.
   Test: ExtensionSpeechTests.aVoiceThatNeverAnswersNeverHoldsTheMainThreadAndIsReplaced
 
+## The tab you're on
+- You go to another space, or to a tab in one → an extension that follows the tab you're on (`tabs.onActivated`) hears which tab is in front now, as when you pick a tab in the space you're in.
+  Test: ExtensionTabStateTests.anExtensionHearsTheTabYoureOnChangeWithTheSpace
+
 ## Tabs asleep
 - An extension that puts tabs to sleep (`tabs.discard`) → the tab sleeps as one Zigzag puts to sleep does, looks like any other tab, and loads again when you go to it. One on screen, playing sound, in a call, holding text you typed or a file you picked, on a site kept awake or one that sends you notifications stays awake, and the extension is told it couldn't.
   Test: ExtensionTabStateTests.aDiscardedTabSleepsAndSaysSo
