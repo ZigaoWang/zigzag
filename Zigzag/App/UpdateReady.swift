@@ -49,6 +49,9 @@ nonisolated struct UpdateReadiness: Equatable, Sendable {
         return Self.isNewer(feedNewest, than: staged.build)
     }
 
+    /// A beta that was downloaded before betas were turned off.
+    static func isUnwanted(_ update: Staged, getsBetas: Bool) -> Bool { !getsBetas && VersionName.isBeta(update.version) }
+
     /// Compares as Sparkle does, number by number (116 > 99, 1.10 > 1.9).
     static func isNewer(_ a: String, than b: String) -> Bool {
         let x = parts(a), y = parts(b)
@@ -153,6 +156,8 @@ nonisolated struct UpdateOffer: Equatable, Sendable {
 nonisolated enum VersionName {
     /// Raw version, e.g. 0.9.2-beta.1.
     static var running: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
+
+    static func isBeta(_ version: String) -> Bool { version.contains("-beta") }
 
     static func display(_ version: String) -> String {
         guard let dash = version.firstIndex(of: "-") else { return version }

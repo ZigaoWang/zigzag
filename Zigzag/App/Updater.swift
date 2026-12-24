@@ -21,8 +21,9 @@ final class Updater {
         get { UserDefaults.standard.object(forKey: betaKey) as? Bool ?? isBeta }
         set {
             UserDefaults.standard.set(newValue, forKey: betaKey)
-            // Look again at once, on the feed just chosen.
-            if newValue, let updater = shared.updater, !updater.sessionInProgress { updater.checkForUpdatesInBackground() }
+            // Look again at once, on the feed just chosen. Turned off, the check drops a beta waiting to install (`found`).
+            guard let updater = shared.updater else { return }
+            if updater.sessionInProgress { shared.fetchesAfterCycle = true } else { updater.checkForUpdatesInBackground() }
         }
     }
 
@@ -39,7 +40,7 @@ final class Updater {
     }
 
     /// This copy of Zigzag is a beta (0.5.0-beta.1).
-    static var isBeta: Bool { (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "").contains("-beta") }
+    static var isBeta: Bool { VersionName.isBeta(VersionName.running) }
 
     /// Only signed release builds with a feed key can update; debug builds stay put.
     private var isConfigured: Bool {
@@ -95,8 +96,10 @@ final class Updater {
     private var manualCheck = false
     /// The window showing "Checking…", cleared if the check ends silently.
     private weak var workingToast: BrowserWindowController?
-    /// The staged update was dropped for a newer one, to fetch once Sparkle's done.
+    /// Another background check once Sparkle's done: the staged update was dropped, or the feed changed meanwhile.
     private var fetchesAfterCycle = false
+    /// Puts back the version Sparkle skipped before it dropped a beta.
+    private var restoreSkip: (() -> Void)?
     /// Sparkle's last found update, staged once ready.
     private var found: UpdateReadiness.Staged?
     private var clock: Timer?
@@ -255,7 +258,7 @@ final class Updater {
     // MARK: What Sparkle says
 
     /// An already staged or downloaded update found by a background check is compared with the feed and dropped if
-    /// outdated: Sparkle doesn't read the feed again while it holds one.
+    /// outdated, or if it's a beta and betas are off: Sparkle doesn't read the feed again while it holds one.
     fileprivate func found(_ item: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
         let update = UpdateReadiness.Staged(version: item.displayVersionString, build: item.versionString)
         found = update
@@ -264,6 +267,7 @@ final class Updater {
             take(update, state: state, reply: reply)
             return
         }
+        if UpdateReadiness.isUnwanted(update, getsBetas: Self.getsBetas) { dropBeta(reply); return }
         newestOnFeed { [weak self] newest in
             guard let self else { return }
             if let newest, UpdateReadiness.isNewer(newest.build, than: update.build) {
@@ -275,6 +279,15 @@ final class Updater {
                 self.take(update, state: state, reply: reply)
             }
         }
+    }
+
+    /// Betas were turned off: this one goes, and the stable feed is read next.
+    private func dropBeta(_ reply: (SPUUserUpdateChoice) -> Void) {
+        readiness.clear()
+        offer.clear()
+        fetchesAfterCycle = true
+        restoreSkip = PreviousApp.skipKeeper()
+        reply(.skip)
     }
 
     /// A staged update installs now for Restart and otherwise waits. Anything else downloads, in the background unless
@@ -344,6 +357,8 @@ final class Updater {
         manualCheck = false
         // Download ended without an update.
         activity = nil
+        restoreSkip?()
+        restoreSkip = nil
         if fetchesAfterCycle {
             fetchesAfterCycle = false
             whenSparkleIsFree { [weak self] in self?.updater?.checkForUpdatesInBackground() }
@@ -1089,11 +1104,19 @@ nonisolated enum PreviousApp {
         if !moved { try? manager.trashItem(at: outgoing, resultingItemURL: nil) }
     }
 
+    /// Sparkle's own record of the version to skip.
+    private static let skippedKey = "SUSkippedVersion"
+
     /// Background checks pass over `build` and older, as Skip This Version does; a newer version still installs.
     static func skip(build: String, defaults: UserDefaults = .standard) {
-        let key = "SUSkippedVersion"
-        if let skipped = defaults.string(forKey: key), !UpdateReadiness.isNewer(build, than: skipped) { return }
-        defaults.set(build, forKey: key)
+        if let skipped = defaults.string(forKey: skippedKey), !UpdateReadiness.isNewer(build, than: skipped) { return }
+        defaults.set(build, forKey: skippedKey)
+    }
+
+    /// Puts back what's skipped now. Sparkle skips a beta it drops, and with it every older stable version.
+    static func skipKeeper(defaults: UserDefaults = .standard) -> () -> Void {
+        let skipped = defaults.string(forKey: skippedKey)
+        return { defaults.set(skipped, forKey: skippedKey) }
     }
 
     /// Room left over after going back.

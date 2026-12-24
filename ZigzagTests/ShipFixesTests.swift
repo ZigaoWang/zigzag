@@ -1777,6 +1777,22 @@ struct PreviousAppTests {
         PreviousApp.skip(build: "201", defaults: defaults)
         #expect(defaults.string(forKey: "SUSkippedVersion") == "201")
     }
+
+    /// Sparkle skips a beta it drops; what was skipped before, or nothing, is put back.
+    @Test func aDroppedBetaIsntLeftSkipped() throws {
+        let suite = "zigzag-previous-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removeScratchSuite(suite) }
+        let clear = PreviousApp.skipKeeper(defaults: defaults)
+        defaults.set("230", forKey: "SUSkippedVersion")
+        clear()
+        #expect(defaults.string(forKey: "SUSkippedVersion") == nil)
+        PreviousApp.skip(build: "195", defaults: defaults)
+        let restore = PreviousApp.skipKeeper(defaults: defaults)
+        defaults.set("230", forKey: "SUSkippedVersion")
+        restore()
+        #expect(defaults.string(forKey: "SUSkippedVersion") == "195")
+    }
 }
 
 /// A link Zigzag hands to macOS comes back as its own, so it opens in a tab rather than Zigzag Mini.

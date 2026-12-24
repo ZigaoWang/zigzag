@@ -67,6 +67,16 @@ struct UpdateReadyTests {
         #expect(!readiness.isStale(feedNewest: nil))
     }
 
+    @Test func aBetaIsDroppedOnlyWhileBetasAreOff() {
+        let beta = UpdateReadiness.Staged(version: "1.2.0-beta.3", build: "230")
+        #expect(UpdateReadiness.isUnwanted(beta, getsBetas: false))
+        #expect(!UpdateReadiness.isUnwanted(beta, getsBetas: true))
+        // A stable version installs either way.
+        let stable = UpdateReadiness.Staged(version: "1.2.0", build: "231")
+        #expect(!UpdateReadiness.isUnwanted(stable, getsBetas: false))
+        #expect(!UpdateReadiness.isUnwanted(stable, getsBetas: true))
+    }
+
     @Test func buildsCompareByNumberNotText() {
         #expect(UpdateReadiness.isNewer("116", than: "99"))
         #expect(!UpdateReadiness.isNewer("99", than: "116"))

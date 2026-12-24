@@ -196,6 +196,9 @@
 ## Updates
 - An update downloaded on its own that macOS won't install without an administrator's password (a standard account, or a Zigzag.app that isn't yours to change) → the update card offers it with Update and Skip, and the password is asked for only after Update or Check for Updates….
   Test: UpdateReadyTests.anUpdateThatNeedsAPasswordWaitsForAClick
+- Beta updates turned off with a beta downloaded or waiting to install → the beta and its card go, and quitting doesn't install it; a stable version that's waiting stays. A version skipped before stays skipped, and the beta comes back if betas are turned on again.
+  Test: UpdateReadyTests.aBetaIsDroppedOnlyWhileBetasAreOff
+  Test: PreviousAppTests.aDroppedBetaIsntLeftSkipped
 
 ## Going back after an update
 - An update about to install → the app it replaces is copied once to Previous in Zigzag's data folder, signature and all, replacing the copy from the update before: one copy (about 65 MB), left out of Time Machine, named without .app so macOS never opens it as a second Zigzag.
