@@ -999,6 +999,8 @@
   Test: MiniPlayerPageTests.aSmallProductVideoNeverFollows
 - A card's preview inside a link → it never follows.
   Test: MiniPlayerTests.aHomepagesHoverPreviewNeverFollows
+- A video however far down a page that keeps many (a feed) → it follows, and its row has Show Video, as the page's first would.
+  Test: MiniPlayerPageTests.aVideoFarDownALongFeedFollows
 - A page with several players of the same size from one site (a page of video solutions) → the card shows the one that's playing.
   Test: MiniPlayerTests.aFrameAmongSameSizedPlayersIsFoundByItsAddress
 - A video the card can't show (protected, or in a frame it can't find on the page) → the site's name on a dark card instead of a black picture; its controls still play, pause and go back to the tab.

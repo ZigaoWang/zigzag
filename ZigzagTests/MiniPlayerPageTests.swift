@@ -520,6 +520,17 @@ struct MiniPlayerPageTests {
         return videos
     }
 
+    /// The page's videos once `done` says they're as wanted, or as they are after four seconds.
+    private func videos(in webView: WKWebView, once done: ([PageVideo]) -> Bool) async throws -> [PageVideo] {
+        var videos: [PageVideo] = []
+        for _ in 0..<80 {
+            videos = PageVideos.shared.frames(in: webView).first(where: \.isMain)?.videos ?? []
+            if done(videos) { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return videos
+    }
+
     private func followed(in webView: WKWebView) -> PageVideo? {
         PageVideos.shared.followed(in: webView, leavingPage: false)?.video
     }
@@ -607,6 +618,29 @@ struct MiniPlayerPageTests {
             try await Task.sleep(for: .milliseconds(50))
         }
         #expect(other?.isStartedByUser == false)
+    }
+
+    /// A feed that keeps a hundred videos on its page, the last of them the one you hear: it follows as the first
+    /// would, stays the card's while paused, and what the page says stays short however many play (#1057).
+    @Test(.enabled("Needs a page canvas that draws") { await canvasDraws() })
+    func aVideoFarDownALongFeedFollows() async throws {
+        let (webView, window) = await open(Self.playing("""
+        <div id='feed' style='display:none'>\(String(repeating: "<video muted></video>", count: 99))</div>
+        <video data-autoplay playsinline style='width:640px;height:360px'></video>
+        <script>document.querySelectorAll('#feed video').forEach((v) => { v.play().catch(() => {}); });</script>
+        """))
+        defer { close(webView, window) }
+        let playing = try await videos(in: webView) { _ in followed(in: webView) != nil }
+        #expect(followed(in: webView)?.index == 99, "\(playing.map(\.index))")
+        #expect(playing.count <= 24, "\(playing.map(\.index))")
+        // In the card, a pause leaves it listed, and the card's button plays it again.
+        #expect(try await script("return window.__zigzagVideos.isolate(99)", in: webView) as? Bool == true)
+        try await script("return window.__zigzagVideos.toggle(99)", in: webView)
+        let paused = try await videos(in: webView) { $0.contains { $0.index == 99 && !$0.isPlaying } }
+        #expect(paused.contains { $0.index == 99 && !$0.isPlaying }, "\(paused.map(\.index))")
+        try await script("return window.__zigzagVideos.toggle(99)", in: webView)
+        let again = try await videos(in: webView) { $0.contains { $0.index == 99 && $0.isPlaying } }
+        #expect(again.contains { $0.index == 99 && $0.isPlaying }, "\(again.map(\.index))")
     }
 }
 
