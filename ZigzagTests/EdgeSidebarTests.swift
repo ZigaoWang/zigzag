@@ -924,6 +924,22 @@ struct EdgeSidebarTests {
         mini.window?.close()
     }
 
+    /// An open pinned page's tab stays with the sidebar, so its preview has no Expand; a tab's has it.
+    @Test func expandIsOfferedOnlyWhereThePageCanLeave() throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/tab"])
+        defer { done() }
+        let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/pin")!, title: "Pin", to: manager.currentSpaceID))
+        manager.openBookmark(mark)
+        let pin = try #require(manager.bookmarkTab(for: mark.id))
+        manager.select(tabs[0])
+        for (page, expands) in [(tabs[0], true), (pin, false)] {
+            EdgeSidebar.shared.previewNow(page, in: controller)
+            let mini = try #require(EdgeSidebar.shared.pagePreview)
+            #expect(mini.tab === page && mini.isBorrowingPage)
+            #expect(mini.root.strip.expandButton.isHidden == !expands)
+        }
+    }
+
     /// Expanding an unloaded pin's card leaves an ordinary Mini with its page running, outside the browser's list.
     @Test func expandingAnUnloadedPinPreviewLeavesARunningMini() async throws {
         let (controller, manager, _, done) = panelWithTabs(["https://example.test/open"])
