@@ -327,14 +327,21 @@ final class NoticeCard: FloatingPanelView {
     }
 }
 
-extension FloatingPanelView {
-    /// Animates to the new position: in step with a sidebar slide, or a glide otherwise.
+extension NSView {
+    /// A card over the page, animated to its new position: in step with a sidebar slide, or a glide otherwise.
     func rePlace(slide: TimeInterval? = nil, timing: CAMediaTimingFunction = Tokens.Motion.drawer, _ place: () -> Void) {
         let old = frame
         place()
-        let dx = old.minX - frame.minX, dy = old.minY - frame.minY
+        var dx = old.minX - frame.minX, dy = old.minY - frame.minY
         // No glide during live resize; it would lag behind.
         guard abs(dx) > 0.5 || abs(dy) > 0.5, !Tokens.Motion.reduceMotion, window?.inLiveResize != true, let layer else { return }
+        // The sidebar turned around on its way: the card carries on from where it is on screen, as the sidebar does. Not
+        // along a dragged edge, where each step would add what's left of the one before.
+        if slide != nil, let shown = Self.shownFollow(layer) {
+            dx += shown.x
+            dy += shown.y
+            guard abs(dx) > 0.5 || abs(dy) > 0.5 else { layer.removeAnimation(forKey: "follow"); return }
+        }
         let move = CABasicAnimation(keyPath: "transform")
         move.fromValue = NSValue(caTransform3D: CATransform3DMakeTranslation(dx, dy, 0))
         move.toValue = NSValue(caTransform3D: CATransform3DIdentity)
@@ -342,5 +349,13 @@ extension FloatingPanelView {
         move.timingFunction = slide == nil ? Tokens.Motion.drawer : timing
         move.fillMode = .backwards
         layer.add(move, forKey: "follow")
+    }
+
+    /// How far a card on its way (`rePlace`) is from its place, on screen now; nil once it's there.
+    private static func shownFollow(_ layer: CALayer) -> CGPoint? {
+        guard let follow = layer.animation(forKey: "follow") as? CABasicAnimation else { return nil }
+        // Added this turn, it's still at its start.
+        let shown = follow.beginTime == 0 ? (follow.fromValue as? NSValue)?.caTransform3DValue : layer.presentation()?.transform
+        return shown.map { CGPoint(x: $0.m41, y: $0.m42) }
     }
 }

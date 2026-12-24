@@ -1322,19 +1322,7 @@ enum Toast {
     static func reposition(in controller: BrowserWindowController, slide: TimeInterval? = nil, timing: CAMediaTimingFunction = Tokens.Motion.drawer) {
         let host = controller.root.overlay
         guard let toast = showing[ObjectIdentifier(host)]?.toast, toast.superview === host, !toast.dismissing else { return }
-        let old = toast.frame
-        place(toast, in: area(in: controller))
-        let dx = old.minX - toast.frame.minX, dy = old.minY - toast.frame.minY
-        // Dragging the window's edge, it simply stays with the page; gliding there would trail behind.
-        guard abs(dx) > 0.5 || abs(dy) > 0.5, !Tokens.Motion.reduceMotion, controller.window?.inLiveResize != true,
-              let layer = toast.layer else { return }
-        let move = CABasicAnimation(keyPath: "transform")
-        move.fromValue = NSValue(caTransform3D: CATransform3DMakeTranslation(dx, dy, 0))
-        move.toValue = NSValue(caTransform3D: CATransform3DIdentity)
-        move.duration = slide ?? Tokens.Motion.standard
-        move.timingFunction = slide == nil ? Tokens.Motion.drawer : timing
-        move.fillMode = .backwards
-        layer.add(move, forKey: "follow")
+        toast.rePlace(slide: slide, timing: timing) { place(toast, in: area(in: controller)) }
     }
 
     /// Moves a notice below a question that just appeared in a window without browser chrome (Zigzag Mini, an installed

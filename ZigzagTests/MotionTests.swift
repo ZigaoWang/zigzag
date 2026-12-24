@@ -175,6 +175,30 @@ struct MotionTests {
         #expect(panel.layer?.opacity == 1)
     }
 
+    @MainActor @Test func aCardTurnsAroundWithTheSidebar() throws {
+        guard !Motion.reduceMotion else { return }
+        let card = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 60))
+        card.wantsLayer = true
+        let layer = try #require(card.layer)
+        func start() -> CGFloat? {
+            ((layer.animation(forKey: "follow") as? CABasicAnimation)?.fromValue as? NSValue)?.caTransform3DValue.m41
+        }
+        card.rePlace(slide: 0.26) { card.frame.origin.x = 100 }
+        #expect(start() == -100)
+        // Turned around at once: it's still at 0 on screen, so it goes on from there, wherever it's headed.
+        card.rePlace(slide: 0.2) { card.frame.origin.x = 60 }
+        #expect(start() == -60)
+        // The same place again leaves it on its way.
+        card.rePlace(slide: 0.2) {}
+        #expect(start() == -60)
+        card.rePlace(slide: 0.2) { card.frame.origin.x = 0 }
+        #expect(start() == nil)
+        // Along a dragged edge each step glides from the last place only.
+        card.rePlace { card.frame.origin.x = 10 }
+        card.rePlace { card.frame.origin.x = 20 }
+        #expect(start() == -10)
+    }
+
     @MainActor @Test func aLeavingPanelLetsClicksThrough() {
         let host = FlippedView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
         host.wantsLayer = true

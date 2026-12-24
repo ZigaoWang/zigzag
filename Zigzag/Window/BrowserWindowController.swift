@@ -164,6 +164,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.onSlide = { [weak self] duration, timing in
             guard let self else { return }
             self.sidebarSliding(duration)
+            SavePasswordPrompt.ride(duration, timing, in: self)
             PermissionPrompt.reposition(in: self, slide: duration, timing: timing)
             NoticeCard.reposition(in: self, slide: duration, timing: timing)
             SignInCard.reposition(in: self, slide: duration, timing: timing)

@@ -227,18 +227,17 @@ final class SavePasswordPrompt: FloatingPanelView {
     /// edge is being dragged, when it simply stays with the page.
     private func reposition() {
         guard superview != nil, !isHidden, let controller, let tab, let area = controller.pageFrame(showing: tab) else { return }
-        let old = frame
-        place(in: area)
-        let dx = old.minX - frame.minX, dy = old.minY - frame.minY
-        guard abs(dx) > 0.5 || abs(dy) > 0.5, !Tokens.Motion.reduceMotion, controller.window?.inLiveResize != true,
-              let layer else { return }
-        let move = CABasicAnimation(keyPath: "transform")
-        move.fromValue = NSValue(caTransform3D: CATransform3DMakeTranslation(dx, dy, 0))
-        move.toValue = NSValue(caTransform3D: CATransform3DIdentity)
-        move.duration = Tokens.Motion.standard
-        move.timingFunction = Tokens.Motion.drawer
-        move.fillMode = .backwards
-        layer.add(move, forKey: "follow")
+        rePlace(slide: ridden?.duration, timing: ridden?.timing ?? Tokens.Motion.drawer) { place(in: area) }
+    }
+
+    /// The sidebar's slide the page is about to move with, this turn.
+    private var ridden: (duration: TimeInterval, timing: CAMediaTimingFunction)?
+
+    /// The sidebar starts to slide and the page moves right after (`reposition`): the prompt goes with it, on its curve.
+    static func ride(_ duration: TimeInterval, _ timing: CAMediaTimingFunction, in controller: BrowserWindowController) {
+        guard let prompt = current, prompt.controller === controller else { return }
+        prompt.ridden = (duration, timing)
+        DispatchQueue.main.async { [weak prompt] in prompt?.ridden = nil }
     }
 
     #if DEBUG
