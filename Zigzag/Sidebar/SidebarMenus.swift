@@ -1017,11 +1017,7 @@ extension BrowserWindowController {
                 }
             }
         }
-        Toast.show(String(localized: "Moved \(items.count) to \(name)", comment: "Toast after moving several picked sidebar rows to another space"),
-                   symbol: "arrow.right.square", action: (String(localized: "Undo", comment: "Toast button"), { [weak self] in
-            guard let undo = self?.sidebarUndo, undo.canUndo, undo.undoActionName == String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.") else { return }
-            undo.undo()
-        }), duration: Toast.undoDuration, in: self)
+        toastMoved(items, to: spaceID, name: name)
     }
 
     /// Takes pinned pages out of the sidebar, open ones closing first. ⌘Z (or Undo on the toast) puts them back. Open

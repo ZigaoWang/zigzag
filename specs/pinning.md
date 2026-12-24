@@ -24,7 +24,7 @@
   Test: ItemConsistencyTests.aPageFromAnotherProfileAsksBeforeItComesOver
   Test: ItemConsistencyTests.aPinnedPageLoadedOnlyInAnotherWindowAsksFirst
   Test: ItemConsistencyTests.aFavoriteLoadedOnlyInAnotherWindowAsksWhereItStaysKept
-- While that sheet is up the page closes, goes to another window, or the space is deleted → Move and Reload moves only what's still there; a closed tab never comes back as a row.
+- While that sheet is up the page closes, goes to another window, or the space is deleted → Move and Reload moves only what's still there; a closed tab never comes back as a row. The toast counts what went, and none comes up when nothing did.
   Test: ItemConsistencyTests.nothingGoneWhileTheSheetAskedIsMoved
 - A pinned page or favorite dragged to another window's list, by its row or its tile → it lands where it's let go and its open page goes along, still loaded. With that window on another profile, the sheet comes up there first, and Cancel leaves the page open in the window it came from.
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile

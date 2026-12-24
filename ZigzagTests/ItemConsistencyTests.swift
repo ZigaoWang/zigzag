@@ -685,31 +685,31 @@ import Testing
     }
 
     /// The page can close itself, go to another window or lose the space it was to go to while the sheet is up: Move
-    /// and Reload then moves only what's still there.
+    /// and Reload then moves only what's still there, and the toast counts just that.
     @Test func nothingGoneWhileTheSheetAskedIsMoved() throws {
         try base.inWindow { controller, space in
             let manager = controller.tabManager
             let profile = Library.shared.addProfile(name: "Asked meanwhile")
             let other = Library.shared.addSpace(name: "Asked meanwhile", profile: profile.id).id
-            let tabs = try (0..<5).map { i in
+            let tabs = try (0..<11).map { i in
                 Tab(url: try #require(URL(string: "http://127.0.0.1:9/asked/\(i)")), title: "Asked \(i)", spaceID: space)
             }
             manager.adopt(tabs, in: space)
-            tabs.forEach { $0.ensureWebView() }
+            tabs.prefix(5).forEach { $0.ensureWebView() }
             var seen: [ConfirmSheet] = []
             @MainActor func sheet() throws -> ConfirmSheet {
                 let new = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.filter { shown in !seen.contains { $0 === shown } }
                 seen += new
                 return try #require(new.last, "asks first")
             }
-            @MainActor func toasts() -> Int { controller.root.overlay.subviews.filter { $0 is ToastView }.count }
+            @MainActor func toasts() -> [String] { controller.root.overlay.subviews.compactMap { ($0 as? ToastView)?.label.stringValue } }
 
             controller.moveToSpaceWithToast(tabs[0], spaceID: other)
             let closed = try sheet()
             manager.close(tabs[0])
             closed.debugConfirm()
             #expect(manager.tabs(in: other).isEmpty && tabs[0].isClosed, "no row for a closed tab")
-            #expect(toasts() == 0 && !controller.sidebarUndo.canUndo)
+            #expect(toasts().isEmpty && !controller.sidebarUndo.canUndo)
 
             let elsewhere = TabManager(spaceID: space)
             defer { elsewhere.invalidate() }
@@ -719,12 +719,26 @@ import Testing
             left.debugConfirm()
             #expect(manager.tabs(in: other).isEmpty && elsewhere.tabs(in: space) == [tabs[1]], "it's in one window only")
 
-            // Picked rows: the ones left still go.
+            // Picked rows, all of them gone, then the ones left still go.
             controller.moveMarked([.tab(tabs[2].id), .tab(tabs[3].id)], to: other)
             let picked = try sheet()
-            manager.close(tabs[2])
+            manager.close([tabs[2], tabs[3]])
             picked.debugConfirm()
-            #expect(manager.tabs(in: other) == [tabs[3]])
+            #expect(manager.tabs(in: other).isEmpty && toasts().isEmpty && !controller.sidebarUndo.canUndo)
+            let ways: [(gone: Int, toast: String, move: ([SidebarItem]) -> Void)] = [
+                (1, "Moved 2 to Asked meanwhile", { controller.moveMarked($0, to: other) }),
+                (2, "Moved to Asked meanwhile", { controller.movePickedSidebarSet($0, to: other) }),
+            ]
+            for (i, way) in ways.enumerated() {
+                let rows = Array(tabs[(5 + i * 3)..<(8 + i * 3)])
+                rows[0].ensureWebView()
+                way.move(rows.map { .tab($0.id) })
+                let asked = try sheet()
+                manager.close(Array(rows.prefix(way.gone)))
+                asked.debugConfirm()
+                #expect(manager.tabs(in: other).filter(rows.contains) == Array(rows.dropFirst(way.gone)))
+                #expect(toasts() == [way.toast])
+            }
 
             controller.sidebarUndo.removeAllActions()
             controller.moveToSpaceWithToast(tabs[4], spaceID: other)

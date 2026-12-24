@@ -4641,9 +4641,26 @@ extension BrowserWindowController: SidebarDelegate {
         moveWithUndo(tab, to: 0, in: spaceID) { [weak self] in if tab.spaceID == spaceID { self?.toastMoved(to: name) } }
     }
 
-    private func toastMoved(to name: String) {
-        // Undo brings back this tab, never whatever else was done since.
-        Toast.show(String(localized: "Moved to \(name)", comment: "Toast after a tab moves to another space. The name is the space's."), symbol: "arrow.right.square", action: (String(localized: "Undo", comment: "Button in a toast: takes back what was just done."), { [weak self] in
+    /// Picked rows moved to a space: says how many went. One can have closed while Move and Reload was asked.
+    func toastMoved(_ items: [SidebarItem], to spaceID: UUID, name: String) {
+        let moved = items.filter { item in
+            switch item {
+            case .tab(let id): tabManager.tab(with: id)?.spaceID == spaceID
+            case .bookmark(let id): Library.shared.spaceID(ofBookmark: id) == spaceID
+            case .folder(let id): Library.shared.spaceID(ofFolder: id) == spaceID
+            case .tabGroup(let id): tabManager.tabs(inGroup: id).first?.spaceID == spaceID
+            default: false
+            }
+        }.count
+        guard moved > 0 else { return }
+        toastMoved(to: name, count: moved)
+    }
+
+    private func toastMoved(to name: String, count: Int = 1) {
+        let text = count == 1 ? String(localized: "Moved to \(name)", comment: "Toast after a tab moves to another space. The name is the space's.")
+            : String(localized: "Moved \(count) to \(name)", comment: "Toast after moving several picked sidebar rows to another space")
+        // Undo brings back what this moved, never whatever else was done since.
+        Toast.show(text, symbol: "arrow.right.square", action: (String(localized: "Undo", comment: "Button in a toast: takes back what was just done."), { [weak self] in
             guard let undo = self?.sidebarUndo, undo.canUndo, undo.undoActionName == String(localized: "Move to Space", comment: "Undo action name, shown in the Edit menu as Undo Move to Space.") else { return }
             undo.undo()
         }), duration: Toast.undoDuration, in: self)
@@ -4930,11 +4947,7 @@ extension BrowserWindowController: SidebarDelegate {
             }
         }
         pageChange(undoName) { [tabManager] in tabManager.leaveTogether { Library.shared.together(change) } }
-        Toast.show(String(localized: "Moved \(items.count) to \(name)", comment: "Toast after moving several picked sidebar rows to another space"),
-                   symbol: "arrow.right.square", action: (String(localized: "Undo", comment: "Toast button"), { [weak self] in
-            guard let undo = self?.sidebarUndo, undo.canUndo, undo.undoActionName == String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.") else { return }
-            undo.undo()
-        }), duration: Toast.undoDuration, in: self)
+        toastMoved(items, to: spaceID, name: name)
     }
 
     /// A right-clicked picked set into the tabs: every picked page and folder comes down as tabs in order, one undo.
