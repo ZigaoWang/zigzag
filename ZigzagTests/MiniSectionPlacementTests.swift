@@ -1,4 +1,5 @@
 import AppKit
+import os
 import Testing
 import WebKit
 @testable import Zigzag
@@ -169,6 +170,79 @@ struct MiniSectionPlacementTests {
         try await withSection(style: "margin:400px 0 0 200px;width:300px;height:200px", around: around) { mini in
             try await waitUntilShown(mini)
             for color in try await colors(mini) { #expect(isGreen(color), "\(around): \(color)") }
+        }
+    }
+
+    /// An ordinary window's Mini showing part of a page from `server`.
+    private func withServedSection(_ server: LocalPageServer, _ body: (MiniWindowController, URL) async throws -> Void) async throws {
+        let url = try await server.start()
+        let space = Library.shared.spaces[0].id, manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let source = manager.newTab(url: nil, spaceID: space)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        let section = MiniSection(selector: "#s", size: CGSize(width: 300, height: 200), viewport: CGSize(width: 1000, height: 700))
+        let mini = MiniWindowController.open(section: section, from: url, in: controller, opener: source)
+        defer { close(mini) }
+        try await body(mini, url)
+    }
+
+    private func close(_ mini: MiniWindowController) {
+        if let window = mini.window { KeepOnTop.set(false, for: window) }
+        mini.window?.close()
+    }
+
+    nonisolated private static let served = "<!doctype html><style>body{margin:0;height:4000px}#s{margin:400px 0 0 200px;width:300px;height:200px;background:#00ff00}</style><div id='s'></div>"
+
+    /// An update's restart brings a Mini back on the part of the page it showed, in the same frame and still on top.
+    @Test func aSectionComesBackAfterAnUpdate() async throws {
+        let server = try LocalPageServer { _, _ in .html(Self.served) }
+        defer { server.stop() }
+        try await withServedSection(server) { mini, _ in
+            try await waitUntilShown(mini)
+            let saved = try #require(mini.savedForRelaunch), frame = try #require(mini.window?.frame)
+            #expect(saved.section?.selector == "#s")
+            close(mini)
+            let again = MiniWindowController.reopen(saved)
+            defer { close(again) }
+            #expect(again.section?.selector == "#s")
+            let now = try #require(again.window?.frame)
+            #expect(abs(now.width - frame.width) < 1 && abs(now.height - frame.height) < 1 && abs(now.maxY - frame.maxY) < 1, "\(now) \(frame)")
+            #expect(again.window.map(KeepOnTop.isOn) == true)
+            try await waitUntilShown(again)
+            for color in try await colors(again) { #expect(isGreen(color), "\(color)") }
+        }
+    }
+
+    /// Its page can't be loaded for a while: what went wrong shows whole at the Mini's own size, and the section comes
+    /// back with the page.
+    @Test func aSectionWaitsOutAPageThatCantBeLoaded() async throws {
+        let down = OSAllocatedUnfairLock(initialState: false)
+        let server = try LocalPageServer { _, _ in
+            down.withLock { $0 } ? LocalPageServer.Reply(status: "502 Bad Gateway", body: Data()) : .html(Self.served)
+        }
+        defer { server.stop() }
+        try await withServedSection(server) { mini, _ in
+            try await waitUntilShown(mini)
+            let size = try #require(mini.window?.frame.size)
+            down.withLock { $0 = true }
+            mini.tab.reload()
+            for _ in 0..<300 where !mini.tab.showsErrorPage || mini.section != nil { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(mini.tab.showsErrorPage && mini.section == nil)
+            #expect((mini.window?.frame.width ?? 0) >= Tokens.Metric.miniWindowMinSize.width)
+            #expect(!mini.overlay.subviews.contains { ($0 as? ToastView)?.label.stringValue == MiniWindowController.sectionNotFound })
+            // An update's restart meanwhile keeps it too, at the size it had.
+            let saved = try #require(mini.savedForRelaunch)
+            #expect(saved.section?.selector == "#s")
+            #expect(abs(saved.frame[2] - size.width) < 1 && abs(saved.frame[3] - size.height) < 1, "\(saved.frame) \(size)")
+            down.withLock { $0 = false }
+            mini.tab.reload()
+            for _ in 0..<300 where mini.section == nil { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(mini.section?.selector == "#s")
+            let back = try #require(mini.window?.frame.size)
+            #expect(abs(back.width - size.width) < 1 && abs(back.height - size.height) < 1, "\(back) \(size)")
+            try await waitUntilShown(mini)
+            for color in try await colors(mini) { #expect(isGreen(color), "\(color)") }
         }
     }
 

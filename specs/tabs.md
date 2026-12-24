@@ -598,6 +598,11 @@
   Test: MiniFromPageTests.aSectionFollowsThePageWhenItMovesOrScrollsItself
   Test: MiniSectionTests.anAnchorKeepsTheSection
   Test: MiniSectionTests.theMeasuredViewportBoxIsReadBack
+- The section's page can't be loaded (offline, the site is down) → what went wrong shows whole, at Zigzag Mini's ordinary size, and the section comes back at its own once the page loads.
+  Test: MiniSectionPlacementTests.aSectionWaitsOutAPageThatCantBeLoaded
+- Restart for an update with a section open → it comes back on the same part of the page, in the same frame and still on top.
+  Test: MiniSectionPlacementTests.aSectionComesBackAfterAnUpdate
+  Test: UpdateRelaunchTests.aMinisSectionIsSavedWithIt
 
 ## Order and sidebar keys
 - ⌥⌘↓ / ⌥⌘↑ or ⇧⌘] / ⇧⌘[ → next or previous row as the sidebar shows it, wrapping, never another space.

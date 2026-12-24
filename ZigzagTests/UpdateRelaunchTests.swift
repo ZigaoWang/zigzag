@@ -19,6 +19,18 @@ struct UpdateRelaunchTests {
         UpdateRelaunch.Saved(at: now.addingTimeInterval(-ago), browserWindowsOpen: browsers, minis: minis, webApps: webApps)
     }
 
+    /// The part of a page a Mini showed is saved with it, and a note from before it was says a whole page.
+    @Test func aMinisSectionIsSavedWithIt() throws {
+        var part = mini()
+        part.section = .init(selector: "#score", size: CGSize(width: 300, height: 120), viewport: CGSize(width: 1280, height: 800), gutters: nil, zoom: 1.25)
+        let data = try JSONEncoder().encode(part)
+        #expect(try JSONDecoder().decode(UpdateRelaunch.Mini.self, from: data) == part)
+        var old = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        old["section"] = nil
+        let whole = try JSONDecoder().decode(UpdateRelaunch.Mini.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(whole.section == nil && whole.url == part.url)
+    }
+
     @Test func aPlainLaunchRestoresTheSession() {
         let plan = UpdateRelaunch.plan(relaunch: nil, now: now, needsOnboarding: false, miniOnly: false, webAppOnly: false)
         #expect(plan == .init(restoresSession: true, sessionWaiting: false, restoresMinis: false))

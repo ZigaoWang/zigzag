@@ -16,6 +16,17 @@ enum UpdateRelaunch {
         var keepOnTop: Bool
         /// Its back/forward list and place on the page.
         var interactionState: Data?
+        /// The part of the page it was showing; nil for a whole page.
+        var section: Section? = nil
+
+        /// As `MiniSection` has it, and the zoom the whole page had.
+        nonisolated struct Section: Codable, Equatable, Sendable {
+            var selector: String
+            var size: CGSize
+            var viewport: CGSize?
+            var gutters: CGSize?
+            var zoom: CGFloat?
+        }
     }
 
     /// An installed app's window, on the page it had. Its place on screen is remembered with the app.

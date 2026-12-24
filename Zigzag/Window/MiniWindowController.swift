@@ -1624,24 +1624,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         // A section Mini is framed before its page is ever made: the layout viewport, opening scale and minimum width
         // are in place first, so the site never sees a resize from the Mini's window at load.
         if let section {
-            let overlays = chrome == .overlay
-            let opening = sectionOpening ?? MiniSection.opening(for: section.size,
-                                                               on: window.screen?.visibleFrame.size, overlaysChrome: overlays)
-            self.section = section
-            self.sectionURL = tab.url
-            self.sectionHasLoaded = false
-            self.sectionNeedsInitialPlacement = true
-            root.card.sectionIsPlaced = false
-            self.sectionOpeningScale = opening.scale
-            self.sectionScale = opening.scale
-            self.sectionLayout = section.layoutViewport
-            self.sectionRoomSize = .zero
-            window.minSize = MiniSection.minimumWindowSize(for: section.size,
-                                                           on: window.screen?.visibleFrame.size, overlaysChrome: overlays)
-            let renderScale = MiniSection.renderScale(for: section.size, layout: self.sectionLayout,
-                                                      presentationScale: opening.scale)
-            root.card.setSectionLayout(self.sectionLayout, renderScale: renderScale)
-            root.card.setSectionCrop(nil)
+            startSection(section, scale: sectionOpening?.scale, in: window, overlaysChrome: chrome == .overlay)
         }
         // A waiting question while the window isn't key: the edge glows, and clicking it brings the window forward.
         root.attentionWaiting = { [weak self] in self?.questionsWaitingForPage ?? 0 }
@@ -1993,6 +1976,12 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
                 window?.close()
             }
             return
+        }
+        // Offline, or the site is down: the error page has no such part, and the section comes back with the page.
+        if section != nil, tab.showsErrorPage {
+            putSectionAside()
+        } else if waitingSection != nil, change == .loading, !tab.isLoading, !tab.showsErrorPage {
+            bringSectionBack()
         }
         // A section is found again after a load, and ends when the page goes somewhere else. A reload keeps it.
         if section != nil {
@@ -2620,6 +2609,61 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
                comment: "Toast in Zigzag Mini, the small window for one page, when the part of the page picked with Open Section in Zigzag Mini can't be found after loading.")
     }
 
+    /// Frames a section before its page answers: its layout, its scale and the window's narrowest. `scale`: the one it's
+    /// shown at; nil for what its size asks for.
+    private func startSection(_ section: MiniSection, scale: CGFloat?, in window: NSWindow, overlaysChrome overlays: Bool) {
+        let screen = window.screen?.visibleFrame.size
+        let scale = scale ?? MiniSection.opening(for: section.size, on: screen, overlaysChrome: overlays).scale
+        self.section = section
+        sectionURL = tab.url
+        sectionHasLoaded = false
+        sectionNeedsInitialPlacement = true
+        root.card.sectionIsPlaced = false
+        sectionOpeningScale = scale
+        sectionScale = scale
+        sectionLayout = section.layoutViewport
+        sectionRoomSize = .zero
+        window.minSize = MiniSection.minimumWindowSize(for: section.size, on: screen, overlaysChrome: overlays)
+        root.card.setSectionLayout(sectionLayout, renderScale: MiniSection.renderScale(for: section.size, layout: sectionLayout,
+                                                                                       presentationScale: scale))
+        root.card.setSectionCrop(nil)
+    }
+
+    /// A section whose page couldn't be loaded, kept until it can: what it shows, and the window's size for it.
+    private struct WaitingSection {
+        let section: MiniSection
+        let url: URL
+        let size: NSSize
+        let scale: CGFloat
+        let zoom: CGFloat
+    }
+    private var waitingSection: WaitingSection?
+
+    /// The page couldn't be loaded: what went wrong shows whole, at the Mini's ordinary size.
+    private func putSectionAside() {
+        guard let section, let window, let url = sectionURL ?? tab.url else { return }
+        let waiting = WaitingSection(section: section, url: url, size: window.frame.size, scale: sectionCurrentScale, zoom: sectionRestoredZoom)
+        endSection(resettingPage: true, resetScroll: false)
+        waitingSection = waiting
+    }
+
+    /// The page is back: so is its section, in its own size at the window's top left corner. Not on another page.
+    private func bringSectionBack() {
+        guard let waiting = waitingSection else { return }
+        waitingSection = nil
+        guard let window, let url = tab.url, Self.samePage(url, waiting.url), holdsPage, !isLeaving, !isDockedInPage else { return }
+        sectionRestoredZoom = waiting.zoom
+        startSection(waiting.section, scale: waiting.scale, in: window, overlaysChrome: chromePresentation == .overlay)
+        let old = window.frame
+        sectionSettingFrame = true
+        window.setFrame(NSRect(x: old.minX, y: old.maxY - waiting.size.height, width: waiting.size.width, height: waiting.size.height), display: true)
+        sectionSettingFrame = false
+        showPage()
+        watchSectionScrolling()
+        followSection()
+        refreshStrip()
+    }
+
     /// Back to the whole page, at its own size, from the top.
     @objc func showWholePage(_ sender: Any? = nil) {
         endSection(resettingPage: true)
@@ -2630,6 +2674,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     /// destination's own anchor scroll is not overwritten.
     private func endSection(resettingPage: Bool, resetScroll: Bool = true) {
         let sourceURL = sectionURL ?? tab.url
+        waitingSection = nil
         section = nil
         sectionURL = nil
         sectionHasLoaded = false
@@ -3319,9 +3364,16 @@ extension MiniWindowController {
     var savedForRelaunch: UpdateRelaunch.Mini? {
         // A docked Mini belongs to its page: reopening it as a window would strand a second copy of the page.
         guard !isLeaving, !isDockedInPage, !isPrivate, let window, let url = tab.url else { return nil }
+        // A section waiting for its page to load goes along too, at its own size.
+        let waiting = section == nil ? waitingSection.flatMap { Self.samePage(url, $0.url) ? $0 : nil } : nil
+        let frame = waiting.map { NSRect(x: window.frame.minX, y: window.frame.maxY - $0.size.height, width: $0.size.width, height: $0.size.height) } ?? window.frame
         return UpdateRelaunch.Mini(url: url, title: tab.title, spaceID: tab.spaceID,
-                                   frame: WindowPlace.numbers(window.frame), displays: WindowPlace.displays(showing: window.frame),
-                                   keepOnTop: KeepOnTop.isOn(window), interactionState: tab.interactionStateForSaving)
+                                   frame: WindowPlace.numbers(frame), displays: WindowPlace.displays(showing: window.frame),
+                                   keepOnTop: KeepOnTop.isOn(window), interactionState: tab.interactionStateForSaving,
+                                   section: (section ?? waiting?.section).map {
+                                       .init(selector: $0.selector, size: $0.size, viewport: $0.viewport, gutters: $0.gutters,
+                                             zoom: waiting?.zoom ?? sectionRestoredZoom)
+                                   })
     }
 
     /// Opens one again as it was before an update's restart. A space that's gone gives way to the one Zigzag Mini
@@ -3334,8 +3386,19 @@ extension MiniWindowController {
         tab.isRestored = true
         let area = NSScreen.main?.visibleFrame ?? NSRect(origin: .zero, size: Tokens.Metric.windowDefaultSize)
         let frame = WindowPlace.restored(saved.frame, savedOn: saved.displays)
-        let controller = make(tab: tab, frame: frame ?? Self.frame(size: openingSize, in: area, taken: all.compactMap { $0.window?.frame }),
-                              overFullScreen: false)
+        let section = saved.section.map { MiniSection(selector: $0.selector, size: $0.size, viewport: $0.viewport, gutters: $0.gutters) }
+        // The part it showed, at the size it showed it; made to fit a smaller screen, as big as it would open there.
+        var opening = section.map { MiniSection.opening(for: $0.size, on: area.size, overlaysChrome: chromeMode(for: .standalone) == .overlay) }
+        if let section, let frame, section.size.width > 0, saved.frame.count == 4,
+           abs(frame.width - saved.frame[2]) < 1, abs(frame.height - saved.frame[3]) < 1 {
+            opening = MiniSection.Opening(size: frame.size, scale: max(0.0001, frame.width / section.size.width))
+        }
+        let place = frame.map { frame in
+            opening.map { NSRect(x: frame.minX, y: frame.maxY - $0.size.height, width: $0.size.width, height: $0.size.height) } ?? frame
+        }
+        let controller = make(tab: tab, frame: place ?? Self.frame(size: opening?.size ?? openingSize, in: area, taken: all.compactMap { $0.window?.frame }),
+                              overFullScreen: false, section: section, sectionOpening: opening,
+                              sectionRestoredZoom: saved.section?.zoom)
         present(controller, focusesPage: false)
         if saved.keepOnTop, let window = controller.window { KeepOnTop.set(true, for: window) }
         return controller
