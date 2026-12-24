@@ -303,6 +303,8 @@
 - A page that refuses Zigzag with an error status and says the browser is too old or not supported → a notice says so, with Site Controls to change the user agent; once per address. A bot check or an ad-block wall that refuses the page → no notice.
   Test: BrowserRefusalTests.aSiteSayingTheBrowserIsOldIsAnswered
   Test: BrowserRefusalTests.aRefusalAboutSomethingElseIsLeftAlone
+- That notice about a page in a split → its Site Controls opens the panel for that page, whichever pane you're in, and that pane becomes the one you're in.
+  Test: PaneSiteControlsTests.aPagesNoticeOpensItsOwnControls
 
 ## Compatibility mode
 - Compatibility mode on for a site in Site Controls → extensions, ad blocking, cookie banners, zapped elements and custom style are all off there and on its subdomains; other sites keep theirs.

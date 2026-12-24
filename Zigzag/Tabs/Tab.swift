@@ -4135,7 +4135,7 @@ extension Tab: WKNavigationDelegate {
                        symbol: "safari",
                        action: (String(localized: "Site Controls", comment: "Name of the button by the address that opens the site panel: its tooltip and VoiceOver name."), { [weak self] in
                            guard let self, let controller = WindowManager.shared.window(of: self) else { return }
-                           SitePanel.toggle(in: controller, from: controller.sidebar.address)
+                           controller.showSiteControls(about: self)
                        }),
                        duration: 10, owner: Self.refusalNoticeOwner, in: controller)
         }

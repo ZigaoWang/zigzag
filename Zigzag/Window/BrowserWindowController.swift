@@ -2248,6 +2248,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         SitePanel.toggle(in: self, from: anchor, tab: page)
     }
 
+    /// Site Controls from a notice about `tab`: a panel already open makes way, and in a split its pane becomes the one
+    /// you're in, as from its own strip.
+    func showSiteControls(about tab: Tab) {
+        if SitePanel.isOpen(in: window) { SitePanel.closeCurrent() }
+        guard tabManager.siteControlsTab(from: tab) === tab else { return }
+        showSiteControls(nil)
+    }
+
     /// In split view, clicking a pane makes its tab the one you're working in.
     func focusPane(at windowPoint: NSPoint) {
         guard let tab = tabManager.selectedTab, let pair = tabManager.split(for: tab) else { return }

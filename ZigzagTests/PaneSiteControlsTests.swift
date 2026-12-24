@@ -47,6 +47,56 @@ import Testing
         #expect(manager.siteControlsTab(from: tabs[2]) === tabs[1])
     }
 
+    /// The page in the pane you're not in turns Zigzag away as too old: its notice opens that page's panel, not the one
+    /// for the pane you're in, and with a panel already open it still opens it.
+    @Test func aPagesNoticeOpensItsOwnControls() async throws {
+        let server = try LocalPageServer { _, path in
+            guard path == "/old" else { return .html("<!doctype html><title>page</title>") }
+            var refusal = LocalPageServer.Reply.html("<!doctype html><title>old</title>Your browser is not supported.")
+            refusal.status = "403 Forbidden"
+            return refusal
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let here = Tab(url: site, spaceID: space), refused = Tab(url: site.appendingPathComponent("old"), spaceID: space)
+        manager.adopt([here, refused], in: space)
+        manager.makeSplit(here, with: refused)
+        manager.select(here)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 1000, height: 700))
+        defer {
+            SitePanel.closeCurrent()
+            controller.window?.close()
+        }
+        func notice() -> ToastView? { controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing } }
+        #expect(await until { notice()?.actionButton.isHidden == false })
+        #expect(manager.selectedTab === here)
+        // Its button takes nothing in the notice's first half second.
+        #expect(await until {
+            notice()?.actionButton.onClick?(NSEvent())
+            return SitePanel.isOpen(in: controller.window)
+        })
+        #expect(SitePanel.shown?.describes(refused) == true)
+        #expect(manager.selectedTab === refused)
+
+        controller.showSiteControls(about: here)
+        #expect(SitePanel.isOpen(in: controller.window))
+        #expect(SitePanel.shown?.describes(here) == true)
+        #expect(manager.selectedTab === here)
+    }
+
+    private func until(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<250 {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
     // MARK: The strip
 
     @Test func theButtonSitsInTheAddressWhileThereIsRoom() {
