@@ -15,10 +15,16 @@
   No test yet.
 - What it offers → logins saved for this exact address, newest used first, then one row for other parts of the site, which lists them once you pick it; Passwords… is always last, alone when nothing is saved.
   Test: SystemPasswordsTests.passwordsComesLastOnEverySignIn
+  Test: PasswordMenuTests.theOtherPartsOfTheSiteEndWithPasswords
+- The arrow keys in it → VoiceOver says the row they reach.
+  Test: PasswordMenuTests.theArrowKeysSayWhichRowTheyreOn
+- A field for your own name on a sign-up form (first, last or full name) → offers My Card, not your logins, and has no key icon.
+  Test: SecurityFixesTests.yourNameOnASignUpFormIsntASignInField
 - A new-password field → Use Strong Password first, then your logins; in a private window a note takes its place.
   Test: PasswordMenuTests.aNewPasswordFieldOffersAStrongOneAndYourLogins
-- Start scrolling over the page or the menu → it goes at once; the glide of an earlier scroll leaves it.
+- Start scrolling over the page or the menu → it goes at once; the glide of an earlier scroll leaves it, and so does a box on the page that scrolls by itself.
   Test: SystemPasswordsTests.aScrollHidesTheMenuAsItStarts
+  Test: PasswordMenuTests.aBoxThatScrollsByItselfLeavesTheMenu
 - Click a sign-in field in another window, or the other page of a split, while the menu is up → the menu moves there, and the first page has its arrow keys, Return and Esc back.
   Test: PasswordMenuTests.theMenuMovingToAnotherWindowGivesTheFirstPageItsKeysBack
 - Switch tabs → the menu goes, and the Mac's list with it.
@@ -33,6 +39,9 @@
 ## Filling
 - Pick a login → the username and password go into the fields you can see, under any placeholder; a field covered by something else stays empty.
   Test: PasswordMenuTests.aPasswordFillsUnderItsPlaceholder
+- Pick Fill from My Card → fills the fields of that form your card has something for; a username, nickname or middle name is left to you, and a Chinese, Japanese or Korean name goes in family name first.
+  Test: SecurityFixesTests.myCardLeavesUsernamesToYou
+  Test: SecurityFixesTests.yourNameIsInItsLanguagesOrder
 - The page went to another site before the fill → nothing is filled, and a note says the page changed.
   Test: PasswordMenuTests.aPageThatMovedOnSaysSo
 - A fill that didn't happen, a strong password saved or not → a note over the page, in a browser window, Zigzag Mini, an installed app or a pop-up.

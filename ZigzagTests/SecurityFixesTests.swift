@@ -878,6 +878,45 @@ struct PasswordSafetyTests {
         #expect(await value("billing", in: webView) == "")
     }
 
+    /// The name you go by on a site is yours to type; an email field marked username still gets your email.
+    @Test func myCardLeavesUsernamesToYou() async throws {
+        let (webView, _, _) = await page("""
+        <form><input id="full" placeholder="Full name"><input id="user" name="username"><input id="marked" name="handle_name" autocomplete="username">
+        <input id="nick" aria-label="Nickname"><input id="middle" name="middle_name"><input id="mail" name="email" autocomplete="username">
+        <input id="user_name" name="user[name]"></form>
+        """)
+        _ = try await webView.evaluateJavaScript("document.getElementById('full').focus()")
+        _ = try await webView.callAsyncJavaScript(Autofill.formFiller, arguments: ["values": ["name": "Ada Lovelace", "email": "ada@example.com"], "expectedOrigin": "https://example.com"],
+                                                  in: nil, contentWorld: .defaultClient)
+        #expect(await value("full", in: webView) == "Ada Lovelace")
+        #expect(await value("mail", in: webView) == "ada@example.com")
+        #expect(await value("user_name", in: webView) == "Ada Lovelace")
+        for id in ["user", "marked", "nick", "middle"] { #expect(await value(id, in: webView) == "", "\(id)") }
+    }
+
+    /// On a sign-up form your own name isn't a field you sign in with, so it offers My Card and gets no key icon.
+    @Test func yourNameOnASignUpFormIsntASignInField() async throws {
+        let (webView, _, _) = await page("""
+        <form><input id="given" autocomplete="given-name"><input id="last" name="user_last_name"><input id="whole" placeholder="Full name">
+        <input id="user" name="username"><input id="mail" name="email"><input id="plain" name="name"><input id="both" placeholder="Username or full name">
+        <input id="tel" type="tel" name="account_phone"><input id="pass" type="password"></form>
+        """)
+        let found = try await webView.callAsyncJavaScript("\(Autofill.signInCheck); return [...document.querySelectorAll('input')].filter(signIn).map((e) => e.id);",
+                                                          arguments: [:], in: nil, contentWorld: .defaultClient) as? [String]
+        #expect(found == ["user", "mail", "plain", "both", "tel", "pass"])
+    }
+
+    @Test func yourNameIsInItsLanguagesOrder() {
+        #expect(ContactCard.fullName(given: "小明", family: "王") == "王小明")
+        #expect(ContactCard.fullName(given: "太郎", family: "山田") == "山田太郎")
+        #expect(ContactCard.fullName(given: "さくら", family: "山田") == "山田さくら")
+        #expect(ContactCard.fullName(given: "철수", family: "김") == "김철수")
+        #expect(ContactCard.fullName(given: "John", family: "Smith") == "John Smith")
+        #expect(ContactCard.fullName(given: "Xiaoming", family: "王") == "Xiaoming 王")
+        #expect(ContactCard.fullName(given: "Анна", family: "Иванова") == "Анна Иванова")
+        #expect(ContactCard.fullName(given: "", family: "王") == "王")
+    }
+
     /// Cards fill only visible fields (no slivers, no faded fields) in the focused form.
     @Test func myCardSkipsFieldsYouWouldntSee() async throws {
         let (webView, _, _) = await page("""

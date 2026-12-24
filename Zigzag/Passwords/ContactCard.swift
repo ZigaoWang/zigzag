@@ -32,7 +32,7 @@ enum ContactCard {
         let given = me.givenName, family = me.familyName
         if !given.isEmpty { v["given-name"] = given }
         if !family.isEmpty { v["family-name"] = family }
-        let full = [given, family].filter { !$0.isEmpty }.joined(separator: " ")
+        let full = fullName(given: given, family: family)
         if !full.isEmpty { v["name"] = full }
         if let email = me.emailAddresses.first?.value as String? { v["email"] = email }
         if let phone = me.phoneNumbers.first?.value.stringValue { v["tel"] = phone }
@@ -49,6 +49,14 @@ enum ContactCard {
             if !address.isoCountryCode.isEmpty { v["country"] = address.isoCountryCode.uppercased() }
         }
         return v.isEmpty ? nil : v
+    }
+
+    /// The whole name as its language writes it: 王小明 and 김철수, John Smith.
+    nonisolated static func fullName(given: String, family: String) -> String {
+        let parts = [given, family].filter { !$0.isEmpty }
+        let isLatin = (given + family).unicodeScalars.contains { $0.properties.isAlphabetic && $0.value < 0x250 }
+        let familyFirst = family.unicodeScalars.contains { $0.properties.isIdeographic || (0xAC00...0xD7A3).contains($0.value) }
+        return parts.count == 2 && familyFirst && !isLatin ? family + given : parts.joined(separator: " ")
     }
 
     /// What the menu says about the card: the name, and what else it holds.

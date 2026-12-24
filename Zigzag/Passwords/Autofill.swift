@@ -255,6 +255,11 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         return lead + here.prefix(room - 1).map { .login($0) } + [.elsewhere(elsewhere)] + tail
     }
 
+    /// The logins saved for other parts of the site, once that row is picked: Passwords… is last here too.
+    static func elsewhereItems(_ logins: [Credential]) -> [AutofillMenu.Item] {
+        logins.prefix(AutofillMenu.maxRows - 1).map { .login($0) } + [.systemPasswords]
+    }
+
     /// Where the menu showing was put: picking "other parts of the site" lists them in the same place.
     private var field = NSRect.zero
     /// Focused by click or Tab, not by the page.
@@ -524,7 +529,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         case .elsewhere(let logins):
             // The same field, now with the logins of the site's other addresses: picking one is a second, deliberate step.
             guard let target, Self.isInFront(target.webView) else { hide(); return }
-            show(logins.map { .login($0) }, under: field, in: target.webView, frame: target.frame, origin: target.origin)
+            show(Self.elsewhereItems(logins), under: field, in: target.webView, frame: target.frame, origin: target.origin)
         case .generate: fillGenerated()
         case .contact: fillContact()
         case .systemPasswords: openSystemPasswords()
@@ -819,7 +824,12 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) return false;
         if (el.type === 'password') return !/new-password/.test(el.autocomplete || '');
         if (!['text', 'email', 'tel', ''].includes(el.type)) return false;
-        if (/username|email/.test(el.autocomplete || '')) return true;
+        const auto = (el.autocomplete || '').toLowerCase();
+        if (/username|email/.test(auto)) return true;
+        // Your own name on a sign-up form isn't what you sign in with.
+        const hint = [el.name, el.id, el.placeholder, el.getAttribute('aria-label')].filter(Boolean).join(' ');
+        if (/\\b(given-name|additional-name|family-name)\\b/.test(auto)) return false;
+        if (/(first|last|middle|full|given|family)[ _-]?name|surname/i.test(hint) && !/user[ _-]?name|e-?mail|login/i.test(hint)) return false;
         const scope = el.form || document;
         return !!scope.querySelector('input[type=password]') && /user|login|email|account|id|name/i.test((el.name || '') + (el.id || '') + (el.placeholder || '') + (el.getAttribute('aria-label') || ''));
       };
@@ -920,7 +930,6 @@ final class Autofill: NSObject, WKScriptMessageHandler {
       document.addEventListener('focusin', (e) => { if (!window.__zigzagFilling && wanted(e.target) && byYou(e.target)) report(e.target, true); }, true);
       document.addEventListener('focusout', (e) => { if (wanted(e.target)) post({ kind: 'blur' }); }, true);
       document.addEventListener('input', (e) => { if (window.__zigzagSuggesting && wanted(e.target)) post({ kind: 'blur' }); }, true);
-      window.addEventListener('scroll', () => { if (window.__zigzagSuggesting) post({ kind: 'blur' }); }, true);
       document.addEventListener('keydown', (e) => {
         if (!e.isTrusted) return;
         if (e.key === 'Tab') { pressed = 'Tab'; pressedAt = performance.now(); }
@@ -1103,6 +1112,10 @@ final class Autofill: NSObject, WKScriptMessageHandler {
       if (/state|province|region|county/.test(h)) return 'address-level1';
       if (/zip|postal|postcode/.test(h)) return 'postal-code';
       if (/country/.test(h)) return el.tagName === 'SELECT' ? 'country' : 'country-name';
+      // The name you go by on a site is yours to pick, and the card has no middle name. Rails calls your own name
+      // user[name], with the id user_name.
+      if (auto === 'username' || auto === 'nickname' || auto === 'additional-name' || /middle[ _-]?name/.test(h)) return null;
+      if (/user[ _-]?name|nick[ _-]?name|screen[ _-]?name/.test(h) && !/\\[name\\]$/.test(el.name || '')) return null;
       if (/name/.test(h)) return 'name';
       return null;
     };
@@ -1349,6 +1362,8 @@ final class AutofillMenu: FloatingPanelView {
     func move(_ delta: Int) {
         guard !rows.isEmpty else { return }
         selection = selection < 0 ? (delta > 0 ? 0 : rows.count - 1) : (selection + delta + rows.count) % rows.count
+        // The cursor stays in the page's field, so VoiceOver has to be told.
+        Announcement.post(rows[selection].spoken)
     }
 
     #if DEBUG
@@ -1462,6 +1477,9 @@ final class AutofillRow: InteractiveView {
 
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
+
+    /// What VoiceOver says when the arrow keys reach it.
+    var spoken: String { [name.stringValue, detail.stringValue].filter { !$0.isEmpty }.joined(separator: ", ") }
 
     #if DEBUG
     var debugName: String { name.stringValue }

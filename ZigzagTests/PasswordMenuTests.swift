@@ -242,6 +242,26 @@ struct PasswordMenuTests {
         #expect(heard.moves.count > count)
     }
 
+    /// A box on the page scrolling by itself, a carousel or the page's own glide, leaves the menu: only your own scroll
+    /// closes it (`Autofill.scrollHidesMenu`).
+    @Test func aBoxThatScrollsByItselfLeavesTheMenu() async throws {
+        let (webView, window, heard, _) = await page("""
+        <form><input id="u" name="email" autocomplete="username"><input id="p" type="password"></form>
+        <div id="box" style="width:200px;height:60px;overflow:auto"><div style="height:600px"></div></div>
+        """, drawn: true)
+        defer { window.orderOut(nil) }
+        let (x, y) = try await spot("#u", in: webView)
+        try await click(webView, x: x, y: y)
+        try #require(heard.kinds.contains("focus"))
+        _ = try await webView.callAsyncJavaScript("window.__zigzagSuggesting = true", arguments: [:], in: nil, contentWorld: .defaultClient)
+        _ = try await webView.callAsyncJavaScript("""
+        const box = document.getElementById('box');
+        await new Promise((done) => { box.addEventListener('scroll', done, { once: true }); box.scrollTop = 200; });
+        """, arguments: [:], in: nil, contentWorld: .page)
+        _ = try await webView.callAsyncJavaScript("return 1", arguments: [:], in: nil, contentWorld: .defaultClient)
+        #expect(!heard.kinds.contains("blur"))
+    }
+
     /// Pinched in, the page's CSS pixels are bigger on screen: the menu still goes under the field (#378).
     @Test func aPinchedPageStillPutsTheMenuUnderItsField() {
         let css = NSRect(x: 40, y: 90, width: 320, height: 30)
@@ -980,6 +1000,29 @@ struct PasswordMenuTests {
         #expect(items.count == AutofillMenu.maxRows)
         #expect(items.first == "strong")
         #expect(items.last == "elsewhere: mail")
+    }
+
+    /// The logins for other parts of the site, once that row is picked, end with Passwords… as every list does.
+    @Test func theOtherPartsOfTheSiteEndWithPasswords() {
+        let many = (0..<12).map { login("https://mail.example.com", "user\($0)") }
+        let items = Autofill.elsewhereItems(many)
+        #expect(items.count == AutofillMenu.maxRows)
+        #expect(names(items).first == "user0")
+        guard case .systemPasswords? = items.last else { Issue.record("no Passwords… row"); return }
+    }
+
+    /// The cursor stays in the page's field, so each row the arrow keys reach is said.
+    @Test func theArrowKeysSayWhichRowTheyreOn() throws {
+        let origin = try #require(Origin(URL(string: "https://example.com")))
+        let menu = AutofillMenu(items: [.login(login("https://example.com", "sam")), .systemPasswords], origin: origin)
+        var heard: [String] = []
+        let listening = Announcement.debugPosted.observe { heard.append($0) }
+        defer { listening.cancel() }
+        menu.move(1)
+        menu.move(1)
+        #expect(heard.count == 2)
+        #expect(heard.first?.hasPrefix("sam") == true)
+        #expect(heard.last?.hasPrefix("Passwords…") == true)
     }
 
     @Test func theNoteRowTakesNoClick() throws {
