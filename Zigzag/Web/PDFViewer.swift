@@ -184,6 +184,8 @@ final class PDFViewerView: NSView {
         contents.outline = info.outline
         // The Pages and Contents switch only when there are contents to show.
         sidebarSwitch.isHidden = !contents.hasEntries
+        // The page was told as it showed, before its headings were here to mark one.
+        shownPage = -1
         pageChanged()
         bar.isHidden = false
         needsLayout = true

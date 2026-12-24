@@ -627,7 +627,7 @@ struct SpaceEditorPlacementTests {
         #expect(panel.frame.minY >= SpaceEditorPanel.topMargin && panel.frame.maxY <= height - SpaceEditorPanel.bottomMargin + 0.5)
         let profile = try #require(panel.selfAndDescendants(of: DropdownButton.self).first)
         #expect(abs(panel.bounds.maxY - profile.frame.maxY - Tokens.Space.x3) < 0.5)
-        let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+        let scroll = try #require(panel.selfAndDescendants(of: NSScrollView.self).first)
         #expect(scroll.frame.maxY < profile.frame.minY)
         let content = try #require(scroll.documentView), editor = try #require(content.subviews.first { $0 is SpaceLookEditor })
         #expect(scroll.hasVerticalScroller == (panel.contentHeight > panel.frame.height + 0.5))
