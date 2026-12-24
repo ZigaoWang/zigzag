@@ -499,7 +499,7 @@ struct AppLinkQuestionTests {
 @Suite(.serialized)
 struct PinLinkTests {
     /// WebKit's own Open Link in New Window: the page asks for a new web view, which WebKit doesn't count as clicked.
-    private final class NewWindowItem: NSObject {
+    final class NewWindowItem: NSObject {
         let page: BrowserWebView, link: URL
         init(page: BrowserWebView, link: URL) {
             self.page = page

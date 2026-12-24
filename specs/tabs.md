@@ -291,6 +291,9 @@
   Test: EverydayFlowsTests.aLinkInMiniComesBackToTheWindowAsATab
 - The same from a private window → the Mini is private: its own store, never saved to History or brought back after an update.
   Test: MiniFromPageTests.aPrivateWindowsMiniIsPrivate
+- The same from an installed app's window → the Mini opens over that window, and the app's page stays; a link to another app asks there.
+  Test: AppAndMiniLinkTests.aShiftClickInAnAppOpensAMiniAndLeavesTheAppsPage
+  Test: AppAndMiniLinkTests.openLinkInZigzagMiniFromAnAppOpensOne
 - ⌘O in a Mini opened from a page → the same live page becomes a tab right after the one it came from.
   Test: MiniFromPageTests.openInZigzagPutsItRightAfterTheTabItCameFrom
   Test: EverydayFlowsTests.aLinkInMiniComesBackToTheWindowAsATab

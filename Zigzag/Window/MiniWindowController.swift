@@ -629,6 +629,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     /// history, nothing reloads), in a Zigzag Mini window of its own, as if it had been opened there. It wears the
     /// tab's space. The tab has already left the list (`TabManager.release`). `browser`: the window it came from,
     /// which it opens over the middle of; `point`: where on screen it was let go, which its strip's middle goes to.
+    /// An installed app's link opens here too, in a tab made for it.
     @discardableResult
     static func open(moving tab: Tab, from browser: NSWindow?, at point: NSPoint? = nil) -> MiniWindowController {
         let screen = point.flatMap { p in NSScreen.screens.first { NSMouseInRect(p, $0.frame, false) } } ?? browser?.screen ?? NSScreen.main

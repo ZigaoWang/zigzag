@@ -416,8 +416,10 @@ extension WebAppWindowController: TabHost {
     func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender = .page) {
         switch disposition {
         // A page's link (Tab sends only links to the web here): the page's doing wherever it opens.
-        case .currentTab, .mini:
+        case .currentTab:
             tab.load(url, by: sender)
+        case .mini:
+            openInMini(url, by: sender)
         case .newWindow, .privateWindow:
             WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: disposition == .privateWindow, by: sender, profile: tab.linkProfile)
         case .foregroundTab, .backgroundTab:
@@ -430,8 +432,26 @@ extension WebAppWindowController: TabHost {
         }
     }
 
+    /// A link for Zigzag Mini (⇧-click, Open Link in Zigzag Mini): one over this window, in the page's space and profile.
+    /// A link to another app asks here instead. `configuration`: WebKit's, for the web view it asked for.
+    @discardableResult
+    private func openInMini(_ url: URL, configuration: WKWebViewConfiguration? = nil, asker: WKSecurityOrigin? = nil,
+                            by sender: Tab.LoadSender = .page) -> WKWebView? {
+        guard Tab.route(forPageLink: url, from: tab.url) == .load else {
+            tab.openFromPage(url, isClick: true, asker: asker)
+            return nil
+        }
+        let page = Tab(url: url, spaceID: tab.spaceID, configuration: configuration)
+        page.opener = tab
+        page.firstLoad.sender = sender
+        return MiniWindowController.open(moving: page, from: window).tab.webView
+    }
+
     func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, features: WKWindowFeatures) -> WKWebView? {
         let pending = BrowserWebView.takePendingDisposition(for: tab.webView)
+        if pending == .mini, let url = action.request.url {
+            return openInMini(url, configuration: configuration, asker: action.sourceFrame.securityOrigin)
+        }
         if pending == .newWindow || pending == .privateWindow, let url = action.request.url {
             if Tab.route(forPageLink: url, from: tab.url) == .load {
                 WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: pending == .privateWindow, by: .page, profile: tab.linkProfile)

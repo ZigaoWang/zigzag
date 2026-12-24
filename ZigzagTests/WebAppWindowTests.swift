@@ -293,4 +293,81 @@ struct AppAndMiniLinkTests {
             #expect(browser.tabManager.currentSpaceID != work)
         }
     }
+
+    // MARK: Zigzag Mini
+
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// Runs `body` with the address of a page titled "page", served on this Mac.
+    private func withPage(_ html: String = "", _ body: (URL) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, _ in .html("<!doctype html><title>page</title>" + html) }
+        let site = try await server.start()
+        defer { server.stop() }
+        try await body(site)
+    }
+
+    private func loaded(_ tab: Tab) async throws -> BrowserWebView {
+        #expect(await until { tab.webView?.isLoading == false && tab.webView?.title == "page" })
+        return try #require(tab.webView)
+    }
+
+    /// Chooses the item for `action` in the page's menu, made from WebKit's `items`.
+    private func choose(_ action: String, from items: [NSMenuItem], in page: BrowserWebView) throws {
+        let menu = NSMenu()
+        for item in items { menu.addItem(item) }
+        let press = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                                    windowNumber: page.window?.windowNumber ?? 0, context: nil, eventNumber: 0,
+                                                    clickCount: 1, pressure: 1))
+        page.willOpenMenu(menu, with: press)
+        let item = try #require(menu.items.first { $0.action == NSSelectorFromString(action) })
+        _ = NSApp.sendAction(NSSelectorFromString(action), to: item.target, from: item)
+    }
+
+    @Test func aShiftClickInAnAppOpensAMiniAndLeavesTheAppsPage() async throws {
+        try await besideAWindow { browser, work in
+            let app = try openApp(in: work)
+            defer { app.window?.close() }
+            let tabs = browser.tabManager.allTabs.count, minis = MiniWindowController.all
+            // An app's link asks on its page, with no Mini for it.
+            app.tab(app.tab, openURL: URL(string: "nosuchapp:link")!, disposition: .mini)
+            #expect(MiniWindowController.all.count == minis.count)
+            app.tab(app.tab, openURL: link, disposition: .mini)
+            let mini = try #require(MiniWindowController.all.first { mini in !minis.contains { $0 === mini } })
+            defer { mini.window?.close() }
+            #expect(mini.tab.url == link)
+            #expect(mini.tab.spaceID == work && mini.tab.profile === app.tab.profile)
+            #expect(mini.presentation == .standalone)
+            #expect(app.tab.url == app.app.url)
+            #expect(browser.tabManager.allTabs.count == tabs)
+        }
+    }
+
+    @Test func openLinkInZigzagMiniFromAnAppOpensOne() async throws {
+        try await besideAWindow { browser, work in
+            try await withPage { site in
+                let app = try openApp(site, in: work)
+                defer { app.window?.close() }
+                let page = try await loaded(app.tab)
+                let tabs = browser.tabManager.allTabs.count, minis = MiniWindowController.all
+                let webKit = PinLinkTests.NewWindowItem(page: page, link: site.appending(path: "link"))
+                let original = NSMenuItem(title: "Open Link in New Window", action: #selector(PinLinkTests.NewWindowItem.choose), keyEquivalent: "")
+                original.identifier = NSUserInterfaceItemIdentifier("WKMenuItemIdentifierOpenLinkInNewWindow")
+                original.target = webKit
+                try withExtendedLifetime(webKit) { try choose("openInMini:", from: [original], in: page) }
+                #expect(await until { MiniWindowController.all.count > minis.count })
+                let mini = try #require(MiniWindowController.all.first { mini in !minis.contains { $0 === mini } })
+                defer { mini.window?.close() }
+                _ = try await loaded(mini.tab)
+                #expect(mini.tab.webView?.url?.path == "/link")
+                #expect(mini.tab.profile === app.tab.profile)
+                #expect(page.url?.path == "/" && browser.tabManager.allTabs.count == tabs)
+            }
+        }
+    }
 }
