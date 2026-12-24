@@ -519,6 +519,8 @@
 - 把收藏或分割顯示裡的一個網頁拖到很長的分頁列表上時，現在可以用觸控板捲動列表，停在頂端或底部附近時列表也會自己捲動。拖著分頁停在另一個視窗的列表邊緣，那邊也會一直捲動。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 離線時，或關著 iCloud 同步時移除的固定網頁、收藏或空間，現在不會再回來。如果之後你在另一台 Mac 上改過它，就保留那次改動。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 個人資料裡有幾千個 Cookie 時，剛登入的網站在下次打開 Zigzag 時仍保持登入。以前，更早的 Cookie 可能會把它擠掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 如果 Zigzag 在 Mac 鎖定時啟動，例如夜間更新 macOS 之後，解鎖幾秒後，之前登入的網站就會恢復登入。以前可能一直是登出的狀態，要結束 Zigzag 再打開才行。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 開啟 iCloud 同步時，即使 iCloud 裡已經有同樣的空間或個人資料，固定的分割顯示和並排放著的收藏也會保留。以前網頁還在，但會被拆開。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -514,6 +514,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ziehst du einen Favoriten oder eine Seite aus einer Split View über eine lange Tab-Liste, scrollt die Liste jetzt mit dem Trackpad oder wenn du nahe am oberen oder unteren Rand hältst. Hältst du einen Tab dort in einem anderen Fenster, scrollt auch dessen Liste weiter. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Eine fixierte Seite, ein Favorit oder ein Space, den du offline oder bei ausgeschalteter iCloud-Synchronisierung entfernst, bleibt jetzt entfernt. Hast du ihn danach auf einem anderen Mac geändert, bleibt stattdessen die Änderung. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In einem Profil mit Tausenden von Cookies bleibt eine Website, bei der du dich gerade angemeldet hast, auch nach dem nächsten Öffnen von Zigzag angemeldet. Vorher konnten ältere Cookies ihren Platz einnehmen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Startet Zigzag, während dein Mac gesperrt ist, etwa nach einem nächtlichen macOS-Update, sind deine Anmeldungen bei Websites jetzt wenige Sekunden nach dem Entsperren wieder da. Vorher konntest du abgemeldet bleiben, bis du Zigzag beendet und neu geöffnet hast. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Wenn du die iCloud-Synchronisierung einschaltest, bleiben deine fixierten Split Views und nebeneinander gelegte Favoriten erhalten, auch wenn iCloud denselben Space oder dasselbe Profil schon hat. Vorher blieben die Seiten zwar da, wurden aber getrennt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

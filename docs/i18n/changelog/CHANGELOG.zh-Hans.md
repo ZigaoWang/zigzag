@@ -522,6 +522,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 把收藏或分屏浏览里的一个页面拖到很长的标签页列表上时，现在可以用触控板滚动列表，停在顶部或底部附近时列表也会自己滚动。拖着标签页停在另一个窗口的列表边缘，那边也会一直滚动。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 离线时，或关着 iCloud 同步时移除的固定页面、收藏或空间，现在不会再回来。如果之后你在另一台 Mac 上改过它，就保留那次改动。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 个人资料里有几千个 Cookie 时，刚登录的网站在下次打开 Zigzag 时仍保持登录。以前，更早的 Cookie 可能会把它挤掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 如果 Zigzag 在 Mac 锁定时启动，例如夜间更新 macOS 之后，解锁几秒后，之前登录的网站就会恢复登录。以前可能一直是退出登录的状态，要退出 Zigzag 再打开才行。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 打开 iCloud 同步时，即使 iCloud 里已经有同样的空间或个人资料，固定的分屏浏览和并排放着的收藏也会保留。以前页面还在，但会被拆开。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

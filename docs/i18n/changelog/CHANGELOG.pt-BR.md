@@ -514,6 +514,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Ao arrastar um favorito, ou uma página de uma Split View, sobre uma lista longa de abas, a lista agora rola com o trackpad ou quando você para perto da borda de cima ou de baixo. Segurar uma aba ali em outra janela também mantém aquela lista rolando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Uma página fixada, um favorito ou um espaço que você remove offline, ou com a sincronização do iCloud desativada, agora continua removido. Se você o alterou depois em outro Mac, a alteração é mantida. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Em um perfil com milhares de cookies, um site em que você acabou de iniciar sessão continua com a sessão iniciada quando o Zigzag abre de novo. Antes, cookies mais antigos podiam tomar o lugar dele. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se o Zigzag abre com o Mac bloqueado, por exemplo depois de uma atualização noturna do macOS, os sites em que você tinha sessão iniciada agora voltam alguns segundos depois do desbloqueio. Antes, você podia ficar sem sessão até encerrar e abrir o Zigzag de novo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ativar a sincronização do iCloud mantém suas Split Views fixadas e os favoritos que você deixa lado a lado, mesmo quando o iCloud já tem o mesmo espaço ou perfil. Antes, as páginas ficavam, mas separadas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -514,6 +514,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Sleep je een favoriet, of één pagina uit een Split View, over een lange tabbladlijst, dan scrolt de lijst nu met het trackpad of als je bij de boven- of onderrand blijft. Houd je een tabblad daar in een ander venster, dan blijft ook die lijst scrollen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Een vastgezette pagina, favoriet of space die je offline verwijdert, of terwijl iCloud-synchronisatie uit staat, blijft nu verwijderd. Heb je die daarna op een andere Mac gewijzigd, dan blijft de wijziging bewaard. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In een profiel met duizenden cookies ben je bij een site waar je net bent ingelogd nog steeds ingelogd als Zigzag weer opengaat. Voorheen konden oudere cookies de plaats ervan innemen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Start Zigzag terwijl je Mac is vergrendeld, bijvoorbeeld na een nachtelijke macOS-update, dan ben je een paar seconden na het ontgrendelen weer ingelogd op je sites. Voorheen kon je uitgelogd blijven tot je Zigzag stopte en opnieuw opende. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als je iCloud-synchronisatie aanzet, blijven je vastgezette Split Views en favorieten die je naast elkaar hebt behouden, ook als iCloud dezelfde space of hetzelfde profiel al heeft. Voorheen bleven de pagina’s wel, maar los van elkaar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

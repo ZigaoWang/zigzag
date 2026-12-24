@@ -515,6 +515,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Drag a favorite, or one page out of a split, over a long tab list, and the list now scrolls with the trackpad or when you hold the drag near its top or bottom. Holding a tab there in another window keeps that list scrolling too. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A pinned page, favorite or space you remove while offline, or while iCloud sync is off, now stays removed. If you changed it on another Mac after that, the change is kept instead. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In a profile with thousands of cookies, a site you just signed in to is still signed in when Zigzag opens again. Before, older cookies could take its place. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- If Zigzag starts while your Mac is locked, such as after an overnight macOS update, the sites you were signed in to now come back a few seconds after you unlock. Before, you could be signed out until you quit and opened Zigzag again. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Turning on iCloud sync keeps your pinned Split Views, and favorites you keep side by side, when iCloud already has the same space or profile. Before, the pages stayed but came apart. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

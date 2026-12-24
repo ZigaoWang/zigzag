@@ -514,6 +514,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Quand vous faites glisser un favori, ou une page d’une Split View, au-dessus d’une longue liste d’onglets, la liste défile désormais avec le trackpad ou si vous restez près du haut ou du bas. Un onglet maintenu là dans une autre fenêtre fait aussi défiler sa liste. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Une page épinglée, un favori ou un espace que vous supprimez hors ligne, ou quand la synchronisation iCloud est désactivée, reste désormais supprimé. Si vous l’avez modifié ensuite sur un autre Mac, c’est la modification qui est conservée. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Dans un profil qui contient des milliers de cookies, un site auquel vous venez de vous connecter reste connecté quand Zigzag s’ouvre à nouveau. Avant, des cookies plus anciens pouvaient prendre sa place. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Si Zigzag s’ouvre alors que votre Mac est verrouillé, par exemple après une mise à jour nocturne de macOS, vos connexions aux sites reviennent désormais quelques secondes après le déverrouillage. Avant, vous pouviez rester déconnecté jusqu’à ce que vous quittiez puis rouvriez Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Activer la synchronisation iCloud conserve vos Split View épinglées et les favoris placés côte à côte, même quand iCloud a déjà le même espace ou le même profil. Avant, les pages restaient mais étaient séparées. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

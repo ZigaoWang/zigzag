@@ -514,6 +514,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Al arrastrar un favorito, o una página de Split View, sobre una lista de pestañas larga, la lista ahora se desplaza con el trackpad o si te quedas cerca del borde superior o inferior. Si dejas una pestaña ahí en otra ventana, su lista también sigue desplazándose. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Una página fijada, un favorito o un espacio que quitas sin conexión, o con la sincronización de iCloud desactivada, ahora sigue quitado. Si después lo cambiaste en otro Mac, se conserva ese cambio. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - En un perfil con miles de cookies, un sitio en el que acabas de iniciar sesión sigue con la sesión iniciada cuando Zigzag se vuelve a abrir. Antes, otras cookies más antiguas podían ocupar su lugar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Si Zigzag se abre con el Mac bloqueado, por ejemplo tras una actualización nocturna de macOS, los sitios en los que tenías la sesión iniciada ahora vuelven unos segundos después de desbloquearlo. Antes podías quedarte sin sesión hasta salir de Zigzag y volver a abrirlo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al activar la sincronización de iCloud se conservan tus Split View fijadas y los favoritos que tienes lado a lado, aunque iCloud ya tenga el mismo espacio o perfil. Antes, las páginas se quedaban, pero separadas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

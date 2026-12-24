@@ -514,6 +514,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 즐겨찾기나 Split View의 한 페이지를 긴 탭 목록 위로 드래그하면, 트랙패드로 스크롤하거나 위아래 가장자리 근처에 머무를 때 목록이 스크롤됩니다. 다른 윈도우의 목록 가장자리에 탭을 두고 있어도 그 목록이 계속 스크롤됩니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 오프라인이거나 iCloud 동기화가 꺼져 있을 때 제거한 고정 페이지, 즐겨찾기, 스페이스가 이제 제거된 상태로 유지됩니다. 그 뒤에 다른 Mac에서 변경했다면 변경한 내용이 대신 유지됩니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 쿠키가 수천 개 있는 프로필에서도 방금 로그인한 사이트가 Zigzag을 다시 열었을 때 로그인된 상태로 유지됩니다. 이전에는 오래된 쿠키가 그 자리를 차지할 수 있었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 밤사이 macOS 업데이트 후처럼 Mac이 잠긴 동안 Zigzag이 시작되어도, 잠금을 해제하면 몇 초 안에 로그인해 둔 사이트가 돌아옵니다. 이전에는 Zigzag을 종료했다가 다시 열 때까지 로그아웃된 상태일 수 있었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- iCloud에 같은 스페이스나 프로필이 이미 있어도, iCloud 동기화를 켤 때 고정한 Split View와 나란히 둔 즐겨찾기가 그대로 유지됩니다. 이전에는 페이지는 남아도 서로 떨어졌습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

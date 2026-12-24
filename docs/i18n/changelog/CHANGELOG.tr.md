@@ -514,6 +514,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir favoriyi ya da Bölünmüş Görünümden tek bir sayfayı uzun bir sekme listesinin üzerine sürüklediğinizde, liste artık izleme dörtgeniyle veya üst ya da alt kenarda beklediğinizde kayıyor. Bir sekmeyi başka bir pencerede orada tuttuğunuzda o liste de kaymayı sürdürüyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Çevrimdışıyken ya da iCloud eşzamanlaması kapalıyken kaldırdığınız sabitlenmiş sayfa, favori veya Space artık kaldırılmış kalıyor. Sonradan başka bir Mac’te değiştirdiyseniz onun yerine değişiklik korunuyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Binlerce çerez olan bir profilde, yeni giriş yaptığınız site Zigzag yeniden açıldığında da oturumunuzu koruyor. Eskiden daha eski çerezler onun yerini alabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Zigzag, Mac’iniz kilitliyken açılırsa, örneğin gece yapılan bir macOS güncellemesinden sonra, sitelerdeki oturumlarınız artık kilidi açtıktan birkaç saniye sonra geri geliyor. Eskiden Zigzag’i kapatıp yeniden açana kadar oturumunuz kapalı kalabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- iCloud eşzamanlamasını açmak, iCloud’da aynı Space ya da profil zaten olsa bile sabitlenmiş Bölünmüş Görünümlerinizi ve yan yana tuttuğunuz favorileri koruyor. Eskiden sayfalar kalıyor ama ayrılıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
