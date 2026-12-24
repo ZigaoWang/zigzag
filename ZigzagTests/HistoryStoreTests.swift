@@ -189,7 +189,7 @@ struct HistoryStoreTests {
     }
 
     /// SQLite ignores case in ASCII alone, so a title's Cyrillic and accented capitals are looked for as well.
-    @Test func capitalsOutsideASCIIAreFoundInTitles() throws {
+    @Test func capitalsOutsideASCIIAreFoundInTitles() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -203,8 +203,8 @@ struct HistoryStoreTests {
         for query in ["école", "École", "paris école"] { #expect(found(query) == ["c"], "\(query)") }
         #expect(found("50%") == ["d"])
         #expect(found("новости погода").isEmpty)
-        #expect(store.items(matching: "новости", from: nil, to: nil, limit: 10).map(\.entry.title) == ["Новости дня"])
-        #expect(store.items(matching: "example погода", from: nil, to: nil, limit: 10).map(\.entry.title) == ["ПОГОДА в Москве"])
+        #expect(await store.items(matching: "новости", from: nil, to: nil, limit: 10).map(\.entry.title) == ["Новости дня"])
+        #expect(await store.items(matching: "example погода", from: nil, to: nil, limit: 10).map(\.entry.title) == ["ПОГОДА в Москве"])
 
         // Other words are asked for as they were, once each.
         let plain = HistoryStore.likes(["news", "上海"], from: 3)

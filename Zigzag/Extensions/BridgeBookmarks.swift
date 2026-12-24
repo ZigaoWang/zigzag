@@ -62,7 +62,7 @@ final class BridgeBookmarks: BridgeNamespace {
         guard ["bookmarks.onCreated", "bookmarks.onRemoved", "bookmarks.onChanged", "bookmarks.onMoved", "bookmarks.onChildrenReordered"]
             .contains(where: { bridge.isListened($0) }) else { return }
         for id in after.keys.sorted() where before[id] == nil {
-            bridge.emit("bookmarks.onCreated", [id, BookmarksAPI.node(id, in: tree, depth: 0)])
+            bridge.emit("bookmarks.onCreated", [id, BookmarksAPI.node(id, in: tree, depth: 0, index: after[id]?.index)])
         }
         for (id, was) in before where after[id] == nil {
             var gone: [String: Any] = ["id": id, "title": was.title, "parentId": was.parentId, "index": was.index]
@@ -148,15 +148,15 @@ enum BookmarksAPI {
         case "get":
             let ids = (args.first as? [String]) ?? args.string(0).map { [$0] } ?? []
             guard ids.allSatisfy({ exists($0, in: tree) }) else { throw BridgeError("Can't find bookmark") }
-            return ids.map { node($0, in: tree, depth: 0) }
+            return nodes(ids, in: tree)
         case "getChildren":
             guard let id = args.string(0), exists(id, in: tree) else { throw BridgeError("Can't find bookmark") }
-            return children(of: id, in: tree).map { node($0, in: tree, depth: 0) }
+            return children(of: id, in: tree).enumerated().map { node($1, in: tree, depth: 0, index: $0) }
         case "getRecent":
             let count = max(1, Int(saturating: args.number(0) ?? 10))
-            return tree.allPages.sorted { $0.added > $1.added }.prefix(count).map { node($0.id.uuidString, in: tree, depth: 0) }
+            return nodes(tree.allPages.sorted { $0.added > $1.added }.prefix(count).map(\.id.uuidString), in: tree)
         case "search":
-            return search(args.first, in: tree).map { node($0, in: tree, depth: 0) }
+            return nodes(search(args.first, in: tree), in: tree)
         case "create":
             return node(try create(args.object(0), in: &tree), in: tree, depth: 0)
         case "update":
@@ -204,13 +204,28 @@ enum BookmarksAPI {
         return item(id, in: tree).flatMap { tree.parent(of: $0) }.map { self.id(of: $0, in: tree) }
     }
 
-    static func node(_ id: String, in tree: BookmarkTree, depth: Int) -> [String: Any] {
+    /// Nodes found here and there, without their children. Each folder they're in is numbered once, however many of
+    /// them it holds.
+    private static func nodes(_ ids: [String], in tree: BookmarkTree) -> [[String: Any]] {
+        var places: [String: [String: Int]] = [:]
+        return ids.map { id in
+            guard let parent = parent(of: id, in: tree) else { return node(id, in: tree, depth: 0) }
+            if places[parent] == nil {
+                places[parent] = Dictionary(children(of: parent, in: tree).enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+            }
+            return node(id, in: tree, depth: 0, index: places[parent]?[id])
+        }
+    }
+
+    /// `index`: its place in its folder when the caller is already going through that folder. Looking it up reads the
+    /// whole folder.
+    static func node(_ id: String, in tree: BookmarkTree, depth: Int, index: Int? = nil) -> [String: Any] {
         let found = item(id, in: tree).flatMap { tree[$0] }
         let title = id == root ? "" : found.map { BookmarkStore.name(of: $0.id, in: tree) } ?? ""
         var node: [String: Any] = ["id": id, "title": title, "syncing": false]
         if let parent = parent(of: id, in: tree) {
             node["parentId"] = parent
-            node["index"] = children(of: parent, in: tree).firstIndex(of: id) ?? 0
+            node["index"] = index ?? children(of: parent, in: tree).firstIndex(of: id) ?? 0
         }
         if let found { node["dateAdded"] = found.added.timeIntervalSince1970 * 1000 }
         if let url = found?.url {
@@ -218,7 +233,7 @@ enum BookmarksAPI {
         } else {
             if id == bar { node["folderType"] = "bookmarks-bar" }
             if id == other { node["folderType"] = "other" }
-            if depth > 0 { node["children"] = children(of: id, in: tree).map { self.node($0, in: tree, depth: depth - 1) } }
+            if depth > 0 { node["children"] = children(of: id, in: tree).enumerated().map { self.node($1, in: tree, depth: depth - 1, index: $0) } }
         }
         return node
     }

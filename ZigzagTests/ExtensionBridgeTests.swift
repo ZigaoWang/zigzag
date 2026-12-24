@@ -17,30 +17,56 @@ struct ExtensionBridgeTests {
         return store
     }
 
-    @Test func searchesByTextAndTimeNewestFirst() {
+    @Test func searchesByTextAndTimeNewestFirst() async {
         let history = store()
-        #expect(history.items(matching: "", from: nil, to: nil, limit: 10).map(\.entry.title) == ["GitHub", "Bauhaus", "Old page"])
-        #expect(history.items(matching: "bauhaus wiki", from: nil, to: nil, limit: 10).map(\.entry.title) == ["Bauhaus"])
-        #expect(history.items(matching: "", from: Date(timeIntervalSinceNow: -86_400), to: nil, limit: 10).count == 2)
-        #expect(history.items(matching: "", from: nil, to: nil, limit: 1).count == 1)
+        #expect(await history.items(matching: "", from: nil, to: nil, limit: 10).map(\.entry.title) == ["GitHub", "Bauhaus", "Old page"])
+        #expect(await history.items(matching: "bauhaus wiki", from: nil, to: nil, limit: 10).map(\.entry.title) == ["Bauhaus"])
+        #expect(await history.items(matching: "", from: Date(timeIntervalSinceNow: -86_400), to: nil, limit: 10).count == 2)
+        #expect(await history.items(matching: "", from: nil, to: nil, limit: 1).count == 1)
         // Text that would mean something to SQL is only text.
-        #expect(history.items(matching: "%", from: nil, to: nil, limit: 10).isEmpty)
+        #expect(await history.items(matching: "%", from: nil, to: nil, limit: 10).isEmpty)
     }
 
-    @Test func idsAreStableAndFindTheirPage() {
+    @Test func thePagesVisitedMostComeFirst() async {
+        let history = store()
+        for _ in 0..<5 { history.recordVisit(url: URL(string: "https://en.wikipedia.org/wiki/Bauhaus")!, title: "Bauhaus") }
+        #expect(await history.mostVisited(limit: 2).map(\.title) == ["Bauhaus", "GitHub"])
+    }
+
+    /// Each extension hears the Mac go idle by the time it asked for, once a change, whatever another asked for.
+    @Test func eachExtensionHasItsOwnIdleTime() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let idle = BridgeIdle(host: ExtensionHost(profile: Profiles.shared.profile(Profile.defaultID)))
+        _ = try await idle.call("setDetectionInterval", args: [300], extensionID: "vault")
+        _ = try await idle.call("setDetectionInterval", args: [3600], extensionID: "tracker")
+        func heard(after quiet: Double, by listeners: Set<String> = ["vault", "tracker", "plain"]) -> [String] {
+            idle.changes(for: listeners) { quiet >= $0 ? "idle" : "active" }.map { "\($0.id) \($0.state)" }
+        }
+        #expect(heard(after: 0).isEmpty)
+        #expect(heard(after: 90) == ["plain idle"])
+        #expect(heard(after: 400) == ["vault idle"])
+        #expect(heard(after: 400).isEmpty)
+        #expect(heard(after: 4000) == ["tracker idle"])
+        #expect(heard(after: 0) == ["plain active", "tracker active", "vault active"])
+        // Gone and back, it starts over with the usual minute.
+        idle.release("vault")
+        #expect(heard(after: 0, by: ["vault"]).isEmpty && heard(after: 90, by: ["vault"]) == ["vault idle"])
+    }
+
+    @Test func idsAreStableAndFindTheirPage() async {
         let history = store()
         let url = URL(string: "https://github.com/")!
-        let first = history.items(matching: "github", from: nil, to: nil, limit: 1).first
+        let first = await history.items(matching: "github", from: nil, to: nil, limit: 1).first
         #expect(first?.id == history.item(for: url)?.id)
     }
 
-    @Test func removesARangeAndSaysWhatWent() {
+    @Test func removesARangeAndSaysWhatWent() async {
         let history = store()
         var removed: [URL]?
         history.onRemove = { removed = $0 }
         _ = history.remove(from: Date(timeIntervalSinceNow: -20 * 86_400), to: Date(timeIntervalSinceNow: -86_400))
         #expect(removed == [URL(string: "https://example.com/old")!])
-        #expect(history.items(matching: "", from: nil, to: nil, limit: 10).count == 2)
+        #expect(await history.items(matching: "", from: nil, to: nil, limit: 10).count == 2)
     }
 
     @Test func valuesCrossAsJSON() throws {
@@ -1750,7 +1776,7 @@ struct ExtensionSessionsTests {
         let entries = BridgeSessions.mine(tabs: [a, b, elsewhere, blank, a],
                                           windows: [(windowID, window(space: home, pages: ["one", "two"]), Date(timeIntervalSince1970: 200)),
                                                     (UUID(), window(space: away, pages: ["three"]), Date(timeIntervalSince1970: 600))],
-                                          profile: mine, profileOf: profileOf)
+                                          profile: mine, profileOf: profileOf) { _ in nil }
         let sessions = BridgeSessions.recentlyClosed(entries, maxResults: nil).map(BridgeSessions.session)
         #expect(sessions.map { $0["lastModified"] as? Int } == [300, 200, 100])
         let tab = sessions[0]["tab"] as? [String: Any]
@@ -1764,6 +1790,23 @@ struct ExtensionSessionsTests {
         #expect((shown?["tabs"] as? [[String: Any]])?.map { $0["title"] as? String } == ["one", "two"])
         #expect((shown?["tabs"] as? [[String: Any]])?.map { $0["index"] as? Int } == [0, 1])
         #expect(JSONSerialization.isValidJSONObject(sessions))
+    }
+
+    /// A closed window had spaces on two profiles: each profile's extensions are given only its own tabs, pinned pages
+    /// and favorites.
+    @Test func aWindowOfTwoProfilesListsOnlyThisOnes() {
+        var both = window(space: home, pages: ["one"])
+        both.spaces += window(space: away, pages: ["secret"]).spaces
+        let pinned = UUID(), theirs = UUID(), gone = UUID()
+        both.bookmarkTabs = [(pinned, "pinned"), (theirs, "theirs"), (gone, "gone")].map { id, title in
+            SessionState.BookmarkTabState(bookmarkID: id, tab: SessionState.TabState(id: UUID(), url: URL(string: "https://\(title).example/"), title: title,
+                                                                                     lastActivated: Date(), createdAt: Date()))
+        }
+        let entries = BridgeSessions.mine(tabs: [], windows: [(UUID(), both, Date(timeIntervalSince1970: 200))], profile: mine, profileOf: profileOf) {
+            [pinned: mine, theirs: other][$0]
+        }
+        let listed = BridgeSessions.recentlyClosed(entries, maxResults: nil).map(BridgeSessions.session).first?["window"] as? [String: Any]
+        #expect((listed?["tabs"] as? [[String: Any]])?.map { $0["title"] as? String } == ["one", "pinned"])
     }
 
     @Test func maxResultsDefaultsToAndStopsAt25() {

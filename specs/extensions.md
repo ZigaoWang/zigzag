@@ -410,6 +410,16 @@
 - The same while the page asks something → it hears Cancel, and nothing it asks or opens after that comes up.
   Test: ExtensionSignInTests.closedWhileItAsksThePageAsksNothingMore
 
+## What an extension reads
+- Recently closed windows (`sessions`) → only the tabs, pinned pages and favorites of the extension's own profile, though the window had other profiles' spaces too; restoring it brings all of it back.
+  Test: ExtensionSessionsTests.aWindowOfTwoProfilesListsOnlyThisOnes
+- Bookmarks in a folder of thousands → read without holding up the window.
+  Test: BookmarksAPITests.aBigFolderIsNumberedInOneGo
+- History and most visited sites → read off the main thread; `maxResults: 0` gives every page, as in Chrome, up to 10,000.
+  Test: ExtensionBridgeTests.searchesByTextAndTimeNewestFirst
+- The Mac going idle (`idle`) → each extension hears it after the time it asked for itself, a minute unless it asks.
+  Test: ExtensionBridgeTests.eachExtensionHasItsOwnIdleTime
+
 ## Keyboard shortcuts
 - An extension with commands → its own box under Extensions in Settings › Shortcuts, each command with its keys; the one that opens its button is called Open the extension. Its box in Settings › Extensions has Keyboard Shortcuts, whose Change… opens that box.
   Test: ExtensionShortcutsTests.settingsListsAnExtensionsCommandsUnderShortcuts

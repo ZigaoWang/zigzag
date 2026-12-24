@@ -54,10 +54,12 @@ final class BridgeHistory: BridgeNamespace {
         switch fn {
         case "search":
             let query = args.object(0)
-            let limit = Int(saturating: query.number("maxResults") ?? 100)
+            // In Chrome 0 is as many as there are.
+            let wanted = Int(saturating: query.number("maxResults") ?? 100)
+            let limit = wanted == 0 ? HistoryStore.mostItems : wanted
             // Chrome's default reaches back a day when there's no start time.
             let start = query.date("startTime") ?? (query["startTime"] == nil ? Date(timeIntervalSinceNow: -86_400) : nil)
-            return store.items(matching: query.string("text") ?? "", from: start, to: query.date("endTime"), limit: limit).map(Self.item)
+            return await store.items(matching: query.string("text") ?? "", from: start, to: query.date("endTime"), limit: limit).map(Self.item)
         case "getVisits":
             guard let url = args.object(0).string("url").flatMap(URL.init(string:)), let found = store.item(for: url) else { return [Any]() }
             // Zigzag keeps a page's latest visit and how many, not each one: the latest stands for them.
@@ -127,7 +129,7 @@ final class BridgeTopSites: BridgeNamespace {
         let host = try liveHost()
         var seen = Set<String>(), sites: [[String: Any]] = []
         let favorites = Library.shared.favorites(in: host.profileID).map { ($0.url, $0.title) }
-        let visited = (host.profile?.history.mostVisited(limit: 20) ?? []).map { ($0.url, $0.title) }
+        let visited = (await host.profile?.history.mostVisited(limit: 20) ?? []).map { ($0.url, $0.title) }
         for (url, title) in favorites + visited where sites.count < 10 && seen.insert(url.absoluteString).inserted {
             sites.append(["url": url.absoluteString, "title": title])
         }
@@ -226,15 +228,25 @@ final class BridgeSessions: BridgeNamespace {
     /// This profile's closed tabs and windows, from every everyday window.
     private func closed() -> [Entry] {
         let found = WindowManager.shared.recentlyClosed
-        return Self.mine(tabs: found.tabs, windows: found.windows, profile: profileID, profileOf: Library.shared.profileID(ofSpace:))
+        return Self.mine(tabs: found.tabs, windows: found.windows, profile: profileID, profileOf: Library.shared.profileID(ofSpace:)) { page in
+            let library = Library.shared
+            if let space = library.spaceID(ofBookmark: page) { return library.profileID(ofSpace: space) }
+            return library.isFavorite(page) ? library.directory.profileID(ofFavorite: page) : nil
+        }
     }
 
-    /// The tabs with a page and the windows on `profile`, each tab once.
+    /// The tabs with a page and the windows on `profile`, each tab once. A window has spaces of every profile: only
+    /// this one's tabs, pinned pages and favorites are listed of it, though all of it comes back when it's restored.
     static func mine(tabs: [TabManager.ClosedTab], windows: [(id: UUID, state: SessionState.WindowState, closedAt: Date)],
-                     profile: UUID, profileOf: (UUID) -> UUID) -> [Entry] {
+                     profile: UUID, profileOf: (UUID) -> UUID, profileOfPage: (UUID) -> UUID?) -> [Entry] {
         var seen = Set<UUID>()
         let kept = tabs.filter { $0.url != nil && profileOf($0.spaceID) == profile && seen.insert($0.id).inserted }.map(Entry.tab)
-        return kept + windows.filter { profileOf($0.state.currentSpaceID) == profile }.map { Entry.window(id: $0.id, state: $0.state, closedAt: $0.closedAt) }
+        return kept + windows.filter { profileOf($0.state.currentSpaceID) == profile }.map { window in
+            var state = window.state
+            state.spaces.removeAll { profileOf($0.spaceID) != profile }
+            state.bookmarkTabs.removeAll { profileOfPage($0.bookmarkID) != profile }
+            return Entry.window(id: window.id, state: state, closedAt: window.closedAt)
+        }
     }
 
     /// Newest first; a tie goes to the one listed later, as it closed after.
@@ -1029,14 +1041,16 @@ final class BridgeIdle: BridgeNamespace {
     /// The extensions it answers: one profile's.
     weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
-    private var interval: Double = 60
+    /// How long each extension wants the Mac quiet before it's idle, and what it was last told: one asking for an hour
+    /// leaves another's five minutes alone.
+    private var intervals: [String: Double] = [:]
+    private var last: [String: String] = [:]
     private var timer: Timer?
-    private var last = "active"
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         switch fn {
         case "queryState": return Self.state(threshold: max(15, args.number(0) ?? 60))
-        case "setDetectionInterval": interval = max(15, args.number(0) ?? 60); return nil
+        case "setDetectionInterval": intervals[extensionID] = max(15, args.number(0) ?? 60); return nil
         case "getAutoLockDelay": return 0
         default: throw BridgeError.unsupported(Self.name, fn)
         }
@@ -1044,15 +1058,38 @@ final class BridgeIdle: BridgeNamespace {
 
     func startEvents() {
         guard timer == nil else { return }
-        last = Self.state(threshold: interval)
+        // What it is now is no change to tell.
+        last = [:]
+        tell()
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 guard let bridge = self.host?.bridge, bridge.isListened("idle.onStateChanged") else { self.timer?.invalidate(); self.timer = nil; return }
-                let now = Self.state(threshold: self.interval)
-                if now != self.last { self.last = now; bridge.emit("idle.onStateChanged", [now]) }
+                self.tell()
             }
         }
+    }
+
+    private func tell() {
+        guard let bridge = host?.bridge else { return }
+        for (id, state) in changes(for: bridge.listeners(to: "idle.onStateChanged"), state: Self.state(threshold:)) {
+            bridge.emit("idle.onStateChanged", [state], to: id)
+        }
+    }
+
+    /// The listening extensions the Mac's state has changed for since they were last told, each by its own interval. One
+    /// that has only just started listening is told from its next change on.
+    func changes(for listeners: Set<String>, state: (Double) -> String) -> [(id: String, state: String)] {
+        listeners.sorted().compactMap { id in
+            let now = state(intervals[id] ?? 60)
+            let before = last.updateValue(now, forKey: id)
+            return before == nil || before == now ? nil : (id, now)
+        }
+    }
+
+    func release(_ extensionID: String) {
+        intervals[extensionID] = nil
+        last[extensionID] = nil
     }
 
     static func state(threshold: Double) -> String {

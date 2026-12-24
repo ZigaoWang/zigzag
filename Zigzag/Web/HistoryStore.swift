@@ -574,16 +574,20 @@ final class HistoryStore {
         return results
     }
 
+    /// The most `items` gives.
+    nonisolated static let mostItems = 10_000
+
     /// Pages for an extension's `history.search`: the text in the address or title (every word, or anything when
-    /// empty), last visited in the range, newest first, each with its row's number as a stable ID.
-    func items(matching text: String, from start: Date?, to end: Date?, limit: Int) -> [(id: Int64, entry: HistoryEntry)] {
+    /// empty), last visited in the range, newest first, each with its row's number as a stable ID. Read off the main
+    /// thread: it can go through every page.
+    func items(matching text: String, from start: Date?, to end: Date?, limit: Int) async -> [(id: Int64, entry: HistoryEntry)] {
         let words = Self.words(text)
         var clauses = ["last_visit >= ?1", "last_visit <= ?2"]
         let (matching, patterns) = Self.likes(words, from: 3)
         clauses += matching
-        let sql = "SELECT rowid, url, title, visit_count, last_visit FROM visits WHERE \(clauses.joined(separator: " AND ")) ORDER BY last_visit DESC LIMIT \(max(1, min(limit, 10_000)))"
+        let sql = "SELECT rowid, url, title, visit_count, last_visit FROM visits WHERE \(clauses.joined(separator: " AND ")) ORDER BY last_visit DESC LIMIT \(max(1, min(limit, Self.mostItems)))"
         let from = (start ?? .distantPast).timeIntervalSince1970, to = (end ?? .distantFuture).timeIntervalSince1970
-        return database.sync { db in
+        return await database.read { db in
             var statement: OpaquePointer?
             guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { return [] }
             defer { sqlite3_finalize(statement) }
@@ -617,9 +621,9 @@ final class HistoryStore {
         }
     }
 
-    /// The pages visited most, weighed by how recent, for `topSites.get`.
-    func mostVisited(limit: Int) -> [HistoryEntry] {
-        database.sync { HistoryDatabase.query($0, "SELECT url, title, visit_count, last_visit FROM visits ORDER BY visit_count * 1.0 / (1 + (strftime('%s','now') - last_visit) / 604800.0) DESC LIMIT \(limit)") { _ in } }
+    /// The pages visited most, weighed by how recent, for `topSites.get`. Every page is scored, so off the main thread.
+    func mostVisited(limit: Int) async -> [HistoryEntry] {
+        await database.read { HistoryDatabase.query($0, "SELECT url, title, visit_count, last_visit FROM visits ORDER BY visit_count * 1.0 / (1 + (strftime('%s','now') - last_visit) / 604800.0) DESC LIMIT \(limit)") { _ in } }
     }
 
     /// Takes out what was last visited between two times, for `history.deleteRange`.

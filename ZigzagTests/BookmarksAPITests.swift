@@ -52,6 +52,31 @@ struct BookmarksAPITests {
         #expect((try call("getRecent", [5], &tree) as? [[String: Any]])?.count == 2)
     }
 
+    /// Every way of reading a node gives its place in its folder, and a folder of thousands is read once, not once for
+    /// each bookmark in it.
+    @Test func aBigFolderIsNumberedInOneGo() throws {
+        var tree = BookmarkTree()
+        let folder = BookmarkItem.folder("Big")
+        tree.add(.page(URL(string: "https://first.example.com/")!, title: "First"), to: tree.bar)
+        tree.add(folder, to: tree.bar)
+        let pages = (0..<3000).map { BookmarkItem.page(URL(string: "https://p\($0).example.com/")!, title: "Page \($0)") }
+        for page in pages { tree.add(page, to: folder.id) }
+        let started = ContinuousClock.now
+        let root = try #require((try call("getTree", [], &tree) as? [[String: Any]])?.first)
+        let found = try #require(try call("search", ["page"], &tree) as? [[String: Any]])
+        let kids = try #require(try call("getChildren", [folder.id.uuidString], &tree) as? [[String: Any]])
+        // Each bookmark numbered by reading the folder took a minute; the bound is loose for a busy Mac.
+        #expect(ContinuousClock.now - started < .seconds(5))
+        let bar = try #require((root["children"] as? [[String: Any]])?.first?["children"] as? [[String: Any]])
+        #expect(bar.map { $0["index"] as? Int } == [0, 1])
+        for list in [bar[1]["children"] as? [[String: Any]] ?? [], found, kids] {
+            #expect(list.map { $0["index"] as? Int } == Array(0..<3000))
+        }
+        let last = try #require((try call("get", [[pages[2999].id.uuidString]], &tree) as? [[String: Any]])?.first)
+        #expect(last["index"] as? Int == 2999 && last["parentId"] as? String == folder.id.uuidString)
+        #expect((try call("get", ["2"], &tree) as? [[String: Any]])?.first?["index"] as? Int == 1)
+    }
+
     @Test func aChangeIsSeenAsChromeWouldTellIt() {
         var tree = BookmarkTree()
         let before = BookmarksAPI.snapshot(tree)

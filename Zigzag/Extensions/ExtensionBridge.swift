@@ -237,6 +237,11 @@ final class ExtensionBridge {
         Task { try? await context.loadBackgroundContent() }
     }
 
+    /// The extensions listening to `event`.
+    func listeners(to event: String) -> Set<String> {
+        Set(ports.values.filter { $0.events.contains(event) }.map(\.id))
+    }
+
     /// Tells every extension listening to `event` (all of them, or only `extensionID`). About a private window
     /// (`isPrivate`), only those allowed in private windows. A sleeping background hears a waking event once it's up.
     func emit(_ event: String, _ args: [Any], to extensionID: String? = nil, isPrivate: Bool = false) {
