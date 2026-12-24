@@ -702,7 +702,16 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                 let closes = !closeButton.isHidden && i == closeLine
                 if closes { closeButton.frame.origin = NSPoint(x: bounds.width - Self.buttonEdge - button.width, y: pixel(top + (side - button.height) / 2)) }
                 let x = piece.icon.frame.maxX + Self.titleOffset
-                let end = closes ? closeButton.frame.minX - Self.buttonGap : bounds.width - Self.inset
+                var end = closes ? closeButton.frame.minX - Self.buttonGap : bounds.width - Self.inset
+                // Clear of the ×'s place, shown or not, as on a row of one page.
+                var glyphEnd = bounds.width - Self.buttonEdge - button.width - Self.buttonGap
+                if index == 0, showsNumber, let hint = numberHint {
+                    // On the line of the row's own page, which the number opens.
+                    let height = NumberHintView.height
+                    hint.frame = NSRect(x: bounds.width - Self.buttonEdge - hint.width, y: pixel(top + (side - height) / 2), width: hint.width, height: height)
+                    end = hint.frame.minX - Self.buttonGap
+                    glyphEnd = min(glyphEnd, end)
+                }
                 let field = index == renamingPart ? renameField : nil
                 piece.title.isHidden = field != nil
                 piece.title.frame = NSRect(x: x, y: top + piece.title.centeredY(in: side), width: max(0, end - x), height: piece.title.lineHeight)
@@ -711,8 +720,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                     let height = ceil(field.intrinsicContentSize.height)
                     field.frame = NSRect(x: x, y: piece.title.frame.midY - height / 2, width: max(0, bounds.width - Self.inset - x), height: height)
                 }
-                // Clear of the ×'s place, shown or not, as on a row of one page.
-                placePartGlyph(index, field != nil ? nil : (before: bounds.width - Self.buttonEdge - button.width - Self.buttonGap, end: nil))
+                placePartGlyph(index, field != nil ? nil : (before: glyphEnd, end: nil))
                 piece.title.fadeTail()
             } else {
                 placePartGlyph(index, nil)

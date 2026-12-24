@@ -1170,6 +1170,34 @@ struct SidebarIconsTests {
         }
     }
 
+    /// ⌘ held while widened: a split's row has its number too, at the end of the line of the page it opens (#1057).
+    @Test(arguments: [false, true])
+    func widenedASplitHasItsNumber(_ onRight: Bool) throws {
+        try with(["addressBarPlace": "off", "sidebarOnRight": onRight]) {
+            try window(onRight: onRight) { controller, tabs in
+                fold(controller)
+                let sidebar = controller.sidebar, hints = try #require(controller.numberHints)
+                rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+                try #require(sidebar.isWidened)
+                settle(controller)
+                hints.debugShow()
+                sidebar.layoutSubtreeIfNeeded()
+                let split = try #require(sidebar.list.row(for: tabs[0]) as? TabRowView)
+                split.layoutSubtreeIfNeeded()
+                try #require(split.stacksTitles && split.number != nil)
+                let hint = try #require(split.subviews.compactMap { $0 as? NumberHintView }.first).frame
+                let icon = try #require(split.subviews.compactMap { $0 as? FaviconView }.map(\.frame).first { split.half(at: NSPoint(x: $0.midX, y: $0.midY)) == 0 })
+                #expect(hint.height == NumberHintView.height && abs(hint.midY - icon.midY) <= 0.5, "\(hint) \(icon)")
+                #expect(abs((onRight ? hint.minX : split.bounds.width - hint.maxX) - TabRowView.buttonEdge) <= 0.5, "\(hint)")
+                // Its title ends before it.
+                let title = split.title.frame
+                #expect(!split.title.isHidden && (onRight ? title.minX >= hint.maxX : title.maxX <= hint.minX), "\(title) \(hint)")
+                hints.hide()
+                controller.root.debugEdgePointer(nil)
+            }
+        }
+    }
+
     /// ⌃ held shows the spaces' numbers over their keys, and none over the widened column, which has no keys for them
     /// (#1057).
     @Test func widenedNoSpaceNumbersShow() throws {
