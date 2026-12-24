@@ -429,6 +429,31 @@ struct PageFullScreenTests {
         #expect(heard.said.last == false)
     }
 
+    /// A player built as a web component inside another: the box that fills the page sits two shadow trees down.
+    private static let component = """
+    <!doctype html><html><head><style>body{margin:0;height:3000px}</style></head><body><x-player></x-player><script>
+    const outer = document.querySelector('x-player').attachShadow({ mode: 'open' });
+    outer.innerHTML = `<div style="transform: translateZ(0px);"><x-controls></x-controls></div>`;
+    const inner = outer.querySelector('x-controls').attachShadow({ mode: 'open' });
+    inner.innerHTML = `<div id="box" style="color: red; width: 300px; height: 200px;"><video muted></video></div>`;
+    </script></body></html>
+    """
+
+    /// Each tree is told what fills the page as it sees it: its own element, or the component it is in. A player's button
+    /// reads its own tree to know whether to leave.
+    @Test func aShadowTreeIsToldWhatFillsThePage() async throws {
+        let webView = await load(Self.component)
+        let result = try await page("""
+        const other = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+        const box = inner.getElementById('box');
+        await box.requestFullscreen();
+        const told = [document.fullscreenElement === outer.host, outer.fullscreenElement === inner.host, inner.fullscreenElement === box, other.fullscreenElement === null];
+        await document.exitFullscreen();
+        return told.concat([outer.fullscreenElement === null, inner.fullscreenElement === null])
+        """, in: webView) as? [Bool]
+        #expect(result == [true, true, true, true, true, true])
+    }
+
     /// A page WebKit keeps for Back or Forward never starts again, so it gives everything back as it goes.
     @Test func goingToAnotherPageLeavesFullScreen() async throws {
         let heard = Heard()

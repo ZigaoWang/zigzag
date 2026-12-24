@@ -34,11 +34,11 @@
     try { return userActivation && activeNow ? !!call(activeNow.get, call(userActivation.get, navigator)) : true; } catch (e) { return false; }
   };
 
-  const E = Element.prototype, D = Document.prototype, V = window.HTMLVideoElement && HTMLVideoElement.prototype;
+  const E = Element.prototype, D = Document.prototype, R = ShadowRoot.prototype, V = window.HTMLVideoElement && HTMLVideoElement.prototype;
   const native = {
     request: E.requestFullscreen, webkitRequest: E.webkitRequestFullscreen, webkitRequestS: E.webkitRequestFullScreen,
     exit: D.exitFullscreen, webkitExit: D.webkitExitFullscreen, webkitCancel: D.webkitCancelFullScreen,
-    element: own(D, 'fullscreenElement'), webkitElement: own(D, 'webkitFullscreenElement'),
+    element: own(D, 'fullscreenElement'), webkitElement: own(D, 'webkitFullscreenElement'), rootElement: own(R, 'fullscreenElement'),
     webkitCurrent: own(D, 'webkitCurrentFullScreenElement'), webkitIs: own(D, 'webkitIsFullScreen'), fullscreen: own(D, 'fullscreen'),
     videoEnter: V && V.webkitEnterFullscreen, videoEnterS: V && V.webkitEnterFullScreen,
     videoExit: V && V.webkitExitFullscreen, videoExitS: V && V.webkitExitFullScreen,
@@ -338,6 +338,8 @@
   define(D, 'webkitExitFullscreen', method(exited(native.webkitExit)));
   define(D, 'webkitCancelFullScreen', method(exited(native.webkitCancel)));
   define(D, 'fullscreenElement', getter(read(native.element)));
+  // A player in a web component asks the shadow tree it sits in.
+  define(R, 'fullscreenElement', getter(read(native.rootElement)));
   define(D, 'webkitFullscreenElement', getter(read(native.webkitElement)));
   define(D, 'webkitCurrentFullScreenElement', getter(read(native.webkitCurrent)));
   define(D, 'webkitIsFullScreen', getter(function () { return !!seen(this) || !!(native.webkitIs && native.webkitIs.get.call(this)); }));

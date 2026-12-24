@@ -87,6 +87,9 @@ page is the one hand-off to WebKit's own full screen.
   Test: PageFullScreenTests.aTabThatFallsAsleepLeavesFullScreen
 - A video's own full screen button → it fills the same way.
   Test: PageFullScreenTests.aVideosOwnFullScreenFillsThePageToo
+- A player in a web component fills the page → its shadow tree is told what fills it, as the document is, so its own
+  button leaves.
+  Test: PageFullScreenTests.aShadowTreeIsToldWhatFillsThePage
 - While a page fills → nothing else on the page draws over the element (a fixed bar, a side column), as in WebKit's
   own full screen.
   Test: PageFullScreenTests.nothingOnThePageDrawsOverTheElement
