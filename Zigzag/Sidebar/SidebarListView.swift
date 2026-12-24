@@ -493,7 +493,7 @@ final class SidebarListView: NSView {
     /// read this, not a row count and a placeholder worked out again.
     private var externalDrop: SidebarDrop?
     /// The last place a tab from another window was over is in a live folder, which fills itself.
-    private var externalRefused = false
+    private(set) var externalRefused = false
     private var externalSnapshot: TabDropSnapshot?
     /// The pinned rows' snapshot for a tab from another window over the pinned section: it can land there now.
     private var externalPinnedSnapshot: DragSnapshot?
@@ -2802,21 +2802,19 @@ final class SidebarListView: NSView {
             if let carrying, (tabCarried || allowsPinned), local.y >= 0, local.y < tabsBoundary {
                 // A tab, a pinned page, a favorite or a folder can land among the pinned rows in this window: a gap,
                 // or a folder's row to go inside it. A folder this list also shows leaves its own rows out, as a drag
-                // from this window does, and so does a pinned page. A tab or a folder never goes into a live folder.
+                // from this window does, and so does a pinned page, as a row or a tile. Nothing goes into a live folder.
                 var carried: Set<SidebarItem> = []
-                var refusesLive = tabCarried
-                if case .bookmark(let id) = carrying, items.contains(.bookmark(Self.rowID(id))) { carried.insert(.bookmark(Self.rowID(id))) }
+                if case .bookmark(let id) = carrying { carried.insert(.bookmark(Self.rowID(id))) }
                 if case .folder(let id) = carrying {
                     if items.contains(carrying) {
                         carried.insert(carrying)
                         carried.formUnion(Library.shared.allBookmarkIDs(inFolder: id).map { .bookmark(Self.rowID($0)) })
                         carried.formUnion(Library.shared.subfolderIDs(of: id).map { .folder($0) })
                     }
-                    refusesLive = true
                 }
                 let pinned = dragSnapshot(carrying: carrying, carried: carried)
                 if let drop = pinned.drop(at: local) {
-                    externalRefused = refusesLive && drop.folder.map { Library.shared.folder($0)?.live != nil } == true
+                    externalRefused = drop.folder.map { Library.shared.folder($0)?.live != nil } == true
                     if !externalRefused {
                         resolved = drop
                         pinnedSnapshot = pinned

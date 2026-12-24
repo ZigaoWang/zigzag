@@ -369,6 +369,10 @@
   Test: AppearanceSwitchesTests.aTileOpensUnloadsAndHasThePinnedTabsMenu
 - Drag a tile among the tiles → it moves among the pinned pages, in one ⌘Z; out of the grid it goes into a folder, among the tabs, into Favorites, onto a space or another window, as its row would.
   Test: AppearanceSwitchesTests.draggingATileReordersThePinnedPages
+- A tile let go on a closed folder's row, in this window or another → it goes into the folder; on a live folder, which fills itself, it goes back to its place.
+  Test: PageItemTests.aTileLetGoOnAShutFolderGoesIn
+- A pinned tile let go on the page, or on the bookmarks bar → it opens beside the page, or is bookmarked there, as its row would.
+  Test: PageItemTests.aPinnedTileLetGoOnThePageOpensBesideIt
 - Carry a tile to another space (hold it on the space's dot until it opens) and drop it between that space's tiles → it's a tile there, where the bar shows, in one ⌘Z.
   Test: PageItemTests.aPinnedTileCarriedIntoAnotherSpacesTilesLandsThere
 - A row dropped between tiles → pinned there, out of any folder; on a tile's middle, the two open side by side.

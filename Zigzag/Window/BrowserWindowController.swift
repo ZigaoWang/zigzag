@@ -6469,7 +6469,7 @@ extension BrowserWindowController {
         if favoriteDropWindow !== other { favoriteDropWindow?.sidebar.list.externalHover(at: nil) }
         favoriteDropWindow = other
         let favorite = tabManager.place(of: page) == .favorites
-        other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: favorite ? page.sidebarItem : nil, joining: page)
+        other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: page.sidebarItem, joining: page)
         let local = other == nil ? window.convertPoint(fromScreen: point) : nil
         // A tile carried whole is its own grid's to place. In the other grid it would be kept there: a favorite
         // pinned among the tiles (#539), a tile a favorite. So would a pinned tile in the tiles of a space it isn't in,
@@ -6479,10 +6479,17 @@ extension BrowserWindowController {
         let overTiles = own !== sidebar.pinnedTiles && dragOverPinnedTiles(at: overFavorites ? nil : local, carrying: page)
         let overOwn = local.map { own?.takes($0) == true } ?? false
         let over = other == nil && !overTiles && !overFavorites && !overOwn && isOverList(point)
-        sidebar.list.externalHover(at: over ? point : nil, allowsPinned: !tabManager.isPrivate, joining: page, leaving: pulled)
+        sidebar.list.externalHover(at: over ? point : nil, allowsPinned: !tabManager.isPrivate, carrying: pulled ? nil : page.sidebarItem, joining: page, leaving: pulled)
+        // Over the page, a whole tile is offered a place beside it, or on the bookmarks bar, as its row is.
+        if !pulled { listDragOverPage(at: other == nil && isOverPage(point) ? local : nil, item: page.sidebarItem) }
         favoriteSpring(at: local)
         sidebar.list.carryToEdge(at: other == nil ? point : nil)
         return over || other != nil
+    }
+
+    /// Over this window, off its sidebar.
+    private func isOverPage(_ point: NSPoint) -> Bool {
+        SidebarListView.window(at: point) === self && SidebarListView.list(at: point) == nil
     }
 
     /// The row or tile a page shows as.
@@ -6498,7 +6505,11 @@ extension BrowserWindowController {
     /// what's carried opens in a new one (`openInNewWindow`).
     private func dropped(_ page: TabManager.RowPage, at point: NSPoint, pulled: Bool) -> (handled: Bool, landing: NSView?) {
         guard let window, pulled || !tabManager.isPrivate else { return (false, nil) }
-        if !pulled, let other = otherWindowForFavorite(at: point) { return (true, other.take(page.id, from: self, at: point)) }
+        if !pulled, let other = otherWindowForFavorite(at: point) {
+            // Over a live folder, which fills itself: it goes back to its tile.
+            if other.sidebar.list.externalRefused { return (true, shownView(of: page)) }
+            return (true, other.take(page.id, from: self, at: point))
+        }
         func change(to space: UUID?, asTab: Bool, _ land: @escaping () -> Void) {
             if pulled { pullOut(page, to: space, asTab: asTab) { _ in land() } } else { land() }
         }
@@ -6521,9 +6532,10 @@ extension BrowserWindowController {
             }
             return (true, nil)
         }
+        if !pulled, isOverPage(point), listDropOnPage(page.sidebarItem) { return (true, shownView(of: page)) }
         if isOutsideEveryWindow(point) { return (openInNewWindow(page, alone: pulled, at: point), shownView(of: page)) }
-        guard isOverList(point) else { return (false, nil) }
-        guard pulled else { return (true, dropOnList(page, at: listLanding(of: page, to: nil, at: point))) }
+        guard isOverList(point), !sidebar.list.externalRefused else { return (false, nil) }
+        guard pulled else { return (true, dropOnList(page, at: listLanding(of: page, to: sidebar.list.externalDropTarget, at: point))) }
         pullOut(page, toListAt: sidebar.list.dropTarget(at: point, allowsPinned: !tabManager.isPrivate))
         return (true, shownView(of: page))
     }
@@ -6543,6 +6555,9 @@ extension BrowserWindowController {
         sidebar.clearDropTargets()
         sidebar.favorites.isDropTarget = false
         sidebar.pinnedTiles.isDropTarget = false
+        root.bookmarksBar.carry(nil)
+        dragPageDrop = nil
+        root.splitDropHint.show(nil)
         // Called off: back to the space it started in, as if it had never moved.
         if cancelled, let origin = favoriteDragOrigin { tabManager.showSpaceKeepingPage(origin) }
         favoriteDragOrigin = nil

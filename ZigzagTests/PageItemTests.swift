@@ -286,6 +286,86 @@ import Testing
         }
     }
 
+    /// A favorite's or a pinned tile let go on a closed folder's row goes into it, as a pinned row does; on a live
+    /// folder, which fills itself, it goes back to its place.
+    @Test(arguments: [Place.favorites, .pinned], [false, true]) func aTileLetGoOnAShutFolderGoesIn(tile place: Place, live: Bool) throws {
+        try inWindow { controller, space in
+            let window = try #require(controller.window), library = Library.shared
+            let carried = try make(1, at: place, named: "c", in: controller, space)[0]
+            if place == .pinned { library.showAsTile(true, [carried.id]) }
+            let inside = try #require(library.addBookmark(url: address("in", 0), title: "In", to: space))
+            library.showAsTile(false, [inside.id])
+            let folder = live
+                ? try #require(library.addLiveFolder(named: "Shut", source: .feed(address("feed", 0)), limit: 5, namedByFeed: false, in: space)).id
+                : try #require(library.addFolder(named: "Shut", with: [inside.id], in: space)).id
+            library.setFolderOpen(folder, false)
+            window.orderFront(nil)
+            controller.sidebar.reloadSpaces(current: space)
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            controller.sidebar.list.layoutSubtreeIfNeeded()
+            let grid = place == .favorites ? controller.sidebar.favorites : controller.sidebar.pinnedTiles
+            grid.layoutSubtreeIfNeeded()
+            let tile = try #require(grid.tile(for: carried.id) as? FavoriteTile)
+            let row = try #require(controller.sidebar.list.folderRow(folder))
+            func center(_ view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil) }
+            let start = center(tile)
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { TouchCarry.starting = nil }
+            let before = library.snapshot, undo = controller.sidebarUndo
+            #expect(tile.onDragStart?(down) == true)
+            finger.move(to: start)
+            finger.move(to: center(row))
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+            finger.release(at: center(row))
+            undo.endUndoGrouping()
+            if live {
+                #expect(library.snapshot == before)
+            } else {
+                #expect(library.folderID(containing: carried.id) == folder && !library.isFavorite(carried.id))
+                undo.undo()
+                #expect(library.snapshot == before)
+            }
+        }
+    }
+
+    /// A pinned tile let go on the page opens beside it, as its row does, and the place it would take shows meanwhile.
+    @Test func aPinnedTileLetGoOnThePageOpensBesideIt() throws {
+        try inWindow { controller, space in
+            let window = try #require(controller.window), library = Library.shared, manager = controller.tabManager
+            let carried = try make(1, at: .pinned, named: "c", in: controller, space)[0]
+            library.showAsTile(true, [carried.id])
+            let shown = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Shown")
+            window.orderFront(nil)
+            controller.sidebar.reloadSpaces(current: space)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            controller.root.layoutSubtreeIfNeeded()
+            let grid = controller.sidebar.pinnedTiles
+            grid.layoutSubtreeIfNeeded()
+            let tile = try #require(grid.tile(for: carried.id) as? FavoriteTile)
+            let start = tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil)
+            let card = controller.root.card
+            let edge = card.convert(NSPoint(x: card.bounds.maxX - 40, y: card.bounds.midY), to: nil)
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { TouchCarry.starting = nil }
+            #expect(tile.onDragStart?(down) == true)
+            finger.move(to: start)
+            finger.move(to: edge)
+            #expect(controller.root.splitDropHint.isShowing)
+            finger.release(at: edge)
+            #expect(!controller.root.splitDropHint.isShowing)
+            let kept = try #require(manager.bookmarkTab(for: carried.id))
+            #expect(manager.split(for: shown)?.contains(kept.id) == true)
+        }
+    }
+
     /// A pinned tile carried to another space, opened meanwhile, lands among that space's tiles where the bar shows,
     /// and one ⌘Z brings it back.
     @Test func aPinnedTileCarriedIntoAnotherSpacesTilesLandsThere() throws {
