@@ -1142,7 +1142,7 @@ final class CaptureToolbar: FloatingPanelView {
         case .area: "rectangle.dashed"
         case .element: "cursorarrow.and.square.on.square.dashed"
         case .fullPage: "rectangle.expand.vertical"
-        case .visible: "rectangle.inset.filled"
+        case .visible: "rectangle"
         }
     }
 
