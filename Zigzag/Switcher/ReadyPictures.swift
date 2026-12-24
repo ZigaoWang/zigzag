@@ -98,6 +98,32 @@ enum ReadyPictures {
         }
     }
 
+    /// `settle` for a page wider than its picture is kept: as `width` points across, and compressed at its own size,
+    /// with what it's of; no compressed copy of one with see-through parts.
+    static func settle(wide image: NSImage, to width: CGFloat, about: SnapshotStore.Kept, in window: NSWindow?,
+                       completion: @escaping @MainActor (NSImage?, CGImage?, Data?) -> Void) {
+        let size = image.size
+        guard size.width > width, size.height > 0 else {
+            settle(image, in: window) { completion($0, $1, nil) }
+            return
+        }
+        let widest = image.representations.map(\.pixelsWide).max() ?? 0
+        let scale = widest > 0 ? CGFloat(widest) / size.width : (window?.backingScaleFactor ?? 2)
+        let pixels = (width: max(1, Int((size.width * scale).rounded())), height: max(1, Int((size.height * scale).rounded())))
+        let kept = NSSize(width: width, height: size.height * width / size.width)
+        let space = colorSpace(of: window)
+        nonisolated(unsafe) let source = image
+        nonisolated(unsafe) let done = completion
+        DispatchQueue.global(qos: .userInitiated).async {
+            let whole = draw(source, width: pixels.width, height: pixels.height, in: space)
+            nonisolated(unsafe) let small = whole.flatMap { render($0, width: Int((width * scale).rounded()), in: space) }
+            let sharp = whole.flatMap { SwipeSnapshots.isOpaque($0) ? SnapshotStore.jpeg($0, quality: 0.85, about: about) : nil }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { done(small.map { NSImage(cgImage: $0, size: kept) }, small, sharp) }
+            }
+        }
+    }
+
     /// `image` drawn whole into a bitmap `width` by `height` pixels in `space`. Off the main thread.
     nonisolated static func draw(_ image: NSImage, width: Int, height: Int, in space: CGColorSpace) -> CGImage? {
         let info = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue

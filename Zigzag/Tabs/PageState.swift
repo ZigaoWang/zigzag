@@ -70,6 +70,12 @@ nonisolated struct PageState: Equatable, Sendable {
     /// The same, without the sessionStorage: once it's been handed on, or its site's data was cleared.
     var withoutSession: PageState { with(session: nil) }
 
+    /// The same, its scroll left alone.
+    var withoutScroll: PageState {
+        PageState(url: url, scroll: .zero, fields: fields, hasTypedText: hasTypedText, hasChosenFile: hasChosenFile,
+                  placesItself: placesItself, session: session)
+    }
+
     /// The same, holding `session`.
     func with(session: Session?) -> PageState {
         PageState(url: url, scroll: scroll, fields: fields, hasTypedText: hasTypedText, hasChosenFile: hasChosenFile,
@@ -273,6 +279,70 @@ nonisolated struct PageState: Equatable, Sendable {
     }
     return { scrolled, left: left.length };
     """
+}
+
+extension PageState {
+    /// Scrolls a page to `x`, `y` as it loads: at once when it's long enough, else as far as it goes, again as it
+    /// grows, up to ten seconds after it has loaded. Ends as it's there, as you scroll, click or type, or as the page's
+    /// own script goes somewhere. WebKit restores a scroll too, and moves one as content comes in above: neither counts
+    /// as the page's.
+    static let placer = """
+    let yours = false;
+    const kinds = ['wheel', 'keydown', 'mousedown', 'touchstart'], quiet = { capture: true, passive: true };
+    const keys = new Set(['Shift', 'Alt', 'Meta', 'Control', 'CapsLock', 'Fn']);
+    const act = (e) => { if (e.isTrusted && !(e.type === 'keydown' && (e.metaKey || e.ctrlKey || keys.has(e.key)))) yours = true; };
+    for (const kind of kinds) addEventListener(kind, act, quiet);
+    const near = (a, b) => Math.abs(a - b) < 2;
+    const longest = () => { const r = document.scrollingElement || document.documentElement; return r ? Math.max(0, r.scrollHeight - innerHeight) : 0; };
+    const began = performance.now();
+    let loaded = 0, last = scrollY, lastMost = longest(), tried = -1000, how = 'late';
+    while (true) {
+      const now = performance.now(), most = longest();
+      if (yours) { how = 'yours'; break; }
+      if (!near(scrollY, last) && !near(scrollY, y) && !near(scrollY, most) && !near(scrollY, lastMost)
+          && !near(scrollY - last, most - lastMost)) { how = 'page'; break; }
+      if (document.body && (most >= y - 1 || now - tried >= 250)) {
+        tried = now;
+        scrollTo({ left: x, top: y, behavior: 'instant' });
+        if (near(scrollY, y)) { how = 'there'; break; }
+      }
+      last = scrollY;
+      lastMost = most;
+      if (!loaded && document.readyState === 'complete') loaded = now;
+      if ((loaded && now - loaded > 10000) || now - began > 60000) break;
+      await new Promise((r) => setTimeout(r, now - began < 3000 ? 30 : 100));
+    }
+    for (const kind of kinds) removeEventListener(kind, act, quiet);
+    return how;
+    """
+}
+
+/// Where you were on a page, kept with the session. WebKit's own history has it too, but gives it up on a page that is
+/// still short when it loads (#1044).
+nonisolated struct PagePlace: Codable, Equatable, Sendable {
+    var url: URL
+    var x: Double
+    var y: Double
+    /// The page handles its own scrolling (`PageState.placesItself`).
+    var placesItself = false
+
+    init(_ state: PageState) {
+        url = state.url
+        x = Double(state.scroll.x)
+        y = Double(state.scroll.y)
+        placesItself = state.placesItself
+    }
+
+    /// From what `reader` returns.
+    init?(_ value: Any?, url: URL) {
+        guard let value = value as? [String: Any], let x = value["x"] as? Double, let y = value["y"] as? Double else { return nil }
+        self.url = url
+        self.x = x
+        self.y = y
+        placesItself = value["manual"] as? Bool ?? false
+    }
+
+    static let reader = "({ x: scrollX, y: scrollY, manual: history.scrollRestoration === 'manual' })"
 }
 
 /// Hears `PageState.sessionRestorer` say it has run, so its tab takes it out before any later page can get it.

@@ -18,6 +18,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een smalle Zigzag Mini heeft in zijn balk altijd een vrije plek om hem aan te verslepen, en ‘Open in’ wordt niet meer tot een lege knop geperst. Knoppen die niet passen gaan naar een ⋯-menu aan het eind van de balk. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - ‘Open sectie in Zigzag Mini’ toont het gekozen deel op de achtergrond die het op de pagina heeft, meteen op de juiste plek, en het verspringt niet meer terwijl je het venster vergroot of verkleint. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - Met maar één space verschuift de navigatiekolom niet meer als je er zijwaarts op veegt. Hij blijft staan, open, ingeklapt of vanaf de schermrand. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
+- Een slapend tabblad waar je naar teruggaat, toont een scherp beeld van de pagina, zonder witte flits, en de pagina verschijnt waar je was, ook nadat Zigzag opnieuw is geopend. Scrol, klik of typ je voordat de pagina klaar is, dan blijft die waar je haar hebt neergezet. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
 
 ## [1.1.0] - 2026-12-18
 

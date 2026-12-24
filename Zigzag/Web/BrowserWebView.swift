@@ -394,7 +394,7 @@ final class BrowserWebView: WKWebView {
         TouchReport.scroll(event)
         // A sideways swipe to go back or forward is taken here; everything else scrolls the page.
         if TouchSwipeRecognizer.claims(event) || swipe.handle(event) { return }
-        owner?.scrolledSinceSave = true
+        owner?.scrolled()
         onUserScroll?()
         // Pictured where it stops, so a swipe back to it shows it as you left it, even after an address change.
         owner?.refreshPictureAfterScroll()
@@ -438,7 +438,7 @@ final class BrowserWebView: WKWebView {
     // Keys (space, arrows, Page Down) and clicks (the scroll bar, a link to a heading) move the page too: the next
     // session save encodes where it is now (WindowManager).
     override func keyDown(with event: NSEvent) {
-        owner?.scrolledSinceSave = true
+        owner?.scrolled()
         pressedAt = Date()
         super.keyDown(with: event)
     }
@@ -447,7 +447,7 @@ final class BrowserWebView: WKWebView {
     private(set) var pressedAt: Date?
 
     override func mouseDown(with event: NSEvent) {
-        owner?.scrolledSinceSave = true
+        owner?.scrolled()
         pressedAt = Date()
         // A page that moves itself may leave on this click: pictured first, as WebKit gets the click after.
         if owner?.movesItself == true { owner?.keepPictureForSwipes(unlessWithin: SwipeSnapshots.retake) }

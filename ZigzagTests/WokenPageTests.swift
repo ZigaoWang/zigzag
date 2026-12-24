@@ -1,0 +1,276 @@
+import AppKit
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// A tab woken from sleep, or brought back by a relaunch, comes back where you were, under a sharp picture (#1044).
+@MainActor @Suite(.serialized)
+struct WokenPageTests {
+    /// Notes where the page is, and how long it is, each frame it changes.
+    private static let watch = """
+        <script>
+        window.seen = [];
+        (function tick() {
+          const at = [Math.round(scrollY), document.documentElement.scrollHeight], last = seen[seen.length - 1];
+          if (!last || last[1] !== at[0] || last[2] !== at[1]) seen.push([performance.timeOrigin + performance.now(), ...at]);
+          requestAnimationFrame(tick);
+        })();
+        </script>
+        """
+    private static func rows(_ count: Int) -> String {
+        (0..<count).map { "<p style='height:40px;margin:0;font:15px sans-serif;background:hsl(\($0 * 7 % 360) 60% 85%)'>Row \($0) of the page</p>" }.joined()
+    }
+
+    enum Kind: String, CaseIterable {
+        /// All there at once; with a picture that takes two seconds; filled by script 0.9 s after it loads; growing
+        /// as a feed does.
+        case plain, slowPicture, late, feed
+
+        @MainActor var html: String {
+            let head = "<!doctype html><body style='margin:0;background:#fff'>\(WokenPageTests.watch)"
+            switch self {
+            case .plain: return head + WokenPageTests.rows(300)
+            case .slowPicture: return head + "<img src='/slow.png' width=10 height=10>" + WokenPageTests.rows(300)
+            case .late: return head + "<div id=a><h1>Loading</h1></div><script>setTimeout(() => { a.innerHTML = `\(WokenPageTests.rows(300))`; }, 900)</script>"
+            case .feed: return head + """
+                <div id=a>\(WokenPageTests.rows(30))</div><script>let n = 0;
+                const t = setInterval(() => { a.insertAdjacentHTML('beforeend', `\(WokenPageTests.rows(60))`); if (++n > 5) clearInterval(t); }, 200)</script>
+                """
+            }
+        }
+    }
+
+    enum Way: String, CaseIterable { case sleep, relaunch }
+
+    /// How the tab looked as it came back.
+    private struct Look: Equatable {
+        var cover: PageHolder.Cover?
+        var shows: Bool
+        var pixels: Int
+        var commits: Int
+    }
+
+    /// The page at `kind`, scrolled to 6000, left and put to sleep (or its tab made again, as a relaunch does), then
+    /// gone back to. `body` gets the tab, the time it was gone back to (ms since 1970), and the looks since.
+    private func woken(_ kind: Kind, _ way: Way, width: CGFloat = 1900, reply: (@Sendable (Int) -> Double)? = nil, seconds: Double = 4,
+                       during: ((Tab) async throws -> Void)? = nil,
+                       _ body: (Tab, Double, [(ms: Double, look: Look)]) async throws -> Void) async throws {
+        let html = kind.html
+        let asked = Counter()
+        let server = try LocalPageServer { _, path in
+            if path == "/slow.png" { return .init(status: "404 Not Found", delay: 2) }
+            guard path == "/page" else { return .html("<!doctype html><body>other") }
+            var page = LocalPageServer.Reply.html(html)
+            page.delay = reply?(asked.next()) ?? 0
+            return page
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        var manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let left = Tab(url: base.appendingPathComponent("page"), title: "Left", spaceID: space)
+        let other = Tab(url: base.appendingPathComponent("other"), title: "Other", spaceID: space)
+        manager.adopt([left, other], in: space)
+        manager.select(left)
+        var controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: width, height: 900))
+        controller.window?.orderBack(nil)
+        defer {
+            controller.window?.close()
+            SnapshotStore.remove(left.id)
+        }
+        #expect(await until { left.webView?.isLoading == false && left.pageShows })
+        for _ in 0..<200 {
+            let at = try await left.webView?.evaluateJavaScript("scrollTo(0, 6000); scrollY") as? Double
+            if at == 6000 { break }
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        // As your own scroll does.
+        left.scrolled()
+        #expect(await until { left.place?.y == 6000 })
+        let history = left.interactionStateForSaving
+        manager.select(other)
+        #expect(await until { left.pictured != nil })
+        var tab = left
+        switch way {
+        case .sleep:
+            left.suspend(because: "test", chosen: true)
+            #expect(await until { left.isAsleep })
+        case .relaunch:
+            // Through the session's own file format, into a window of its own.
+            let saved = try JSONDecoder().decode(SessionState.TabState.self, from: JSONEncoder().encode(SessionState.TabState(left)))
+            SnapshotStore.finishWriting()
+            tab = Tab(id: left.id, url: left.url, title: "Left", spaceID: space, interactionState: history)
+            saved.apply(to: tab)
+            tab.isRestored = true
+            controller.window?.close()
+            manager.invalidate()
+            SnapshotStore.letGo(left.id)
+            manager = TabManager(spaceID: space)
+            let beside = Tab(url: other.url, title: "Other", spaceID: space)
+            manager.adopt([beside, tab], in: space)
+            manager.select(beside)
+            controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: width, height: 900))
+            controller.window?.orderBack(nil)
+            #expect(await until { beside.pageShows })
+        }
+        let start = Date().timeIntervalSince1970 * 1000
+        manager.select(tab)
+        var looks: [(ms: Double, look: Look)] = []
+        var acted = false
+        while Date().timeIntervalSince1970 * 1000 - start < seconds * 1000 {
+            let look = Look(cover: tab.pageHolder?.covering, shows: tab.pageShows, pixels: tab.pageHolder?.debugPicturePixels ?? 0, commits: tab.documentCommits)
+            if looks.last?.look != look { looks.append((Date().timeIntervalSince1970 * 1000 - start, look)) }
+            if let during, !acted, tab.documentCommits >= (way == .sleep ? 3 : 2) {
+                acted = true
+                try await during(tab)
+            }
+            try await Task.sleep(for: .milliseconds(4))
+        }
+        try await body(tab, start, looks)
+    }
+
+    private nonisolated final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        func next() -> Int { lock.withLock { count += 1; return count } }
+    }
+
+    private func until(_ seconds: Double = 15, _ met: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds * 100) {
+            if met() { return true }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return met()
+    }
+
+    /// Where the page has been since `start`: ms, scroll, height.
+    private func places(_ tab: Tab, since start: Double) async throws -> [[Double]] {
+        let text = try await tab.webView?.evaluateJavaScript("JSON.stringify(seen)") as? String ?? "[]"
+        let rows = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[NSNumber]] ?? []
+        return rows.map { [$0[0].doubleValue - start, $0[1].doubleValue, $0[2].doubleValue] }
+    }
+
+    @Test(arguments: Kind.allCases, Way.allCases)
+    func aWokenPageShowsWhereYouWere(kind: Kind, way: Way) async throws {
+        try await woken(kind, way) { tab, start, looks in
+            let places = try await places(tab, since: start)
+            let what = "\(kind) \(way): \(looks.map { "\(Int($0.ms)) \($0.look)" }) \(places.map { $0.map(Int.init) })"
+            #expect(looks.first?.look.cover == .picture, "\(what)")
+            let shown = try #require(looks.first { $0.look.shows }, "\(what)")
+            #expect(looks.filter { $0.ms >= shown.ms }.allSatisfy { $0.look.cover == nil }, "\(what)")
+            // The page asked for, not WebKit's copy of it about to be replaced by an empty one.
+            #expect(shown.look.commits == looks.last?.look.commits, "shown before the page asked for: \(what)")
+            let place = places.last { $0[0] <= shown.ms + 1 }
+            #expect(place?[1] == 6000, "shown somewhere else: \(what)")
+            #expect(places.last?[1] == 6000, "ended somewhere else: \(what)")
+        }
+    }
+
+    @Test(arguments: Way.allCases)
+    func aWidePagesPictureIsSharp(way: Way) async throws {
+        try await woken(.late, way) { tab, _, looks in
+            let page = try #require(tab.webView)
+            let scale = page.window?.backingScaleFactor ?? 2
+            try #require(page.bounds.width > PageHolder.pictureWidth)
+            let pictured = looks.filter { $0.look.cover == .picture }
+            #expect(pictured.last?.look.pixels == Int(page.bounds.width * scale), "\(looks)")
+            // What's kept in memory is as big as before.
+            #expect(tab.wakePicture?.width == Int(PageHolder.pictureWidth * scale))
+            let sharp = pictured.first { $0.look.pixels == Int(page.bounds.width * scale) }
+            let bytes = (try? Data(contentsOf: SnapshotStore.sharpFile(tab.id)).count) ?? 0
+            print("SHARP \(way): \(Int(page.bounds.width * scale)) px, after \(Int(sharp?.ms ?? -1)) ms, \(bytes / 1024) KB on disk")
+            #expect(bytes > 0)
+        }
+    }
+
+    /// You scroll while the page is still coming back: it stays where you took it, and is seen at once.
+    @Test(arguments: Way.allCases)
+    func yourOwnScrollWins(way: Way) async throws {
+        var scrolledAt = 0.0
+        try await woken(.feed, way, during: { tab in
+            guard let page = tab.webView else { return }
+            // Once the page has drawn and its script hears the wheel.
+            try await Task.sleep(for: .milliseconds(250))
+            let wheel = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 60, wheel2: 0, wheel3: 0))
+            page.scrollWheel(with: try #require(NSEvent(cgEvent: wheel)))
+            scrolledAt = Date().timeIntervalSince1970 * 1000
+        }) { tab, start, looks in
+            let places = try await places(tab, since: start)
+            let what = "\(looks.map { "\(Int($0.ms)) \($0.look)" }) \(places.map { $0.map(Int.init) })"
+            let shown = try #require(looks.first { $0.look.shows }, "\(what)")
+            #expect(shown.ms < scrolledAt - start + 300, "it waited on after you scrolled: \(what)")
+            #expect((places.last?[1] ?? 6000) < 5000, "taken back to where you were: \(what)")
+        }
+    }
+
+    /// A site slow to answer: the page as WebKit kept it is seen after a few seconds, and once you may have moved it, it
+    /// isn't moved again.
+    @Test func aSlowSitesKeptPageIsSeenMeanwhile() async throws {
+        try await woken(.plain, .sleep, reply: { $0 > 1 ? 5 : 0 }, seconds: 7) { tab, start, looks in
+            let what = "\(looks.map { "\(Int($0.ms)) \($0.look)" })"
+            let shown = try #require(looks.first { $0.look.shows }, "\(what)")
+            #expect(shown.ms < 1000 * (Tab.longestUnshown + 1.5), "\(what)")
+            #expect(looks.filter { $0.ms > shown.ms }.allSatisfy { $0.look.shows }, "\(what)")
+            let places = try await places(tab, since: start)
+            #expect(places.last?[1] == 6000)
+        }
+    }
+
+    @Test func thePlaceIsKeptWithTheSessionOnlyForItsPage() throws {
+        let space = Library.shared.spaces[0].id
+        let tab = Tab(url: URL(string: "http://127.0.0.1:9/a")!, title: "A", spaceID: space)
+        #expect(SessionState.TabState(tab).place == nil)
+        tab.place = PagePlace(PageState(url: URL(string: "http://127.0.0.1:9/a")!, scroll: CGPoint(x: 0, y: 700)))
+        let saved = SessionState.TabState(tab)
+        #expect(saved.place?.y == 700)
+        tab.place?.url = URL(string: "http://127.0.0.1:9/b")!
+        #expect(SessionState.TabState(tab).place == nil)
+        // A session from before has none.
+        var older = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
+        older["place"] = nil
+        #expect(try JSONDecoder().decode(SessionState.TabState.self, from: JSONSerialization.data(withJSONObject: older)).place == nil)
+    }
+
+    /// The full-size copies go with their tabs, and only the latest are kept.
+    @Test func sharpCopiesArePrunedWithTheirTabs() throws {
+        let bitmap = try #require(CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.makeImage())
+        let image = NSImage(cgImage: bitmap, size: NSSize(width: 8, height: 8))
+        let page = URL(string: "http://127.0.0.1:9/")!
+        let sharp = try #require(SnapshotStore.jpeg(bitmap, quality: 0.85, about: .init(url: page, dark: false, stamp: "one")))
+        let id = UUID()
+        defer { SnapshotStore.remove(id) }
+        SnapshotStore.save(image, for: id, of: page, dark: false, stamp: "one", sharp: sharp)
+        SnapshotStore.finishWriting()
+        #expect(SnapshotStore.about(id)?.stamp == "one")
+        #expect(SnapshotStore.sharp(id, stamp: "one") == sharp && SnapshotStore.sharp(id, stamp: "two") == nil)
+        // A newer picture without one takes the old one's away.
+        SnapshotStore.save(image, for: id, of: page, dark: false)
+        SnapshotStore.finishWriting()
+        #expect(!FileManager.default.fileExists(atPath: SnapshotStore.sharpFile(id).path))
+        SnapshotStore.save(image, for: id, of: page, dark: false, stamp: "one", sharp: sharp)
+        SnapshotStore.remove(id)
+        SnapshotStore.finishWriting()
+        #expect(!FileManager.default.fileExists(atPath: SnapshotStore.sharpFile(id).path))
+    }
+
+    @Test func onlyTheLatestSharpCopiesAreKept() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("sharp-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let ids = (0..<5).map { _ in UUID() }
+        for (age, id) in ids.enumerated() {
+            let file = SnapshotStore.sharpFile(id, inFolder: folder)
+            try Data([1]).write(to: file)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: Double(-60 * age))], ofItemAtPath: file.path)
+        }
+        let plain = folder.appendingPathComponent(ids[4].uuidString + ".jpg")
+        try Data([1]).write(to: plain)
+        SnapshotStore.trimSharp(in: folder, to: 2)
+        #expect(ids.map { FileManager.default.fileExists(atPath: SnapshotStore.sharpFile($0, inFolder: folder).path) } == [true, true, false, false, false])
+        #expect(FileManager.default.fileExists(atPath: plain.path))
+    }
+}

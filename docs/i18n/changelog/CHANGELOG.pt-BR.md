@@ -18,6 +18,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um Zigzag Mini estreito sempre tem na barra um espaço livre para arrastá-lo, e “Abrir em” não é mais espremido até virar um botão vazio. Os botões que não cabem vão para um menu ⋯ no fim da barra. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - “Abrir seção no Zigzag Mini” mostra a parte escolhida sobre o fundo que ela tem na página, no lugar certo desde o início, e ela não pula mais enquanto você redimensiona a janela. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - Com apenas um espaço, deslizar para os lados na barra lateral não a move mais. Ela fica parada, aberta, recolhida ou vinda da borda da tela. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
+- Uma aba adormecida à qual você volta mostra uma imagem nítida da página, sem clarão branco, e a página aparece onde você estava, também depois de reabrir o Zigzag. Se você rolar, clicar ou digitar antes de ela ficar pronta, ela fica onde você a deixou. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
 
 ## [1.1.0] - 2026-12-18
 

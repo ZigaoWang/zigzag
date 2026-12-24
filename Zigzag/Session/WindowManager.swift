@@ -22,6 +22,8 @@ nonisolated struct SessionState: Codable, Sendable {
         var collapsed: Bool? = nil
         /// Its tab group (#209); nil in older sessions.
         var groupID: UUID? = nil
+        /// Where you were on its page; nil at its top, or in older sessions.
+        var place: PagePlace? = nil
     }
 
     nonisolated struct SpaceTabs: Codable, Sendable {
@@ -1068,7 +1070,8 @@ final class WindowManager {
     init(_ tab: Tab, parent: UUID? = nil) {
         self.init(id: tab.id, url: tab.url, title: tab.title.isEmpty ? tab.displayTitle : tab.title, lastActivated: tab.lastActivated,
                   createdAt: tab.createdAt, customTitle: tab.customTitle, customIcon: tab.customIcon, parentID: parent,
-                  collapsed: tab.isCollapsed ? true : nil, groupID: tab.bookmarkID == nil ? tab.groupID : nil)
+                  collapsed: tab.isCollapsed ? true : nil, groupID: tab.bookmarkID == nil ? tab.groupID : nil,
+                  place: tab.place.flatMap { ($0.x > 0 || $0.y > 0) && $0.url == tab.url ? $0 : nil })
     }
 
     /// What the session kept beyond the page itself, back on the tab made from it.
@@ -1078,6 +1081,7 @@ final class WindowManager {
         tab.parentID = parentID
         tab.isCollapsed = collapsed ?? false
         tab.groupID = groupID
+        tab.place = place
     }
 }
 

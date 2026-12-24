@@ -18,6 +18,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Wąskie Zigzag Mini ma na pasku zawsze wolne miejsce, za które można je przeciągnąć, a „Otwórz w” nie jest już ściskane do pustego przycisku. Przyciski, które się nie mieszczą, trafiają do menu ⋯ na końcu paska. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - „Otwórz sekcję w Zigzag Mini” pokazuje wybraną część na tle, które ma na swojej stronie, od razu we właściwym miejscu, i nie przeskakuje już podczas zmiany rozmiaru okna. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - Gdy jest tylko jedna przestrzeń, przesuwanie palcami w bok po pasku bocznym już go nie przesuwa. Pozostaje nieruchomy, otwarty, zwinięty i wysunięty z krawędzi ekranu. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
+- Uśpiona karta, do której wracasz, pokazuje ostry obraz strony, bez białego błysku, a strona pojawia się w miejscu, w którym była, także po ponownym otwarciu Zigzaga. Jeśli przewiniesz, klikniesz lub zaczniesz pisać, zanim będzie gotowa, zostanie tam, gdzie ją przesunięto. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
 
 ## [1.1.0] - 2026-12-18
 

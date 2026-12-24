@@ -544,6 +544,8 @@ final class PageHolder: NSView {
     #if DEBUG
     /// A plain cover's color.
     var debugCoverColor: CGColor? { covering == .plain ? coverView?.layer?.sublayers?.first?.backgroundColor : nil }
+    /// How many pixels across the picture standing in is.
+    var debugPicturePixels: Int { (coverView as? PagePictureView)?.debugPixelsWide ?? 0 }
     /// How often each reason kept a picture from standing in, and the last one (nil: a picture did).
     nonisolated(unsafe) static var debugDeclines: [Decline: Int] = [:]
     nonisolated(unsafe) static var debugLastDecline: Decline?
@@ -608,7 +610,19 @@ final class PageHolder: NSView {
         waitsForPage = true
         addSubview(view, positioned: .above, relativeTo: page)
         pictureTurn += 1
+        sharpen(view, of: tab, page: page.frame.size, in: window)
         return .picture
+    }
+
+    /// A page wider than its picture is kept: its full-size copy takes the picture's place as soon as it's decoded.
+    private func sharpen(_ view: PagePictureView, of tab: Tab, page: CGSize, in window: NSWindow) {
+        guard page.width > Self.pictureWidth else { return }
+        let scale = window.backingScaleFactor
+        tab.wakeSharpPicture(in: window) { [weak self, weak view] image in
+            guard let self, let view, self.coverView === view,
+                  abs(CGFloat(image.width) - page.width * scale) < 1.5, abs(CGFloat(image.height) - page.height * scale) < 1.5 else { return }
+            view.show(image)
+        }
     }
 
     /// The page on screen stopped and loads again: its last picture stands in for it, as for a woken page.
@@ -764,6 +778,12 @@ private final class PagePictureView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    /// `image`, the same picture sharper, in its place.
+    func show(_ image: CGImage) { Tokens.Motion.withoutAnimation { picture.contents = image } }
+    #if DEBUG
+    var debugPixelsWide: Int { picture.contents.map { ($0 as! CGImage).width } ?? 0 }
+    #endif
 
     /// The picture's own height, kept from the top as the view grows or shrinks; nil fills the view.
     private var keptHeight: CGFloat?

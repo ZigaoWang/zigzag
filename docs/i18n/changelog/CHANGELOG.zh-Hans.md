@@ -26,6 +26,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 很窄的 Zigzag Mini 工具栏上现在总会留出可以拖动窗口的空位，“在…中打开”也不会再被挤成空白按钮。放不下的按钮会收进工具栏末尾的 ⋯ 菜单。 ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - “在 Zigzag Mini 中打开区块”现在会带上所选部分在原页面里的背景，一出现就在正确的位置，调整窗口大小时也不再跳来跳去。 ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - 只有一个空间时，在边栏上左右轻扫不会再让它滑动。无论边栏是展开、折叠还是从屏幕边缘出现，都保持不动。 ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
+- 回到休眠的标签页时，会先显示清晰的网页画面，不再闪白，随后网页出现在你原来的位置，重新打开 Zigzag 后也一样。如果你在网页准备好之前滚动、点按或输入，它会停在你移到的位置。 ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
 
 ## [1.1.0] - 2026-12-18
 

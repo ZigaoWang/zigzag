@@ -1873,7 +1873,7 @@ final class SwipeSnapshots {
     }
 
     /// Every pixel fully opaque, read straight from the bitmap: one drawn here, alpha first in a little-endian word.
-    nonisolated private static func isOpaque(_ image: CGImage) -> Bool {
+    nonisolated static func isOpaque(_ image: CGImage) -> Bool {
         if [.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo) { return true }
         guard image.alphaInfo == .premultipliedFirst, image.bitsPerPixel == 32, image.bitmapInfo.contains(.byteOrder32Little),
               let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else { return false }

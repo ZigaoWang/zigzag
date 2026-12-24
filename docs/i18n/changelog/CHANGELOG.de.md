@@ -18,6 +18,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein schmales Zigzag Mini hat in seiner Leiste jetzt immer eine freie Stelle zum Ziehen, und „In … öffnen“ wird nie mehr zu einer leeren Taste zusammengedrückt. Tasten, die nicht passen, wandern in ein ⋯-Menü am Ende der Leiste. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - „Abschnitt in Zigzag Mini öffnen“ zeigt den gewählten Teil auf dem Hintergrund, den er auf seiner Seite hat, von Anfang an an der richtigen Stelle, und er springt beim Ändern der Fenstergröße nicht mehr umher. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - Mit nur einem Space verschiebt seitliches Streichen die Seitenleiste nicht mehr. Sie bleibt stehen, ob geöffnet, eingeklappt oder vom Bildschirmrand aus. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
+- Ein schlafender Tab, zu dem du zurückkehrst, zeigt ein scharfes Bild seiner Seite, ohne weißes Aufblitzen, und die Seite erscheint dort, wo du warst, auch nach einem Neustart von Zigzag. Scrollst, klickst oder tippst du, bevor sie bereit ist, bleibt sie dort, wo du sie hinbewegt hast. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
 
 ## [1.1.0] - 2026-12-18
 

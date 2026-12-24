@@ -677,6 +677,7 @@
 		C502A08CD36BC2CD2BD74071 /* Paths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 765C1F36BCEE463F8B5316BE /* Paths.swift */; };
 		C64B09DFE581D1E682CA640C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2C1C41B2C9BBE721DA739A7A /* Assets.xcassets */; };
 		C6692ED12FCC1152B3774192 /* TabSwitcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175D363890A811683DC2D9E7 /* TabSwitcher.swift */; };
+		C6807056FFF37D681D0D455C /* WokenPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9838C08CB20960247D37F760 /* WokenPageTests.swift */; };
 		C6E6A05D4FE176BF27F34A00 /* WebRTCProtectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5444B96A257FE2312B3F2987 /* WebRTCProtectionTests.swift */; };
 		C7B0EE7003A11813F0BB2EB3 /* InternalPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78DE03D3E035B6E5319994AA /* InternalPage.swift */; };
 		C7FC3D1EE56B7F0C2DB13BB6 /* FirefoxInstallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CA273BE8B70DF6C776791A /* FirefoxInstallTests.swift */; };
@@ -1461,6 +1462,7 @@
 		97B89F5BC1A42191D2C02C66 /* CommandBarRankingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandBarRankingTests.swift; sourceTree = "<group>"; };
 		97D21B724EB9B209BB1810E1 /* compatibility.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = compatibility.json; sourceTree = "<group>"; };
 		98160990FBB7DDACDE7DEF3E /* DownloadPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadPolicyTests.swift; sourceTree = "<group>"; };
+		9838C08CB20960247D37F760 /* WokenPageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WokenPageTests.swift; sourceTree = "<group>"; };
 		9875E3DF61E5A98363065101 /* PasswordCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordCapture.swift; sourceTree = "<group>"; };
 		98C36FF6B8E4B6DBFC1DF273 /* Zigzag.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Zigzag.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		98C4AD0F5E55B24044483033 /* MaterialsShowcase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaterialsShowcase.swift; sourceTree = "<group>"; };
@@ -2946,6 +2948,7 @@
 				F0210E259AE4B1296648499E /* WhatsNewTests.swift */,
 				76207FE7C0B2333881603E97 /* WheelGlideTests.swift */,
 				460BF9E74FAF9DFC8F663B96 /* WindowLeakTests.swift */,
+				9838C08CB20960247D37F760 /* WokenPageTests.swift */,
 				2D1907E4712BB6A1756D555D /* XPIPackageTests.swift */,
 				C4B669E7DCAC024FCA58F074 /* Fixtures */,
 			);
@@ -4198,6 +4201,7 @@
 				5DEA33BF35DB8A21FE90DDC9 /* WhatsNewTests.swift in Sources */,
 				1C3B4B8C3381BBF5BF933909 /* WheelGlideTests.swift in Sources */,
 				90201B1159ECFE41508504BD /* WindowLeakTests.swift in Sources */,
+				C6807056FFF37D681D0D455C /* WokenPageTests.swift in Sources */,
 				D1C51C2904BF0B12ADADAA9D /* XPIPackageTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

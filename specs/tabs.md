@@ -449,6 +449,18 @@
 ## Before a page shows
 - A sleeping tab woken, one restored after a relaunch, or one whose page stopped and loads again, with a picture of that address in the same light or dark and at the page's size → the picture is in the page's place from the first frame, and the page takes over at once the moment it has drawn, with no fade; never WebKit's white in between.
   Test: PageSurfaceTests.aWokenTabShowsItsPictureUntilItsPageHasDrawn
+- That picture on a page wider than pictures are kept in memory (1280 points) → sharp at the page's full size, from a full-size copy on disk, read as the picture goes up and let go with it. The latest 60 tabs' copies are kept.
+  Test: WokenPageTests.aWidePagesPictureIsSharp
+  Test: WokenPageTests.sharpCopiesArePrunedWithTheirTabs
+  Test: WokenPageTests.onlyTheLatestSharpCopiesAreKept
+- A page coming back that was scrolled → it takes over once it's where you were, on a page that fills in late or grows as it loads too. A page that has drawn waits for that at most 1.5 seconds under its picture, a quarter of a second with none, and is then still brought there as it grows, for ten seconds after it loads.
+  Test: WokenPageTests.aWokenPageShowsWhereYouWere
+- Scroll, click or type in a page coming back → it's seen at once and stays where you put it, never taken back to where you were.
+  Test: WokenPageTests.yourOwnScrollWins
+- A page coming back whose site is slow to answer → the page as it was kept is seen after a few seconds, and isn't moved once the site answers.
+  Test: WokenPageTests.aSlowSitesKeptPageIsSeenMeanwhile
+- Quit scrolled down a page → where you were is kept with the session, never for another page, and never for a private tab.
+  Test: WokenPageTests.thePlaceIsKeptWithTheSessionOnlyForItsPage
 - A tab's picture kept on disk → it knows the address of the page it shows, never of one still on its way, and whether the page was dark, so after a relaunch it stands in only for that page. One kept by an earlier version, which doesn't say so surely, never stands in.
   Test: PageSurfaceTests.aPictureNeverStandsInForThePageOnItsWay
   Test: PageSurfaceTests.aPictureKeptByAnEarlierBuildNeverStandsIn

@@ -23,6 +23,7 @@
 - 很窄的 Zigzag Mini 工具列上現在一定會留出可以拖動視窗的空位，「在…中開啟」也不會再被擠成空白按鈕。放不下的按鈕會收進工具列末端的 ⋯ 選單。 ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - 「在 Zigzag Mini 中開啟區塊」現在會帶上所選部分在原頁面裡的背景，一出現就在正確的位置，調整視窗大小時也不再跳來跳去。 ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - 只有一個空間時，在側邊欄上左右滑動不會再讓它移動。無論側邊欄是展開、收合還是從螢幕邊緣出現，都保持不動。 ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
+- 回到休眠的分頁時，會先顯示清晰的網頁畫面，不再閃白，隨後網頁出現在你原來的位置，重新打開 Zigzag 後也一樣。如果你在網頁準備好之前捲動、點按或輸入，它會停在你移到的位置。 ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
 
 ## [1.1.0] - 2026-12-18
 

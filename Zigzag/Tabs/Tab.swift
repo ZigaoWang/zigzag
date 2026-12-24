@@ -238,6 +238,7 @@ final class Tab: NSObject {
             pictureTurn += 1
             snapshotIsDark = snapshot == nil ? nil : webView?.effectiveAppearance.isDark
             pictureIsOfError = false
+            sharpCopy = .none
             // Its card in the tab overview gets the new picture ready ahead of the next open.
             ReadyPictures.renew(snapshot, replacing: oldValue, in: webView?.window)
             TabPictures.note(self)
@@ -248,6 +249,11 @@ final class Tab: NSObject {
     /// Whether the app was dark when the snapshot was taken; nil when unknown (read from disk). A mismatch makes it
     /// stale.
     private(set) var snapshotIsDark: Bool?
+    /// The full-size copy of `snapshot`, kept compressed for a page wider than a picture is taken: what a woken page
+    /// shows (`wakeSharpPicture`). In its own file on disk, in memory only for a private tab.
+    /// `asKept`: `snapshot` came from disk, and its file says whether there's one.
+    private enum SharpCopy { case none, asKept, onDisk(stamp: String), inMemory(Data) }
+    private var sharpCopy = SharpCopy.none
     /// The picture is of Zigzag's error page, see-through as it lies on its card's ground.
     private var pictureIsOfError = false
     /// `snapshot` as a bitmap drawn off the main thread, ready to show at once (a swipe back to this tab); nil until
@@ -560,6 +566,7 @@ final class Tab: NSObject {
         isDevelopment = DeveloperTools.applies(to: self.url)
         snapshot = SnapshotStore.load(id)
         packedSnapshot = snapshot
+        if snapshot != nil { sharpCopy = .asKept }
         if #available(macOS 15.4, *) {
             extensionToken = changed.observe { [weak self] change in
                 guard let self else { return }
@@ -886,9 +893,11 @@ final class Tab: NSObject {
             loadOwn(url, in: webView)
         } else if let state = pendingInteractionState {
             restoredPage = .waiting
+            keepsPlace = true
             putSessionBack(in: webView)
             restoreState(state, in: webView)
             pendingInteractionState = nil
+            takeKeptPlace()
             restoresPageState = pageState?.belongs(to: webView.url ?? url) == true
             // Interaction state restores history but may not start a load on its own.
             if webView.url == nil, let url { loadOwn(url, in: webView) }
@@ -1052,6 +1061,7 @@ final class Tab: NSObject {
             // The sessionStorage goes only to the caller: a tab that then stays awake keeps none of it.
             if case .success(let value) = result, let state = PageState(value, url: webView.url) {
                 self.pageState = state.withoutSession
+                self.place = PagePlace(state)
                 self.chosenFileAt = state.hasChosenFile ? (self.chosenFileAt ?? Date()) : nil
                 completion?(state)
                 return
@@ -1143,11 +1153,101 @@ final class Tab: NSObject {
     }
 
     private func restorePageState(in webView: WKWebView) {
-        guard restoresPageState else { return }
+        // WebKit's copy of the page, about to be asked for again: what's kept is for the page that comes.
+        guard restoresPageState, !awaitsReload else { return }
         restoresPageState = false
         defer { pageState = nil }
-        guard let state = pageState, state.belongs(to: webView.url) else { return }
+        guard var state = pageState, state.belongs(to: webView.url) else { return }
+        if placedCommit == documentCommits || !keepsPlace { state = state.withoutScroll }
         webView.callAsyncJavaScript(PageState.restorer, arguments: state.restoreArguments, in: nil, in: .defaultClient) { _ in }
+    }
+
+    // MARK: Back where you were (#1044)
+
+    /// Where you were on the page when it was last read, kept with the session for the next launch.
+    var place: PagePlace?
+    /// A restored page arrives first as WebKit kept it, then is asked for again: it isn't shown before the page asked for.
+    private var awaitsReload = false
+    /// The document being scrolled back to where you were as it loads, nil once it's there, or you or the page moved it.
+    private var placingCommit: Int?
+    /// The last document `putBackPlace` took on: `restorePageState` leaves its scroll alone.
+    private var placedCommit: Int?
+    /// The restored page was seen before it was asked for again: you may have moved it since, so it stays where it is.
+    private var keepsPlace = true
+    /// The page has drawn, and is shown as soon as it's where you were.
+    private var showsOncePlaced = false
+    /// Longest a page that has drawn waits, under its picture, to be where you were; and with no picture over it.
+    static let longestPlacing: TimeInterval = 1.5, longestPlacingUnpictured: TimeInterval = 0.25
+
+    /// Made from the last session: where you were on its page, for its first load.
+    private func takeKeptPlace() {
+        guard let place, place.x > 0 || place.y > 0, pageState.map({ $0.scroll == .zero && $0.fields.isEmpty }) ?? true else { return }
+        let state = PageState(url: place.url, scroll: CGPoint(x: place.x, y: place.y), placesItself: place.placesItself, session: pageState?.session)
+        if state.belongs(to: url) { pageState = state }
+    }
+
+    /// The page coming back is here, empty yet: scrolled to where you were as soon as it's long enough. One that handles
+    /// its own scrolling is left to do so first (`restorePageState`).
+    private func putBackPlace(in webView: WKWebView) {
+        placingCommit = nil
+        showsOncePlaced = false
+        guard restoresPageState, keepsPlace, let state = pageState, state.belongs(to: webView.url), !state.placesItself, state.scroll != .zero else { return }
+        let commit = documentCommits
+        placingCommit = commit
+        placedCommit = commit
+        webView.callAsyncJavaScript(PageState.placer, arguments: ["x": Double(state.scroll.x), "y": Double(state.scroll.y)], in: nil, in: .defaultClient) { [weak self, weak webView] _ in
+            guard let self, let webView, self.placingCommit == commit else { return }
+            self.placed(webView)
+        }
+    }
+
+    /// The page is where you were, or has waited for that long enough.
+    private func placed(_ webView: WKWebView) {
+        placingCommit = nil
+        guard showsOncePlaced else { return }
+        showsOncePlaced = false
+        showPage(in: webView)
+    }
+
+    /// Whether the page that has drawn waits to be shown until it's where you were.
+    private func waitsToBePlaced(_ webView: WKWebView) -> Bool {
+        guard let commit = placingCommit, webView.window != nil else { return false }
+        guard !showsOncePlaced else { return true }
+        showsOncePlaced = true
+        let longest = pageHolder?.picture != nil ? Self.longestPlacing : Self.longestPlacingUnpictured
+        DispatchQueue.main.asyncAfter(deadline: .now() + longest) { [weak self, weak webView] in
+            guard let self, let webView, self.placingCommit == commit, self.showsOncePlaced else { return }
+            self.placed(webView)
+        }
+        return true
+    }
+
+    /// You scrolled the page: once it rests, where it is is read for the session.
+    func scrolled() {
+        scrolledSinceSave = true
+        scrolledAt = ProcessInfo.processInfo.systemUptime
+        guard !readsPlace, !isPrivate else { return }
+        readsPlace = true
+        readPlace(after: Self.placeRest)
+    }
+    private var scrolledAt: TimeInterval = 0
+    private var readsPlace = false
+    private static let placeRest: TimeInterval = 0.5
+
+    private func readPlace(after wait: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self else { return }
+            let left = self.scrolledAt + Self.placeRest - ProcessInfo.processInfo.systemUptime
+            guard left <= 0.01 else { self.readPlace(after: left); return }
+            self.readsPlace = false
+            guard let webView = self.webView, self.pageShows, self.hasLoadedOnce else { return }
+            let commit = self.documentCommits
+            webView.evaluateJavaScript(PagePlace.reader, in: nil, in: .defaultClient) { [weak self, weak webView] result in
+                guard let self, let webView, self.webView === webView, self.documentCommits == commit, let url = webView.url,
+                      case .success(let value) = result, let place = PagePlace(value, url: url) else { return }
+                self.place = place
+            }
+        }
     }
 
     /// Freed without closing, it still lets go of its page on the main run loop.
@@ -1708,6 +1808,7 @@ final class Tab: NSObject {
     func stopLoading() {
         webView?.stopLoading()
         // Nothing more is coming: the last picture of the page goes.
+        awaitsReload = false
         pageHolder?.endStandIn()
     }
 
@@ -2055,9 +2156,10 @@ final class Tab: NSObject {
     /// Whatever WebKit says of its drawing, a page that has come is seen after `longestUnshown`.
     private func boundUnshown(in webView: WKWebView) {
         guard webView === self.webView, !pageShows else { return }
-        let turn = pageShowTurn
+        let turn = pageShowTurn, commit = documentCommits
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.longestUnshown) { [weak self, weak webView] in
-            guard let self, let webView else { return }
+            // Another page came since: it has its own wait.
+            guard let self, let webView, self.documentCommits == commit else { return }
             self.reveal(webView, turn: turn)
         }
     }
@@ -2065,6 +2167,7 @@ final class Tab: NSObject {
     private func reveal(_ webView: WKWebView, turn: Int) {
         guard webView === self.webView, pageShowTurn == turn, !pageShows else { return }
         asksAboutError = false
+        if awaitsReload { keepsPlace = false }
         pageShows = true
         unshownSince = nil
         webView.alphaValue = 1
@@ -2084,11 +2187,13 @@ final class Tab: NSObject {
     /// Shows the web view once what its page drew is on screen, so its first frame isn't WebKit's blank one.
     private func showPage(in webView: WKWebView) {
         if webView === self.webView, asksAboutError { drewWhileAsked = true; return }
-        guard webView === self.webView, !pageShows, !revealAsked else { return }
+        guard webView === self.webView, !pageShows, !revealAsked, !awaitsReload, !waitsToBePlaced(webView) else { return }
         revealAsked = true
-        let turn = pageShowTurn
+        let turn = pageShowTurn, commit = documentCommits
         let reveal = { [weak self, weak webView] in
             guard let self, let webView else { return }
+            // Another page came before this one's frame did: that one is shown once it has drawn.
+            guard self.documentCommits == commit else { return }
             self.reveal(webView, turn: turn)
         }
         // Out of sight there's no frame to wait for.
@@ -2199,10 +2304,12 @@ final class Tab: NSObject {
         }
         let config = WKSnapshotConfiguration()
         config.afterScreenUpdates = false
-        config.snapshotWidth = NSNumber(value: Double(min(shown.bounds.width, 1280)))
         // A tab switch shows only a picture of the page itself, not Reader, nor an error page, which is see-through and
         // never stands in for the page at its address.
         let ofError = shown === webView && showsErrorDocument
+        // Wider than a picture is kept: taken whole, for a sharp copy too (#1044).
+        let isWide = keep && shown === webView && !ofError && shown.bounds.width > PageHolder.pictureWidth
+        config.snapshotWidth = NSNumber(value: Double(isWide ? shown.bounds.width : min(shown.bounds.width, PageHolder.pictureWidth)))
         // Named for the page that's here: `url` can be of one still on its way.
         let address = shown === webView && !ofError ? WebKitPrivateAPI.committedURL(of: webView) : nil
         let showTurn = pageShowTurn
@@ -2217,15 +2324,19 @@ final class Tab: NSObject {
             // Gone from view meanwhile (it stopped, another came): the picture may be of a blank page.
             guard let image, inReader || showTurn == self.pageShowTurn else { self.picturesAsked -= 1; completion?(); return }
             let window = (inReader ? self.readerWebView : self.webView)?.window
+            let about = isWide ? SnapshotStore.Kept(url: address, dark: self.webView?.effectiveAppearance.isDark, stamp: UUID().uuidString) : nil
             // WebKit's picture is read back and converted the first time it's drawn: done here, off the main thread.
-            self.settlePicture(image, in: window) { picture in
+            self.settlePicture(image, in: window, sharp: about) { picture in
                 self.picturesAsked -= 1
                 self.snapshot = picture.image
                 self.readySnapshot = picture.ready
                 // A page that arrived or finished loading out of sight meanwhile isn't the one pictured.
                 if let address, commits == self.pageCommits { self.pictured = (address, taken) }
                 self.pictureIsOfError = ofError
-                if keep { self.savePicture() }
+                if let sharp = picture.sharp, let stamp = about?.stamp, commits == self.pageCommits {
+                    self.sharpCopy = self.isPrivate ? .inMemory(sharp) : .onDisk(stamp: stamp)
+                }
+                if keep { self.savePicture(sharp: picture.sharp) }
                 self.changed.send(.snapshot)
                 completion?()
             } dropped: { self.picturesAsked -= 1; completion?() }
@@ -2233,13 +2344,20 @@ final class Tab: NSObject {
     }
 
     /// `image` drawn into a plain bitmap off the main thread, then `use`d, unless a newer picture came meanwhile.
-    private func settlePicture(_ image: NSImage, in window: NSWindow?, use: @escaping @MainActor ((image: NSImage, ready: CGImage)) -> Void,
+    /// `sharp`: what a wide one is of; it's brought down to `PageHolder.pictureWidth`, and comes with a compressed copy at its own size.
+    private func settlePicture(_ image: NSImage, in window: NSWindow?, sharp: SnapshotStore.Kept? = nil,
+                               use: @escaping @MainActor ((image: NSImage, ready: CGImage, sharp: Data?)) -> Void,
                                dropped: @escaping @MainActor () -> Void) {
         pictureTurn += 1
         let turn = pictureTurn
-        ReadyPictures.settle(image, in: window) { [weak self] picture, ready in
+        let settled: @MainActor (NSImage?, CGImage?, Data?) -> Void = { [weak self] picture, ready, sharp in
             guard let self, self.pictureTurn == turn, let picture, let ready else { dropped(); return }
-            use((picture, ready))
+            use((picture, ready, sharp))
+        }
+        if let sharp {
+            ReadyPictures.settle(wide: image, to: PageHolder.pictureWidth, about: sharp, in: window, completion: settled)
+        } else {
+            ReadyPictures.settle(image, in: window) { settled($0, $1, nil) }
         }
     }
 
@@ -2253,12 +2371,36 @@ final class Tab: NSObject {
     }
 
     /// Writes the picture to disk, unless the tab is private.
-    private func savePicture() {
+    private func savePicture(sharp: Data? = nil) {
         guard let snapshot, !isPrivate else { return }
         // What it's of goes with it, so after a relaunch it stands in only for that page (#1029).
         // An error page is see-through and a JPEG isn't: it's kept on its space's color.
         let ground = pictureIsOfError ? Library.shared.space(spaceID).map { $0.inOwnLook($0.background) } : nil
-        SnapshotStore.save(snapshot, for: id, of: pictured?.url, dark: snapshotIsDark, on: ground)
+        var stamp: String?
+        if case .onDisk(let kept) = sharpCopy { stamp = kept }
+        SnapshotStore.save(snapshot, for: id, of: pictured?.url, dark: snapshotIsDark, on: ground, stamp: stamp, sharp: stamp == nil ? nil : sharp)
+    }
+
+    /// The full-size copy of `wakePicture`, decoded off the main thread for `window`; nil when there's none of it.
+    func wakeSharpPicture(in window: NSWindow, _ use: @escaping @MainActor (CGImage) -> Void) {
+        let data: Data?, stamp: String?
+        switch sharpCopy {
+        case .none: return
+        case .asKept: (data, stamp) = (nil, SnapshotStore.about(id)?.stamp)
+        case .onDisk(let kept): (data, stamp) = (nil, kept)
+        case .inMemory(let kept): (data, stamp) = (kept, nil)
+        }
+        let turn = pictureTurn, id = id, space = ReadyPictures.colorSpace(of: window)
+        nonisolated(unsafe) let use = use
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let kept = data ?? stamp.flatMap({ SnapshotStore.sharp(id, stamp: $0) }),
+                  let source = CGImageSourceCreateWithData(kept as CFData, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+                  let ready = ReadyPictures.render(image, width: nil, in: space) else { return }
+            nonisolated(unsafe) let picture = ready
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated { if self?.pictureTurn == turn { use(picture) } }
+            }
+        }
     }
 
     /// The bytes its drawn picture takes: `readySnapshot`, else `snapshot` unless it's kept compressed.
@@ -2307,12 +2449,13 @@ final class Tab: NSObject {
                     guard let packed, let image = NSImage(data: packed) else { return }
                     image.size = size
                     TabThumbnailView.remember(image, blank: blank)
-                    let dark = self.snapshotIsDark, pictured = self.pictured, ofError = self.pictureIsOfError
+                    let dark = self.snapshotIsDark, pictured = self.pictured, ofError = self.pictureIsOfError, sharp = self.sharpCopy
                     self.packedSnapshot = image
                     self.snapshot = image
                     self.snapshotIsDark = dark
                     self.pictured = pictured
                     self.pictureIsOfError = ofError
+                    self.sharpCopy = sharp
                     SnapshotStore.letGo(self.id)
                 }
             }
@@ -3516,7 +3659,13 @@ extension Tab: WKNavigationDelegate {
         (webView as? BrowserWebView)?.swipeNavigator.pageCommitted()
         (webView as? BrowserWebView)?.snapshots.settle()
         let isErrorPage = ErrorPage.committed(navigation, in: webView)
-        if webView === self.webView { asksAboutError = false }
+        if webView === self.webView {
+            asksAboutError = false
+            awaitsReload = restoredPage == .reloads
+            revealAsked = false
+            if !awaitsReload { if isErrorPage { placingCommit = nil } else { putBackPlace(in: webView) } }
+            if !restoresPageState { place = nil }
+        }
         // An error page come back to is known a moment later.
         var asked = false
         if webView === self.webView {
@@ -3739,6 +3888,8 @@ extension Tab: WKNavigationDelegate {
     /// page as it is: you may be reading it. Only a page that never arrived gets the error page.
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         loadTimings.failed(navigation, error: error as NSError)
+        // Not the end of a restored page cut short to be asked for again.
+        if !webView.isLoading { awaitsReload = false }
         showPage(in: webView)
     }
 
@@ -3754,6 +3905,10 @@ extension Tab: WKNavigationDelegate {
         titleWaits = false
         takeTitle(of: webView)
         restoredPage = nil
+        if awaitsReload, !webView.isLoading {
+            awaitsReload = false
+            showPage(in: webView)
+        }
         addressWaitsForCommit = false
         // Failed load: clear rule-opened and declined state.
         openedByRule = false
@@ -3835,6 +3990,9 @@ extension Tab: WKNavigationDelegate {
         let stop = PageStop(webKitReason: reason, lowOnMemoryAgo: MemoryPressure.shared.warningAgo)
         let site = (url ?? webView.url)?.host()
         stoppedFor = stop
+        awaitsReload = false
+        placingCommit = nil
+        keepsPlace = true
         restoresPageState = pageState?.belongs(to: webView.url ?? url) == true
         // Out of sight, it waits until it's next shown: memory pressure doesn't reload every background tab at once.
         guard webView.window != nil else {

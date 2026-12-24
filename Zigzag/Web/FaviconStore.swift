@@ -796,6 +796,20 @@ enum SnapshotStore {
 
     nonisolated static func file(_ id: UUID) -> URL { Paths.snapshots.appendingPathComponent(id.uuidString + ".jpg") }
 
+    /// The full-size copy of a picture of a page wider than one is kept (#1044), beside it.
+    nonisolated static func sharpFile(_ id: UUID, inFolder folder: URL = Paths.snapshots) -> URL {
+        folder.appendingPathComponent(id.uuidString + sharpEnding + ".jpg")
+    }
+    nonisolated private static let sharpEnding = "-sharp"
+    /// The most full-size copies kept on disk, the latest: one or two megabytes each on a Retina screen.
+    nonisolated static let sharpLimit = 60
+
+    /// The full-size copy that goes with the picture stamped `stamp`. Off the main thread.
+    nonisolated static func sharp(_ id: UUID, stamp: String) -> Data? {
+        let url = sharpFile(id)
+        return readAbout(url)?.stamp == stamp ? try? Data(contentsOf: url) : nil
+    }
+
     /// The tabs with a picture on disk, once listed: a new tab's is never looked for there.
     private static var onDisk: Set<UUID>?
 
@@ -914,23 +928,36 @@ enum SnapshotStore {
     #endif
 
     /// `of`, `dark`: the page's address and whether it was dark, kept in the file with it (`about`). `on`: the color
-    /// under a see-through picture.
-    static func save(_ image: NSImage, for id: UUID, of page: URL? = nil, dark: Bool? = nil, on ground: NSColor? = nil) {
+    /// under a see-through picture. `sharp`: its full-size copy, `stamp`ed as it is; saved without one, an older
+    /// picture's goes.
+    static func save(_ image: NSImage, for id: UUID, of page: URL? = nil, dark: Bool? = nil, on ground: NSColor? = nil,
+                     stamp: String? = nil, sharp: Data? = nil) {
         remember(image, for: id)
         onDisk?.insert(id)
-        let kept = Kept(url: page, dark: dark)
+        let kept = Kept(url: page, dark: dark, stamp: stamp)
         known[id] = kept
         // The bitmap is taken here, cheaply; turning it into a JPEG happens off the main thread.
         guard let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         let url = file(id)
         let under = ground?.cgColor
-        disk.async { writeJPEG(under.flatMap { laid(bitmap, on: $0) } ?? bitmap, to: url, about: kept) }
+        let full = sharpFile(id)
+        disk.async {
+            writeJPEG(under.flatMap { laid(bitmap, on: $0) } ?? bitmap, to: url, about: kept)
+            if let sharp {
+                if (try? sharp.write(to: full, options: .atomic)) != nil { Paths.makePrivate(full) }
+                trimSharp()
+            } else if stamp == nil {
+                try? FileManager.default.removeItem(at: full)
+            }
+        }
     }
 
     /// What a kept picture is of: the page's address and whether it was dark, nil for either not known.
     nonisolated struct Kept: Codable, Equatable {
         var url: URL?
         var dark: Bool?
+        /// Shared with its full-size copy, when there's one.
+        var stamp: String?
         /// How the address was found. Before 2 it could be of a page still on its way, not the one pictured: such a
         /// name, or none, isn't trusted.
         var format: Int? = Self.trusted
@@ -979,12 +1006,24 @@ enum SnapshotStore {
 
     nonisolated static func writeJPEG(_ bitmap: CGImage, to url: URL, about kept: Kept? = nil) {
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil) else { return }
-        var options: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: 0.7]
+        CGImageDestinationAddImage(destination, bitmap, options(quality: 0.7, about: kept))
+        if CGImageDestinationFinalize(destination) { Paths.makePrivate(url) }
+    }
+
+    /// `bitmap` as a JPEG that says what it's of. Off the main thread.
+    nonisolated static func jpeg(_ bitmap: CGImage, quality: Double, about kept: Kept) -> Data? {
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, bitmap, options(quality: quality, about: kept))
+        return CGImageDestinationFinalize(destination) ? data as Data : nil
+    }
+
+    nonisolated private static func options(quality: Double, about kept: Kept?) -> CFDictionary {
+        var options: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: quality]
         if let kept, kept.url != nil || kept.dark != nil, let json = try? JSONEncoder().encode(kept) {
             options[kCGImagePropertyIPTCDictionary] = [kCGImagePropertyIPTCCaptionAbstract: String(decoding: json, as: UTF8.self)]
         }
-        CGImageDestinationAddImage(destination, bitmap, options as CFDictionary)
-        if CGImageDestinationFinalize(destination) { Paths.makePrivate(url) }
+        return options as CFDictionary
     }
 
     static func remove(_ id: UUID) {
@@ -993,7 +1032,11 @@ enum SnapshotStore {
         recent.removeAll { $0 == id }
         onDisk?.remove(id)
         let url = file(id)
-        disk.async { try? FileManager.default.removeItem(at: url) }
+        let full = sharpFile(id)
+        disk.async {
+            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(at: full)
+        }
     }
 
     /// Drops snapshot files for tabs that no longer exist.
@@ -1003,11 +1046,21 @@ enum SnapshotStore {
         disk.async {
             let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
             for file in files {
-                if let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent), !ids.contains(id) {
-                    try? FileManager.default.removeItem(at: file)
-                }
+                let name = file.deletingPathExtension().lastPathComponent, isSharp = name.hasSuffix(sharpEnding)
+                guard let id = UUID(uuidString: isSharp ? String(name.dropLast(sharpEnding.count)) : name) else { continue }
+                if !ids.contains(id) { try? FileManager.default.removeItem(at: file) }
             }
+            trimSharp()
         }
+    }
+
+    /// Keeps the latest full-size copies. Off the main thread.
+    nonisolated static func trimSharp(in folder: URL = Paths.snapshots, to limit: Int = sharpLimit) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let sharp = files.filter { $0.deletingPathExtension().lastPathComponent.hasSuffix(sharpEnding) }
+        guard sharp.count > limit else { return }
+        func saved(_ file: URL) -> Date { (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast }
+        for file in sharp.sorted(by: { saved($0) > saved($1) }).dropFirst(limit) { try? FileManager.default.removeItem(at: file) }
     }
 
     /// Waits for the writes and removals still queued.
