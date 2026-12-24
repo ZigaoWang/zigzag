@@ -26,6 +26,7 @@
   const frameAllow = own(window.HTMLIFrameElement && HTMLIFrameElement.prototype, 'allow');
   const H = window.HTMLElement && HTMLElement.prototype;
   const showPopover = H && H.showPopover, hidePopover = H && H.hidePopover;
+  const scrollPage = window.scrollTo, scrollBox = Element.prototype.scrollTo;
 
   // A recent user gesture, which WebKit full screen requires.
   const activated = () => {
@@ -130,6 +131,43 @@
   };
   const parentOf = (el) => el.parentElement || (el.getRootNode && el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
 
+  // Where the page and the boxes around the element were scrolled before anything filled it, and the viewport's size
+  // then: without the element in it, a page can be too short to stay there.
+  let scrolled = null;
+  const readScroll = (el) => {
+    const around = (a) => a.assignedSlot || parentOf(a);
+    const boxes = [];
+    for (let a = around(el); a && a !== document.documentElement; a = around(a)) {
+      if (a.scrollLeft || a.scrollTop) boxes.push([a, a.scrollLeft, a.scrollTop]);
+    }
+    return { left: window.scrollX, top: window.scrollY, boxes, width: window.innerWidth, height: window.innerHeight, address: location.href };
+  };
+  const scrollBack = (was) => {
+    try { call(scrollPage, window, { left: was.left, top: was.top, behavior: 'instant' }); } catch (e) {}
+    for (const [box, left, top] of was.boxes) { try { call(scrollBox, box, { left, top, behavior: 'instant' }); } catch (e) {} }
+  };
+  // After The Whole Screen the window gets its old size back a moment later, and until then the page can be too short:
+  // scrolled back once more at that size, unless you scroll or press something first.
+  const scrollBackAtOldSize = (was) => {
+    const isOldSize = () => window.innerWidth === was.width && window.innerHeight === was.height;
+    if (current || isOldSize()) return;
+    const uses = ['wheel', 'keydown', 'pointerdown'];
+    const stop = () => {
+      window.removeEventListener('resize', resized);
+      for (const type of uses) window.removeEventListener(type, used, true);
+    };
+    // An Esc still held down is no new press.
+    const used = (event) => { if (!event.repeat) stop(); };
+    const resized = () => {
+      if (!current && !isOldSize()) return;
+      stop();
+      if (!current) scrollBack(was);
+    };
+    window.addEventListener('resize', resized);
+    for (const type of uses) window.addEventListener(type, used, { capture: true, passive: true });
+    setTimeout(stop, 5000);
+  };
+
   // The page's own :fullscreen rules, matched through the mark: each same-origin sheet's rules that name it,
   // copied with the mark in its place (in @media and @supports as they were).
   const pseudo = /:(?:-webkit-)?full-?screen-ancestor\b|:-webkit-full-screen-document\b|:(?:-webkit-)?full-?screen\b/gi;
@@ -191,7 +229,7 @@
 
   function enter(el, video) {
     if (current === el) return;
-    if (current) leave({ quiet: true });
+    if (current) leave({ quiet: true }); else scrolled = readScroll(el);
     current = el;
     viaVideo = !!video;
     el.setAttribute(MARK, '');
@@ -226,7 +264,17 @@
     // A frame filling the page leaves with it; the page around a frame that left leaves too.
     if (el.tagName === 'IFRAME' || el.tagName === 'FRAME') { if (!(options && options.fromChild)) post(el.contentWindow, 'exit'); }
     if (!isTop && !(options && options.fromParent)) post(window.parent, 'exit');
-    if (!(options && options.quiet)) changed(el, video, false);
+    if (!(options && options.quiet)) {
+      const was = scrolled;
+      scrolled = null;
+      // An element that went with the page it was on: the one there now has its own place.
+      const samePage = el.isConnected || location.href === was.address;
+      if (samePage) scrollBack(was);
+      const top = window.scrollY;
+      changed(el, video, false);
+      // Not once the page has scrolled itself as it left.
+      if (samePage && window.scrollY === top) scrollBackAtOldSize(was);
+    }
     report();
   }
 

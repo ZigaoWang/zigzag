@@ -326,6 +326,58 @@ struct PageFullScreenTests {
         #expect(try await page("return document.fullscreenElement", in: webView) is NSNull)
     }
 
+    /// An article scrolled to a player far down, in a box that scrolls too. With html and body as high as the viewport (a
+    /// common reset), the page is too short to stay there once the player is lifted out of it.
+    private static let article = """
+    <!doctype html><html><head><style>html,body{height:100%;margin:0} html{scroll-behavior:smooth} .gap{height:1800px}
+    .short .gap{height:700px} #box{height:400px;overflow:auto} #player{width:640px;height:360px}</style></head><body>
+    <div class="gap"></div><div id="box"><div style="height:700px"></div><div id="player"></div></div><div class="gap"></div></body></html>
+    """
+
+    @Test func leavingGoesBackToWhereThePageWasScrolled() async throws {
+        let webView = await load(Self.article)
+        let result = try await page("""
+        const box = document.getElementById('box');
+        window.scrollTo({ top: 1500, behavior: 'instant' });
+        box.scrollTo({ top: 600, behavior: 'instant' });
+        await document.getElementById('player').requestFullscreen();
+        const inside = [scrollY, box.scrollTop];
+        let told = null;
+        document.addEventListener('fullscreenchange', () => { told = scrollY; });
+        await document.exitFullscreen();
+        return inside.concat([scrollY, box.scrollTop, told])
+        """, in: webView) as? [Double]
+        // The page moved while it was filled, and is back by the time the site hears it left.
+        #expect(result == [0, 300, 1500, 600, 1500])
+    }
+
+    /// After The Whole Screen the window has its old size only a moment later, and the page can be too short until then:
+    /// it is scrolled back once more, unless you scrolled or pressed something first.
+    @Test(arguments: [("", 1500.0), ("window.dispatchEvent(new WheelEvent('wheel'))", 1100.0),
+                      ("document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))", 1100.0)])
+    func thePageIsScrolledBackOnceTheWindowHasItsOldSize(used: String, top: Double) async throws {
+        let webView = await load(Self.article)
+        let result = try await page("""
+        let width = innerWidth;
+        Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => width });
+        const sized = (to, short) => {
+          width = to;
+          document.body.classList.toggle('short', short);
+          window.dispatchEvent(new Event('resize'));
+        };
+        window.scrollTo({ top: 1500, behavior: 'instant' });
+        await document.getElementById('player').requestFullscreen();
+        sized(1600, true);
+        await document.exitFullscreen();
+        const left = scrollY;
+        \(used);
+        sized(1000, false);
+        return [left, scrollY]
+        """, in: webView) as? [Double]
+        // At the screen's size it is 700 + 400 + 700 high, seen through 700.
+        #expect(result == [1100, top])
+    }
+
     /// A page WebKit keeps for Back or Forward never starts again, so it gives everything back as it goes.
     @Test func goingToAnotherPageLeavesFullScreen() async throws {
         let heard = Heard()
