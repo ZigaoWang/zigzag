@@ -261,7 +261,8 @@ final class HistoryStore {
         database.write { db in HistoryDatabase.exec(db, "PRAGMA wal_checkpoint(TRUNCATE)") }
         scrubBackups(since.map { "DELETE FROM visits WHERE last_visit >= \($0)" } ?? "DELETE FROM visits")
         // What went wrong lately names its sites too. That, where you were in PDFs and the sites' icons aren't
-        // kept by profile, so with several profiles they go for all: cleared never leaves a trace behind.
+        // kept by profile, so with several profiles they go for all: cleared never leaves a trace behind. An icon stays
+        // where a site still has a page, here or in another profile.
         Diagnostics.forget(since: date)
         // Dark pages' sites seen dark are a list of sites visited in the profile, so they go too.
         DarkSeen.forget(scope: DarkSeen.scope(ofProfile: profile), since: date)
@@ -269,8 +270,37 @@ final class HistoryStore {
         FramePacing.forget(since: date)
         onRemove?(date == nil ? nil : visits.map(\.url))
         return HistoryRemoval(visits: visits, archive: TabArchive.shared.take(since: date, where: isOurs),
-                              pdfPlaces: PDFViewerView.takePlaces(since: date), icons: FaviconStore.shared.setAsideVisited(since: date), profile: profile,
+                              pdfPlaces: PDFViewerView.takePlaces(since: date), icons: FaviconStore.shared.setAsideVisited(since: date, leaving: [self] + others), profile: profile,
                               fromFile: fromFile)
+    }
+
+    /// The other profiles' histories, of those that have one.
+    private var others: [HistoryStore] {
+        Profiles.shared.all.filter {
+            $0.id != profile && !$0.isHeadless && FileManager.default.fileExists(atPath: $0.folder.appendingPathComponent("History.sqlite").path)
+        }.map(\.history)
+    }
+
+    /// The icon files among `icons` (`FaviconStore`) of sites with a page in this history.
+    func sitesLeft(among icons: [String]) -> Set<String> {
+        database.sync { Self.sitesLeft(among: icons, in: $0) }
+    }
+
+    nonisolated private static func sitesLeft(among icons: [String], in db: OpaquePointer?) -> Set<String> {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT url FROM visits WHERE host = ?1", -1, &statement, nil) == SQLITE_OK, let statement else { return [] }
+        defer { sqlite3_finalize(statement) }
+        return Set(icons.filter { icon in
+            FaviconStore.hosts(ofIcon: icon).contains { host in
+                sqlite3_reset(statement)
+                HistoryDatabase.bind(statement, 1, host)
+                while sqlite3_step(statement) == SQLITE_ROW {
+                    guard let text = sqlite3_column_text(statement, 0), let page = URL(string: String(cString: text)) else { continue }
+                    if FaviconStore.isIcon(icon, of: page) { return true }
+                }
+                return false
+            }
+        })
     }
 
     /// Update backups are cleaned on a queue of their own, so History never waits for it.

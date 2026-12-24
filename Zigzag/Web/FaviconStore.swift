@@ -247,6 +247,24 @@ final class FaviconStore {
         return (Paths.favicons.appendingPathComponent(name + ".png"), Paths.favicons.appendingPathComponent(name + ".touch.png"))
     }
 
+    nonisolated private static func fileNames(forKey key: String) -> [String] {
+        let (own, standIn) = files(forKey: key)
+        return [own.lastPathComponent, standIn.lastPathComponent]
+    }
+
+    /// Whether the icon file `name` is `page`'s site's, or its section's.
+    nonisolated static func isIcon(_ name: String, of page: URL) -> Bool {
+        [siteKey(for: page), sectionKey(for: page)].contains { $0.map { fileNames(forKey: $0).contains(name) } ?? false }
+    }
+
+    /// The hosts the icon file `name` may be of: a port follows the host after a ":", a section or one of Google's apps
+    /// after a "_", which a host may have too.
+    nonisolated static func hosts(ofIcon name: String) -> [String] {
+        let key = name.hasSuffix(".touch.png") ? name.dropLast(10) : name.dropLast(4)
+        guard let site = key.split(separator: ":", omittingEmptySubsequences: false).first, !site.isEmpty else { return [] }
+        return [String(site)] + site.indices.filter { site[$0] == "_" && $0 != site.startIndex }.map { String(site[..<$0]) }
+    }
+
     /// Icons read ahead off the main thread (`RestoreFiles`), kept as `cachedIcon` would keep them.
     func take(_ key: String, own: Data?, standIn: Data?) {
         guard memory[key] == nil, !missing.contains(key) else { return }
@@ -444,19 +462,36 @@ final class FaviconStore {
         request.setValue("text/html", forHTTPHeaderField: "Accept")
         // The page itself, fetched as it would load.
         let proxies = SecureDNSRoutes.fetchRoute(for: Profile.defaultID)?.proxies ?? []
-        let session = proxies.isEmpty ? session : URLSession(configuration: Self.makeConfiguration(proxies: proxies))
-        defer { if session !== self.session { session.finishTasksAndInvalidate() } }
-        session.dataTask(with: request) { data, response, _ in
-            let landed = response?.url ?? url
-            let html = Self.isSignIn(landed, from: url) ? "" : data.flatMap { String(data: $0.prefix(200_000), encoding: .utf8) } ?? ""
+        let own = proxies.isEmpty ? nil : URLSession(configuration: Self.makeConfiguration(proxies: proxies))
+        let session = own ?? session
+        Task {
+            let head = await Self.head(request, in: session)
+            own?.finishTasksAndInvalidate()
+            guard let head, !Self.isSignIn(head.landed, from: url) else { completion([]); return }
             // Made absolute, as a page's own script reports them.
-            let links = Self.iconLinks(in: html).map { link -> [String: String] in
+            completion(Self.iconLinks(in: head.html).map { link -> [String: String] in
                 var link = link
-                link["href"] = link["href"].flatMap { URL(string: $0, relativeTo: landed)?.absoluteString }
+                link["href"] = link["href"].flatMap { URL(string: $0, relativeTo: head.landed)?.absoluteString }
                 return link
+            })
+        }
+    }
+
+    /// The start of a page, at most `limit` bytes, and where it was found. A pin can be a video or a stream that never
+    /// ends: what isn't a page is let go of once it says so, and nothing past the limit is fetched.
+    @concurrent nonisolated static func head(_ request: URLRequest, in session: URLSession, limit: Int = 200_000) async -> (html: String, landed: URL)? {
+        guard let url = request.url, let (bytes, response) = try? await session.bytes(for: request) else { return nil }
+        defer { bytes.task.cancel() }
+        if let type = response.mimeType?.lowercased(), !type.contains("html"), !type.contains("xml"), type != "text/plain" { return nil }
+        var data = Data()
+        do {
+            for try await byte in bytes {
+                data.append(byte)
+                if data.count >= limit { break }
             }
-            Task { @MainActor in completion(links) }
-        }.resume()
+        } catch { return nil }
+        // Repaired, not refused: the limit can fall inside a character, and older pages aren't UTF-8.
+        return (String(decoding: data, as: UTF8.self), response.url ?? url)
     }
 
     /// Whether asking for `asked` landed on a sign-in somewhere else rather than on the site, by the shared navigation
@@ -638,20 +673,31 @@ final class FaviconStore {
 
     /// Keeps an icon we already have (onboarding's site logos), so the sidebar never starts with a globe.
     /// Clearing history: the icons saved for sites you visited go too (all of them, or those saved since `date`), so
-    /// the icon folder never stands in for the history you cleared. Icons of your pinned pages and favorites stay.
+    /// the icon folder never stands in for the history you cleared. Icons of what names the site anyway stay: your
+    /// pinned pages and favorites, bookmarks, open tabs, and the pages left in `histories`.
     /// They're set aside rather than deleted, so ⌘Z can put them back, and are gone for good the next time Zigzag
     /// starts (`Paths.setAsideIcons`).
-    func setAsideVisited(since date: Date? = nil) -> URL? {
+    func setAsideVisited(since date: Date? = nil, leaving histories: [HistoryStore] = []) -> URL? {
         // An icon still on its way to disk is set aside with the rest, not written after.
         Self.finishWriting()
-        let kept = Set((Library.shared.favorites + Library.shared.allBookmarks.map(\.0)).flatMap { keys(for: $0.url) }
-            .flatMap { [file(for: $0).lastPathComponent, standInFile(for: $0).lastPathComponent] })
+        let tabs = WindowManager.shared.everyOpenTab + MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab)
+        let bookmarks = BookmarkStore.shared.snapshot.values.flatMap { tree in tree.items.values.compactMap(\.url) }
+        let pages = (Library.shared.favorites + Library.shared.allBookmarks.map(\.0)).map(\.url) + tabs.filter { !$0.isPrivate }.compactMap(\.url) + bookmarks
+        let kept = Set(pages.flatMap { keys(for: $0) }.flatMap(Self.fileNames(forKey:)))
         let files = (try? FileManager.default.contentsOfDirectory(at: Paths.favicons, includingPropertiesForKeys: [.contentModificationDateKey],
                                                                    options: .skipsHiddenFiles)) ?? []
         let aside = Paths.setAsideIcons.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(at: aside, withIntermediateDirectories: true)
-        for file in files where !kept.contains(file.lastPathComponent) {
-            if let date, let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, modified < date { continue }
+        var going = files.filter { file in
+            guard !kept.contains(file.lastPathComponent) else { return false }
+            guard let date, let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { return true }
+            return modified >= date
+        }
+        for history in histories where !going.isEmpty {
+            let left = history.sitesLeft(among: going.map(\.lastPathComponent))
+            going.removeAll { left.contains($0.lastPathComponent) }
+        }
+        for file in going {
             try? FileManager.default.moveItem(at: file, to: aside.appendingPathComponent(file.lastPathComponent))
         }
         // Sections whose icon went with it are forgotten too, and come back with ⌘Z.

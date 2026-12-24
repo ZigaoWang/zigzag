@@ -19,6 +19,8 @@
   Test: HistoryStoreTests.historyClearedWhileTheFileIsBusyIsClearedAtQuit
 - A search while the busy file still has pages taken out of History → doesn't find them.
   Test: HistoryStoreTests.searchNeverFindsClearedPagesStillInTheFile
+- History cleared, all of it or a stretch → the saved icons of sites visited then go too, and ⌘Z brings them back. A site that a pin, a favorite, a bookmark, an open tab or another page in any profile's History still names keeps its icon; a private window's tab doesn't count.
+  Test: SiteIconChoiceTests.clearingTheLastHourKeepsTheIconsStillNeeded
 - History cleared, or pages taken out → they go from the copies in the update backups too, in the background: History's list never waits for it, and quitting does.
   Test: HistoryStoreTests.theListNeverWaitsForTheBackupsToBeCleaned
 - History's list → read off the main thread, however long its file takes to answer.
