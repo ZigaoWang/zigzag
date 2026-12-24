@@ -1343,6 +1343,92 @@ struct UpdateBackupTests {
         #expect(live == directory)
     }
 
+    /// A data folder with spaces and `profiles`' bookmarks.
+    private func makeRoot(bookmarks profiles: [UUID: BookmarkTree]) throws -> URL {
+        let root = try makeRoot()
+        try "spaces".write(to: root.appendingPathComponent("Library.json"), atomically: true, encoding: .utf8)
+        write(profiles, in: root)
+        return root
+    }
+
+    private func write(_ profiles: [UUID: BookmarkTree], in root: URL) {
+        JSONStore.saveVersioned(BookmarkStore.Stored(profiles: profiles.map { BookmarkStore.Stored.Profile(profile: $0.key, tree: $0.value) }),
+                                to: root.appendingPathComponent("Bookmarks.json"))
+    }
+
+    private func bookmarks(in root: URL) throws -> [UUID: BookmarkTree] {
+        let stored = try #require(JSONStore.decode(BookmarkStore.Stored.self, from: Data(contentsOf: root.appendingPathComponent("Bookmarks.json"))))
+        return Dictionary(uniqueKeysWithValues: stored.profiles.map { ($0.profile, $0.tree) })
+    }
+
+    private func restore(_ backup: URL, in root: URL) -> UpdateBackup.RestoreOutcome {
+        UpdateBackup.askToRestore(backup.lastPathComponent, in: root)
+        return UpdateBackup.restoreIfAsked(root: root)
+    }
+
+    /// Bookmarks lost since the update come back, and the ones made since stay.
+    @Test func aRestoreAddsBackMissingBookmarks() throws {
+        let work = UUID()
+        var then = BookmarkTree(), other = BookmarkTree()
+        let docs = try #require(then.add(.folder("Docs"), to: then.bar))
+        let guide = try #require(then.add(BookmarkStoreTests.page("guide", "Guide"), to: docs))
+        then.add(BookmarkStoreTests.page("news", "News"), to: then.bar)
+        other.add(BookmarkStoreTests.page("work", "Work"), to: other.bar)
+        let root = try makeRoot(bookmarks: [Profile.defaultID: then, work: other])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let backup = try #require(UpdateBackup.make(from: "1.0.0", in: root))
+        #expect(try bookmarks(in: backup) == [Profile.defaultID: then, work: other])
+
+        var now = then
+        now.remove([guide])
+        now.add(BookmarkStoreTests.page("new", "New"), to: now.bar)
+        write([Profile.defaultID: now], in: root)
+        #expect(restore(backup, in: root) == .restored)
+
+        let after = try bookmarks(in: root), tree = try #require(after[Profile.defaultID])
+        #expect(tree.children(of: tree.bar).map(\.title) == ["Docs", "News", "New"])
+        #expect(tree.children(of: docs).map(\.title) == ["Guide"])
+        #expect(after[work] == other)
+    }
+
+    @Test func bookmarksThatCantBeReadComeBackFromTheBackup() throws {
+        var tree = BookmarkTree()
+        tree.add(BookmarkStoreTests.page("news", "News"), to: tree.bar)
+        for gone in [false, true] {
+            let root = try makeRoot(bookmarks: [Profile.defaultID: tree])
+            defer { try? FileManager.default.removeItem(at: root) }
+            let backup = try #require(UpdateBackup.make(from: "1.0.0", in: root))
+            let file = root.appendingPathComponent("Bookmarks.json")
+            if gone { try FileManager.default.removeItem(at: file) } else { try "cut sh".write(to: file, atomically: true, encoding: .utf8) }
+            #expect(restore(backup, in: root) == .restored)
+            #expect(try bookmarks(in: root) == [Profile.defaultID: tree])
+        }
+    }
+
+    /// A backup from before bookmarks were copied says nothing of them.
+    @Test func aBackupWithoutBookmarksLeavesTheOnesHere() throws {
+        var tree = BookmarkTree()
+        tree.add(BookmarkStoreTests.page("news", "News"), to: tree.bar)
+        let root = try makeRoot(bookmarks: [Profile.defaultID: tree])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let backup = try #require(UpdateBackup.make(from: "1.0.0", in: root))
+        try FileManager.default.removeItem(at: backup.appendingPathComponent("Bookmarks.json"))
+        #expect(restore(backup, in: root) == .restored)
+        #expect(try bookmarks(in: root) == [Profile.defaultID: tree])
+    }
+
+    @Test func aRemovedProfilesBookmarksGoFromTheBackups() throws {
+        let gone = UUID()
+        var tree = BookmarkTree(), other = BookmarkTree()
+        tree.add(BookmarkStoreTests.page("news", "News"), to: tree.bar)
+        other.add(BookmarkStoreTests.page("gone", "Gone"), to: other.bar)
+        let root = try makeRoot(bookmarks: [Profile.defaultID: tree, gone: other])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let backup = try #require(UpdateBackup.make(from: "1.0.0", in: root))
+        #expect(UpdateBackup.forget(profile: gone, in: root))
+        #expect(try bookmarks(in: backup) == [Profile.defaultID: tree])
+    }
+
     /// `forget` reports when a backup can't be changed, so the caller keeps the removal pending instead of
     /// clearing the record while the profile is still in a backup.
     @Test func forgetReportsABackupThatCannotBeChanged() throws {

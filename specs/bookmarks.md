@@ -178,6 +178,11 @@ bookmarks and folders in your order.
 - A bookmarks file that can't be read → set aside beside it, never written over, and Zigzag starts with empty bookmarks, a toast saying so; one written by a newer Zigzag is left as it is and said.
   Test: BookmarkStoreTests.anUnreadableFileIsSetAside
   Test: BookmarkStoreTests.aNewerFileIsLeftAsItIs
+- The backup from before an update → has a copy of the bookmarks. Restore… in Settings › General adds the ones missing from today's and never removes one; with today's file gone or unreadable, all of them come back. A removed profile's bookmarks go from the backups too.
+  Test: UpdateBackupTests.aRestoreAddsBackMissingBookmarks
+  Test: UpdateBackupTests.bookmarksThatCantBeReadComeBackFromTheBackup
+  Test: UpdateBackupTests.aBackupWithoutBookmarksLeavesTheOnesHere
+  Test: UpdateBackupTests.aRemovedProfilesBookmarksGoFromTheBackups
 - Opening Zigzag → bookmarks are read off the main thread; a change made before they're in waits for them, so nothing is lost.
   Test: BookmarkStoreTests.aChangeBeforeTheReadWaitsForIt
 - A search, the command bar or the bar over ten thousand bookmarks → answers in a few milliseconds.
