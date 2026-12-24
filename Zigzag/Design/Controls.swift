@@ -3320,8 +3320,12 @@ final class MenuPanel: FloatingPanelView {
         case 53: close(); return true                                     // Esc
         case 125: move(1); return true                                    // Down
         case 126: move(-1); return true                                   // Up
-        case 115: move(-rows.count); return true                          // Home
-        case 119: move(rows.count); return true                           // End
+        case 115:                                                         // Home
+            if let first = rows.firstIndex(where: \.item.isEnabled) { highlight(first) }
+            return true
+        case 119:                                                         // End
+            if let last = rows.lastIndex(where: \.item.isEnabled) { highlight(last) }
+            return true
         case 36, 76: if let highlighted { choose(highlighted) } else { close() }; return true   // Return, Enter
         case 48: close(); return true                                     // Tab
         case 49 where typed.isEmpty || ProcessInfo.processInfo.systemUptime - typedAt > 1:      // Space

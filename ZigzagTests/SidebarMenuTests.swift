@@ -145,6 +145,24 @@ struct SidebarMenuTests {
         #expect(MenuPanel.current == nil)
     }
 
+    /// Before anything is lit, Home and End still go to their own ends, past the dimmed items there.
+    @Test func homeAndEndGoToTheirEndsOfAMenuJustOpened() throws {
+        let (window, anchor) = host()
+        var picked: String?
+        let dimmed: [MenuPanel.Entry] = [.item(MenuPanel.Item(title: "Off", isEnabled: false) {})]
+        let list = dimmed + entries { picked = $0 } + dimmed
+        let menu = try #require(MenuPanel.show(list, from: anchor, placement: .aboveTrailing))
+        #expect(menu.handleKey(key(115, in: window)))
+        #expect(menu.highlightedIndex == 1)
+        menu.close(animated: false)
+        let again = try #require(MenuPanel.show(list, from: anchor, placement: .aboveTrailing))
+        defer { again.close(animated: false) }
+        #expect(again.handleKey(key(119, in: window)))
+        #expect(again.highlightedIndex == 3)
+        #expect(again.handleKey(key(36, "\r", in: window)))
+        #expect(picked == "New Space")
+    }
+
     @Test func aButtonsMenuOpensInwardFromTheRightHalf() throws {
         let (_, left) = host()
         let leftMenu = try #require(MenuPanel.show(entries { _ in }, from: left))
