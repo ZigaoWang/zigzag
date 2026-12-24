@@ -386,8 +386,8 @@ While AI apps work in the background:
   stays out of your downloads list and the Dock. Deleting the profile deletes them.
 
 You can delete the AI Apps profile in Settings › Profiles once AI apps have stopped running in the background (it's
-refused while their window is open). Its space, routes to it and its downloads go with it, and Zigzag makes a new
-one, empty, the next time AI apps run in the background.
+refused while their window, or a tab they opened in yours, is open). Its space, routes to it and its downloads go with
+it, and Zigzag makes a new one, empty, the next time AI apps run in the background.
 
 Opened with `--headless` and nothing else, Zigzag quits on its own 30 minutes after an app last asked it anything
 (never while a download is still coming in), and as soon as AI apps are turned off or another choice is made. Opening it with

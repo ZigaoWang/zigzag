@@ -266,6 +266,22 @@ struct GivenTabsTests {
         }
     }
 
+    /// The AI Apps profile isn't deleted under a tab an app opened in your window; taken back or closed, it can be.
+    @Test func theirProfileStaysWhileAnAppsTabIsOpen() async throws {
+        try await withWindow { controller, manager in
+            #expect(!(await MCPBrowser.run(.openTab(URL(string: "http://127.0.0.1:9/")!, background: true), client: app)).isError)
+            let opened = try #require(manager.allTabs.first { AgentControl.shared.isOpenedByApps($0.id) })
+            let theirs = opened.profile.id
+            #expect(Profiles.shared.removalBlock(theirs) == .inUse)
+            AgentControl.shared.takeBack(opened.id)
+            #expect(Profiles.shared.removalBlock(theirs) == nil)
+            AgentControl.shared.noteOpened(opened)
+            #expect(Profiles.shared.removalBlock(theirs) == .inUse)
+            manager.close(opened)
+            #expect(Profiles.shared.removalBlock(theirs) == nil)
+        }
+    }
+
     /// A page with a link and a button that each open a new tab, the button's in a window of its own size.
     private func linksServer() throws -> LocalPageServer {
         try LocalPageServer { _, path in

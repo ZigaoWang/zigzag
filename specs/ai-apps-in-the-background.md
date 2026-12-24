@@ -109,5 +109,6 @@ then work in an unseen window of their own, on the AI Apps profile.
   Test: HeadlessProfileTests.itsNameStays
 - Delete it while AI apps work in it → refused.
   Test: HeadlessProfileTests.itsNotRemovedWhileAIAppsUseIt
+  Test: GivenTabsTests.theirProfileStaysWhileAnAppsTabIsOpen
 - Delete it → its space and routes to it go too; it's made anew when next needed.
   Test: HeadlessSpaceTests.madeOnceAndGoneWithItsProfile

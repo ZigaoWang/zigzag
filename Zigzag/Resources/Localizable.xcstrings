@@ -251974,6 +251974,89 @@
         }
       }
     },
+    "AI apps have tabs open in it. Close those tabs or take them back first." : {
+      "comment" : "Message of the sheet shown instead of the one that deletes the profile AI apps use (AI Apps), while tabs they opened in your windows are still open. Taking a tab back is Take Back, on the bar over its page.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI-Apps haben Tabs darin geöffnet. Schließe diese Tabs oder nimm sie zuerst zurück."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps de IA tienen pestañas abiertas en él. Cierra esas pestañas o recupéralas primero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des apps d’IA y ont des onglets ouverts. Fermez d’abord ces onglets ou reprenez-les."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le app IA hanno pannelli aperti in questo profilo. Prima chiudi quei pannelli o riprendili."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appがこのプロファイルでタブを開いています。先にそのタブを閉じるか、取り戻してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱이 이 프로필에서 탭을 열어 두었습니다. 먼저 해당 탭을 닫거나 되찾으세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI-apps hebben er tabbladen in open. Sluit die tabbladen of neem ze eerst terug."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacje AI mają w nim otwarte karty. Najpierw zamknij te karty lub je odbierz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps de IA estão com abas abertas neste perfil. Primeiro, feche essas abas ou pegue-as de volta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В нём открыты вкладки ИИ-приложений. Сначала закройте эти вкладки или заберите их."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapay zekâ uygulamalarının bu profilde açık sekmeleri var. Önce bu sekmeleri kapatın veya geri alın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 应用在其中打开了标签页。请先关闭或收回这些标签页。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI App 在其中開啟了分頁。請先關閉或收回這些分頁。"
+          }
+        }
+      }
+    },
     "AI apps are using it in the background. Stop them first with Stop AI Apps, under the pointer in the menu bar." : {
       "comment" : "Message of the sheet shown instead of the one that deletes the profile AI apps use in the background, while they work in it. Stop AI Apps is the item's name in the menu of Zigzag's pointer icon in the menu bar.",
       "localizations" : {

@@ -135,7 +135,12 @@ final class Profiles {
 
     /// Whether a profile may be removed now, and if not, why: asked before the question is put, and again by
     /// `remove` itself.
-    func removalBlock(_ id: UUID) -> ProfileDirectory.RemovalBlock? { Library.shared.directory.removalBlock(id, inUse: inUse) }
+    func removalBlock(_ id: UUID) -> ProfileDirectory.RemovalBlock? {
+        let directory = Library.shared.directory
+        // AI apps work in theirs from your windows too, in the tabs they opened there.
+        let hasTheirTabs = id == directory.headless?.id && !AgentControl.shared.openedByApps.isEmpty
+        return directory.removalBlock(id, inUse: hasTheirTabs ? inUse.union([id]) : inUse)
+    }
 
     // MARK: Removing a profile
 
