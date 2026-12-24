@@ -459,6 +459,117 @@ struct InPageMiniHostTests {
         }
     }
 
+    // MARK: Moving the window by a hiding toolbar (#1058)
+
+    /// Hears every press that gets past the toolbar to the page's place.
+    private final class PageUnderToolbar: NSView {
+        var heard: [NSEvent.EventType] = []
+        override func mouseDown(with event: NSEvent) { heard.append(event.type) }
+        override func mouseDragged(with event: NSEvent) { heard.append(event.type) }
+        override func mouseUp(with event: NSEvent) { heard.append(event.type) }
+        override func rightMouseDown(with event: NSEvent) { heard.append(event.type) }
+        override func rightMouseUp(with event: NSEvent) { heard.append(event.type) }
+        override func otherMouseDown(with event: NSEvent) { heard.append(event.type) }
+        override func otherMouseUp(with event: NSEvent) { heard.append(event.type) }
+    }
+
+    /// A standalone Mini with a page whose toolbar hides, brought down by a pointer at the top, and the presses its
+    /// window would be dragged by.
+    private func withToolbarOverThePage(_ body: (MiniWindowController, BrowserWindow, () -> [NSEvent]) async throws -> Void) async throws {
+        let name = "InPageMiniHostTests.toolbar-drag.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removeScratchSuite(name) }
+        let saved = MiniChromeAutohide.defaults
+        MiniChromeAutohide.defaults = defaults
+        defer { MiniChromeAutohide.defaults = saved }
+        MiniChromeAutohide.setOn(true, in: defaults)
+        try await inWindowAsync { browser, tab in
+            let mini = MiniWindowController.open(fromPage: URL(string: "https://example.test/drag"), configuration: nil, opener: tab,
+                                                 in: browser, size: NSSize(width: 900, height: 600))
+            defer { mini.window?.close() }
+            let window = try #require(mini.window as? BrowserWindow)
+            var drags: [NSEvent] = []
+            window.debugDrag = { drags.append($0) }
+            window.layoutIfNeeded()
+            mini.debugPointerMoved(NSPoint(x: 4, y: 1))
+            #expect(mini.root.chromeOverlay && mini.root.chromeRevealed)
+            try await body(mini, window, { drags })
+        }
+    }
+
+    private func mouse(_ type: NSEvent.EventType, at point: NSPoint, in window: NSWindow, clicks: Int = 1) throws -> NSEvent {
+        try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1))
+    }
+
+    /// The middle of a view in the toolbar, in the window's terms.
+    private func middle(of view: NSView) -> NSPoint {
+        view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+    }
+
+    /// A place on the toolbar with nothing of its own.
+    private func emptySpot(on strip: MiniStripView) throws -> NSPoint {
+        let y = strip.bounds.midY
+        let x = try #require(stride(from: strip.bounds.maxX - 1, to: 0, by: -4).first { x in
+            strip.subviews.allSatisfy { $0.isHidden || !$0.frame.insetBy(dx: -4, dy: 0).contains(NSPoint(x: x, y: y)) }
+        })
+        return strip.convert(NSPoint(x: x, y: y), to: nil)
+    }
+
+    /// Its empty part is the title bar: a press moves the window, a double-click does what the Mac's title bar does,
+    /// and no press gets to the page under it. AppKit gives it these presses only while the Mini is the key window,
+    /// which a test's never is, so they are handed to the view under the pointer here.
+    @Test func theEmptyPartOfAHidingToolbarMovesTheMini() async throws {
+        try await withToolbarOverThePage { mini, window, drags in
+            let strip = mini.root.strip
+            let page = PageUnderToolbar(frame: mini.root.card.frame)
+            mini.root.addSubview(page, positioned: .above, relativeTo: mini.root.card)
+            let empty = try emptySpot(on: strip)
+            let hit = try #require(window.contentView?.hitTest(empty))
+            #expect(hit === strip)
+            let press = try mouse(.leftMouseDown, at: empty, in: window)
+            hit.mouseDown(with: press)
+            #expect(drags() == [press])
+            hit.mouseDragged(with: try mouse(.leftMouseDragged, at: empty, in: window))
+            hit.mouseUp(with: try mouse(.leftMouseUp, at: empty, in: window))
+            hit.rightMouseDown(with: try mouse(.rightMouseDown, at: empty, in: window))
+            hit.rightMouseUp(with: try mouse(.rightMouseUp, at: empty, in: window))
+            hit.otherMouseDown(with: try mouse(.otherMouseDown, at: empty, in: window))
+            hit.otherMouseUp(with: try mouse(.otherMouseUp, at: empty, in: window))
+            #expect(page.heard.isEmpty)
+
+            let before = TitleBarAction.lastAt
+            TitleBarAction.lastAt = 0
+            defer { TitleBarAction.lastAt = before }
+            hit.mouseDown(with: try mouse(.leftMouseDown, at: empty, in: window, clicks: 2))
+            #expect(TitleBarAction.lastAt > 0)
+            #expect(drags().count == 1)
+        }
+    }
+
+    /// Over a page it's docked in, the Mini stays where it is, and the page under its toolbar still hears nothing.
+    @Test func theEmptyPartOfADockedToolbarMovesNothing() throws {
+        try inWindow { browser, tab in
+            let mini = MiniWindowController.open(fromPage: URL(string: "https://example.test/docked"), configuration: nil, opener: tab,
+                                                 in: browser, by: .page, dockedIn: browser)
+            defer { mini.closeInPage(animated: false) }
+            let window = try #require(mini.window as? BrowserWindow)
+            var drags = 0
+            window.debugDrag = { _ in drags += 1 }
+            window.layoutIfNeeded()
+            mini.root.pointerMoved(to: NSPoint(x: 4, y: 1))
+            let page = PageUnderToolbar(frame: mini.root.card.frame)
+            mini.root.addSubview(page, positioned: .above, relativeTo: mini.root.card)
+            let empty = try emptySpot(on: mini.root.strip)
+            let hit = try #require(window.contentView?.hitTest(empty))
+            #expect(hit === mini.root.strip)
+            hit.mouseDown(with: try mouse(.leftMouseDown, at: empty, in: window))
+            hit.mouseUp(with: try mouse(.leftMouseUp, at: empty, in: window))
+            #expect(drags == 0)
+            #expect(page.heard.isEmpty)
+        }
+    }
+
     @Test func theStripGoesBackUpWhileThePointerRestsAway() async throws {
         try await inWindowAsync { browser, tab in
             let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,

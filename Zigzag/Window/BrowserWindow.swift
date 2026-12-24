@@ -93,6 +93,15 @@ final class BrowserWindow: NSWindow {
         didSet { TouchPress.watch(self) }
     }
 
+    #if DEBUG
+    /// Tests stand in for the window server: hears the press a window drag starts from.
+    var debugDrag: ((NSEvent) -> Void)?
+
+    override func performDrag(with event: NSEvent) {
+        if let debugDrag { debugDrag(event) } else { super.performDrag(with: event) }
+    }
+    #endif
+
     /// AppKit's drag by an empty space stays off in full screen (#483).
     override var isMovableByWindowBackground: Bool {
         get { super.isMovableByWindowBackground && dragMovesWindow }

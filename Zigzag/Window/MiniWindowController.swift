@@ -3515,6 +3515,7 @@ final class MiniRootView: SpaceFrameView {
     /// True while the Mini is docked: the page fills the card and the strip is an overlay.
     var chromeOverlay = false {
         didSet {
+            strip.isOverPage = chromeOverlay
             orderChrome()
             needsLayout = true
         }
@@ -3857,6 +3858,27 @@ final class MiniStripView: TitlebarStrip {
     private var favorsSite = false
     /// What the site gets before the shortcut and a long space name: whole, up to twice the least of a pane's address.
     private var siteRoom: CGFloat { min(title.siteWidth, Tokens.Pane.addressMinWidth * 2) }
+
+    // MARK: Presses on the empty strip
+
+    /// The strip lies over the page (`MiniRootView.chromeOverlay`) rather than above it.
+    var isOverPage = false
+
+    /// Over a page AppKit hands on what the strip doesn't take to that page, and moves the window by none of it:
+    /// the strip is the title bar here (#1058).
+    override func mouseDown(with event: NSEvent) {
+        guard isOverPage else { super.mouseDown(with: event); return }
+        if !isDocked { window?.titleBarMouseDown(event) }
+    }
+
+    override func mouseDragged(with event: NSEvent) { if !isOverPage { super.mouseDragged(with: event) } }
+    override func mouseUp(with event: NSEvent) { if !isOverPage { super.mouseUp(with: event) } }
+    override func rightMouseDown(with event: NSEvent) { if !isOverPage { super.rightMouseDown(with: event) } }
+    override func rightMouseDragged(with event: NSEvent) { if !isOverPage { super.rightMouseDragged(with: event) } }
+    override func rightMouseUp(with event: NSEvent) { if !isOverPage { super.rightMouseUp(with: event) } }
+    override func otherMouseDown(with event: NSEvent) { if !isOverPage { super.otherMouseDown(with: event) } }
+    override func otherMouseDragged(with event: NSEvent) { if !isOverPage { super.otherMouseDragged(with: event) } }
+    override func otherMouseUp(with event: NSEvent) { if !isOverPage { super.otherMouseUp(with: event) } }
 
     // MARK: Narrow strips
 

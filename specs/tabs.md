@@ -298,6 +298,9 @@
   Test: InPageMiniHostTests.openMinisFollowTheToolbarSettingAtOnce
   Test: InPageMiniHostTests.aHiddenToolbarFollowsThePointerWhenTheMiniIsNotKey
   Test: InPageMiniHostTests.theTrafficLightsHideAndShowWithTheToolbar
+- Drag a standalone Zigzag Mini by the empty part of a toolbar that hides → the window moves, from the moment the toolbar shows and whether or not the Mini is in front; a double-click there does what the Mac's title bar does. Over the page a Mini is docked in, a press there does nothing. The page under the toolbar never gets the press (#1058).
+  Test: InPageMiniHostTests.theEmptyPartOfAHidingToolbarMovesTheMini
+  Test: InPageMiniHostTests.theEmptyPartOfADockedToolbarMovesNothing
 - Esc, a click on the dimmed page, ⌘W, the page's `window.close()` or switching tabs → the Mini over the page closes.
   Test: InPageMiniHostTests.escClosesTheDockedMini
   Test: InPageMiniHostTests.aClickOnTheDimClosesTheDockedMini
