@@ -34,8 +34,8 @@ enum ExternalLinks {
         /// Same gap as for questions.
         static let repeatGap: TimeInterval = 10
 
-        /// Whether a "this time" answer may open the app again now; records the open. Clicks don't come here, they
-        /// open every time.
+        /// Whether a "this time" answer may open the app again now; records the open. Clicks and typed addresses don't
+        /// come here, they open every time.
         mutating func mayOpenAgain(_ key: String, now: Date = Date()) -> Bool {
             if let last = lastOpened[key], now.timeIntervalSince(last) < Self.repeatGap { return false }
             noteOpened(key, now: now)
@@ -153,8 +153,9 @@ enum ExternalLinks {
             MiniWindowController.pageOpenedApp(webView, isMainFrame: isMainFrame, linkClick: inNewWindow || (linkClick ?? isClick))
         }
         let kept = stored()
-        // A "this time" answer covers one launch: script repeats are throttled like questions. Clicks always open.
-        if kept?.remember == false, !isClick, !asked.mayOpenAgain(key) { return }
+        // A "this time" answer covers one launch: script repeats are throttled like questions. Clicks and typed
+        // addresses always open.
+        if kept?.remember == false, !isClick, !byYou, !asked.mayOpenAgain(key) { return }
         switch verdict(byYou: byYou, clickedHere: everydayClick, scheme: scheme, stored: kept?.action) {
         case .block:
             Diagnostics.note("Blocked opening an app", site: host, "\(scheme):", isPrivate: !webView.configuration.websiteDataStore.isPersistent)

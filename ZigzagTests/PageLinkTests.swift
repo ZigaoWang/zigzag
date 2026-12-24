@@ -399,8 +399,8 @@ struct AppLinkQuestionTests {
         }
     }
 
-    /// Open for this time is one launch: the page firing its link again right after doesn't open the app twice, and a
-    /// click, in a frame of the page too, still does.
+    /// Open for this time is one launch: the page firing its link again right after doesn't open the app twice. The
+    /// link typed in the address bar and a click, in a frame of the page too, still open it.
     @Test func openForThisTimeOpensTheAppOnce() async throws {
         let launch = ExternalLinks.launch
         var opened = 0
@@ -418,8 +418,10 @@ struct AppLinkQuestionTests {
             #expect(opened == 1)
             ExternalLinks.open(link, isMainFrame: true, isClick: false, from: page)
             #expect(opened == 1)
-            ExternalLinks.open(link, isMainFrame: false, isClick: true, linkClick: false, from: page)
+            ExternalLinks.open(link, isMainFrame: true, isClick: false, from: page, byYou: true)
             #expect(opened == 2)
+            ExternalLinks.open(link, isMainFrame: false, isClick: true, linkClick: false, from: page)
+            #expect(opened == 3)
         }
     }
 

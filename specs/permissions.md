@@ -25,7 +25,7 @@
   Test: AppLinkQuestionTests.aClickedWindowOpenAsksOnItsOwnPage
   Test: AppLinkQuestionTests.aClickedWindowOpenInAPopUpOpensNoTab
   Test: AppLinkQuestionTests.aClickedWindowOpenLeavesZigzagMiniOpen
-- Open without Always allow → opens the app once; the page's own repeats of the link wait ten seconds from there, a click opens it at once.
+- Open without Always allow → opens the app once; the page's own repeats of the link wait ten seconds from there, a click or the link typed in the address bar opens it at once.
   Test: AppLinkQuestionTests.openForThisTimeOpensTheAppOnce
   Test: SitePermissionsPolicyTests.aPagesAppAnswerSpeedsNoRunOfLaunches
 - A link you click or type that no app on the Mac opens (wemeet: without Tencent Meeting) → a notice over the page naming the kind of link, in a tab, Zigzag Mini or an installed app; a page's own redirect to one → nothing.
