@@ -40,8 +40,9 @@ enum PageDialogs {
 
     /// Whether `page` can be asked on: a tab's page always, as its sheet waits until the tab is in front; one without a
     /// tab only while it's on screen in `window`.
-    static func canAsk(on page: WKWebView?, in window: NSWindow) -> Bool {
+    static func canAsk(on page: WKWebView?, in window: NSWindow?) -> Bool {
         if (page as? BrowserWebView)?.owner != nil { return true }
+        guard let window else { return false }
         return window.isVisible && page.map { $0.window === window } ?? true
     }
 
@@ -248,6 +249,8 @@ final class SharedQuestion {
     /// Without a page, it's asked over the window, for any.
     private func isWith(_ other: WKWebView?) -> Bool {
         guard let page, let other else { return true }
+        // A pop-up that's minimized or hidden can't ask for itself: it goes on with what's answered elsewhere.
+        guard PageDialogs.canAsk(on: other, in: other.window) else { return true }
         return page === other || page.window === other.window && (!Self.isUnderZoom(page) || Self.isUnderZoom(other))
     }
 
@@ -272,8 +275,8 @@ final class SharedQuestion {
         for wait in waited { wait.done.resume(returning: given) }
     }
 
-    /// A page came into a window or left one, or a pane was enlarged over others: once it has settled, those no longer where their question is asked ask for
-    /// themselves.
+    /// A page came into a window or left one, or a pane was enlarged over others: once it has settled, those no longer
+    /// where their question is asked ask for themselves.
     static func pageMoved() {
         guard !open.isEmpty else { return }
         DispatchQueue.main.async { for question in open { question.letGo { !question.isWith($0) } } }

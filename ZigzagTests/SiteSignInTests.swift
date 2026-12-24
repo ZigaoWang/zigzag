@@ -426,6 +426,36 @@ struct SiteSignInTests {
         #expect(!PageDialogSheet.isUp(on: pages[0]))
     }
 
+    /// A pop-up that's minimized or hidden can't ask for itself: it goes on with what you enter in the tab that asks. Back
+    /// in sight, it asks.
+    @Test(arguments: [false, true]) func aHiddenPopUpWaitsOnTheTabThatAsks(shownAgain: Bool) async throws {
+        try await Self.sideBySide { window, tabs in
+            let page = try #require(tabs[0].webView)
+            let configuration = WKWebViewConfiguration()
+            configuration.websiteDataStore = page.configuration.websiteDataStore
+            let popup = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: nil, opener: nil)
+            let controller = try #require(PopupWindowController.all.first { $0.webView === popup }), popupWindow = try #require(controller.window)
+            defer { popupWindow.close() }
+            popup.loadHTMLString("<title>router</title>", baseURL: URL(string: "http://127.0.0.1:8123/"))
+            #expect(try await Self.until { popup.title == "router" })
+            popupWindow.orderOut(nil)
+            let answer = signIn(on: page, in: window)
+            #expect(try await Self.until { PageDialogSheet.isUp(on: page) })
+            let popupAnswer = signIn(on: popup, in: popupWindow), said = Said()
+            Task { said.answer = await popupAnswer.value }
+            try await Task.sleep(for: .milliseconds(200))
+            try #require(said.answer == nil, "refused without asking")
+            if shownAgain {
+                popupWindow.orderBack(nil)
+                controller.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
+                try #require(try await Self.until { PageDialogSheet.isUp(on: popup) }, "waits on a question elsewhere")
+            }
+            try Self.press("Sign In", on: page, filling: ["me", "secret"])
+            #expect(await answer.value == .useCredential)
+            #expect(await popupAnswer.value == .useCredential)
+        }
+    }
+
     /// Cancel on the tab in front is that one's answer only: the one at the back still asks.
     @Test func cancelInFrontLeavesTheTabAtTheBackAsking() async throws {
         try await Self.sideBySide { window, tabs in

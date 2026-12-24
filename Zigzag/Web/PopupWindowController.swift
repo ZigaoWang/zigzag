@@ -367,6 +367,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     func windowDidBecomeKey(_ notification: Notification) {
         if #available(macOS 15.4, *), !isPrivate { ExtensionCenter.popupFocused(self) }
+        // In sight again: what it waits on elsewhere, it can ask itself.
+        SharedQuestion.pageMoved()
     }
 
     /// The address of the page on screen: never one only on its way, which a page could start and never finish.
@@ -557,6 +559,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         noteClosed()
         observations.forEach { $0.invalidate() }
         webView.stopLoading()
+        PageDialogs.pageGone(webView)
         PageHandlers.letGo(webView)
         if let parentObserver { NotificationCenter.default.removeObserver(parentObserver) }
         parentObserver = nil
