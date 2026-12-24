@@ -203,12 +203,50 @@ extension DragScrollTests {
         let clipBefore = try #require(targetList.debugDragClipOffset())
         #expect(targetList.externalScroll(by: -80) != nil, "the carried row still has a target")
         #expect(try #require(targetList.debugDragClipOffset()) > clipBefore, "the target list scrolled")
-        // Near the top edge, the edge scroll moves it back up.
-        let clipDown = try #require(targetList.debugDragClipOffset())
-        let top = targetList.convert(NSPoint(x: targetList.bounds.midX, y: 1), to: nil)
-        _ = targetList.externalEdgeScroll(at: targetWindow.convertPoint(toScreen: top))
-        #expect(try #require(targetList.debugDragClipOffset()) < clipDown, "the target list's edge scrolled it")
+        // Held still at its foot, it keeps scrolling and the drop follows, once the wheel has rested.
+        let foot = targetWindow.convertPoint(toScreen: edgePoint(targetList, fromTop: targetList.visibleRect.height - 6))
+        targetList.externalHover(at: foot, allowsPinned: true, carrying: .tab(tab.id))
+        #expect(!targetList.debugOutsideScrolling, "the wheel's step comes first")
+        let clipDown = try #require(targetList.debugDragClipOffset()), drop = targetList.externalDropTarget
+        hold(0.7)
+        #expect(targetList.debugOutsideScrolling)
+        #expect(try #require(targetList.debugDragClipOffset()) > clipDown + 20, "held still, it kept scrolling")
+        #expect(targetList.externalDropTarget != drop, "the drop follows the rows")
+        targetList.externalHover(at: nil)
+        #expect(!targetList.debugOutsideScrolling)
         finger.cancel()
+    }
+
+    /// A favorite carried over the tab list: the wheel moves the list under it, and held at an edge it scrolls.
+    @Test func aFavoriteCarriedOverTheListScrollsIt() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, space, _) = try tallList()
+        defer { manager.invalidate(); controller.window?.close() }
+        let profile = Library.shared.profileID(ofSpace: space)
+        let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/tile")!, title: "Tile", in: profile)
+        let sidebar = controller.sidebar, list = sidebar.list
+        sidebar.favorites.reload(favorites: Library.shared.favoriteTiles(in: profile), selectedID: nil, tabs: [:])
+        sidebar.layoutSubtreeIfNeeded()
+        let grid = sidebar.favorites, window = try #require(controller.window)
+        let middle = window.convertPoint(toScreen: edgePoint(list, fromTop: list.visibleRect.height / 2))
+        #expect(grid.onDragMove?(favorite, middle) == true)
+        #expect(!list.debugOutsideScrolling)
+        let start = try #require(list.debugDragClipOffset())
+        grid.onDragScroll?(-80)
+        #expect(try #require(list.debugDragClipOffset()) == start + 80, "the wheel moves the list")
+        hold(0.4)
+
+        let foot = window.convertPoint(toScreen: edgePoint(list, fromTop: list.visibleRect.height - 6))
+        _ = grid.onDragMove?(favorite, foot)
+        #expect(list.debugOutsideScrolling)
+        hold(0.3)
+        #expect(try #require(list.debugDragClipOffset()) > start + 100, "held still at the foot, it kept scrolling")
+        grid.onDragEnd?(true)
+        #expect(!list.debugOutsideScrolling)
+        let end = try #require(list.debugDragClipOffset())
+        hold(0.2)
+        #expect(try #require(list.debugDragClipOffset()) == end)
     }
 }
 

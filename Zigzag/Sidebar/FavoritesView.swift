@@ -260,6 +260,8 @@ final class FavoritesView: NSView {
     /// A tile is being carried: where the pointer is, in screen points. Returns true while it's over the tab list,
     /// where it would become a tab again.
     var onDragMove: ((Bookmark, NSPoint) -> Bool)?
+    /// The wheel or trackpad while it's off the grid: how far the list under it should move.
+    var onDragScroll: ((CGFloat) -> Void)?
     /// Dropped somewhere outside the grid: whether that did something, and the row it became, to land on.
     var onDrop: ((Bookmark, NSPoint) -> (handled: Bool, landing: NSView?))?
     /// The drag is over, dropped or called off with Esc (true).
@@ -552,6 +554,8 @@ final class FavoritesView: NSView {
             // place again once the tiles have moved.
             if event.type == .scrollWheel {
                 let delta = DragScroll.step(for: event)
+                // Off the grid, the list it's over.
+                if !inside { self.onDragScroll?(delta) }
                 if inside, delta != 0, let scroll = self.enclosingScrollView {
                     let clip = scroll.contentView
                     let top = scroll.contentInsets.top

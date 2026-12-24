@@ -6435,6 +6435,12 @@ extension BrowserWindowController {
         return (true, shownView(of: page))
     }
 
+    /// The wheel or trackpad while it's carried: the list under it moves, this window's or the other's.
+    private func carryScrolled(by delta: CGFloat) {
+        guard delta != 0 else { return }
+        (favoriteDropWindow?.sidebar.list ?? sidebar.list).externalScroll(by: delta)
+    }
+
     private func carryEnded(cancelled: Bool) {
         favoriteDropWindow?.sidebar.list.externalHover(at: nil)
         favoriteDropWindow = nil
@@ -6456,6 +6462,7 @@ extension BrowserWindowController {
         wireMiddleDrops(grid)
         grid.onDragMove = { [weak self] page, point in self?.carried(.pinned(page.id), to: point, pulled: false) ?? false }
         grid.onDrop = { [weak self] page, point in self?.dropped(.pinned(page.id), at: point, pulled: false) ?? (false, nil) }
+        grid.onDragScroll = { [weak self] in self?.carryScrolled(by: $0) }
         grid.onDragEnd = { [weak self] cancelled in self?.carryEnded(cancelled: cancelled) }
         grid.onDragPart = { [weak self] page, tile, faint, event in self?.dragPart(.pinned(page.id), from: tile, faint: faint, event: event) ?? false }
     }
@@ -6486,7 +6493,11 @@ extension BrowserWindowController {
         faint(true)
         copy.lift()
         pulledPage = page
-        CarriedCopy.carry(in: window, moved: { [weak self] event in
+        CarriedCopy.carry(in: window, scrolls: true, moved: { [weak self] event in
+            if event.type == .scrollWheel {
+                self?.carryScrolled(by: DragScroll.step(for: event))
+                return
+            }
             last = window.convertPoint(toScreen: event.locationInWindow)
             copy.follow(last)
             _ = self?.carried(page, to: last, pulled: true)

@@ -415,6 +415,8 @@ final class SidebarListView: NSView {
     private var scrollQuietWork: DispatchWorkItem?
     /// Scrolls the list on each frame while the drag is held near its top or bottom, by mouse or finger alike.
     private var edgeScroller: TouchAutoscroll?
+    /// The same for what a tile, a split's part or another window's row carries over this list.
+    private var outsideScroller: TouchAutoscroll?
     /// Set while the edge's own frame step reads the drop again, which then takes no step of its own.
     private var edgeTicking = false
     private var wasOverFavorites = false
@@ -2772,6 +2774,7 @@ final class SidebarListView: NSView {
     func externalHover(at screenPoint: NSPoint?, allowsPinned: Bool = false, allowsTabs: Bool = true,
                        carrying: SidebarItem? = nil, joining: TabManager.RowPage? = nil, leaving: Bool = false) -> SidebarDrop? {
         lastExternalHover = (screenPoint, allowsPinned, allowsTabs, carrying, joining, leaving)
+        scrollForOutside(at: screenPoint)
         moveTick &+= 1
         externalRefused = false
         var split: SplitDrop?
@@ -3413,11 +3416,6 @@ final class SidebarListView: NSView {
                                                 allowsTabs: drag.together.count > 1 || !folderCarried, carrying: drag.item)
                 drag.externalDrop = target
                 self.drag?.externalDrop = target
-                // Near the target's top or bottom, this move also scrolls that window and reads its line again.
-                if let moved = list.externalEdgeScroll(at: mouse) {
-                    drag.externalDrop = moved
-                    self.drag?.externalDrop = moved
-                }
                 drag.externalRefused = list.externalRefused
                 self.drag?.externalRefused = list.externalRefused
             }
@@ -3681,13 +3679,15 @@ final class SidebarListView: NSView {
     /// again if the pointer is still near it.
     private func cancelEdgeAutoscroll() {
         edgeScroller?.stop()
+        outsideScroller?.stop()
         scrollQuietWork?.cancel()
         scrollQuietUntil = CACurrentMediaTime() + 0.3
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.scrollQuietUntil = 0
-                guard self.drag != nil, let last = self.lastDragEvent else { return }
+                guard self.drag != nil else { self.outsideScrolled(); return }
+                guard let last = self.lastDragEvent else { return }
                 self.dragMoved(to: last)
             }
         }
@@ -3735,28 +3735,40 @@ final class SidebarListView: NSView {
         } else {
             return nil
         }
+        cancelEdgeAutoscroll()
         return externalHover(at: point, allowsPinned: last.allowsPinned, allowsTabs: last.allowsTabs,
                              carrying: last.carrying, joining: last.joining, leaving: last.leaving)
     }
 
-    /// A drag in another window near this window's top or bottom: this list takes a step, and its line follows the
-    /// pointer. Nil when the pointer is not near an edge, or when it is over a card grid.
-    func externalEdgeScroll(at screenPoint: NSPoint) -> SidebarDrop? {
-        guard drag == nil, let window, let last = lastExternalHover else { return nil }
-        let windowPoint = window.convertPoint(fromScreen: screenPoint)
-        guard favoritesGrid(at: windowPoint) == nil else { return nil }
-        let point = convert(windowPoint, from: nil)
-        guard scrollDuringDrag(at: point) else { return nil }
-        return externalHover(at: screenPoint, allowsPinned: last.allowsPinned, allowsTabs: last.allowsTabs,
-                             carrying: last.carrying, joining: last.joining, leaving: last.leaving)
+    /// Something from outside the list held near its top or bottom: the list scrolls that way under it, faster nearer
+    /// the edge, as it does for its own rows. Not over a card grid, and not right after a wheel's step.
+    private func scrollForOutside(at screenPoint: NSPoint?) {
+        guard let screenPoint, drag == nil, let window, CACurrentMediaTime() >= scrollQuietUntil,
+              case let point = window.convertPoint(fromScreen: screenPoint), favoritesGrid(at: point) == nil else {
+            outsideScroller?.stop()
+            return
+        }
+        if outsideScroller == nil {
+            outsideScroller = enclosingScrollView.map { TouchAutoscroll(scroll: $0) { [weak self] _ in self?.outsideScrolled() } }
+        }
+        outsideScroller?.follow(point)
+    }
+
+    /// The list moved under it: its line is read again where the pointer is.
+    private func outsideScrolled() {
+        guard drag == nil, let last = lastExternalHover, let point = last.point else { outsideScroller?.stop(); return }
+        externalHover(at: point, allowsPinned: last.allowsPinned, allowsTabs: last.allowsTabs,
+                      carrying: last.carrying, joining: last.joining, leaving: last.leaving)
     }
 
     /// Ends a drag: let go at a point on screen, or called off with Esc (nil), changing nothing. The copy lands on
     /// the row in its new place, or back on the row it came from.
     private func endDrag(released mouse: NSPoint?) {
-        guard let drag else { return }
+        guard var drag else { return }
         let external = externalTarget
         let externalFavorite = drag.externalFavorite
+        // Held still over another window's list, its line has moved on as that list scrolled.
+        if let external, drag.externalDrop != nil { drag.externalDrop = external.externalDropTarget }
         self.drag = nil
         externalTarget = nil
         external?.externalHover(at: nil)
@@ -4254,6 +4266,8 @@ final class SidebarListView: NSView {
 
     /// Whether the edge's own scroll is running.
     var debugEdgeScrolling: Bool { edgeScroller?.isRunning ?? false }
+    /// Whether it scrolls under something carried from outside it.
+    var debugOutsideScrolling: Bool { outsideScroller?.isRunning ?? false }
 
     func debugDragDropIndex() -> Int? { drag?.drop?.index }
     /// The row's middle the drag rests on and the side it would take, before the offer lights.
