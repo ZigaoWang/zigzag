@@ -1167,6 +1167,10 @@ extension PageTranslatorTests {
     }
 
     private func showsUndo(_ controller: BrowserWindowController) -> Bool { toast(in: controller)?.label.stringValue == "Closed" }
+    private func undoStays(in controller: BrowserWindowController) async -> Bool { !(await waitFor(0.5) { !showsUndo(controller) }) }
+    private func toastStays(_ symbol: String, in controller: BrowserWindowController) async -> Bool {
+        !(await waitFor(0.5) { toast(in: controller)?.symbol != symbol })
+    }
 
     /// "Translating…" is up: the one translation toast with no button.
     private func saysTranslating(_ controller: BrowserWindowController) -> Bool {
@@ -1237,8 +1241,7 @@ extension PageTranslatorTests {
             #expect(await waitFor(10) { behind.foreignLanguage != nil })
             showUndo(in: controller)
             manager.select(behind)
-            let replaced = await waitFor(0.5) { !showsUndo(controller) }
-            #expect(!replaced)
+            #expect(await undoStays(in: controller))
             Toast.hide(in: controller)
             #expect(await waitFor(10) { Toast.owner(in: controller) === behind })
             showUndo(in: controller)
@@ -1258,8 +1261,7 @@ extension PageTranslatorTests {
             #expect(await waitFor(10) { tab.foreignLanguage != nil })
             controller.closeManyWithUndoToast([front, other])
             #expect(manager.selectedTab === tab)
-            let replaced = await waitFor(0.5) { toast(in: controller)?.symbol != "xmark.circle" }
-            #expect(!replaced)
+            #expect(await toastStays("xmark.circle", in: controller))
             Toast.hide(in: controller)
             #expect(await waitFor(10) { Toast.owner(in: controller) === tab })
         }
@@ -1328,8 +1330,7 @@ extension PageTranslatorTests {
             manager.select(tab)
             #expect(saysTranslating(controller))
             showUndo(in: controller)
-            let replaced = await waitFor(0.5) { !showsUndo(controller) }
-            #expect(!replaced)
+            #expect(await undoStays(in: controller))
             manager.select(front)
             #expect(showsUndo(controller))
             manager.select(tab)

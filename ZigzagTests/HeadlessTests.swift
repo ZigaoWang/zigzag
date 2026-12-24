@@ -278,7 +278,7 @@ struct UnattendedPageTests {
 
     /// A form is never sent again there, and the app is told.
     @Test func aFormIsNotSentAgainThere() async throws {
-        let forms = ProxyRulesTests.Counter()
+        let forms = ProfileProxyTests.Counter()
         let server = try LocalPageServer { method, _ in
             guard method == "POST" else {
                 return LocalPageServer.Reply.html("<!doctype html><title>form</title><form method=\"post\" action=\"/sent\"><input name=\"word\" value=\"hello\"></form>")

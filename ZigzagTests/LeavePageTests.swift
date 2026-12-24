@@ -30,7 +30,7 @@ import WebKit
     }
 
     /// The test server, counting the forms it's sent.
-    private static func server(counting forms: ProxyRulesTests.Counter) throws -> LocalPageServer {
+    private static func server(counting forms: ProfileProxyTests.Counter) throws -> LocalPageServer {
         let pdf = SafePDFTests.pdf(pages: 1)
         return try LocalPageServer { method, path in
             if path == "/paper.pdf" { return LocalPageServer.Reply(headers: ["Content-Type": "application/pdf"], body: pdf) }
@@ -41,7 +41,7 @@ import WebKit
     }
 
     /// A window on the test server's `paths`, the first in front, each loaded.
-    private func inWindow(_ paths: [String], counting forms: ProxyRulesTests.Counter = ProxyRulesTests.Counter(),
+    private func inWindow(_ paths: [String], counting forms: ProfileProxyTests.Counter = ProfileProxyTests.Counter(),
                           _ body: (BrowserWindowController, [Tab]) async throws -> Void) async throws {
         let server = try Self.server(counting: forms)
         let site = try await server.start()
@@ -191,7 +191,7 @@ import WebKit
             let manager = controller.tabManager
             let front = tabs[0], draft = tabs[1], other = tabs[2]
             try await use([draft], in: manager)
-            func expectAsks(_ way: String, _ close: () throws -> Void) async throws {
+            @MainActor func expectAsks(_ way: String, _ close: () throws -> Void) async throws {
                 manager.select(front)
                 try close()
                 #expect(await until { asking(controller) && manager.selectedTab === draft }, "\(way) asks, its page in front")
@@ -509,8 +509,8 @@ import WebKit
     // MARK: Sending a form again (#1057)
 
     /// A tab in front on what its form led to, the form sent once, and a plain page's tab behind it.
-    private func afterAForm(_ body: (BrowserWindowController, Tab, Tab, ProxyRulesTests.Counter) async throws -> Void) async throws {
-        let forms = ProxyRulesTests.Counter()
+    private func afterAForm(_ body: (BrowserWindowController, Tab, Tab, ProfileProxyTests.Counter) async throws -> Void) async throws {
+        let forms = ProfileProxyTests.Counter()
         try await inWindow(["/form", "/plain"], counting: forms) { controller, tabs in
             let tab = tabs[0]
             tab.webView?.evaluateJavaScript("document.forms[0].submit()", completionHandler: nil)
@@ -711,7 +711,7 @@ import WebKit
     }
 
     @Test func aPopUpAsksBeforeItSendsItsFormAgain() async throws {
-        let forms = ProxyRulesTests.Counter()
+        let forms = ProfileProxyTests.Counter()
         let server = try Self.server(counting: forms)
         let site = try await server.start()
         defer { server.stop() }
