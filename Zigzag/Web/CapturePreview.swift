@@ -27,7 +27,7 @@ final class CapturePreview: FloatingPanelView {
     private let saveButton: PillButton
     private let closeButton = PictureButton(symbol: nil, label: String(localized: "Close", comment: "Tooltip of the × on the card a capture leaves in the page's corner: puts the card away."))
     private let shareButton = PictureButton(symbol: "square.and.arrow.up", label: String(localized: "Share", comment: "Action in the site panel: shares the page."))
-    /// Copied, on a dark capsule at the picture's foot for a moment after a copy.
+    /// Copied, on a dark capsule for a moment after a copy: at the picture's foot, or its top when a note is there.
     private let copiedBadge = CopiedBadge(String(localized: "Copied", comment: "Shown on a Copy button for a moment after it copies."))
     private var tracking: NSTrackingArea?
     private var monitors: [Any] = []
@@ -158,41 +158,38 @@ final class CapturePreview: FloatingPanelView {
         return min(most, max(Tokens.Space.x16 + Tokens.Space.x8, ceil(widest + titleRoom * 2)))
     }
 
-    /// The actions side by side, for a picture too short to stack them under its corner buttons.
-    private var actionsInARow: Bool {
-        bounds.height < (inset * 2 + Tokens.Metric.capturePictureButton) * 2 + Tokens.Metric.captureActionHeight * 2 + Self.inset
-    }
-
     private var inset: CGFloat { Self.inset }
 
     private func layoutContent() {
         thumbnail.frame = bounds
         controls.frame = bounds
         let width = Self.actionWidth(titles: [copyButton.title, saveButton.title])
-        let h = Tokens.Metric.captureActionHeight
+        let h = Tokens.Metric.captureActionHeight, side = Tokens.Metric.capturePictureButton
         let noteHeight = note.map { ceil($0.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: bounds.width - inset * 4, height: 200)).height ?? 0) } ?? 0
-        if actionsInARow {
-            let rowWidth = min(width, (bounds.width - inset * 3) / 2)
-            let x = (bounds.width - rowWidth * 2 - inset) / 2
-            let y = round((bounds.height - h) / 2)
-            copyButton.frame = NSRect(x: x, y: y, width: rowWidth, height: h)
-            saveButton.frame = NSRect(x: x + rowWidth + inset, y: y, width: rowWidth, height: h)
-        } else {
-            let block = h * 2 + inset
-            let top = round((bounds.height - block) / 2)
-            let x = round((bounds.width - width) / 2)
-            copyButton.frame = NSRect(x: x, y: top, width: width, height: h)
-            saveButton.frame = NSRect(x: x, y: top + h + inset, width: width, height: h)
-        }
         let band = note == nil ? 0 : noteHeight + inset * 2
         noteBand.frame = NSRect(x: 0, y: bounds.height - band, width: bounds.width, height: band)
         note?.frame = NSRect(x: inset * 2, y: inset, width: bounds.width - inset * 4, height: noteHeight)
-        controls.raise([copyButton.frame, saveButton.frame])
-        let side = Tokens.Metric.capturePictureButton
         closeButton.frame = NSRect(x: inset, y: inset, width: side, height: side)
         shareButton.frame = NSRect(x: bounds.width - inset - side, y: inset, width: side, height: side)
+        // The actions' room: from the corner buttons down to the note, or as far from the picture's foot.
+        let top = closeButton.frame.maxY, bottom = note == nil ? bounds.height - top : noteBand.frame.minY
+        let block = h * 2 + inset
+        if bottom - top < block + inset * 2 {
+            // Too short to stack them.
+            let rowWidth = min(width, (bounds.width - inset * 3) / 2)
+            let x = (bounds.width - rowWidth * 2 - inset) / 2
+            let y = round((top + bottom - h) / 2)
+            copyButton.frame = NSRect(x: x, y: y, width: rowWidth, height: h)
+            saveButton.frame = NSRect(x: x + rowWidth + inset, y: y, width: rowWidth, height: h)
+        } else {
+            let x = round((bounds.width - width) / 2), y = round((top + bottom - block) / 2)
+            copyButton.frame = NSRect(x: x, y: y, width: width, height: h)
+            saveButton.frame = NSRect(x: x, y: y + h + inset, width: width, height: h)
+        }
+        controls.raise([copyButton.frame, saveButton.frame])
         let badge = copiedBadge.fittingSize
-        copiedBadge.frame = NSRect(x: round((bounds.width - badge.width) / 2), y: noteBand.frame.minY - inset - badge.height,
+        // With a note at the foot, Copied goes between the corner buttons, clear of the actions at any height.
+        copiedBadge.frame = NSRect(x: round((bounds.width - badge.width) / 2), y: note == nil ? bounds.height - inset - badge.height : inset,
                                    width: badge.width, height: badge.height)
     }
 
@@ -233,7 +230,7 @@ final class CapturePreview: FloatingPanelView {
     }
 
     private var copiedWork: DispatchWorkItem?
-    /// Copied at the picture's foot for a moment after it goes on the clipboard.
+    /// Copied for a moment after it goes on the clipboard.
     private func showCopied(animated: Bool = true) {
         copiedWork?.cancel()
         fade(copiedBadge, to: 1, animated: animated)
@@ -390,7 +387,7 @@ final class CapturePreview: FloatingPanelView {
         needsLayout = true
     }
 
-    /// Copied at its foot, as just after a copy, for a picture.
+    /// Copied, as just after a copy, for a picture.
     func debugShowCopied() { showCopied(animated: false) }
 
     /// The controls as under the pointer, at once, for a picture.

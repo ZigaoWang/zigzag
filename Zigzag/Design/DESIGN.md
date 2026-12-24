@@ -637,9 +637,10 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   do (`present(arrival: .pop)`): the picture fills the panel, `capturePreviewWidth` wide at its own shape (a capture
   taller than `capturePreviewMaxImage` is cut cleanly at its top; a short one is at least `capturePreviewMinImage`,
   centered on a quiet backdrop), with a panel's `Radius.panel` corners, `panelEdge` hairline and `panelShadow`.
-  Just after the capture, Copied with a checkmark on a dark blurred capsule at its foot for 1.5 s. Under the pointer
-  it dims under a dark blur and offers Copy and Save, near-white `captureActionHeight` capsules with dark
-  semibold words on a soft `Shadow.raised…` shadow, stacked in its middle
+  Just after the capture, Copied with a checkmark on a dark blurred capsule at its foot for 1.5 s. When Full Page could
+  take only what's on screen, a note along the foot says so, and Copied goes between the corner buttons. Under the
+  pointer it dims under a dark blur and offers Copy and Save, near-white `captureActionHeight` capsules with dark
+  semibold words on a soft `Shadow.raised…` shadow, stacked in its middle, or between the corner buttons and the note
   (side by side on a short one; wider for a long translation), with × and Share as white-on-dark-blur
   `capturePictureButton` discs `Space.x2` in from its top corners, in light and dark alike, all in the hover fade.
   Dragging it out, in any direction, carries a real file under the capture's name (`CaptureDragFiles`:
