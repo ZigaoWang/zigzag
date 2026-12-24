@@ -831,8 +831,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         }
     }
 
-    /// The card's page comes out in its place, borrowed from where it is now. False: another preview still has it.
-    private func bringOutCardPage() -> Bool {
+    /// The card's page comes out in its place, borrowed from where it is now, `first` done to it on the way. False:
+    /// another preview still has it.
+    private func bringOutCardPage(first: (() -> Void)? = nil) -> Bool {
         if let borrowed, tab.host !== self {
             if let old = tab.host as? MiniWindowController {
                 old.endBorrowingNow()
@@ -845,6 +846,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             tab.host = self
         }
         startedWithoutPage = false
+        first?()
         // `showPage` takes the card away and puts the page card where it was; `ensureWebView` wakes the tab.
         showPage()
         return true
@@ -1638,7 +1640,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         strip.title.onClick = { [weak self] _ in self?.openLocation(nil) }
         strip.title.drop.onDrop = { [weak self] destination in
             guard let self else { return false }
-            self.tab.load(destination.url, httpFallback: destination.httpFallback)
+            self.withPageOut { [tab = self.tab] in tab.load(destination.url, httpFallback: destination.httpFallback) }
             return true
         }
         strip.copyButton.onClick = { [weak self] _ in self?.copyPageURL(nil) }
@@ -1660,7 +1662,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         BrowserWindowController.showsHistory(strip.forwardButton, back: false) { [weak self] in self?.tab.webView }
         strip.reloadButton.onClick = { [weak self] _ in
             guard let self, !self.isLeaving else { return }
-            self.tab.isLoading ? self.tab.stopLoading() : self.tab.reload()
+            self.tab.isLoading ? self.tab.stopLoading() : self.reloadPage(nil)
         }
         root.card.showLoading(of: tab)
 
@@ -1882,21 +1884,36 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     }
 
     /// Brings the page out here, in the preview's own room, and gives it the keyboard: a click on a row's card does
-    /// this, so the card's place becomes the page's without the browser window coming forward (#797).
+    /// this, so the card's place becomes the page's without the browser window coming forward (#797). `first`: done to
+    /// the page as it comes out.
     @discardableResult
-    func takeFocusForPage() -> Bool {
+    func takeFocusForPage(first: (() -> Void)? = nil) -> Bool {
         guard isDockedInPage, let window else { return false }
         window.makeKeyAndOrderFront(nil)
         if startedWithoutPage || tab.isAsleep {
             whenCardPageCanMove { [weak self] in
-                guard let self, self.bringOutCardPage() else { return }
+                guard let self, self.bringOutCardPage(first: first) else { return }
                 self.layoutInDock(force: true)
                 self.window?.makeFirstResponder(self.tab.webView)
             }
             return true
         }
+        first?()
         window.makeFirstResponder(tab.webView)
         return true
+    }
+
+    /// Does something to the page, here: behind its card it would load unseen, so it comes out with it (#1057).
+    private func withPageOut(_ act: @escaping () -> Void) {
+        guard asleepCard != nil, isDockedInPage, !isLeaving else { act(); return }
+        takeFocusForPage(first: act)
+    }
+
+    /// A choice in Site Controls can load the page again: it comes out here, not behind its card.
+    private func showPageIfLoaded() {
+        guard startedWithoutPage, tab.host === self, tab.webView != nil else { return }
+        startedWithoutPage = false
+        showPage()
     }
 
     // MARK: The page
@@ -1982,7 +1999,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             refreshStrip()
             window?.title = tab.displayTitle
             // A new web view (the page crashed and came back, or crossed into an extension's page) takes the old one's place.
-            // A card preview stays a card until a click on it wakes the page here.
+            // A card preview stays a card until a click on it, or something chosen on its strip, wakes the page here.
+            if change == .webView, SitePanel.isOpen(in: window) { showPageIfLoaded() }
             if change == .webView, tab.webView != nil, !movedOut, !startedWithoutPage { showPage() }
             // Its page may be running behind the card: a title or an icon that comes shows there.
             if startedWithoutPage { asleepCard?.show(tab: tab) }
@@ -2041,7 +2059,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         strip.openButton.isEnabled = tab.url != nil
         strip.copyButton.isEnabled = tab.url != nil
         strip.siteButton.isEnabled = tab.url != nil
-        strip.showNavigation(canGoBack: tab.backAction != .none, canGoForward: tab.canGoForward, isLoading: tab.isLoading)
+        // What Back does here: a running page behind its card still answers for the browser window it's in.
+        strip.showNavigation(canGoBack: tabBackAction(tab) != .none, canGoForward: tab.canGoForward, isLoading: tab.isLoading)
         KeepOnTop.refresh(strip.pinButton, for: window)
         strip.showsWholePage = section != nil
         // Docked, the pin has nothing to keep on top of: it steps aside rather than explaining itself.
@@ -2493,6 +2512,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         BrowserWindowController.confirmClear(kind, of: tab, over: overlay) { [weak self] text in
             guard let self else { return }
             Toast.show(text, symbol: "checkmark.circle", over: self.overlay, area: self.promptToastPlace.area)
+            self.showPageIfLoaded()
         }
     }
 
@@ -2517,10 +2537,19 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     /// True when Back closes this Mini instead of moving through its page.
     var closesOnBack: Bool { tab.backAction == .closeMini }
 
-    @objc func goBack(_ sender: Any?) { tab.goBack() }
-    @objc func goForward(_ sender: Any?) { tab.goForward() }
-    @objc func reloadPage(_ sender: Any?) { tab.reload() }
-    @objc func reloadPageFromOrigin(_ sender: Any?) { tab.reloadFromOrigin() }
+    @objc func goBack(_ sender: Any?) {
+        switch tabBackAction(tab) {
+        case .history: withPageOut { [tab = tab] in tab.ensureWebView(); tab.goBack() }
+        case .closeMini: tabWantsToCloseOnBack(tab)
+        case .returnToOpener, .none: break
+        }
+    }
+    @objc func goForward(_ sender: Any?) {
+        guard asleepCard == nil || tab.canGoForward else { return }
+        withPageOut { [tab = tab] in tab.ensureWebView(); tab.goForward() }
+    }
+    @objc func reloadPage(_ sender: Any?) { withPageOut { [tab = tab] in tab.reload() } }
+    @objc func reloadPageFromOrigin(_ sender: Any?) { withPageOut { [tab = tab] in tab.reloadFromOrigin() } }
     @objc func stopLoading(_ sender: Any?) { tab.stopLoading() }
 
     @objc func printPage(_ sender: Any?) {
@@ -3307,7 +3336,7 @@ extension MiniWindowController: NSMenuItemValidation {
             item.title = openTitle
             return tab.url != nil && !isLeaving
         case #selector(copyPageURL(_:)): return tab.url != nil && !isLeaving
-        case #selector(goBack(_:)): return tab.backAction != .none
+        case #selector(goBack(_:)): return tabBackAction(tab) != .none
         case #selector(goForward(_:)): return tab.canGoForward
         case #selector(stopLoading(_:)): return tab.isLoading
         case #selector(showSiteControls(_:)): return BrowserWindowController.isWebPage(tab.url) && !movedOut && !isLeaving
@@ -3368,7 +3397,8 @@ extension MiniWindowController: CommandBarHost {
     }
 
     func commandBarRestoreFocus() {
-        if let webView = tab.webView { window?.makeFirstResponder(webView) }
+        // Behind its card, a running page is in another window.
+        if let webView = tab.webView, webView.window === window { window?.makeFirstResponder(webView) }
     }
 
     func commandBarDidHide() {
@@ -3385,7 +3415,7 @@ extension MiniWindowController: CommandBarHost {
         if MiniQuickOpen.switchToTab(kind) { return true }
         guard let page = MiniQuickOpen.page(for: kind) else { return true }
         tab.isSearchTab = page.search
-        tab.load(page.url, by: .you, httpFallback: page.httpFallback)
+        withPageOut { [tab = tab] in tab.load(page.url, by: .you, httpFallback: page.httpFallback) }
         strip.title.isHidden = false
         commandBarRestoreFocus()
         return true

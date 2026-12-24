@@ -826,6 +826,105 @@ struct EdgeSidebarTests {
         #expect(mini.root.hitTest(NSPoint(x: mini.root.frame.midX, y: mini.root.frame.maxY - 4)) === card)
     }
 
+    /// Clicks a button of the preview's toolbar.
+    private func click(_ button: InteractiveView, in mini: MiniWindowController) throws {
+        #expect(button.isEnabled)
+        button.onClick?(try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
+                                                        windowNumber: mini.window?.windowNumber ?? 0, context: nil, eventNumber: 0,
+                                                        clickCount: 1, pressure: 0)))
+    }
+
+    /// Reload and an address on the toolbar over a card act on the page there: it comes out in the card's place, not
+    /// unseen behind it, for a sleeping tab and a pinned page with no tab (#1057).
+    @Test(arguments: ["reload", "address"])
+    func theToolbarOverACardBringsThePageOut(_ how: String) async throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/second"])
+        defer { done() }
+        let selectedBefore = manager.selectedTab
+        let typed = try #require(URL(string: "https://example.test/typed"))
+        func act(on mini: MiniWindowController) throws {
+            if how == "reload" {
+                try click(mini.root.strip.reloadButton, in: mini)
+            } else {
+                #expect(mini.commandBarOpen(.open(typed), modifiers: [], editing: true))
+            }
+            #expect(mini.asleepCardTitle == nil)
+            #expect(mini.tab.host === mini)
+            #expect(mini.tab.webView != nil && mini.tab.webView?.window === mini.window)
+            #expect(mini.root.card.webView === mini.tab.webView)
+            if how == "address" { #expect(mini.tab.url == typed) }
+            #expect(EdgeSidebar.shared.pagePreview === mini)
+            #expect(manager.selectedTab === selectedBefore)
+        }
+        tabs[1].ensureWebView()
+        tabs[1].suspend(because: "test", chosen: true)
+        #expect(await until { tabs[1].isAsleep && !tabs[1].isLoaded })
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.asleepCardTitle != nil)
+        try act(on: mini)
+        #expect(!tabs[1].isAsleep)
+
+        let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/unloaded-toolbar")!,
+                                                          title: "Unloaded Toolbar", to: manager.currentSpaceID))
+        EdgeSidebar.shared.hover(nil, bookmark: mark, in: controller)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview?.previewBookmark?.id == mark.id })
+        let pin = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(pin.asleepCardTitle == mark.title)
+        try act(on: pin)
+        #expect(manager.bookmarkTab(for: mark.id) == nil)
+    }
+
+    /// Back on the toolbar over a sleeping page's card goes back in it, out in the card's place.
+    @Test func backOverAnAsleepCardGoesBackThere() async throws {
+        let server = try LocalPageServer { _, path in .html("<title>\(path)</title>") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let tab = manager.newTab(url: base.appending(path: "one"))
+        #expect(await until { tab.title == "/one" && !tab.isLoading })
+        tab.load(base.appending(path: "two"), by: .you)
+        #expect(await until { tab.title == "/two" && !tab.isLoading && tab.canGoBack })
+        manager.select(tabs[0])
+        tab.suspend(because: "test", chosen: true)
+        #expect(await until { tab.isAsleep && !tab.isLoaded })
+        EdgeSidebar.shared.previewNow(tab, in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.asleepCardTitle != nil)
+        try click(mini.root.strip.backButton, in: mini)
+        #expect(mini.asleepCardTitle == nil)
+        #expect(await until { tab.title == "/one" })
+        #expect(tab.webView?.window === mini.window)
+        #expect(manager.selectedTab === tabs[0])
+    }
+
+    /// A choice in Site Controls over a card that loads the page again brings it out; a page something else loads stays
+    /// behind its card.
+    @Test func siteControlsOverACardBringThePageOut() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/second", "https://example.test/third"])
+        defer { SitePanel.closeCurrent(); done() }
+        for tab in tabs.dropFirst() {
+            tab.ensureWebView()
+            tab.suspend(because: "test", chosen: true)
+            #expect(await until { tab.isAsleep && !tab.isLoaded })
+        }
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let other = try #require(EdgeSidebar.shared.pagePreview)
+        tabs[1].reload()
+        #expect(tabs[1].isLoaded && tabs[1].webView?.window == nil)
+        #expect(other.asleepCardTitle != nil)
+
+        EdgeSidebar.shared.previewNow(tabs[2], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        try click(mini.root.strip.siteButton, in: mini)
+        #expect(SitePanel.isOpen(in: mini.window))
+        #expect(mini.asleepCardTitle != nil && !tabs[2].isLoaded)
+        tabs[2].reload()
+        #expect(mini.asleepCardTitle == nil)
+        #expect(tabs[2].webView?.window === mini.window)
+    }
+
     /// A previewed page that asks to be shown by itself (a video's Return, a close prompt) never brings Zigzag forward
     /// while nobody has clicked into the preview (#1015).
     @Test func aPreviewedPageNeverBringsTheBrowserForwardByItself() async throws {
@@ -1174,6 +1273,33 @@ struct EdgeSidebarTests {
             #expect(controller.root.card.webView === webView)
             #expect(MiniWindowController.all.allSatisfy { $0.tab !== tabs[0] })
         }
+    }
+
+    /// Reload on the toolbar over that card ends Picture in Picture first too. Back there is the page's own: never the
+    /// browser window's, which closes a tab a link opened.
+    @Test func theToolbarOverAPictureInPictureCardWaitsForItToEnd() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/pip"])
+        defer { done() }
+        tabs[1].opener = tabs[0]
+        #expect(tabs[1].canGoBackOrReturn)
+        let video = FloatingVideo(tabs[1])
+        defer { video.stop() }
+        let webView = try #require(tabs[1].webView)
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(tabs[1].host === controller)
+        #expect(!mini.root.strip.backButton.isEnabled)
+        mini.goBack(nil)
+        #expect(!tabs[1].isClosed)
+
+        try click(mini.root.strip.reloadButton, in: mini)
+        #expect(video.ends == 1)
+        #expect(mini.asleepCardTitle != nil)
+        #expect(webView.window !== mini.window)
+        video.end()
+        #expect(mini.asleepCardTitle == nil)
+        #expect(webView.window === mini.window)
+        #expect(tabs[1].host === mini)
     }
 
     /// WebKit never says it has ended, and the video still floats: the card stays, and the page isn't moved under it.

@@ -98,6 +98,11 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.clickingAnAsleepCardWakesItInThePanel
 - The pointer near the top of any of these cards → the page's toolbar comes down over it, as over a page. A press on the toolbar never counts as a click on the card (#1057).
   Test: EdgeSidebarTests.theToolbarComesDownOverAnAsleepCard
+- Reload, Back, Forward or a new address on the toolbar over a card → the page comes out in the card's place and does it there, as a click on the card brings it out: never unseen behind the card. A choice in Site Controls that loads the page again brings it out the same way. Back is the page's own: it never closes the tab in the browser window.
+  Test: EdgeSidebarTests.theToolbarOverACardBringsThePageOut
+  Test: EdgeSidebarTests.backOverAnAsleepCardGoesBackThere
+  Test: EdgeSidebarTests.siteControlsOverACardBringThePageOut
+  Test: EdgeSidebarTests.theToolbarOverAPictureInPictureCardWaitsForItToEnd
 - A page out beside the sidebar, or in a Mini → it doesn't sleep, unseen for long, short of memory or busy; one that goes to sleep anyway shows that card, never an empty page.
   Test: EdgeSidebarTests.aPreviewedPageStaysAwakeAndShowsItsCardIfItSleeps
 - A row of Zigzag's own pages, like Settings, History or Archive → its page comes out beside the sidebar like any other, Settings with its own view; a click opens it in the browser window.
