@@ -189,6 +189,8 @@
 - The bar slides on its own (settling, the pointer at the top, ⌘L) → the page scrolls by as much, so what's under the
   pointer stays there; only where the page can't scroll that far (at its very top) does it move.
   Test: TopBarTests.aBarMovingOnItsOwnKeepsThePageUnderThePointer
+- The Bookmarks Bar is on → its row slides with the bar.
+  Test: TopBarTests.theBookmarksBarSlidesWithTheBar
 - Scroll while it slides on its own → the bar and the page move with your fingers together, neither runs ahead.
   Test: TopBarTests.aScrollThatCatchesASlidingBarKeepsItOnThePage
 - At the page's end the bar goes and comes as anywhere else: the content doesn't jump by the bar's height.

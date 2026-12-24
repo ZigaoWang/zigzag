@@ -3526,23 +3526,25 @@ final class BrowserRootView: SpaceFrameView {
         if target > 0, !(autohidesBar && barHoldsAddress) { target = 0 }
         guard abs(target - barOffset) > 0.01 else { return }
         let was = barOffset
-        let oldBar = topBar.frame
+        // The Bookmarks Bar's row is under the bar and travels with it.
+        let strips: [NSView] = bookmarksBarShown ? [topBar, bookmarksBar] : [topBar]
+        let oldFrames = strips.map(\.frame)
         let cards = paneCards.filter { !$0.isHidden }
         let oldBands = cards.map(\.band)
         barOffset = target
         needsLayout = true
         layoutSubtreeIfNeeded()
-        let targetBar = topBar.frame
+        let newFrames = strips.map(\.frame)
         refreshGlassFrame()
         refreshGlassOcclusion()
         guard animated, window != nil, !Tokens.Motion.reduceMotion else { return }
         // The bar and the page travel together, so nothing is left behind as a hole.
         let curve = Tokens.Motion.Role.drawer.curve(entering: target < was)
-        Tokens.Motion.withoutAnimation { topBar.frame = oldBar }
+        Tokens.Motion.withoutAnimation { for (strip, frame) in zip(strips, oldFrames) { strip.frame = frame } }
         done = nil
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
             // As the page does, from where it's drawn: a scroll on the way moves the two by as much (#1059).
-            Tokens.Motion.glide(self.topBar, to: targetBar, duration: curve.duration, timing: curve.timing)
+            for (strip, frame) in zip(strips, newFrames) { Tokens.Motion.glide(strip, to: frame, duration: curve.duration, timing: curve.timing) }
             for (card, band) in zip(cards, oldBands) { card.slidePage(fromBand: band, with: curve, kept: kept) }
         }, completion: { [weak self] in
             self?.needsLayout = true

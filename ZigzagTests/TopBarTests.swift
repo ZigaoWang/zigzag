@@ -1295,6 +1295,26 @@ struct TopBarTests {
         }
     }
 
+    /// The Bookmarks Bar's row, between the bar and the page, slides with them (#1059).
+    @Test func theBookmarksBarSlidesWithTheBar() {
+        withBorderless(true) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
+            let (controller, manager, tab) = autohideWindow("row")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root, travel = root.autohideTravel(at: 0)
+            root.showsBookmarksBar = true
+            root.paintTopBar(.systemRed)
+            root.layoutSubtreeIfNeeded()
+            let row = root.bookmarksBar.frame
+            Tokens.Motion.debugAnimationsOn = true
+            root.setBarOffset(travel, animated: true)
+            #expect(root.bookmarksBar.frame == row.offsetBy(dx: 0, dy: -travel))
+            #expect(slideStart(root.bookmarksBar) == travel && slideStart(root.topBar) == travel)
+            #expect(pageSlideStart(root, tab) == travel)
+        }
+    }
+
     /// A bar that slides on its own gives its page the new size once: every size is a layout of the website (#1059).
     @Test func aSlidingBarSizesItsPageOnce() throws {
         let before = Library.shared.snapshot
