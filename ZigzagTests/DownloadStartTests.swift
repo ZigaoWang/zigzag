@@ -431,6 +431,7 @@ struct DownloadStartTests {
     nonisolated private final class Gate: @unchecked Sendable {
         private let lock = NSLock()
         private var holding = true, silent = false, unanswered = 0
+        private var locked = false
         var isHolding: Bool {
             get { lock.withLock { holding } }
             set { lock.withLock { holding = newValue } }
@@ -448,10 +449,22 @@ struct DownloadStartTests {
                 return silent
             }
         }
+        /// The next request is told to sign in; the one after it is let in.
+        func lockOnce() { lock.withLock { locked = true } }
+        func turnsAway() -> Bool {
+            lock.withLock {
+                defer { locked = false }
+                return locked
+            }
+        }
     }
 
     nonisolated private static func inParts(_ gate: Gate) -> @Sendable (String, String) -> LocalPageServer.Reply? {
         { _, path in
+            if gate.turnsAway() {
+                return LocalPageServer.Reply(status: "401 Unauthorized", headers: ["Content-Type": "text/html", "WWW-Authenticate": "Basic realm=\"Files\""],
+                                             body: Data("sign in".utf8))
+            }
             if gate.ignores() { return nil }
             if path == "/page" { return .html("<!doctype html><title>page</title>") }
             let name = (path as NSString).lastPathComponent
@@ -490,14 +503,15 @@ struct DownloadStartTests {
         private var items: [DownloadItem] = []
 
         /// `isPrivate`: downloads from a page on a store of its own, as a private window's, fetched again on a hidden page.
-        init(isPrivate: Bool = false) async throws {
+        /// `identity`: the server is on https, with a certificate no Mac trusts by itself.
+        init(isPrivate: Bool = false, identity: SecIdentity? = nil) async throws {
             let configuration = WKWebViewConfiguration()
             if isPrivate { configuration.websiteDataStore = .nonPersistent() }
             webView = WKWebView(frame: .zero, configuration: configuration)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             DownloadManager.folder = folder
             DownloadManager.asksWhereToSave = false
-            server = try LocalPageServer(DownloadStartTests.inParts(gate))
+            server = try LocalPageServer(identity: identity, DownloadStartTests.inParts(gate))
             site = try await server.start()
         }
 
@@ -505,11 +519,11 @@ struct DownloadStartTests {
         var file: URL { folder.appendingPathComponent(name) }
 
         /// From a page of its own, or from `page` in `window`.
-        func download(_ kind: String, on page: WKWebView? = nil, in window: NSWindow? = nil) async -> DownloadItem {
+        func download(_ kind: String, on page: WKWebView? = nil, in window: NSWindow? = nil, profile: UUID? = nil) async -> DownloadItem {
             let url = site.appendingPathComponent(kind + "/" + name)
             let item = await withCheckedContinuation { done in
                 (page ?? webView).startDownload(using: URLRequest(url: url)) { download in
-                    done.resume(returning: DownloadManager.shared.track(download, window: window))
+                    done.resume(returning: DownloadManager.shared.track(download, window: window, profile: profile))
                 }
             }
             items.append(item)
@@ -811,6 +825,107 @@ struct DownloadStartTests {
         manager.clearFinished(isPrivate: false)
         #expect(manager.items.isEmpty)
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["cleared.zip", "removed.zip"])
+    }
+
+    /// A server whose certificate you chose to trust sends its files too: a new download, and one paused and resumed on
+    /// a page of its own. Before that it's turned down, as its page is.
+    @Test func aServerYouTrustSendsItsFiles() async throws {
+        let shown = try ClientCertificatesTests.identity()
+        let parts = try await Parts(isPrivate: true, identity: shown.identity)
+        defer { parts.end() }
+        let refused = await parts.download("whole")
+        try await parts.wait { refused.state == .failed }
+        #expect(refused.state == .failed)
+        #expect(parts.names.isEmpty)
+        CertificateExceptions.allow("127.0.0.1", port: try #require(parts.site.port), certificate: SecCertificateCopyData(shown.certificate) as Data,
+                                    in: parts.webView.configuration.websiteDataStore)
+        let item = await parts.download("held")
+        try await parts.wait { DownloadManager.shared.canPause(item) }
+        try #require(DownloadManager.shared.canPause(item), "nothing came: \(item.failure ?? "\(item.state)")")
+        DownloadManager.shared.pause(item)
+        try await Task.sleep(for: .milliseconds(300))
+        parts.gate.isHolding = false
+        DownloadManager.shared.resume(item)
+        try await parts.wait { item.state == .finished }
+        #expect(item.state == .finished)
+        #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+    }
+
+    /// A window with the page of `parts` in it, on the server's own site, and how often it was asked to sign in: an
+    /// extension answers in the sheet's place.
+    private func signingIn(_ parts: Parts, _ body: (NSWindow, () -> Int) async throws -> Void) async throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = parts.webView
+        defer { window.close() }
+        parts.webView.loadHTMLString("<title>files</title>", baseURL: parts.site)
+        try await parts.wait { parts.webView.title == "files" }
+        var asked = 0
+        AuthenticationPrompt.debugExtensions = {
+            asked += 1
+            return .credentials(username: "me", password: "secret")
+        }
+        defer { AuthenticationPrompt.debugExtensions = nil }
+        try await body(window) { asked }
+    }
+
+    /// A file behind a sign-in asks for it, as its page would.
+    @Test func aDownloadThatNeedsASignInAsks() async throws {
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        try await signingIn(parts) { window, asked in
+            parts.gate.lockOnce()
+            let item = await parts.download("whole", in: window)
+            try await parts.wait { item.state == .finished }
+            #expect(asked() == 1)
+            #expect(item.state == .finished)
+            #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+        }
+    }
+
+    /// Resumed on a page that isn't the site's, it still asks, on the window it came from.
+    @Test func aResumedDownloadThatNeedsASignInAsks() async throws {
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        try await signingIn(parts) { window, asked in
+            let item = await parts.download("held", in: window)
+            try await parts.wait { DownloadManager.shared.canPause(item) }
+            DownloadManager.shared.pause(item)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(asked() == 0)
+            parts.gate.isHolding = false
+            parts.gate.lockOnce()
+            DownloadManager.shared.resume(item)
+            try await parts.wait { item.state == .finished }
+            #expect(asked() == 1)
+            #expect(item.state == .finished)
+            #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+        }
+    }
+
+    /// An AI app's download asks nobody.
+    @Test func anAIAppsDownloadNeverAsksToSignIn() async throws {
+        let library = Library.shared
+        let hadAIApps = library.directory.headless != nil
+        _ = library.headlessSpace()
+        let aiApps = try #require(library.directory.headless)
+        defer {
+            if !hadAIApps {
+                _ = library.removeProfile(aiApps.id)
+                library.finishedRemovingProfile(aiApps.id)
+            }
+        }
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        try await signingIn(parts) { window, asked in
+            parts.gate.lockOnce()
+            let item = await parts.download("whole", in: window, profile: aiApps.id)
+            #expect(item.isForAIApps)
+            try await parts.wait { item.state != .downloading }
+            #expect(item.state != .downloading)
+            #expect(asked() == 0)
+            if let file = item.destination { try? FileManager.default.removeItem(at: file) }
+        }
     }
 
     /// The hidden page a download is fetched again on goes with it: given up on, removed or cleared.

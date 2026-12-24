@@ -187,7 +187,7 @@ struct ClientCertificatesTests {
     // MARK: The sheet and the page it's on (#1057)
 
     /// A test identity, in memory only.
-    private static func identity() throws -> ClientCertificates.Found {
+    static func identity() throws -> ClientCertificates.Found {
         let data = try #require(Data(base64Encoded: clientA, options: .ignoreUnknownCharacters))
         var items: CFArray?
         let options: [CFString: Any] = [kSecImportExportPassphrase: "test", kSecImportToMemoryOnly: true]

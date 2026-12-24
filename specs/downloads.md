@@ -40,6 +40,12 @@
   Test: DownloadStartTests.removingACanceledDownloadLeavesAnotherAppsFile
   Test: DownloadStartTests.aPartOnADiskThatWentAwayGoesWithItsRow
   Test: DownloadStartTests.aFileThatCameInWholeOutlivesItsCanceledRow
+- A server whose certificate you chose to trust → sends its files too, also one paused, stopped or failed and started again; any other certificate no Mac trusts still stops the download.
+  Test: DownloadStartTests.aServerYouTrustSendsItsFiles
+- A file that needs a name and password → asks for them as the site's page would, also when it's started again; an AI app's download never asks.
+  Test: DownloadStartTests.aDownloadThatNeedsASignInAsks
+  Test: DownloadStartTests.aResumedDownloadThatNeedsASignInAsks
+  Test: DownloadStartTests.anAIAppsDownloadNeverAsksToSignIn
 - An extension's "overwrite" → replaces only the file that same extension saved itself, and only while that file is still the one there; a file that took the name since (its download failed, or you made one) keeps its place, and the download is saved under a new name beside it.
   Test: ExtensionDownloadOwnershipTests.onlyAFinishedDownloadsFileIsItsOwn
   Test: DownloadBesideTests.aFileThatTookTheNameMeanwhileKeepsItsPlace

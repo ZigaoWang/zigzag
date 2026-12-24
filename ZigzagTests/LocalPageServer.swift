@@ -42,12 +42,21 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
     }
 
     let listener: NWListener
+    private let scheme: String
     private let queue = DispatchQueue(label: "zigzag.tests.local-page-server")
     /// Connections left waiting, kept so they stay open until the server stops.
     private var held: [NWConnection] = []
 
-    init(_ respond: @escaping @Sendable (_ method: String, _ path: String) -> Reply?) throws {
-        listener = try NWListener(using: .tcp, on: .any)
+    /// `identity`: served over https with its certificate.
+    init(identity: SecIdentity? = nil, _ respond: @escaping @Sendable (_ method: String, _ path: String) -> Reply?) throws {
+        var parameters = NWParameters.tcp
+        if let identity = identity.flatMap({ sec_identity_create($0) }) {
+            let tls = NWProtocolTLS.Options()
+            sec_protocol_options_set_local_identity(tls.securityProtocolOptions, identity)
+            parameters = NWParameters(tls: tls)
+        }
+        scheme = identity == nil ? "http" : "https"
+        listener = try NWListener(using: parameters, on: .any)
         let queue = queue
         listener.newConnectionHandler = { [weak self] connection in
             connection.start(queue: queue)
@@ -134,11 +143,11 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
     /// Starts listening; the address is on 127.0.0.1.
     func start() async throws -> URL {
         try await withCheckedThrowingContinuation { done in
-            listener.stateUpdateHandler = { [listener] state in
+            listener.stateUpdateHandler = { [listener, scheme] state in
                 switch state {
                 case .ready:
                     listener.stateUpdateHandler = nil
-                    done.resume(returning: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)")!)
+                    done.resume(returning: URL(string: "\(scheme)://127.0.0.1:\(listener.port!.rawValue)")!)
                 case .failed(let error):
                     listener.stateUpdateHandler = nil
                     done.resume(throwing: error)

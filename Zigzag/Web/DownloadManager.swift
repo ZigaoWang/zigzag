@@ -88,6 +88,8 @@ final class DownloadItem {
     }
     /// The data store it came from, so a paused download resumes with the same cookies (a private one's own).
     fileprivate weak var dataStore: WKWebsiteDataStore?
+    /// Started again from its row: it comes in on whichever page is open, not the one it's from.
+    fileprivate var startedAgain = false
     /// From a private window: listed only in private windows, and forgotten when the last one closes.
     let isPrivate: Bool
     /// Still under way as the last private window closed: it goes on to its end, listed in no window.
@@ -825,6 +827,7 @@ final class DownloadManager: NSObject {
         guard item.missingDisk == nil else { changed.send(item); return }
         guard let webView = webView(for: item) else { return }
         item.state = .downloading
+        item.startedAgain = true
         changed.send(item)
         let attach: @MainActor (WKDownload) -> Void = { [weak self] download in
             MainActor.assumeIsolated {
@@ -940,6 +943,7 @@ final class DownloadManager: NSObject {
             item.resumeData = nil
             item.failure = nil
             item.state = .downloading
+            item.startedAgain = true
             changed.send(item)
             webView.resumeDownload(fromResumeData: data) { [weak self] download in
                 MainActor.assumeIsolated {
@@ -966,6 +970,7 @@ final class DownloadManager: NSObject {
                 self.items.removeAll { $0 === item }
                 // The last private window may have closed before WebKit answered.
                 let new = self.track(download, window: window ?? webView.window, isForgotten: item.isPrivate && session != self.privateSession)
+                new.startedAgain = true
                 if let helper { self.helpers[new.id] = helper }
             }
         }
@@ -1186,6 +1191,20 @@ final class DownloadManager: NSObject {
 }
 
 extension DownloadManager: WKDownloadDelegate {
+    /// Certificates and sign-ins are answered as they are for a page; without this WebKit turns each one down. An AI
+    /// app's download asks nobody and goes by its page, so none of your saved sign-ins are offered to it.
+    func download(_ download: WKDownload, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        guard let webView = download.webView else { return (.performDefaultHandling, nil) }
+        let item = item(for: download), store = webView.configuration.websiteDataStore
+        if item?.isForAIApps == true { return await AuthenticationPrompt.respond(to: challenge, window: nil, store: store, page: webView) }
+        // Started again on another site's page: the download asks, not that page.
+        if item?.startedAgain == true,
+           !AuthenticationPrompt.mayAnswer(pageHost: webView.url?.host() ?? "", askingHost: challenge.protectionSpace.host) {
+            return await AuthenticationPrompt.respond(to: challenge, window: item?.window ?? webView.window, store: store)
+        }
+        return await AuthenticationPrompt.respond(to: challenge, window: webView.window, store: store, page: webView)
+    }
+
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
         // Names still to be taken: downloads coming in, and paused ones whose file waits under a temporary name.
         let inProgress = Set(items.filter { $0.state == .downloading || $0.state == .paused }.compactMap { $0.destination?.path })
