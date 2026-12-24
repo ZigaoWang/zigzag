@@ -167,7 +167,7 @@ struct DragScrollTests {
 
 extension DragScrollTests {
     /// A drag carried over another window's list scrolls that list, and its line follows. The edge does the same.
-    @Test func aDragOverAnotherWindowScrollsThatWindow() throws {
+    @Test func aDragOverAnotherWindowScrollsThatWindow() async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let personal = Library.shared.spaces[0].id
@@ -208,7 +208,8 @@ extension DragScrollTests {
         targetList.externalHover(at: foot, allowsPinned: true, carrying: .tab(tab.id))
         #expect(!targetList.debugOutsideScrolling, "the wheel's step comes first")
         let clipDown = try #require(targetList.debugDragClipOffset()), drop = targetList.externalDropTarget
-        hold(0.7)
+        // The wheel's rest ends on the main queue, which a held run loop doesn't run.
+        try await Task.sleep(for: .milliseconds(900))
         #expect(targetList.debugOutsideScrolling)
         #expect(try #require(targetList.debugDragClipOffset()) > clipDown + 20, "held still, it kept scrolling")
         #expect(targetList.externalDropTarget != drop, "the drop follows the rows")
