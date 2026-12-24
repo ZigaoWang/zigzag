@@ -1258,10 +1258,11 @@ final class Library {
         commit()
     }
 
-    func moveSpace(_ id: UUID, to newIndex: Int) {
-        guard let i = index(of: id) else { return }
+    /// `next` nil: to the end.
+    func moveSpace(_ id: UUID, before next: UUID?) {
+        guard id != next, let i = index(of: id) else { return }
         let space = spaces.remove(at: i)
-        spaces.insert(space, at: max(0, min(newIndex, spaces.count)))
+        spaces.insert(space, at: next.flatMap(index(of:)) ?? spaces.count)
         commit()
     }
 

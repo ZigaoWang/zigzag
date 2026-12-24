@@ -6092,9 +6092,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private func beginDrag(_ row: SpaceSettingsRow, event: NSEvent) -> Bool {
         SpaceEditorPanel.current?.close()
         let spaceID = row.spaceID
+        let others = spaceRows.map(\.spaceID).filter { $0 != spaceID }
         return carry(row, among: spaceRows, in: spacesGroup, event: event, drop: { target in
             BrowserWindowController.changeLibrary(String(localized: "Move Space", comment: "What Edit › Undo undoes after a space is dragged to a new place.")) {
-                Library.shared.moveSpace(spaceID, to: target)
+                Library.shared.moveSpace(spaceID, before: target < others.count ? others[target] : nil)
             }
         }, reload: { [weak self] in
             self?.reloadSpaces()

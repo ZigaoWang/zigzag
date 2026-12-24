@@ -491,6 +491,35 @@ struct HeadlessWindowSpacesTests {
         library.finishedRemovingProfile(profile.id)
     }
 
+    /// With a space of yours made after theirs, one of yours carried along the bar, or moved by VoiceOver, still goes
+    /// where the bar showed.
+    @Test func yourSpacesMoveWhereTheBarShowsWithTheirsAmongThem() throws {
+        let library = Library.shared
+        let before = library.snapshot
+        let work = library.addSpace(name: "Work")
+        let theirs = library.headlessSpace().id
+        let profile = try #require(library.directory.headless)
+        defer {
+            library.restore(before)
+            _ = library.removeProfile(profile.id)
+            library.finishedRemovingProfile(profile.id)
+        }
+        let travel = library.addSpace(name: "Travel")
+        let manager = TabManager(spaceID: work.id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let first = try #require(manager.listedSpaces.first).id
+        for (id, index) in [(work.id, manager.listedSpaces.count - 1), (first, manager.listedSpaces.count - 1), (travel.id, 0), (first, 1)] {
+            var order = manager.listedSpaces.map(\.id)
+            order.removeAll { $0 == id }
+            order.insert(id, at: index)
+            controller.sidebar.onMoveSpace?(id, index)
+            #expect(manager.listedSpaces.map(\.id) == order, "to \(index)")
+        }
+        #expect(library.space(theirs) != nil)
+    }
+
     /// A tab made there lands in their space, whatever space was asked.
     @Test func aTabMadeThereStaysInTheirSpaces() throws {
         let library = Library.shared

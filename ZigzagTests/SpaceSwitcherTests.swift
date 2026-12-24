@@ -112,4 +112,18 @@ struct SpaceReorderTests {
         if let to = SpaceReorder.destination(slot: SpaceReorder.slot(at: 5, middles: middles), from: 3) { order.insert(order.remove(at: 3), at: to) }
         #expect(order == ["D", "A", "B", "C"])
     }
+
+    /// The bar leaves out AI Apps' space: a place along it is before the space shown there, wherever that is in the
+    /// library, and the last place is right after the last one shown.
+    @Test func aPlaceAlongTheBarIsBesideTheSpaceShownThere() {
+        let home = UUID(), work = UUID(), theirs = UUID(), travel = UUID()
+        let order = [home, work, theirs, travel]
+        #expect(SpaceReorder.next(work, at: 0, among: [home, travel], in: order) == home)
+        #expect(SpaceReorder.next(home, at: 1, among: [work, travel], in: order) == travel)
+        #expect(SpaceReorder.next(work, at: 2, among: [home, travel], in: order) == nil)
+        #expect(SpaceReorder.next(home, at: 2, among: [work, travel], in: order) == nil)
+        // Their space last: yours go last before it.
+        #expect(SpaceReorder.next(home, at: 1, among: [work], in: [home, work, theirs]) == theirs)
+        #expect(SpaceReorder.next(home, at: 0, among: [], in: [home, theirs]) == nil)
+    }
 }

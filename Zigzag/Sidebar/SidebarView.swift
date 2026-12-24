@@ -4920,6 +4920,14 @@ enum SpaceReorder {
         let to = slot > from ? slot - 1 : slot
         return to == from ? nil : to
     }
+
+    /// What `item` goes before in the whole `order` when it lands at `index` among `listed`, the others its list shows;
+    /// nil: the end. Last of them, it goes right after the one before it, so what isn't listed keeps its place.
+    static func next(_ item: UUID, at index: Int, among listed: [UUID], in order: [UUID]) -> UUID? {
+        if index < listed.count { return listed[index] }
+        guard let last = listed.last, let place = order.firstIndex(of: last) else { return nil }
+        return order.dropFirst(place + 1).first { $0 != item }
+    }
 }
 
 extension SidebarView: HoverTrackingWhileInactive {}

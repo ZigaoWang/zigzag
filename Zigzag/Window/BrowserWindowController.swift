@@ -5942,8 +5942,11 @@ extension BrowserWindowController {
     private func wireSpaceMoves(_ bar: SidebarView) {
         bar.onMoveSpace = { [weak self] id, index in
             guard let self, !self.tabManager.isPrivate else { return }
+            // The bar leaves out spaces this window doesn't list, like AI Apps', so its places aren't the library's.
+            let others = self.tabManager.listedSpaces.map(\.id).filter { $0 != id }
+            let next = SpaceReorder.next(id, at: index, among: others, in: Library.shared.spaces.map(\.id))
             self.libraryChange(String(localized: "Move Space", comment: "What Edit › Undo undoes after a space is dragged to a new place.")) {
-                Library.shared.moveSpace(id, to: index)
+                Library.shared.moveSpace(id, before: next)
             }
         }
     }
