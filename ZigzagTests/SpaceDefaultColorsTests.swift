@@ -716,6 +716,58 @@ struct SpaceEditorTests {
         try Self.click(row)
         #expect(SpaceEditorPanel.current == nil)
     }
+
+    /// The editor open on `space`, laid out.
+    private func open(_ space: UUID, in controller: BrowserWindowController) throws -> SpaceEditorPanel {
+        SpaceEditorPanel.toggle(spaceID: space, in: controller)
+        let editor = try #require(SpaceEditorPanel.current)
+        editor.layoutSubtreeIfNeeded()
+        return editor
+    }
+
+    /// What another window, a live folder or iCloud did while the editor was open stays (#1057).
+    @Test func undoTakesBackOnlyWhatWasDoneInTheEditor() async throws {
+        try await inWindow { controller, space in
+            let library = Library.shared, old = try #require(library.space(space))
+            let editor = try open(space, in: controller)
+            let pin = try #require(library.addBookmark(url: URL(string: "https://example.com/pin")!, title: "Pin", to: space)).id
+            editor.debugDrag(0, to: ColorWheel.Spot(hue: 0.9, amount: 1))
+            let arrived = library.addSpace(name: "Arrived").id
+            editor.debugType("Play")
+            let edited = try #require(library.space(space))
+            #expect(edited.hue != old.hue && edited.name == "Play")
+            editor.close()
+            controller.sidebarUndo.undo()
+            let back = try #require(library.space(space))
+            #expect(back.name == "Work" && back.withDefaultColors(.slate) == back)
+            #expect(library.bookmark(pin) != nil && library.space(arrived) != nil)
+            controller.sidebarUndo.redo()
+            #expect(library.space(space) == edited)
+            #expect(library.bookmark(pin) != nil && library.space(arrived) != nil)
+        }
+    }
+
+    /// Each part of a space goes back by itself, its icon, its picture and its profile too.
+    @Test func eachEditIsTakenBackByItself() throws {
+        let library = Library.shared
+        let start = library.snapshot
+        defer { library.restore(start) }
+        let space = library.addSpace(name: "Work").id
+        let before = library.snapshot
+        library.setIcon("star", forSpace: space)
+        library.setBackgroundImage("work.jpg", forSpace: space)
+        let made = try #require(library.addProfile(forSpace: space)).id
+        let after = library.snapshot
+        library.restore(after.takingBack(.picture, of: space, to: before))
+        #expect(library.space(space)?.backgroundImage == nil && library.space(space)?.icon == "star")
+        #expect(library.profileID(ofSpace: space) == made)
+        library.restore(after.takingBack(.profile, of: space, to: before))
+        #expect(library.space(space)?.backgroundImage == "work.jpg" && library.profileID(ofSpace: space) != made)
+        library.restore(after.takingBack([.icon, .picture, .profile], of: space, to: before))
+        #expect(library.snapshot == before)
+        #expect(library.removeProfile(made))
+        library.finishedRemovingProfile(made)
+    }
 }
 
 /// A space with a palette color is still readable by a Zigzag from before the palette, which knows only the older colors.

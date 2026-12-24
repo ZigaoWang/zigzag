@@ -65,6 +65,9 @@
 ## Colors and looks
 - Use Default Colors in the space editor → the colors it was made with come back; its name, icon and pages stay.
   Test: SpaceDefaultColorsTests.useDefaultColorsPutsBackANewSpacesLook
+- Change a space in its editor, close it, then ⌘Z → everything done in it is back as it was, in one step; what changed elsewhere while it was open (a page pinned in another window, a space from iCloud) stays.
+  Test: SpaceEditorTests.undoTakesBackOnlyWhatWasDoneInTheEditor
+  Test: SpaceEditorTests.eachEditIsTakenBackByItself
 - Choose another picture for a space's empty page, or Remove it, then ⌘Z → the picture is back. One no space uses is deleted the next time Zigzag opens.
   Test: EmptyPageTests.undoingRemoveFindsThePictureAgain
   Test: EmptyPageTests.pruneKeepsOnlyPicturesASpaceNames

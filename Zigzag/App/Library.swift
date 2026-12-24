@@ -421,6 +421,29 @@ struct SpaceInfo: Identifiable, Equatable {
     }
     var gradientAngle: Double { angle ?? 45 }
 
+    /// Everything about how `other` looks; the name, icon, picture and pages stay.
+    mutating func takeLook(of other: SpaceInfo) {
+        color = other.color
+        hue = other.hue
+        intensity = other.intensity
+        hue2 = other.hue2
+        intensity2 = other.intensity2
+        brightness = other.brightness
+        brightness2 = other.brightness2
+        dayDepth = other.dayDepth
+        nightDepth = other.nightDepth
+        angle = other.angle
+        tint = other.tint
+        tint2 = other.tint2
+        translucency = other.translucency
+        clearGlass = other.clearGlass
+        clearTint = other.clearTint
+        glass = nil
+        grain = other.grain
+        texture = other.texture
+        appearance = other.appearance
+    }
+
     /// The frame as the window lays it down: the color, thinned when see-through so the desktop shows under it.
     /// Over glass the color leans toward the space's strong version (its dot's) the more shows through, so a thin
     /// wash still reads as the space's color instead of gray.
@@ -1173,25 +1196,7 @@ final class Library {
     func setLook(_ look: SpaceInfo) {
         guard let i = index(of: look.id) else { return }
         keepDefaultColor(i)
-        spaces[i].color = look.color
-        spaces[i].hue = look.hue
-        spaces[i].intensity = look.intensity
-        spaces[i].hue2 = look.hue2
-        spaces[i].intensity2 = look.intensity2
-        spaces[i].brightness = look.brightness
-        spaces[i].brightness2 = look.brightness2
-        spaces[i].dayDepth = look.dayDepth
-        spaces[i].nightDepth = look.nightDepth
-        spaces[i].angle = look.angle
-        spaces[i].tint = look.tint
-        spaces[i].tint2 = look.tint2
-        spaces[i].translucency = look.translucency
-        spaces[i].clearGlass = look.clearGlass
-        spaces[i].clearTint = look.clearTint
-        spaces[i].glass = nil
-        spaces[i].grain = look.grain
-        spaces[i].texture = look.texture
-        spaces[i].appearance = look.appearance
+        spaces[i].takeLook(of: look)
         commit()
     }
 
@@ -2720,6 +2725,28 @@ final class Library {
                 return space
             }
         }
+
+        /// This library with `edits` to one space as they were in `earlier`, and all the rest as it is.
+        func takingBack(_ edits: SpaceEdits, of id: UUID, to earlier: Snapshot) -> Snapshot {
+            guard let i = spaces.firstIndex(where: { $0.id == id }), let was = earlier.spaces.first(where: { $0.id == id }) else { return self }
+            var spaces = spaces, profiles = spaceProfiles
+            if edits.contains(.name) { spaces[i].name = was.name }
+            if edits.contains(.icon) { spaces[i].icon = was.icon }
+            if edits.contains(.look) {
+                spaces[i].takeLook(of: was)
+                spaces[i].defaultColor = was.defaultColor
+            }
+            if edits.contains(.picture) { spaces[i].backgroundImage = was.backgroundImage }
+            if edits.contains(.profile) { profiles.spaces[id.uuidString] = earlier.spaceProfiles.spaces[id.uuidString] }
+            return Snapshot(siteRoutes: siteRoutes, spaces: spaces, favorites: favorites, favoriteSplits: favoriteSplits, spaceProfiles: profiles)
+        }
+    }
+
+    /// What the space editor changed about its space, for its one ⌘Z.
+    struct SpaceEdits: OptionSet {
+        let rawValue: Int
+        static let name = SpaceEdits(rawValue: 1 << 0), icon = SpaceEdits(rawValue: 1 << 1), look = SpaceEdits(rawValue: 1 << 2)
+        static let picture = SpaceEdits(rawValue: 1 << 3), profile = SpaceEdits(rawValue: 1 << 4)
     }
 
     var snapshot: Snapshot {

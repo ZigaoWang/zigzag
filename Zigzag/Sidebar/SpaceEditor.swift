@@ -1885,14 +1885,15 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         }
         editor.onCommit = { [weak self] look in
             guard let self else { return }
+            self.edits.insert(.look)
             Library.shared.setLook(look)
-            self.edited = true
         }
         editor.onResize = { [weak self] in
             self?.layoutContent()
             self?.resizeToFit()
         }
         onLayout = { [weak self] in self?.layoutContent() }
+        libraryToken = Library.shared.changed.observe { [weak self] in self?.libraryChanged() }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -1925,8 +1926,8 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
             let grid = IconGrid(noneSymbol: "circle.dashed", selected: Library.shared.space(spaceID)?.icon)
             grid.onPick = { [weak self] icon in
                 guard let self else { return }
+                self.edits.insert(.icon)
                 Library.shared.setIcon(icon, forSpace: self.spaceID)
-                self.edited = true
                 self.refreshIconButton(icon)
                 // An emoji is typed one at a time; a symbol is one click and done.
                 if icon.map(IconChoice.isSymbol) != false { self.toggleIcons() }
@@ -2192,9 +2193,9 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     }
 
     private func move(to profile: UUID) {
+        edits.insert(.profile)
         Library.shared.setProfile(profile, forSpace: spaceID)
         if profile != namedProfile { namedProfile = nil }
-        edited = true
         refreshProfiles()
     }
 
@@ -2206,9 +2207,10 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         guard let space = library.space(spaceID) else { return }
         let name = ProfileDirectory.freshName(space.name, taken: library.profiles.map(\.displayName))
         confirmMove(to: name, cancelled: { [weak self] in self?.refreshProfiles() }) { [weak self] in
-            guard let self, let made = Library.shared.addProfile(forSpace: self.spaceID) else { return }
+            guard let self else { return }
+            self.edits.insert(.profile)
+            guard let made = Library.shared.addProfile(forSpace: self.spaceID) else { return }
             self.namedProfile = made.id
-            self.edited = true
             self.refreshProfiles()
         }
     }
@@ -2248,8 +2250,8 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
                             }
                             return
                         }
+                        self?.edits.insert(.picture)
                         Library.shared.setBackgroundImage(name, forSpace: id)
-                        self?.edited = true
                         self?.refreshBackground()
                     }
                 }
@@ -2259,8 +2261,8 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
 
     /// Remove: back to the default wash.
     private func clearBackground() {
+        edits.insert(.picture)
         Library.shared.setBackgroundImage(nil, forSpace: spaceID)
-        edited = true
         refreshBackground()
     }
 
@@ -2268,8 +2270,8 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     /// Debug bridge: the Background swatch with a file already picked.
     func debugSetBackground(_ url: URL) {
         guard let name = SpaceBackground.store(url, for: spaceID, screen: SpaceBackground.screenPixels) else { return }
+        edits.insert(.picture)
         Library.shared.setBackgroundImage(name, forSpace: spaceID)
-        edited = true
         refreshBackground()
     }
     func debugRemoveBackground() { clearBackground() }
@@ -2297,9 +2299,16 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         refreshProfiles()
     }
 
-    /// The space as it was when the editor opened; closing registers one ⌘Z for everything changed.
-    private let before = Library.shared.snapshot
-    private var edited = false
+    /// The library without what was changed here: closing registers one ⌘Z for all of it, and for nothing else.
+    private var before = Library.shared.snapshot
+    /// What was changed here, noted before the library hears of it.
+    private var edits: Library.SpaceEdits = []
+    private var libraryToken: SignalToken?
+
+    /// Changed here, or meanwhile by another window, a live folder or iCloud.
+    private func libraryChanged() {
+        before = Library.shared.snapshot.takingBack(edits, of: spaceID, to: before)
+    }
 
     /// Set for a space just made with +: Esc takes the space away again instead of keeping it.
     var onCancel: (() -> Void)?
@@ -2308,7 +2317,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     /// Esc: closes, and a space just made goes away again, unless you've already named it or picked its look: that
     /// work is kept, as Return or a click outside keeps it.
     func cancel() {
-        guard let onCancel, !edited else { close(); return }
+        guard let onCancel, edits.isEmpty else { close(); return }
         cancelled = true
         close()
         onCancel()
@@ -2318,7 +2327,10 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         if let monitor { TouchPress.removeMonitor(monitor) }
         monitor = nil
         if !cancelled { commitName() }
-        if edited, !cancelled { (controller ?? BrowserWindowController.undoTarget)?.recordLibraryUndo(String(localized: "Edit Space", comment: "Undo action name, shown in Edit › Undo."), before: before) }
+        libraryToken = nil
+        if !edits.isEmpty, !cancelled, before != Library.shared.snapshot {
+            (controller ?? BrowserWindowController.undoTarget)?.recordLibraryUndo(String(localized: "Edit Space", comment: "Undo action name, shown in Edit › Undo."), before: before)
+        }
         if let controller {
             if hostedInPanel {
                 // The typing belongs to the panel: hand the keyboard back to it, never to the window behind.
@@ -2339,8 +2351,8 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     private func commitName() {
         let name = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         if !name.isEmpty, name != Library.shared.space(spaceID)?.name {
+            edits.insert(.name)
             Library.shared.renameSpace(spaceID, to: name)
-            edited = true
             if let namedProfile {
                 Library.shared.renameProfile(namedProfile, after: name)
                 refreshProfiles()
