@@ -4337,9 +4337,10 @@ extension BrowserWindowController: TabHost {
             return nil
         }
         if byApp {
-            let newTab = tab.keepsToAIApps ? openForApp(action.request.url, configuration: configuration, from: tab)
-                : tabManager.newTab(url: nil, select: false, configuration: configuration, opener: tab, site: action.request.url)
-            return newTab?.ensureWebView()
+            if tab.keepsToAIApps { return openForApp(action.request.url, configuration: configuration, from: tab)?.ensureWebView() }
+            let newTab = tabManager.newTab(url: nil, select: false, configuration: configuration, opener: tab, site: action.request.url)
+            newTabNote.show(newTab, site: action.request.url)
+            return newTab.ensureWebView()
         }
         // Sized window.open() calls get a small window; with no one there, a tab.
         if !isUnattended, features.width != nil || features.height != nil || features.toolbarsVisibility?.boolValue == false {

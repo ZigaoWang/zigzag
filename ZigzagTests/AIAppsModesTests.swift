@@ -343,6 +343,12 @@ struct GivenTabsTests {
                 #expect(manager.selectedTab === front && PopupWindowController.all.count == popups, "\(selector)")
                 #expect(child.profile === given.profile && !child.keepsToAIApps && !AgentControl.shared.isGiven(child.id), "\(selector)")
             }
+            // With the sidebar hidden, its row slides out to say so.
+            controller.root.sidebarVisible = false
+            AgentControl.shared.began(.clicking(nil), on: given, by: app)
+            defer { AgentControl.shared.ended(on: given.id) }
+            _ = try await given.webView?.evaluateJavaScript("document.getElementById('window').click(); 1")
+            #expect(await until { controller.newTabNote.isShowing })
         }
     }
 

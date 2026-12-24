@@ -46,7 +46,7 @@ then reach only tabs you give them and the tabs they open.
 - An app's click, key or typing opens a new tab or window from a tab it opened → a tab behind the one you're on, the app's too: on the AI Apps profile and within the same limits. Past them nothing opens, and the app is told.
   Test: GivenTabsTests.anAppsClickInItsOwnTabOpensOneOfItsOwn
   Test: GivenTabsTests.anAppsClickPastTheLimitOpensNothing
-- The same from a tab you gave → a tab behind the one you're on, in your profile and not given; a site that always opens in a space opens there, and you stay where you are.
+- The same from a tab you gave → a tab behind the one you're on, in your profile and not given, its row sliding out while the sidebar is hidden; a site that always opens in a space opens there, and you stay where you are.
   Test: GivenTabsTests.anAppsClickInATabYouGaveOpensBehindYou
   Test: GivenTabsTests.anAppsClickNeverTakesYouElsewhere
 - Such a page opens its window a moment after the app's click, with Zigzag Mini kept for its pop-ups → a tab behind all the same.
