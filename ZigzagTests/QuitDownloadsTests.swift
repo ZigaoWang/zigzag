@@ -123,6 +123,8 @@ struct QuitDownloadsTests {
 
     /// A write that fails is tried once more, so a disk that was busy for a moment doesn't lose the list.
     @Test func aFailedWriteIsTriedOnceMore() {
+        // Another test's write still on its way would count too.
+        DownloadManager.shared.finishWriting()
         let attempts = OSAllocatedUnfairLock(initialState: 0)
         DownloadManager.debugWriteList = { _ in
             attempts.withLock {
