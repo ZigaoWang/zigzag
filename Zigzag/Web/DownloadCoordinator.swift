@@ -33,6 +33,19 @@ final class DownloadCoordinator {
 
     var mainFrameWasClicked: Bool { policy.mainFrameWasClicked }
 
+    /// The site whose page sent the main frame where it's going: by its response, WebKit already gives the new page's
+    /// address as the web view's. Nil for a load of Zigzag's own.
+    private(set) var mainFrameAsker: String?
+    private weak var askedNavigation: WKNavigation?
+
+    /// A redirect is decided again as part of the same navigation and keeps the site that asked for it.
+    func noteMainFrame(_ navigation: WKNavigation?, askedBy site: String?) {
+        if let navigation, navigation === askedNavigation { return }
+        askedNavigation = navigation
+        // Unknown where WebKit doesn't say which navigation it is: a redirect couldn't be told from a new one.
+        mainFrameAsker = navigation == nil ? nil : site
+    }
+
     func noteFrame(navigatingTo url: URL?, from site: String?) {
         policy.noteFrame(navigatingTo: url, from: site)
     }

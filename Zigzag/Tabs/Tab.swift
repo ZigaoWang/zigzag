@@ -3160,6 +3160,8 @@ extension Tab: WKNavigationDelegate {
         } == true
         let ownHistory = decidesMainFrame && (ownHistoryTarget != nil && navigationAction.request.url == ownHistoryTarget || keyHistory)
         if decidesMainFrame {
+            downloads.noteMainFrame(WebKitPrivateAPI.mainFrameNavigation(of: navigationAction),
+                                    askedBy: ownLoad ? nil : SiteOrigin.of(navigationAction.sourceFrame.securityOrigin))
             // A link to a file the viewer couldn't show tries the viewer again (#748).
             if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url { fileViewerFailures.remove(url.withoutFragment) }
             // A route loaded because its page never drew it never sends a form again.
@@ -3716,7 +3718,8 @@ extension Tab: WKNavigationDelegate {
             let wasClicked = downloads.mainFrameWasClicked && navigationResponse.isForMainFrame
             if await handOffIfWanted(target, request: URLRequest(url: target), appliesToLinks: false, webView: webView,
                                      name: name, mime: mime,
-                                     wasClicked: wasClicked) {
+                                     wasClicked: wasClicked,
+                                     pageOrigin: navigationResponse.isForMainFrame ? downloads.mainFrameAsker : nil) {
                 closeIfOnlyADownload(webView)
                 return .cancel
             }

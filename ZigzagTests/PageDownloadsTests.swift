@@ -62,6 +62,19 @@ struct PageDownloadsTests {
         const a = anchor(origin + '/plain', 'cross.txt');
         document.body.append(a); a.click();
       },
+      attachmentLink(origin) {
+        const a = document.createElement('a');
+        a.href = origin + '/attachment/linked.docx';
+        document.body.append(a); a.click();
+      },
+      redirectedLink(origin) {
+        const a = document.createElement('a');
+        a.href = '/to?' + origin + '/attachment/redirected.docx';
+        document.body.append(a); a.click();
+      },
+      goesToAttachment(origin) {
+        location.href = origin + '/attachment/sent.docx';
+      },
     };
     const run = new URLSearchParams(location.search).get('run');
     if (run) addEventListener('load', () => setTimeout(() => cases[run](new URLSearchParams(location.search).get('origin')), 1200));
@@ -82,6 +95,9 @@ struct PageDownloadsTests {
         }
         if path.hasPrefix("/unnamed/unsaid/") {
             return LocalPageServer.Reply(headers: ["Content-Type": "application/octet-stream"], body: Data("unsaid".utf8))
+        }
+        if path.hasPrefix("/to?") {
+            return LocalPageServer.Reply(status: "302 Found", headers: ["Location": String(path.dropFirst("/to?".count))])
         }
         switch path {
         case "/bytes": return LocalPageServer.Reply(headers: ["Content-Type": docx], body: Data("fetched".utf8))
@@ -493,6 +509,67 @@ struct PageDownloadsTests {
             popup.load(URLRequest(url: setup.site.appending(path: "attachment/popup.docx")))
             #expect(try await setup.saved("popup.docx") == "attachment popup.docx")
             #expect(handedOff().count == 3)
+        }
+    }
+
+    /// A file on another server is asked about for the page it was asked for on, through its redirects too. A page
+    /// that goes there with no click of yours gets none of that server's cookies; an address you typed is its own.
+    @Test func aFileOnAnotherServerIsHandedOffForItsPage() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        let page = SiteOrigin.of(setup.site), files = SiteOrigin.of(setup.otherSite)
+        for name in ["attachmentLink", "redirectedLink"] {
+            try await with(attachmentRule(setup), in: setup) { handedOff in
+                try await setup.click(name, in: setup.tab())
+                let request = try await theHandoff(handedOff)
+                #expect(request.map { SiteOrigin.of($0.url) } == files, "\(name)")
+                #expect(request?.pageOrigin == page, "\(name)")
+                #expect(request.map { DownloadHandoff.maySendCookies($0) } == true, "\(name)")
+            }
+        }
+        try await with(attachmentRule(setup), in: setup) { handedOff in
+            _ = try await setup.tab("?run=goesToAttachment&origin=\(setup.otherSite.absoluteString)")
+            let request = try await theHandoff(handedOff)
+            #expect(request?.pageOrigin == page)
+            #expect(request.map { DownloadHandoff.maySendCookies($0) } == false)
+        }
+        try await with(attachmentRule(setup), in: setup) { handedOff in
+            let typed = try #require(URL(string: "\(setup.site.absoluteString)/to?\(setup.otherSite.absoluteString)/attachment/typed.docx"))
+            try await setup.tab().load(typed, by: .you)
+            let request = try await theHandoff(handedOff)
+            #expect(request?.pageOrigin == files)
+            #expect(request.map { DownloadHandoff.maySendCookies($0) } == true)
+        }
+        #expect(setup.savedNames.isEmpty)
+    }
+
+    /// The same in a pop-up's page.
+    @Test func aPopupsFileOnAnotherServerIsHandedOffForItsPage() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        try await with(attachmentRule(setup), in: setup) { handedOff in
+            let popup = PopupWindowController.open(configuration: WebKitSetup.makeConfiguration(for: Profiles.shared.default),
+                                                   features: WKWindowFeatures(), parent: nil, opener: nil)
+            defer { popup.window?.close() }
+            popup.load(URLRequest(url: setup.site.appending(path: "page")))
+            for _ in 0..<100 where popup.isLoading || popup.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+            _ = try await popup.callAsyncJavaScript("cases.attachmentLink(origin)", arguments: ["origin": setup.otherSite.absoluteString],
+                                                    contentWorld: .page)
+            #expect(try await theHandoff(handedOff)?.pageOrigin == SiteOrigin.of(setup.site))
+        }
+    }
+
+    /// Save in Zigzag answered on the page covers a file it gets from another server.
+    @Test func thePagesAnswerCoversAFileOnAnotherServer() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        let rule = attachmentRule(setup)
+        try await with(rule, in: setup) { handedOff in
+            let tab = try await setup.tab()
+            tab.permissionAnswers.note("browser", key: try #require(SiteOrigin.of(setup.site)), kind: DownloadHandoff.handoffKind(rule))
+            try await setup.click("attachmentLink", in: tab)
+            #expect(try await setup.saved("linked.docx") == "attachment linked.docx")
+            #expect(handedOff().isEmpty)
         }
     }
 }

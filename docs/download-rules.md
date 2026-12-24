@@ -131,8 +131,9 @@ has had its moment to read it.
 
 A rule asks before it hands anything off, on the same card over the page that a site's other questions use:
 **Hand Off**, **Open in Browser** (or **Save in Zigzag** for a download), or **Don't Allow**, with a close button for
-"not now". The answer holds for the page that asked, so a link and the download it starts ask once. Open in Browser, or Save in Zigzag, leaves the link or download exactly as it would have
-been without the rule. Don't Allow refuses it: a link goes nowhere, and a download is not saved.
+"not now". The answer holds for the page that asked, so a link and the download it starts ask once, even when the file
+comes from another server. Open in Browser, or Save in Zigzag, leaves the link or download exactly as it would have been
+without the rule. Don't Allow refuses it: a link goes nowhere, and a download is not saved.
 
 For a File handoff, **Hand Off** starts the download in Zigzag and the rule runs when it finishes. If the download
 fails or is cancelled, the rule doesn't run, and Zigzag says so once in its notice and diagnostics.

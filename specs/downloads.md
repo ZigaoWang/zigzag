@@ -208,8 +208,13 @@
   Test: DownloadRuleTests.aQuestionIsOnlyAskedWhereItCanBeSeen
 - A clicked link that redirects to a sign-in → signs in in its tab, whatever Links and Downloads rule covers the sign-in's site; a redirect anywhere else is still the rule's.
   Test: ClickedLinkTests.aRedirectToASignInIsNeverTakenByALinkRule
+- A file from another server than the page's → its handoff is asked about, and answered, for the page's site, through redirects too; an address you typed is asked about for the site it ends at.
+  Test: PageDownloadsTests.aFileOnAnotherServerIsHandedOffForItsPage
+  Test: PageDownloadsTests.aPopupsFileOnAnotherServerIsHandedOffForItsPage
+  Test: PageDownloadsTests.thePagesAnswerCoversAFileOnAnotherServer
 - A site's cookies → go along only for the page's own site or a link you clicked.
   Test: DownloadRuleTests.cookiesGoOnlyToThePagesOwnSiteOrAClick
+  Test: PageDownloadsTests.aFileOnAnotherServerIsHandedOffForItsPage
 - A file type rule → saves those files to its folder, or saves them and opens them in the Mac's app.
   Test: DownloadRuleTests.aDestinationIsTheFirstThatMatches
 - An Open rule's Keep in → the downloads folder, by the name Save downloads to shows, the first choice and what older rules read, follows Save downloads to; Temporary Files uses Zigzag's own `0o700` folder inside the system temporary folder; Other Folder saves to the rule's own folder. The note under the fields says where the file goes for what's picked.
