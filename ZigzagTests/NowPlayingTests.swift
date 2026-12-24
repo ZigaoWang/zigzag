@@ -407,6 +407,15 @@ struct NowPlayingTests {
         }
     }
 
+    /// Asleep, it has no page left for the card's Play to play: the card goes.
+    @Test func aTabPausedFromItsCardThatFallsAsleepHasNoCard() async throws {
+        try await pausedFromItsCard { controller, tab, _, _ in
+            tab.debugSleepNow()
+            #expect(tab.isAsleep && !tab.isPlaybackPaused)
+            try await wait("its card goes") { card(of: tab, in: controller) == nil }
+        }
+    }
+
     /// Out of the tab list there's no card at all: one click on the page's Play plays it.
     @Test func aTabPausedFromItsCardPlaysInZigzagMini() async throws {
         try await pausedFromItsCard { controller, tab, _, webView in

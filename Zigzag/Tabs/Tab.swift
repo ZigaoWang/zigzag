@@ -945,7 +945,7 @@ final class Tab: NSObject {
         if isMuted { setMuted(true) }
         // A development tab's pages are listened to for the count of their errors.
         if isDevelopment { PageErrors.counts(in: webView, true) }
-        isPlaybackPaused = false
+        forgetPause()
         refreshSettingsPage()
         refreshQuickLook()
         refreshFileHeader()
@@ -1077,6 +1077,7 @@ final class Tab: NSObject {
         }
         let freed = chosen ? nil : memoryInUse(by: webView)
         tearDown(webView, keepingSettings: url.map(SettingsPage.isSettings) ?? false)
+        forgetPause()
         freedMemory = freed
         sleepCause = chosen ? .chosen : reason == EnergyWatch.sleepReason ? .energy : .memory
         changed.send(.webView)
@@ -1981,6 +1982,13 @@ final class Tab: NSObject {
             CaptureSound.shared.hold(in: webView) { [weak self] in self?.pausedFile = true }
         }
         webView.setAllMediaPlaybackSuspended(paused) { }
+        changed.send(.audio)
+    }
+
+    /// The page paused from its Now Playing card is gone: the card has nothing left to play.
+    private func forgetPause() {
+        guard isPlaybackPaused else { return }
+        isPlaybackPaused = false
         changed.send(.audio)
     }
 

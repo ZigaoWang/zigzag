@@ -838,6 +838,8 @@
   Test: MiniPlayerPageTests.aSoundFromAVideoEndsOnceItStops
 - Pause a tab from its Now Playing card, then go to the tab and leave again → it stays paused, a call too, and its card is back with a Play that plays it.
   Test: NowPlayingTests.passingThroughATabPausedFromItsCardKeepsTheCard
+- A tab paused from its Now Playing card falls asleep, on its own or with Suspend Page → its card goes, as there's no page left to play.
+  Test: NowPlayingTests.aTabPausedFromItsCardThatFallsAsleepHasNoCard
 - Click or press a key in a page paused from its card, in its tab, a split or Zigzag Mini → what was playing stays paused and the page's own Play plays it, with that same click too; from then on the card comes back only once the page plays again.
   Test: NowPlayingTests.aTabPausedFromItsCardPlaysAgainFromItsPage
   Test: NowPlayingTests.aTabPausedFromItsCardPlaysInZigzagMini
