@@ -154,15 +154,15 @@ struct ExtensionTabStateTests {
             let site = try #require(tabs[0].url)
             // On but not loaded, as just after launch.
             profile.extensions.unload(id)
-            let waiting = Tab(url: address, spaceID: tabs[0].spaceID), sent = Tab(url: address, spaceID: tabs[0].spaceID)
-            defer {
-                waiting.close()
-                sent.close()
-            }
-            #expect(!ErrorPage.isComing(in: waiting.ensureWebView()))
+            let sent = Tab(url: address, spaceID: tabs[0].spaceID)
+            defer { sent.close() }
             #expect(!ErrorPage.isComing(in: sent.ensureWebView()))
             sent.load(site, by: .you)
             #expect(await until { sent.hasLoadedOnce && sent.webView?.isLoading == false })
+            // Last, as it waits only 6 seconds.
+            let waiting = Tab(url: address, spaceID: tabs[0].spaceID)
+            defer { waiting.close() }
+            #expect(!ErrorPage.isComing(in: waiting.ensureWebView()))
             _ = await profile.extensions.load(id)
             #expect(await until { waiting.webView?.title == "page" })
             #expect(waiting.url == address)
