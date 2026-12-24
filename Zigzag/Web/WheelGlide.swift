@@ -95,12 +95,12 @@ final class WheelGlide: NSObject {
         return true
     }
 
-    /// Reduce Motion is on: a notch goes at once, still the shorter step.
+    /// Reduce Motion is on, the Mac's or Zigzag's own: a notch goes at once, still the shorter step.
     private static var reducesMotion: Bool {
         #if DEBUG
         if let debugReducesMotion { return debugReducesMotion }
         #endif
-        return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        return Tokens.Motion.reduceMotion
     }
     #if DEBUG
     nonisolated(unsafe) static var debugReducesMotion: Bool?

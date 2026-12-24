@@ -222,8 +222,9 @@
   Test: WheelGlideTests.sidewaysToo
 - A page that keeps the wheel for itself (a map, an editor, `preventDefault`) → it gets every step and nothing scrolls.
   Test: WheelGlideTests.aPageThatKeepsTheWheelGetsItAndNothingScrolls
-- Reduce Motion on → each click takes the shorter step at once, no glide.
+- Reduce Motion on, the Mac's or Zigzag's own → each click takes the shorter step at once, no glide.
   Test: WheelGlideTests.reduceMotionTakesTheShorterStepAtOnce
+  Test: WheelGlideTests.zigzagsOwnReduceMotionStopsTheGlideToo
 - A trackpad or Magic Mouse → scrolls, swipes and pinches as before, on or off; the sidebar's own scrolling and its sideways switch between spaces are left alone.
   Test: WheelGlideTests.aTrackpadIsLeftAlone
 

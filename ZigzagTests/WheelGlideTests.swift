@@ -210,6 +210,22 @@ struct WheelGlideTests {
         }
     }
 
+    /// Settings › Appearance › Reduce motion does the same with the Mac's own off.
+    @Test func zigzagsOwnReduceMotionStopsTheGlideToo() async throws {
+        let was = Tokens.Motion.reducesMotionHere, mac = Tokens.Motion.debugMacReducesMotion
+        defer { Tokens.Motion.reducesMotionHere = was; Tokens.Motion.debugMacReducesMotion = mac }
+        Tokens.Motion.debugMacReducesMotion = false
+        Tokens.Motion.reducesMotionHere = true
+        try await with(on: true) {
+            let (window, page) = try await loaded()
+            defer { window.orderOut(nil) }
+            page.scrollWheel(with: try notch(in: window))
+            try await Task.sleep(for: .milliseconds(400))
+            let wheels = try await list("__wheels", in: page)
+            #expect(wheels.count == 1, "\(wheels)")
+        }
+    }
+
     @Test func aTrackpadIsLeftAlone() async throws {
         try await with(on: true) {
             let (window, page) = try await loaded()
