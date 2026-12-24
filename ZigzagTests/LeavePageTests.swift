@@ -1217,6 +1217,61 @@ import WebKit
         }, closing: { popup?.windowShouldClose($0) ?? true }, isGone: { popup?.isClosed ?? true })
     }
 
+    /// The test server's `path` in a pop-up `tab` opened, used.
+    private func openPopUp(_ path: String, from tab: Tab, in controller: BrowserWindowController) async throws -> PopupWindowController {
+        let opener = try #require(tab.webView)
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = opener.configuration.websiteDataStore
+        let page = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: controller.window, opener: tab)
+        page.load(URLRequest(url: try #require(URL(string: path, relativeTo: opener.url)?.absoluteURL)))
+        #expect(await until { !page.isLoading && page.title == "draft" })
+        try click(page, y: 150)
+        try await Task.sleep(for: .milliseconds(300))
+        return try #require(PopupWindowController.all.first { $0.webView === page })
+    }
+
+    /// Open in New Tab loads a pop-up's address again, so its page asks first; no tab opens until Leave.
+    @Test func openInNewTabFromAPopUpAsksAndStayKeepsIt() async throws {
+        try await inWindow(["/plain"]) { controller, tabs in
+            WindowManager.shared.debugController = controller
+            defer { WindowManager.shared.debugController = nil }
+            let manager = controller.tabManager, count = manager.allTabs.count
+            let popup = try await openPopUp("/draft", from: tabs[0], in: controller)
+            defer { if !popup.isClosed { popup.close() } }
+            try #require(popup.canOpenInTab)
+            popup.openInTab()
+            #expect(await until { PageDialogSheet.isShowing(in: popup.window) })
+            #expect(manager.allTabs.count == count)
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!popup.isClosed && popup.webView.title == "draft")
+            #expect(manager.allTabs.count == count)
+
+            popup.openInTab()
+            #expect(await until { PageDialogSheet.isShowing(in: popup.window) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { popup.isClosed })
+            #expect(manager.allTabs.count == count + 1)
+            #expect(manager.selectedTab?.url?.path == "/draft")
+        }
+    }
+
+    @Test func openInNewTabFromAPopUpWithNothingToLoseDoesntAsk() async throws {
+        try await inWindow(["/plain"]) { controller, tabs in
+            WindowManager.shared.debugController = controller
+            defer { WindowManager.shared.debugController = nil }
+            let manager = controller.tabManager, count = manager.allTabs.count
+            let popup = try await openPopUp("/plain", from: tabs[0], in: controller)
+            defer { if !popup.isClosed { popup.close() } }
+            let questions = PageDialogs.leaveQuestions
+            popup.openInTab()
+            #expect(await until { popup.isClosed })
+            #expect(PageDialogs.leaveQuestions == questions)
+            #expect(manager.allTabs.count == count + 1)
+            #expect(manager.selectedTab?.url?.path == "/plain")
+        }
+    }
+
     @Test func closingZigzagMiniAsksAndStayKeepsItOpen() async throws {
         var mini: MiniWindowController?
         try await expectClosingAsks(open: { url in

@@ -391,9 +391,17 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     /// or a profile's. One in a store no tab has would sign in afresh, so it stays a pop-up.
     var canOpenInTab: Bool { Self.movableURL(shownURL) != nil && (isPrivate || profile != nil) }
 
+    /// The tab loads the address again, so a page with changes it may lose asks first; Stay keeps the pop-up.
+    func openInTab() {
+        guard Self.movableURL(shownURL ?? webView.url) != nil, !isClosed, isPrivate || profile != nil else { return }
+        askToLeave { [weak self] leaves in
+            if leaves { self?.moveToTab() }
+        }
+    }
+
     /// Reopens the page as a tab in the opener's window, in a space of the page's own profile, then closes the popup
     /// (WebKit can't move a live page). Never in another profile's space, where its sign-in isn't.
-    func openInTab() {
+    private func moveToTab() {
         guard let url = Self.movableURL(shownURL ?? webView.url), !isClosed else { return }
         let manager = WindowManager.shared
         let store = webView.configuration.websiteDataStore

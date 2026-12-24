@@ -70,6 +70,9 @@
   Test: LeavePageTests.closingTheWindowAsksTheMiniOverItsPageFirst
   Test: LeavePageTests.closingAPrivateWindowAsksItsMinisAndPopUps
   Test: LeavePageTests.aWindowWithNothingToLoseClosesAtOnceWithItsMini
+- Open in New Tab in a pop-up window (its button, ⌘O or its address's menu), where the address loads again → a page with changes it may lose asks the same first; Stay keeps the pop-up and opens no tab.
+  Test: LeavePageTests.openInNewTabFromAPopUpAsksAndStayKeepsIt
+  Test: LeavePageTests.openInNewTabFromAPopUpWithNothingToLoseDoesntAsk
 - Close several tabs at once (picked rows, Clear, Close Split View, Close Other Tabs, Close Tabs Below, Close Group, cards in the tab overview, a tab with tabs folded under it) → each such page asks the same, one at a time, its tab brought to the front; Stay keeps them all. After the last Leave they close as one ⌘Z, and the tab you were on is in front again if it stays, in the window you closed them from.
   Test: LeavePageTests.everyWayToCloseSeveralAsksAndStayKeepsThemAll
   Test: LeavePageTests.afterTheLastLeaveTheyCloseAsOneUndo
