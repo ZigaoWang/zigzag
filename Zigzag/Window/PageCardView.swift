@@ -89,32 +89,13 @@ final class PageCardView: NSView {
     /// The card's top under the bar, in the page's ground, so the bar and page read as one card.
     var band: CGFloat = 0 { didSet { if band != oldValue { needsLayout = true } } }
 
-    /// Moves the band to `target`, the page and bar gliding together. `kept` is the part of the move the page has
-    /// scrolled back by: that much of it doesn't glide, so the content stays still on screen (#645).
-    func moveBand(to target: CGFloat, with curve: Tokens.Motion.Curve, kept: CGFloat = 0) {
-        guard band != target else { return }
-        let fromFrame = frame
-        let oldBand = band
-        band = target
-        // The page takes its new size at once, not on the bar's curve: only the clip's slide below moves it.
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0
-            context.allowsImplicitAnimation = false
-            needsLayout = true
-            layoutSubtreeIfNeeded()
-        }
-        let toFrame = frame
-        frame = fromFrame
-        if fromFrame != toFrame {
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = curve.duration
-                context.timingFunction = curve.timing
-                animator().frame = toFrame
-            }
-        }
-        // Laid out at the new band, the page starts from where it was, a strip on its card riding along (#1059).
+    /// Slides the page, already laid out at the band it has now, there from where it was with the band at `was`, a
+    /// strip on the card riding along (#1059). `kept` is the part of the move the page has scrolled back by: that much
+    /// of it doesn't slide, so the content stays still on screen (#645).
+    func slidePage(fromBand was: CGFloat, with curve: Tokens.Motion.Curve, kept: CGFloat = 0) {
+        guard band != was else { return }
         let place = clip.frame
-        Tokens.Motion.withoutAnimation { clip.frame.origin.y -= target - oldBand + kept }
+        Tokens.Motion.withoutAnimation { clip.frame.origin.y -= band - was + kept }
         Tokens.Motion.glide(clip, to: place, duration: curve.duration, timing: curve.timing)
     }
     #if DEBUG

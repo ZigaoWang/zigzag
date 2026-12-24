@@ -3533,25 +3533,17 @@ final class BrowserRootView: SpaceFrameView {
         needsLayout = true
         layoutSubtreeIfNeeded()
         let targetBar = topBar.frame
-        let targetBands = cards.map(\.band)
         refreshGlassFrame()
         refreshGlassOcclusion()
         guard animated, window != nil, !Tokens.Motion.reduceMotion else { return }
         // The bar and the page travel together, so nothing is left behind as a hole.
         let curve = Tokens.Motion.Role.drawer.curve(entering: target < was)
-        Tokens.Motion.withoutAnimation {
-            topBar.frame = oldBar
-            for (card, band) in zip(cards, oldBands) {
-                card.band = band
-                card.needsLayout = true
-                card.layoutSubtreeIfNeeded()
-            }
-        }
+        Tokens.Motion.withoutAnimation { topBar.frame = oldBar }
         done = nil
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
             // As the page does, from where it's drawn: a scroll on the way moves the two by as much (#1059).
             Tokens.Motion.glide(self.topBar, to: targetBar, duration: curve.duration, timing: curve.timing)
-            for (card, band) in zip(cards, targetBands) { card.moveBand(to: band, with: curve, kept: kept) }
+            for (card, band) in zip(cards, oldBands) { card.slidePage(fromBand: band, with: curve, kept: kept) }
         }, completion: { [weak self] in
             self?.needsLayout = true
             completion?()

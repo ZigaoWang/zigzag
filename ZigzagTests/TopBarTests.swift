@@ -1267,6 +1267,30 @@ struct TopBarTests {
         }
     }
 
+    /// A bar that slides on its own gives its page the new size once: every size is a layout of the website (#1059).
+    @Test func aSlidingBarSizesItsPageOnce() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
+        let (controller, manager, tab) = autohideWindow("sized-once")
+        defer { controller.window?.close(); manager.invalidate() }
+        Tokens.Motion.debugAnimationsOn = true
+        let root = controller.root, webView = try #require(tab.webView)
+        root.paintTopBar(.systemRed)
+        root.layoutSubtreeIfNeeded()
+        var heights: [CGFloat] = [], last = webView.frame.height
+        webView.postsFrameChangedNotifications = true
+        let watch = NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: webView, queue: nil) { _ in
+            MainActor.assumeIsolated {
+                if webView.frame.height != last { last = webView.frame.height; heights.append(last) }
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(watch) }
+        root.setBarOffset(root.autohideTravel(at: 0), animated: true)
+        #expect(heights.count == 1, "\(heights)")
+        root.setBarOffset(0, animated: true)
+        #expect(heights.count == 2, "\(heights)")
+    }
+
     /// Framed, the bar goes further than the page: up out of the window, past the card's top. The page scrolls back by
     /// its own move, not the bar's, so the content follows the fingers to the bar's last point too (#1059).
     @Test(arguments: [false, true]) func thePageScrollsBackByItsOwnMove(split: Bool) throws {
