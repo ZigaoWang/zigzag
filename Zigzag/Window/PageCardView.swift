@@ -338,6 +338,23 @@ final class PageCardView: NSView {
         needsLayout = true
     }
 
+    /// A section's page is unseen until its part is in place, so nothing else of the page, or the part elsewhere, shows.
+    var sectionIsPlaced = true { didSet { sectionClip.alphaValue = sectionIsPlaced ? 1 : 0 } }
+
+    /// The section as it was drawn, enlarged by this while its window is dragged: the page draws again once it ends.
+    var sectionStretch: CGFloat = 1 { didSet { if sectionStretch != oldValue { stretchSection() } } }
+
+    /// Enlarges from the clip's top left corner, where the section starts.
+    private func stretchSection() {
+        guard let layer = sectionClip.layer else { return }
+        let k = sectionStretch, size = sectionClip.bounds.size, anchor = layer.anchorPoint
+        Tokens.Motion.withoutAnimation {
+            layer.sublayerTransform = k == 1 ? CATransform3DIdentity
+                : CATransform3DTranslate(CATransform3DMakeScale(k, k, 1), (1 - k) / k * -anchor.x * size.width,
+                                         (1 - k) / k * (1 - anchor.y) * size.height, 0)
+        }
+    }
+
     /// Places the page holder in the section clip: the clip fills the room, and the holder keeps the capped web view
     /// frame for the layout's render scale, offset inside it so the measured element box fills the clip exactly.
     private func placeSection(_ holder: PageHolder, layoutSize: CGSize, crop: MiniSectionCrop?, in content: NSRect) {
@@ -358,6 +375,7 @@ final class PageCardView: NSView {
                                             renderScale: sectionLayoutScale, in: content)
         sectionClip.frame = layout.frame
         holder.frame = layout.holder
+        if sectionStretch != 1 { stretchSection() }
         if let page = holder.page, page.superview === holder, page.frame != holder.bounds {
             page.frame = holder.bounds
         }

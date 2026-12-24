@@ -221,6 +221,10 @@
 - Click it → a panel above it, placed as the downloads panel is, listing the open Minis by their pages' icons and titles. A row, or ↓ or ↑ then Return → that Mini comes forward and the panel goes; Esc closes it. A row's × → that Mini closes as its window's close button would, asking first if its page asks; the panel stays for the rest, and with the last one closed the panel and the button go.
   Test: MiniListTests.aRowBringsItsMiniForwardAndClosesThePanel
   Test: MiniListTests.theCrossClosesItsMiniAndTheLastTakesThePanelAndButtonAway
+- A standalone Zigzag Mini, however narrow → its strip always has a free place to drag the window by, and Open in is never cut to a blank pill. Buttons that don't fit go into ⋯ on the strip: Copy Link and Keep on Top first; in a Mini of part of a page, Open in before Show the Whole Page. Too narrow for the three window buttons beside ⋯ → only the close button stays, with Minimize in ⋯. A Mini docked in a page keeps no such place, as it moves with its page.
+  Test: MiniWindowTests.aNarrowStripKeepsRoomToDragAndWholeButtons
+  Test: MiniWindowTests.aWindowThatOpensNarrowShowsOnlyItsCloseButton
+  Test: MiniWindowTests.ordinaryAndDockedStripsKeepTheirButtons
 
 ## Search on the empty page
 - Settings › Appearance › Search on the empty page off, as it starts → a space showing empty has its wordmark alone, as before.
@@ -344,6 +348,12 @@
   Test: MiniSectionTests.theWindowOpensAtNaturalSizeAndCapsToTheRoom
   Test: MiniSectionTests.theMinimumWindowNeverExceedsTheOpening
   Test: MiniSectionTests.theAspectLockedScaleBoundsAreCoherent
+- A section opens unseen until it's in place, and shows there from its first frame. Resizing the window by its edge enlarges the section as it's drawn, and the page is drawn again once, as the drag ends; text that wraps differently at the new size gives the window one new height, never one after another.
+  Test: MiniSectionPlacementTests.theFirstFrameShownIsInPlace
+  Test: MiniSectionPlacementTests.aResizeSettlesOnce
+  Test: MiniSectionPlacementTests.draggingTheEdgeDrawsThePageOnce
+- A picked element with no solid background of its own → inside its box it stands on what its page has behind it, a color or a picture.
+  Test: MiniSectionPlacementTests.aSeeThroughSectionKeepsItsPagesBackground
 - Scrolling is owned by the section: wheel, touch and scroll keys scroll a scrollable element or descendant inside the picked box, stop at its edges instead of chaining to the page, and leave the document and its ancestors in place; the document scrollbar is hidden and stays in reserve, and programmatic page scrolls are re-pinned. With no inner scroller, wheel, touch and scroll keys are prevented and neither move the page nor scroll any crop: the aspect-fitted element always fills the room. A focused video, button or editable field keeps its own keys, including media playback controls. Repeated keys reuse the found inner scroller instead of restyling every descendant, and newly added scrollable descendants are still found. Resizing after an inner scroll still reframes without turning following off.
   Test: MiniFromPageTests.aSectionLocksTheDocumentWhileAnInnerScrollerStillScrolls
   Test: MiniFromPageTests.aTallSectionIsAspectFittedWithoutACropScroller

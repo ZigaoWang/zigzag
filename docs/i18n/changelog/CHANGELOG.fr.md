@@ -4,15 +4,17 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Nouveautés
-- Utilisez Rechercher sur un lien web, avec un clic forcé ou un toucher à trois doigts selon les réglages du trackpad de votre Mac, pour voir un aperçu de sa page à côté du lien. Cliquez sur l’aperçu pour l’ouvrir dans un onglet. Dans Réglages › Zigzag Mini, « Aperçu des liens » peut l’afficher dans un Mini au-dessus de la page ou dans une fenêtre Mini, et « Clic sur un aperçu » permet d’utiliser la page sur place. Choisissez-y « Désactivé » pour conserver l’aperçu propre au Mac. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### Modifications
 - Précédent au début de l’historique d’un Mini dans la page ferme désormais le Mini, y compris s’il a été ouvert par ⇧-clic sur un lien. Le bouton Précédent, son raccourci et un balayage le font tous. Avant, Précédent n’y faisait rien. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### Nouveautés
+- Utilisez Rechercher sur un lien web, avec un clic forcé ou un toucher à trois doigts selon les réglages du trackpad de votre Mac, pour voir un aperçu de sa page à côté du lien. Cliquez sur l’aperçu pour l’ouvrir dans un onglet. Dans Réglages › Zigzag Mini, « Aperçu des liens » peut l’afficher dans un Mini au-dessus de la page ou dans une fenêtre Mini, et « Clic sur un aperçu » permet d’utiliser la page sur place. Choisissez-y « Désactivé » pour conserver l’aperçu propre au Mac. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Corrections
 - Quand le pointeur quitte la barre latérale depuis le bord de l'écran après un clic dans la page à côté, la fenêtre du navigateur reste où elle était au lieu de passer au premier plan quand la page s'en va. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Quand le mini-lecteur disparaît, de lui-même ou parce que vous l'avez fermé ou réduit, une fenêtre de Zigzag sur un autre bureau ou dans le Dock y reste au lieu de réapparaître. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Un Zigzag Mini étroit garde toujours dans sa barre un endroit libre pour le faire glisser, et « Ouvrir dans » n’est plus écrasé en un bouton vide. Les boutons qui ne tiennent pas passent dans un menu ⋯ au bout de la barre. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
+- « Ouvrir la section dans Zigzag Mini » affiche la partie choisie sur le fond qu’elle a dans sa page, au bon endroit dès le début, et elle ne saute plus quand vous redimensionnez la fenêtre. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 
 ## [1.1.0] - 2026-12-18
 

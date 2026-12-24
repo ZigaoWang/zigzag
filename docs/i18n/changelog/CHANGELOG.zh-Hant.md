@@ -9,15 +9,17 @@
 
 ## [Unreleased]
 
-### 新功能
-- 在網頁連結上使用「查詢」（依 Mac 觸控式軌跡板設定，用力按一下或三指點一下），連結旁邊就會出現它的網頁預覽。按一下預覽即可在分頁中開啟。在「設定 › Zigzag Mini」中，「連結預覽」可以改為在頁面上的 Mini 或 Mini 視窗中顯示，「按一下預覽時」可以讓你直接在預覽裡操作網頁。選擇「關閉」則保留 Mac 內建的預覽。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### 變更
 - 在頁面內 Mini 的瀏覽記錄開頭回上一頁，現在會關閉這個 Mini，按住 ⇧ 按連結打開的 Mini 也一樣。上一頁按鈕、它的快速鍵和輕掃都可以。以前在這裡回上一頁沒有任何反應。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### 新功能
+- 在網頁連結上使用「查詢」（依 Mac 觸控式軌跡板設定，用力按一下或三指點一下），連結旁邊就會出現它的網頁預覽。按一下預覽即可在分頁中開啟。在「設定 › Zigzag Mini」中，「連結預覽」可以改為在頁面上的 Mini 或 Mini 視窗中顯示，「按一下預覽時」可以讓你直接在預覽裡操作網頁。選擇「關閉」則保留 Mac 內建的預覽。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### 修正
 - 點按從螢幕邊緣拉出的側邊欄旁的網頁後，把指標移開，網頁收起時瀏覽器視窗會留在原處，不再跑到最前。 ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - 迷你播放器自己消失，或被你關閉、縮到最小時，在其他桌面或 Dock 裡的 Zigzag 視窗會留在那裡，不再跟著冒出來。 ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- 很窄的 Zigzag Mini 工具列上現在一定會留出可以拖動視窗的空位，「在…中開啟」也不會再被擠成空白按鈕。放不下的按鈕會收進工具列末端的 ⋯ 選單。 ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
+- 「在 Zigzag Mini 中開啟區塊」現在會帶上所選部分在原頁面裡的背景，一出現就在正確的位置，調整視窗大小時也不再跳來跳去。 ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 
 ## [1.1.0] - 2026-12-18
 

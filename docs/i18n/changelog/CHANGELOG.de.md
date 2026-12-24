@@ -4,15 +4,17 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Neu
-- Mit „Nachschlagen“ auf einem Weblink, per kräftigem Klick oder Tippen mit drei Fingern, je nach Trackpad-Einstellungen deines Mac, siehst du eine Vorschau der Seite neben dem Link. Ein Klick auf die Vorschau öffnet sie in einem Tab. In Einstellungen › Zigzag Mini kann „Linkvorschau“ sie stattdessen in einem Mini über der Seite oder in einem Mini-Fenster zeigen, und mit „Klick auf eine Vorschau“ kannst du die Seite direkt dort benutzen. „Aus“ behält dort die Vorschau deines Mac bei. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### Geändert
 - „Zurück“ am Anfang des Verlaufs eines Mini in der Seite schließt das Mini jetzt, auch wenn du es mit ⇧-Klick auf einen Link geöffnet hast. Das geht mit der Taste „Zurück“, ihrem Kurzbefehl und durch Streichen. Bisher tat „Zurück“ dort nichts. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### Neu
+- Mit „Nachschlagen“ auf einem Weblink, per kräftigem Klick oder Tippen mit drei Fingern, je nach Trackpad-Einstellungen deines Mac, siehst du eine Vorschau der Seite neben dem Link. Ein Klick auf die Vorschau öffnet sie in einem Tab. In Einstellungen › Zigzag Mini kann „Linkvorschau“ sie stattdessen in einem Mini über der Seite oder in einem Mini-Fenster zeigen, und mit „Klick auf eine Vorschau“ kannst du die Seite direkt dort benutzen. „Aus“ behält dort die Vorschau deines Mac bei. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Behoben
 - Bewegst du den Zeiger von der Seitenleiste vom Bildschirmrand weg, nachdem du in die Seite daneben geklickt hast, bleibt das Browserfenster, wo es war, statt beim Verschwinden der Seite nach vorn zu kommen. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Verschwindet der Mini-Player, von selbst oder weil du ihn geschlossen oder minimiert hast, bleibt ein Zigzag-Fenster auf einem anderen Schreibtisch oder im Dock dort, statt wieder aufzutauchen. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Ein schmales Zigzag Mini hat in seiner Leiste jetzt immer eine freie Stelle zum Ziehen, und „In … öffnen“ wird nie mehr zu einer leeren Taste zusammengedrückt. Tasten, die nicht passen, wandern in ein ⋯-Menü am Ende der Leiste. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
+- „Abschnitt in Zigzag Mini öffnen“ zeigt den gewählten Teil auf dem Hintergrund, den er auf seiner Seite hat, von Anfang an an der richtigen Stelle, und er springt beim Ändern der Fenstergröße nicht mehr umher. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 
 ## [1.1.0] - 2026-12-18
 

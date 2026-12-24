@@ -297,9 +297,13 @@ struct MiniSection: Equatable {
         """
         (function () {
           var previous = globalThis.__zigzagSectionGuard;
+          var key = \(PageFilters.jsString(selector + "|" + (gutters.map { "\($0.width),\($0.height)" } ?? "")));
+          // Already isolated: taking the style out and putting it back would flash the rest of the page.
+          if (previous && previous.key === key && previous.apply) { previous.apply(); return 0; }
           if (previous && previous.stop) { previous.stop(); }
           var selector = \(PageFilters.jsString(selector));
           var attr = 'data-zzs-' + Math.random().toString(36).slice(2, 10);
+          var groundAttr = attr + '-ground';
           var styleId = 'zigzag-section-isolation';
           var capturedGutters = \(gutters.map { "[\($0.width), \($0.height)]" } ?? "null");
           var target = null, style = null, mutation = null, started = false, stopped = false, applying = false;
@@ -416,7 +420,51 @@ struct MiniSection: Equatable {
             }
             return null;
           };
+          var clear = function (color) { return color === 'transparent' || /[,\\/]\\s*0(\\.0+)?\\)$/.test(color) && /^rgba|\\//.test(color); };
+          var opaque = function (color) { return !/^rgba/.test(color) && color.indexOf('/') < 0 && color !== 'transparent'; };
+          // What the page paints behind the target, read before the isolation takes it away: its ancestors' colors down
+          // to the first solid one. A picture on one of them is left where it is, under the target.
+          var ground = function () {
+            var own = getComputedStyle(target);
+            if (opaque(own.backgroundColor) && parseFloat(own.borderTopLeftRadius) === 0 && parseFloat(own.borderBottomRightRadius) === 0) { return null; }
+            var colors = [], walked = [], pictured = false, base = 'Canvas', picture = null;
+            var node = target.parentNode || null;
+            while (node) {
+              if (node.nodeType !== 1) { node = node.host || null; continue; }
+              var cs = getComputedStyle(node), color = cs.backgroundColor;
+              var root = node === document.documentElement || node === document.body;
+              var hasPicture = cs.backgroundImage !== 'none';
+              if (root && hasPicture && !picture) {
+                picture = { image: cs.backgroundImage, size: cs.backgroundSize, position: cs.backgroundPosition,
+                            repeat: cs.backgroundRepeat, attachment: cs.backgroundAttachment };
+              } else if (!root && hasPicture && !canScrollY(node) && !canScrollX(node)) {
+                pictured = true;
+              }
+              if (!root && (hasPicture || !clear(color)) && !canScrollY(node) && !canScrollX(node)) { walked.push(node); }
+              if (opaque(color)) { base = color; break; }
+              if (!clear(color)) { colors.push(color); }
+              node = node.parentNode;
+            }
+            if (pictured) {
+              for (var i = 0; i < walked.length; i++) { walked[i].setAttribute(groundAttr, ''); }
+              colors = [];
+            }
+            var images = colors.map(function (c) { return 'linear-gradient(' + c + ', ' + c + ')'; });
+            var layers = function (first, last) { return colors.map(function () { return first; }).concat(picture ? [last] : []).join(', '); };
+            var rule = 'visibility: visible !important; background-color: ' + base + ' !important;';
+            if (picture) { images.push(picture.image); }
+            if (images.length) {
+              rule += ' background-image: ' + images.join(', ') + ' !important;';
+              if (picture) {
+                rule += ' background-size: ' + layers('auto', picture.size) + ' !important; background-position: ' + layers('0% 0%', picture.position)
+                  + ' !important; background-repeat: ' + layers('repeat', picture.repeat) + ' !important; background-attachment: '
+                  + layers('scroll', picture.attachment) + ' !important;';
+              }
+            }
+            return 'html:root { ' + rule + ' }';
+          };
           var css = function () {
+            var behind = ground();
             var lines = [
               'html, body { visibility: hidden !important; background: transparent !important; background-color: transparent !important; background-image: none !important; }'
             ];
@@ -439,8 +487,11 @@ struct MiniSection: Equatable {
             lines.push(
               'html body *:not([' + attr + '], [' + attr + '] *) { visibility: hidden !important; pointer-events: none !important; }',
               'html body [' + attr + '] { visibility: visible !important; pointer-events: auto !important; }',
-              'html body [' + attr + '], html body [' + attr + '] * { overscroll-behavior: contain !important; }'
+              'html body [' + attr + '], html body [' + attr + '] * { overscroll-behavior: contain !important; }',
+              'html body [' + groundAttr + '] { visibility: visible !important; }',
+              'html body [' + groundAttr + ']::before, html body [' + groundAttr + ']::after { visibility: hidden !important; }'
             );
+            if (behind) { lines.push(behind); }
             return lines.join('\\n');
           };
           var silenceAdded = function (root) {
@@ -664,6 +715,7 @@ struct MiniSection: Equatable {
             }
           };
           var handle = {
+            key: key,
             apply: apply,
             target: function () { return target; },
             stop: function () {
@@ -681,6 +733,8 @@ struct MiniSection: Equatable {
               if (style && style.parentNode) { style.parentNode.removeChild(style); style = null; }
               var marked = document.querySelectorAll('[' + attr + ']');
               for (var i = 0; i < marked.length; i++) { marked[i].removeAttribute(attr); }
+              var grounds = document.querySelectorAll('[' + groundAttr + ']');
+              for (var g = 0; g < grounds.length; g++) { grounds[g].removeAttribute(groundAttr); }
               var old = document.getElementById(styleId);
               if (old && old.parentNode) { old.parentNode.removeChild(old); }
               target = null;

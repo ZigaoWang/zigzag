@@ -702,12 +702,19 @@ final class BrowserWindow: NSWindow {
     /// Hidden while the sidebar is collapsed or sliding; shown in full screen only when AppKit wants them. Left as
     /// they are while AppKit moves them into or out of full screen.
     var trafficLightsHidden = false {
-        didSet {
-            guard !fullScreenPhase.isMoving else { return }
-            buttons.forEach { $0.isHidden = trafficLightsHidden && !styleMask.contains(.fullScreen) }
-        }
+        didSet { refreshHiddenTrafficLights() }
     }
 
+    /// A Zigzag Mini too narrow for all three shows the close button alone (#1045).
+    var showsOnlyClose = false {
+        didSet { refreshHiddenTrafficLights() }
+    }
+
+    private func refreshHiddenTrafficLights() {
+        guard !fullScreenPhase.isMoving else { return }
+        let close = standardWindowButton(.closeButton)
+        buttons.forEach { $0.isHidden = (trafficLightsHidden || (showsOnlyClose && $0 !== close)) && !styleMask.contains(.fullScreen) }
+    }
 
     /// Moves the system buttons into our top row. AppKit re-lays them out on resize, so this runs often.
     func layoutTrafficLights() {

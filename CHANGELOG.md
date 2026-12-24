@@ -5,15 +5,17 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### New
-- Use Look Up on a web link, with a force click or a three-finger tap as your Mac’s trackpad settings have it, to preview its page beside the link. Click the preview to open it in a tab. In Settings › Zigzag Mini, Link preview can show it in a Mini over the page or in a Mini window instead, and Clicking a preview can let you use the page right there. Choose Off there to keep the Mac’s own preview. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### Changed
 - Back at the start of an in-page Mini’s history now closes the Mini, also one you opened by ⇧-clicking a link. The Back button, its shortcut and a swipe all do it. Before, Back did nothing there. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### New
+- Use Look Up on a web link, with a force click or a three-finger tap as your Mac’s trackpad settings have it, to preview its page beside the link. Click the preview to open it in a tab. In Settings › Zigzag Mini, Link preview can show it in a Mini over the page or in a Mini window instead, and Clicking a preview can let you use the page right there. Choose Off there to keep the Mac’s own preview. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Fixed
 - Move the pointer off the sidebar from the screen edge after clicking into the page beside it, and the browser window stays where it was instead of coming forward as the page goes. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - When the mini player goes, by itself or because you closed or minimized it, a Zigzag window on another desktop or in the Dock stays there instead of coming back up. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- A narrow Zigzag Mini always has a free place on its bar to drag it by, and Open in is never squeezed to a blank button. Buttons that don’t fit move into a ⋯ menu at the end of the bar. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
+- Open Section in Zigzag Mini shows the part you picked on the background it has on its page, in the right place from the start, and it no longer jumps around while you resize the window. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 
 ## [1.1.0] - 2026-12-18
 
