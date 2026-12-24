@@ -229,7 +229,7 @@ final class NoticeCard: FloatingPanelView {
         line.stringValue = notice.detail ?? ""
         line.isHidden = notice.detail == nil
         if notice.state == .running {
-            spinner.frame = NSRect(x: 0, y: 0, width: CardOverThePage.symbolSide, height: CardOverThePage.symbolSide)
+            spinner.frame = NSRect(x: 0, y: 0, width: Tokens.Metric.favicon, height: Tokens.Metric.favicon)
             spinner.startAnimation(nil)
             picture.isHidden = true
         } else {
@@ -290,12 +290,13 @@ final class NoticeCard: FloatingPanelView {
 
     private func layoutContent() {
         let pad = CardOverThePage.pad, w = bounds.width
-        let side = CardOverThePage.symbolSide
         let textWidth = w - textX - pad - closeRoom
         let th = textHeight(for: textWidth)
         let header = max(CardOverThePage.iconSide, th)
         picture.frame = CardOverThePage.symbolFrame(midY: pad + header / 2)
-        spinner.frame = NSRect(x: pad, y: pad + (header - side) / 2, width: side, height: side)
+        // As small as a toast's, in the middle of the symbol's place.
+        let inset = (CardOverThePage.iconSide - Tokens.Metric.favicon) / 2
+        spinner.frame = picture.frame.insetBy(dx: inset, dy: inset)
         let top = pad + (header - th) / 2
         heading.frame = NSRect(x: textX - Label.inset, y: top, width: textWidth + Label.inset * 2, height: headingHeight(for: textWidth))
         line.frame = NSRect(x: textX - Label.inset, y: heading.frame.maxY + 2, width: textWidth + Label.inset * 2, height: line.lineHeight)

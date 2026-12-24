@@ -133,6 +133,19 @@ struct SmallSurfaceShots {
         }
     }
 
+    /// A running script's Z is the size of a toast's, in the middle of where its result's mark comes.
+    @Test func aRunningScriptsMarkIsSmall() throws {
+        let (controller, tab, done) = window(dark: false)
+        defer { done() }
+        let card = NoticeCard.show(ScriptNotice(script: "resize-photos.sh", state: .running), tab: tab, in: controller)
+        pump(0.4)
+        card.layoutSubtreeIfNeeded()
+        let spinner = try #require(card.subviews.compactMap { $0 as? Spinner }.first), picture = try #require(card.subviews.compactMap { $0 as? NSImageView }.first)
+        #expect(!spinner.isHidden && picture.isHidden)
+        #expect(spinner.frame.size == NSSize(width: Tokens.Metric.favicon, height: Tokens.Metric.favicon))
+        #expect(spinner.frame.midX == picture.frame.midX && spinner.frame.midY == picture.frame.midY)
+    }
+
     /// The store bar's line is never cut short (#774): every line it can show, in every language, at the narrowest
     /// window, a middle one and a wide one, wraps or widens the bar until all of it shows.
     @Test func webStoreOfferLineFits() throws {
