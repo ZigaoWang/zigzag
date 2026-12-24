@@ -1214,7 +1214,8 @@ extension PageTranslatorTests {
         defaults.set(always, forKey: "TranslateAlways")
         PageTranslator.fakesTranslation = true
         let server = try LocalPageServer { _, path in
-            pages[path].map { LocalPageServer.Reply.html($0) } ?? LocalPageServer.Reply(status: "404 Not Found")
+            path == "/slow" ? LocalPageServer.Reply(delay: 60)
+                : pages[path].map { LocalPageServer.Reply.html($0) } ?? LocalPageServer.Reply(status: "404 Not Found")
         }
         defer { server.stop() }
         let address = try await server.start()
@@ -1329,6 +1330,25 @@ extension PageTranslatorTests {
             manager.select(tab)
             tab.reload()
             #expect(await waitFor(10) { tab.isTranslated })
+        }
+    }
+
+    /// A link clicked while the page is translated, still waiting for its answer (a download's, or one you stop), leaves
+    /// the page where it is: its translation goes on to the end.
+    @Test func aLinkThatHasNotAnsweredDoesntEndATranslation() async throws {
+        try await inWindow(offers: false, pages: ["/nl": Self.longDutchPage(480)]) { controller, manager, _, address in
+            let tab = manager.newTab(url: address.appendingPathComponent("nl"))
+            #expect(await waitFor(10) { tab.foreignLanguage != nil })
+            let webView = try #require(tab.webView)
+            controller.translatePage()
+            #expect(await waitFor(10) { saysTranslating(controller) })
+            _ = try await webView.evaluateJavaScript("location.href = '/slow'; 0")
+            #expect(await waitFor(5) { webView.isLoading && webView.url?.path == "/slow" })
+            #expect(!tab.isTranslated, "translated before the link was followed")
+            #expect(await waitFor(10) { tab.isTranslated })
+            tab.stopLoading()
+            #expect(await waitFor(5) { webView.url?.path == "/nl" })
+            #expect(tab.isTranslated)
         }
     }
 

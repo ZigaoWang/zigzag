@@ -2612,8 +2612,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private final class PageTranslation {
         weak var tab: Tab?
         weak var webView: WKWebView?
-        /// The page it was asked for: another page in the tab ends it.
-        let page: URL?
+        /// The page it was asked for (`Tab.documentCommits`): another page in the tab ends it.
+        let document: Int
         /// "Chinese", or "Chinese and Japanese" for a page with both.
         let name: String
         let site: String?
@@ -2629,16 +2629,17 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         /// Text a translated page added or changed: no toasts, and the page stays translated if it fails.
         let quiet: Bool
 
-        /// Still the page it was asked for: the same address, or another route of it (pushState).
+        /// Still the page it was asked for, or another route of it (pushState). A link still waiting for its answer, a
+        /// download's or one that's stopped, hasn't left it.
         var onItsPage: Bool {
-            guard let webView, tab?.webView === webView else { return false }
-            return webView.url == page || !webView.isLoading
+            guard let tab, let webView, tab.webView === webView else { return false }
+            return tab.documentCommits == document
         }
 
-        init(tab: Tab, webView: WKWebView, name: String, site: String?, source: Locale.Language?, quiet: Bool) {
+        init(tab: Tab, webView: WKWebView, document: Int, name: String, site: String?, source: Locale.Language?, quiet: Bool) {
             self.tab = tab
             self.webView = webView
-            self.page = webView.url
+            self.document = document
             self.name = name
             self.site = site
             self.source = source
@@ -2662,6 +2663,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let key = ObjectIdentifier(tab)
         guard tab.isTranslated, !tab.isClosed, let webView = tab.webView, translations.run(for: key) == nil,
               !isPlanningTranslation(tab), followingTranslation.insert(key).inserted else { return }
+        let document = tab.documentCommits
         Task { @MainActor [weak self, weak tab] in
             let text = await PageTranslator.more(in: webView)
             let target = PageTranslator.readerLanguage
@@ -2672,7 +2674,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             var groups: [PageTranslator.Group] = []
             for group in planned where await PageTranslator.status(from: group.source, to: target) == .installed { groups.append(group) }
             self?.followingTranslation.remove(key)
-            guard let self, let tab, tab.isTranslated, tab.webView === webView else { return }
+            guard let self, let tab, tab.isTranslated, tab.webView === webView, tab.documentCommits == document else { return }
             if groups.isEmpty {
                 // All of it already in your language, or in one that can't be translated here: on to the rest.
                 if (text.more ?? 0) > 0, !text.pieces.isEmpty {
@@ -2683,7 +2685,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 }
                 return
             }
-            self.startTranslating(tab, webView: webView, pieces: text.pieces, shown: Set(text.shown ?? []), groups: groups,
+            self.startTranslating(tab, webView: webView, document: document, pieces: text.pieces, shown: Set(text.shown ?? []), groups: groups,
                                   into: target, site: ContentBlocker.site(of: tab.url), quiet: true, from: source)
         }
     }
@@ -2957,7 +2959,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 }
                 return
             }
-            self.startTranslating(tab, webView: webView, pieces: text.pieces, shown: Set(text.shown ?? []), groups: groups, into: target, site: site, asked: asked)
+            self.startTranslating(tab, webView: webView, document: document, pieces: text.pieces, shown: Set(text.shown ?? []), groups: groups,
+                                  into: target, site: site, asked: asked)
         }
     }
 
@@ -2984,11 +2987,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// `quiet`: a round for text a translated page added or changed, from `source`, the page's language.
-    private func startTranslating(_ tab: Tab, webView: WKWebView, pieces: [String], shown: Set<Int>, groups: [PageTranslator.Group],
+    private func startTranslating(_ tab: Tab, webView: WKWebView, document: Int, pieces: [String], shown: Set<Int>, groups: [PageTranslator.Group],
                                   into target: Locale.Language, site: String?, asked: Bool = false, quiet: Bool = false, from source: Locale.Language? = nil) {
         var names: [String] = []
         for group in groups where !names.contains(PageTranslator.name(of: group.source)) { names.append(PageTranslator.name(of: group.source)) }
-        let run = PageTranslation(tab: tab, webView: webView, name: Words.list(names), site: site, source: quiet ? source : groups.first?.source, quiet: quiet)
+        let run = PageTranslation(tab: tab, webView: webView, document: document, name: Words.list(names), site: site,
+                                  source: quiet ? source : groups.first?.source, quiet: quiet)
         let key = ObjectIdentifier(tab)
         guard translations.begin(run, for: key) else { return }
         updateTranslateButton()
@@ -2996,7 +3000,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Another page in the tab, or this one loaded again: it isn't translated, and there's nothing to say. Another
         // route of the same page (pushState) is still this page.
         run.token = tab.changed.observe { [weak self, weak run] change in
-            guard let self, let run, change == .document || change == .webView || (change == .url && !run.onItsPage) else { return }
+            guard let self, let run, change == .document || change == .webView else { return }
             self.endTranslation(run, for: key)
         }
         if !quiet, translationInView(tab) { showTranslating(run, asked: asked) }

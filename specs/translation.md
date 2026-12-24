@@ -32,6 +32,8 @@
 - Another toast is up, like Undo after closing tabs → it stays, and the offer comes once it has gone, if you're still on the page.
   Test: PageTranslatorTests.anOfferWaitsUntilAnotherToastHasGone
   Test: PageTranslatorTests.closingTabsOntoAnotherPageOffersItAfterUndo
+- Click a download, or a link you then stop, while the page is being translated → the translation goes on to its end.
+  Test: PageTranslatorTests.aLinkThatHasNotAnsweredDoesntEndATranslation
 - Leave the tab and come back → it's not offered or translated again, also after Show Original, until another page or a reload is in it.
   Test: PageTranslatorTests.aPageLoadedInTheBackgroundIsOfferedWhenYouGoToIt
   Test: PageTranslatorTests.aPageLoadedInTheBackgroundIsTranslatedWhenYouGoToIt
