@@ -1118,6 +1118,9 @@
   Test: FolderRowClickTests.commandClickingFolderRowsPicksThem
   Test: FolderRowClickTests.commandClickingATabRowMarksItOnTheFirstClick
   Test: FolderRowClickTests.commandClickPicksOnlyClickedRowsAndEscClearsASinglePick
+- ⌘A with a pinned row picked → an open folder is picked and the pages in it aren't, as after a ⇧-click over them; filing or removing the picked rows leaves those pages in their folder.
+  Test: FolderRowClickTests.selectAllPicksAnOpenFolderWithoutItsPages
+  Test: SidebarRowMenuTests.afterSelectAllAFolderKeepsItsPages
 - ⌫, ⌦ or ⌘⌫ with rows picked → picked tabs close and picked pinned pages are removed, once per press.
   Test: SidebarDeleteKeyTests.deleteClosesPickedRowsOnceAndOnlyWhilePicked
 - One ⌘Z after that → every tab and pinned page it took comes back, and a pinned page that was open is open again.

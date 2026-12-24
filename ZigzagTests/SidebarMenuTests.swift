@@ -871,6 +871,32 @@ struct SidebarRowMenuTests {
         }
     }
 
+    enum PickedAct: String, CaseIterable, Sendable { case file, remove }
+
+    /// ⌘A, then Add to New Folder or ⌫: an open folder keeps the pages in it.
+    @Test(arguments: PickedAct.allCases) func afterSelectAllAFolderKeepsItsPages(act: PickedAct) throws {
+        try inWindow(["A"]) { controller, _, space in
+            let pages = pins(["x", "y", "z"], in: space).map(\.id)
+            let folder = try #require(Library.shared.addFolder(named: "F", with: [pages[0], pages[1]], in: space)).id
+            controller.listSetFolderOpen(folder, true)
+            let list = controller.sidebar.list
+            list.mark(pins: [pages[2]])
+            list.selectAll(nil)
+            #expect(list.marked.contains(.folder(folder)))
+            switch act {
+            case .file:
+                controller.fileMarked(list.marked, in: nil)
+                let made = Library.shared.folder(folder)?.parentID
+                #expect(made != nil)
+                #expect(Library.shared.folderID(containing: pages[2]) == made)
+            case .remove:
+                controller.listRemove(list.marked)
+                #expect(Library.shared.bookmark(pages[2]) == nil)
+            }
+            #expect(Library.shared.folders(in: space).pages(in: folder) == [pages[0], pages[1]])
+        }
+    }
+
     /// ⌫ on a picked tab and an open pinned page is one step: one ⌘Z brings back both, the page open.
     @Test func aPickedTabAndAnOpenPinComeBackWithOneUndo() throws {
         try inWindow(["A", "B"]) { controller, tabs, space in

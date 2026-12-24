@@ -2024,7 +2024,7 @@ final class SidebarListView: NSView {
     override func selectAll(_ sender: Any?) {
         let all = Self.rowsToPick(all: items.filter(\.isPickable), marked: marked)
         guard all.count > 1 else { return }
-        marked = all
+        marked = PickedRows.normalized(all, folders: foldersOnShow)
         takeFocus()
         refreshRows()
     }

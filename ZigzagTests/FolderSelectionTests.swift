@@ -400,6 +400,41 @@ struct FolderRowClickTests {
         #expect(Library.shared.folder(two)?.isOpen == twoWasOpen)
     }
 
+    /// ⌘A picks a folder without the pages in it: the folder carries them, as after a ⇧-click.
+    @Test func selectAllPicksAnOpenFolderWithoutItsPages() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.addSpace(name: "Select All Folder").id
+        let pages = Library.shared.appendBookmarks(
+            [(URL(string: "http://127.0.0.1:9/in/one")!, "In one"),
+             (URL(string: "http://127.0.0.1:9/in/two")!, "In two"),
+             (URL(string: "http://127.0.0.1:9/loose")!, "Loose")],
+            to: space, folders: [["Work"], ["Work"], []])
+        let work = try #require(Library.shared.folders(in: space).first { $0.name == "Work" }?.id)
+        Library.shared.setFolderOpen(work, true)
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let host = Host(manager)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 400), styleMask: [.borderless],
+                              backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let list = SidebarListView(frame: NSRect(x: 0, y: 0, width: 240, height: 400))
+        window.contentView?.addSubview(list)
+        list.delegate = host
+        list.reload(animated: false)
+        #expect(list.itemOrder().contains(.bookmark(pages[0].id)), "the folder is open")
+
+        list.mark(pins: [pages[2].id])
+        list.selectAll(nil)
+        #expect(Set(list.marked) == [.folder(work), .bookmark(pages[2].id)])
+        // From a page in it, too.
+        list.clearMarks()
+        list.mark(pins: [pages[0].id])
+        list.selectAll(nil)
+        #expect(Set(list.marked) == [.folder(work), .bookmark(pages[2].id)])
+    }
+
     /// A ⌘-click on a tab row marks only the clicked row, not the current page, and toggles it again.
     @Test func commandClickingATabRowMarksItOnTheFirstClick() throws {
         let before = Library.shared.snapshot
