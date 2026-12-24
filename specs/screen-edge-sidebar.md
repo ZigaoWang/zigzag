@@ -44,6 +44,7 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.theEdgesSidebarIsAListWithoutTheAddressRow
 - Its rows and buttons light up under the pointer with the other app still in front.
   Test: EdgeSidebarTests.itsControlsAnswerHoverWithAnotherAppInFront
+  Test: EdgeSidebarTests.aTilesCloseButtonAnswersHoverWithAnotherAppInFront
 - Click a tab, a favorite or a menu item other than the +'s below → the panel goes and the browser window comes forward and does it there.
   No test yet.
 - New Tab, or ⌘T with the panel clicked into → the command bar opens over the screen the panel is on, and the browser window stays where it was. A result chosen in it opens in the browser window as usual.

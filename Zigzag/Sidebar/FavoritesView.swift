@@ -885,12 +885,12 @@ final class FavoriteTile: InteractiveView {
         super.updateTrackingAreas()
         if let badgeTracking { removeTrackingArea(badgeTracking) }
         badgeTracking = nil
-        let area = NSTrackingArea(rect: closeFrame(forPart: closingPart), options: [.mouseEnteredAndExited, .activeInActiveApp], owner: self)
+        // The edge panel answers hover with another app in front, so its parts and the × must too.
+        let active: NSTrackingArea.Options = tracksHoverWhileInactive ? .activeAlways : .activeInActiveApp
+        let area = NSTrackingArea(rect: closeFrame(forPart: closingPart), options: [.mouseEnteredAndExited, active], owner: self)
         addTrackingArea(area)
         badgeTracking = area
         if let moveTracking { removeTrackingArea(moveTracking) }
-        // The edge panel answers hover with another app in front, so its parts must too.
-        let active: NSTrackingArea.Options = tracksHoverWhileInactive ? .activeAlways : .activeInActiveApp
         let moves = NSTrackingArea(rect: .zero, options: [.mouseMoved, active, .inVisibleRect], owner: self)
         addTrackingArea(moves)
         moveTracking = moves

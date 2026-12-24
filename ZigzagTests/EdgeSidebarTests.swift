@@ -311,6 +311,20 @@ struct EdgeSidebarTests {
         #expect(!SidebarView(frame: .zero).backButton.tracksHoverWhileInactive)
     }
 
+    /// The part of a tile's × past its corner tells of the pointer leaving with another app in front too.
+    @Test(arguments: [false, true])
+    func aTilesCloseButtonAnswersHoverWithAnotherAppInFront(_ inPanel: Bool) throws {
+        let sidebar = SidebarView(frame: .zero)
+        sidebar.hoversWhileInactive = inPanel
+        let page = Bookmark(url: URL(string: "https://example.com/")!, title: "Page")
+        sidebar.favorites.reload(favorites: [(page, partners: [])], selectedID: nil)
+        let tile = try #require(sidebar.favorites.tile(for: page.id) as? FavoriteTile)
+        tile.frame = NSRect(x: 0, y: 0, width: 80, height: 48)
+        tile.updateTrackingAreas()
+        let corner = try #require(tile.trackingAreas.first { $0.rect == tile.closeFrame(forPart: 0) })
+        #expect(corner.options.contains(inPanel ? .activeAlways : .activeInActiveApp))
+    }
+
     /// The AI Apps window, shown to watch or parked again, is never the window whose sidebar comes out, nor is a
     /// private one; your windows are.
     @Test func theAIAppsWindowNeverHasTheEdgesSidebar() throws {
