@@ -512,6 +512,36 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// The tab a space was on, closed or moved away while you're in another space (by sync, an extension, an AI app, a
+    /// drag, or a favorite closed there): the space goes on to its most recent tab, not the empty page.
+    @Test func aSpaceWhoseTabLeftWhileYouWereElsewhereShowsItsMostRecent() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            manager.select(tabs[2])
+            manager.select(tabs[1])
+            manager.switchToSpace(other)
+            manager.close(tabs[1])
+            #expect(manager.currentSpaceID == other && manager.selectedTab == nil)
+            #expect(manager.selectedTab(in: space) === tabs[2])
+            // A favorite chosen in both spaces, closed in the other one.
+            manager.switchToSpace(space)
+            let favorite = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/elsewhere/favorite")!, title: "Favorite",
+                                                      in: Library.shared.profileID(ofSpace: space))
+            manager.openBookmark(favorite)
+            manager.switchToSpace(other)
+            manager.openBookmark(favorite)
+            controller.closeTab(nil)
+            #expect(manager.currentSpaceID == other && manager.selectedTab == nil)
+            #expect(manager.selectedTab(in: space) === tabs[2])
+            // Carried by a drag to the space it opened.
+            manager.moveTabToSpace(tabs[2], spaceID: other)
+            #expect(manager.selectedTab(in: space) === tabs[0])
+            manager.switchToSpace(space)
+            #expect(manager.selectedTab === tabs[0])
+        }
+    }
+
     /// A favorite chosen in two spaces belongs to the one you're in, however you got there: ⌘T then ⌘W comes back to
     /// it, and ⌘W on it stays in the space.
     @Test(arguments: [true, false]) func aFavoriteUsedInTwoSpacesClosesInTheSpaceYouAreIn(byDrag: Bool) throws {

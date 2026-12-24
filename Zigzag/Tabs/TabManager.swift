@@ -236,9 +236,9 @@ final class TabManager {
     }
 
     /// Replaces each space's selection that was closed or moved elsewhere with the previous tab there (preferring one
-    /// no other window shows), else the first, else none.
-    private func settleSelection() {
-        for (space, id) in selectedBySpace {
+    /// no other window shows), else the first, else none. `here`: the space you're in too.
+    private func settleSelection(here: Bool = true) {
+        for (space, id) in selectedBySpace where here || space != currentSpaceID {
             if let tab = tab(with: id), tab.isFavorite || tab.spaceID == space { continue }
             let list = tabs(in: space)
             let recent = recentTabs.filter { $0.spaceID == space && !$0.isFavorite && !$0.isClosed }
@@ -2009,7 +2009,7 @@ final class TabManager {
             halves.forEach { removeFromList($0) }
             for half in halves {
                 half.setSpace(target)
-                for (space, id) in selectedBySpace where id == half.id && space != target { selectedBySpace[space] = nil }
+                if target != currentSpaceID, selectedBySpace[currentSpaceID] == half.id { selectedBySpace[currentSpaceID] = nil }
             }
             var list = tabsBySpace[target] ?? []
             let at = max(0, min(index, list.count))
@@ -2052,8 +2052,7 @@ final class TabManager {
                 }
             }
         }
-        // No other space keeps it selected, whichever one is showing.
-        for (space, id) in selectedBySpace where id == tab.id && space != target { selectedBySpace[space] = nil }
+        if target != currentSpaceID, selectedBySpace[currentSpaceID] == tab.id { selectedBySpace[currentSpaceID] = nil }
         structureChanged()
     }
 
@@ -3143,6 +3142,8 @@ final class TabManager {
     /// notify.
     func structureChanged() {
         settleGroups()
+        // In the space you're in, whoever made the change picks what shows next.
+        if !isBatching { settleSelection(here: false) }
         changed.send(.structure)
         // Sharing windows (#162) redraw too.
         guard !isBatching, !isRelaying, store.isShared else { return }
@@ -3306,7 +3307,7 @@ final class TabManager {
         tabsBySpace[from]?.removeAll { ids.contains($0.id) }
         for tab in members {
             tab.setSpace(target)
-            for (space, selected) in selectedBySpace where selected == tab.id && space != target { selectedBySpace[space] = nil }
+            if target != currentSpaceID, selectedBySpace[currentSpaceID] == tab.id { selectedBySpace[currentSpaceID] = nil }
         }
         tabsBySpace[target, default: []].append(contentsOf: members)
         applyTree(TabGroups.moving(members.map(\.id), to: index, in: treeNodes(in: target), groups: groupIDs(in: target)), in: target)
