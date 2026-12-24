@@ -13921,7 +13921,7 @@
         "value": "Zigzag no puede leer este archivo"
       }
     },
-    "Zigzag can’t read your card. Allow it in System Settings › Privacy › Contacts, and set My Card in Contacts.": {
+    "Zigzag can’t read your card. Allow it in System Settings › Privacy & Security › Contacts, and set My Card in Contacts.": {
       "stringUnit": {
         "state": "translated",
         "value": "Zigzag no puede leer tu tarjeta. Permítelo en Ajustes del Sistema › Privacidad y seguridad › Contactos y define Mi tarjeta en Contactos."

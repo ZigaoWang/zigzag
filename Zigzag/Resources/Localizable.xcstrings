@@ -22599,7 +22599,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não são sugeridas sob os campos de início de sessão, conforme definido em Ajustes do Sistema › Privacidade e segurança. Um site que pede uma chave de acesso ainda mostra a janela de chaves de acesso do próprio Mac."
+            "value" : "Não são sugeridas sob os campos de início de sessão, conforme definido em Ajustes do Sistema › Privacidade e Segurança. Um site que pede uma chave de acesso ainda mostra a janela de chaves de acesso do próprio Mac."
           }
         },
         "ru" : {
@@ -25428,7 +25428,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "São sugeridas abaixo dos campos de login, somente no site para o qual cada uma foi criada. Altere isso em Ajustes do Sistema › Privacidade e segurança."
+            "value" : "São sugeridas abaixo dos campos de login, somente no site para o qual cada uma foi criada. Altere isso em Ajustes do Sistema › Privacidade e Segurança."
           }
         },
         "ru" : {
@@ -217186,8 +217186,8 @@
         }
       }
     },
-    "Zigzag can’t read your card. Allow it in System Settings › Privacy › Contacts, and set My Card in Contacts." : {
-      "comment" : "Toast when filling a form from Contacts isn't allowed. System Settings › Privacy › Contacts and My Card are names macOS uses; match them.",
+    "Zigzag can’t read your card. Allow it in System Settings › Privacy & Security › Contacts, and set My Card in Contacts." : {
+      "comment" : "Toast when filling a form from Contacts isn't allowed. System Settings › Privacy & Security › Contacts and My Card are names macOS uses; match them.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -217222,7 +217222,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag가 나의 카드를 읽을 수 없습니다. 시스템 설정 › 개인정보 보호 › 연락처에서 허용하고 연락처에서 나의 카드를 설정하세요."
+            "value" : "Zigzag가 나의 카드를 읽을 수 없습니다. 시스템 설정 › 개인정보 보호 및 보안 › 연락처에서 허용하고 연락처에서 나의 카드를 설정하세요."
           }
         },
         "nl" : {

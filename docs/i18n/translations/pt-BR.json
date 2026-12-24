@@ -14042,7 +14042,7 @@
         "value": "O Zigzag não consegue ler este arquivo"
       }
     },
-    "Zigzag can’t read your card. Allow it in System Settings › Privacy › Contacts, and set My Card in Contacts.": {
+    "Zigzag can’t read your card. Allow it in System Settings › Privacy & Security › Contacts, and set My Card in Contacts.": {
       "stringUnit": {
         "state": "translated",
         "value": "O Zigzag não consegue ler seu cartão. Permita em Ajustes do Sistema › Privacidade e Segurança › Contatos e defina Meu Cartão em Contatos."
@@ -15917,13 +15917,13 @@
     "Suggested under sign-in fields, only on the site each was made for. Change this in System Settings › Privacy & Security.": {
       "stringUnit": {
         "state": "translated",
-        "value": "São sugeridas abaixo dos campos de login, somente no site para o qual cada uma foi criada. Altere isso em Ajustes do Sistema › Privacidade e segurança."
+        "value": "São sugeridas abaixo dos campos de login, somente no site para o qual cada uma foi criada. Altere isso em Ajustes do Sistema › Privacidade e Segurança."
       }
     },
     "Not suggested, as set in System Settings › Privacy & Security. A site that asks for a passkey still can.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Não são sugeridas, conforme definido em Ajustes do Sistema › Privacidade e segurança. Um site que pede uma chave de acesso ainda pode usá-la."
+        "value": "Não são sugeridas, conforme definido em Ajustes do Sistema › Privacidade e Segurança. Um site que pede uma chave de acesso ainda pode usá-la."
       }
     },
     "Passkeys": {

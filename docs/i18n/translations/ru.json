@@ -14504,7 +14504,7 @@
         "value": "Zigzag не может прочитать этот файл"
       }
     },
-    "Zigzag can’t read your card. Allow it in System Settings › Privacy › Contacts, and set My Card in Contacts.": {
+    "Zigzag can’t read your card. Allow it in System Settings › Privacy & Security › Contacts, and set My Card in Contacts.": {
       "stringUnit": {
         "state": "translated",
         "value": "Zigzag не может прочитать вашу карточку. Разрешите это в разделе «Системные настройки» › «Конфиденциальность и безопасность» › «Контакты» и задайте «Мою карточку» в «Контактах»."

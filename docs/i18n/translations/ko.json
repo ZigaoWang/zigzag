@@ -13357,10 +13357,10 @@
         "value": "Zigzag가 이 파일을 읽을 수 없음"
       }
     },
-    "Zigzag can’t read your card. Allow it in System Settings › Privacy › Contacts, and set My Card in Contacts.": {
+    "Zigzag can’t read your card. Allow it in System Settings › Privacy & Security › Contacts, and set My Card in Contacts.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Zigzag가 나의 카드를 읽을 수 없습니다. 시스템 설정 › 개인정보 보호 › 연락처에서 허용하고 연락처에서 나의 카드를 설정하세요."
+        "value": "Zigzag가 나의 카드를 읽을 수 없습니다. 시스템 설정 › 개인정보 보호 및 보안 › 연락처에서 허용하고 연락처에서 나의 카드를 설정하세요."
       }
     },
     "Zigzag couldn’t find a password field it can see on this page. Copy the password from Passwords instead.": {

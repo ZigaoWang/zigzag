@@ -13760,7 +13760,7 @@
         "value": "Zigzag ne peut pas lire ce fichier"
       }
     },
-    "Zigzag can’t read your card. Allow it in System Settings › Privacy › Contacts, and set My Card in Contacts.": {
+    "Zigzag can’t read your card. Allow it in System Settings › Privacy & Security › Contacts, and set My Card in Contacts.": {
       "stringUnit": {
         "state": "translated",
         "value": "Zigzag ne peut pas lire votre fiche. Autorisez-le dans Réglages Système › Confidentialité et sécurité › Contacts, et définissez Ma fiche dans Contacts."

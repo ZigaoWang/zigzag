@@ -13639,7 +13639,7 @@
         "value": "Zigzag kan dit bestand niet lezen"
       }
     },
-    "Zigzag can’t read your card. Allow it in System Settings › Privacy › Contacts, and set My Card in Contacts.": {
+    "Zigzag can’t read your card. Allow it in System Settings › Privacy & Security › Contacts, and set My Card in Contacts.": {
       "stringUnit": {
         "state": "translated",
         "value": "Zigzag kan je kaart niet lezen. Sta het toe in Systeeminstellingen › Privacy en beveiliging › Contacten en stel Mijn kaart in via Contacten."

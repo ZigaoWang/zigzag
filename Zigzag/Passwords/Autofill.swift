@@ -604,7 +604,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         Task {
             guard let values = await ContactCard.values() else {
                 WindowManager.shared.promptHost(for: target.webView.window)?
-                    .promptToast(String(localized: "Zigzag can’t read your card. Allow it in System Settings › Privacy › Contacts, and set My Card in Contacts.", comment: "Toast when filling a form from Contacts isn't allowed. System Settings › Privacy › Contacts and My Card are names macOS uses; match them."),
+                    .promptToast(String(localized: "Zigzag can’t read your card. Allow it in System Settings › Privacy & Security › Contacts, and set My Card in Contacts.", comment: "Toast when filling a form from Contacts isn't allowed. System Settings › Privacy & Security › Contacts and My Card are names macOS uses; match them."),
                                  symbol: "person.crop.circle.badge.exclamationmark", duration: 5)
                 return
             }
