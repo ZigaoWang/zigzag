@@ -24,7 +24,7 @@ final class AutoPictureInPicture {
     /// The tab the mini player took the video from.
     private weak var taken: Tab?
     private weak var takenBy: BrowserWindowController?
-    /// The front tab when Zigzag went to the background.
+    /// The front tab when Zigzag went to the background, or the one last in front if its window is in the Dock.
     private weak var leaving: Tab?
     private weak var leavingIn: BrowserWindowController?
     private var leaveWork: DispatchWorkItem?
@@ -67,9 +67,17 @@ final class AutoPictureInPicture {
         return (tab, controller)
     }
 
+    /// With no window in front, the focused tab of the one you were in last, if it's in the Dock.
+    static func minimized(front: NSWindow?, last: BrowserWindowController?) -> (tab: Tab, controller: BrowserWindowController)? {
+        guard front == nil || front?.isMiniaturized == true, let last, last.window?.isMiniaturized == true,
+              let tab = last.tabManager.selectedTab else { return nil }
+        return (tab, last)
+    }
+
     private func appWillResign() {
-        debugLog("autopip: Zigzag going to the background (on=\(Self.isOn) front=\(Self.front()?.tab.displayTitle ?? "none"))")
-        guard Self.isOn, let (tab, controller) = Self.front() else { return }
+        let left = Self.front() ?? Self.minimized(front: NSApp.keyWindow ?? NSApp.mainWindow, last: WindowManager.shared.keyController)
+        debugLog("autopip: Zigzag going to the background (on=\(Self.isOn) front=\(left?.tab.displayTitle ?? "none"))")
+        guard Self.isOn, let (tab, controller) = left else { return }
         leaving = tab
         leavingIn = controller
         scheduleAway()

@@ -94,6 +94,31 @@ import Testing
         #expect(Model.isOutOfSight(Self.sight(visible: false)))
     }
 
+    /// ⌘M first, then another app: the window in the Dock isn't in front as you leave, and its tab is the one you left
+    /// all the same (#1057). With another window in front, that's the one.
+    @Test func aWindowMinimizedBeforeYouLeaveIsTheOneYouLeft() async throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = manager.newTab(url: URL(string: "about:blank")!, spaceID: space, select: true)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        let window = try #require(controller.window)
+        defer { window.close() }
+        window.orderBack(nil)
+        // In sight and not in front: Zigzag has another kind of window there, or none.
+        #expect(AutoPictureInPicture.minimized(front: nil, last: controller) == nil)
+        window.miniaturize(nil)
+        for _ in 0..<100 where !window.isMiniaturized { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(window.isMiniaturized)
+        let left = AutoPictureInPicture.minimized(front: nil, last: controller)
+        #expect(left?.tab === tab && left?.controller === controller)
+        #expect(AutoPictureInPicture.minimized(front: window, last: controller)?.tab === tab)
+        let other = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 300, height: 200), styleMask: [.titled], backing: .buffered, defer: true)
+        other.isReleasedWhenClosed = false
+        #expect(AutoPictureInPicture.minimized(front: other, last: controller) == nil)
+        #expect(AutoPictureInPicture.minimized(front: nil, last: nil) == nil)
+    }
+
     @Test func aWindowStillOnScreenKeepsItsVideo() {
         // Partly covered still counts as visible, as does another app's window beside Zigzag's on the same display:
         // the window never moved, so its video stays.
