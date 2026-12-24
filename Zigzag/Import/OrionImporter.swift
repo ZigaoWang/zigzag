@@ -150,7 +150,7 @@ nonisolated enum OrionImporter {
 
     /// `favourites.plist`: every item by its ID, each with `type` (folder or bookmark), `parentId`, `index`,
     /// `title` and, for a bookmark, `url`. Orion's own top folders (Favorites, Bookmarks Bar, Bookmarks) aren't
-    /// yours, so what's in them comes over at the top level, and folders inside them as folders.
+    /// yours, so what's in them comes over at the top level (the bar's in the bar), and folders inside them as folders.
     static func bookmarks(at file: URL) -> [ImportBatch.Bookmark] {
         guard let data = try? Data(contentsOf: file),
               let items = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return [] }
@@ -169,24 +169,27 @@ nonisolated enum OrionImporter {
         for item in all {
             if let parent = item.parent, ids.contains(parent) { children[parent, default: []].append(item) } else { tops.append(item) }
         }
+        // Orion's own folder for the bar, by its name, else by its ID.
+        let builtIn = all.filter { $0.builtIn && $0.type == "folder" }
+        let bar = (builtIn.first { $0.title == "Bookmarks Bar" } ?? builtIn.first { $0.id == "1" })?.id
         func ordered(_ list: [Item]) -> [Item] { list.sorted { ($0.index, $0.id) < ($1.index, $1.id) } }
         var result: [ImportBatch.Bookmark] = []
         var seen = Set<String>()
-        func walk(_ item: Item, in path: [String], depth: Int) {
+        func walk(_ item: Item, in path: [String], onBar: Bool, depth: Int) {
             guard seen.insert(item.id).inserted, depth < 64 else { return }
             if item.type == "folder" {
                 // The root (depth 0) and Orion's own folders under it don't become folders here.
                 let own = depth >= 2 || (depth == 1 && !item.builtIn)
                 let name = item.title.isEmpty ? String(localized: "Folder", comment: "Name of an imported folder that had none.") : item.title
-                for child in ordered(children[item.id] ?? []) { walk(child, in: own ? path + [name] : path, depth: depth + 1) }
+                for child in ordered(children[item.id] ?? []) { walk(child, in: own ? path + [name] : path, onBar: onBar || item.id == bar, depth: depth + 1) }
             } else if let string = item.url, let url = URL(string: string), url.scheme == "http" || url.scheme == "https" {
                 let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
-                result.append(ImportBatch.Bookmark(url: url, title: title, folders: path))
+                result.append(ImportBatch.Bookmark(url: url, title: title, folders: path, onBar: onBar))
             }
         }
         for top in ordered(tops) {
             // The root folder has no parent; a bookmark whose folder is gone comes over at the top level.
-            walk(top, in: [], depth: top.type == "folder" && top.parent == nil && top.title.isEmpty ? 0 : 1)
+            walk(top, in: [], onBar: false, depth: top.type == "folder" && top.parent == nil && top.title.isEmpty ? 0 : 1)
         }
         return result
     }

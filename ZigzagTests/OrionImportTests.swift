@@ -51,6 +51,36 @@ struct OrionImportTests {
         #expect(found.first { $0.title == "In Docs" }?.url.absoluteString == "https://docs.test/")
     }
 
+    /// What's in Orion's bookmarks bar comes to the Bookmarks Bar, the rest to Other Bookmarks.
+    @Test func itsBookmarksBarComesToTheBar() throws {
+        let found = OrionImporter.bookmarks(at: try Self.fixture("favourites", "plist"))
+        #expect(found.filter(\.onBar).map(\.title) == ["First in Work", "Second in Work", "In Docs"])
+        var tree = BookmarkTree()
+        BookmarkExchange.merge(found.map(BookmarkExchange.Incoming.init), into: &tree)
+        #expect(tree.children(of: tree.bar).map(\.title) == ["Work"])
+        #expect(tree.children(of: tree.other).map(\.title) == ["Top", "", "Its folder is gone"])
+    }
+
+    /// The bar under another name is known by its ID; a folder of yours called Bookmarks Bar is only a folder.
+    @Test func aBarUnderAnotherNameIsStillTheBar() throws {
+        let root = try Self.makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appendingPathComponent("favourites.plist")
+        let items: [String: [String: Any]] = [
+            "0": ["id": "0", "index": 0, "type": "folder", "title": "", "unmodifiable": "managed"],
+            "1": ["id": "1", "parentId": "0", "index": 0, "type": "folder", "title": "Lesezeichenleiste", "unmodifiable": "managed"],
+            "2": ["id": "2", "parentId": "0", "index": 1, "type": "folder", "title": "Lesezeichen", "unmodifiable": "managed"],
+            "A": ["id": "A", "parentId": "1", "index": 0, "type": "bookmark", "title": "On the Bar", "url": "https://bar.test/"],
+            "F": ["id": "F", "parentId": "2", "index": 0, "type": "folder", "title": "Bookmarks Bar"],
+            "B": ["id": "B", "parentId": "F", "index": 0, "type": "bookmark", "title": "In a Folder", "url": "https://folder.test/"],
+        ]
+        try PropertyListSerialization.data(fromPropertyList: items, format: .binary, options: 0).write(to: file)
+        let found = OrionImporter.bookmarks(at: file)
+        #expect(found.map(\.title) == ["On the Bar", "In a Folder"])
+        #expect(found.map(\.onBar) == [true, false])
+        #expect(found.map(\.folders) == [[], ["Bookmarks Bar"]])
+    }
+
     @Test func aMissingOrBrokenBookmarksFileIsNothing() throws {
         let root = try Self.makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }

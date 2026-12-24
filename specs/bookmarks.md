@@ -113,6 +113,7 @@ bookmarks and folders in your order.
   Test: BookmarkImportTests.theChoicesAreTheBrowsersThenAFile
 - Importing from a browser → its bookmarks bar comes into the Bookmarks Bar and the rest into Other Bookmarks, with its folders in its order; a toast says how many came.
   Test: BookmarkImportTests.aBrowsersBarComesToTheBarAndTheRestToOther
+  Test: OrionImportTests.itsBookmarksBarComesToTheBar
 - Importing from Chrome or its kin → bookmarks saved to a Google account, which Chrome keeps in a file of their own, come too, and are counted under its name.
   Test: ChromeProfilesImportTests.bookmarksInAGoogleAccountComeToo
   Test: ChromeProfilesImportTests.anAccountsBookmarksThatCantBeReadAreSaid
