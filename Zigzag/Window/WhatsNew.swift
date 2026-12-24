@@ -214,15 +214,28 @@ enum WhatsNew {
     /// Where a link in the notes may go: the web, nothing else.
     static func isWebLink(_ url: URL) -> Bool { ["http", "https"].contains(url.scheme?.lowercased() ?? "") }
 
-    /// A point as it reads on the sheet: its Markdown drawn (bold, italics, code, links in the accent), then its
-    /// issues as small quiet links. Text that isn't valid Markdown reads as it's written.
+    /// The notes' straight single quotes and apostrophes as the app sets its own, curly. `before` is the character
+    /// ahead of `words`: a link or bold ends right before its 's.
+    static func curled(_ words: String, after before: Character?) -> String {
+        var previous = before
+        return String(words.map { character -> Character in
+            defer { previous = character }
+            guard character == "'" else { return character }
+            let opens = previous.map { $0.isWhitespace || "([{“‘«·".contains($0) } ?? true
+            return opens ? "‘" : "’"
+        })
+    }
+
+    /// A point as it reads on the sheet: its Markdown drawn (bold, italics, code, links in the accent), its quotes
+    /// curled outside code, then its issues as small quiet links. Text that isn't valid Markdown reads as it's written.
     static func attributed(_ item: Item, accent: NSColor) -> NSAttributedString {
         let body = Tokens.Font.body()
         let out = NSMutableAttributedString()
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
         if let parsed = try? AttributedString(markdown: item.text, options: options) {
             for run in parsed.runs {
-                let words = String(parsed[run.range].characters)
+                var words = String(parsed[run.range].characters)
+                if run.inlinePresentationIntent?.contains(.code) != true { words = curled(words, after: out.string.last) }
                 var font = body
                 var color = Tokens.Color.textSecondary
                 var attributes: [NSAttributedString.Key: Any] = [:]

@@ -111,6 +111,16 @@ struct WhatsNewTests {
         #expect(local.attribute(.link, at: 0, effectiveRange: nil) == nil)
     }
 
+    /// Straight quotes in the notes are drawn curly, as the app's own words are: after a link, a digit or a letter,
+    /// and around words, but never in code.
+    @Test func quotesAreCurly() {
+        func drawn(_ text: String) -> String { WhatsNew.attributed(WhatsNew.item(text), accent: .systemBlue).string }
+        #expect(drawn("A page's menu, macOS 26's bar and [zemu](https://github.com/ze-mu-zhou)'s fix") == "A page’s menu, macOS 26’s bar and zemu’s fix")
+        #expect(drawn("'Space Name' and **'Work'** ('Home')") == "‘Space Name’ and ‘Work’ (‘Home’)")
+        #expect(drawn("`it's` isn't") == "it's isn’t")
+        #expect(drawn("the Mini’s toolbar") == "the Mini’s toolbar")
+    }
+
     /// The notes after an update: owed from the first launch of a new version until they've been on screen, and
     /// never on a fresh install.
     @Test func offerIsOwedUntilShown() throws {
