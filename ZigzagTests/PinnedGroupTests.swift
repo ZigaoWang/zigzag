@@ -872,10 +872,14 @@ import Testing
         }
     }
 
-    /// The window's tabs at addresses of this Mac no page answers, pinned as a split, and `wandered` of them gone on to
-    /// another page, all loaded.
-    private func pinSplit(_ manager: TabManager, _ tabs: [Tab], in space: UUID, wandered: Set<Int>) throws -> [UUID] {
+    /// The window's tabs at addresses of this Mac, where nothing answers.
+    private func stayLocal(_ tabs: [Tab]) {
         for (i, tab) in tabs.enumerated() { tab.moveUnloaded(to: URL(string: "http://127.0.0.1:9/pinned/\(i)")!, title: tab.title) }
+    }
+
+    /// The tabs pinned as a split, and `wandered` of them gone on to another page, all loaded.
+    private func pinSplit(_ manager: TabManager, _ tabs: [Tab], in space: UUID, wandered: Set<Int>) throws -> [UUID] {
+        stayLocal(tabs)
         manager.makeGroup(tabs, shape: Self.shapes[tabs.count == 2 ? 0 : tabs.count == 3 ? 2 : 4])
         manager.bookmarkTab(tabs[0], in: space)
         let marks = tabs.compactMap(\.bookmarkID)
@@ -918,6 +922,37 @@ import Testing
             row.onClose?()
             #expect(manager.bookmarkTab(for: marks[1 - wandered]) == nil)
             #expect(marks.indices.allSatisfy { $0 == 1 - wandered || manager.bookmarkTab(for: marks[$0]) === tabs[$0] })
+        }
+    }
+
+    /// VoiceOver goes to any page of a split from its row, pinned or in the tab list, and pressing the row goes to the
+    /// page you're in, or from another tab to the first.
+    @Test(arguments: [false, true], [2, 4]) func voiceOverGoesToEachPageOfASplitsRow(pinned: Bool, count: Int) throws {
+        let names = Array(["Mail", "Calendar", "Notes", "Tasks"].prefix(count))
+        try inWindow(names + ["Here"]) { controller, tabs, space in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            let pages = Array(tabs.prefix(count))
+            stayLocal(tabs)
+            let pin = try pinned ? pinSplit(manager, pages, in: space, wandered: [])[0] : nil
+            if !pinned { manager.makeGroup(pages, shape: Self.shapes[count == 2 ? 0 : 4]) }
+            manager.select(tabs[count])
+            list.reload(animated: false)
+            func row() throws -> TabRowView {
+                list.refreshRows()
+                list.layoutSubtreeIfNeeded()
+                let view = pin.map { list.row(forBookmark: $0) } ?? list.row(for: pages[0])
+                return try #require(view as? TabRowView)
+            }
+            #expect(try row().accessibilityPerformPress())
+            #expect(manager.selectedTab === pages[0])
+            for (page, name) in zip(pages, names).reversed() {
+                let actions = try row().accessibilityCustomActions() ?? []
+                let going = try #require(actions.first { $0.name == "Go to \(name)" })
+                #expect(going.handler?() == true)
+                #expect(manager.selectedTab === page, "\(name)")
+                #expect(try row().accessibilityPerformPress())
+                #expect(manager.selectedTab === page, "\(name) again")
+            }
         }
     }
 

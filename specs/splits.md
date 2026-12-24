@@ -41,6 +41,9 @@
 ## The split row
 - A split shows as one sidebar row with a part per page; clicking a part selects that page.
   Test: SplitDropTests.aSplitShowsInOneRow
+- VoiceOver on the row → an action that goes to each of its pages, before those that close them. A press on it, from VoiceOver or the keyboard, goes to the page you're in, or to its first page from another tab.
+  Test: PinnedGroupTests.voiceOverGoesToEachPageOfASplitsRow
+  Test: SplitCloseTests.aPressFromTheKeyboardIsOnThePageYoureIn
 - Click × on the row → closes only the page of the part it sits in.
   Test: SplitCloseTests.theRowsCloseButtonClosesOnePart
   Test: EverydayFlowsTests.splitViewOpensClosesOnePageAndSeparates

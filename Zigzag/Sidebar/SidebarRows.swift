@@ -375,10 +375,32 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// isn't on the button.
     private func placed(_ event: NSEvent, on button: IconButton) -> NSEvent {
         guard !button.bounds.contains(button.convert(event.locationInWindow, from: nil)) else { return event }
-        let middle = button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
-        return NSEvent.mouseEvent(with: .leftMouseUp, location: middle, modifierFlags: event.modifierFlags,
-                                  timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window?.windowNumber ?? 0,
-                                  context: nil, eventNumber: 0, clickCount: 1, pressure: 0) ?? event
+        return click(at: NSPoint(x: button.frame.midX, y: button.frame.midY), modifiers: event.modifierFlags) ?? event
+    }
+
+    /// A click at `point` (own coordinates), for a press with no place of its own.
+    private func click(at point: NSPoint, modifiers: NSEvent.ModifierFlags) -> NSEvent? {
+        NSEvent.mouseEvent(with: .leftMouseUp, location: convert(point, to: nil), modifierFlags: modifiers,
+                           timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window?.windowNumber ?? 0,
+                           context: nil, eventNumber: 0, clickCount: 1, pressure: 0)
+    }
+
+    /// VoiceOver and the keyboard press a split's row on the page you're in, else its first.
+    override func accessibilityPerformPress() -> Bool {
+        guard isSplit else { return super.accessibilityPerformPress() }
+        // From the keyboard, ⇧ picks rows as it does on any other.
+        return press(part: focusedHalf, modifiers: hasKeyboardFocus ? NSApp.currentEvent?.modifierFlags ?? [] : [])
+    }
+
+    /// Presses one part of the row (`half(at:)`'s numbering), as a click in its middle does.
+    private func press(part: Int, modifiers: NSEvent.ModifierFlags = []) -> Bool {
+        layoutSubtreeIfNeeded()
+        let spans = partSpans, place = extraCount == 0 && partnerLeads ? 1 - part : part
+        guard isEnabled, let onClick, spans.indices.contains(place) else { return false }
+        let along = (spans[place].start + spans[place].end) / 2
+        guard let event = click(at: iconOnly ? NSPoint(x: bounds.midX, y: along) : NSPoint(x: along, y: bounds.midY), modifiers: modifiers) else { return false }
+        onClick(event)
+        return true
     }
 
     /// The speaker's glyph: the ×'s symbol size and weight, centered on the speaker's body so playing and muted share one place.
@@ -1178,7 +1200,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             .compactMap { $0 }.joined(separator: separator)
         setAccessibilityValue(state.isEmpty ? nil : state)
         setAccessibilitySelected(isSelected)
-        refreshCloseActions()
+        refreshPageActions()
     }
 
     /// What VoiceOver says of a page with an AI mark; `page`: its title, in a split.
@@ -1196,12 +1218,18 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// The part VoiceOver's close action is for, while it runs.
     private var voicedPart: Int?
 
-    /// VoiceOver closes each page of a split, or takes it back to its pinned page, with its own action, as its part's × does.
-    private func refreshCloseActions() {
+    /// VoiceOver goes to each page of a split with its own action, and closes it, or takes it back to its pinned page, as
+    /// its part's × does.
+    private func refreshPageActions() {
         guard isSplit else { setAccessibilityCustomActions(nil); return }
         let pages = [tab, partner] + extraPages
         let names = partTitles.map(\.stringValue), away = awayParts
-        let actions = pages.indices.compactMap { i -> NSAccessibilityCustomAction? in
+        let going = names.prefix(pages.count).enumerated().map { i, name in
+            NSAccessibilityCustomAction(name: String(localized: "Go to \(name)", comment: "VoiceOver action on a split view's row in the sidebar: goes to one page of it. The name is that page's title.")) { [weak self] in
+                self?.press(part: i) ?? false
+            }
+        }
+        let closing = pages.indices.compactMap { i -> NSAccessibilityCustomAction? in
             guard partCloses(pages[i]), names.indices.contains(i) else { return nil }
             let pin = i == 0 ? pinName ?? names[i] : names[i]
             let name = away[i]
@@ -1217,7 +1245,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                 return true
             }
         }
-        setAccessibilityCustomActions(actions)
+        setAccessibilityCustomActions(going + closing)
     }
 
     /// Which page the point is over: 0 for this row's own, 1 for its partner, 2 and 3 for a tile group's others.

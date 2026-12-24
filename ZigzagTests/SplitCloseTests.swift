@@ -78,6 +78,29 @@ import Testing
         }
     }
 
+    /// VoiceOver and the keyboard, whose press has no place in the row, press the part of the page you're in, or the
+    /// first: with the partner on either side, and stacked in the folded sidebar.
+    @Test(arguments: [false, true], [false, true]) func aPressFromTheKeyboardIsOnThePageYoureIn(partnerLeads: Bool, stacked: Bool) {
+        let tabs = ["A", "B"].map { Tab(url: nil, title: $0, spaceID: UUID()) }
+        let row = row(tabs[0], partners: [tabs[1]])
+        row.partnerLeads = partnerLeads
+        if stacked {
+            let side = Tokens.Sidebar.foldedTile
+            row.iconOnly = true
+            row.setFrameSize(NSSize(width: side, height: TabRowView.iconOnlyHeight(side: side, pages: 2)))
+        }
+        var pressed: [Tab?] = []
+        row.onClick = { [weak row] event in
+            guard let row else { return }
+            pressed.append(row.partPage(at: row.convert(event.locationInWindow, from: nil)))
+        }
+        #expect(row.accessibilityPerformPress())
+        row.isSelected = true
+        row.focusedHalf = 1
+        #expect(row.accessibilityPerformPress())
+        #expect(pressed.count == 2 && pressed[0] === tabs[0] && pressed[1] === tabs[1])
+    }
+
     /// Each part's × sits inside it, the size, inset and height of a single tab's, and only on the part you point at
     /// or the page you're in.
     @Test(arguments: [2, 4]) func theCloseButtonSitsInItsPart(count: Int) throws {
