@@ -72,6 +72,15 @@ struct CertificateTrustTests {
         #expect(unread.contains(ErrorPage.escape(ErrorPage.NoWayPast.noCertificate.text)))
     }
 
+    /// A plus, an ampersand or an equals sign written as %2B, %26 or %3D stays so: a share link's token opens as given.
+    @Test func certificateProceedKeepsTheAddressAsWritten() throws {
+        for address in ["https://nas.local:5001/share?token=ab%2Bcd%3D%3D&mail=me%2Bwork@example.com", "https://nas.local/?q=a+b%26c&d&e=#part+%2B"] {
+            let page = try #require(URL(string: address))
+            let link = try #require(CertificateExceptions.proceedLink(for: page, nonce: "abc"))
+            #expect(CertificateExceptions.destination(of: link, warnedHost: "nas.local", nonce: "abc")?.absoluteString == address)
+        }
+    }
+
     @Test func readsStrictTransportHeaders() {
         #expect(StrictTransport.parse("max-age=31536000; includeSubDomains") == .init(maxAge: 31_536_000, includesSubdomains: true))
         #expect(StrictTransport.parse("max-age=\"600\"") == .init(maxAge: 600, includesSubdomains: false))

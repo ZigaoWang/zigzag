@@ -612,7 +612,8 @@ final class SharedQuestion {
     static func proceedLink(for url: URL, nonce: String) -> URL? {
         guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false), parts.host != nil else { return nil }
         parts.scheme = scheme
-        parts.queryItems = (parts.queryItems ?? []) + [URLQueryItem(name: nonceItem, value: nonce)]
+        // As they're written: decoded and encoded again, a %2B would come back as a plus.
+        parts.percentEncodedQueryItems = (parts.percentEncodedQueryItems ?? []) + [URLQueryItem(name: nonceItem, value: nonce)]
         return parts.url
     }
 
@@ -621,9 +622,9 @@ final class SharedQuestion {
     static func destination(of link: URL, warnedHost: String?, nonce: String) -> URL? {
         guard link.scheme == scheme, var parts = URLComponents(url: link, resolvingAgainstBaseURL: false),
               let host = parts.host?.lowercased(), !host.isEmpty, host == warnedHost?.lowercased(),
-              var items = parts.queryItems, items.last?.name == nonceItem, items.last?.value == nonce else { return nil }
+              var items = parts.percentEncodedQueryItems, items.last?.name == nonceItem, items.last?.value == nonce else { return nil }
         items.removeLast()
-        parts.queryItems = items.isEmpty ? nil : items
+        parts.percentEncodedQueryItems = items.isEmpty ? nil : items
         parts.scheme = "https"
         return parts.url
     }

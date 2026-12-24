@@ -225,6 +225,8 @@
   Test: CertificateTrustTests.anExceptionRunsOut
 - Visit anyway on a local server (this Mac, a .local name, a home network address) → kept across launches in Settings › Developer for that profile, per port, until its certificate changes or you remove it; never from a private window.
   Test: CertificateTrustTests.aLocalServersCertificateIsRemembered
+- Visit anyway → opens the page's address exactly as it was, a %2B in it included.
+  Test: CertificateTrustTests.certificateProceedKeepsTheAddressAsWritten
 - A choice made in one profile → never read in another profile.
   Test: CertificateTrustTests.aRememberedChoiceIsTheProfilesOwn
 - A choice kept before there were profiles → still the first profile's choice.
