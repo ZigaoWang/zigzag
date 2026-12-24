@@ -383,6 +383,35 @@ struct BookmarksPageTests {
         #expect(try await rows(webView) == ["New", "Docs*", "Work*", "Café news"])
         try await press(webView, "ArrowDown", shift: true)
         #expect(try await rows(webView) == ["New", "Docs*", "Work*", "Café news*"])
+        // With its own row gone, the first one still chosen has the keys.
+        BookmarkStore.shared.update(Self.profile) { tree in tree.remove(tree.allPages.filter { $0.title == "Café news" }.map(\.id)) }
+        _ = try await run(webView, "await window.zigzagRefresh();")
+        try await press(webView, "ArrowUp")
+        #expect(try await rows(webView) == ["New*", "Docs", "Work"])
+        withExtendedLifetime(window) {}
+    }
+
+    /// A change while you type in the page beside this one, in a split, leaves the keyboard there (#1057).
+    @Test func aChangeLeavesTheKeyboardInThePageBeside() async throws {
+        await BookmarkStoreTests.loaded()
+        let (tree, done) = Self.seed()
+        defer { done() }
+        let (webView, window, _) = try await load()
+        let beside = WKWebView(frame: webView.frame)
+        let both = NSView(frame: webView.frame)
+        window.contentView = both
+        both.addSubview(webView)
+        both.addSubview(beside)
+        #expect(window.makeFirstResponder(webView))
+        try await press(webView, "ArrowDown")
+        #expect(window.makeFirstResponder(beside))
+        BookmarkStore.shared.update(Self.profile) { $0.add(.page(URL(string: "https://new.example.com/")!, title: "New"), to: tree.bar, at: 0) }
+        _ = try await run(webView, "await window.zigzagRefresh();")
+        try await settle()
+        #expect(window.firstResponder === beside)
+        // Back on the list, the keys carry on from the same row.
+        try await press(webView, "ArrowDown")
+        #expect(try await rows(webView) == ["New", "Docs", "Work*", "Café news"])
         withExtendedLifetime(window) {}
     }
 

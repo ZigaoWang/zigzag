@@ -49,9 +49,10 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.deletingTakesTheChosenAndUndoPutsThemBack
 - After the Delete key → the next row is chosen and has the keyboard, so Delete again, Return, ↑ and ↓ carry on from it.
   Test: BookmarksPageTests.deletingCarriesOnFromTheNextRow
-- A bookmark changed while the page is open, on it or anywhere else → the list shows it and stays where it was scrolled, however long it is; the chosen rows stay chosen, and the row with the keyboard keeps it.
+- A bookmark changed while the page is open, on it or anywhere else → the list shows it and stays where it was scrolled, however long it is; the chosen rows stay chosen, and the keys carry on from the row that had the keyboard. The keyboard stays in the page beside it in a split, or in a panel, while you type there.
   Test: BookmarksPageTests.aChangeKeepsALongListsPlace
   Test: BookmarksPageTests.aChangeElsewhereLeavesTheKeyboardOnItsRow
+  Test: BookmarksPageTests.aChangeLeavesTheKeyboardInThePageBeside
 - A row's right-click → Open in New Tab, Open in New Window, Open in Split View, Copy Link, Edit…, Delete; a folder's → Open All in Tabs, Rename…, Delete. Edit… asks for the name and address, Rename… for the folder's name.
   Test: BookmarksPageTests.aRowsMenuOffersWhatItCanDo
 - Open All in Tabs → every bookmark in the folder and its folders opens in tabs behind, in order; past 10 it asks first.
