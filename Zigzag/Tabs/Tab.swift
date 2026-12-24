@@ -241,7 +241,10 @@ final class Tab: NSObject {
     private var settingsProfileAsked: UUID?
     /// The extension Settings was asked to open before this tab had its page: opened once it has.
     private var settingsExtensionAsked: String?
-    private(set) var isPlayingAudio = false
+    private(set) var isPlayingAudio = false {
+        // Heard until now, so it wasn't left alone (#1057).
+        didSet { if oldValue, !isPlayingAudio { lastSeen = TabSleep.uptime } }
+    }
     private(set) var isMuted = false
     private(set) var hasLoadedOnce = false
     private(set) var snapshot: NSImage? {
@@ -287,7 +290,8 @@ final class Tab: NSObject {
     /// A picture of the page is on its way.
     var isTakingPicture: Bool { picturesAsked > 0 }
     var lastActivated: Date { didSet { lastSeen = TabSleep.uptimeOn(lastActivated) } }
-    /// When you last saw it, by `TabSleep.uptime`: its time to sleep counts from here, the Mac's own sleep left out.
+    /// When you last saw or heard it, by `TabSleep.uptime`: its time to sleep counts from here, the Mac's own sleep left
+    /// out.
     var lastSeen: TimeInterval
     let createdAt: Date
     /// True for a tab opened by a search from the command bar, until the user leaves the results page.

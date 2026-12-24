@@ -255,6 +255,19 @@ struct TabSleepTests {
         }
     }
 
+    @Test func aTabHeardUntilNowWasntLeftAlone() {
+        inWindow(2) { manager, tabs in
+            tabs[1].lastActivated = Date().addingTimeInterval(-120 * minute)
+            tabs[1].debugShowSound(playing: true, muted: false)
+            #expect(!isPicked(tabs[1], in: manager))
+            tabs[1].debugShowSound(playing: false, muted: false)
+            #expect(!isPicked(tabs[1], in: manager))
+            // An hour of silence.
+            tabs[1].lastSeen -= 61 * minute
+            #expect(isPicked(tabs[1], in: manager))
+        }
+    }
+
     @Test func webKitReasonsAreToldApart() {
         #expect(PageStop(webKitReason: 0, lowOnMemoryAgo: nil) == .pageMemory)
         #expect(PageStop(webKitReason: 1, lowOnMemoryAgo: nil) == .processor)

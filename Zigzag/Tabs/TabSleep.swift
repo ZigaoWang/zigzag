@@ -28,7 +28,7 @@ nonisolated enum TabSleep {
 
     struct Candidate: Sendable {
         let id: UUID
-        /// How long since you last looked at it, the Mac's own sleep left out.
+        /// How long since you last saw or heard it, the Mac's own sleep left out.
         let unseen: TimeInterval
         /// On screen, playing, in a call, or from a site that notifies.
         let mustStay: Bool
