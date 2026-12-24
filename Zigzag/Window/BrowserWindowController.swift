@@ -3834,9 +3834,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func updatePageFullScreenForLayout() {
         // Closed as the last page here: nothing else would give the space back.
         guard let tab = tabManager.selectedTab else { endWholeScreen(); return }
-        if let full = pageFullScreenTab,
-           Self.wholeScreenEnds(selectedIsFull: tab === full, inSplit: tabManager.split(for: tab) != nil) {
-            // A page that leaves the screen takes its full screen with it; a split keeps the fill in its pane.
+        if let full = pageFullScreenTab, tabManager.isShownElsewhere(full)
+            || Self.wholeScreenEnds(selectedIsFull: tab === full, inSplit: tabManager.split(for: tab) != nil) {
+            // A page that leaves the screen takes its full screen with it; a split keeps the fill in its pane, and so
+            // does another window that shows the page now (#162).
             if paneIndex(of: full) == nil { PageFullScreen.exit(full) }
             endWholeScreen()
         }

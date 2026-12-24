@@ -45,6 +45,9 @@ page is the one hand-off to WebKit's own full screen.
 - The page goes into a split → it keeps its fill in its pane and the Space is given back.
   Test: WholeScreenLayoutTests.theWholeScreenEndsWhenThePageIsNoLongerAlone
   Test: WholeScreenLayoutTests.aVideoThatGoesIntoASplitKeepsItsFill
+- With tabs shared between windows, choose the tab in another window → the page goes there, and the window it left gives
+  the Space back, its sidebar and bar around Show Here.
+  Test: WholeScreenLayoutTests.aVideoTakenByAnotherWindowEndsTheWholeScreenHere
 - Leave Zigzag for another app → the video stays in its page, not in the mini player.
   No test yet.
 - Quit while the page has the Space → the window comes back windowed.

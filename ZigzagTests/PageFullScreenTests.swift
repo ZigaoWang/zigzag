@@ -636,6 +636,22 @@ struct WholeScreenLayoutTests {
         }
     }
 
+    /// With tabs shared between windows, a full-screen video chosen in another window goes there, and the window it
+    /// left has its sidebar and bar back.
+    @Test func aVideoTakenByAnotherWindowEndsTheWholeScreenHere() throws {
+        let space = Library.shared.spaces[0].id
+        let store = TabStore()
+        let manager = TabManager(spaceID: space, store: store), there = TabManager(spaceID: space, store: store)
+        defer { there.invalidate(); manager.invalidate() }
+        let video = try page("video")
+        try withWholeScreen(manager, [video]) { controller in
+            there.select(video)
+            #expect(manager.selectedTab === video && manager.isShownElsewhere(video))
+            #expect(!controller.hasWholeScreen(video))
+            #expect(!controller.root.isImmersive)
+        }
+    }
+
     /// Plain Esc in a window in macOS full screen with no page filling itself stays with the page (#942).
     @Test func escInAFullScreenWindowStaysWithThePage() throws {
         let space = Library.shared.spaces[0].id
