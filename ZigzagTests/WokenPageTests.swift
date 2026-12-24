@@ -336,6 +336,34 @@ struct WokenPageTests {
         }
     }
 
+    /// A page that stopped and can't load as you go back to it: once it can, it comes back where you were, with what
+    /// you'd typed, left meanwhile or not (#1057).
+    @Test(arguments: [false, true])
+    func aPageThatCouldntLoadComesBackWhereYouWere(left: Bool) async throws {
+        let html = Self.longPage
+        // An answer with nothing in it, which Zigzag's error page explains.
+        try await leaving(typing: true, page: { turn in turn == 2 ? .init(status: "502 Bad Gateway") : .html(html) }) { manager, tab, other in
+            try await stop(tab)
+            manager.select(tab)
+            #expect(await until { tab.showsErrorDocument && tab.pageShows && tab.webView?.isLoading == false })
+            if left {
+                manager.select(other)
+                let state = await read(tab)
+                #expect(state?.scroll.y == 3000 && tab.place?.y == 3000 && state?.fields == Self.typed, "\(String(describing: state))")
+                manager.select(tab)
+            }
+            tab.reload()
+            var y: Double?, text: String?
+            for _ in 0..<500 {
+                y = try? await tab.webView?.evaluateJavaScript("scrollY") as? Double
+                text = await note(tab)
+                if tab.pageShows, y == 3000, text == "half written" { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(!tab.showsErrorDocument && tab.pageShows && y == 3000 && text == "half written", "at \(y ?? -1), holding \(text ?? "nothing")")
+        }
+    }
+
     /// Its page stopped out of sight and was loaded again there (Reload Page on its row): going to it loads nothing more.
     @Test func aStoppedPageLoadedAgainIsntReloadedAsYouGoToIt() async throws {
         let html = Self.longPage

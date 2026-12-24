@@ -1168,8 +1168,8 @@ final class Tab: NSObject {
     }
 
     private func restorePageState(in webView: WKWebView) {
-        // WebKit's copy of the page, about to be asked for again: what's kept is for the page that comes.
-        guard let kept = keptState, !awaitsReload else { return }
+        // WebKit's copy of the page, about to be asked for again, or an error page: what's kept is for the page that comes.
+        guard let kept = keptState, !awaitsReload, !showsErrorDocument else { return }
         keptState = nil
         defer { pageState = nil }
         // On screen, what was read of this document as you left it is in it still, or you've sent or cleared it.
@@ -1223,7 +1223,7 @@ final class Tab: NSObject {
 
     /// Whether a page loading back, read at `scroll`, is where it stays: put back, or seen and moved since.
     private func isInPlace(at scroll: CGPoint) -> Bool {
-        guard pageShows else { return false }
+        guard pageShows, !showsErrorDocument else { return false }
         if placedCommit == documentCommits { return settledCommit == documentCommits }
         return !keepsPlace || scroll != .zero
     }
@@ -3690,8 +3690,8 @@ extension Tab: WKNavigationDelegate {
         let isErrorPage = ErrorPage.committed(navigation, in: webView)
         if webView === self.webView {
             asksAboutError = false
-            // In place of WebKit's copy of it: what you typed into that is kept for this one.
-            if restoresPageState, awaitsReload { keptState = pageState }
+            // In place of WebKit's copy of it, or an error page: what you typed into the one before is kept for the next.
+            if restoresPageState, awaitsReload || isErrorPage { keptState = pageState }
             awaitsReload = restoredPage == .reloads
             // Loaded again since it stopped: only an error page is still asked for again as the tab is shown.
             if !isErrorPage { reloadWhenShown = false }

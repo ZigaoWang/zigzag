@@ -568,6 +568,8 @@
   Test: WokenPageTests.leavingBeforeThePageIsBackKeepsWhereYouWere
   Test: WokenPageTests.aPageHalfBackKeepsWhatIsntThereYet
   Test: WokenPageTests.whatYouTypeInAKeptPageGoesIntoTheOneAskedFor
+- A page loading back can't load → where you were and what you'd typed are kept while Zigzag's error page shows, and are there once Try Again brings the page.
+  Test: WokenPageTests.aPageThatCouldntLoadComesBackWhereYouWere
 - Send or clear what you typed in a page still loading back → it stays gone: not kept as you leave the tab again, and not put back once the page has loaded.
   Test: WokenPageTests.whatYouSentWhileItLoadsStaysGone
 - Go to a tab whose page stopped out of sight and has been loaded again since (Reload Page) → its page is there as it is, not loaded once more; one still on its way comes with that load.
