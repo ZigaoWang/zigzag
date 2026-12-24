@@ -285,6 +285,24 @@ struct TutorialTests {
         }
     }
 
+    @Test func theFirstStepScrollsNewTabIntoSight() throws {
+        try inWindow { controller in
+            // Enough pinned tabs that New Tab is below the part of the list you see.
+            let pages = (0..<60).map { (url: URL(string: "http://127.0.0.1:9/pinned/\($0)")!, title: "Pinned \($0)") }
+            _ = Library.shared.appendBookmarks(pages, to: controller.tabManager.currentSpaceID)
+            let list = controller.sidebar.list
+            list.reload(animated: false)
+            controller.root.layoutSubtreeIfNeeded()
+            let row = try #require(list.newTabRow), clip = try #require(list.enclosingScrollView?.contentView)
+            #expect(!clip.bounds.intersects(clip.convert(row.bounds, from: row)), "row \(row.frame) already in sight in \(clip.bounds)")
+            let tour = try start(at: "newTab", in: controller)
+            let shown = clip.convert(row.bounds, from: row)
+            #expect(clip.bounds.insetBy(dx: -1, dy: -1).contains(shown), "row \(shown) list \(clip.bounds)")
+            let ring = try #require(tour.debugRing)
+            #expect(ring.contains(tour.convert(shown, from: clip)), "ring \(ring) row \(tour.convert(shown, from: clip))")
+        }
+    }
+
     @Test func theCardIsBesideTheSpaceEditor() throws {
         try inWindow { controller in
             let tour = try start(at: "space", in: controller)
