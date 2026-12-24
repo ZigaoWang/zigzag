@@ -608,6 +608,27 @@ struct PasswordMenuTests {
         host.promptOverlay.subviews.contains { ($0 as? SavePasswordPrompt)?.dismissing == false }
     }
 
+    /// A sign-in that ends on another site keeps its question while that page changes its own address, and loses it
+    /// with the next site.
+    @Test func aSignInThatLandsOnAnotherSiteKeepsItsQuestion() async throws {
+        try await withPage("home") { url in
+            let app = try openApp(url)
+            defer { app.window?.close() }
+            defer { SavePasswordPrompt.debugClose() }
+            let page = try await loaded(app.tab)
+            let login = try #require(Origin(URL(string: "https://login.example.com/")))
+            SavePasswordPrompt.show(.save(username: "sam"), origin: login, password: SecretString("fake-pass"), in: app.tab)
+            #expect(await until { asksToSave(in: app) })
+            _ = try await page.evaluateJavaScript("history.pushState({}, '', '/home')")
+            #expect(await until { app.tab.url?.path == "/home" })
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(asksToSave(in: app))
+            let port = try #require(url.port)
+            app.tab.load(try #require(URL(string: "http://localhost:\(port)/")))
+            #expect(await until { !asksToSave(in: app) })
+        }
+    }
+
     /// A login sent in a sign-in pop-up was never offered: the pop-up closes before anything could ask in it.
     @Test func aSignInPopUpThatClosesItselfOffersToSave() async throws {
         try await withPopUp(form(password: "current-password", button: "Sign in")) { app, popup, _ in

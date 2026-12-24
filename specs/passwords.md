@@ -58,6 +58,8 @@
 ## Saving
 - Sign in with a password you typed → once the site takes it, Save password? (or Update password?) at the top of the page; a wrong one, the form back empty, is never offered.
   Test: DialogPasswordFixesTests.failedSignInIsDropped
+- A sign-in that ends on another site (login.example.com, then the app's own) → the question stays there too, also as that page changes its own address, and goes once the tab goes on to a third site.
+  Test: PasswordMenuTests.aSignInThatLandsOnAnotherSiteKeepsItsQuestion
 - Sign in on a site's pop-up window → once the site takes it, or the pop-up closes itself, the same question comes up as the pop-up closes, over the page that opened it, and stays while that page is on its own site.
   Test: PasswordMenuTests.aSignInPopUpThatClosesItselfOffersToSave
   Test: PasswordMenuTests.aPopUpYouCloseOnceSignedInOffersToSave

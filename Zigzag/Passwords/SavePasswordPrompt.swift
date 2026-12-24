@@ -37,8 +37,9 @@ final class SavePasswordPrompt: FloatingPanelView {
     /// The tab that signed in, and the window it's in.
     private weak var tab: Tab?
     private weak var controller: PromptHost?
-    /// The site it's about, or for a pop-up's login the one its tab is on: the tab going anywhere else ends the question.
-    private var site = ""
+    /// The site it's about (not a pop-up's) and the one its tab was on as it came up, where a sign-in may have landed:
+    /// the tab going anywhere else ends the question.
+    private var sites: Set<String> = []
     private var tabsToken: SignalToken?
     private var urlToken: SignalToken?
     private var frameObservers: [Any] = []
@@ -128,7 +129,8 @@ final class SavePasswordPrompt: FloatingPanelView {
         prompt.saveButton.onClick = { [weak prompt] _ in prompt?.close(saved: true) }
         prompt.tab = tab
         prompt.controller = controller
-        prompt.site = Self.site(of: (fromPopUp ? tab.url?.host() : nil) ?? origin.host)
+        let landed = tab.url?.host()
+        prompt.sites = Set([fromPopUp && landed != nil ? nil : origin.host, landed].compactMap { $0 }.map(Self.site(of:)))
         // It slides down from the top edge of its page, like every question a page asks.
         prompt.slidesFromTop = true
         prompt.isHidden = true
@@ -138,7 +140,7 @@ final class SavePasswordPrompt: FloatingPanelView {
         prompt.tabsToken = controller.observePromptTabs { [weak prompt] in prompt?.followTab() }
         // The tab went to another site: this was the last site's question.
         prompt.urlToken = tab.changed.observe { [weak prompt, weak tab] change in
-            guard change == .url, let prompt, let host = tab?.url?.host(), Self.site(of: host) != prompt.site else { return }
+            guard change == .url, let prompt, let host = tab?.url?.host(), !prompt.sites.contains(Self.site(of: host)) else { return }
             prompt.close(saved: false)
         }
         // The window resizing, the sidebar coming or going, or the split moving: it stays on its page.
