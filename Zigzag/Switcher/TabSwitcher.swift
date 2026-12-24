@@ -597,15 +597,15 @@ final class TabThumbnailView: InteractiveView {
     private func place(_ icon: FaviconView, _ title: Label, in area: NSRect, audio: Bool = false) {
         let iconSize = Tokens.Metric.favicon
         let speaker = audio ? Tokens.Space.x1 + Tokens.Metric.compactIconButton : 0
-        let textWidth = max(0, min(title.textWidth, area.width - iconSize - Tokens.Space.x2 - Tokens.Space.x2 - speaker))
-        let total = iconSize + Tokens.Space.x2 + textWidth + speaker
+        let ink = max(0, min(title.inkWidth, area.width - iconSize - Tokens.Space.x2 - Tokens.Space.x2 - speaker))
+        let total = iconSize + Tokens.Space.x2 + ink + speaker
         let x = area.minX + max(Tokens.Space.x1, (area.width - total) / 2)
         icon.frame = NSRect(x: x, y: area.minY + (area.height - iconSize) / 2, width: iconSize, height: iconSize)
-        let h = title.lineHeight
-        title.frame = NSRect(x: icon.frame.maxX + Tokens.Space.x2, y: area.minY + (area.height - h) / 2, width: textWidth, height: h)
+        let h = title.lineHeight, textX = icon.frame.maxX + Tokens.Space.x2
+        title.frame = NSRect(x: textX - Label.inset, y: area.minY + (area.height - h) / 2, width: ink + Label.inset * 2, height: h)
         if audio {
             let size = Tokens.Metric.compactIconButton
-            audioButton.frame = NSRect(x: title.frame.maxX + Tokens.Space.x1, y: area.minY + (area.height - size) / 2, width: size, height: size)
+            audioButton.frame = NSRect(x: textX + ink + Tokens.Space.x1, y: area.minY + (area.height - size) / 2, width: size, height: size)
         }
     }
 
