@@ -31,6 +31,8 @@ final class DownloadItem {
     fileprivate var isStopping = false
     /// Resume came before that answer: it goes on once it's here.
     fileprivate var resumesOnceStopped = false
+    /// What it last went on from, and the size of its part then.
+    fileprivate var resumedFrom: (data: Data, size: Int64)?
     /// The file this download replaces once it's done; until then it goes to a hidden file beside it, so a failed
     /// or canceled download never costs you the one you had.
     fileprivate var replaces: URL?
@@ -493,6 +495,7 @@ final class DownloadManager: NSObject {
     func debugChanged(_ item: DownloadItem) { changed.send(item) }
     func debugSetHandoffLine(_ line: String?, of item: DownloadItem) { item.handoffLine = line }
     func debugHasHiddenPage(_ item: DownloadItem) -> Bool { helpers[item.id] != nil }
+    func debugHasResumeData(_ item: DownloadItem) -> Bool { item.resumeData != nil }
     func debugSetFailure(_ failure: String?, of item: DownloadItem) { item.failure = failure }
     /// For tests: writes the saved list now, waiting for it, so a fresh manager can read it.
     func debugSaveNow() { save(waiting: true) }
@@ -716,7 +719,7 @@ final class DownloadManager: NSObject {
 
     /// The transfer stopped: keeps what's needed to go on, if anything, and notes the part it left.
     private func stopped(_ item: DownloadItem, resumeData: Data?) {
-        item.resumeData = resumeData
+        item.resumeData = Self.resumeData(of: item, given: resumeData)
         notePart(item)
     }
 
@@ -738,6 +741,26 @@ final class DownloadManager: NSObject {
                 self?.dropIfForgotten(item)
             }
         }
+    }
+
+    /// Takes what a stopped download goes on from, kept aside until more of the file has come.
+    private static func takeResumeData(of item: DownloadItem) -> Data? {
+        let data = item.resumeData
+        item.resumeData = nil
+        item.resumedFrom = data.flatMap { data in partSize(of: item).map { (data, $0) } }
+        return data
+    }
+
+    /// What a download that stopped goes on from. When nothing has come since it was last started, that's what it had
+    /// then: WebKit gives none, or data that counts the part twice.
+    private static func resumeData(of item: DownloadItem, given data: Data?) -> Data? {
+        guard let from = item.resumedFrom, from.size == partSize(of: item) else { return data }
+        return from.data
+    }
+
+    private static func partSize(of item: DownloadItem) -> Int64? {
+        guard let part = item.part else { return nil }
+        return (try? FileManager.default.attributesOfItem(atPath: part.path))?[.size] as? Int64
     }
 
     /// Whether a download can stop for now and go on later: one fetched from a web address. A file the page made
@@ -836,8 +859,7 @@ final class DownloadManager: NSObject {
                 self?.changed.send(item)
             }
         }
-        if let data = item.resumeData {
-            item.resumeData = nil
+        if let data = Self.takeResumeData(of: item) {
             webView.resumeDownload(fromResumeData: data, completionHandler: attach)
         } else if let url = item.sourceURL {
             // Starting over: the new copy goes to the same file.
@@ -939,8 +961,7 @@ final class DownloadManager: NSObject {
         // A new attempt hasn't been handed off.
         item.handoffLine = nil
         guard canRetry(item), let webView = webView(for: item) else { return false }
-        if let data = item.resumeData {
-            item.resumeData = nil
+        if let data = Self.takeResumeData(of: item) {
             item.failure = nil
             item.state = .downloading
             item.startedAgain = true
@@ -1216,7 +1237,7 @@ extension DownloadManager: WKDownloadDelegate {
         // It has its file only when it was started before. With its private window gone, nobody could go on with it.
         if item.destination != nil, !item.isForgotten {
             markPaused(item)
-            stopped(item, resumeData: data)
+            stopped(item, resumeData: nil)
             changed.send(item)
             return
         }
@@ -1732,7 +1753,7 @@ extension DownloadManager: WKDownloadDelegate {
         item.progressObservation = nil
         stopped(item, resumeData: resumeData)
         // Nothing to go on from: its part goes, and a file it would have replaced stays as it was.
-        if resumeData == nil { discardPartial(item) }
+        if item.resumeData == nil { discardPartial(item) }
         if item.state != .cancelled {
             item.state = .failed
             item.failure = Self.failure(error, savingInto: item.destination?.deletingLastPathComponent())

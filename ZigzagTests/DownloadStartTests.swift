@@ -423,6 +423,7 @@ struct DownloadStartTests {
     // MARK: Temporary names
 
     nonisolated private static let partBody = Data(repeating: 7, count: 200_000)
+    nonisolated private static let laterBody = Data(repeating: 8, count: 200_000)
 
     /// How much of a held download comes before it stops.
     nonisolated private static let heldBytes = 50_000
@@ -432,6 +433,7 @@ struct DownloadStartTests {
         private let lock = NSLock()
         private var holding = true, silent = false, unanswered = 0
         private var locked = false
+        private var resumes = false
         var isHolding: Bool {
             get { lock.withLock { holding } }
             set { lock.withLock { holding = newValue } }
@@ -448,6 +450,11 @@ struct DownloadStartTests {
                 if silent { unanswered += 1 }
                 return silent
             }
+        }
+        /// Whether the server lets a download go on from its part.
+        var isResumable: Bool {
+            get { lock.withLock { resumes } }
+            set { lock.withLock { resumes = newValue } }
         }
         /// The next request is told to sign in; the one after it is let in.
         func lockOnce() { lock.withLock { locked = true } }
@@ -471,6 +478,9 @@ struct DownloadStartTests {
             var reply = LocalPageServer.Reply(headers: ["Content-Type": "application/octet-stream",
                                                         "Content-Disposition": "attachment; filename=\"\(name)\""],
                                               body: partBody)
+            reply.resumable = gate.isResumable
+            // What comes after the hold can be told from what came before it.
+            if path.hasPrefix("/held/"), !gate.isHolding { reply.body = laterBody }
             let picksUp = path.hasPrefix("/ranged/")
             if picksUp { reply.headers.merge(["ETag": "\"one\"", "Accept-Ranges": "bytes"]) { $1 } }
             if picksUp || path.hasPrefix("/held/"), gate.isHolding {
@@ -527,6 +537,20 @@ struct DownloadStartTests {
                     done.resume(returning: DownloadManager.shared.track(download, window: window, profile: profile))
                 }
             }
+        }
+
+        /// The size of the file under its temporary name.
+        var partSize: Int { (try? Data(contentsOf: file.appendingPathExtension("download")))?.count ?? 0 }
+
+        /// Paused partway, on a server that lets it go on; what it asks for next is sent whole.
+        func pausedDownload(window: NSWindow) async throws -> DownloadItem {
+            let item = await download("held", in: window)
+            try await wait { DownloadManager.shared.canPause(item) }
+            DownloadManager.shared.pause(item)
+            try await wait { DownloadManager.shared.debugHasResumeData(item) }
+            try #require(DownloadManager.shared.debugHasResumeData(item))
+            gate.isHolding = false
+            return item
         }
 
         func wait(_ seconds: Double = 10, until done: () -> Bool) async throws {
@@ -923,6 +947,34 @@ struct DownloadStartTests {
             #expect(signIns.asked == 1)
             #expect(item.state == .finished)
             #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+        }
+    }
+
+    /// Canceled at the sign-in of a resumed download, it's paused again with its part, and the next Resume goes on from
+    /// there.
+    @Test func aResumedDownloadCanceledAtItsSignInKeepsItsPart() async throws {
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        parts.gate.isResumable = true
+        try await signingIn(parts) { window, signIns in
+            let item = try await parts.pausedDownload(window: window)
+            let part = parts.partSize
+            #expect(part > 0)
+            signIns.answer = .cancel
+            for _ in 0..<2 {
+                parts.gate.lockOnce()
+                DownloadManager.shared.resume(item)
+                #expect(item.state == .downloading)
+                try await parts.wait { item.state != .downloading }
+                #expect(item.state == .paused)
+                #expect(parts.partSize == part)
+                #expect(DownloadManager.shared.debugHasResumeData(item))
+            }
+            #expect(signIns.asked == 2)
+            DownloadManager.shared.resume(item)
+            try await parts.wait { item.state != .downloading }
+            #expect(item.state == .finished)
+            #expect(try Data(contentsOf: parts.file) == Self.partBody.prefix(part) + Self.laterBody.dropFirst(part))
         }
     }
 

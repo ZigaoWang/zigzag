@@ -22,6 +22,8 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
         var length = Length.told
         /// Sends the body in pieces of `bytes`, `every` so many seconds: a slow download.
         var pace: (bytes: Int, every: Double)?
+        /// Sends only the rest when asked for it, so a download stopped partway can go on.
+        var resumable = false
 
         static func html(_ text: String) -> Reply { Reply(body: Data(text.utf8)) }
 
@@ -39,6 +41,21 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
         a.play().then(() => document.title = 'played', () => document.title = 'blocked');
         </script>
         """)
+
+        /// When `resumable`: says so, and leaves out what the request says is there already.
+        fileprivate func goingOn(as request: String) -> Reply {
+            guard resumable else { return self }
+            var reply = self
+            reply.headers["Accept-Ranges"] = "bytes"
+            reply.headers["ETag"] = "\"file\""
+            let range = "range: bytes="
+            guard let line = request.components(separatedBy: "\r\n").first(where: { $0.lowercased().hasPrefix(range) }),
+                  let start = Int(line.dropFirst(range.count).prefix(while: \.isNumber)), start < body.count else { return reply }
+            reply.status = "206 Partial Content"
+            reply.headers["Content-Range"] = "bytes \(start)-\(body.count - 1)/\(body.count)"
+            reply.body = Data(body.dropFirst(start))
+            return reply
+        }
     }
 
     let listener: NWListener
@@ -61,8 +78,9 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
         listener.newConnectionHandler = { [weak self] connection in
             connection.start(queue: queue)
             connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, _, _ in
-                let words = String(decoding: data ?? Data(), as: UTF8.self).components(separatedBy: " ")
-                guard words.count > 1, let reply = respond(words[0], words[1]) else {
+                let request = String(decoding: data ?? Data(), as: UTF8.self)
+                let words = request.components(separatedBy: " ")
+                guard words.count > 1, let reply = respond(words[0], words[1])?.goingOn(as: request) else {
                     self?.held.append(connection)
                     return
                 }
