@@ -532,7 +532,8 @@ struct SettingsSitePermissionsTests {
             SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com", profile: Profile.defaultID)
             let settings = privacy()
             let headings = settings.debugHeadings
-            #expect(headings.filter { $0 == "Site Permissions" }.count == 1)
+            // It names the profile when another test's is still there.
+            #expect(headings.filter { $0.hasPrefix("Site Permissions") }.count == 1)
             #expect(headings.contains("Apps on This Mac"))
             // The rows start right under their heading, not a section's height further down.
             let gap = try #require(settings.debugSitesGap)

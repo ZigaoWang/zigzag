@@ -675,8 +675,9 @@ struct ImportStopTests {
         let profile = Profiles.shared.default
         let url = URL(string: "https://arc-history-\(UUID().uuidString).test/")!
         let undo = ImportUndo()
+        // Visited just now, so what other tests visited doesn't push it out of the newest ten.
         var summary = ImportCoordinator.Summary(source: "Arc")
-        ImportCoordinator.applyArcHistory([nil: [(url, "Arc History", 1, Date(timeIntervalSince1970: 2_000))]],
+        ImportCoordinator.applyArcHistory([nil: [(url, "Arc History", 1, Date())]],
                                           into: profile, undo: undo, summary: &summary)
         #expect(summary.history == 1)
         #expect(profile.history.recent(limit: 10).contains { $0.url == url })
