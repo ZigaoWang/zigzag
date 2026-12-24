@@ -13,32 +13,31 @@ struct SpecLinksTests {
         return try names.map { try String(contentsOf: folder.appendingPathComponent($0), encoding: .utf8) }
     }
 
-    /// The suite's body: its declaration and every `extension` of it in any file, each up to the next type declared at
-    /// the top level. Nil when no file declares the suite.
-    private static func body(of suite: String, in sources: [String]) -> String? {
-        let declaration = try! NSRegularExpression(pattern: "^(?:@\\w+(?:\\([^)]*\\))? )*(?:final )?(?:struct|class) \(suite)\\b", options: .anchorsMatchLines)
-        let part = try! NSRegularExpression(pattern: "^(?:@\\w+(?:\\([^)]*\\))? )*(?:(?:final )?(?:struct|class)|extension) \(suite)\\b", options: .anchorsMatchLines)
-        let next = try! NSRegularExpression(pattern: "^(?:@\\w+(?:\\([^)]*\\))? )*(?:final |private |fileprivate )*(?:struct|class|enum|extension) ", options: .anchorsMatchLines)
-        var declared = false
-        var bodies: [Substring] = []
-        for text in sources {
-            let all = NSRange(text.startIndex..., in: text)
-            if declaration.firstMatch(in: text, range: all) != nil { declared = true }
-            for found in part.matches(in: text, range: all) {
-                guard let start = Range(found.range, in: text) else { continue }
-                let rest = NSRange(start.upperBound..., in: text)
-                let end = next.firstMatch(in: text, range: rest).flatMap { Range($0.range, in: text)?.lowerBound } ?? text.endIndex
-                bodies.append(text[start.lowerBound..<end])
+    /// Each suite's body: its declaration and every `extension` of it in any file, each up to the next type declared at
+    /// the top level. Only suites a file declares.
+    private static func bodies(in sources: [String]) throws -> [String: String] {
+        let type = try NSRegularExpression(pattern: "^(?:@\\w+(?:\\([^)]*\\))? )*((?:final |private |fileprivate )*)(struct|class|enum|extension) (\\w+)", options: .anchorsMatchLines)
+        var declared: Set<String> = []
+        var bodies: [String: String] = [:]
+        for source in sources {
+            let text = source as NSString
+            let found = type.matches(in: source, range: NSRange(location: 0, length: text.length))
+            for (i, match) in found.enumerated() {
+                let kind = text.substring(with: match.range(at: 2)), name = text.substring(with: match.range(at: 3))
+                guard kind != "enum", !text.substring(with: match.range(at: 1)).contains("private") else { continue }
+                if kind != "extension" { declared.insert(name) }
+                let end = i + 1 < found.count ? found[i + 1].range.location : text.length
+                bodies[name, default: ""] += text.substring(with: NSRange(location: match.range.location, length: end - match.range.location)) + "\n"
             }
         }
-        return declared ? bodies.joined(separator: "\n") : nil
+        return bodies.filter { declared.contains($0.key) }
     }
 
     @Test func everySpecTestExists() throws {
         let specs = Self.repo.appendingPathComponent("specs")
         let files = try FileManager.default.contentsOfDirectory(atPath: specs.path).filter { $0.hasSuffix(".md") }
         #expect(!files.isEmpty)
-        let sources = try Self.testSources()
+        let bodies = try Self.bodies(in: Self.testSources())
         var links = 0
         for file in files {
             let text = try String(contentsOf: specs.appendingPathComponent(file), encoding: .utf8)
@@ -55,7 +54,7 @@ struct SpecLinksTests {
                     continue
                 }
                 links += 1
-                guard let body = Self.body(of: String(parts[0]), in: sources) else {
+                guard let body = bodies[String(parts[0])] else {
                     Issue.record("\(file): no suite \(parts[0]) in ZigzagTests")
                     continue
                 }
