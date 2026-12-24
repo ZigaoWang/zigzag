@@ -137,8 +137,10 @@ the update card, the tab numbers) treats the column as without it.
   as tiles. Resting on a shut folder brings the whole sidebar out over the column, then its row's rest its panel (#671).
   No test yet.
 - A split or tile group → one tall tile, a square per page stacked in the group's order, `Sidebar.foldedGap` apart
-  as tiles are with a hairline in the middle of the gap, on one fill (#1028). Click a part → that page. The part you're on has the hover wash under it inside the selected card.
+  as tiles are with a hairline in the middle of the gap, on one fill (#1028): a closed split favorite's while you're
+  on another tab, the hover wash over all of it under the pointer. Click a part → that page. The part you're on has the hover wash under it inside the selected card.
   Test: SidebarIconsTests.tilesAreSquareInOneColumnAndASplitStacksItsPages
+  Test: SidebarIconsTests.aSplitRestsOnOneFill
 - A split favorite or a pinned tile's split → stacked the same way in the column: a square per page in the group's
   order, each icon at a tab's size, a hairline between, and each page's × on its own square.
   Test: FavoriteGroupTileTests.foldedASplitsTileStacksASquarePerPage

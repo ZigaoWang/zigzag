@@ -1067,6 +1067,44 @@ struct SidebarIconsTests {
         }
     }
 
+    /// A split you're not on rests on one fill, a closed split favorite's, in the column and widened, and all of it
+    /// lights under the pointer; a tab of one page and the open sidebar's split have none (#1028).
+    @Test func aSplitRestsOnOneFill() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                let maps = controller.tabManager.newTab(url: URL(string: "about:blank"), spaceID: tabs[0].spaceID, title: "Maps")
+                controller.tabManager.select(tabs[2])
+                settle(controller)
+                let list = controller.sidebar.list
+                @MainActor func fill(_ tab: Tab, is color: NSColor?) -> Bool {
+                    guard let layer = list.row(for: tab)?.layer else { return false }
+                    return CALayer.sameColor(layer.backgroundColor, color.map { list.cgColor($0) })
+                }
+                #expect(fill(tabs[0], is: nil), "the open sidebar")
+                fold(controller)
+                #expect(fill(tabs[0], is: Tokens.Chrome.tile) && fill(maps, is: nil), "the column")
+                rest(on: middle(try #require(list.row(for: tabs[2]))), in: controller)
+                try #require(controller.sidebar.isWidened)
+                settle(controller)
+                #expect(fill(tabs[0], is: Tokens.Chrome.tile) && fill(maps, is: nil), "widened")
+                let split = try #require(list.row(for: tabs[0]) as? TabRowView)
+                split.isHovered = true
+                split.debugPoint(atPart: 1)
+                #expect(fill(tabs[0], is: Tokens.Chrome.hover), "a page pointed at")
+                split.isHovered = false
+                split.debugPoint(atPart: nil)
+                #expect(fill(tabs[0], is: Tokens.Chrome.tile))
+                // Chosen, it has the card alone: nothing under it while the card slides there.
+                split.holdsCardBack = true
+                split.isSelected = true
+                #expect(fill(tabs[0], is: nil))
+                split.holdsCardBack = false
+                #expect(fill(tabs[0], is: Tokens.Chrome.card))
+                controller.root.debugEdgePointer(nil)
+            }
+        }
+    }
+
     /// A split favorite widened: one row with a line a page, each page's own name beside its icon, the icons where the
     /// column has them, and the page's × where a row has its, at the line's end; no × on the corner (#1010).
     @Test(arguments: [(2, false), (3, false), (4, false), (2, true), (4, true)])

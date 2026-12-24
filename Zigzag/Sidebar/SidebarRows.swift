@@ -19,6 +19,8 @@ class SidebarRowView: InteractiveView {
     var isMarked = false { didSet { if oldValue != isMarked { stateDidChange(animated: true) } } }
     /// A pinned page that's open: the open wash, as on a favorite's tile, so you can tell which are loaded.
     var showsOpenCard = false { didSet { if oldValue != showsOpenCard { stateDidChange(animated: false) } } }
+    /// A split stacked in the folded column: its pages rest on one fill, as a split favorite's do (#1028).
+    var restsOnTile = false { didSet { if oldValue != restsOnTile { stateDidChange(animated: false) } } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -121,7 +123,7 @@ class SidebarRowView: InteractiveView {
         } else if isHovered {
             base = Tokens.Chrome.hover
         } else {
-            base = nil
+            base = restsOnTile ? Tokens.Chrome.tile : nil
         }
         // Hover comes and goes at once, both ways: you sweep over these rows all day, and a fade there only reads
         // as lag. Only a change you made (picking rows) eases in.
@@ -582,6 +584,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     override func iconOnlyChanged() {
         super.iconOnlyChanged()
         formChanged()
+        restsOnTile = iconOnly && isSplit
     }
 
     /// Its icon alone, or a row with its title: only what each of them shows changes, on every row each time the
@@ -1003,6 +1006,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         [partnerIcon, partnerTitle, divider].forEach { $0.isHidden = !isSplit }
         refreshPartner()
         refreshExtras()
+        restsOnTile = iconOnly && isSplit
     }
 
     private func refreshExtras() {
@@ -1458,8 +1462,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     override func stateDidChange(animated: Bool) {
         super.stateDidChange(animated: animated)
-        // Pointing at one part of a split, that part is lit (`partWash`), not the whole row.
-        if closesInPart, pointedPart != nil, isHovered, !isSelected, !isMarked, !isPressed, !isLifted {
+        // Pointing at one part of a split, that part is lit (`partWash`), not the whole row. Stacked in the column, its
+        // pages light as one, as a split favorite's do.
+        if closesInPart, !iconOnly, pointedPart != nil, isHovered, !isSelected, !isMarked, !isPressed, !isLifted {
             layer?.set(backgroundColor: nil, animated: false)
         }
         refreshTitleColor()

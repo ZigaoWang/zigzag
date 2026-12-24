@@ -212,7 +212,7 @@ concentric with it: its inset plus half the button's height. Other corners are `
 
 One look for each state, everywhere:
 
-- Rest: nothing (rows), `fieldFill` (fields, plain pills), `Chrome.field` (the sidebar's address), `Chrome.tile` (its favorites), `glassFill` (glass tiles).
+- Rest: nothing (rows), `fieldFill` (fields, plain pills), `Chrome.field` (the sidebar's address), `Chrome.tile` (its favorites, and a split in the folded column), `glassFill` (glass tiles).
 - Hover: icon buttons and the space keys, anywhere, `Chrome.buttonWash`: white at night, black by day, as strong as
   it takes to part from the ground under it by 1.2:1 (pressed 1.36:1), measured on the space's or the page's color
   and on black or white when that isn't known; rows on the frame `Chrome.hover`; elsewhere `Color.hoverFill`
