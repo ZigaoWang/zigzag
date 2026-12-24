@@ -247,6 +247,9 @@
   Test: SyncTests.aMoveChangesOnlyThePlaceOfWhatMoved
 - Edits made offline → sent when the Mac is back online, merged with what changed meanwhile.
   Test: SyncTests.editsMadeOfflineArriveWhenBackOnline
+- Something removed here while offline, or while sync was off, and still on iCloud → it stays removed and goes from the other Macs too. Edited on another Mac after it was removed here → the edit counts: it comes back, and the old removal isn't sent.
+  Test: SyncTests.aPageRemovedWhileSyncWasOffStaysRemoved
+  Test: SyncTests.aRemovalMadeOfflineMeetsAnEdit
 - Something removed on one Mac → removed on the other.
   Test: SyncTests.removalsReachTheOtherMac
 - A folder removed on one Mac while a page is filed into it on another → the page stays, at the top level of its space.

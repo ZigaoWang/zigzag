@@ -267,7 +267,7 @@ import Testing
         }
         session.saved(saved, sentAt: sentAt)
         var removed: [String] = []
-        for name in gone {
+        for name in gone where session.sendsRemoval(of: name) {
             if cloud.delete(name) { removed.append(name) } else { session.deleteFailed(name, .gone) }
         }
         session.deleted(removed)
@@ -935,6 +935,39 @@ extension SyncLibrary {
         for mac in [a, b] {
             #expect(mac.library.urls(in: "Personal").contains("filed"), "\(mac.library.urls(in: "Personal"))")
             #expect(mac.library.space(named: "Personal")?.folders?.isEmpty ?? true)
+        }
+    }
+
+    /// Removed while sync was off: turned on, it reads all of iCloud again, and the page doesn't come back.
+    @Test func aPageRemovedWhileSyncWasOffStaysRemoved() {
+        let (cloud, a, b) = twoMacs(Sample.library([Sample.space("Personal", [Sample.page("x"), Sample.page("y")])]))
+        a.session.server = nil
+        a.edit { $0.editSpace("Personal") { $0.bookmarks.removeAll { $0.title == "x" } } }
+        a.session.updateState { $0.zoneToken = nil }
+        a.session.server = a
+        a.fetch()
+        #expect(a.library.urls(in: "Personal") == ["y"], "it never shows again here")
+        a.session.requeue()
+        a.sync(); b.sync(); a.sync()
+        for mac in [a, b] { #expect(mac.library.urls(in: "Personal") == ["y"]) }
+        #expect(cloud.records.keys.filter { $0.hasPrefix("page.") }.count == 1)
+    }
+
+    /// Removed on a Mac that's offline and edited on another: the later one counts, on both, whichever syncs first.
+    @Test(arguments: [true, false]) func aRemovalMadeOfflineMeetsAnEdit(editLater: Bool) {
+        let (_, a, b) = twoMacs(Sample.library([Sample.space("Personal", [Sample.page("x"), Sample.page("y")])]))
+        a.online = false
+        if editLater { b.clock = a.clock + 60 } else { a.clock = b.clock + 60 }
+        a.edit { $0.editSpace("Personal") { $0.bookmarks.removeAll { $0.title == "x" } } }
+        b.edit { $0.editSpace("Personal") { $0.bookmarks[0].title = "renamed" } }
+        b.sync()
+        a.online = true
+        a.clock = max(a.clock, b.clock)
+        a.fetch()
+        #expect(a.library.urls(in: "Personal") == (editLater ? ["x", "y"] : ["y"]))
+        a.sync(); b.sync(); a.sync()
+        for mac in [a, b] {
+            #expect(mac.library.contents.spaces[0].bookmarks.map(\.title) == (editLater ? ["renamed", "y"] : ["y"]))
         }
     }
 

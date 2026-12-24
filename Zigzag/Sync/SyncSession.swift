@@ -504,6 +504,9 @@ final class SyncSession {
         queue((Array(state.unsent.subtracting(state.goneAsked)), deletes))
     }
 
+    /// Whether a removal waiting to go up still stands: not once an edit made later on another Mac brought the item back.
+    func sendsRemoval(of name: String) -> Bool { state.base[name] == nil }
+
     private func queue(_ changes: (saves: [String], deletes: [String])) {
         guard !changes.saves.isEmpty || !changes.deletes.isEmpty else { return }
         server?.queue(saves: SyncName.ordered(changes.saves), deletes: SyncName.ordered(changes.deletes))
@@ -792,6 +795,13 @@ final class SyncSession {
         state.serverPayloads[record.name] = record.payload
         let theirs = Self.clamped(SyncItem(SyncBody.decode(type: record.type, payload: record.payload), modified: record.modified), savedAt: record.serverModified)
         guard let mine = state.base[record.name] else {
+            // Removed here since that edit, and iCloud hasn't heard (sync was off, or this Mac offline): it stays
+            // removed, and the removal goes up.
+            if ancestor != nil, SyncName.id(record.name) != nil, let at = removedAt(record.name) ?? state.removed[record.name], at > theirs.modified {
+                queue(([], [record.name]))
+                return (false, false)
+            }
+            state.removed[record.name] = nil
             state.base[record.name] = theirs
             return (true, false)
         }

@@ -1776,6 +1776,11 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
     }
 
     func nextRecordZoneChangeBatch(_ context: CKSyncEngine.SendChangesContext, syncEngine: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
+        // A removal of something that has come back since isn't sent.
+        let undone = syncEngine.state.pendingRecordZoneChanges.filter { change in
+            if case .deleteRecord(let id) = change { session?.sendsRemoval(of: id.recordName) == false } else { false }
+        }
+        if !undone.isEmpty { syncEngine.state.remove(pendingRecordZoneChanges: undone) }
         let pending = syncEngine.state.pendingRecordZoneChanges.filter { context.options.scope.contains($0) }.sorted { a, b in
             func key(_ change: CKSyncEngine.PendingRecordZoneChange) -> (Int, Int, String) {
                 switch change {
