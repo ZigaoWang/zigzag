@@ -775,8 +775,9 @@ enum PageFilters {
 
     static func scripts(for injection: AdInjection, host: String) -> [WKUserScript] {
         let name = jsString(host)
+        // In a function of its own: what a scriptlet declares (safeSelf, scriptletGlobals) would tell the page of it.
         func script(_ body: String, in world: WKContentWorld) -> WKUserScript {
-            WKUserScript(source: "\(mark)\nif (location.hostname === \(name)) {\n\(body)\n}",
+            WKUserScript(source: "\(mark)\nif (location.hostname === \(name)) {\n(() => {\n\(body)\n})();\n}",
                          injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world)
         }
         var scripts = injection.page.map { script($0, in: .page) } + injection.isolated.map { script($0, in: world) }

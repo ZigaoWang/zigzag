@@ -659,6 +659,32 @@ struct AdFiltersTests {
         #expect(PageFilters.hosts(in: controller).isEmpty)
     }
 
+    /// A scriptlet's helpers stay its own: a page that looks for uBlock Origin's names on its window finds none.
+    @Test func aScriptletsHelpersAreNotOnThePagesWindow() async throws {
+        var all = try #require(try JSONSerialization.jsonObject(with: Self.scriptlets) as? [String: Any])
+        var scriptlets = try #require(all["scriptlets"] as? [[String: Any]])
+        scriptlets.append(["name": "safe-self.fn", "aliases": [], "body": "function safeSelf() { return { helps: 'yes' }; }", "dependencies": []])
+        scriptlets.append(["name": "helped.js", "aliases": [], "body": "function helped(name) { window[name] = scriptletGlobals.safeSelf.helps; }",
+                           "dependencies": ["safe-self.fn"]])
+        all["scriptlets"] = scriptlets
+        Self.serveEverything(scriptlets: try JSONSerialization.data(withJSONObject: all),
+                             filters: Self.list("Test filters", "www.youtube.com##+js(helped, zigzagFlag)"))
+        let (engine, directory) = makeEngine()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        engine.start()
+        try await waitUntilReady(engine)
+
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let youTube = "https://www.youtube.com/"
+        await PageFilters.prepare(configuration.userContentController, for: URL(string: youTube)!, mainFrame: true, wanted: true, engine: engine)
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 300), configuration: configuration)
+        await load(webView, at: youTube)
+        #expect(try await webView.callAsyncJavaScript("return window.zigzagFlag", contentWorld: .page) as? String == "yes")
+        #expect(try await webView.callAsyncJavaScript("return ['scriptletGlobals', 'safeSelf', 'helped'].filter((name) => name in window).join()",
+                                                      contentWorld: .page) as? String == "")
+    }
+
     /// A private window's web view, which no profile's store matches, keeps Zigzag's filters: it runs no extensions.
     @Test func aPrivatePageKeepsZigzagsFilters() {
         let configuration = WKWebViewConfiguration()
