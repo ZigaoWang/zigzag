@@ -164,7 +164,7 @@ struct SidebarIconsTests {
         }
     }
 
-    /// Folded, the toggle's tip and the menu item say Show Sidebar: the toggle opens it (#1028).
+    /// A private window has no + at its sidebar's foot, folded and opened again too.
     @Test func aPrivateWindowsSidebarOpensAgainWithoutThePlus() throws {
         try with(["addressBarPlace": "off"]) {
             let manager = TabManager(spaceID: Library.shared.spaces[0].id, isPrivate: true)
@@ -181,6 +181,7 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Folded, the toggle's tip and the menu item say Show Sidebar: the toggle opens it (#1028).
     @Test func foldedTheToggleAndTheMenuSayShowSidebar() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, _ in
