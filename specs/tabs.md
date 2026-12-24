@@ -552,6 +552,9 @@
 - The error page in a narrow or short page (a split, Zigzag Mini), with long words or a long host name → stays inside the page and scrolls down when it's taller; a long host name stays on one line and loses its start, never the domain it's registered under.
   Test: PageSurfaceTests.theErrorPageFitsItsPlace
   Test: PageSurfaceTests.theReasonStaysInsideANarrowPage
+- The error page names a place in Settings (Settings › Network) → it isn't split at its ›, and in quotes in Chinese or Japanese it stays whole on one line.
+  Test: ErrorPageTests.thePathToASettingHoldsTogether
+  Test: PageSurfaceTests.thePathToASettingStaysOnOneLine
 - The error page's words, and the site's name while a page loads → at least 4.5:1 on every space's card, in inks of the space's color, deeper or paler with Increase Contrast; light or dark as the card is.
   Test: ErrorPageTests.theWordsReadOnEverySpacesSurface
 - The error page in a private window, Zigzag Mini or an installed app → on the plain card, its words light or dark as the card is.

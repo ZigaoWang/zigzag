@@ -682,6 +682,29 @@ struct PageSurfaceTests {
         }
     }
 
+    /// The path to a setting stays on one line however wide the page is, in Chinese, which breaks between any two characters.
+    @Test func thePathToASettingStaysOnOneLine() async throws {
+        let messages = [("zh-Hans", "请检查网络连接，或在“设置 › 网络”中选择其他服务器，然后重试。"),
+                        ("zh-Hant", "請檢查網路連線，或在「設定 › 網路」中選擇其他伺服器，然後再試一次。")]
+        try await errorPage(NSSize(width: 860, height: 700)) { _, read in
+            for (language, message) in messages {
+                let lines = try await read("""
+                (() => {
+                  document.documentElement.lang = '\(language)';
+                  const message = document.querySelector('.message'), lines = [];
+                  message.innerHTML = '\(ErrorPage.phrased(message, language: language))';
+                  for (let width = 160; width <= 400; width += 10) {
+                    message.style.width = width + 'px';
+                    lines.push(message.querySelector('.path').getClientRects().length);
+                  }
+                  return lines;
+                })()
+                """)
+                #expect(lines.count == 25 && lines.allSatisfy { $0 == 1 }, "\(language): \(lines)")
+            }
+        }
+    }
+
     /// What Details say wraps inside a narrow page: a reason with nowhere marked to break, a long host in one, and the
     /// system's words, whose bracket stays with the word after it.
     @Test func theReasonStaysInsideANarrowPage() async throws {

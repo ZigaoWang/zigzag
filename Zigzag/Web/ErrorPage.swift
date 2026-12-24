@@ -706,6 +706,8 @@ enum ErrorPage {
     .actions.plain { margin-left: -10px; }
     /* Korean breaks at its spaces, Japanese where its phrases are marked (`phrased`), neither inside a word. */
     :lang(ko) :is(h1, .message, .why), :lang(ja) :is(h1, .message) { word-break: keep-all; }
+    /* Chinese breaks between any two characters, but not in the path to a setting (`phrased`). */
+    .path { white-space: nowrap; }
     #details { position: absolute; top: calc(100% - var(--gutter)); left: 0; width: 400px; max-width: calc(50vw + 50% - var(--gutter));
                margin-top: 18px; padding: 16px 0 var(--gutter); border-top: 1px solid var(--line); color: var(--muted); }
     .why { margin: 0 0 12px; text-wrap: pretty; overflow-wrap: anywhere; }
@@ -765,10 +767,16 @@ enum ErrorPage {
 
     /// `text`, escaped, with the places Japanese may break marked: before a word that starts a phrase, not before the
     /// particles and endings that belong to the word they follow. WebKit breaks it between any two letters otherwise.
-    /// In every language the path to a setting ("Settings › Network") holds together at its ›.
+    /// In every language the path to a setting ("Settings › Network") holds together at its ›, and in Chinese and
+    /// Japanese all of it between its quotes, where a name could break too.
     static func phrased(_ text: String, language: String) -> String {
         let text = text.replacingOccurrences(of: " › ", with: "\u{a0}›\u{a0}")
+        let quotedPath = "[“「][^“”「」]*›[^“”「」]*[”」]"
+        if language.hasPrefix("zh") {
+            return escape(text).replacingOccurrences(of: quotedPath, with: #"<span class="path">$0</span>"#, options: .regularExpression)
+        }
         guard language.hasPrefix("ja") else { return escape(text) }
+        let path = text.range(of: quotedPath, options: .regularExpression)
         let words = NLTokenizer(unit: .word)
         words.setLanguage(.japanese)
         words.string = text
@@ -780,8 +788,9 @@ enum ErrorPage {
             let opening = between.last.map { "「『（(〈《“".contains($0) } == true
             let starts = end > text.startIndex && !(text[range].first.map(isKana) ?? true)
             out += escape(String(opening ? between.dropLast() : between))
-            // After a mark any word may start a line, but not after a path's ›.
-            if !between.contains("›"), starts || (!between.isEmpty && end > text.startIndex) { out += "<wbr>" }
+            // After a mark any word may start a line, but not after a path's ›, nor inside its quotes.
+            let inPath = between.contains("›") || path.map { text.index(after: $0.lowerBound) < range.lowerBound && range.upperBound < $0.upperBound } == true
+            if !inPath, starts || (!between.isEmpty && end > text.startIndex) { out += "<wbr>" }
             if opening, let bracket = between.last { out += escape(String(bracket)) }
             out += escape(String(text[range]))
             end = range.upperBound
