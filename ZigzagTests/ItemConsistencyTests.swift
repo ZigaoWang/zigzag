@@ -581,21 +581,29 @@ import Testing
                 there.window?.close()
                 WindowManager.shared.forgetClosedForTesting()
             }
+            // A window in the other space, for rows carried there from this one.
+            let across = TabManager(spaceID: other)
+            defer { across.invalidate() }
+            let target = BrowserWindowController(tabManager: across, frame: NSRect(x: 900, y: 0, width: 900, height: 700))
+            defer { target.window?.close() }
             let tab = there.tabManager.pageTab(for: marks[0])
             let web = tab.ensureWebView()
             #expect(controller.tabManager.bookmarkTab(for: marks[0].id) == nil)
             var seen: [ConfirmSheet] = []
             @MainActor func sheet() -> ConfirmSheet? {
-                let new = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.filter { shown in !seen.contains { $0 === shown } }
+                let new = [controller, target].flatMap { $0.root.overlay.subviews.compactMap { $0 as? ConfirmSheet } }.filter { shown in !seen.contains { $0 === shown } }
                 seen += new
                 return new.last
             }
             let rows = marks.map { SidebarItem.bookmark($0.id) }
             let top = SidebarDrop(section: .bookmarks, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+            let firstTab = SidebarDrop(section: .tabs, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
             let ways: [(name: String, move: () -> Void)] = [
                 ("one", { controller.move(.pinned(marks[0].id), to: .pinned, at: TabManager.ItemLanding(space: other)) }),
                 ("picked, on a dot", { controller.listMovePickedToSpace(rows, spaceID: other) }),
                 ("picked, among the pinned", { controller.listMovePicked(rows, around: rows[0], to: top, in: other) }),
+                ("picked, among the tabs", { controller.listMovePickedToTabs(rows, at: 0, in: other, from: space) }),
+                ("picked, among another window's tabs", { _ = target.listMovePickedToWindow(rows, around: rows[0], to: firstTab, from: controller) }),
                 ("picked, by the menu", { controller.movePickedSidebarSet(rows, to: other) }),
                 ("picked pages, by the menu", { controller.moveMarked(rows, to: other) }),
             ]

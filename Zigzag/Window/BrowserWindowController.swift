@@ -4753,7 +4753,7 @@ extension BrowserWindowController: SidebarDelegate {
         // Every open page behind the picked rows: their tabs, their pinned pages (a split's other half included) and
         // the pages inside a picked folder, which the folder carries with it. The question is asked once for all of
         // them, as a single pinned page asks it for its own open pages.
-        let open = pickedOpenPages(items, from: self, stayKept: true)
+        let open = pickedOpenPages(items, from: self)
         confirmProfileCrossing(open, to: spaceID, restoreSpace: originSpace) { [weak self] in
             self?.movePickedNow(items, around: dragged, to: drop, in: spaceID)
         }
@@ -4773,7 +4773,7 @@ extension BrowserWindowController: SidebarDelegate {
     /// moves to that space in one change.
     func listMovePickedToSpace(_ items: [SidebarItem], spaceID: UUID, from originSpace: UUID? = nil) {
         guard !tabManager.isPrivate else { return }
-        let open = pickedOpenPages(items, from: self, stayKept: true)
+        let open = pickedOpenPages(items, from: self)
         confirmProfileCrossing(open, to: spaceID, restoreSpace: originSpace) { [weak self] in
             guard let self else { return }
             let change = {
@@ -4982,7 +4982,7 @@ extension BrowserWindowController: SidebarDelegate {
         if let folder = drop.folder, Library.shared.folder(folder)?.live != nil { return nil }
         let space = tabManager.currentSpaceID
         window?.makeKeyAndOrderFront(nil)
-        let open = pickedOpenPages(items, from: source, stayKept: drop.section == .bookmarks)
+        let open = pickedOpenPages(items, from: source)
         confirmProfileCrossing(open, to: space) { [weak self] in
             guard let self else { return }
             // Windows that don't share a store hand their tabs over first; a shared one already has them.
@@ -5037,7 +5037,7 @@ extension BrowserWindowController: SidebarDelegate {
         guard items.count > 1, !tabManager.isPrivate, !source.tabManager.isPrivate else { return nil }
         let space = tabManager.currentSpaceID
         window?.makeKeyAndOrderFront(nil)
-        let open = pickedOpenPages(items, from: source, stayKept: true)
+        let open = pickedOpenPages(items, from: source)
         confirmProfileCrossing(open, to: space) { [weak self] in
             guard let self else { return }
             let name = String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")
@@ -5099,8 +5099,9 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     /// The open pages behind a picked selection: its tabs, its pinned pages (a split's other half included) and every
-    /// page inside a picked folder, looked for in both windows, and in every window when they stay kept.
-    private func pickedOpenPages(_ items: [SidebarItem], from source: BrowserWindowController, stayKept: Bool = false) -> [Tab] {
+    /// page inside a picked folder, looked for in every window: from another space, they go there in all of them, among
+    /// the tabs too.
+    private func pickedOpenPages(_ items: [SidebarItem], from source: BrowserWindowController) -> [Tab] {
         var ids: [UUID] = []
         for item in items {
             switch item {
@@ -5114,7 +5115,7 @@ extension BrowserWindowController: SidebarDelegate {
         }
         var found = openPages(ids, from: source)
         var seen = Set(found.map(\.id))
-        if stayKept { found += tabManager.loadedInEveryWindow(ids).filter { seen.insert($0.id).inserted } }
+        found += tabManager.loadedInEveryWindow(ids).filter { seen.insert($0.id).inserted }
         for item in items {
             guard case .tab(let id) = item else { continue }
             for manager in [source.tabManager, tabManager] {
