@@ -2619,7 +2619,8 @@ final class MenuPanel: FloatingPanelView {
             row.item.badge.map { Row.badgeSize($0).width } ?? (row.item.shortcut.isEmpty ? 0 : ceil((row.item.shortcut as NSString).size(withAttributes: [.font: font]).width))
         }.max() ?? 0
         let leading: CGFloat = rows.first?.leadsCheck == true ? Row.checkColumn : 0
-        return Self.pad * 2 + Self.rowInset + leading + icon + widest + Tokens.Space.x6 + max(Row.checkSide, keys) + Self.rowInset
+        let title = min(widest, Tokens.Metric.menuTitleWidth)
+        return Self.pad * 2 + Self.rowInset + leading + icon + title + Tokens.Space.x6 + max(Row.checkSide, keys) + Self.rowInset
     }
 
     // MARK: Showing
@@ -2638,10 +2639,10 @@ final class MenuPanel: FloatingPanelView {
         menu.onClose = closed
         menu.isTouchSized = opensForTouch(from: anchor)
 
-        let width = ceil(max(menu.fittingWidth, minWidth + Self.pad * 2))
-        menu.noteWidth = width - (Self.pad + Self.rowInset) * 2
         let a = anchor.convert(anchor.bounds, to: nil)
         let area = host.convert(host.bounds, to: nil).insetBy(dx: Self.margin, dy: Self.margin)
+        let width = min(ceil(max(menu.fittingWidth, minWidth + Self.pad * 2)), area.width)
+        menu.noteWidth = width - (Self.pad + Self.rowInset) * 2
         let full = menu.contentHeight
         let height = min(full, area.height)
         var x = a.minX, maxY: CGFloat
@@ -2828,7 +2829,7 @@ final class MenuPanel: FloatingPanelView {
         guard let host = superview, window != nil else { return }
         let area = host.convert(host.bounds, to: nil).insetBy(dx: Self.margin, dy: Self.margin)
         var rect = convert(bounds, to: nil)
-        let width = ceil(max(rect.width, fittingWidth))
+        let width = min(ceil(max(rect.width, fittingWidth)), area.width)
         if width != rect.width { noteWidth = width - (Self.pad + Self.rowInset) * 2 }
         let height = min(contentHeight, area.height)
         rect = NSRect(x: min(rect.minX, max(area.minX, area.maxX - width)), y: rect.maxY - height, width: width, height: height)
@@ -2964,8 +2965,8 @@ final class MenuPanel: FloatingPanelView {
         menu.anchor = anchor
         menu.parentMenu = self
         menu.isTouchSized = isTouchSized
-        let width = ceil(menu.fittingWidth)
         let area = host.convert(host.bounds, to: nil).insetBy(dx: Self.margin, dy: Self.margin)
+        let width = min(ceil(menu.fittingWidth), area.width)
         let height = min(menu.contentHeight, area.height)
         let me = convert(bounds, to: nil)
         let row = rows[index].convert(rows[index].bounds, to: nil)
@@ -3411,6 +3412,7 @@ final class MenuPanel: FloatingPanelView {
         func apply(_ new: Item) {
             item = new
             label.stringValue = new.title
+            needsLayout = true
             check.isHidden = !new.isChecked && new.submenu == nil
             isEnabled = new.isEnabled
             setAccessibilityLabel(new.title)
@@ -3448,6 +3450,8 @@ final class MenuPanel: FloatingPanelView {
             }
             label.frame = NSRect(x: x - Label.inset, y: label.centeredY(in: bounds.height),
                                  width: max(0, end - Tokens.Space.x2 - x + Label.inset * 2), height: label.lineHeight)
+            // A title cut short shows whole under the pointer, as a dropdown's choice does (#189).
+            toolTip = label.frame.width < label.inkWidth + Label.inset * 2 ? item.title : nil
         }
 
         override func stateDidChange(animated: Bool) {

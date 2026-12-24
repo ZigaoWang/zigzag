@@ -51,9 +51,9 @@ struct SidebarMenuTests {
 
     // MARK: The drawn menu
 
-    private func host() -> (NSWindow, NSView) {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: true)
-        let content = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+    private func host(width: CGFloat = 800) -> (NSWindow, NSView) {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 600), styleMask: [.titled], backing: .buffered, defer: true)
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 600))
         window.contentView = content
         let anchor = NSView(frame: NSRect(x: 200, y: 20, width: 26, height: 26))
         content.addSubview(anchor)
@@ -161,6 +161,61 @@ struct SidebarMenuTests {
         #expect(abs(frame.maxX - button.maxX) < 0.5)
         #expect(abs(frame.maxY - (button.minY - Tokens.Space.x1)) < 0.5)
         #expect(frame.maxX <= 800)
+    }
+
+    // MARK: Long titles
+
+    private let longTitle = String(repeating: "A page's title that goes on ", count: 8)
+
+    private func rows(_ menu: MenuPanel) -> [NSView] { (menu.accessibilityChildren() ?? []).compactMap { $0 as? NSView } }
+
+    @Test func aLongTitleIsCutShortAndSubmenusStayBesideIt() throws {
+        let (window, anchor) = host(width: 1200)
+        let inside: [MenuPanel.Entry] = [.item(MenuPanel.Item(title: longTitle, symbol: "globe") {})]
+        // As long as the menus that cut their titles at 60 letters have them.
+        let sixty = "The quick brown fox jumps over the lazy dog and runs away on"
+        let menu = try #require(MenuPanel.show([.item(MenuPanel.Item(title: sixty, symbol: "globe") {}),
+                                                .item(MenuPanel.Item(title: longTitle, symbol: "folder", submenu: inside) {})], from: anchor))
+        defer { menu.close(animated: false) }
+        let frame = menu.convert(menu.bounds, to: nil)
+        #expect(frame.width > Tokens.Metric.menuTitleWidth && frame.width < Tokens.Metric.menuTitleWidth + 100)
+        #expect(rows(menu).map(\.toolTip) == [nil, longTitle])
+        menu.debugOpenSubmenu(longTitle)
+        let sub = try #require(menu.openSubmenu)
+        #expect(sub.convert(sub.bounds, to: nil).minX >= frame.maxX)
+        #expect(sub.convert(sub.bounds, to: nil).maxX <= 1200)
+        _ = window
+    }
+
+    @Test func aMenuIsNeverWiderThanItsWindow() throws {
+        let (window, anchor) = host(width: 360)
+        anchor.frame.origin.x = 20
+        let long: [MenuPanel.Entry] = [.item(MenuPanel.Item(title: longTitle, submenu: [.item(MenuPanel.Item(title: longTitle) {})]) {})]
+        let menu = try #require(MenuPanel.show(entries { _ in }, from: anchor))
+        defer { menu.close(animated: false) }
+        // Opened short, then given a long title.
+        menu.update(long)
+        menu.debugOpenSubmenu(longTitle)
+        let again = try #require(menu.openSubmenu)
+        for panel in [menu, again] {
+            let frame = panel.convert(panel.bounds, to: nil)
+            #expect(frame.minX >= 0 && frame.maxX <= 360)
+        }
+        menu.close(animated: false)
+        let opened = try #require(MenuPanel.show(long, from: anchor))
+        defer { opened.close(animated: false) }
+        let frame = opened.convert(opened.bounds, to: nil)
+        #expect(frame.minX >= 0 && frame.maxX <= 360)
+        _ = window
+    }
+
+    /// A dropdown wider than the widest title keeps its menu as wide as itself.
+    @Test func aDropdownsMenuIsAsWideAsItsButton() throws {
+        let (window, anchor) = host()
+        let menu = try #require(MenuPanel.show([.item(MenuPanel.Item(title: longTitle) {})], from: anchor, minWidth: 600))
+        defer { menu.close(animated: false) }
+        #expect(menu.frame.width >= 600)
+        _ = window
     }
 
     @Test func isAMenuOfMenuItemsForVoiceOver() throws {

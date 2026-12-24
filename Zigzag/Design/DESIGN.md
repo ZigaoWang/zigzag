@@ -743,7 +743,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   site's icon is missing; the chosen item has a check at its trailing end in the window's accent. An item's shortcut,
   as the menu bar has it now, sits at the trailing end in `textTertiary`, as the Mac's menus set it. A button's menu
   opens 4pt under it, its leading edge on the button's, or its trailing edge on the button's when the button sits in
-  the window's right half, never past the window's edge. The sidebar's +
+  the window's right half, never past the window's edge. A title wider than `Metric.menuTitleWidth` ends in "…" and
+  shows whole in its tooltip. The sidebar's +
   opens its menu (New Tab, New Folder, New Space) 4pt above it, the trailing edges lined up; a right-click on the
   sidebar's empty space opens the same items, with Edit Space…, under the pointer. Keys: Up and Down,
   Home and End, Return or Space to choose, Esc or Tab to close, typing to jump to a name. VoiceOver reads it as a menu

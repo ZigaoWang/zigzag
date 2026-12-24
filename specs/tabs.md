@@ -1295,6 +1295,9 @@
   Test: SidebarMenuTests.theRowUnderASecondPanelWaitsForIt
 - The same, the pointer still → nothing opens beside that row, also while you type a name from the menu's Rename: its hover card, a shut folder's panel, or its page at the screen edge comes once the pointer comes onto a row.
   Test: FolderPeekTests.aRowLitAsAMenuClosesOpensNothingUntilThePointerComesOntoIt
+- A very long title in a menu (a bookmark's, a page's) → it ends in "…" and shows whole under the pointer; the menu stays inside the window, and a submenu opens beside it where there's room.
+  Test: SidebarMenuTests.aLongTitleIsCutShortAndSubmenusStayBesideIt
+  Test: SidebarMenuTests.aMenuIsNeverWiderThanItsWindow
 - A menu a finger opens → the finger's slide and lift, as under Touch, not the mouse's.
   Test: MenuPressTests.aMenuAFingerOpensDoesntFollowAPress
 
