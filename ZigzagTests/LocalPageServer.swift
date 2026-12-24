@@ -24,6 +24,21 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
         var pace: (bytes: Int, every: Double)?
 
         static func html(_ text: String) -> Reply { Reply(body: Data(text.utf8)) }
+
+        /// A page that plays as it opens, titled "played" or "blocked". Its sound is half a second of silence, too short
+        /// for WebKit to make the test host the Mac's Now Playing app.
+        static let playsOnItsOwn = html("""
+        <!doctype html><title>waiting</title><audio id="a" loop></audio><script>
+        const bytes = 8000, b = new ArrayBuffer(44 + bytes), v = new DataView(b);
+        const text = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+        text(0, 'RIFF'); v.setUint32(4, 36 + bytes, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+        v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+        text(36, 'data'); v.setUint32(40, bytes, true);
+        const a = document.getElementById('a');
+        a.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+        a.play().then(() => document.title = 'played', () => document.title = 'blocked');
+        </script>
+        """)
     }
 
     let listener: NWListener

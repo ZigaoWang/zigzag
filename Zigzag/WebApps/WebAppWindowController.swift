@@ -78,6 +78,8 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     private init(app: WebApp, saved: UpdateRelaunch.WebAppWindow? = nil) {
         self.app = app
         tab = Tab(url: saved?.url ?? app.url, spaceID: Self.space(for: app), interactionState: saved?.interactionState)
+        // Back after a restart, its page starts no sound until you use it.
+        tab.isRestored = saved != nil
         // As in Zigzag Mini: no mini player of a browser window's tabs.
         tab.isOutsideTabList = true
         tab.keepsSite = true

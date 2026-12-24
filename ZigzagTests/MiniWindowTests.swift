@@ -196,6 +196,29 @@ struct MiniWindowTests {
         #expect(standard.root.chromeRevealed)
     }
 
+    // MARK: After a restart
+
+    /// A page opened in Zigzag Mini may start sound on its own; back after Zigzag's own restart, it waits for you (#493).
+    @Test func oneBackAfterARestartStartsNoSoundOnItsOwn() async throws {
+        let server = try LocalPageServer { _, _ in .playsOnItsOwn }
+        defer { server.stop() }
+        let before = MiniWindowController.open(url: try await server.start())
+        defer { before.window?.close() }
+        #expect(try await title(of: before, becomes: "played"))
+        _ = try await before.tab.webView?.evaluateJavaScript("document.getElementById('a').pause()")
+        let saved = try #require(before.savedForRelaunch)
+        before.window?.close()
+
+        let after = MiniWindowController.reopen(saved)
+        defer { after.window?.close() }
+        #expect(try await title(of: after, becomes: "blocked"), "\(after.tab.webView?.title ?? "")")
+    }
+
+    private func title(of mini: MiniWindowController, becomes title: String) async throws -> Bool {
+        for _ in 0..<750 where mini.tab.webView?.title != title { try await Task.sleep(for: .milliseconds(20)) }
+        return mini.tab.webView?.title == title
+    }
+
     // MARK: Open in
 
     @Test func openInPrefersAWindowOnThisDesktop() {

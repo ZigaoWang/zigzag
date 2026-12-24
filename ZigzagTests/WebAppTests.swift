@@ -480,6 +480,29 @@ struct WebAppTests {
         #expect(WebAppWindowController.reopen(saved) == nil)
     }
 
+    /// An app you open may start sound on its own; back after Zigzag's own restart, it waits for you (#493).
+    @Test func anAppBackAfterARestartStartsNoSoundOnItsOwn() async throws {
+        let server = try LocalPageServer { _, _ in .playsOnItsOwn }
+        defer { server.stop() }
+        let dir = scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let app = try installed(at: try await server.start(), in: dir.appendingPathComponent("Apps", isDirectory: true))
+        defer { WebAppStore.shared.remove(app.id) }
+        WebAppWindowController.show(app)
+        let before = try #require(WebAppWindowController.controller(for: app.id))
+        #expect(await until { before.tab.webView?.title == "played" })
+        _ = try await before.tab.webView?.evaluateJavaScript("document.getElementById('a').pause()")
+        let saved = before.savedForRelaunch
+        before.window?.close()
+
+        let after = try #require(WebAppWindowController.reopen(saved))
+        #expect(await until { after.tab.webView?.title == "blocked" }, "\(after.tab.webView?.title ?? "")")
+        // Loading it yourself plays as before.
+        after.tab.reload()
+        #expect(await until { after.tab.webView?.title == "played" }, "\(after.tab.webView?.title ?? "")")
+        _ = try await after.tab.webView?.evaluateJavaScript("document.getElementById('a').pause()")
+    }
+
     /// Open that can't open the app now says why, in words that name the app, instead of doing nothing (#875).
     @Test func openingAnAppThatCantBeOpenedSaysWhy() {
         let app = WebApp(id: "0123456789abcdef", name: "GitHub", url: URL(string: "https://github.com/")!, profileID: profile,

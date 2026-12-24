@@ -3322,6 +3322,8 @@ extension MiniWindowController {
     static func reopen(_ saved: UpdateRelaunch.Mini) -> MiniWindowController {
         let space = Library.shared.space(saved.spaceID) != nil ? saved.spaceID : MiniQuickOpen.space.id
         let tab = Tab(url: saved.url, title: saved.title, spaceID: space, interactionState: saved.interactionState)
+        // Its page starts no sound until you use it.
+        tab.isRestored = true
         let f = saved.frame
         let area = NSScreen.main?.visibleFrame ?? NSRect(origin: .zero, size: Tokens.Metric.windowDefaultSize)
         var frame = f.count == 4 ? NSRect(x: f[0], y: f[1], width: f[2], height: f[3]) : nil

@@ -780,6 +780,9 @@
   Test: UnloadedTabTests.anOpenTabStaysSignedInAfterWebKitsNetworkProcessEnds
 - A sleeping tab woken, or one restored after a relaunch → its page plays nothing with sound until you use it.
   Test: UnloadedTabTests.aWokenOrRestoredPageStartsNoSoundOnItsOwn
+- An installed app or a Zigzag Mini back after Zigzag's own restart → the same: its page plays nothing with sound until you use it.
+  Test: WebAppTests.anAppBackAfterARestartStartsNoSoundOnItsOwn
+  Test: MiniWindowTests.oneBackAfterARestartStartsNoSoundOnItsOwn
 - A sleeping tab woken, or one restored after a relaunch → its page is the site's page now, not a copy kept from before.
   Test: UnloadedTabTests.aRestoredPageIsTheSitesPageNowNotWebKitsOldCopy
 - A sleeping tab woken, one restored after a relaunch, or a duplicated one, then Back or Forward, by button, menu or swipe, to a route of its page that WebKit no longer tells the page about (reddit) → if the page has drawn nothing for it within a second, the route is loaded from the site, with the history kept; a swipe's picture of it stays until that load has drawn. A page that draws the route itself, and a step to a heading of the same page, load nothing.
