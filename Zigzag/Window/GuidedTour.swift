@@ -109,8 +109,6 @@ final class GuidedTour: NSView {
         applyColors()
         check.image = Tokens.Symbol.image("checkmark.circle.fill", size: Tokens.TypeSize.display)
         // Dark, whatever the page: a white card on a white page disappears.
-        card.surfaceTint = NSColor(white: 0.1, alpha: 1)
-        card.tintStrength = 0.94
         card.appearance = NSAppearance(named: .darkAqua)
         card.radius = Tokens.Tour.cardRadius
         // Skip as the quit card's Cancel: a soft fill, no ring, its ends concentric with the card's corners.
@@ -165,6 +163,10 @@ final class GuidedTour: NSView {
         finish.stateDidChange(animated: false)
         // Keep Going as the quit card's Quit: the deep accent, white words.
         keepGoing.tint = Brand.Theme.for(self).deepAccent
+        // Near-black in a light window; in a dark one the usual panel surface, lighter than the page.
+        let isDark = effectiveAppearance.isDark
+        card.surfaceTint = isDark ? nil : NSColor(white: 0.1, alpha: 1)
+        card.tintStrength = isDark ? nil : 0.94
     }
 
     override func viewDidChangeEffectiveAppearance() {
