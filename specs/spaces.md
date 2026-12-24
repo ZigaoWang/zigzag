@@ -5,6 +5,9 @@
   Test: SpaceDefaultColorsTests.defaultIsTheColorTheSpaceWasMadeWith
 - Esc while that new space is being named, before you change anything → the space is gone, you're back where you were, and ⌘Z undoes what you did before it. Named or changed, it's kept.
   Test: EverydayFlowsTests.escOnANewSpaceLeavesTheChangeBeforeItToUndo
+- A palette color you picked for a space counts as used → the next new space gets another, and New Profile takes the color the space shows.
+  Test: SpaceDefaultColorsTests.aNewSpaceDoesntRepeatAColorYouPicked
+  Test: SpaceDefaultColorsTests.aSpacesOwnProfileTakesTheColorItShows
 - ⌃1–⌃9 → that space; a number with no space does nothing.
   Test: NumberHintsTests.spaceNumbersGoToTheirOwnSpaceAndNinthIsTheNinth
   Test: EverydayFlowsTests.switchingSpacesByKeysShowsThatSpacesTabsAndSelection

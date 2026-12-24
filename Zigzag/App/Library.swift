@@ -401,6 +401,13 @@ struct SpaceInfo: Identifiable, Equatable {
     }
     /// The hue the space is built on, curated or custom.
     var baseHue: Double { hue ?? color.hue }
+    /// The palette color it shows, made with it or picked since; else `color`, which a pick leaves as it was.
+    var shownColor: SpaceColor {
+        guard let hue else { return color }
+        return SpaceColor.palette.first { palette in
+            palette.paletteLook.map { abs($0.hue - hue) < 0.002 && abs($0.tint - tintAmount) < 0.01 } ?? false
+        } ?? color
+    }
     /// Where the gradient ends.
     var background2: NSColor? {
         hue2.map { h in
@@ -1060,7 +1067,7 @@ final class Library {
     /// A new space on `profile`, or with `ownProfile` on a new profile named after it.
     @discardableResult
     func addSpace(name: String? = nil, color: SpaceColor? = nil, profile: UUID = Profile.defaultID, ownProfile: Bool = false) -> SpaceInfo {
-        let pick = color ?? SpaceColor.next(unused: spaces.map(\.color))
+        let pick = color ?? SpaceColor.next(unused: spaces.map(\.shownColor))
         // The first number from the count up that no space is named with yet.
         let names = Set(spaces.map(\.name))
         let number = ((spaces.count + 1)...).first { !names.contains(String(localized: "Space \($0)", comment: "The name of a new space: its number. People can rename it.")) }!
@@ -2890,7 +2897,7 @@ final class Library {
     @discardableResult
     func addProfile(forSpace id: UUID) -> ProfileInfo? {
         guard let space = space(id) else { return nil }
-        let pick = ProfileDirectory.ownColor(for: space.color, used: profiles.map { color(of: $0) })
+        let pick = ProfileDirectory.ownColor(for: space.shownColor, used: profiles.map { color(of: $0) })
         let info = directory.addOwn(for: id, named: space.name, taken: profiles.map(\.displayName), color: pick)
         commit()
         return info

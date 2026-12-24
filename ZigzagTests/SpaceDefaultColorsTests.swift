@@ -27,6 +27,43 @@ struct SpaceDefaultColorsTests {
         #expect(third.name.hasPrefix("Space "))
     }
 
+    /// A palette color picked for a space counts as taken, though the space keeps the one it was made with (#1057).
+    @MainActor @Test func aNewSpaceDoesntRepeatAColorYouPicked() throws {
+        for color in SpaceColor.palette {
+            #expect(color.look?.space.shownColor == color)
+            #expect(color.defaultLook?.space.shownColor == color)
+        }
+        let library = Library.shared
+        let before = library.snapshot
+        defer { library.restore(before) }
+        let first = library.addSpace()
+        let picked = SpaceColor.next(unused: library.spaces.map(\.shownColor))
+        var look = first
+        try #require(picked.look).apply(to: &look)
+        library.setLook(look)
+        #expect(library.space(first.id)?.color == first.color)
+        #expect(library.space(first.id)?.shownColor == picked)
+        #expect(library.addSpace().color != picked)
+    }
+
+    /// New Profile takes the color its space shows, not the one it was made with (#1057).
+    @MainActor @Test func aSpacesOwnProfileTakesTheColorItShows() throws {
+        let library = Library.shared
+        let before = library.snapshot
+        defer { library.restore(before) }
+        let space = library.addSpace(name: "Work", color: .slate)
+        var look = space
+        try #require(SpaceColor.red.look).apply(to: &look)
+        library.setLook(look)
+        let used = library.profiles.map { library.color(of: $0) }
+        let red = ProfileDirectory.ownColor(for: .red, used: used)
+        try #require(red != ProfileDirectory.ownColor(for: .slate, used: used))
+        let made = try #require(library.addProfile(forSpace: space.id))
+        #expect(made.color == red)
+        #expect(library.removeProfile(made.id))
+        library.finishedRemovingProfile(made.id)
+    }
+
     @Test func defaultIsTheColorTheSpaceWasMadeWith() {
         let spaces = made(9)
         #expect(Library.defaultColors(of: spaces) == spaces.map(\.color))
