@@ -1063,8 +1063,8 @@ class FloatingPanelView: NSView {
             // Shown again while leaving (a repeat toast, ⌘F twice), or sent off again, which finishes the going: it
             // stays for now.
             guard let self, self.dismissing, self.exits == exit else { completion?(); return }
-            self.dismissing = false
             self.removeFromSuperview()
+            self.dismissing = false
             Tokens.Motion.settle(self)
             completion?()
         }
