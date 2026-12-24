@@ -327,3 +327,59 @@ struct SiteExtensionsTests {
         #expect(heard == 2)
     }
 }
+
+/// The tiles in an open panel follow their extensions.
+@MainActor
+@Suite(.serialized)
+struct SiteExtensionTilesTests {
+    private func until(_ condition: () -> Bool) async throws -> Bool {
+        for _ in 0..<300 {
+            if condition() { return true }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    /// Turned off here, or altogether, from its tile's menu: the tile shows it without opening the panel again.
+    @Test func aTileFollowsItsExtension() async throws {
+        let work = try ExtensionFolderTests.Workspace(["action": [String: String](), "host_permissions": ["https://tiles.example/*"]])
+        defer { work.cleanUp() }
+        let profile = await work.addProfile()
+        #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) == "Folder")
+        let space = Library.shared.addSpace(name: "Tiles", profile: profile.id).id
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let tab = Tab(url: URL(string: "https://tiles.example/"), title: "Tiles", spaceID: space)
+        defer { tab.close() }
+        let panel = try #require(SitePanel.forTesting(tab: tab, controller: controller))
+        defer { panel.close() }
+        func access() -> SiteExtensionAccess? { panel.extensionsSection?.items.first?.access }
+        #expect(access() == .runs)
+        panel.show(.permissions)
+        profile.installs.setOff(work.id, on: "tiles.example", true)
+        #expect(try await until { access() == .excludedHere })
+        #expect(panel.page == .permissions)
+        profile.installs.setOff(work.id, on: "tiles.example", false)
+        #expect(try await until { access() == .runs })
+        // Extensions off on the whole site, from the Permissions page.
+        panel.debugChooseRow("0 Extensions")
+        #expect(panel.debugState["permissionsValue"] as? String == PermissionChoice.summary([.block]))
+        #expect(try await until { access() == .offHere })
+        panel.debugChooseRow("1 Extensions")
+        #expect(try await until { access() == .runs })
+        profile.installs.setEnabled(work.id, false)
+        #expect(try await until { panel.extensionsSection?.items.isEmpty == true })
+    }
+
+    /// A new tab in a private window where no extension is allowed: the ways to get and manage them, never an empty strip.
+    @Test func aPrivateNewTabsPanelIsNeverEmpty() throws {
+        let (controller, done) = BookmarkStoreTests.window(isPrivate: true)
+        defer { done() }
+        let tab = Tab(url: nil, spaceID: Library.shared.spaces[0].id)
+        let panel = try #require(SitePanel.forTesting(tab: tab, controller: controller))
+        defer { panel.close() }
+        let section = try #require(panel.extensionsSection)
+        #expect(section.items.isEmpty && section.frame.height > 0)
+        #expect(panel.frame.height > PanelLinkRow.height * 2)
+    }
+}

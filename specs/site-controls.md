@@ -9,6 +9,11 @@
   Test: CookieBannersTests.turnedOffAfterANoTheRowSaysHowToBeAskedAgain
 - A permission the site asked for → its row on the Permissions page, and the Permissions line's summary counts it.
   Test: SitePanelLayoutTests.anAskedPermissionIsOnThePermissionsPage
+- JavaScript or Extensions turned off on the Permissions page → its line on the first page counts it at once, and the extensions' tiles dim.
+  Test: SitePanelLayoutTests.theJavaScriptChoiceIsInThePermissionsLine
+  Test: SiteExtensionTilesTests.aTileFollowsItsExtension
+- The page goes on to another on the same site with the panel open → Copy Link and Share take the one that's there now.
+  Test: SitePanelLayoutTests.theLinkIsThePagesOwnNow
 - Opened by a finger → its rows 44 points tall; opened by the mouse, as before.
   Test: SitePanelLayoutTests.aFingerGetsTallRows
 - Secure connection on an https page WebKit showed without a certificate (a service worker's, as on Discourse sites like linux.do) → still opens the certificate, asked of the site once while the panel is open; if it can't be had, the page says so.
@@ -31,3 +36,7 @@
   Test: SiteExtensionsTests.pinnedAndWorkingOnesComeFirst
 - Pinned extensions the address bar has no spot for → before the other pinned ones, the last to fall out of the bar first.
   Test: SiteExtensionsTests.pinsOutOfTheBarComeFirst
+- An extension turned off, or excluded on this site, from its tile's menu → its tile goes or dims while the panel is open.
+  Test: SiteExtensionTilesTests.aTileFollowsItsExtension
+- A new tab in a private window where no extension is allowed → Get Extensions and Manage Extensions, as in any window.
+  Test: SiteExtensionTilesTests.aPrivateNewTabsPanelIsNeverEmpty

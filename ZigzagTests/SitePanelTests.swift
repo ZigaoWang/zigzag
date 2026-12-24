@@ -231,6 +231,36 @@ struct SitePanelLayoutTests {
         }
     }
 
+    /// JavaScript blocked on the Permissions page is counted on the line that led there at once.
+    @Test func theJavaScriptChoiceIsInThePermissionsLine() throws {
+        try withStores {
+            let scratch = "zigzag-site-panel-scripts-\(UUID().uuidString)", before = SiteJavaScript.defaults
+            let defaults = try #require(UserDefaults(suiteName: scratch))
+            SiteJavaScript.defaults = defaults
+            defer { SiteJavaScript.defaults = before; defaults.removeScratchSuite(scratch) }
+            let panel = try panel()
+            defer { panel.close() }
+            #expect(panel.debugState["permissionsValue"] as? String == "")
+            panel.debugPage("permissions")
+            panel.debugChooseRow("1 JavaScript")
+            #expect(panel.debugState["permissionsValue"] as? String == PermissionChoice.summary([.block]))
+            #expect(panel.page == .permissions)
+        }
+    }
+
+    /// The next video, or Back, on the same site: Copy Link and Share take the page that's there now.
+    @Test func theLinkIsThePagesOwnNow() throws {
+        try withStores {
+            let tab = Tab(url: url, title: "Example", spaceID: UUID())
+            let panel = try #require(SitePanel.forTesting(tab: tab))
+            defer { panel.close() }
+            #expect(panel.pageURL == url)
+            let next = url.appending(path: "next")
+            tab.debugShow(next)
+            #expect(panel.pageURL == next)
+        }
+    }
+
     /// Reset Permissions acts on every row over it, so it stands apart from them.
     @Test func resetStandsApartFromThePermissions() throws {
         try withStores {

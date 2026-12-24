@@ -225,6 +225,8 @@
   Test: LocalReceiversTests.theSiteDoorIsOffUntilItIsTurnedOn
 - Turned on in Settings › Privacy → a site still needs its own switch in Site Controls; both must be on.
   Test: LocalReceiversTests.theSiteDoorNeedsBothSwitches
+- The site's own switch turned on with its page open → the page loads again, since it gets its way to them only as it loads.
+  Test: LocalAppPageTests.turningASiteOnLoadsItsPageAgain
 - Turned off again → every site is shut out, whatever it was allowed. A connection or a call a page has open then, by that switch or the site's own, ends at once, and the page hears so.
   Test: LocalReceiversTests.theMasterSwitchShutsEverySiteDoor
   Test: LocalAppPageTests.turningASwitchOffEndsWhatIsOpen

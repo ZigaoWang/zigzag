@@ -44,6 +44,8 @@ final class SitePanel: FloatingPanelView {
     /// A private window's, even on a new tab with no page yet: no extensions there.
     private let isPrivate: Bool
     private let url: URL
+    /// The page's address now: it can go on within its site while the panel is open.
+    var pageURL: URL { tab.url ?? url }
     private let site: String
     /// The name the header shows: the site, with its port when it has its own (`init`).
     private var shownName = ""
@@ -77,6 +79,9 @@ final class SitePanel: FloatingPanelView {
     private var actionTiles: [PanelTile] = []
     /// Your extensions, on the first page, in reach without another page (#215).
     private(set) var extensionsSection: SiteExtensionsSection?
+    /// What the tiles were made from, so a change to it makes them again.
+    private var shownAccess: [String: SiteExtensionAccess] = [:]
+    private var extensionsRebuildDue = false
     /// The developer tools (#141), for a development page that doesn't have them in the bar above it.
     private var developerTiles: [PanelTile] = []
     private let developerLabel = Label.section(String(localized: "Developer", comment: "Section label over the developer tools' tiles in the site panel, on a development site."))
@@ -466,7 +471,7 @@ final class SitePanel: FloatingPanelView {
         specs.append(("square.and.arrow.up", share, share, false, { [weak self] in
             guard let self else { return }
             // The file's own address, never its viewer's.
-            let opener = self.opener, url = FilePages.source(of: self.url) ?? self.url
+            let opener = self.opener, url = FilePages.source(of: self.pageURL) ?? self.pageURL
             self.close()
             if let controller = self.controller { controller.sharePage(nil); return }
             guard let opener else { return }
@@ -475,7 +480,7 @@ final class SitePanel: FloatingPanelView {
         let copyLink = String(localized: "Copy Link", comment: "Action in the site panel: copies the page's address.")
         specs.append(("link", copyLink, copyLink, false, { [weak self] in
             guard let self else { return }
-            if let controller = self.controller { controller.copyLink(self.url, title: self.tab.displayTitle) } else { self.pageHost?.copyPageURL(nil) }
+            if let controller = self.controller { controller.copyLink(self.pageURL, title: self.tab.displayTitle) } else { self.pageHost?.copyPageURL(nil) }
             self.close()
         }, #selector(BrowserWindowController.copyPageURL(_:))))
         if let controller, controller.capture.canBegin, !readerOn {
@@ -1010,21 +1015,15 @@ final class SitePanel: FloatingPanelView {
         guard #available(macOS 15.4, *), listsExtensions, let host = tab.extensionHost else { return }
         // A blank private window's stand-in tab isn't private itself: the window says it.
         let actions = host.actions(for: tab).filter { PrivateAccess.sees(isPrivate: isPrivate, allowed: $0.context.hasAccessToPrivateData) }
-        if isPrivate, actions.isEmpty { return }
+        // With no page, the section is the whole panel: its ways to get and manage them are always there.
+        if isPrivate, actions.isEmpty, !isBlank { return }
         let installs = tab.profile.installs
-        let offHere = !isBlank && (ExtensionStore.extensionsOffSites(in: tab.profile).contains(site) || compatible)
-        let web = ["http", "https"].contains(url.scheme ?? "")
-        let tab = tab, url = url
+        shownAccess = access(of: actions)
         var items: [SiteExtensionsSection.Item] = actions.map { action in
             let context = action.context
-            // Only a web page can be out of an extension's reach; one that never asks for any site works anywhere.
-            let wants = web && context.webExtension.allRequestedMatchPatterns.contains { $0.matches(url) }
-            let excluded = ExtensionInstalls.covers(site, in: installs.excludedSites(action.id) + installs.offSites(action.id))
-            let access = web ? SiteExtensionAccess.of(offHere: offHere, excludedHere: excluded, hasAccess: context.hasAccess(to: url, in: tab), wantsSite: wants,
-                                                      clickAccess: installs.siteAccess(action.id) == .click) : .runs
             return SiteExtensionsSection.Item(id: action.id, name: context.webExtension.displayName ?? action.label, label: action.label,
                                               icon: action.icon, badge: action.badge,
-                                              needsAttention: action.attention != nil, access: access,
+                                              needsAttention: action.attention != nil, access: shownAccess[action.id] ?? .runs,
                                               run: { [weak self] view in
                                                   guard let self else { return }
                                                   // No popup without a browser window: the click opens its menu.
@@ -1066,7 +1065,55 @@ final class SitePanel: FloatingPanelView {
         section.onResize = { [weak self] opening in self?.resize(opening: opening) }
         addSubview(section)
         extensionsSection = section
-        extensionsToken = ExtensionCenter.changed.observe { [weak section] in section?.refreshPins() }
+        extensionsToken = ExtensionCenter.changed.observe { [weak self, weak section] in
+            // One turned off or excluded here from its tile's menu: the tiles show it.
+            if let self, self.accessNow != self.shownAccess { self.rebuildExtensionsSoon() } else { section?.refreshPins() }
+        }
+    }
+
+    /// What each extension can do on this site, by its id.
+    @available(macOS 15.4, *)
+    private func access(of actions: [ExtensionHost.ActionItem]) -> [String: SiteExtensionAccess] {
+        let installs = tab.profile.installs
+        let offHere = !isBlank && (ExtensionStore.extensionsOffSites(in: tab.profile).contains(site) || compatible)
+        let web = ["http", "https"].contains(url.scheme ?? "")
+        return Dictionary(actions.map { action in
+            guard web else { return (action.id, .runs) }
+            // Only a web page can be out of an extension's reach; one that never asks for any site works anywhere.
+            let wants = action.context.webExtension.allRequestedMatchPatterns.contains { $0.matches(url) }
+            let excluded = ExtensionInstalls.covers(site, in: installs.excludedSites(action.id) + installs.offSites(action.id))
+            return (action.id, .of(offHere: offHere, excludedHere: excluded, hasAccess: action.context.hasAccess(to: url, in: tab), wantsSite: wants,
+                                   clickAccess: installs.siteAccess(action.id) == .click))
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private var accessNow: [String: SiteExtensionAccess] {
+        guard #available(macOS 15.4, *), let host = tab.extensionHost else { return [:] }
+        return access(of: host.actions(for: tab).filter { PrivateAccess.sees(isPrivate: isPrivate, allowed: $0.context.hasAccessToPrivateData) })
+    }
+
+    /// The tiles again, once a switch that changed them has moved.
+    private func rebuildExtensionsSoon() {
+        guard !extensionsRebuildDue else { return }
+        extensionsRebuildDue = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.state) { [weak self] in
+            guard let self else { return }
+            self.extensionsRebuildDue = false
+            self.rebuildExtensions()
+            self.resize()
+        }
+    }
+
+    private func rebuildExtensions() {
+        // A tile you're on with the keyboard hands its place to the one that's there after.
+        let focused = extensionsSection.flatMap { section in section.buttons.firstIndex { $0 === window?.firstResponder } }
+        extensionsSection?.removeFromSuperview()
+        extensionsSection = nil
+        extensionsToken = nil
+        buildExtensions()
+        if let focused, let buttons = extensionsSection?.buttons, !buttons.isEmpty {
+            window?.makeFirstResponder(buttons[min(focused, buttons.count - 1)])
+        }
     }
 
     /// Compatibility mode (#497): its row's name, here and in Settings › Privacy › Sites, from `SiteControl`.
@@ -1362,10 +1409,12 @@ final class SitePanel: FloatingPanelView {
                 // This site's own scripts may reach a program listening on this Mac (LocalReceivers): a switch, never
                 // a question the page can raise. Off until it is turned on here.
                 guard let origin else { break }
-                let profile = tab.profile.id
+                let tab = tab, profile = tab.profile.id
                 rows.append(.toggle(Self.localAppsTitle,
                                     on: SitePermissions.localReceivers(origin: origin, profile: profile)) { on in
                     SitePermissions.setLocalReceivers(on, origin: origin, profile: profile)
+                    // A page gets its way to them as it loads. Turned off, what it has open ends at once.
+                    if on { tab.reload() }
                 })
             case .alwaysTranslate:
                 guard let language = tab.foreignLanguage else { break }
@@ -1429,6 +1478,8 @@ final class SitePanel: FloatingPanelView {
                 if on { sites.remove(self.site) } else { sites.insert(self.site) }
                 ExtensionStore.setExtensionsOffSites(sites, in: profile)
                 self.tab.reload()
+                self.refreshPermissionsRow()
+                self.rebuildExtensionsSoon()
             }
             permissionRows.append(row)
         }
@@ -1439,8 +1490,9 @@ final class SitePanel: FloatingPanelView {
             let allowed = SiteJavaScript.allows(url, in: tab)
             let row = PanelRow.choice(String(localized: "JavaScript", comment: "Row in the site panel's Permissions page: whether the site's pages may run their scripts. A name: keep it as it is."),
                                       options: [Self.javaScriptAllowed, Self.javaScriptNotAllowed], selected: allowed ? 0 : 1,
-                                      status: { _ in Self.javaScriptStatus(url: url, tab: tab) }) { index in
+                                      status: { _ in Self.javaScriptStatus(url: url, tab: tab) }) { [weak self] index in
                 SiteJavaScript.choose(index == 0, for: url, in: tab)
+                self?.refreshPermissionsRow()
             }
             permissionRows.append(row)
             javaScriptRow = row
@@ -1523,10 +1575,7 @@ final class SitePanel: FloatingPanelView {
 
     /// Rows and extension tiles again, after a change that touches both.
     private func rebuildAll() {
-        extensionsSection?.removeFromSuperview()
-        extensionsSection = nil
-        extensionsToken = nil
-        buildExtensions()
+        rebuildExtensions()
         rebuildRows()
     }
 

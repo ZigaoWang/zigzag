@@ -697,6 +697,32 @@ struct LocalAppPageTests {
         }
     }
 
+    /// A page gets its way to this Mac's apps as it loads, so turning its site's switch on loads it again.
+    @Test func turningASiteOnLoadsItsPageAgain() async throws {
+        let web = try LocalPageServer { _, _ in .html("<title>page</title>") }
+        let base = try await web.start()
+        defer { web.stop() }
+        try await withSwitches(on: []) {
+            let origin = try #require(SiteOrigin.of(base))
+            let tab = Tab(url: base, title: "page", spaceID: Library.shared.spaces[0].id)
+            defer { tab.close() }
+            let page = tab.ensureWebView()
+            #expect(await until { page.title == "page" && !page.isLoading })
+            _ = try await page.callAsyncJavaScript("window.before = true; return 0;", contentWorld: .page)
+            let panel = try #require(SitePanel.forTesting(tab: tab))
+            defer { panel.close() }
+            panel.debugPage("morepage")
+            panel.debugChooseRow("1 \(SitePanel.localAppsTitle)")
+            #expect(SitePermissions.localReceivers(origin: origin, profile: Profile.defaultID))
+            var fresh = false
+            for _ in 0..<500 where !fresh {
+                fresh = (try? await page.callAsyncJavaScript("return window.before !== true && document.title === 'page';", contentWorld: .page) as? Bool) ?? false
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(fresh)
+        }
+    }
+
     /// Back on a page WebKit kept: its socket ended as it left, and it hears so, to connect again.
     @Test func aPageComeBackToHearsItsSocketEnded() async throws {
         let server = try LocalSocketServer(), port = try await server.start()
