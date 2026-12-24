@@ -1438,13 +1438,16 @@ extension AppSyncHost {
     /// One already as it is here changes nothing and does nothing.
     static func writePreferences(_ changes: [String: SettingValue?]) {
         let defaults = UserDefaults.standard
-        var before: [String: SettingValue?] = [:]
+        var before: [String: SettingValue?] = [:], after: [String: SettingValue?] = [:]
         for (key, value) in changes where SyncPreferences.owner(key).carried {
             let current = defaults.object(forKey: key).flatMap(SettingValue.init)
-            if current != value { before[key] = .some(current) }
+            let value = key == "SiteIcons" ? SyncPreferences.keepingImages(value, of: current) : value
+            guard current != value else { continue }
+            before[key] = .some(current)
+            after[key] = .some(value)
         }
         guard !before.isEmpty else { return }
-        SyncPreferences.write(changes.filter { before[$0.key] != nil }, to: defaults)
+        SyncPreferences.write(after, to: defaults)
         SyncedPreferenceEffects.apply(changed: Set(before.keys), before: before)
     }
 }

@@ -134,7 +134,20 @@ enum SyncPreferences {
     /// Picture icons are files on this Mac: only symbols and emoji travel.
     static func withoutImages(_ value: SettingValue) -> SettingValue {
         guard case .dictionary(let sites) = value else { return value }
-        return .dictionary(sites.filter { _, icon in if case .string(let name) = icon { !name.hasPrefix(PageImageIcon.prefix) } else { true } })
+        return .dictionary(sites.filter { !isImage($0.value) })
+    }
+
+    /// Site icons from iCloud, with `current`'s pictures for the sites iCloud has no icon for.
+    static func keepingImages(_ value: SettingValue?, of current: SettingValue?) -> SettingValue? {
+        guard case .dictionary(let here)? = current else { return value }
+        let images = here.filter { isImage($0.value) }
+        guard !images.isEmpty else { return value }
+        guard case .dictionary(let sites)? = value else { return .dictionary(images) }
+        return .dictionary(sites.merging(images) { synced, _ in synced })
+    }
+
+    private static func isImage(_ icon: SettingValue) -> Bool {
+        if case .string(let name) = icon { name.hasPrefix(PageImageIcon.prefix) } else { false }
     }
 }
 
@@ -360,6 +373,8 @@ enum SyncMapping {
         for (key, value) in current {
             // Too big to send: iCloud keeps what it has, and this Mac its own.
             if SyncPreferences.isTooBig(value) { if let entry = earlier[key] { values[key] = entry }; continue }
+            // Pictures alone read as an empty list: the same as unset, not a change to send.
+            if key == "SiteIcons", value == .dictionary([:]), earlier[key]?.value == nil { values[key] = earlier[key]; continue }
             values[key] = earlier[key].flatMap { $0.value == value ? $0 : nil } ?? .init(value: value, modified: changed(key))
         }
         // A preference set back to its default is sent as unset; the search engine chosen from an extension stays as it was.
@@ -663,15 +678,6 @@ enum SyncMapping {
                 let local = SyncPreferences.renamed(key, aliases.local)
                 let owner = SyncPreferences.owner(local)
                 guard owner.carried, !(owner.profile.map(kept.contains) ?? false), !SyncPreferences.isTooBig(library.settings[local]) else { continue }
-                if local == "SiteIcons" {
-                    // Picture icons set here stay.
-                    let images: [String: SettingValue] = if case .dictionary(let d)? = library.settings[local] {
-                        d.filter { if case .string(let name) = $0.value { name.hasPrefix(PageImageIcon.prefix) } else { false } }
-                    } else { [:] }
-                    if case .dictionary(let d)? = entry.value { result.library.settings[local] = .dictionary(d.merging(images) { a, _ in a }) }
-                    else { result.library.settings[local] = images.isEmpty ? nil : .dictionary(images) }
-                    continue
-                }
                 result.library.settings[local] = entry.value
             }
         }

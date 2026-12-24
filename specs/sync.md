@@ -48,6 +48,9 @@
 - History, cookies and website data, passwords, downloads, picture icons and space pictures → stay on this Mac. Passwords sync through iCloud Keychain as before. Open tabs and extensions stay too, until they're turned on under What syncs.
   Test: SyncTests.onlyPreferencesTravelNeverWhatIsAboutThisMac
   Test: SyncEverythingTests.openTabsAndExtensionsOffSendNothingOfThem
+- A picture set here as a site's icon → stays when another Mac changes or resets its site icons; only an icon that Mac set for the same site takes its place.
+  Test: SyncTests.picturesSetAsSiteIconsStayWhenAnotherMacChangesItsIcons
+  Test: SyncTests.aMacWithOnlyPicturesSendsNoSiteIcons
 
 ## Choosing what syncs
 - Sync with iCloud on → under it, a switch for each of Spaces and pinned tabs, Favorites, Settings, Open tabs and Extensions; hidden while sync is off. The switches are this Mac's own and never sync.

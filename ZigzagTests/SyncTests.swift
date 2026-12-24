@@ -1204,6 +1204,49 @@ extension SyncLibrary {
         #expect(seen.values.allSatisfy { $0 == 1 }, "\(seen)")
     }
 
+    @Test func picturesSetAsSiteIconsStayWhenAnotherMacChangesItsIcons() {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: "SiteIcons")
+        defer { if let saved { defaults.set(saved, forKey: "SiteIcons") } else { defaults.removeObject(forKey: "SiteIcons") } }
+        var icons: [String: String]? { defaults.dictionary(forKey: "SiteIcons") as? [String: String] }
+        let picture = "image:\(UUID().uuidString).png"
+        defaults.set(["photo.example": picture, "both.example": picture, "emoji.example": "🙂"], forKey: "SiteIcons")
+        // Another Mac's icons arrive: its own for the same site wins, the picture it knows nothing of stays.
+        let theirs = SettingValue.dictionary(["both.example": .string("⭐️"), "new.example": .string("🚀")])
+        AppSyncHost.writePreferences(["SiteIcons": theirs])
+        #expect(icons == ["photo.example": picture, "both.example": "⭐️", "new.example": "🚀"])
+        // What's sent from here is what arrived, so nothing goes back.
+        #expect(SyncPreferences.read(from: defaults, profiles: [])["SiteIcons"] == theirs)
+        // Every icon reset there: the picture still stays.
+        AppSyncHost.writePreferences(["SiteIcons": nil])
+        #expect(icons == ["photo.example": picture])
+        // With no pictures here, a reset leaves nothing set.
+        defaults.set(["emoji.example": "🙂"], forKey: "SiteIcons")
+        AppSyncHost.writePreferences(["SiteIcons": nil])
+        #expect(defaults.object(forKey: "SiteIcons") == nil)
+    }
+
+    /// A Mac's pictures alone read as an empty list, which mustn't undo an icon another Mac set.
+    @Test func aMacWithOnlyPicturesSendsNoSiteIcons() {
+        let icon = SettingValue.dictionary(["new.example": .string("🚀")])
+        // Never set in iCloud, or set and then reset.
+        for reset in [false, true] {
+            let (_, a, b) = twoMacs(Sample.library([Sample.space("Personal")], settings: reset ? ["SiteIcons": .dictionary(["old.example": .string("🙂")])] : [:]))
+            if reset {
+                b.edit { $0.settings["SiteIcons"] = nil }
+                b.sync(); a.sync()
+            }
+            #expect(a.library.settings["SiteIcons"] == nil)
+            b.edit { $0.settings["SiteIcons"] = icon }
+            a.clock = b.clock + 10
+            let sent = a.sent
+            a.edit { $0.settings["SiteIcons"] = .dictionary([:]) }
+            a.sync(); b.sync(); a.sync()
+            #expect(a.sent == sent, "reset: \(reset)")
+            #expect(a.library.settings["SiteIcons"] == icon && b.library.settings["SiteIcons"] == icon, "reset: \(reset)")
+        }
+    }
+
     @Test func permissionsPasswordFillingAndCookieClearingStayOnEachMac() {
         let work = UUID()
         for key in ["SitePermissions", "SitePermissionActions", "SiteAsksBeforeDownloads", "JavaScriptOnSites",
