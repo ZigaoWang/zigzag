@@ -181,9 +181,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !Self.isHostingTests { LiveFolders.shared.start() }
         // The app you were in, for Zigzag Mini to go back to.
         AppSwitching.start()
-        // New lists or settings reach open pages on their next load.
+        // New lists or settings reach open pages on their next load, Zigzag Mini's and installed apps' too.
         blockerToken = ContentBlocker.changed.observe {
-            for tab in WindowManager.shared.everyOpenTab {
+            for tab in WindowManager.shared.everyOpenTab + MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab) {
                 if let webView = tab.webView, !Tab.isExtensionPage(tab.url) { ContentBlocker.apply(to: webView, for: tab.url) }
             }
         }

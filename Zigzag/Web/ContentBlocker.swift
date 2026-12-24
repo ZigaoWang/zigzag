@@ -6,9 +6,11 @@ import WebKit
 /// site filters do (AdFilters.swift), which update on their own. On by default; can be turned off for everything, or
 /// allowed on a site.
 enum ContentBlocker {
-    /// The bundled lists, compiled: what pages may not load, then what's hidden on them. Empty until the first compile
-    /// finishes (once per list version).
+    /// The bundled lists, compiled: what pages may not load, then what's hidden on them. The last version's while new
+    /// ones compile after an update; empty until the very first compile finishes.
     private(set) static var ruleLists: [WKContentRuleList] = []
+    /// The last version's, once replaced: open pages may still have them.
+    private static var earlierLists: [WKContentRuleList] = []
     /// A short list of well-known ad and tracking services, used until the full lists are ready.
     private(set) static var fallbackList: WKContentRuleList?
     /// Fires when the lists or the settings change, so open tabs can pick it up.
@@ -100,29 +102,49 @@ enum ContentBlocker {
             }
         }
         guard let version else { return }
-        Task {
-            guard let blocking = await compiled(.blocking, version: version) else { return }
-            let hiding = await compiled(.hiding, version: version)
-            ruleLists = [blocking, hiding].compactMap { $0 }
-            changed.send()
+        Task { await load(version: version, in: store) { $0.rules() } }
+    }
+
+    /// Blocks with a version's bundled lists, looked up, or compiled if they haven't been yet. While they compile after
+    /// an update, the last version's do the blocking.
+    static func load(version: String, in store: WKContentRuleListStore, rules: @escaping @Sendable (Bundled) -> String?) async {
+        let bundled = [Bundled.blocking, .hiding]
+        var lists: [WKContentRuleList?] = []
+        for list in bundled { lists.append(try? await store.contentRuleList(forIdentifier: list.prefix + version)) }
+        let missing = lists.indices.filter { lists[$0] == nil }
+        if !missing.isEmpty {
+            let compiled = await store.availableIdentifiers() ?? []
+            for index in missing {
+                for name in compiled where lists[index] == nil && name.hasPrefix(bundled[index].prefix) {
+                    lists[index] = try? await store.contentRuleList(forIdentifier: name)
+                }
+            }
+        }
+        // Hiding alone would take the short list's place.
+        if lists[0] != nil { use(lists.compactMap { $0 }) }
+        guard !missing.isEmpty else { return }
+        for index in missing {
+            let list = bundled[index]
+            guard let json = await Task.detached(priority: .utility, operation: { rules(list) }).value else { continue }
+            if let new = try? await store.compileContentRuleList(forIdentifier: list.prefix + version, encodedContentRuleList: json) { lists[index] = new }
+        }
+        guard lists[0] != nil else { return }
+        use(lists.compactMap { $0 })
+        for (list, kept) in zip(bundled, lists) {
+            if let kept { removeOld(withPrefix: list.prefix, keeping: kept.identifier, in: store) }
         }
     }
 
-    /// A bundled list, looked up, or compiled if this version hasn't been yet.
-    private static func compiled(_ bundled: Bundled, version: String) async -> WKContentRuleList? {
-        let store = WKContentRuleListStore.default()!
-        let identifier = bundled.prefix + version
-        if let list = try? await store.contentRuleList(forIdentifier: identifier) { return list }
-        guard let rules = await Task.detached(priority: .utility, operation: { bundled.rules() }).value,
-              let list = try? await store.compileContentRuleList(forIdentifier: identifier, encodedContentRuleList: rules) else { return nil }
-        removeOld(withPrefix: bundled.prefix, keeping: identifier)
-        return list
+    /// Open pages follow on their next load.
+    static func use(_ lists: [WKContentRuleList]) {
+        earlierLists = (earlierLists + ruleLists).filter { !lists.contains($0) }
+        ruleLists = lists
+        changed.send()
     }
 
     /// Removes compiled lists with `prefix` except `current`; versions are in the name, so each change leaves the old
     /// one behind.
-    static func removeOld(withPrefix prefix: String, keeping current: String) {
-        let store = WKContentRuleListStore.default()!
+    static func removeOld(withPrefix prefix: String, keeping current: String, in store: WKContentRuleListStore = WKContentRuleListStore.default()) {
         store.getAvailableContentRuleListIdentifiers { identifiers in
             MainActor.assumeIsolated {
                 for id in identifiers ?? [] where id.hasPrefix(prefix) && id != current {
@@ -135,26 +157,10 @@ enum ContentBlocker {
     // MARK: Applying
 
     /// The lists a page should be blocked with right now, if any.
-    static var activeLists: [WKContentRuleList] {
-        #if DEBUG
-        if let debugLists { return debugLists }
-        #endif
-        return ruleLists.isEmpty ? [fallbackList].compactMap { $0 } : ruleLists
-    }
+    static var activeLists: [WKContentRuleList] { ruleLists.isEmpty ? [fallbackList].compactMap { $0 } : ruleLists }
 
     /// Every list a web view may have from Zigzag.
-    private static var everyList: [WKContentRuleList] {
-        let lists = ruleLists + [fallbackList].compactMap { $0 }
-        #if DEBUG
-        if let debugLists { return lists + debugLists }
-        #endif
-        return lists
-    }
-
-    #if DEBUG
-    /// For tests: small lists in place of the bundled ones, which the test host doesn't compile.
-    static var debugLists: [WKContentRuleList]?
-    #endif
+    private static var everyList: [WKContentRuleList] { ruleLists + earlierLists + [fallbackList].compactMap { $0 } }
 
     /// The names of Zigzag's lists, those still compiling too: a page left without them stays so when they're ready.
     private static var listNames: Set<String> {

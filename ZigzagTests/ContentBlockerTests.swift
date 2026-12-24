@@ -7,7 +7,7 @@ import WebKit
 /// A small list in place of the bundled ones, which the test host doesn't compile: it stops /ads/ and hides .ad.
 @MainActor
 enum TestLists {
-    private static let rules = """
+    nonisolated static let rules = """
     [{"trigger": {"url-filter": "/ads/"}, "action": {"type": "block"}},
      {"trigger": {"url-filter": ".*"}, "action": {"type": "css-display-none", "selector": ".ad"}}]
     """
@@ -27,13 +27,13 @@ enum TestLists {
     static func using(allowed: Set<String>, _ body: () async throws -> Void) async throws {
         try await withStore { store in
             let list = try await compiled("zigzag-test-list", in: store)
-            let enabled = ContentBlocker.isEnabled, sites = ContentBlocker.allowedSites
+            let lists = ContentBlocker.ruleLists, enabled = ContentBlocker.isEnabled, sites = ContentBlocker.allowedSites
             defer {
-                ContentBlocker.debugLists = nil
+                ContentBlocker.use(lists)
                 ContentBlocker.isEnabled = enabled
                 ContentBlocker.allowedSites = sites
             }
-            ContentBlocker.debugLists = [list]
+            ContentBlocker.use([list])
             ContentBlocker.isEnabled = true
             ContentBlocker.allowedSites = allowed
             try await body()
@@ -129,6 +129,50 @@ struct ContentBlockerTests {
         // A rule meant for pages still stops one.
         let stopped = await Loading.load(address.appending(path: "popup/ad"), in: webView)
         #expect(stopped?.domain == "WebKitErrorDomain" && stopped?.code == 104)
+    }
+
+    // MARK: An update's new lists
+
+    /// After an update, the last version's lists block until the new ones are compiled; then they go, from the open
+    /// pages and the store.
+    @Test func theLastVersionsListsServeWhileNewOnesCompile() async throws {
+        let server = try Self.pages()
+        let site = try await server.start()
+        defer { server.stop() }
+        try await TestLists.using(allowed: []) {
+            try await TestLists.withStore { store in
+                for name in ["zigzag-blocklist-old", "zigzag-hiding-old"] { _ = try await TestLists.compiled(name, in: store) }
+                var used: [[String]] = []
+                let token = ContentBlocker.changed.observe { used.append(ContentBlocker.ruleLists.compactMap(\.identifier)) }
+                defer { token.cancel() }
+                await ContentBlocker.load(version: "new", in: store) { _ in nil }
+                #expect(used.first == ["zigzag-blocklist-old", "zigzag-hiding-old"])
+                let configuration = WebKitPrivateAPITests.ephemeralConfiguration()
+                ContentBlocker.attach(to: configuration)
+                let page = WKWebView(frame: .zero, configuration: configuration)
+                page.load(URLRequest(url: site.appending(path: "page")))
+                try await Self.arrived(site.appending(path: "page"), in: page)
+                #expect(try await TestLists.loadsAds(in: page) == false)
+
+                // The new lists stop something else.
+                await ContentBlocker.load(version: "new", in: store) { _ in TestLists.rules.replacingOccurrences(of: "/ads/", with: "/other/") }
+                #expect(used.last == ["zigzag-blocklist-new", "zigzag-hiding-new"])
+                ContentBlocker.apply(to: page, for: page.url)
+                #expect(try await TestLists.loadsAds(in: page))
+                var kept: [String]?
+                for _ in 0..<100 {
+                    kept = await store.availableIdentifiers()
+                    if kept?.count == 2 { break }
+                    try await Task.sleep(for: .milliseconds(50))
+                }
+                #expect(kept?.sorted() == ["zigzag-blocklist-new", "zigzag-hiding-new"])
+
+                // Compiled already: looked up, nothing read.
+                used = []
+                await ContentBlocker.load(version: "new", in: store) { _ in nil }
+                #expect(used == [["zigzag-blocklist-new", "zigzag-hiding-new"]])
+            }
+        }
     }
 
     // MARK: Each page's own
