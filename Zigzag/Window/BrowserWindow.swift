@@ -279,11 +279,34 @@ final class BrowserWindow: NSWindow {
     /// Tests: how many Esc presses reached AppKit's own handling, which leaves full screen.
     private(set) var debugAppKitCancels = 0
 
+    /// Tests: how many key-downs reached AppKit's own handling.
+    private(set) var debugAppKitKeyDowns = 0
+
+    /// Tests: how many key-ups reached AppKit's own handling.
+    private(set) var debugAppKitKeyUps = 0
+
+    /// Tests: how many Esc presses the window kept in full screen.
+    private(set) var debugEscKept = 0
+
     /// Plain Esc in macOS full screen with no page filling itself stays with the page, as in Safari and Chrome (#942).
     override func cancelOperation(_ sender: Any?) {
-        if keepsFullScreen(on: NSApp.currentEvent) { return }
+        if keepsFullScreen(on: NSApp.currentEvent) { debugEscKept += 1; return }
         debugAppKitCancels += 1
         super.cancelOperation(sender)
+    }
+
+    /// On macOS 27 an Esc that reaches the window's keyDown: is no longer turned into cancelOperation:, so a key
+    /// WebKit hands back because the page left it unused reaches the window here (#1013).
+    override func keyDown(with event: NSEvent) {
+        if keepsFullScreen(on: event) { debugEscKept += 1; return }
+        debugAppKitKeyDowns += 1
+        super.keyDown(with: event)
+    }
+
+    override func keyUp(with event: NSEvent) {
+        if keepsFullScreen(on: event) { debugEscKept += 1; return }
+        debugAppKitKeyUps += 1
+        super.keyUp(with: event)
     }
 
     /// When the last plain Esc went down. WebKit hands a key the page left unused to AppKit only after the page has

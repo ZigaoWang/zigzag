@@ -713,6 +713,53 @@ struct WholeScreenLayoutTests {
         #expect(!window.keepsFullScreen(on: key(.keyDown, 47, .command), now: ProcessInfo.processInfo.systemUptime))
     }
 
+    /// A plain Esc reaching the window itself in full screen stays there on macOS 27, where AppKit no longer turns
+    /// it into cancelOperation; key-up is kept too (#1013).
+    @Test func escKeyEventsThroughTheWindowStayInFullScreen() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tab = Tab(url: URL(string: "https://example.com/")!, title: "Page", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window as? BrowserWindow)
+        // Already in full screen before a page fills itself, so beginWholeScreen never asks AppKit for the Space.
+        window.fullScreenPhase = .fullScreen
+        func key(_ type: NSEvent.EventType, _ code: UInt16, _ characters: String, _ flags: NSEvent.ModifierFlags = []) -> NSEvent? {
+            NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber,
+                             context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)
+        }
+        let escDown = try #require(key(.keyDown, 53, "\u{1b}"))
+        let escUp = try #require(key(.keyUp, 53, "\u{1b}"))
+        let commandPeriod = try #require(key(.keyDown, 47, ".", .command))
+        window.debugInFullScreen = true
+        window.keyDown(with: escDown)
+        window.keyUp(with: escUp)
+        #expect(window.debugAppKitKeyDowns == 0)
+        #expect(window.debugAppKitKeyUps == 0)
+        #expect(window.debugEscKept == 2)
+
+        window.debugInFullScreen = false
+        window.keyDown(with: escDown)
+        window.keyUp(with: escUp)
+        #expect(window.debugAppKitKeyDowns == 1)
+        #expect(window.debugAppKitKeyUps == 1)
+        #expect(window.debugEscKept == 2)
+
+        window.debugInFullScreen = true
+        tab.isInPageFullScreen = true
+        window.keyDown(with: escDown)
+        window.keyUp(with: escUp)
+        #expect(window.debugAppKitKeyDowns == 2)
+        #expect(window.debugAppKitKeyUps == 2)
+        #expect(window.debugEscKept == 2)
+
+        tab.isInPageFullScreen = false
+        window.keyDown(with: commandPeriod)
+        #expect(window.debugAppKitKeyDowns == 3)
+    }
+
     /// A real Esc through the window, to a page that uses it and to one that doesn't: neither leaves full screen (#1013).
     @Test func escThroughTheWindowNeverLeavesFullScreen() async throws {
         let server = try LocalPageServer { _, path in
@@ -741,13 +788,20 @@ struct WholeScreenLayoutTests {
                 try await Task.sleep(for: .milliseconds(20))
             }
             window.makeFirstResponder(webView)
+            let keptBefore = window.debugEscKept
             let esc = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                     windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
                                                     charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
             window.sendEvent(esc)
             try await Task.sleep(for: .milliseconds(500))
             #expect(window.debugAppKitCancels == 0, "\(path)")
+            #expect(window.debugAppKitKeyDowns == 0, "\(path): keyDown")
             #expect(window.fullScreenPhase == .fullScreen, "\(path)")
+            if path == "ignores" {
+                #expect(window.debugEscKept > keptBefore, "\(path): hand-back reached the window and was swallowed")
+            } else {
+                #expect(window.debugEscKept == keptBefore, "\(path): preventDefault kept Esc in the page")
+            }
             #expect(try await webView.evaluateJavaScript("window.heard || 0") as? Int == 1, "\(path): the page heard it")
         }
     }
