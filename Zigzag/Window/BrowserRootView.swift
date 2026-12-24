@@ -3549,7 +3549,8 @@ final class BrowserRootView: SpaceFrameView {
         }
         done = nil
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
-            self.topBar.animator().frame = targetBar
+            // As the page does, from where it's drawn: a scroll on the way moves the two by as much (#1059).
+            Tokens.Motion.glide(self.topBar, to: targetBar, duration: curve.duration, timing: curve.timing)
             for (card, band) in zip(cards, targetBands) { card.moveBand(to: band, with: curve, kept: kept) }
         }, completion: { [weak self] in
             self?.needsLayout = true

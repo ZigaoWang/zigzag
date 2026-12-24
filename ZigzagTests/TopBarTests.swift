@@ -1244,6 +1244,29 @@ struct TopBarTests {
         #expect(pageSlideStart(root, tab) == was - top(), "it starts where it was")
     }
 
+    /// The bar slides as the page does, from where it was to its place: a scroll that catches it on the way moves its
+    /// place, and what's left of both slides stays the same (#1059).
+    @Test func aScrollThatCatchesASlidingBarKeepsItOnThePage() {
+        withBorderless(true) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
+            let (controller, manager, tab) = autohideWindow("caught")
+            defer { controller.window?.close(); manager.invalidate() }
+            Tokens.Motion.debugAnimationsOn = true
+            let root = controller.root, travel = root.autohideTravel(at: 0)
+            root.paintTopBar(.systemRed)
+            root.setAutohideOffset(travel, at: 0)
+            root.setBarOffset(0, animated: true)
+            #expect(slideStart(root.topBar) == -travel)
+            #expect(pageSlideStart(root, tab) == -travel)
+            // The fingers take both 10 points up while they slide.
+            root.setAutohideOffset(10, at: 0)
+            #expect(root.topBar.frame.minY == root.topBarFrame.minY - 10)
+            #expect(slideStart(root.topBar) == -travel)
+            #expect(pageSlideStart(root, tab) == -travel)
+        }
+    }
+
     /// Framed, the bar goes further than the page: up out of the window, past the card's top. The page scrolls back by
     /// its own move, not the bar's, so the content follows the fingers to the bar's last point too (#1059).
     @Test(arguments: [false, true]) func thePageScrollsBackByItsOwnMove(split: Bool) throws {
