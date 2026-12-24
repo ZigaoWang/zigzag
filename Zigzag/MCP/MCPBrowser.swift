@@ -264,6 +264,8 @@ enum MCPBrowser {
                 args["origin"] = origin
                 args["files"] = data.map(\.args)
             }
+            // Stopped or taken back while the files were read.
+            if let refusal = refusal(for: tab, webView: webView, since: generation) { return .error(MCPSafety.message(refusal)) }
             switch await MCPPageScript.run("upload", args, in: webView) {
             case .failure(let error): return error.message == "moved" ? .error(MCPUploadText.siteChanged) : .pageError(error.message)
             case .success(let object):

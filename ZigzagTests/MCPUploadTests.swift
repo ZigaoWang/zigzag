@@ -445,7 +445,7 @@ struct MCPUploadTests {
             let tab = await front(base, in: manager)
             let file = MCPUploadFiles.File(url: folder.appendingPathComponent("notes.txt"), name: "notes.txt", size: 5, type: "text/plain")
             let origin = try #require(SiteOrigin.of(base))
-            let asked = Task { await MCPUpload.ask(client: app, origin: origin, site: "127.0.0.1", files: [file], tab: tab, in: controller, wait: 0.5) { true } }
+            let asked = Task { await MCPUpload.ask(client: app, origin: origin, site: "127.0.0.1", files: [file], tab: tab, in: controller, wait: 1) { true } }
             #expect(await until { PermissionPrompt.isShowing(in: controller) })
             #expect(await until { !PermissionPrompt.isShowing(in: controller) })
             PermissionPrompt.debugAnswer(nil, in: controller)
@@ -483,6 +483,26 @@ struct MCPUploadTests {
             await allow(remember: true, in: controller)
             #expect(await asked.value == .declined)
             #expect(!control.mayUpload(app, to: origin))
+            let seen = try await tab.webView?.evaluateJavaScript("seen") as? [String]
+            #expect(seen == [])
+        }
+    }
+
+    /// The tab taken back after Allow, while the files are read: nothing reaches the page.
+    @Test func takenBackDuringTheReadUploadsNothing() async throws {
+        let server = try PageServer(MCPUploadPageTests.form)
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager, folder in
+            let tab = await front(base, in: manager)
+            // Runs once the tool waits for the files.
+            MCPUpload.testAnswer = { _, _ in
+                Task { AgentControl.shared.takeBack(tab.id) }
+                return .allowed
+            }
+            let path = folder.appendingPathComponent("notes.txt").path
+            let result = await MCPBrowser.run(.upload(Scripting.id(for: tab.id), .selector("#one"), paths: [path]), client: app)
+            #expect(result.isError && said(result) == MCPSafety.message(.notGiven), "\(said(result))")
             let seen = try await tab.webView?.evaluateJavaScript("seen") as? [String]
             #expect(seen == [])
         }
