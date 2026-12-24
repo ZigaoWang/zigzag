@@ -294,6 +294,63 @@ struct PasswordMenuTests {
         #expect(!menu.isOnScreen)
     }
 
+    // MARK: The menu's window
+
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// Runs `body` with the address of a page of `html`, served on this Mac.
+    private func withPage(_ html: String, _ body: (URL) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, _ in .html("<!doctype html><title>page</title>" + html) }
+        let site = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try await body(site)
+    }
+
+    /// An installed app's window on `url`.
+    private func openApp(_ url: URL) throws -> WebAppWindowController {
+        let space = Library.shared.spaces[0].id
+        let id = String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(16))
+        WebAppWindowController.show(WebApp(id: id, name: "Page", url: url, profileID: Library.shared.profileID(ofSpace: space), spaceID: space,
+                                           bundlePath: "/nonexistent/Page.app", created: Date()))
+        return try #require(WebAppWindowController.controller(for: id))
+    }
+
+    private func loaded(_ tab: Tab) async throws -> BrowserWebView {
+        #expect(await until { tab.webView?.isLoading == false && tab.webView?.title == "page" })
+        return try #require(tab.webView)
+    }
+
+    private func menuIsUp(in host: PromptHost) -> Bool {
+        host.promptOverlay.subviews.contains { ($0 as? AutofillMenu)?.dismissing == false }
+    }
+
+    /// A field for your own details, whose menu looks up no saved login.
+    private let details = "<form><input id='n' name='name' autocomplete='name'></form>"
+
+    private func clickDetails(_ webView: WKWebView) async throws {
+        let (x, y) = try await spot("#n", in: webView)
+        try await click(webView, x: x, y: y)
+    }
+
+    @Test func aFieldInAnInstalledAppGetsTheMenu() async throws {
+        try await withPage(details) { url in
+            let app = try openApp(url)
+            defer { app.window?.close() }
+            let webView = try await loaded(app.tab)
+            #expect(Autofill.isInFront(webView))
+            try await clickDetails(webView)
+            #expect(await until { menuIsUp(in: app) })
+        }
+    }
+
     // MARK: Filling
 
     private func fill(_ webView: WKWebView, focusing id: String) async throws -> [String: Any]? {

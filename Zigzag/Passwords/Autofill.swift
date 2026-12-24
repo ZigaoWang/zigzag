@@ -288,18 +288,17 @@ final class Autofill: NSObject, WKScriptMessageHandler {
 
     var isShowing: Bool { menu != nil }
 
-    /// Where the menu floats over a page: its browser window's overlay, or Zigzag Mini's.
+    /// Where the menu floats over a page: the overlay of its browser window, Zigzag Mini or installed app.
     private static func overlay(for webView: WKWebView) -> NSView? {
-        if let controller = WindowManager.shared.controller(for: webView.window) { return controller.root.overlay }
-        return MiniWindowController.all.first { $0.tab.webView === webView }?.overlay
+        WindowManager.shared.promptHost(for: webView.window)?.promptOverlay
     }
 
-    /// The page is the one on screen in its window: the selected tab's, or Zigzag Mini's only page.
+    /// The page is the one on screen in its window: the selected tab's, or Zigzag Mini's or an installed app's only page.
+    /// The window needn't be key: the Mac's list and Touch ID take that while they're up.
     static func isInFront(_ webView: WKWebView) -> Bool {
-        if let controller = WindowManager.shared.controller(for: webView.window) {
-            return controller.selectedWebView === webView
-        }
-        return MiniWindowController.all.contains { $0.tab.webView === webView && $0.window === webView.window }
+        let host = WindowManager.shared.promptHost(for: webView.window)
+        if let controller = host as? BrowserWindowController { return controller.selectedWebView === webView }
+        return host?.promptFrontTab?.webView === webView
     }
 
     #if DEBUG

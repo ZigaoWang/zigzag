@@ -5,6 +5,8 @@
   Test: PasswordMenuTests.aClickOnAPlaceholderOverTheFieldOpensTheMenu
 - A field scrolled away or off the page → no menu, and nothing is filled into it.
   Test: PasswordMenuTests.aFieldOffThePageYouSeeGetsNoMenu
+- A field in Zigzag Mini or an installed app's window → the same menu as in a browser window, over that window's page.
+  Test: PasswordMenuTests.aFieldInAnInstalledAppGetsTheMenu
 - A sign-in field inside a frame → no menu; only the page's own fields get one.
   No test yet.
 - What it offers → logins saved for this exact address, newest used first, then one row for other parts of the site, which lists them once you pick it; Passwords… is always last, alone when nothing is saved.
