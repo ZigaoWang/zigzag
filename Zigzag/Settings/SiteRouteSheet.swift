@@ -35,10 +35,10 @@ enum SiteRouteSheet {
             symbol: "square.stack",
             rows: [.init(label: String(localized: "Address", comment: "Space rule address field."), view: field),
                    .init(label: String(localized: "Match", comment: "Space rule match type."), view: matchControls),
+                   .init(label: nil, view: preview, height: 0),
                    .init(label: String(localized: "Open in", comment: "Destination space for a rule."), view: destination),
-                   .init(label: enabledTitle, view: enabled),
-                   .init(label: nil, view: preview, height: 0)],
-            confirmTitle: String(localized: "Save", comment: "Save a space rule."),
+                   .init(label: enabledTitle, view: enabled)],
+            confirmTitle: isNew ? String(localized: "Add", comment: "Button that adds the rule, in the sheet that creates a space rule.") : String(localized: "Save", comment: "Save a space rule."),
             destructive: false, canConfirm: {
                 let previous = preview.stringValue
                 defer {
