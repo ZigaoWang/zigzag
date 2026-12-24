@@ -150,6 +150,9 @@
   Test: PageCaptureOnPageTests.elementIsRightOnAPinchedPage
 - In Capture, Full Page → the whole page, taken from its top with the page scrolled at once, also where a site scrolls smoothly; then it's back where you were.
   Test: PageCaptureOnPageTests.fullPageScrollsAtOnceOnASmoothPage
+- A long page or element in Capture → the picture goes on to its end, up to 40 screenfuls, drawn smaller when it's too tall to take at full size.
+  Test: PageCaptureGeometryTests.aLongPictureIsDrawnToItsEnd
+  Test: PageCaptureOnPageTests.elementIsRightOnAPinchedPage
 - While Full Page scrolls the page, a still of what you were looking at covers it, until the page is back there.
   Test: PageCaptureOnPageTests.fullPageUncoversThePageWhereYouWere
 - Canceling the save sheet, or putting the share menu away → the capture's card stays its full time again.

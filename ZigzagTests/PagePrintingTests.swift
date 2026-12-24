@@ -154,6 +154,29 @@ struct PageCaptureGeometryTests {
         #expect(CaptureGeometry.clamp(NSRect(x: 0, y: 0, width: 10, height: 10), viewport: .zero) == .zero)
     }
 
+    /// WebKit splits a PDF taller than 14,400 points into pages: the picture is all of them, in order.
+    @Test func aLongPictureIsDrawnToItsEnd() throws {
+        let data = NSMutableData()
+        let context = try #require(CGDataConsumer(data: data).flatMap { CGContext(consumer: $0, mediaBox: nil, nil) })
+        // Red, green and blue.
+        for (index, height) in [14_400, 14_400, 600].enumerated() {
+            var box = CGRect(x: 0, y: 0, width: 20, height: height)
+            context.beginPage(mediaBox: &box)
+            context.setFillColor(CGColor(red: index == 0 ? 1 : 0, green: index == 1 ? 1 : 0, blue: index == 2 ? 1 : 0, alpha: 1))
+            context.fill(box)
+            context.endPage()
+        }
+        context.closePDF()
+        let png = try #require(PageScreenshot.render(data as Data, backing: 1))
+        let picture = try #require(NSBitmapImageRep(data: png))
+        #expect(picture.pixelsWide == 20 && picture.pixelsHigh == 29_400)
+        for (y, page) in [(5, 0), (14_390, 0), (14_410, 1), (28_790, 1), (28_810, 2), (29_395, 2)] {
+            let color = try #require(picture.colorAt(x: 10, y: y)?.usingColorSpace(.sRGB))
+            let parts = [color.redComponent, color.greenComponent, color.blueComponent]
+            #expect(parts.map { $0 > 0.7 } == [page == 0, page == 1, page == 2], "\(y): \(parts)")
+        }
+    }
+
     @Test func picturesFollowZoomOnWholePixels() {
         #expect(CaptureGeometry.viewRect(css: NSRect(x: 8, y: 16, width: 100, height: 40), zoom: 1.25) == NSRect(x: 10, y: 20, width: 125, height: 50))
         #expect(CaptureGeometry.pixelAligned(NSRect(x: 10.3, y: 0.26, width: 100.1, height: 50), scale: 2) == NSRect(x: 10.5, y: 0.5, width: 100, height: 50))

@@ -97,7 +97,7 @@ enum PageScreenshot {
         return Page(height: number("height"), x: number("x"), y: number("y"), scrollsInside: (result["inside"] as? Bool) ?? false)
     }
 
-    /// The page as one tall PDF page, drawn into a picture.
+    /// The page as one tall PDF, drawn into a picture.
     private static func draw(_ webView: WKWebView, height: CGFloat?) async -> Data? {
         let configuration = WKPDFConfiguration()
         // Past the ceiling an endless feed is cut off where the scroll-through stopped.
@@ -111,11 +111,13 @@ enum PageScreenshot {
         return await Task.detached(priority: .userInitiated) { render(pdf, backing: backing) }.value
     }
 
-    /// The one-page PDF drawn into a PNG, at the screen's sharpness within the ceilings.
+    /// The PDF drawn into a PNG, at the screen's sharpness within the ceilings. WebKit splits a long one into pages of
+    /// 14,400 points; here they're one again.
     nonisolated static func render(_ pdf: Data, backing: CGFloat) -> Data? {
-        guard let provider = CGDataProvider(data: pdf as CFData), let document = CGPDFDocument(provider), let page = document.page(at: 1) else { return nil }
-        let box = page.getBoxRect(.mediaBox)
-        let size = box.size
+        guard let provider = CGDataProvider(data: pdf as CFData), let document = CGPDFDocument(provider) else { return nil }
+        let pages = (0..<document.numberOfPages).compactMap { document.page(at: $0 + 1) }
+        let boxes = pages.map { $0.getBoxRect(.mediaBox) }
+        let size = CGSize(width: boxes.map(\.width).max() ?? 0, height: boxes.reduce(0) { $0 + $1.height })
         let area = size.width * size.height
         guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0, area.isFinite, area > 0 else { return nil }
         // At least half size for a sharp enough picture, but the ceilings come last: they're what keeps it drawable.
@@ -131,8 +133,14 @@ enum PageScreenshot {
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: pixelsWide, height: pixelsHigh))
         context.scaleBy(x: scale, y: scale)
-        context.translateBy(x: -box.minX, y: -box.minY)
-        context.drawPDFPage(page)
+        var bottom = size.height
+        for (page, box) in zip(pages, boxes) {
+            bottom -= box.height
+            context.saveGState()
+            context.translateBy(x: -box.minX, y: bottom - box.minY)
+            context.drawPDFPage(page)
+            context.restoreGState()
+        }
         guard let image = context.makeImage() else { return nil }
         return png(image, scale: scale)
     }
