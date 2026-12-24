@@ -42,6 +42,8 @@
   Test: ImportAgainTests.aHistoryImportSaysWhatItCouldAndCouldntAdd
 - Undo It on a long history → taken back off the main thread too.
   Test: ImportStopTests.theWindowAnswersWhileHistoryIsTakenBack
+- Bringing over or taking back a long history while the Mac is busy → done at the priority of something you're waiting for, not in the background.
+  Test: HistoryStoreTests.workSomeoneWaitsForRunsAtTheirPriority
 
 ## Open tabs from Arc and Dia
 - The first import into a new Zigzag, whose one empty space has the name of one of Arc's spaces → that space stays, with Arc's open tabs in it. An empty first space none of Arc's shares a name with still gives way to Arc's.

@@ -243,6 +243,12 @@ struct HistoryStoreTests {
         #expect(store.recent(limit: 10).count == 3)
     }
 
+    /// An import, Undo It and the History menu wait for `read`, so it runs at the priority of something waited for.
+    @Test func workSomeoneWaitsForRunsAtTheirPriority() async {
+        let priority = await HistoryDatabase(path: ":memory:").read { _ in qos_class_self().rawValue }
+        #expect(priority == QOS_CLASS_USER_INITIATED.rawValue)
+    }
+
     /// A browser's second profile keeps its newest pages when the first alone would fill the import.
     @Test func anImportOverItsCapTakesTheNewestOfEveryProfile() {
         let store = HistoryStore(path: ":memory:")
