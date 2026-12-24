@@ -959,6 +959,10 @@
 - Switching spaces → the picked rows let go.
   Test: EverydayFlowsTests.switchingSpacesLetsGoOfPickedRows
 
+## Cards in the tab overview
+- Esc while a card is carried → it goes back to its place, nothing moves and the overview stays up; let go, it moves there.
+  Test: TabSwitcherGridTests.escWhileCarryingACardPutsItBack
+
 ## Between windows
 - Drag a tab into another window's sidebar → it moves there at the drop line and is shown; it isn't a closed tab, so ⇧⌘T has nothing to reopen.
   Test: OwnWindowTabsTests.aMovedTabLeavesOneWindowForTheOtherAsItIs

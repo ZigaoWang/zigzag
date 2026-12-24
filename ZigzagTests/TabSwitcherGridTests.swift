@@ -224,6 +224,37 @@ extension TabSwitcherGridTests {
         }
     }
 
+    /// Esc while a card is carried puts it back and leaves the overview up; let go, it moves.
+    @Test func escWhileCarryingACardPutsItBack() async throws {
+        try await inOverview(["one", "two", "three"]) { controller, tabs in
+            @MainActor func carry(_ tab: Tab, past other: Tab, esc: Bool) throws {
+                let card = try cardView(tab, in: controller), end = try cardView(other, in: controller)
+                let from = card.convert(NSPoint(x: card.bounds.midX, y: card.bounds.midY), to: nil)
+                let to = end.convert(NSPoint(x: end.bounds.maxX, y: end.bounds.midY), to: nil)
+                card.mouseDown(with: try mouse(.leftMouseDown, at: from, in: controller))
+                NSApp.postEvent(try mouse(.leftMouseDragged, at: to, in: controller), atStart: false)
+                if esc {
+                    NSApp.postEvent(try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                  windowNumber: controller.window?.windowNumber ?? 0, context: nil, characters: "\u{1b}",
+                                                                  charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)), atStart: false)
+                }
+                // The release ends the drag's loop, Esc or not.
+                let up = try mouse(.leftMouseUp, at: to, in: controller)
+                NSApp.postEvent(up, atStart: false)
+                card.mouseDragged(with: try mouse(.leftMouseDragged, at: to, in: controller))
+                card.mouseUp(with: up)
+            }
+            let manager = controller.tabManager
+            try carry(tabs[0], past: tabs[2], esc: false)
+            #expect(manager.currentTabs.map(\.title) == ["two", "three", "one"])
+            let card = try cardView(tabs[1], in: controller), place = card.frame
+            try carry(tabs[1], past: tabs[0], esc: true)
+            #expect(manager.currentTabs.map(\.title) == ["two", "three", "one"])
+            #expect(card.frame == place)
+            #expect(controller.desk.isVisible)
+        }
+    }
+
     /// A plain click on a split's card opens the page under it.
     @Test func aPlainClickOnASplitsCardOpensTheHalfClicked() async throws {
         try await inOverview(["first", "left", "right"], split: true) { controller, tabs in

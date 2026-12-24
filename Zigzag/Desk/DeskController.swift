@@ -1496,9 +1496,8 @@ final class DeskController {
         card.layer?.shadowColor = canvas.cgColor(Tokens.Color.panelShadow)
         var target = (id: tab.id, space: tab.spaceID, index: cardTabs(in: tab.spaceID).firstIndex { $0 === tab } ?? 0)
         let origin = target
-        window.trackEvents(matching: [.leftMouseDragged, .leftMouseUp], timeout: .infinity, mode: .eventTracking) { event, stop in
-            guard let event else { return }
-            if event.type == .leftMouseUp { stop.pointee = true; return }
+        let released = CarriedCopy.track(in: window) { event in
+            guard event.type == .leftMouseDragged else { return }
             let point = self.canvas.convert(event.locationInWindow, from: nil)
             Tokens.Motion.withoutAnimation { card.frame.origin = NSPoint(x: point.x - offset.x, y: point.y - offset.y) }
             self.canvas.autoscroll(with: event)
@@ -1508,8 +1507,9 @@ final class DeskController {
             }
         }
         card.layer?.shadowOpacity = 0
-        // Through the window, so the selection moves on with it and ⌘Z puts it back.
-        if target != origin { controller?.moveWithUndo(tab, to: listIndex(ofCard: target.index, in: target.space, moving: tab), in: target.space) }
+        // Called off with Esc, the card goes back. Else through the window, so the selection moves on with it and ⌘Z
+        // puts it back.
+        if released != nil, target != origin { controller?.moveWithUndo(tab, to: listIndex(ofCard: target.index, in: target.space, moving: tab), in: target.space) }
         applyLayout(animated: true)
         return true
     }
