@@ -999,7 +999,7 @@ extension BrowserWindowController {
         guard let name = Library.shared.space(spaceID)?.name else { return }
         let tabs = markedTabRows(items)
         let pins = markedPinRows(items)
-        let open = tabs + pins.compactMap { tabManager.bookmarkTab(for: $0) }
+        let open = tabs + tabManager.loadedInEveryWindow(markedPinPages(pins))
         confirmProfileCrossing(open, to: spaceID) { [weak self] in self?.moveMarkedNow(items, tabs: tabs, pins: pins, to: spaceID, name: name) }
     }
 

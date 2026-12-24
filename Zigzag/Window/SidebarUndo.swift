@@ -172,11 +172,17 @@ extension BrowserWindowController {
     /// (`TabManager.middleDrop`): the two side by side, or the page joins the split there. One ⌘Z.
     func dropOnMiddle(_ page: TabManager.RowPage, onto target: TabManager.RowPage, at spot: TabManager.DropSpot, aside before: Bool = false) {
         guard tabManager.middleDrop(page, onto: target, at: spot) != nil else { return }
-        askCrossing(tabManager.liveTab(of: page).map { [$0] } ?? [], to: tabManager.space(of: target)) { [weak self] in
+        askCrossing(loadedAlone(page), to: tabManager.space(of: target)) { [weak self] in
             self?.pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) {
                 self?.tabManager.dropOnMiddle(page, onto: target, at: spot, aside: before)
             }
         }
+    }
+
+    /// The page's loaded ones without the rest of its split: a pinned page's in every window.
+    private func loadedAlone(_ page: TabManager.RowPage) -> [Tab] {
+        if case .pinned(let id) = tabManager.resolved(page), !Library.shared.isFavorite(id) { return tabManager.loadedInEveryWindow([id]) }
+        return tabManager.liveTab(of: page).map { [$0] } ?? []
     }
 
     /// Asks before loaded pages go to a space on another profile (`confirmProfileCrossing`), then runs `change`. Every
@@ -284,7 +290,7 @@ extension BrowserWindowController {
     func pullOut(_ page: TabManager.RowPage, to space: UUID?, then land: @escaping (TabManager.RowPage) -> Void) {
         let page = tabManager.resolved(page)
         guard canPullOut(page) else { return }
-        askCrossing(tabManager.liveTab(of: page).map { [$0] } ?? [], to: space) { [weak self] in
+        askCrossing(loadedAlone(page), to: space) { [weak self] in
             self?.pageChange(Self.moveTabName) {
                 guard let tabManager = self?.tabManager else { return }
                 // Pulled off the screen, the rest of its group stays there.
@@ -375,7 +381,7 @@ extension BrowserWindowController {
         let at = landing ?? TabManager.ItemLanding()
         // Favorites are the profile's you're in; anything else stays in the item's own space unless it's let go in another.
         let space = at.space ?? (place == .favorites || from == .favorites ? tabManager.currentSpaceID : tabManager.space(of: page))
-        askCrossing(tabManager.loadedPages(of: page, alone: at.alone), to: space) { [weak self] in self?.moveNow(page, from: from, to: place, folder: folder, at) }
+        askCrossing(tabManager.loadedPages(of: page, alone: at.alone, asTab: place == .tabs), to: space) { [weak self] in self?.moveNow(page, from: from, to: place, folder: folder, at) }
     }
 
     private func moveNow(_ page: TabManager.RowPage, from: TabManager.ItemPlace, to place: TabManager.ItemPlace, folder: UUID?, _ at: TabManager.ItemLanding) {

@@ -20,8 +20,9 @@
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - Dragging an item to a place and its menu's item for that place → one move: a row let go among the tabs, the pinned pages, in a folder, on a space, on the favorites or the pinned tiles, and a tile let go in either grid or over the list, land with every page, in order, where they're let go, in one ⌘Z. Several rows let go on a grid are one ⌘Z too.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
-- A loaded page moved, dropped on a middle or pulled out of its split into a space on another profile, by a menu, a drag or a key → a sheet asks first, as Move to Space does, since the page reloads there; Cancel leaves everything as it was, and one answer covers the whole change.
+- A loaded page moved, dropped on a middle or pulled out of its split into a space on another profile, by a menu, a drag or a key → a sheet asks first, as Move to Space does, since the page reloads there; Cancel leaves everything as it was, and one answer covers the whole change. A pinned page goes there in every window, so one loaded only in another window asks too.
   Test: ItemConsistencyTests.aPageFromAnotherProfileAsksBeforeItComesOver
+  Test: ItemConsistencyTests.aPinnedPageLoadedOnlyInAnotherWindowAsksFirst
 - A pinned page or favorite dragged to another window's list, by its row or its tile → it lands where it's let go and its open page goes along, still loaded. With that window on another profile, the sheet comes up there first, and Cancel leaves the page open in the window it came from.
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile
 - A pinned row let go on another window's favorites or pinned tiles → it becomes a tile there, or joins the tile whose middle it's on. With that window on another profile and its page loaded, the sheet comes up there first, and Cancel leaves the page as it was.

@@ -2387,15 +2387,26 @@ final class TabManager {
     }
 
     /// The loaded pages that move with the item: its split's, and a tab's group of tabs unless it comes `alone`.
-    func loadedPages(of page: RowPage, alone: Bool = false) -> [Tab] {
+    /// `asTab`: a kept page that's to be a tab.
+    func loadedPages(of page: RowPage, alone: Bool = false, asTab: Bool = false) -> [Tab] {
         switch resolved(page) {
         case .tab(let id):
             guard let tab = tab(with: id) else { return [] }
             let tabs = !alone && pinsGroup(tab) ? tab.groupID.map(tabs(inGroup:)) ?? [tab] : [tab]
             return tabs.flatMap(panes(of:))
         case .pinned(let id):
-            return (Library.shared.pinnedSplit(containing: id)?.ids ?? [id]).compactMap { bookmarkTabs[$0] }
+            let ids = Library.shared.pinnedSplit(containing: id)?.ids ?? [id]
+            // A favorite made a tab leaves the other windows' pages where they are.
+            return asTab && Library.shared.isFavorite(id) ? ids.compactMap { bookmarkTabs[$0] } : loadedInEveryWindow(ids)
         }
+    }
+
+    /// These kept pages' loaded ones, in this window and every other: a pinned page moved to another space goes there in
+    /// all of them.
+    func loadedInEveryWindow(_ ids: [UUID]) -> [Tab] {
+        let managers = [self] + WindowManager.shared.controllers.map(\.tabManager)
+        var seen = Set<UUID>()
+        return ids.flatMap { id in managers.compactMap { $0.bookmarkTab(for: id) } }.filter { $0.webView != nil && seen.insert($0.id).inserted }
     }
 
     /// The page's address and name: a tab's as it shows now, a kept page's as it's kept.

@@ -566,6 +566,54 @@ import Testing
         }
     }
 
+    /// A pinned page goes to its new space in every window, so one loaded only in another window asks first too, moved
+    /// on its own or with other rows.
+    @Test func aPinnedPageLoadedOnlyInAnotherWindowAsksFirst() throws {
+        try base.inWindow { controller, space in
+            let profile = Library.shared.addProfile(name: "Loaded elsewhere")
+            let other = Library.shared.addSpace(name: "Loaded elsewhere", profile: profile.id).id
+            let marks = try (0..<2).map { i in
+                let url = try #require(URL(string: "http://127.0.0.1:9/elsewhere/\(i)"))
+                return try #require(Library.shared.addBookmark(url: url, title: "e\(i)", to: space))
+            }
+            let there = WindowManager.shared.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+            defer {
+                there.window?.close()
+                WindowManager.shared.forgetClosedForTesting()
+            }
+            let tab = there.tabManager.pageTab(for: marks[0])
+            let web = tab.ensureWebView()
+            #expect(controller.tabManager.bookmarkTab(for: marks[0].id) == nil)
+            var seen: [ConfirmSheet] = []
+            @MainActor func sheet() -> ConfirmSheet? {
+                let new = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.filter { shown in !seen.contains { $0 === shown } }
+                seen += new
+                return new.last
+            }
+            let rows = marks.map { SidebarItem.bookmark($0.id) }
+            let top = SidebarDrop(section: .bookmarks, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+            let ways: [(name: String, move: () -> Void)] = [
+                ("one", { controller.move(.pinned(marks[0].id), to: .pinned, at: TabManager.ItemLanding(space: other)) }),
+                ("picked, on a dot", { controller.listMovePickedToSpace(rows, spaceID: other) }),
+                ("picked, among the pinned", { controller.listMovePicked(rows, around: rows[0], to: top, in: other) }),
+                ("picked, by the menu", { controller.movePickedSidebarSet(rows, to: other) }),
+                ("picked pages, by the menu", { controller.moveMarked(rows, to: other) }),
+            ]
+            for way in ways {
+                way.move()
+                let asked = try #require(sheet(), "\(way.name): asks first")
+                asked.debugCancel()
+                #expect(tab.webView === web && Library.shared.spaceID(ofBookmark: marks[0].id) == space, "\(way.name): declined, nothing changes")
+            }
+            ways[0].move()
+            try #require(sheet()).debugConfirm()
+            #expect(Library.shared.spaceID(ofBookmark: marks[0].id) == other && tab.spaceID == other)
+            // A page not loaded anywhere has nothing to lose.
+            controller.move(.pinned(marks[1].id), to: .pinned, at: TabManager.ItemLanding(space: other))
+            #expect(sheet() == nil && Library.shared.spaceID(ofBookmark: marks[1].id) == other)
+        }
+    }
+
     /// A live folder's page has the item's menu, made from its abilities: what any pinned page in a folder can do,
     /// less what its feed decides (its name, its place, whether it's there), and read or unread.
     @Test func aFeedsPageHasTheItemsMenu() throws {
