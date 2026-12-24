@@ -425,20 +425,22 @@ struct PageCaptureOnPageTests {
         }
     }
 
-    /// Pinched in, Element lights what's under the pointer and takes that, whole: on screen, partly off it, and
-    /// taller than what shows.
+    /// Pinched in, Element lights what's under the pointer and takes that, whole: on screen, partly off it, taller
+    /// than what shows, and many screenfuls long.
     @Test func elementIsRightOnAPinchedPage() async throws {
         let body = """
         <style>body { margin: 0; height: 4000px } div { position: absolute; width: 60px }</style>
         <div style='background:#f00;left:40px;top:40px;height:40px'></div>
         <div style='background:#00f;left:200px;height:100px'></div>
         <div style='background:#0f0;left:300px;top:120px'></div>
+        <div style='background:#ff0;left:120px;top:120px'></div>
         """
         try await page(body) { controller, _, webView in
             let height = webView.bounds.height
             let shown = NSRect(origin: .zero, size: webView.bounds.size)
             let half = NSRect(x: 200, y: height / 2 - 50, width: 60, height: 100), tall = NSRect(x: 300, y: 120, width: 60, height: height)
-            _ = try await webView.evaluateJavaScript("const boxes = document.querySelectorAll('div'); boxes[1].style.top = '\(half.minY)px'; boxes[2].style.height = '\(tall.height)px'; 0")
+            let long = NSRect(x: 120, y: 120, width: 60, height: height * 25)
+            _ = try await webView.evaluateJavaScript("const boxes = document.querySelectorAll('div'); boxes[1].style.top = '\(half.minY)px'; boxes[2].style.height = '\(tall.height)px'; boxes[3].style.height = '\(long.height)px'; 0")
             webView.magnification = 2
             for scroll in [NSPoint.zero, NSPoint(x: 30, y: 20)] {
                 var scrolled = false
@@ -469,6 +471,10 @@ struct PageCaptureOnPageTests {
                 let drawn = try await take(tall, at: 150)
                 #expect(lights(drawn.lit, tall), "\(drawn.lit)")
                 #expect(shows(drawn.picture, green: true, size: tall.size))
+
+                let longest = try await take(long, at: 150)
+                #expect(lights(longest.lit, long), "\(longest.lit)")
+                #expect(shows(longest.picture, red: true, green: true, size: long.size))
             }
         }
     }

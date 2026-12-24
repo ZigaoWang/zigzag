@@ -492,9 +492,10 @@ final class PageCapture {
     private static func element(in webView: WKWebView) async -> Data? {
         guard let found = await measure(webView, script: measureScript) else { return nil }
         let zoom = Self.zoom(of: webView)
+        let viewport = NSSize(width: found.view[0], height: found.view[1])
         // Pinched in, less of the page shows than it's laid out for.
-        let viewport = NSSize(width: found.view[0] / webView.magnification, height: found.view[1] / webView.magnification)
-        switch CaptureGeometry.route(css: found.css, viewport: viewport, inner: found.inner, pinned: found.pinned) {
+        let shown = NSSize(width: viewport.width / webView.magnification, height: viewport.height / webView.magnification)
+        switch CaptureGeometry.route(css: found.css, viewport: shown, inner: found.inner, pinned: found.pinned) {
         case .onScreen, .visiblePart:
             return await snapshot(webView, rect: CaptureGeometry.viewRect(css: found.css, zoom: zoom))
         case .scrollIntoView:
