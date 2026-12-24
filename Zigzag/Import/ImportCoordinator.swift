@@ -75,7 +75,11 @@ enum ImportCoordinator {
 
         /// What trying again after these problems should run: just the parts that failed, or everything.
         static func retrying(_ problems: [ImportProblem], else all: Choice) -> Choice {
-            let scopes: [Choice] = problems.filter { $0.fix == .retry || $0.fix == .primaryPassword }
+            // Extensions are asked about once, for every browser together: never again from one browser's Try Again,
+            // unless macOS kept all of its files private, so none were found.
+            let wasPrivate = problems.contains { $0.fix == .fullDiskAccess && $0.retries == 0 }
+            let all = wasPrivate ? all : all.subtracting(.extensions)
+            let scopes: [Choice] = problems.filter { [.retry, .primaryPassword, .fullDiskAccess].contains($0.fix) }
                 .map { $0.fix == .primaryPassword ? Choice.passwords : Choice(rawValue: $0.retries) }
             guard !scopes.isEmpty, !scopes.contains(where: { $0.isEmpty }) else { return all }
             var union: Choice = []

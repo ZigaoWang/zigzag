@@ -88,6 +88,8 @@ final class ImportView: NSView {
     private var endedWhileAsking = false
     /// The import has been told to stop and is finishing its current write or undo; the window waits for it.
     private var stopping = false
+    /// Names of the extensions added and those that couldn't be, a Try Again's with the first run's.
+    private var extensionsAdded: [String] = []
     private var extensionFailures: [ExtensionImport.Failure] = []
     /// With no other browser found: says so, and what can still come over from a file.
     private let emptyState = ImportEmptyState()
@@ -385,7 +387,9 @@ final class ImportView: NSView {
         }
         // Keep what was added counted even if Stop landed during the install: Keep What Came reports it, and
         // Undo It has already recorded it above.
-        extensionFailures = failed
+        let tried = Set(found.map(\.id))
+        extensionFailures = extensionFailures.filter { !tried.contains($0.found.id) } + failed
+        extensionsAdded += added.map(\.1)
         for (item, _) in added {
             guard let index = summaries.firstIndex(where: { $0.source == item.source }) else { continue }
             summaries[index].extensions += 1
@@ -394,7 +398,7 @@ final class ImportView: NSView {
             if case .done = row.state, let summary = summaries.first(where: { $0.source == row.source.name }) { row.state = .done(summary) }
         }
         guard !Task.isCancelled else { return }
-        extensionsRow.state = .finished(added: added.map(\.1), failed: failed, declined: declined)
+        extensionsRow.state = .finished(added: extensionsAdded, failed: extensionFailures, declined: declined)
         needsLayout = true
     }
 
@@ -763,16 +767,15 @@ final class ImportView: NSView {
         case .retry, .primaryPassword:
             // One import at a time: while the others are still coming over, this one waits for them.
             guard stage != .importing else { return }
-            var scope = data
-            if case .done(let summary) = row.state { scope = ImportCoordinator.Choice.retrying(summary.problems, else: data) }
-            // Extensions are asked about once, for every browser together: never again from one row's Try Again.
-            scope.remove(.extensions)
+            guard case .done(let summary) = row.state else { return }
+            let scope = ImportCoordinator.Choice.retrying(summary.problems, else: data)
             showImporting([row], scope)
             let undo = ImportUndo()
             self.undo = undo
             importTask = Task { @MainActor in
                 guard !Task.isCancelled else { return }
                 await run(row, scope, primaryPassword: primaryPassword, undo: undo)
+                if !Task.isCancelled, scope.contains(.extensions) { await importExtensions() }
                 guard !Task.isCancelled else { return }
                 importEnded()
             }
@@ -1149,7 +1152,10 @@ private final class SourceRow: InteractiveView, ImportListItem {
             let clean = summary.problems.isEmpty
             check.image = Tokens.Symbol.image(clean ? "checkmark.circle.fill" : "exclamationmark.circle.fill", size: Tokens.TypeSize.title)
             check.contentTintColor = clean ? Tokens.Color.success : Tokens.Color.warning
-            for problem in summary.problems { addFix(problem.fix) }
+            for problem in summary.problems {
+                addFix(problem.fix)
+                if problem.fix == .fullDiskAccess { addFix(.retry) }
+            }
             if let exportFile, summary.passwords + summary.updatedPasswords > 0, FileManager.default.fileExists(atPath: exportFile.path) {
                 detail.stringValue += "\n" + String(localized: "The file still holds your passwords unprotected. It’s safer to move it to the Trash.",
                                                      comment: "Import window, after passwords came over from an exported file.")

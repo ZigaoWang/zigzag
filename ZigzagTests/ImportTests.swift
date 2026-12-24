@@ -1183,6 +1183,35 @@ struct ImportRetryTests {
         #expect(view.debugTitleText == "Not everything came over yet")
         #expect(view.selfAndDescendants(of: NSTextField.self).contains { $0.stringValue.contains("86 bookmarks") })
     }
+
+    /// A browser macOS kept private says "then try again": the button for that is beside the one to System Settings.
+    @Test func aPrivateBrowserCanBeTriedAgain() async throws {
+        let kept = ImportProblem(message: "macOS keeps it private.", fix: .fullDiskAccess)
+        let view = finished({ $0.problems = [kept] }, data: [.bookmarks, .history])
+        #expect(button("Open System Settings", in: view) != nil)
+        ImportLayoutTests.expectNothingPiled(ImportLayoutTests.laidOut(view))
+        #expect(try #require(button("Try Again", in: view)).accessibilityPerformPress())
+        #expect(view.debugStage == .importing)
+        let ended = await done(view)
+        #expect(ended)
+        #expect(button("Open System Settings", in: view) == nil)
+    }
+
+    /// Kept private, a browser is brought over whole, extensions too, as nothing of it was read. Arc's sidebar or
+    /// history alone runs only that part again.
+    @Test func whatAPrivateBrowserBringsAgain() {
+        let all: ImportCoordinator.Choice = [.passwords, .bookmarks, .history, .tabs, .openTabs, .extensions]
+        let kept = ImportProblem(message: "", fix: .fullDiskAccess)
+        #expect(ImportCoordinator.Choice.retrying([kept], else: all) == all)
+        let denied = NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError)
+        let history = ArcImporter.historyProblem(denied), tabs = DiaImporter.problem(denied)
+        #expect(history.fix == .fullDiskAccess && tabs.fix == .fullDiskAccess)
+        #expect(ImportCoordinator.Choice.retrying([history], else: all) == .history)
+        #expect(ImportCoordinator.Choice.retrying([tabs], else: all) == [.bookmarks, .tabs, .openTabs])
+        #expect(ImportCoordinator.Choice.retrying([history, kept], else: all) == all)
+        // Any other problem never asks about extensions a second time.
+        #expect(ImportCoordinator.Choice.retrying([ImportProblem(message: "", fix: .retry)], else: all) == all.subtracting(.extensions))
+    }
 }
 
 /// The welcome's steps, each opened on its own with nothing read from this Mac's browsers.
@@ -1235,6 +1264,26 @@ struct WelcomeStepTests {
         #expect(ended)
         #expect(!Self.says("It stayed locked.", in: view))
         #expect(Self.says("Not everything came over yet.", in: view))
+    }
+
+    /// Import pressed before macOS's no was known: Allow Access asks for the OK, and the import goes ahead once it's given.
+    @Test func allowingAccessBringsTheBrowserOver() async throws {
+        let (view, window) = Self.open(.bring)
+        defer { window.close() }
+        let file = Self.missing()
+        var came = ImportCoordinator.Summary(source: file.lastPathComponent)
+        came.problems = [ImportProblem(message: "macOS keeps it private.", fix: .fullDiskAccess)]
+        view.debugBring(file, summary: came)
+        view.debugChoose("Passwords", on: false)
+        // A file has no panel of macOS's, so the test answers in its place.
+        #expect(try #require(Self.button("Allow Access", in: view)).accessibilityPerformPress())
+        #expect(Self.says("Needs your OK once", in: view) && !Self.says("macOS keeps it private.", in: view))
+        #expect(Self.button("Import", in: view) != nil)
+        view.debugAllowed(file.lastPathComponent)
+        let ended = await Self.ended(view)
+        #expect(ended)
+        // It ran: the file that isn't there is what's in the way now.
+        #expect(Self.says("isn’t a password export", in: view))
     }
 }
 

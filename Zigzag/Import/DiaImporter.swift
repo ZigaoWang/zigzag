@@ -229,7 +229,7 @@ enum DiaImporter {
         if ArcImporter.isDenied(error) {
             return ImportProblem(message: String(localized: "macOS didn’t let Zigzag read Dia’s pinned tabs. In System Settings › Privacy & Security › Files & Folders, find Zigzag and turn on Dia, then try again.",
                                                  comment: "Problem in the Import window. Dia is a browser's name; System Settings › Privacy & Security › Files & Folders is macOS's own wording."),
-                                 fix: .fullDiskAccess)
+                                 fix: .fullDiskAccess, retries: 2 | 8 | 64)
         }
         return ImportProblem(message: String(localized: "Zigzag couldn’t read Dia’s pinned tabs. Try again.", comment: "Problem in the Import window. Dia is a browser's name."),
                              fix: .retry, retries: 2 | 8 | 64)

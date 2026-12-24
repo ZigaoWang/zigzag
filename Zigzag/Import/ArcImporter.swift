@@ -36,7 +36,7 @@ enum ArcImporter {
             case .sidebar: String(localized: "macOS didn’t let Zigzag read Arc’s spaces and pinned tabs. In System Settings › Privacy & Security › Files & Folders, find Zigzag and turn on Arc, then try again.",
                                   comment: "Problem in the Import window. Arc is a browser's name; System Settings › Privacy & Security › Files & Folders is macOS's own wording.")
             }
-            return ImportProblem(message: message, fix: .fullDiskAccess)
+            return ImportProblem(message: message, fix: .fullDiskAccess, retries: retries)
         }
         if part == .sidebar, isMissing(error) {
             // Arc set up but never past its sign-in: trying again only helps once Arc has saved a sidebar.

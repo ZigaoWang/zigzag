@@ -56,6 +56,8 @@ final class OnboardingView: NSView {
     /// For the debug bridge: Continue (or Import) on the current step, and the import step's choices.
     func debugNext() { _ = shell?.pressNext() }
     func debugChoose(_ name: String, on: Bool) { (shell?.debugContent as? BringPicker)?.debugChoose(name, on: on) }
+    /// For tests: macOS's panel answered with Allow for the named browser.
+    func debugAllowed(_ name: String) { (shell?.debugContent as? BringPicker)?.debugAllowed(name) }
     /// For tests: a chosen file coming over, or done with `summary`, without reading it.
     func debugBring(_ file: URL, summary: ImportCoordinator.Summary? = nil) { (shell?.debugContent as? BringPicker)?.debugBring(file, summary: summary) }
     #endif
@@ -796,9 +798,7 @@ private final class BrowserRow: InteractiveView {
             if isPrivate {
                 // Found before starting, so it's fixed first instead of failing midway. A browser you use stays
                 // checked: Import asks for the OK, then carries on, rather than quietly leaving it behind.
-                self.needsAccess = true
-                self.detail.stringValue = String(localized: "Needs your OK once", comment: "Under a browser’s name in the welcome window: macOS has to allow reading it first.")
-                self.fixKind = .fullDiskAccess
+                self.needAccess()
                 self.onChange?()
             } else {
                 self.detail.stringValue = text.replacingOccurrences(of: " Passwords come from the Passwords app.", with: "")
@@ -809,6 +809,16 @@ private final class BrowserRow: InteractiveView {
 
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
+
+    /// macOS keeps its files private: the row asks for the OK, whether that was found before importing or by it.
+    func needAccess() {
+        needsAccess = true
+        isCounted = true
+        detail.stringValue = String(localized: "Needs your OK once", comment: "Under a browser’s name in the welcome window: macOS has to allow reading it first.")
+        problem.stringValue = ""
+        fixKind = .fullDiskAccess
+        state = .idle
+    }
 
     private static func isSafari(_ source: ImportCoordinator.Source) -> Bool { if case .safari = source.kind { true } else { false } }
 
@@ -1196,6 +1206,9 @@ private final class BringPicker: StepContent {
         refresh()
     }
 
+    /// A browser's files as just allowed in macOS's panel.
+    func debugAllowed(_ name: String) { rows.first { $0.source.name == name }?.recheckAccess() }
+
     func debugBring(_ file: URL, summary: ImportCoordinator.Summary?) {
         let row = rows.first { $0.source.name == file.lastPathComponent } ?? addFile(file)
         isImporting = summary == nil
@@ -1274,6 +1287,13 @@ private final class BringPicker: StepContent {
             if case .done(let summary) = row.state { only = ImportCoordinator.Choice.retrying(summary.problems, else: choice) }
             run([row], only: only)
         case .fullDiskAccess:
+            // Import went ahead before macOS's no was known: it's done over once the OK is given.
+            if case .done = row.state {
+                row.needAccess()
+                row.isChosen = true
+                importAfterAccess = true
+                refresh()
+            }
             allow(row)
         case .primaryPassword, .exportFromApplePasswords:
             // These need a password or an export file; the Import window walks through both.

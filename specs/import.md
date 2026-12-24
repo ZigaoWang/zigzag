@@ -77,6 +77,11 @@
   Test: ImportRetryTests.aLaterRunAddsToTheFirst
   Test: ImportRetryTests.tryAgainKeepsWhatCameBefore
   Test: WelcomeStepTests.tryAgainKeepsWhatCameBefore
+- A browser macOS kept private → Open System Settings, with Try Again beside it for once it's allowed, which brings all of it over.
+  Test: ImportRetryTests.aPrivateBrowserCanBeTriedAgain
+  Test: ImportRetryTests.whatAPrivateBrowserBringsAgain
+- The same found by the welcome's import step → Allow Access asks for macOS's OK, and the import goes ahead once it's given.
+  Test: WelcomeStepTests.allowingAccessBringsTheBrowserOver
 
 ## Passwords from Firefox and Zen
 - A profile with the key Firefox 144 added beside its older one → the passwords saved under either key come over.
