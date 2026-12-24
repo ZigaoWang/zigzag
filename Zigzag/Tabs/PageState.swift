@@ -96,8 +96,8 @@ nonisolated struct PageState: Equatable, Sendable {
                          hasChosenFile: hasChosenFile, placesItself: place.placesItself, session: session)
     }
 
-    /// From what `reader` returns.
-    init?(_ result: Any?, url: URL?) {
+    /// From what `reader` returns. `typedInFrame`: a frame inside the page holds text you typed.
+    init?(_ result: Any?, url: URL?, typedInFrame: Bool = false) {
         guard let url, let result = result as? [String: Any] else { return nil }
         let fields = (result["fields"] as? [[String]] ?? []).compactMap { $0.count == 2 ? Field(selector: $0[0], value: $0[1]) : nil }
         let stored = result["session"] as? [String: Any]
@@ -105,7 +105,7 @@ nonisolated struct PageState: Equatable, Sendable {
             (stored?["items"] as? [[String]]).map { Session(origin: origin, items: $0.filter { $0.count == 2 }) }
         }
         self.init(url: url, scroll: CGPoint(x: result["x"] as? Double ?? 0, y: result["y"] as? Double ?? 0), fields: fields,
-                  hasTypedText: result["typed"] as? Bool ?? false, hasChosenFile: result["file"] as? Bool ?? false,
+                  hasTypedText: typedInFrame || result["typed"] as? Bool ?? false, hasChosenFile: result["file"] as? Bool ?? false,
                   placesItself: result["manual"] as? Bool ?? false, session: session?.items.isEmpty == false ? session : nil)
     }
 
@@ -126,21 +126,27 @@ nonisolated struct PageState: Equatable, Sendable {
     static let secretWatch = """
       const secret = window.__zigzagSecret = new WeakSet();
       addEventListener('input', (e) => {
-        if (e.isTrusted && e.target instanceof HTMLInputElement && e.target.type === 'password') secret.add(e.target);
+        const el = e.composedPath()[0];
+        if (e.isTrusted && el instanceof HTMLInputElement && el.type === 'password') secret.add(el);
       }, true);
     """
 
-    /// Notes which fields you typed into (the page's own script filling one in doesn't count), and when a file was
-    /// picked into a file input, which an uploader may take straight out of it. In Zigzag's own world, so the page
-    /// can't see it.
-    @MainActor static let script = WKUserScript(source: """
-    (() => {
+    /// Notes which fields you typed into, also inside a web component; the page's own script filling one in doesn't
+    /// count.
+    static let typedWatch = """
     \(secretWatch)
       const typed = window.__zigzagTyped = new Set();
       addEventListener('input', (e) => {
-        if (!e.isTrusted || !(e.target instanceof Element)) return;
-        typed.add(e.target);
+        const el = e.composedPath()[0];
+        if (e.isTrusted && el instanceof Element) typed.add(el);
       }, true);
+    """
+
+    /// Notes which fields you typed into, and when a file was picked into a file input, which an uploader may take
+    /// straight out of it. In Zigzag's own world, so the page can't see it. Frames inside the page have `PageFrames.script`.
+    @MainActor static let script = WKUserScript(source: """
+    (() => {
+    \(typedWatch)
       addEventListener('change', (e) => {
         if (!e.isTrusted || !(e.target instanceof HTMLInputElement) || e.target.type !== 'file') return;
         window.__zigzagFileAt = Date.now();
@@ -166,10 +172,25 @@ nonisolated struct PageState: Equatable, Sendable {
       };
     """
 
+    /// Whether a field you typed into still holds text of yours: an editor, or a field whose text may be kept.
+    private static let typedRules = """
+    \(fieldRules)
+      const holdsText = (el) => el.isConnected
+        && (el.isContentEditable ? !!el.innerText.trim() : keepable(el) && !!el.value && el.value !== el.defaultValue);
+    """
+
+    /// Whether what you typed in a frame inside the page is still there, never what it is.
+    static let frameReader = """
+    (() => {
+    \(typedRules)
+      return [...(window.__zigzagTyped || [])].some(holdsText);
+    })()
+    """
+
     /// Reads the page's scroll, what you typed and a file you picked, as an object `init?(_:url:)` reads.
     static let reader = """
     (() => {
-    \(fieldRules)
+    \(typedRules)
       const path = (el) => {
         const parts = [];
         for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
@@ -183,9 +204,9 @@ nonisolated struct PageState: Equatable, Sendable {
       const fields = [];
       let size = 0, editing = false;
       for (const el of window.__zigzagTyped || []) {
-        if (!el.isConnected) continue;
-        if (el.isContentEditable) { if (el.innerText.trim()) editing = true; continue; }
-        if (!keepable(el) || !el.value || el.value === el.defaultValue) continue;
+        if (!holdsText(el)) continue;
+        // An editor's text isn't kept, nor a web component's, which no selector finds again.
+        if (el.isContentEditable || el.getRootNode() !== document) { editing = true; continue; }
         if (fields.length >= 30 || size + el.value.length > 200000) break;
         size += el.value.length;
         fields.push([path(el), el.value]);

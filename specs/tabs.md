@@ -602,6 +602,8 @@
   Test: TabSleepTests.neverSleepsNoTabForTimeButMemoryAndCrowdsStillDo
 - A tab holding typed text, or one in use → it never sleeps on its own.
   Test: TabSleepTests.typedTextAndTabsInUseNeverSleep
+- Text typed in an editor in a frame inside the page, or in a field in a web component → it counts too, until you send or clear it; what it says isn't kept.
+  Test: WokenPageTests.textInAnEmbeddedEditorKeepsTheTabAwake
 - A tab holding a file you picked, perhaps uploading → it stays awake too, so a sleep doesn't reload the page and cut the upload short, for half an hour from when the file was first seen; memory running short puts it to sleep anyway.
   Test: TabSleepTests.aChosenFileStaysAwakeToo
   Test: TabSleepTests.aChosenFileHoldsATabForHalfAnHourAtMost

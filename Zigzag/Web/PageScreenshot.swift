@@ -463,7 +463,7 @@ enum PageScreenshot {
 }
 
 /// Every frame on a page says hello as it starts, so a picture can later reach into the one that scrolls, even
-/// when it's from another site. That's all: nothing more happens until a picture is taken.
+/// when it's from another site. A frame inside the page also says once that you typed in it, never what.
 final class PageFrames: NSObject, WKScriptMessageHandler {
     static let shared = PageFrames()
     static let messageName = "zigzagFrame"
@@ -473,17 +473,44 @@ final class PageFrames: NSObject, WKScriptMessageHandler {
       const hello = (again) => { try { window.webkit.messageHandlers.\(messageName).postMessage(again); } catch (e) {} };
       hello(false);
       window.addEventListener('pageshow', (e) => { if (e.persisted) hello(true); });
+      if (window === top) return;
+    \(PageState.typedWatch)
+      let told = false;
+      const tell = () => { if (!told && typed.size) { told = true; hello('typed'); } };
+      addEventListener('input', tell, true);
+      window.addEventListener('pageshow', (e) => { if (e.persisted) { told = false; tell(); } });
     })();
     """, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .defaultClient)
 
     /// The frames each web view has seen since its page last loaded, newest last. Ones that have gone since simply
-    /// don't answer when asked.
-    private struct Seen { weak var webView: WKWebView?; var frames: [WKFrameInfo] }
+    /// don't answer when asked. `typed`: those you typed in.
+    private struct Seen { weak var webView: WKWebView?; var frames: [WKFrameInfo]; var typed: [WKFrameInfo] = [] }
     private var seen: [ObjectIdentifier: Seen] = [:]
 
     func frames(in webView: WKWebView) -> [WKFrameInfo] {
         guard let entry = seen[ObjectIdentifier(webView)], entry.webView === webView else { return [] }
         return entry.frames
+    }
+
+    /// Whether text you typed is still in a frame inside the page, asked of those you typed in. One that hasn't said
+    /// within a second is taken to hold it.
+    func holdTypedText(in webView: WKWebView, _ done: @escaping (Bool) -> Void) {
+        let typed = seen[ObjectIdentifier(webView)].flatMap { $0.webView === webView ? $0.typed : nil } ?? []
+        guard !typed.isEmpty else { done(false); return }
+        var left = typed.count, holds = false, isDone = false
+        let finish = { (holds: Bool) in
+            guard !isDone else { return }
+            isDone = true
+            done(holds)
+        }
+        for frame in typed {
+            webView.runOwnScript(PageState.frameReader, in: frame) { answer in
+                if (try? answer.get()) as? Bool == true { holds = true }
+                left -= 1
+                if left == 0 { finish(holds) }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { finish(true) }
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -498,6 +525,11 @@ final class PageFrames: NSObject, WKScriptMessageHandler {
             return
         }
         var entry = seen[key].flatMap { $0.webView === webView ? $0 : nil } ?? Seen(webView: webView, frames: [])
+        guard message.body as? String != "typed" else {
+            entry.typed.append(message.frameInfo)
+            seen[key] = entry
+            return
+        }
         entry.frames.append(message.frameInfo)
         // Pages full of ads make and remake frames: the newest are kept.
         if entry.frames.count > 64 { entry.frames.removeFirst(entry.frames.count - 64) }

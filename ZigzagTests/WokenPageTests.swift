@@ -325,6 +325,38 @@ struct WokenPageTests {
         }
     }
 
+    /// Text typed in an editor in a frame, or in a field in a web component, keeps its tab awake until it's cleared, as
+    /// any does. What it says isn't kept (#1057).
+    @Test(arguments: ["frame", "component"])
+    func textInAnEmbeddedEditorKeepsTheTabAwake(kind: String) async throws {
+        let framed = kind == "frame"
+        let html = Self.longPage + (framed ? "<iframe sandbox='allow-scripts' srcdoc='<textarea id=t></textarea>'></iframe>"
+            : "<div id='host'></div><script>host.attachShadow({ mode: 'open' }).innerHTML = '<textarea id=t></textarea>'</script>")
+        try await leaving(typing: false, page: { _ in .html(html) }) { _, tab, _ in
+            let page = try #require(tab.webView)
+            let frame = framed ? PageFrames.shared.frames(in: page).last : nil
+            try #require((frame != nil) == framed)
+            let field = framed ? "document.getElementById('t')" : "document.getElementById('host').shadowRoot.getElementById('t')"
+            // As your own typing reaches the page, unlike a value its script sets.
+            func edit(_ command: String) async throws -> String? {
+                try await page.evaluateJavaScript("(() => { const t = \(field); t.focus(); t.select(); document.execCommand(\(command)); return t.value })()",
+                                                  in: frame, contentWorld: .defaultClient) as? String
+            }
+            let written = try await edit("'insertText', false, 'half written'")
+            try #require(written == "half written")
+            let holding = await read(tab)
+            #expect(holding?.hasTypedText == true && holding?.fields == [], "\(String(describing: holding))")
+            var refused: [Tab.StaysAwake] = []
+            tab.suspend(because: "test", chosen: true) { refused.append($0) }
+            #expect(await until { !refused.isEmpty || tab.isAsleep })
+            #expect(refused == [.typedText])
+
+            let cleared = try await edit("'delete'")
+            try #require(cleared == "")
+            #expect(await read(tab)?.hasTypedText == false)
+        }
+    }
+
     /// A page too busy to answer before one from another site has come: its late answer isn't taken for that page's.
     @Test func aLateAnswerIsntTakenForTheNextPages() async throws {
         let html = Self.longPage

@@ -1079,26 +1079,29 @@ final class Tab: NSObject {
     func readPageState(includingSession: Bool = false, _ completion: ((PageState?) -> Void)? = nil) {
         guard let webView, hasLoadedOnce, !Self.isExtensionPage(url), pdfViewer == nil, quickLookViewer == nil, settingsView == nil else { completion?(pageState); return }
         let commit = documentCommits
-        webView.evaluateJavaScript(includingSession ? PageState.sleepReader : PageState.reader, in: nil, in: .defaultClient) { [weak self, weak webView] result in
-            guard let self, let webView, self.webView === webView else { completion?(nil); return }
-            // Another page came meanwhile: the answer may be the last one's.
-            guard commit == self.documentCommits else { self.readPageState(includingSession: includingSession, completion); return }
-            // A page that won't say (still loading, or its process gone) keeps what was read before.
-            // The sessionStorage goes only to the caller: a tab that then stays awake keeps none of it.
-            if case .success(let value) = result, var state = PageState(value, url: webView.url) {
-                // Its page is still loading back: what was kept for it may not be in it yet.
-                if let kept = self.keptState, kept.belongs(to: state.url) {
-                    let missing = kept.missing(from: state, inPlace: self.isInPlace(at: state.scroll))
-                    self.keptState = missing
-                    state = state.adding(missing)
+        PageFrames.shared.holdTypedText(in: webView) { [weak self, weak webView] typedInFrame in
+            guard let webView else { completion?(nil); return }
+            webView.evaluateJavaScript(includingSession ? PageState.sleepReader : PageState.reader, in: nil, in: .defaultClient) { [weak self, weak webView] result in
+                guard let self, let webView, self.webView === webView else { completion?(nil); return }
+                // Another page came meanwhile: the answer may be the last one's.
+                guard commit == self.documentCommits else { self.readPageState(includingSession: includingSession, completion); return }
+                // A page that won't say (still loading, or its process gone) keeps what was read before.
+                // The sessionStorage goes only to the caller: a tab that then stays awake keeps none of it.
+                if case .success(let value) = result, var state = PageState(value, url: webView.url, typedInFrame: typedInFrame) {
+                    // Its page is still loading back: what was kept for it may not be in it yet.
+                    if let kept = self.keptState, kept.belongs(to: state.url) {
+                        let missing = kept.missing(from: state, inPlace: self.isInPlace(at: state.scroll))
+                        self.keptState = missing
+                        state = state.adding(missing)
+                    }
+                    self.pageState = state.withoutSession
+                    self.place = PagePlace(state)
+                    self.chosenFileAt = state.hasChosenFile ? (self.chosenFileAt ?? Date()) : nil
+                    completion?(state)
+                    return
                 }
-                self.pageState = state.withoutSession
-                self.place = PagePlace(state)
-                self.chosenFileAt = state.hasChosenFile ? (self.chosenFileAt ?? Date()) : nil
-                completion?(state)
-                return
+                completion?(self.pageState)
             }
-            completion?(self.pageState)
         }
     }
 
