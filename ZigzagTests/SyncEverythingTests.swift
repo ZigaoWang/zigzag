@@ -247,7 +247,8 @@ import Testing
         for mac in [a, b] { #expect(mac.tabs("Personal").map(\.title) == ["a", "b"]) }
     }
 
-    @Test func tabsMovedWithOneOnScreenElsewhereStayNestedUnderIt() {
+    /// A tab with one under it, on screen on B, both moved to Work on A: B has the one under it there, on its own.
+    private func movedWithOneUnderIt() -> (cloud: FakeCloud, a: FakeMac, b: FakeMac, top: UUID) {
         let (cloud, a, b) = twoMacs(libraryWithWork(tabs: ["x", "under"]))
         let top = a.tabs("Personal")[0].id
         a.changeTab("under") { $0.parent = top }
@@ -256,11 +257,63 @@ import Testing
         a.clock = b.clock + 10
         a.moveTabs(["x", "under"], to: "Work")
         #expect(settle([a, b]))
+        #expect(b.tabs("Personal").map(\.title) == ["x"])
+        #expect(b.tabs("Work").map(\.title) == ["w", "under"])
+        #expect(b.tabs("Work").last?.parent == nil)
+        return (cloud, a, b, top)
+    }
+
+    @Test func tabsMovedWithOneOnScreenElsewhereStayNestedUnderIt() {
+        let (cloud, a, b, top) = movedWithOneUnderIt()
         // As iCloud has them: a third Mac gets both, nested.
         let c = FakeMac(cloud, library(), clock: a.clock)
         c.sync()
         #expect(c.tabs("Work").map(\.title) == ["w", "x", "under"])
         #expect(c.tabs("Work").last?.parent == top)
+        // Once B leaves it, there too, and one that changes there stays under it everywhere.
+        b.edit { $0.openTabs?.protected = [] }
+        b.session.layOutAgain()
+        #expect(b.tabs("Work").map(\.title) == ["w", "x", "under"])
+        #expect(b.tabs("Work").last?.parent == top)
+        b.clock = a.clock + 10
+        b.changeTab("under", in: "Work") { $0.title = "next" }
+        #expect(settle([a, b]))
+        for mac in [a, b] {
+            #expect(mac.tabs("Work").map(\.title) == ["w", "x", "next"])
+            #expect(mac.tabs("Work").last?.parent == top)
+        }
+        // Taken out from under it on B, it's out on A.
+        b.changeTab("next", in: "Work") { $0.parent = nil }
+        #expect(settle([a, b]))
+        for mac in [a, b] { #expect(mac.tabs("Work").last?.parent == nil) }
+    }
+
+    @Test func aNestedTabChangedBeforeItsParentFollowsStaysNested() {
+        let (_, a, b, top) = movedWithOneUnderIt()
+        // A date finer than a record holds, as real ones are: it reads back a little earlier.
+        b.clock = a.clock + 10 + 1.0 / 8_388_608
+        b.changeTab("under", in: "Work") { $0.title = "next" }
+        #expect(settle([a, b]))
+        #expect(a.tabs("Work").map(\.title) == ["w", "x", "next"])
+        #expect(a.tabs("Work").last?.parent == top)
+        b.edit { $0.openTabs?.protected = [] }
+        b.session.layOutAgain()
+        #expect(b.tabs("Work").map(\.title) == ["w", "x", "next"])
+        #expect(b.tabs("Work").last?.parent == top)
+    }
+
+    @Test func aNestedTabOnScreenAsItsParentFollowsIsNestedOnceYouLeaveIt() {
+        let (_, a, b, top) = movedWithOneUnderIt()
+        let under = b.tabs("Work")[1].id
+        b.edit { $0.openTabs?.protected = [under] }
+        b.session.layOutAgain()
+        #expect(b.tabs("Work").map(\.title) == ["w", "x", "under"])
+        #expect(b.tabs("Work").last?.parent == nil)
+        #expect(settle([a, b]))
+        #expect(a.tabs("Work").last?.parent == top)
+        b.edit { $0.openTabs?.protected = [] }
+        b.session.layOutAgain()
+        #expect(b.tabs("Work").last?.parent == top)
     }
 
     @Test func aMoveOnOneMacReordersTheOther() {
@@ -737,8 +790,8 @@ extension FakeMac {
         }
     }
 
-    func changeTab(_ title: String, _ change: (inout SyncTab) -> Void) {
-        guard let space = personal, let i = tabs("Personal").firstIndex(where: { $0.title == title }) else { return }
+    func changeTab(_ title: String, in name: String = "Personal", _ change: (inout SyncTab) -> Void) {
+        guard let space = library.contents.spaces.first(where: { $0.name == name })?.id, let i = tabs(name).firstIndex(where: { $0.title == title }) else { return }
         edit { library in
             change(&library.openTabs!.spaces[space]![i])
             library.openTabs!.spaces[space]![i].modified = clock

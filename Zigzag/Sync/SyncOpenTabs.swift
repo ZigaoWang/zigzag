@@ -249,6 +249,8 @@ extension SyncOpenTabs {
             var entry = tab
             entry.modified = min(tab.modified, now)
             if let e = old[tab.id], e.modified >= tab.modified { entry = e }
+            // Nested there under a tab that isn't here yet: a change here doesn't take it out from under it.
+            if entry.parent == nil, let parent = old[tab.id]?.parent, !ids.contains(parent) { entry.parent = parent }
             if let parent = entry.parent, !ids.contains(parent), entries[parent] == nil { entry.parent = nil }
             if let group = entry.group, here.groups[group] == nil, !(earlier?.groups.contains(where: { $0.id == group }) ?? false) { entry.group = nil }
             entries[tab.id] = entry
@@ -320,7 +322,13 @@ extension SyncOpenTabs {
                 } else if let closedAt = closes[tab.id], closedAt >= tab.modified {
                     continue
                 } else {
-                    lists[space, default: []].append(tab)
+                    var kept = tab
+                    // Laid out here before the tab it's nested under there: under it once that one is here too.
+                    if kept.parent == nil, let entry = entries[tab.id], entry.space == space, let parent = entry.tab.parent,
+                       entry.tab.modified >= tab.modified || !tabs.contains(where: { $0.id == parent }) {
+                        kept.parent = parent
+                    }
+                    lists[space, default: []].append(kept)
                 }
                 present.insert(tab.id)
             }
