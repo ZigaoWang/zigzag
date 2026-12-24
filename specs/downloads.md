@@ -286,8 +286,11 @@
 ## Private windows
 - A private window's downloads → listed only in private windows, gone from the list when the last one closes; the files stay.
   Test: QuitDownloadsTests.closingTheLastPrivateWindowTakesItsParts
-- A private download paused, canceled or failed when the last private window closes → the part it left goes too.
+- A private download paused, canceled or failed when the last private window closes, or cut off after that → the part it left goes too.
   Test: QuitDownloadsTests.closingTheLastPrivateWindowTakesItsParts
+  Test: DownloadStartTests.aPrivateDownloadThatFailsAfterItsWindowLeavesNoPart
+- A private download still coming in when the last private window closes → it goes on and its file is saved, but no later private window lists it or shows it as done.
+  Test: DownloadStartTests.aPrivateDownloadThatOutlivesItsWindowIsListedNowhere
 - A download rule → runs in private windows only when allowed there.
   Test: DownloadRuleTests.privateWindowsRunOnlyTheRulesLetIn
 - Allow with Remember on a private window's download question → holds for that page; nothing is kept for the site.

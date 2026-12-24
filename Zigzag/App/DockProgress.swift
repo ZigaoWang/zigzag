@@ -45,7 +45,7 @@ final class DockProgress {
         // normal window, nor the other way round), unless the downloads panel is open there and already shows it. One
         // still flying to the button is announced after it lands, when that panel has opened. A failed one says so
         // too, with Try Again: otherwise it would only stop, unnoticed.
-        guard let item, !item.isForAIApps, item.state == .finished || item.state == .failed, !announced.contains(item.id),
+        guard let item, !item.isForAIApps, !item.isForgotten, item.state == .finished || item.state == .failed, !announced.contains(item.id),
               let controller = Self.window(for: item) else { return }
         announced.insert(item.id)
         let failed = item.state == .failed

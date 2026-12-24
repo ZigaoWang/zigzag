@@ -88,6 +88,8 @@ final class DownloadItem {
     fileprivate weak var dataStore: WKWebsiteDataStore?
     /// From a private window: listed only in private windows, and forgotten when the last one closes.
     let isPrivate: Bool
+    /// Still coming in as the last private window closed: it goes on to its end, listed in no window.
+    fileprivate(set) var isForgotten = false
     /// The profile it was downloaded in: only that profile's extensions see it (BridgeDownloads).
     let profile: UUID
     /// From the AI Apps profile (Headless): kept out of your list and the Dock.
@@ -323,18 +325,33 @@ final class DownloadManager: NSObject {
     var yourActiveCount: Int { yourActive.count }
 
     /// What a window lists: a private window its own downloads, a normal window everything else but AI apps'.
-    func items(isPrivate: Bool) -> [DownloadItem] { items.filter { $0.isPrivate == isPrivate && !$0.isForAIApps && !$0.waitsForSheet } }
+    func items(isPrivate: Bool) -> [DownloadItem] {
+        items.filter { $0.isPrivate == isPrivate && !$0.isForAIApps && !$0.waitsForSheet && !$0.isForgotten }
+    }
 
     /// The last private window closed: its downloads leave the list. Finished files stay in Downloads; the parts of
-    /// ones that stopped go.
+    /// ones that stopped go. One still coming in goes on, and leaves once it ends.
     func forgetPrivate() {
-        let before = items.count
-        for item in items where item.isPrivate && item.state != .downloading {
-            if item.part != nil { discardPartial(item) }
-            helpers[item.id] = nil
+        let mine = items.filter(\.isPrivate)
+        guard !mine.isEmpty else { return }
+        for item in mine {
+            if item.state == .downloading { item.isForgotten = true } else { drop(item) }
         }
-        items.removeAll { $0.isPrivate && $0.state != .downloading }
-        if items.count != before { changed.send(nil) }
+        changed.send(nil)
+    }
+
+    /// Takes a private download off the list, with its part if it isn't done.
+    private func drop(_ item: DownloadItem) {
+        if item.part != nil { discardPartial(item) }
+        helpers[item.id] = nil
+        items.removeAll { $0 === item }
+    }
+
+    /// A private download that outlived its windows leaves once it ends.
+    private func dropIfForgotten(_ item: DownloadItem) {
+        guard item.isForgotten else { return }
+        drop(item)
+        changed.send(nil)
     }
     var overallProgress: Double {
         let active = yourActive
@@ -690,6 +707,7 @@ final class DownloadManager: NSObject {
                 item.resumeData = data
                 item.state = .cancelled
                 self?.changed.send(item)
+                self?.dropIfForgotten(item)
             }
         }
     }
@@ -1456,9 +1474,10 @@ extension DownloadManager: WKDownloadDelegate {
             if !item.isForAIApps { DistributedNotificationCenter.default().post(name: .init("com.apple.DownloadFileFinished"), object: destination.path) }
         }
         // Before `changed`: where the panel opens on it, DockProgress's "Downloaded" toast stays away.
-        if !item.isForAIApps { finished.send(item) }
+        if !item.isForAIApps, !item.isForgotten { finished.send(item) }
         changed.send(item)
         openAndHandOff(item)
+        dropIfForgotten(item)
     }
 
     /// A handoff returned `.handedOff`: a URL handoff gets a row of its own (a link, its rule's line, and no file),
@@ -1644,5 +1663,6 @@ extension DownloadManager: WKDownloadDelegate {
             Diagnostics.note("Download failed", site: item.sourceURL?.host(), Diagnostics.describe(error as NSError), isPrivate: item.isPrivate)
         }
         changed.send(item)
+        dropIfForgotten(item)
     }
 }

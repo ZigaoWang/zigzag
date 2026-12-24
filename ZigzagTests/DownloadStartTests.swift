@@ -467,11 +467,19 @@ struct DownloadStartTests {
                 reply.headers["Content-Range"] = "bytes \(heldBytes)-\(partBody.count - 1)/\(partBody.count)"
                 reply.body = partBody.dropFirst(heldBytes)
             }
+            if path.hasPrefix("/late/") { reply.delay = 0.5 }
+            // Could go on from where it stopped, so WebKit leaves its part.
+            if path.hasPrefix("/resumable/") {
+                reply.headers["ETag"] = "\"one\""
+                reply.headers["Accept-Ranges"] = "bytes"
+                reply.sendsOnly = heldBytes
+            }
             return reply
         }
     }
 
-    /// A folder of its own as Save downloads to, and a server that sends files whole or stops partway.
+    /// A folder of its own as Save downloads to, and a server that sends files whole, whole after half a second, or stops
+    /// partway.
     private final class Parts {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("DownloadParts-\(UUID().uuidString)", isDirectory: true)
         let gate = Gate()
@@ -766,6 +774,54 @@ struct DownloadStartTests {
         manager.clearFinished(isPrivate: true)
         #expect(!manager.debugHasHiddenPage(cleared))
         #expect(!manager.items.contains { $0 === cleared })
+    }
+
+    /// The last private window closed while its download comes in: a new private window neither lists it nor says it's
+    /// done, its file is saved, and it's gone from the list.
+    @Test func aPrivateDownloadThatOutlivesItsWindowIsListedNowhere() async throws {
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        DockProgress.shared.start()
+        defer { DockProgress.shared.debugStop() }
+        let item = await parts.download("late")
+        #expect(manager.items(isPrivate: true).map(\.id) == [item.id])
+        manager.forgetPrivate()
+
+        let window = WindowManager.shared.newWindow(showCommandBar: false, isPrivate: true, placement: .behind)
+        defer { window.window?.close() }
+        var shown = 0
+        let finished = manager.finished.observe { if $0 === item { shown += 1 } }
+        defer { finished.cancel() }
+        #expect(item.state == .downloading)
+        #expect(manager.items(isPrivate: true).isEmpty)
+        #expect(manager.quittingDownloads.losing == 1)
+        try await parts.wait { item.state == .finished }
+        #expect(item.state == .finished)
+        #expect(shown == 0)
+        #expect(!window.root.overlay.subviews.contains { $0 is ToastView })
+        #expect(manager.items.isEmpty)
+        #expect(parts.names == [parts.name])
+    }
+
+    /// Cut off instead: it's gone from the list, and so is its part.
+    @Test func aPrivateDownloadThatFailsAfterItsWindowLeavesNoPart() async throws {
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        let item = await parts.download("resumable")
+        try await parts.wait { item.completedBytes > 0 && parts.names == [parts.name + ".download"] }
+        manager.forgetPrivate()
+        #expect(parts.names == [parts.name + ".download"])
+        parts.server.stop()
+        try await parts.wait { item.state == .failed }
+        #expect(item.state == .failed)
+        #expect(manager.items.isEmpty)
+        #expect(parts.names.isEmpty)
     }
 
     /// A temporary name for a name at the file system's limit still fits.
