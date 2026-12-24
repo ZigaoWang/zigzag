@@ -420,7 +420,8 @@ struct MCPUploadTests {
         #expect(one != key(["/x/report.pdf"], app: MCPClient(key: "another", name: app.name)))
     }
 
-    /// Don't ask again, checked while another upload to the site waits behind: that one is allowed with it.
+    /// Don't ask again, checked while another upload to the site waits behind: that one is allowed with it, its card
+    /// never up.
     @Test func dontAskAgainAnswersTheQuestionBehind() async throws {
         let server = try PageServer(MCPUploadPageTests.form)
         let base = try await server.start()
@@ -432,8 +433,10 @@ struct MCPUploadTests {
             let first = Task { await MCPBrowser.run(.upload(id, .selector("#many"), paths: paths), client: app) }
             #expect(await until { PermissionPrompt.isShowing(in: controller) })
             let second = Task { await MCPBrowser.run(.upload(id, .selector("#many"), paths: others), client: app) }
-            #expect(await until { PermissionPrompt.questionsWaiting(in: controller) == 2 })
+            #expect(await until { cards(in: controller).count == 2 })
+            let behind = try #require(cards(in: controller).first { $0.isHidden })
             await allow(remember: true, in: controller)
+            #expect(behind.isHidden)
             #expect(await until { PermissionPrompt.questionsWaiting(in: controller) == 0 })
             PermissionPrompt.debugAnswer(nil, in: controller)
             let results = [await first.value, await second.value]

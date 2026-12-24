@@ -200,15 +200,17 @@ enum MCPUpload {
                                                 detail: MCPUploadWords.detail(files: names), showsEveryLine: true,
                                                 cancellation: cancellation, hasDefault: false, allowDelay: SignInCard.allowDelay,
                                                 // Lost before it was asked, or while it waited behind another: no card.
-                                                answered: { mayUse() ? nil : PermissionAnswer(action: PermissionAction.deny.id, remember: false) })
+                                                answered: { mayUse() ? nil : PermissionAnswer(action: PermissionAction.deny.id, remember: false) },
+                                                onAnswer: { answer in
+                                                    guard answer.action == PermissionAction.allow.id, answer.remember, mayUse() else { return }
+                                                    AgentControl.shared.allowUploads(client, to: origin)
+                                                })
         guard mayUse() else { return .declined }
         guard let answer else {
             guard cancellation.isCancelled else { return .declined }
             return AgentControl.shared.mayUpload(client, to: origin) ? .allowed : .unanswered
         }
-        guard answer.action == PermissionAction.allow.id else { return .declined }
-        if answer.remember { AgentControl.shared.allowUploads(client, to: origin) }
-        return .allowed
+        return answer.action == PermissionAction.allow.id ? .allowed : .declined
     }
 
     /// Asks that may share one card and its answer: the same app, site and files by their real paths.

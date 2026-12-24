@@ -1131,7 +1131,8 @@ final class PermissionPrompt: FloatingPanelView {
 
     /// `host` names the site in the question; `origin` is the site it's for (`SiteOrigin`); `answerKey` is the
     /// frame-and-page key from `SitePermissions.answerKey`, or a caller's own: only asks with the same one share a
-    /// card. `answered` is checked when it's this question's turn.
+    /// card. `answered` is checked when it's this question's turn. `onAnswer` hears the card's answer before the next
+    /// one's turn, so what it keeps can answer that one too.
     /// `tab` defaults to the front tab. `menu`: answers of one kind as a dropdown that answers (and acts as the
     /// filled answer). `chooser`: a dropdown that only picks, returned as `choice`, with no duration. The Remember
     /// checkbox (`rememberTitle`, else "Remember for this site") shows only when `canRemember`, checked to start when
@@ -1145,7 +1146,8 @@ final class PermissionPrompt: FloatingPanelView {
                     durations: [String]? = nil,
                     canRemember: Bool = true, remembersByDefault: Bool = false, rememberTitle: String? = nil, detail: String? = nil,
                     showsEveryLine: Bool = false, cancellation: QuestionCancellation? = nil, hasDefault: Bool = true, allowDelay: TimeInterval = 0.5,
-                    answered: @escaping () -> PermissionAnswer? = { nil }) async -> PermissionAnswer? {
+                    answered: @escaping () -> PermissionAnswer? = { nil },
+                    onAnswer: @escaping (PermissionAnswer) -> Void = { _ in }) async -> PermissionAnswer? {
         let remembers = canRemember && !controller.promptIsPrivate
         if let known = answered() {
             return PermissionAnswer(action: known.action, remember: known.remember && remembers, scopeIndex: known.scopeIndex, choice: known.choice)
@@ -1175,7 +1177,7 @@ final class PermissionPrompt: FloatingPanelView {
                                   canRemember: remembers, remembersByDefault: remembersByDefault, rememberTitle: rememberTitle, detail: detail,
                                   showsEveryLine: showsEveryLine, durations: durations,
                                   origin: origin, in: controller, tab: tab, cancellation: cancellation,
-                                  hasDefault: hasDefault, allowDelay: allowDelay, answered: answered)
+                                  hasDefault: hasDefault, allowDelay: allowDelay, answered: answered, onAnswer: onAnswer)
             PendingQuestions.answer(questionID)
             setWaiting(max(0, questionsWaiting(in: controller) - 1), in: controller)
             return answer
@@ -1203,7 +1205,8 @@ final class PermissionPrompt: FloatingPanelView {
                              durations: [String]? = nil,
                              origin: String?, in controller: PromptHost, tab: Tab?,
                              cancellation: QuestionCancellation? = nil, hasDefault: Bool = true, allowDelay: TimeInterval = 0.5,
-                             answered: @escaping () -> PermissionAnswer? = { nil }) async -> PermissionAnswer? {
+                             answered: @escaping () -> PermissionAnswer? = { nil },
+                             onAnswer: @escaping (PermissionAnswer) -> Void) async -> PermissionAnswer? {
         // The held pop-up is gone.
         guard cancellation?.isCancelled != true else { return nil }
         // Never under What's New, where it couldn't be seen: it waits until the notes close.
@@ -1296,6 +1299,7 @@ final class PermissionPrompt: FloatingPanelView {
             }
             prompt.setAccessibilityLabel(String(localized: "\(host): \(request)?", comment: "VoiceOver label of a site's permission question: the site, then its request, like “zoom.us: Use your camera?”."))
             prompt.answer = { response in
+                if let response { onAnswer(response) }
                 continuation.resume(returning: response)
             }
             prompt.askingTab = asking
