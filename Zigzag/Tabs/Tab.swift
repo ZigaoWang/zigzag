@@ -4057,6 +4057,8 @@ extension Tab: WKNavigationDelegate {
         reloadWhenShown = false
         hidePage(in: webView)
         pageHolder?.coverStopped(self)
+        // Already asked for again (Reload Page on its row): it comes as it is.
+        guard !webView.isLoading else { return }
         if webView.url == nil, let url { loadOwn(url, in: webView) } else { webView.reload() }
         startsQuietly = true
     }

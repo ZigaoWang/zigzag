@@ -352,10 +352,46 @@ struct WokenPageTests {
         }
     }
 
+    /// The same, gone to before the site has answered: the load on its way is the one that comes.
+    @Test func aStoppedPageOnItsWayAgainIsAskedForOnce() async throws {
+        let html = Self.longPage, asks = Counter()
+        try await leaving(typing: false, page: { turn in
+            _ = asks.next()
+            var reply = LocalPageServer.Reply.html(html)
+            reply.delay = turn > 1 ? 1 : 0
+            return reply
+        }) { manager, tab, _ in
+            try await stop(tab)
+            let before = asks.current, commits = tab.documentCommits
+            tab.reload()
+            #expect(await until { asks.current == before + 1 })
+            manager.select(tab)
+            #expect(tab.documentCommits == commits && !tab.pageShows, "the page came too soon to say")
+            #expect(await until { tab.documentCommits > commits && tab.pageShows && tab.webView?.isLoading == false })
+            #expect(asks.current == before + 1, "asked for again as you went to it")
+        }
+    }
+
+    /// Stopped before it had finished loading, nothing of it is on its way any more: it's asked for as you go to it.
+    @Test func aPageStoppedAsItLoadsIsAskedForAgain() async throws {
+        let html = Self.longPage
+        try await leaving(typing: false, page: { turn in .html(turn == 1 ? html : html + "<img src='/held.png'>") }) { manager, tab, other in
+            for _ in 0..<2 {
+                try await stop(tab)
+                let commits = tab.documentCommits
+                manager.select(tab)
+                #expect(await until { tab.documentCommits > commits && tab.pageShows })
+                #expect(tab.webView?.isLoading == true)
+                manager.select(other)
+            }
+        }
+    }
+
     private nonisolated final class Counter: @unchecked Sendable {
         private let lock = NSLock()
         private var count = 0
         func next() -> Int { lock.withLock { count += 1; return count } }
+        var current: Int { lock.withLock { count } }
     }
 
     private func until(_ seconds: Double = 15, _ met: () -> Bool) async -> Bool {

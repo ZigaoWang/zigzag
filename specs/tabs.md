@@ -570,8 +570,10 @@
   Test: WokenPageTests.whatYouTypeInAKeptPageGoesIntoTheOneAskedFor
 - Send or clear what you typed in a page still loading back → it stays gone: not kept as you leave the tab again, and not put back once the page has loaded.
   Test: WokenPageTests.whatYouSentWhileItLoadsStaysGone
-- Go to a tab whose page stopped out of sight and has been loaded again since (Reload Page) → its page is there as it is, not loaded once more.
+- Go to a tab whose page stopped out of sight and has been loaded again since (Reload Page) → its page is there as it is, not loaded once more; one still on its way comes with that load.
   Test: WokenPageTests.aStoppedPageLoadedAgainIsntReloadedAsYouGoToIt
+  Test: WokenPageTests.aStoppedPageOnItsWayAgainIsAskedForOnce
+  Test: WokenPageTests.aPageStoppedAsItLoadsIsAskedForAgain
 - A sleeping tab woken → its page has its sessionStorage back, and only that first page.
   Test: UnloadedTabTests.aWokenTabKeepsItsSessionStorage
 - A sleeping tab's sessionStorage with an item too big to carry → the rest of it is still kept.
