@@ -4921,7 +4921,7 @@
     "They’re nested under the tab they came from. Drag one out to make it a tab of its own.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Они открываются вложенными под своей вкладкой. Перетащите одну наружу, чтобы сделать её отдельной вкладкой."
+        "value": "Они вкладываются под вкладку, из которой открыты. Перетащите одну наружу, чтобы сделать её отдельной вкладкой."
       }
     },
     "Drag into Another App": {
