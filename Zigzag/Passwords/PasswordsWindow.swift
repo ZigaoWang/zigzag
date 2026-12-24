@@ -51,6 +51,15 @@ final class PasswordsWindowController: NSWindowController, NSWindowDelegate {
         // Closing doesn't lock: reopening soon after shouldn't ask again. Sleep, screen lock or time does.
         Self.shared = nil
     }
+
+    /// ⌘F finds a login, as it finds a page in History.
+    @objc func showFindBar(_ sender: Any?) { (window?.contentView as? PasswordsView)?.focusSearch() }
+}
+
+extension PasswordsWindowController: NSMenuItemValidation {
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action != #selector(showFindBar(_:)) || (window?.contentView as? PasswordsView)?.isLocked == false
+    }
 }
 
 private enum Category: CaseIterable {
@@ -118,7 +127,7 @@ final class PasswordsView: NSView {
     private var made: [SiteRow.Content: SiteRow] = [:]
     private var changeObserver: Any?
     private var sleepObservers: [PasswordAuthentication.LockObserver] = []
-    private var isLocked = true
+    private(set) var isLocked = true
 
     init(frame: NSRect, vault: PasswordStore = .shared) {
         self.vault = vault
@@ -593,13 +602,17 @@ final class PasswordsView: NSView {
 extension PasswordsView: NSTextFieldDelegate {
     func controlTextDidChange(_ obj: Notification) { rebuildList() }
 
+    func focusSearch() {
+        guard !isLocked else { return }
+        window?.makeFirstResponder(search.field)
+    }
+
     func search(for text: String) {
         search.stringValue = text
         rebuildList()
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard rows.count > 0 else { return false }
         let ids = rows.compactMap(\.credentialID)
         switch selector {
         case #selector(NSResponder.moveDown(_:)), #selector(NSResponder.moveUp(_:)):

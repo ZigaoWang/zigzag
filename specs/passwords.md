@@ -66,6 +66,8 @@
 - A login saved, changed or deleted, or a site you chose Never for, while the window is open and unlocked → the list has it at once, however long ago you unlocked.
   Test: PasswordsWindowTests.theListKeepsUpAfterTheUnlockRanOut
   Test: PasswordsWindowTests.aSiteYouChooseNeverForIsListedAtOnce
+- ⌘F → the cursor goes to Search sites and usernames. Esc there clears it, also when nothing matched.
+  Test: PasswordsWindowTests.findGoesToTheSearchAndEscClearsIt
 - A shown password changes, updated from a page → it goes back to dots until you show it again; used to sign in, it stays shown.
   Test: PasswordsWindowTests.aShownPasswordGoesBackToDotsOnceItChanges
 - A site's icon arrives → its row and the pane beside it show it in place of the letter; icons are fetched only for the rows in view.

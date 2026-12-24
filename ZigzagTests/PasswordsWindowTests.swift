@@ -175,6 +175,26 @@ import Testing
         #expect(now[0] === made[0] && now[1] !== made[1] && now[2] === made[2])
     }
 
+    /// ⌘F goes to the search, and Esc clears one that found nothing (#1057).
+    @Test func findGoesToTheSearchAndEscClearsIt() async throws {
+        try await save("a.test")
+        let (window, view) = open()
+        defer { window.close() }
+        await expect(["a.test, sam"], in: view)
+        let controller = PasswordsWindowController(window: window)
+        let find = NSMenuItem(title: "Find…", action: #selector(PasswordsWindowController.showFindBar(_:)), keyEquivalent: "")
+        let search = try #require(view.selfAndDescendants(of: FilledField.self).first).field
+        #expect(controller.validateMenuItem(find))
+        controller.showFindBar(nil)
+        #expect(search.currentEditor() != nil)
+        view.search(for: "nowhere")
+        #expect(rows(view).isEmpty)
+        #expect(view.control(search, textView: NSTextView(), doCommandBy: #selector(NSResponder.cancelOperation(_:))))
+        #expect(search.stringValue.isEmpty && rows(view).count == 1)
+        view.debugShow("lock")
+        #expect(!controller.validateMenuItem(find))
+    }
+
     // MARK: Editing
 
     /// The window with `credential` chosen and its fields open.
