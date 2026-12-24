@@ -688,7 +688,8 @@ class FloatingPanelView: NSView {
         return nil
     }
 
-    /// Left presses on the panel's bare surface, which the window otherwise swallows (used to drag the command bar).
+    /// Left presses on the panel's bare surface, which the window otherwise swallows: they drag the command bar,
+    /// and give a form or a question the keyboard.
     var onBarePress: ((NSEvent) -> Void)?
 
     private static func handlesPress(_ view: NSView) -> Bool {

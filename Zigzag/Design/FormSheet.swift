@@ -96,6 +96,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         cancel.onClick = { [weak self] _ in self?.finish(false) }
         confirm.hoverChanged = { [weak self] over in self?.onConfirmHover?(over) }
         panel.onLayout = { [weak self] in self?.layoutPanel() }
+        panel.onBarePress = { [weak self] _ in self?.takeSheetKeyboard() }
         setAccessibilityRole(.sheet)
         setAccessibilityLabel(title)
         revalidate()
@@ -340,10 +341,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         super.viewWillMove(toSuperview: newSuperview)
     }
 
-    // Clicks on the backdrop don't reach the window underneath; one brings the keyboard back from outside the page.
-    override func mouseDown(with event: NSEvent) {
-        if !sheetHasKeyboard { window?.makeFirstResponder(self) }
-    }
+    // Clicks on the backdrop don't reach the window underneath.
+    override func mouseDown(with event: NSEvent) { takeSheetKeyboard() }
 
     private func updateBackdrop() {
         layer?.backgroundColor = cgColor(Tokens.Color.scrim)

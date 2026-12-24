@@ -155,8 +155,9 @@
   Test: FormSheetTests.returnPressesTheFocusedButton
   Test: FormSheetTests.returnNeverPressesAFocusedDelete
   Test: FormSheetTests.returnOnASwitchConfirms
-- A form or a question over Settings, and the keyboard in the new tab bar, the sidebar or the page beside it → keys go there; back in Settings, they're the sheet's.
+- A form or a question over Settings, and the keyboard in the new tab bar, the sidebar or the page beside it → keys go there; back in Settings, or after a click on the sheet or around it, they're the sheet's.
   Test: MenuShortcutsTests.sheetsOverSettingsLeaveTheNewTabBarItsKeys
+  Test: MenuShortcutsTests.aClickOnASheetOverSettingsBringsTheKeyboardBack
 - A form or a question over Settings, and the keyboard nowhere (after a rename in the sidebar) → the keys are the sheet's.
   Test: MenuShortcutsTests.sheetsOverSettingsHaveTheKeysAfterARename
 - Zigzag asking before it quits, over a form, the sheet that adds an extension, Capture, Downloads, Site Controls or the Zigzag Minis list → Return and Esc answer the question; what's under it stays as it was.

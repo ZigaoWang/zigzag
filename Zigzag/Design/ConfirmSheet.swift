@@ -74,6 +74,7 @@ final class ConfirmSheet: NSView {
         alternate?.onClick = { [weak self] _ in self?.finish(.alternate) }
         cancel.onClick = { [weak self] _ in self?.finish(.cancel) }
         panel.onLayout = { [weak self] in self?.layoutPanel() }
+        panel.onBarePress = { [weak self] _ in self?.takeSheetKeyboard() }
         setAccessibilityRole(.sheet)
         setAccessibilityLabel(title)
     }
@@ -291,10 +292,8 @@ final class ConfirmSheet: NSView {
         super.viewWillMove(toSuperview: newSuperview)
     }
 
-    // Clicks on the backdrop don't reach the window underneath; one brings the keyboard back from outside the page.
-    override func mouseDown(with event: NSEvent) {
-        if !sheetHasKeyboard { window?.makeFirstResponder(self) }
-    }
+    // Clicks on the backdrop don't reach the window underneath.
+    override func mouseDown(with event: NSEvent) { takeSheetKeyboard() }
 
     private func updateBackdrop() {
         layer?.backgroundColor = cgColor(Tokens.Color.scrim)
@@ -455,5 +454,10 @@ extension NSView {
         guard let page = sequence(first: self, next: { $0.superview }).first(where: { $0 is PageCardView }),
               let responder = window?.firstResponder as? NSView else { return true }
         return responder.isDescendant(of: page) || page.isDescendant(of: responder)
+    }
+
+    /// A click on the sheet or around it brings the keyboard back from outside the page.
+    func takeSheetKeyboard() {
+        if !sheetHasKeyboard { window?.makeFirstResponder(self) }
     }
 }

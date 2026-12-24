@@ -337,11 +337,47 @@ import Testing
             let question = try #require(settings.subviews.last as? ConfirmSheet)
             controller.newTab(nil)
             #expect(question.handle(enter, in: window) === enter)
-            // A click on the sheet brings the keyboard back to it.
-            question.mouseDown(with: enter)
-            #expect(window.firstResponder === question)
+            controller.newTab(nil)
+            #expect(await until { !(window.firstResponder is NSText) })
             #expect(question.handle(esc, in: window) == nil)
             #expect(answers == [true, false])
+        }
+    }
+
+    /// A click on a sheet over Settings, on its card or around it, brings the keyboard back to it from outside the page.
+    @Test func aClickOnASheetOverSettingsBringsTheKeyboardBack() async throws {
+        try await inWindow([nil]) { controller, _ in
+            SettingsPage.open(in: controller)
+            #expect(await until { controller.tabManager.selectedTab?.settingsView?.window != nil })
+            let settings = try #require(controller.tabManager.selectedTab?.settingsView), window = try #require(controller.window)
+            controller.root.layoutSubtreeIfNeeded()
+            let esc = try NSEvent.key(53, typed: "\u{1b}", in: window)
+            // Stands in for a name being typed in the sidebar.
+            let elsewhere = NSTextField(frame: NSRect(x: 0, y: 0, width: 80, height: 20))
+            controller.root.addSubview(elsewhere)
+
+            @MainActor func check(_ sheet: NSView, _ handle: (NSEvent) -> NSEvent?) throws {
+                let card = try #require(sheet.selfAndDescendants(of: FloatingPanelView.self).first)
+                #expect(window.makeFirstResponder(elsewhere))
+                #expect(handle(esc) === esc)
+                // The card's own edge, beside its words.
+                let edge = card.convert(NSPoint(x: Tokens.Dialog.padding / 2, y: card.bounds.midY), to: nil)
+                let click = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: edge, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                window.sendEvent(click)
+                #expect(window.firstResponder === sheet)
+                #expect(window.makeFirstResponder(elsewhere))
+                sheet.mouseDown(with: click)
+                #expect(window.firstResponder === sheet)
+                #expect(handle(esc) == nil)
+            }
+            var answers: [Bool] = []
+            let form = FormSheet.show(in: settings, title: "Add a Site", rows: [.init(label: nil, view: FilledField(placeholder: "Name"))], confirmTitle: "Add") { answers.append($0) }
+            try check(form) { form.handle($0, in: window) }
+            ConfirmSheet.show(in: settings, title: "Clear the cache?", message: "Pages load again.", confirmTitle: "Clear") { answers.append($0) }
+            let question = try #require(settings.subviews.last as? ConfirmSheet)
+            try check(question) { question.handle($0, in: window) }
+            #expect(answers == [false, false])
         }
     }
 
