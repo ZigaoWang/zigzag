@@ -222,27 +222,21 @@ extension BrowserWindowController: NSMenuItemValidation {
     @objc func showFindBar(_ sender: Any?) {
         if let webView = selectedWebView, HistoryPage.isHistory(webView.url) { HistoryPage.focusSearch(in: webView); return }
         if let webView = selectedWebView, BookmarksPage.isBookmarks(webView.url) { BookmarksPage.focusSearch(in: webView); return }
+        if let webView = selectedWebView, ArchivePage.isArchive(webView.url) { ArchivePage.focusSearch(in: webView); return }
         if let settings = selectedTab?.settingsView { settings.showFindBar(sender); return }
         findBar.toggle()
     }
     @objc func findNextMatch(_ sender: Any?) { findBar.next(backwards: false) }
     @objc func findPreviousMatch(_ sender: Any?) { findBar.next(backwards: true) }
-    @objc func useSelectionForFind(_ sender: Any?) {
-        selectedWebView?.runOwnScript("window.getSelection().toString()") { [weak self] answer in
-            let result = try? answer.get()
-            MainActor.assumeIsolated {
-                guard let text = result as? String, !text.isEmpty else { return }
-                self?.findBar.show(query: text)
-            }
-        }
-    }
+    @objc func useSelectionForFind(_ sender: Any?) { findBar.findSelection() }
 
     /// Edit › Find › Jump to Selection: the page scrolls back to what's selected on it, as in Safari.
     @objc func jumpToSelection(_ sender: Any?) {
+        if let pdf = findablePDF { pdf.pdfView.revealSelection(); return }
         let script = "(() => { const s = getSelection(); if (!s || s.rangeCount === 0 || s.isCollapsed) return false;"
             + " const node = s.getRangeAt(0).startContainer; const el = node.nodeType === 1 ? node : node.parentElement;"
             + " if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return true; })()"
-        selectedWebView?.runOwnScript(script)
+        findableWebView?.runOwnScript(script)
     }
 
     // MARK: View
@@ -1067,7 +1061,8 @@ extension BrowserWindowController: NSMenuItemValidation {
             // A document Quick Look draws out of process zooms only by its own pinch.
             return tab != nil && tab?.quickLookViewer?.zooms != false
         case #selector(findNextMatch(_:)), #selector(findPreviousMatch(_:)):
-            return tab != nil && findBar.hasQuery
+            // Settings finds in its own field.
+            return tab != nil && findBar.hasQuery && tab?.settingsView == nil
         case #selector(stopLoading(_:)): return tab?.isLoading ?? false
         case #selector(suspendPage(_:)): return tab.map(tabManager.maySuspend) ?? false
         case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(tabManager.takesNewSplit) == true

@@ -71,6 +71,8 @@
   Test: ArchiveTests.aTabComesBackWithTheNameAndIconYouGaveIt
   Test: ArchiveTests.eachProfileHasItsOwnArchive
   Test: ArchiveTests.aPrivateWindowLeavesTheArchiveAlone
+- ⌘F on the Archive → its search field, not the find bar, as on History.
+  Test: ArchiveTests.returnRightAfterTypingRestoresTheMatch
 - Return in the Archive's search → the first tab found is restored, also when it's pressed before the search has shown.
   Test: ArchiveTests.returnRightAfterTypingRestoresTheMatch
 - A removal undone, or History changed elsewhere, during a search → the matches show again where the list was scrolled, with the chosen row still chosen.

@@ -200,6 +200,10 @@ import WebKit
             #expect(browser.asked("restore").last?["id"] as? String == title)
         }
         #expect(browser.asked("restore").count == 2)
+        // ⌘F: the page's own field, its text chosen to type over.
+        ArchivePage.focusSearch(in: webView)
+        let field = try await webView.callAsyncJavaScript("return [document.activeElement.id, query.selectionStart, query.selectionEnd].join()", contentWorld: .page) as? String
+        #expect(field == "query,0,7")
         withExtendedLifetime(window) {}
     }
 

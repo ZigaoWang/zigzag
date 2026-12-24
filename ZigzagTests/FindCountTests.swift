@@ -241,6 +241,20 @@ struct FindCountTests {
         #expect(bar.place == 5)
     }
 
+    /// ⌘E finds what's selected and stays on it: the third of the words, not the one after.
+    @Test func useSelectionForFindStaysOnTheWordYouPicked() async throws {
+        let (webView, window, host) = try await longPage()
+        defer { window.close() }
+        let bar = FindBarController(window: host)
+        _ = try await webView.evaluateJavaScript("""
+            (() => { const p = document.querySelectorAll('p')[2]; p.scrollIntoView(); const r = document.createRange();
+              r.setStart(p.firstChild, 0); r.setEnd(p.firstChild, 5); getSelection().removeAllRanges(); getSelection().addRange(r); return 0; })()
+            """)
+        bar.findSelection()
+        try await until { bar.place != nil }
+        #expect(bar.place == 2 && bar.debugCount.contains("3") && bar.debugCount.contains("12"), "\(bar.debugCount)")
+    }
+
     /// The same in a PDF: its pages stay where they are.
     @Test func backOnAPDFThePagesAndTheMatchStay() async throws {
         let viewer = PDFViewerView(url: try #require(URL(string: "https://example.com/paper.pdf")), isPrivate: true)

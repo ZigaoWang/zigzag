@@ -363,6 +363,27 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
         self.window?.findBarVisibilityChanged(false)
     }
 
+    /// Use Selection for Find: what's selected on the page, or in the PDF over it, found from there on, so the match you
+    /// land on is the one you picked.
+    func findSelection() {
+        if let pdf = window?.findablePDF {
+            Task { @MainActor [weak self] in
+                guard let text = await pdf.selectionToFind(), !text.isEmpty else { return }
+                self?.show(query: text)
+            }
+            return
+        }
+        // Left as a caret where it started, which the find goes on from.
+        let script = "(() => { const s = getSelection(); const text = s ? s.toString() : ''; if (text && s.rangeCount) s.collapseToStart(); return text; })()"
+        window?.findableWebView?.runOwnScript(script) { [weak self] answer in
+            let result = try? answer.get()
+            MainActor.assumeIsolated {
+                guard let text = result as? String, !text.isEmpty else { return }
+                self?.show(query: text)
+            }
+        }
+    }
+
     func next(backwards: Bool) {
         if !isVisible { show(searches: false) }
         search(backwards: backwards)

@@ -578,7 +578,7 @@ final class PDFViewerView: NSView {
             guard search == finding else { return nil }
             matches = found
             matchedQuery = query
-            matchIndex = backwards ? found.count - 1 : 0
+            matchIndex = backwards ? found.count - 1 : fromStart ? 0 : pdfView.match(fromSelectionIn: found) ?? 0
         } else if !matches.isEmpty {
             matchIndex = (matchIndex + (backwards ? -1 : 1) + matches.count) % matches.count
         }
@@ -589,6 +589,12 @@ final class PDFViewerView: NSView {
 
     /// The match you're on, from 0.
     var findPlace: Int? { matches.indices.contains(matchIndex) ? matchIndex : nil }
+
+    /// The selected text for Use Selection for Find, which starts from it even for the words already searched.
+    func selectionToFind() async -> String? {
+        matchedQuery = ""
+        return await pdfView.selectionToFind()
+    }
 
     /// Marks what `find` found before, back on this tab: `at` is the match you were on, and the pages stay where they are.
     func findAgain(_ query: String, at index: Int) async -> (place: Int, count: Int)? {

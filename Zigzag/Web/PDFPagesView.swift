@@ -1322,6 +1322,27 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         return parts.joined(separator: "\n")
     }
 
+    /// For Use Selection for Find: nothing from a PDF that doesn't let its text be copied.
+    func selectionToFind() async -> String? { allowsCopying ? await selectedText() : nil }
+
+    /// The first match at the selection's start or after it.
+    func match(fromSelectionIn matches: [(page: Int, range: NSRange)]) -> Int? {
+        guard let selection else { return nil }
+        let start = min(selection.anchor, selection.head)
+        return matches.firstIndex { ($0.page, $0.range.location) >= (start.page, start.index) }
+    }
+
+    /// Jump to Selection: its first line back in sight.
+    func revealSelection() {
+        guard let selection else { return }
+        let start = min(selection.anchor, selection.head), end = max(selection.anchor, selection.head)
+        guard let text = texts[start.page] else { go(toPage: start.page, y: nil, animated: true); return }
+        let length = (text.string as NSString).length
+        guard let run = Self.run(from: start.index, to: end.page == start.page ? end.index + 1 : length, length: length),
+              let line = PDFText.lines(run, in: text.boxes).first else { return }
+        reveal(line, onPage: start.page)
+    }
+
     @objc func copy(_ sender: Any?) {
         guard allowsCopying else { AlertSound.beep(); return }
         Task { @MainActor [weak self] in

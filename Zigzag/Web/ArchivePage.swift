@@ -26,6 +26,12 @@ enum ArchivePage {
         }
     }
 
+    /// ⌘F on the Archive: its own search field, as on History, not the find bar.
+    static func focusSearch(in webView: WKWebView) {
+        webView.window?.makeFirstResponder(webView)
+        webView.evaluateJavaScript("window.zigzagFocusSearch && window.zigzagFocusSearch()")
+    }
+
     /// Archived from one of this profile's spaces.
     private static func belongs(to webView: WKWebView?) -> (ArchivedTab) -> Bool {
         let profile = HistoryPage.profile(of: webView).id
@@ -249,6 +255,7 @@ async function load() {
   empty.classList.toggle('searching', !!searching);
 }
 window.zigzagRefresh = load;
+window.zigzagFocusSearch = () => { query.focus(); query.select(); };
 
 let timer;
 query.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 120); });

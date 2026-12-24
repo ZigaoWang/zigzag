@@ -120,6 +120,10 @@
   Test: FindCountTests.anInputMethodsWordAndEscAreItsOwn
 - ⌘G / ⇧⌘G → next or previous match, opening the find bar if it's closed.
   Test: FindCountTests.findNextWithTheBarClosedStepsOnce
+- ⌘E with text selected on a page, in Reader or in a PDF → the find bar finds it, and the match you're on is the one you picked; ⌘J scrolls back to what's selected, in all three.
+  Test: FindCountTests.useSelectionForFindStaysOnTheWordYouPicked
+- ⌘G on Settings → off: Settings finds in its own field.
+  No test yet.
 - Finding in a PDF that's still loading → no count yet; once it's here, the bar finds in it by itself.
   Test: FindCountTests.findingInAPDFStillLoadingWaitsForIt
   Test: FindCountTests.thePageUnderAPDFIsntCounted

@@ -2607,15 +2607,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     }
     @objc func findNextMatch(_ sender: Any?) { findBar.next(backwards: false) }
     @objc func findPreviousMatch(_ sender: Any?) { findBar.next(backwards: true) }
-    @objc func useSelectionForFind(_ sender: Any?) {
-        tab.webView?.runOwnScript("window.getSelection().toString()") { [weak self] answer in
-            let result = try? answer.get()
-            MainActor.assumeIsolated {
-                guard let text = result as? String, !text.isEmpty else { return }
-                self?.findBar.show(query: text)
-            }
-        }
-    }
+    @objc func useSelectionForFind(_ sender: Any?) { findBar.findSelection() }
 
     static var sectionNotFound: String {
         String(localized: "Couldn’t find that part of the page, so the whole page is shown.",
