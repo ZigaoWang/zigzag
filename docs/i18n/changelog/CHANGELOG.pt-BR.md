@@ -8,6 +8,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O bloqueio de anúncios usa a EasyList, a EasyPrivacy e a EasyList China de 24 de dezembro. As anteriores eram de 8 de novembro. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ### Corrigido
+- Escolha Ficar em “Sair desta página?” e agora a página sempre continua aberta, por mais ocupado que o Mac esteja. Uma página que demora a responder também pergunta antes de fechar. Antes, nos dois casos, ela podia fechar na hora e levar embora o que você digitou. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Voltar em uma aba aberta por um link fecha essa aba, e agora pergunta antes “Sair desta página?” se a página tem alterações que pode perder, como ⌘W. Ficar mantém a aba aberta. Antes, ela fechava sem perguntar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Com um Zigzag Mini aberto sobre uma página, ir para outra aba ou outro espaço, ou pressionar ⌘T no Mini, agora pergunta “Sair desta página?” se a página do Mini tem alterações que pode perder. Ficar mantém o Mini e leva você de volta a ele. Antes, ele fechava sem perguntar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Fechar uma janela agora também pergunta “Sair desta página?” por um Zigzag Mini aberto sobre a página dela, e fechar uma janela privada, pelos Zigzag Minis e janelas pop-up dela, se eles têm alterações que podem perder. Ficar mantém a janela aberta. Antes, eles fechavam com a janela sem perguntar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

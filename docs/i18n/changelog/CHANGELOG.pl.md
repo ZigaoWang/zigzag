@@ -8,6 +8,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Blokowanie reklam używa list EasyList, EasyPrivacy i EasyList China z 24 grudnia. Poprzednie były z 8 listopada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ### Naprawiono
+- Wybierz „Zostań” w pytaniu „Opuścić tę stronę?”, a strona zawsze pozostanie otwarta, nawet gdy Mac jest bardzo zajęty. Także strona, która wolno odpowiada, pyta teraz przed zamknięciem. Wcześniej w obu przypadkach mogła zamknąć się od razu, a wpisany tekst przepadał. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Wstecz w karcie otwartej przez link zamyka tę kartę, a teraz najpierw pyta „Opuścić tę stronę?”, gdy strona ma zmiany, które może stracić, tak jak ⌘W. „Zostań” zostawia kartę otwartą. Wcześniej karta zamykała się bez pytania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gdy Zigzag Mini jest otwarte nad stroną, przejście do innej karty lub przestrzeni albo naciśnięcie ⌘T w Mini pyta teraz „Opuścić tę stronę?”, jeśli strona w Mini ma zmiany, które może stracić. „Zostań” zachowuje Mini i wraca do niego. Wcześniej zamykało się bez pytania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Zamknięcie okna pyta teraz „Opuścić tę stronę?” także o Zigzag Mini otwarte nad jego stroną, a zamknięcie okna prywatnego o jego Zigzag Mini i wyskakujące okna, jeśli mają zmiany, które mogą stracić. „Zostań” zostawia okno otwarte. Wcześniej zamykały się razem z oknem bez pytania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
