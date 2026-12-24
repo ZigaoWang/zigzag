@@ -1247,6 +1247,63 @@ struct SidebarIconsTests {
         }
     }
 
+    /// The × on a row of the widened column closes its tab, pressed and let go as a hand does it, with the sidebar's own
+    /// watch on the pointer running: the tab you're in, one behind it, one playing sound, with its hover card out.
+    @Test(arguments: ["selected", "behind", "sound", "card"])
+    func theCloseButtonClosesAWidenedRow(_ kind: String) async throws {
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false }
+        try await withFolded { controller, tabs in
+            let root = controller.root, sidebar = controller.sidebar, manager = controller.tabManager
+            defer {
+                root.debugEdgePointer(nil); SidebarView.pointerInWindow = nil; InteractiveView.debugPointerInWindow = nil
+                controller.previews.hide(); controller.previews.debugRow = nil
+            }
+            controller.window?.orderFrontRegardless()
+            let tab = kind == "selected" ? try #require(manager.selectedTab) : try #require(tabs.first { $0 !== manager.selectedTab })
+            if kind == "sound" || kind == "card" { tab.debugShowSound(playing: true, muted: false) }
+            rest(on: middle(try #require(sidebar.list.row(for: tab))), in: controller)
+            try await Task.sleep(for: .seconds(Tokens.Motion.columnWiden.duration + 0.1))
+            try #require(root.isSidebarFloatingVisible && sidebar.isWidened)
+            let row = try #require(sidebar.list.row(for: tab) as? TabRowView)
+            @MainActor func point(at place: NSPoint) {
+                SidebarView.pointerInWindow = { place }
+                InteractiveView.debugPointerInWindow = { place }
+                root.debugEdgePointer(root.convert(place, from: nil))
+            }
+            point(at: middle(row))
+            row.isHovered = true
+            row.layoutSubtreeIfNeeded()
+            if kind == "card" {
+                controller.previews.debugRow = row
+                controller.previews.hover(tab, row: row, bookmark: nil)
+                try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay * 1.5))
+                try #require(controller.previews.isShowing)
+            }
+            try #require(!row.closeButton.isHidden)
+            let place = middle(row.closeButton), content = try #require(controller.browserWindow.contentView)
+            point(at: place)
+            try await Task.sleep(for: .seconds(0.3))
+            #expect(!row.closeButton.isHidden, "\(kind): still there under the pointer")
+            let hit = content.hitTest(content.superview?.convert(place, from: nil) ?? place)
+            #expect(hit === row.closeButton, "\(kind): the press goes to \(String(describing: hit))")
+            InteractiveView.heldButtons = { 1 }
+            defer { InteractiveView.heldButtons = { NSEvent.pressedMouseButtons } }
+            try send(.leftMouseDown, at: place, in: controller)
+            // Held for a few looks at the pointer.
+            for _ in 0..<6 {
+                root.followPointer()
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(!row.closeButton.isHidden, "\(kind): still there while pressed")
+            try send(.leftMouseUp, at: place, in: controller)
+            InteractiveView.heldButtons = { 0 }
+            let start = Date()
+            while manager.currentTabs.contains(where: { $0 === tab }), Date().timeIntervalSince(start) < 3 { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(!manager.currentTabs.contains { $0 === tab }, "\(kind): closed")
+        }
+    }
+
     /// Out over the page with nothing holding it, the column goes back by its own watch on the pointer, with no event
     /// to prompt it, the window in front or not: a hold that ends while the pointer is away lets it go (#1028).
     @Test func theWatchSendsItBackOnItsOwn() async throws {

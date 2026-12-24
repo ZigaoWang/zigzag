@@ -319,17 +319,31 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     /// The pointer now, in `window`'s terms.
     static func pointer(in window: NSWindow) -> NSPoint { debugPointerInWindow?() ?? window.mouseLocationOutsideOfEventStream }
 
+    /// The mouse buttons held now; tests stand in for them.
+    static var heldButtons: () -> Int = { NSEvent.pressedMouseButtons }
+
     /// Every control hovered now, in any window.
     private(set) static var hovered = NSHashTable<InteractiveView>.weakObjects()
+
+    /// The control the mouse went down on last.
+    private static weak var pressTarget: InteractiveView?
+
+    /// Pressed now, itself or a control in it, and not carried off.
+    private var holdsPress: Bool {
+        guard Self.heldButtons() != 0, let target = Self.pressTarget, target.mouseDownEvent != nil, !target.dragging else { return false }
+        return target.isDescendant(of: self)
+    }
 
     /// Hover as the pointer stands now (`at`, window terms; the pointer itself when nil), not as the last tracking
     /// event left it: after a relayout, a slide or a panel (#1028).
     func refreshHover(at windowPoint: NSPoint? = nil) {
         guard let window, window.isVisible else { return }
+        // A row that lost its hover mid-press would hide the × under the pointer, and the click with it (#1010).
+        if holdsPress { return }
         let at = windowPoint ?? Self.pointer(in: window)
         let point = convert(at, from: nil)
         // With the button held, something is being dragged: rows sliding under it aren't hovered.
-        let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && NSEvent.pressedMouseButtons == 0 && !isInert
+        let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && Self.heldButtons() == 0 && !isInert
             && !HoverHold.holds(self) && !isCoveredByPanel(at: at)
         if inside != isHovered { isHovered = inside }
     }
@@ -368,6 +382,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
             return
         }
         isPressed = true
+        Self.pressTarget = self
         mouseDownEvent = event
         dragging = false
         heldMenu = nil

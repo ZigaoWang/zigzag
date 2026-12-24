@@ -262,6 +262,9 @@ the update card, the tab numbers) treats the column as without it.
   name, ×, cut or card left over the page; back on it, it widens again and the page is cut back to its edge (#1028).
   Test: SidebarIconsTests.aClickInTheWidenedColumnLetsItWidenAgain
   Test: SidebarIconsTests.aClickWithTheCardOutLetsItWidenAgain
+- Press a row's × and hold as long as you like → the × stays under the pointer, and letting go on it closes the tab: the
+  one you're in, one behind it, one playing sound, with its hover card out or not.
+  Test: SidebarIconsTests.theCloseButtonClosesAWidenedRow
 - Widened, a row is the open sidebar's row: rest on it as long as there (`Motion.previewDelay`) → its page's hover
   card beside the sidebar; click, ×, middle-click, menu, drag and drop as there. A menu from it, a drag from it, a
   name typed in it and a panel from it (a folder's, Downloads, Site Controls) keep it widened until they're done, as

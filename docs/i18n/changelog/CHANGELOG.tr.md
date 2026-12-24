@@ -22,6 +22,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Yer işaretleri çubuğundaki bir klasörün menüsünde bir sayfaya orta tuşla tıklamak artık onu, çubuğun kendisinde olduğu gibi, bulunduğunuz sekmenin arkasında bir sekmede açıyor. Klasör içindeki klasörlerde ve çubuğun sonundaki » menüsünde de böyle. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
 - New Tab Suspender gibi sekmeleri uyutan uzantılar artık çalışıyor: Sekme gerçekten uyuyor, uzantılar da hangi sekmelerin uyuduğunu ve her birini en son ne zaman kullandığınızı bilebiliyor. Ekranda olan, ses çalan, görüşmede olan veya yazdığınız metni içeren bir sekme uyanık kalıyor. Firefox uzantıları bir sekmeyle birlikte ayar da saklayabiliyor; New Tab Suspender’ın anahtarlarına bu gerekiyordu. Ziyaret ettiğiniz siteleri görmesine izin verilen uzantılar artık Chrome ve Firefox’ta olduğu gibi her sekmenin adresini ve başlığını alıyor. ([#1043](https://github.com/ZigaoWang/zigzag/issues/1043))
 - İmleci simgelere daraltılan kenar çubuğuna getirince artık açık kenar çubuğundaki gibi sekmelerinin üstündeki çizginin sonunda Temizle görünüyor. Çizgi de üstündeki ve altındaki simgelerin tam ortasında duruyor. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Kenar çubuğu simgelere daraltılmışken bir sekmedeki × artık ne kadar uzun basarsan bas sekmeyi her seferinde kapatıyor. Genişleyen kenar çubuğunda × basarken kaybolabiliyor ve hiçbir şey kapanmıyordu. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

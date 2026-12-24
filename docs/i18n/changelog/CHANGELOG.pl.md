@@ -22,6 +22,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Kliknięcie środkowym przyciskiem strony w menu folderu na pasku zakładek otwiera ją teraz w karcie za bieżącą, tak jak na samym pasku. Działa to też w folderach w folderach i w menu » na końcu paska. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
 - Rozszerzenia usypiające karty, takie jak New Tab Suspender, teraz działają: karta naprawdę zasypia, a rozszerzenia wiedzą, które karty są uśpione i kiedy ostatnio używano każdej z nich. Karta widoczna na ekranie, odtwarzająca dźwięk, w trakcie rozmowy lub z wpisanym przez Ciebie tekstem pozostaje aktywna. Rozszerzenia Firefoksa mogą też przechowywać ustawienie razem z kartą, czego potrzebowały przełączniki w New Tab Suspender. Rozszerzenia, które mogą wyświetlać odwiedzane witryny, dostają teraz adres i tytuł każdej karty, tak jak w Chrome i Firefoksie. ([#1043](https://github.com/ZigaoWang/zigzag/issues/1043))
 - Po najechaniu wskaźnikiem na pasek boczny zwinięty do ikon na końcu linii nad kartami pojawia się teraz Wyczyść, tak jak na otwartym pasku bocznym. Linia jest też wyśrodkowana między ikonami nad nią i pod nią. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Gdy pasek boczny jest zwinięty do ikon, × na karcie zamyka ją teraz za każdym razem, bez względu na to, jak długo trwa kliknięcie. Na poszerzonym pasku × mógł zniknąć w trakcie kliknięcia i nic się nie zamykało. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 
