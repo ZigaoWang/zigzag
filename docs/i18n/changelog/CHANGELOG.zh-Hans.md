@@ -476,6 +476,19 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 选择扩展可以使用的网站时，现在可以直接粘贴网页的完整地址。扩展请求访问时，它菜单里的那一项会打开“设置”并直接定位到这个扩展。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “报告问题”现在保留最近出的问题，而不是最早的；Zigzag 卡住时你切换到了其他 App，也会记下来。清除历史记录时，这台 Mac 上存储的上一份报告也会一起删除。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “设置”里的说明更清楚了：打开“与 iCloud 同步”时，会说明密码另外同步、以及保留哪个版本；WebRTC 和翻译的说明与实际一致；移除扩展时，只有来自 Chrome 网上应用店的才会提到它。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 注册表单里的名字、姓氏和全名栏现在提供“我的名片”，不再提供存储的密码；用户名留给你自己填。网页上其他部分滚动时，密码菜单也不会再关掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 扩展请求更多权限时，现在会在你正在用的窗口里询问；按钮会等半秒才能点，原本要点网页的那一下不会误点成允许。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 扩展正在朗读时，关闭或移除这个扩展，朗读现在一定会停下来。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 从归档里打开的标签页会保留你起的名字和图标。在其他个人资料或无痕浏览窗口里打开同一个网页，也不会再把它从原来的归档里拿走。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 关闭开发者模式时，用过它的工具、正在休眠的标签页不会再被加载；在较重的网页上拖动网页尺寸也更流畅。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “从 iCloud 移除…”没能移除你的资料库时，现在会告诉你，按钮也会留着。以前明明还在 iCloud 里，“设置”却可能显示已经移除。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 窗口移到 Retina 显示器上，网站图标马上就会变清晰；边栏里的一行也不会再短暂显示别的网站的图标。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 下载规则的脚本运行时不会再一直占用 Mac；脚本一结束，卡片就会显示结果，即使它打开的播放器还开着。没能启动的脚本也不会再把“正在运行脚本”留在网页上。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用拼音输入到一半切换到英文时，Zigzag 的多行输入框（比如网站的自定样式）现在也和其他输入框一样，字母之间不会留下空格。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- iCloud 储存空间已满时，Zigzag 不再每 30 秒重试一次，而是间隔越来越长，最长半小时；在所有内容都上传之前，“设置”会一直显示空间已满。iCloud 没有回应时，上次同步的时间也不会再往前走。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网站与这台 Mac 上的 App 之间的连接现在会一直保持到你离开网页；关掉“这台 Mac 上的 App”后会立刻断开；关闭前发出的内容都会送达。反应慢的 App 有五分钟时间回应，而不是 30 秒；网页或扩展中止的请求，在 App 那边也会中止。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 登录窗口的网页还在等通行密钥时关掉窗口，不会再让其他网站的通行密钥卡住。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在用了很久的标签页里，Tampermonkey 等脚本管理器的脚本也能一直收到它们的消息；以 Promise 结尾的脚本也不会再让后面的脚本停下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

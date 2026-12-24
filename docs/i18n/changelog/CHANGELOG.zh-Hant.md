@@ -473,6 +473,19 @@
 - 選擇延伸功能可以使用的網站時，現在可以直接貼上網頁的完整網址。延伸功能要求存取時，它選單裡的那一項會打開「設定」並直接定位到這個延伸功能。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 「報告問題」現在保留最近出的問題，而不是最早的；Zigzag 卡住時你切換到了其他 App，也會記下來。清除瀏覽記錄時，這台 Mac 上儲存的上一份報告也會一起刪除。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 「設定」裡的說明更清楚了：打開「與 iCloud 同步」時，會說明密碼另外同步、以及保留哪個版本；WebRTC 和翻譯的說明與實際一致；移除延伸功能時，只有來自 Chrome 線上應用程式商店的才會提到它。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 註冊表單裡的名字、姓氏和全名欄位現在提供「我的名片」，不再提供已儲存的密碼；使用者名稱留給你自己填。網頁上其他部分捲動時，密碼選單也不會再關掉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 延伸功能要求更多權限時，現在會在你正在用的視窗裡詢問；按鈕會等半秒才能按，原本要按網頁的那一下不會誤按成允許。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 延伸功能正在朗讀時，關閉或移除這個延伸功能，朗讀現在一定會停下來。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 從封存裡打開的分頁會保留你取的名字和圖示。在其他個人資料或私密瀏覽視窗裡打開同一個網頁，也不會再把它從原來的封存裡拿走。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 關閉開發者模式時，用過它的工具、正在休眠的分頁不會再被載入；在較重的網頁上拖移網頁尺寸也更順暢。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 「從 iCloud 移除…」沒能移除你的資料庫時，現在會告訴你，按鈕也會留著。以前明明還在 iCloud 裡，「設定」卻可能顯示已經移除。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 視窗移到 Retina 顯示器上，網站圖示馬上就會變清晰；側邊欄裡的一列也不會再短暫顯示別的網站的圖示。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 下載規則的腳本執行時不會再一直占用 Mac；腳本一結束，卡片就會顯示結果，即使它打開的播放器還開著。沒能啟動的腳本也不會再把「正在執行腳本」留在網頁上。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用拼音輸入到一半切換到英文時，Zigzag 的多行輸入框（例如網站的自訂樣式）現在也和其他輸入框一樣，字母之間不會留下空格。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- iCloud 儲存空間已滿時，Zigzag 不再每 30 秒重試一次，而是間隔越來越長，最長半小時；在所有內容都上傳之前，「設定」會一直顯示空間已滿。iCloud 沒有回應時，上次同步的時間也不會再往前走。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網站與這台 Mac 上的 App 之間的連線現在會一直保持到你離開網頁；關掉「這台 Mac 上的 App」後會立刻中斷；關閉前送出的內容都會送達。反應慢的 App 有五分鐘時間回應，而不是 30 秒；網頁或延伸功能中止的要求，在 App 那邊也會中止。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 登入視窗的網頁還在等通行密鑰時關掉視窗，不會再讓其他網站的通行密鑰卡住。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在用了很久的分頁裡，Tampermonkey 等腳本管理器的腳本也能一直收到它們的訊息；以 Promise 結尾的腳本也不會再讓後面的腳本停下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
