@@ -611,8 +611,9 @@ import Testing
         }
     }
 
-    /// The page has the keyboard again once a tab's or folder's name is typed, by Return or Esc, a favorite's is saved, or
-    /// the icon choices close after typing in them; what takes the keyboard from a name being typed keeps it.
+    /// The page has the keyboard again once a tab's or folder's name is typed, by Return, Esc or a click elsewhere, a
+    /// favorite's is saved, or the icon choices close after typing in them; what takes the keyboard from a name being typed
+    /// keeps it.
     @Test func thePageHasTheKeyboardAgainAfterARename() throws {
         try inWindow { controller, space in
             let window = try #require(controller.window)
@@ -633,6 +634,13 @@ import Testing
                 try finish(list.row(forFolder: folder), typing: "Mine", key: key)
                 #expect(window.firstResponder === page, "a folder, \(key)")
             }
+            // On the row of the tab you're on, beside the name: what the window does before the row gets the click.
+            let row = try #require(list.row(for: tab) as? TabRowView), pressed = try #require((window as? BrowserWindow)?.eventInterceptor)
+            list.beginRenaming(tab: tab.id)
+            let beside = row.convert(NSPoint(x: 1, y: row.bounds.midY), to: nil)
+            #expect(!pressed(try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: beside, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))))
+            #expect(!row.isRenaming && window.firstResponder === page)
             BookmarkEditor.edit(favorite, in: controller)
             #expect(window.firstResponder !== page)
             let panel = try #require(controller.root.overlay.subviews.lazy.compactMap { $0 as? RenamePanel }.first)

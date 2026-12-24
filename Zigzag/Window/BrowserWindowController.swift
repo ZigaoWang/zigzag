@@ -4238,6 +4238,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
            let field = editor.delegate as? NSTextField, field.isDescendant(of: sidebar.list),
            !field.bounds.contains(field.convert(event.locationInWindow, from: nil)) {
             window?.makeFirstResponder(nil)
+            // The page has the keys, as after Return, unless the click gives them to something else.
+            commandBarRestoreFocus()
         }
         #if DEBUG
         if event.type == .scrollWheel, sidebarContains(event) { DebugBridge.recordScroll(event) }

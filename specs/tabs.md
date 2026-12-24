@@ -1030,7 +1030,7 @@
   Test: PageItemTests.renamingATabUndoes
 - A tab closed while its name is being typed → the first ⌘Z brings the tab back.
   Test: PageItemTests.aTabClosedWhileItsNameIsTypedIsBackWithOneUndo
-- Return or Esc in a name typed in the sidebar, a favorite's name saved or left, or the icon choices closed after typing in them → the page has the keyboard again, or Reader's article over it.
+- Return or Esc in a name typed in the sidebar, or a click elsewhere in the window, a favorite's name saved or left, or the icon choices closed after typing in them → the page has the keyboard again, or Reader's article over it.
   Test: PageItemTests.thePageHasTheKeyboardAgainAfterARename
   Test: ReaderInSplitTests.theKeyboardComesBackToTheArticle
 
