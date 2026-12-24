@@ -282,11 +282,15 @@ struct ExtensionNotificationText: Equatable {
     var title = ""
     var message = ""
     var context: String?
+    var silent = false
 
-    /// As it reads after an update, which changes only the fields it names.
+    /// As it is after an update, which changes only the fields it names.
     func updated(with options: [String: Any]) -> Self {
-        Self(title: options.string("title") ?? title, message: options.string("message") ?? message, context: options.string("contextMessage") ?? context)
+        Self(title: options.string("title") ?? title, message: options.string("message") ?? message,
+             context: options.string("contextMessage") ?? context, silent: options["silent"] as? Bool ?? silent)
     }
+
+    func reads(like other: Self) -> Bool { title == other.title && message == other.message && context == other.context }
 
     /// create(id?, options): the ID, if one was given, and the options. undefined arrives as null (bridge.js).
     static func arguments(_ args: [Any]) -> (id: String?, options: [String: Any]) {
@@ -313,11 +317,11 @@ final class BridgeNotifications: BridgeNamespace {
     private var shown: [String: (text: ExtensionNotificationText, made: Date)] = [:]
     private static let mostKept = 200
 
-    /// How one is shown, `quietly` when it only changes; tests stand in for macOS.
-    lazy var post: (_ key: String, _ extensionID: String, _ text: ExtensionNotificationText, _ silent: Bool, _ quietly: Bool) async -> Bool = { [weak self] key, id, text, silent, quietly in
+    /// How one is shown; tests stand in for macOS.
+    lazy var post: @MainActor (_ key: String, _ extensionID: String, _ text: ExtensionNotificationText) async -> Bool = { [weak self] key, id, text in
         guard let host = self?.host else { return false }
         return await WebNotifications.shared.showForExtension(key: key, extensionID: id, name: host.displayName(for: id), title: text.title, message: text.message,
-                                                              context: text.context, silent: silent, quietly: quietly)
+                                                              context: text.context, silent: text.silent)
     }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
@@ -330,16 +334,16 @@ final class BridgeNotifications: BridgeNamespace {
             // Before it's up: an update can come right behind it.
             shown[mine] = (text, Date())
             if shown.count > Self.mostKept, let oldest = shown.min(by: { $0.value.made < $1.value.made })?.key { shown[oldest] = nil }
-            if await !post(mine, extensionID, text, options["silent"] as? Bool == true, false) { shown[mine] = nil }
+            if await !post(mine, extensionID, text) { shown[mine] = nil }
             return id
         case "update":
             guard let id = args.string(0) else { return false }
             let mine = key(extensionID, id)
             guard let before = shown[mine]?.text else { return false }
             let text = before.updated(with: args.object(1))
-            guard text != before else { return true }
             shown[mine]?.text = text
-            return await post(mine, extensionID, text, false, true)
+            // Shown again only when it reads differently: a progress bar's step isn't shown, so it doesn't alert.
+            return text.reads(like: before) ? true : await post(mine, extensionID, text)
         case "clear":
             guard let id = args.string(0) else { return false }
             shown[key(extensionID, id)] = nil

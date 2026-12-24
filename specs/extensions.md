@@ -361,8 +361,8 @@
   Test: UserScriptsTests.registeringChecksAsFirefoxDoes
 
 ## Notifications
-- An extension updates its notification (`chrome.notifications.update`) → only the title, message or context message it gives changes, in place, with no new banner or sound; one that changes none of them shows nothing, and one for a notification that isn't there answers false.
-  Test: ExtensionNotificationTests.anUpdateChangesOnlyWhatItNamesAndQuietly
+- An extension updates its notification (`chrome.notifications.update`) → only what it gives changes and the rest of its text stays, as in Chrome; one that changes no text (its progress, its icon) brings up no banner or sound, and one for a notification that isn't there answers false.
+  Test: ExtensionNotificationTests.anUpdateChangesOnlyWhatItNames
   Test: ExtensionNotificationTests.anUpdateToOneThatIsntThereSaysSo
 - A notification made with no ID, or an empty one → gets its own, so the next one doesn't take its place, as in Chrome.
   Test: ExtensionNotificationTests.aNotificationWithNoIDGetsItsOwn

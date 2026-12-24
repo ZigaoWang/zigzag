@@ -1181,16 +1181,13 @@ struct ExtensionNotificationKeyTests {
 /// What extensions' notifications say as they're made and changed (`chrome.notifications`), with a stand-in for macOS.
 @MainActor
 struct ExtensionNotificationTests {
-    private struct Posted: Equatable {
-        let key: String, title: String, message: String, context: String?, silent: Bool, quietly: Bool
-    }
-    private final class Mac { var posted: [Posted] = []; var shows = true }
+    private final class Mac { var posted: [(key: String, text: ExtensionNotificationText)] = []; var shows = true }
 
     @available(macOS 15.4, *)
     private func notifications() -> (BridgeNotifications, Mac) {
         let notifications = BridgeNotifications(host: Profiles.shared.default.extensions), mac = Mac()
-        notifications.post = { key, _, text, silent, quietly in
-            mac.posted.append(Posted(key: key, title: text.title, message: text.message, context: text.context, silent: silent, quietly: quietly))
+        notifications.post = { key, _, text in
+            mac.posted.append((key, text))
             return mac.shows
         }
         return (notifications, mac)
@@ -1198,25 +1195,25 @@ struct ExtensionNotificationTests {
 
     private func key(_ id: String) -> String { ExtensionNotificationKey(profile: nil, extensionID: "one", id: id).string }
 
-    @Test func anUpdateChangesOnlyWhatItNamesAndQuietly() async throws {
+    @Test func anUpdateChangesOnlyWhatItNames() async throws {
         guard #available(macOS 15.4, *) else { return }
         let (notifications, mac) = notifications()
         func update(_ id: String, _ options: [String: Any]) async throws -> Bool? {
             try await notifications.call("update", args: [id, options], extensionID: "one") as? Bool
         }
-        let id = try await notifications.call("create", args: ["movie", ["title": "Downloading", "message": "movie.mp4", "silent": true]], extensionID: "one")
+        let options: [String: Any] = ["title": "Downloading", "message": "movie.mp4", "silent": true]
+        let id = try await notifications.call("create", args: ["movie", options], extensionID: "one")
         #expect(id as? String == "movie")
-        #expect(mac.posted == [Posted(key: key("movie"), title: "Downloading", message: "movie.mp4", context: nil, silent: true, quietly: false)])
+        #expect(mac.posted.map(\.text) == [ExtensionNotificationText(title: "Downloading", message: "movie.mp4", silent: true)])
         // Its progress isn't shown, so nothing is shown again.
         #expect(try await update("movie", ["progress": 40]) == true)
         #expect(try await update("movie", ["title": "Downloading"]) == true)
         #expect(mac.posted.count == 1)
         #expect(try await update("movie", ["title": "Downloaded", "contextMessage": "2 GB"]) == true)
         #expect(try await update("movie", ["message": "Done"]) == true)
-        #expect(mac.posted.dropFirst() == [Posted(key: key("movie"), title: "Downloaded", message: "movie.mp4", context: "2 GB", silent: false, quietly: true),
-                                           Posted(key: key("movie"), title: "Downloaded", message: "Done", context: "2 GB", silent: false, quietly: true)])
-        #expect(WebNotifications.presentation(.passive) == [.list])
-        #expect(WebNotifications.presentation(.active) == [.banner, .list, .sound])
+        #expect(mac.posted.dropFirst().map(\.text) == [ExtensionNotificationText(title: "Downloaded", message: "movie.mp4", context: "2 GB", silent: true),
+                                                       ExtensionNotificationText(title: "Downloaded", message: "Done", context: "2 GB", silent: true)])
+        #expect(mac.posted.allSatisfy { $0.key == key("movie") })
     }
 
     @Test func anUpdateToOneThatIsntThereSaysSo() async throws {
@@ -1235,7 +1232,7 @@ struct ExtensionNotificationTests {
         mac.shows = false
         try await create("mail")
         #expect(try await updates("mail", title: "New") == false)
-        #expect(mac.posted.map(\.title) == ["Mail", "Mail"])
+        #expect(mac.posted.map(\.text.title) == ["Mail", "Mail"])
     }
 
     /// Chrome makes one up for each, so the next doesn't take the last one's place.
@@ -1250,8 +1247,9 @@ struct ExtensionNotificationTests {
             ids.insert(id ?? "")
         }
         #expect(ids.count == 5 && !ids.contains(""))
-        #expect(Set(mac.posted.map(\.key)) == Set(ids.map(key)))
-        #expect(mac.posted.allSatisfy { $0.title == "Price" && $0.message == "Down" })
+        let keys = Set(ids.map { key($0) })
+        #expect(Set(mac.posted.map(\.key)) == keys)
+        #expect(mac.posted.allSatisfy { $0.text == ExtensionNotificationText(title: "Price", message: "Down") })
     }
 }
 
