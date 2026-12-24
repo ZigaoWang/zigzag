@@ -227,12 +227,14 @@ function row(item) {
   return b;
 }
 
-let generation = 0;
+// `shown` is the search the rows drawn answer: '' is the whole archive.
+let generation = 0, shown = '';
 async function load() {
   const mine = ++generation;
   const typed = query.value.trim();
   const answer = await ask({ action: 'list', query: typed });
   if (mine !== generation || !answer) return;
+  shown = typed;
   list.textContent = '';
   for (const day of answer.days) {
     const section = el('section', 'day');
@@ -254,9 +256,15 @@ window.zigzagRefresh = load;
 
 let timer;
 query.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 120); });
-query.addEventListener('keydown', (e) => {
+query.addEventListener('keydown', async (e) => {
   if (e.isComposing || e.keyCode === 229) return;
-  if (e.key === 'Enter') { e.preventDefault(); const first = list.querySelector('.row'); if (first) first.click(); }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    // Until the search typed is the one drawn, the first row is another list's.
+    if (query.value.trim() !== shown) { clearTimeout(timer); await load(); }
+    const first = query.value.trim() === shown && list.querySelector('.row');
+    if (first) first.click();
+  }
   if (e.key === 'Escape' && query.value) { query.value = ''; load(); e.preventDefault(); }
 });
 // Arrow keys move through rows, from the search field and back.

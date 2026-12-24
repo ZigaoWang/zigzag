@@ -96,6 +96,56 @@ import WebKit
         #expect(archive.entries.isEmpty)
     }
 
+    /// Stands in for the browser: answers the Archive page from `titles`, each one's ID its title, and keeps what it asked for.
+    private final class Browser: NSObject, WKScriptMessageHandlerWithReply {
+        let titles = ["News", "GitHub", "Recipes"]
+        var asked: [[String: Any]] = []
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                                   replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
+            guard let body = message.body as? [String: Any], let action = body["action"] as? String else { replyHandler(nil, "?"); return }
+            asked.append(body)
+            guard action == "list" else { replyHandler(true, nil); return }
+            let query = (body["query"] as? String ?? "").lowercased()
+            let items = titles.filter { query.isEmpty || $0.lowercased().contains(query) }.map {
+                ["id": $0, "url": "https://example.com/", "title": $0, "site": "example.com", "space": "", "time": 0] as [String: Any]
+            }
+            replyHandler(["on": true, "any": true, "days": items.isEmpty ? [] : [["title": "Today", "items": items] as [String: Any]]] as [String: Any], nil)
+        }
+
+        func asked(_ action: String) -> [[String: Any]] { asked.filter { $0["action"] as? String == action } }
+    }
+
+    /// Return before the search typed is drawn restores its first match, never a tab of the list shown before (#1057):
+    /// at once, then with the search on its way.
+    @Test func returnRightAfterTypingRestoresTheMatch() async throws {
+        let browser = Browser()
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: ArchivePage.Bridge.messageName)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 900, height: 700), configuration: configuration)
+        window.contentView = webView
+        webView.loadHTMLString(ArchivePage.html(for: webView), baseURL: nil)
+        func rows() async throws -> Int? {
+            try await webView.callAsyncJavaScript("return document.querySelectorAll('#list .row').length", contentWorld: .page) as? Int
+        }
+        for _ in 0..<200 where try await rows() != 3 { try await Task.sleep(for: .milliseconds(25)) }
+        for (title, wait) in [("GitHub", 0), ("Recipes", 120)] {
+            let restored = browser.asked("restore").count
+            _ = try await webView.callAsyncJavaScript("""
+                query.focus(); query.value = '\(title)'; query.dispatchEvent(new Event('input'));
+                if (\(wait)) await new Promise((r) => setTimeout(r, \(wait)));
+                query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+                """, contentWorld: .page)
+            for _ in 0..<200 where browser.asked("restore").count == restored { try await Task.sleep(for: .milliseconds(25)) }
+            #expect(browser.asked("restore").last?["id"] as? String == title)
+        }
+        #expect(browser.asked("restore").count == 2)
+        withExtendedLifetime(window) {}
+    }
+
     /// The page's policy: one script, allowed by its nonce, and nothing loaded from anywhere else (#881).
     @Test func thePageRunsUnderItsPolicy() {
         let page = ArchivePage.html(for: WKWebView(frame: .zero), nonce: "n0nce")
