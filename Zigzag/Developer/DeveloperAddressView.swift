@@ -50,9 +50,9 @@ final class DeveloperAddressView: InteractiveView {
         // Made again only when it changes: a page can change its address many times a second as you scroll.
         if secure != lockSecure {
             lockSecure = secure
-            lock.image = Tokens.Symbol.image(secure ? "lock" : "lock.open", size: Tokens.Symbol.inline)
+            lock.image = Tokens.Symbol.image(secure ? "lock" : SitePanel.notSecureSymbol, size: Tokens.Symbol.inline)
         }
-        lock.contentTintColor = Tokens.Color.textSecondary
+        lock.contentTintColor = secure ? Tokens.Color.textSecondary : Tokens.Color.textTertiary
         lock.isHidden = url == nil
         toolTip = secure ? nil : SitePanel.notSecure
         setAccessibilityLabel(secure ? text.stringValue : String(localized: "\(text.stringValue), \(SitePanel.notSecure)", comment: "VoiceOver name of the page's whole address in the developer tools' bar on a plain http page: the address, then that it's not secure."))
