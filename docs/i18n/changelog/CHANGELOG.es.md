@@ -9,7 +9,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Cambios
 - Con un Mini abierto sobre la página, Atrás al principio de su historial ahora lo cierra, con el botón, el atajo o un deslizamiento. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- Al ir atrás o adelante deslizando en el trackpad, un gesto rápido ahora sigue listo mientras los dedos se detienen, y al soltar se cambia de página. Retrocede con los dedos para cancelarlo. El trackpad da un solo toque por deslizamiento. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

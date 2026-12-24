@@ -9,7 +9,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Alterado
 - Com um Mini aberto sobre a página, Voltar no início do histórico dele agora o fecha, pelo botão, pelo atalho ou deslizando. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- Ao voltar ou avançar deslizando no trackpad, um gesto rápido agora continua pronto enquanto os dedos param, e soltar muda de página. Puxe de volta para cancelar. O trackpad dá um só toque por deslize. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

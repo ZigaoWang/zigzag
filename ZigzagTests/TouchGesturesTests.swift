@@ -20,7 +20,7 @@ struct TouchGesturesTests {
         // The trackpad's distance is scrolled points; fingers on the screen go about 2 cm.
         #expect(SwipeDecision.touchDistance < SwipeDecision.distance(forWidth: 1200))
         func touchGoes(_ progress: CGFloat, _ speed: CGFloat) -> Bool { var a = SwipeArming(); return a.release(progress: progress, touchSpeed: speed) }
-        func trackpadGoes(_ progress: CGFloat, _ speed: CGFloat) -> Bool { SwipeDecision.commits(progress: progress, speed: speed) }
+        func trackpadGoes(_ progress: CGFloat, _ speed: CGFloat) -> Bool { var a = SwipeArming(); return a.release(progress: progress, speed: speed) }
         #expect(touchGoes(1, 0))
         #expect(!touchGoes(0.5, 200))
         #expect(touchGoes(0.5, 400))

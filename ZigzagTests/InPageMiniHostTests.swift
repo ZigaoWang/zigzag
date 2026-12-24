@@ -1544,7 +1544,7 @@ extension InPageMiniHostTests {
 
             try flick()
             #expect(mini.root.layer?.animation(forKey: "leave") == nil)
-            try scroll(4, after: 0.3)
+            try scroll(4, after: 0.01)
             #expect(await until { mini.isLeavingDock || mini.tab.isClosed })
             #expect(await until { mini.tab.isClosed && page.linkPopup == nil })
             #expect(!tab.isClosed)

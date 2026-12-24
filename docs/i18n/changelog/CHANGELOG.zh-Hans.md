@@ -17,7 +17,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 更改
 - 页面上开着 Mini 时，在它的历史记录开头后退，现在会关闭它，用按钮、快捷键或轻扫都一样。感谢 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- 在触控板上轻扫后退或前进时，快速一扫之后手指停住，现在也会保持就绪，松手就会前往。往回拉可以取消。每次轻扫触控板只轻震一次。感谢 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

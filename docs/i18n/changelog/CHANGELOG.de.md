@@ -9,7 +9,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Geändert
 - Ist ein Mini über der Seite geöffnet, schließt „Zurück“ am Anfang seines Verlaufs es jetzt, per Taste, Kurzbefehl oder Streichen. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- Beim Zurück- oder Vorwärtsgehen per Trackpad bleibt ein schnelles Streichen jetzt bereit, während deine Finger ruhen, und beim Loslassen wird gewechselt. Zieh zurück, um abzubrechen. Das Trackpad tippt einmal pro Streichen. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

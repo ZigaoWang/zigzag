@@ -9,7 +9,6 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 변경 사항
 - 페이지 위에 Mini가 열려 있을 때 방문 기록의 처음에서 뒤로 가면 이제 Mini가 닫힙니다. 버튼, 단축키, 쓸어넘기기 모두 같습니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- 트랙패드로 쓸어넘겨 뒤로 또는 앞으로 갈 때, 빠르게 쓸어넘긴 뒤 손가락을 멈춰도 이제 준비 상태가 유지되고 손을 떼면 이동합니다. 되돌리면 취소됩니다. 트랙패드 진동은 한 번 쓸어넘길 때 한 번입니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

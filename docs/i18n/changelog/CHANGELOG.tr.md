@@ -9,7 +9,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Değişiklikler
 - Sayfanın üzerinde bir Mini açıkken geçmişinin başında Geri artık onu kapatıyor; düğmeyle, kestirmeyle veya kaydırarak. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- İzleme dörtgeninde kaydırarak geri veya ileri giderken hızlı bir hareket artık parmaklarınız dururken hazır kalıyor ve bıraktığınızda sayfa değişiyor. İptal etmek için geri çekin. İzleme dörtgeni her kaydırmada bir kez titrer. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

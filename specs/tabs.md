@@ -1112,18 +1112,17 @@
 - While the fingers are down, the page moves with them point for point up to that distance, then holds back more the further they go, so a short swipe reads as complete.
   Test: BookmarkFolderTests.theCommitDistanceIsUnchangedAndThePageHoldsBackPastIt
   Test: SwipeGestureTests.thePanelAndTheGoBackPointAreTheSameEverySwipe
-- A trackpad swipe stays armed after a flick or reaching the full distance, even when the fingers pause. Pulling back past the margin disarms it. On a touch screen a short flick needs to keep moving.
-  Test: BookmarkFolderTests.aTrackpadFlickStaysArmedThroughAPause
+- While the fingers are down, the swipe arms the moment letting go would go back or forward: at the full distance, or while a flick is going fast enough a third of the way. Armed at the full distance, it stays armed while the fingers rest, and disarms only when they come back a little from the furthest they got. Armed by a flick, it stays armed while the flick keeps going and disarms as soon as the fingers slow right down or stop, so a swipe short of the distance, a pause, then letting go springs back. Letting go goes exactly when it's armed.
+  Test: BookmarkFolderTests.aFlickFillsOnlyWhileTheFingersKeepGoing
   Test: BookmarkFolderTests.aFlickDisarmsOnlyPastTheMarginBack
   Test: SwipeGestureTests.aFlickArmsWithOneTapBeforeLettingGo
-  Test: SwipeGestureTests.aPauseAfterTheTrackpadTapStillNavigates
+  Test: SwipeGestureTests.aPauseShortOfTheDistanceSpringsBack
   Test: SwipeGestureTests.movingBackPastTheMarginDisarmsWithNoTap
-- The trackpad taps once per gesture at the first confirmation. Crossing the threshold again updates the visual cue silently. Touch screens and gestures the page still owns give no tap.
-  Test: BookmarkFolderTests.flickPauseThenSlowPullTapsOnlyOnce
+- The trackpad taps once as the swipe arms, by distance or by a flick, and again only if it disarms and arms again; fingers on the screen never tap. While the page may still keep the swipe for itself, it neither arms nor taps.
   Test: SwipeGestureTests.noTapWhileThePageMayStillKeepTheSwipe
   Test: BookmarkFolderTests.swipeTapsOnceAsItArms
   Test: BookmarkFolderTests.aFlickHoveringAtTheCutoffTapsOnce
-  Test: SwipeGestureTests.slowNavigationTapsOnlyAtCommit
+  Test: SwipeGestureTests.aSlowSwipeTapsOnceAtTheFullDistance
   Test: SwipeGestureTests.touchSwipesNeverTap
   Test: EverydayFlowsTests.swipingBackSlidesOffThePictureOfThePageBeforeAndGoesBack
 - A sideways gesture that starts where the page can scroll that way, or on a page that cancels its wheel events (a canvas, a map) → the page's for the whole gesture, even once it reaches its edge; only a new gesture there goes back. Mostly up and down, or turning sideways after starting up and down, is a scroll.

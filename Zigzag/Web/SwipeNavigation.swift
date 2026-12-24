@@ -104,7 +104,7 @@ final class SwipeNavigator {
     private var lastStep: TimeInterval = 0
     /// Counts the watchdog's timers, so one run early (`debugRest`) doesn't run again when its time comes.
     private var restChecks = 0
-    /// On a touch screen a flick expires when the fingers stop. Trackpad taps stay armed until reversed.
+    /// While a flick has the swipe armed, the look again that disarms it once the fingers stop.
     private var flickCheck: DispatchWorkItem?
     /// How fast the page was moving as the fingers lifted, points a second, for the spring back or the carry on.
     private var letGoSpeed: CGFloat = 0
@@ -291,10 +291,10 @@ final class SwipeNavigator {
         // Let go before the page answered: it never navigates, as before the slide showed this early.
         if state == .leaning { cancel() }
         if wasTracking {
-            // Release honors the last tap. Old velocity samples must not rearm a reversed gesture.
+            // Letting go goes when the swipe is armed, or with a flick still moving as the fingers lift.
             let fingers = speed(at: time)
             letGoSpeed = pageSpeed(fingers)
-            if ended, arming.armed { go() } else { cancel() }
+            if ended, arming.release(progress: progress, speed: fingers) { go() } else { cancel() }
             state = .finishing
         } else {
             state = .idle
@@ -379,7 +379,7 @@ final class SwipeNavigator {
         update(at: time)
     }
 
-    /// Touch screens also check the flick speed at lift.
+    /// Lifted at `time`: goes when the swipe is armed or with a flick, as letting go of the trackpad does.
     func touchEnded(at time: TimeInterval, cancelled: Bool) {
         guard state == .tracking else { return }
         let fingers = speed(at: time)
@@ -897,8 +897,9 @@ final class SwipeNavigator {
         if state == .tracking {
             let fingers = time.map(speed(at:)) ?? 0
             let going = time != nil && SwipeDecision.going(samples, direction: direction)
-            if arming.step(progress: progress, speed: fingers, going: going, touch: byTouch) { tap() }
-            if byTouch { watchFlick() }
+            // One tap as it arms, on the trackpad only: a display has nothing to tap.
+            if arming.step(progress: progress, speed: fingers, going: going, touch: byTouch), !byTouch { tap() }
+            watchFlick()
         }
         // The look changes only at the go-back point, whatever the speed; a flick still goes on letting go.
         if (state == .tracking && arming.armed && arming.byDistance) != cueShown {
@@ -913,7 +914,7 @@ final class SwipeNavigator {
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.flickCheck = nil
-            guard self.byTouch, self.state == .tracking, self.arming.armed else { return }
+            guard self.state == .tracking, self.arming.armed else { return }
             self.update(at: ProcessInfo.processInfo.systemUptime)
         }
         flickCheck = work
@@ -1130,19 +1131,19 @@ enum SwipeExit {
     }
 }
 
-/// A trackpad tap commits on release until the fingers pull back. A touch screen has no tap, so
-/// a short flick there needs to keep moving. Both show the distance cue at the same point.
+/// Whether the swipe is armed, step by step while the fingers are down: it arms at the full distance or while a
+/// flick is going fast enough that letting go would take it. Filled at the distance, it stays filled until `holds` no
+/// longer does, so resting fingers keep it (#377). Filled by a flick, it stays while the flick keeps going, a speed
+/// hovering at the cutoff included, and empties once the fingers slow right down or stop: a pause short of the
+/// distance springs back, as in Safari. Letting go goes exactly when it's filled.
 struct SwipeArming {
     private(set) var armed = false
-    /// The visual cue follows distance, even when a flick has already armed the gesture.
+    /// Filled because the fingers went the whole distance, which a rest keeps; otherwise a flick filled it.
     private(set) var byDistance = false
     /// The furthest the fingers got since it armed.
     private var furthest: CGFloat = 0
 
-    /// Reversing can disarm the swipe, but only lifting and starting a new gesture resets the tap.
-    private var didTap = false
-
-    /// Returns true for the first trackpad confirmation. `speed`: how fast the fingers are going the
+    /// Returns true when this step armed it, the one moment for a tap. `speed`: how fast the fingers are going the
     /// swipe's way now, points a second (0 once they've stopped); `going`: this step moved them that way; `touch`:
     /// fingers on the screen, whose flick is slower in points than a trackpad's scroll.
     mutating func step(progress: CGFloat, speed: CGFloat = 0, going: Bool = false, touch: Bool = false) -> Bool {
@@ -1151,16 +1152,20 @@ struct SwipeArming {
         let distance = progress >= 1 || (byDistance && holds)
         let flicks = going && (touch ? SwipeDecision.commits(progress: progress, touchSpeed: speed)
                                      : SwipeDecision.commits(progress: progress, speed: speed))
-        let keeps = holds && (!touch || SwipeDecision.keepsTouchFlick(speed: speed))
+        let keeps = was && !byDistance && holds && SwipeDecision.keepsFlick(speed: speed, touch: touch)
         armed = distance || flicks || keeps
         byDistance = distance
         furthest = armed ? max(was ? furthest : 0, progress) : 0
-        guard armed, !touch, !didTap else { return false }
-        didTap = true
-        return true
+        return armed && !was
     }
 
-    /// A screen swipe can also commit from the speed measured at lift.
+    /// Whether letting go now navigates: filled, or a flick still going as the fingers lift.
+    mutating func release(progress: CGFloat, speed: CGFloat) -> Bool {
+        _ = step(progress: progress, speed: speed, going: speed > 0)
+        return armed
+    }
+
+    /// The same, for fingers on the screen.
     mutating func release(progress: CGFloat, touchSpeed speed: CGFloat) -> Bool {
         _ = step(progress: progress, speed: speed, going: speed > 0, touch: true)
         return armed
@@ -1187,16 +1192,20 @@ enum SwipeDecision: Equatable {
     /// more than 180 scrolled points on a wide one, since the fingers travel the same trackpad whatever the window's size.
     static func distance(forWidth width: CGFloat) -> CGFloat { min(max(width / 3, 120), 180) }
 
-    private static let flickSpeed: CGFloat = 450
-    private static let touchFlickSpeed: CGFloat = 300
-    private static let flickProgress: CGFloat = 0.3
-
+    /// Whether letting go navigates, `progress` along `distance` and the fingers going at `speed` points a second
+    /// the swipe's way: all the way, or a flick that got started. Pulled back, it doesn't.
     static func commits(progress: CGFloat, speed: CGFloat) -> Bool {
-        progress >= 1 || (progress >= flickProgress && speed > flickSpeed)
+        progress >= 1 || (progress >= 0.3 && speed > 450)
     }
 
-    /// A touch flick stays armed through small changes around its speed cutoff.
-    static func keepsTouchFlick(speed: CGFloat) -> Bool { speed > touchFlickSpeed * 0.55 }
+    /// A flick that armed the swipe keeps it armed while it goes on at more than this share of the speed that filled
+    /// it, so a speed hovering at the cutoff doesn't flicker it (#377), and no longer once the fingers slow right down.
+    static let flickKeeps: CGFloat = 0.55
+
+    /// Whether fingers going `speed` points a second keep a flick's fill.
+    static func keepsFlick(speed: CGFloat, touch: Bool = false) -> Bool {
+        speed > (touch ? 300 : 450) * flickKeeps
+    }
 
     /// How far fingers on the screen travel before letting go navigates: about the 2 cm the trackpad's distance
     /// takes the fingers there, since a trackpad scrolls further than the fingers move.
@@ -1207,7 +1216,7 @@ enum SwipeDecision: Equatable {
 
     /// `commits` for fingers on the screen: a flick is measured in the points the fingers actually travel.
     static func commits(progress: CGFloat, touchSpeed speed: CGFloat) -> Bool {
-        progress >= 1 || (progress >= flickProgress && speed > touchFlickSpeed)
+        progress >= 1 || (progress >= 0.3 && speed > 300)
     }
 
     /// Fingers still this long mid-swipe with nothing else happening: the gesture's end was lost.

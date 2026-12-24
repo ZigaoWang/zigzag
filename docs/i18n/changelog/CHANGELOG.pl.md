@@ -9,7 +9,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Zmieniono
 - Gdy Mini jest otwarte nad stroną, Wstecz na początku jego historii teraz je zamyka: przyciskiem, skrótem lub przesunięciem. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- Przy przechodzeniu wstecz lub dalej przesunięciem na gładziku szybki ruch pozostaje teraz gotowy, gdy palce się zatrzymają, a ich podniesienie zmienia stronę. Cofnij palce, aby anulować. Gładzik stuka raz na przesunięcie. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

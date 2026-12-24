@@ -9,7 +9,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Modifiche
 - Con un Mini aperto sopra la pagina, Indietro all’inizio della sua cronologia ora lo chiude, con il pulsante, l’abbreviazione o uno scorrimento. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- Andando indietro o avanti con uno scorrimento sul trackpad, un gesto veloce ora resta pronto mentre le dita si fermano, e lasciando si cambia pagina. Torna indietro con le dita per annullare. Il trackpad dà un solo tocco per scorrimento. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

@@ -14,7 +14,6 @@
 
 ### 變更
 - 頁面上開著 Mini 時，在它的瀏覽記錄開頭回上一頁，現在會關閉它，用按鈕、快速鍵或輕掃都一樣。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- 在觸控式軌跡板上輕掃回上一頁或下一頁時，快速一掃之後手指停住，現在也會保持就緒，放開就會前往。往回拉可以取消。每次輕掃觸控式軌跡板只輕震一次。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

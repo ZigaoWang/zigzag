@@ -9,7 +9,6 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ### 変更
 - ページの上にMiniが開いているとき、履歴の最初で「戻る」を使うとMiniが閉じるようになりました。ボタン、ショートカット、スワイプのどれでも同じです。[ghostflyby](https://github.com/ghostflyby) さんに感謝します。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- トラックパッドのスワイプで戻る／進むとき、すばやく払ったあとに指を止めても準備ができたままになり、指を離すと移動します。引き戻すとキャンセルできます。トラックパッドの感触はスワイプごとに1回です。[ghostflyby](https://github.com/ghostflyby) さんに感謝します。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

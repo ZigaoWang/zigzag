@@ -9,7 +9,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Gewijzigd
 - Met een Mini open over de pagina sluit Terug aan het begin van de geschiedenis ervan nu de Mini, met de knop, de toetscombinatie of een veeg. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- Bij terug- of vooruitgaan met een veeg op het trackpad blijft een snelle veeg nu klaarstaan terwijl je vingers stilhouden, en bij loslaten ga je. Trek terug om te annuleren. Het trackpad tikt één keer per veeg. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

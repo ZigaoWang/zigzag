@@ -10,7 +10,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Changed
 - With a Mini open over the page, Back at the start of its history now closes it, by button, shortcut or swipe. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-- Going back or forward with a trackpad swipe, a quick flick now stays ready while your fingers pause, and letting go goes. Pull back to cancel it. The trackpad taps once per swipe. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 
