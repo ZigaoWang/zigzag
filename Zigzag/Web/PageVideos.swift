@@ -496,7 +496,7 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
 
     private struct Entry {
         weak var webView: WKWebView?
-        var frames: [String: (main: Bool, heard: Heard)] = [:]
+        var frames: [String: (main: Bool, heard: Heard, info: WKFrameInfo)] = [:]
     }
     private var entries: [ObjectIdentifier: Entry] = [:]
 
@@ -504,7 +504,7 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
     (() => {
       const calls = \(PageCalls.runtime);
       if (calls.find('captureSound') || typeof AudioNode === 'undefined') return;
-      calls.offer('captureSound', true);
+      calls.offer('captureSound', Object.freeze({ hold: () => hold(), goOn: () => goOn() }));
       const apply = Reflect.apply, call = Function.prototype.call.bind(Function.prototype.call);
       const has = WeakSet.prototype.has, add = WeakSet.prototype.add, get = WeakMap.prototype.get, put = WeakMap.prototype.set;
       const then = Promise.prototype.then, push = Array.prototype.push, wait = setTimeout, listen = EventTarget.prototype.addEventListener;
@@ -556,6 +556,12 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         }
         return false;
       };
+      // Every video and audio of the frame: in its document, in a shadow root, or only played.
+      const media = (body) => {
+        Array.prototype.forEach.call(call(query, document, 'video, audio'), body);
+        each(roots, (r) => Array.prototype.forEach.call(call(queryIn, r, 'video, audio'), body));
+        each(played, body);
+      };
       const heardNow = () => {
         let capture = false, other = false;
         each(contexts, (c) => {
@@ -570,11 +576,28 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
           if (m.paused || m.ended || m.muted || !(m.volume > 0)) return;
           if (m.srcObject && isCapture(m.srcObject)) capture = true; else other = true;
         };
-        Array.prototype.forEach.call(call(query, document, 'video, audio'), heard);
-        each(roots, (r) => Array.prototype.forEach.call(call(queryIn, r, 'video, audio'), heard));
-        each(played, heard);
+        media(heard);
         if (capture && !other && unseenFrame()) other = true;
         return other ? 'other' : capture ? 'capture' : '';
+      };
+      // What plays live, a stream or Web Audio, as the tab is paused from its Now Playing card.
+      const play = HTMLMediaElement.prototype.play, resume = AudioContext.prototype.resume;
+      let live = [];
+      const start = (how, what) => { try { call(then, call(how, what), null, () => {}); } catch (e) {} };
+      const hold = () => {
+        let file = false;
+        live = [];
+        each(contexts, (c) => { if (c.state === 'running') call(push, live, () => start(resume, c)); });
+        media((m) => {
+          if (m.paused || m.ended) return;
+          if (typeof MediaStream !== 'undefined' && m.srcObject instanceof MediaStream) call(push, live, () => start(play, m));
+          else if (!m.muted && m.volume > 0) file = true;
+        });
+        return file;
+      };
+      const goOn = () => {
+        for (let i = 0; i < live.length; i++) live[i]();
+        live = [];
       };
       const say = (heard) => {
         if (heard === last || !post) return;
@@ -666,7 +689,7 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         let heard = Heard(rawValue: body["heard"] as? String ?? "other") ?? .other
         entries = entries.filter { $0.value.webView != nil }
         var entry = entries[ObjectIdentifier(webView)].flatMap { $0.webView === webView ? $0 : nil } ?? Entry(webView: webView)
-        entry.frames[id] = (message.frameInfo.isMainFrame, heard)
+        entry.frames[id] = (message.frameInfo.isMainFrame, heard, message.frameInfo)
         entries[ObjectIdentifier(webView)] = entry
         changed.send(webView)
     }
@@ -674,7 +697,24 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
     /// What each frame plays, as it last said: main frame first.
     func heard(in webView: WKWebView) -> [(main: Bool, heard: Heard)] {
         guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView else { return [] }
-        return entry.frames.values.sorted { $0.main && !$1.main }
+        return entry.frames.values.sorted { $0.main && !$1.main }.map { (main: $0.main, heard: $0.heard) }
+    }
+
+    /// The tab is being paused from its Now Playing card: each frame keeps what it plays live, for `goOn`. `playsFile`
+    /// is called if one plays a file too, which the page has a Play for.
+    func hold(in webView: WKWebView, playsFile: @escaping () -> Void) {
+        run("hold()", in: webView) { if $0 as? Bool == true { playsFile() } }
+    }
+
+    /// What played live when the tab was paused from its card plays again.
+    func goOn(in webView: WKWebView) { run("goOn()", in: webView) }
+
+    /// In each frame that has said what it plays.
+    private func run(_ command: String, in webView: WKWebView, answered: @escaping (Any?) -> Void = { _ in }) {
+        guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView else { return }
+        for frame in entry.frames.values {
+            webView.runOwnScript("(\(PageCalls.find("captureSound")))?.\(command)", in: frame.info, world: .page) { answered(try? $0.get()) }
+        }
     }
 
     /// A new page in the web view: its frames haven't said anything yet.

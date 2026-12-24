@@ -1915,21 +1915,28 @@ final class Tab: NSObject {
 
     /// Pauses (or resumes) everything the page is playing, through WebKit's own media control.
     private(set) var isPlaybackPaused = false
+    /// A video or audio file played when it was paused.
+    private var pausedFile = false
 
     func setPlaybackPaused(_ paused: Bool) {
         guard let webView else { return }
         isPlaybackPaused = paused
+        if paused {
+            pausedFile = false
+            CaptureSound.shared.hold(in: webView) { [weak self] in self?.pausedFile = true }
+        }
         webView.setAllMediaPlaybackSuspended(paused) { }
         changed.send(.audio)
     }
 
-    /// You pressed in the page: what its Now Playing card paused stays paused, and the page can play it again, before it
-    /// gets the press.
+    /// You pressed in the page: a file its Now Playing card paused stays paused, and the page can play it again, before
+    /// it gets the press. A call or a game has no Play on its page, so its sound goes on.
     func givePlaybackBack() {
         guard isPlaybackPaused, let webView else { return }
-        // Paused first, or WebKit plays it again on resuming. A call has no Play on its page, so it goes on.
-        if !holdsCapture { webView.pauseAllMediaPlayback(completionHandler: nil) }
+        // Paused first, or WebKit plays the file again on resuming. That stops what's live too, so it's started after.
+        if pausedFile { webView.pauseAllMediaPlayback(completionHandler: nil) }
         setPlaybackPaused(false)
+        if pausedFile { CaptureSound.shared.goOn(in: webView) }
     }
 
     // MARK: Camera and microphone

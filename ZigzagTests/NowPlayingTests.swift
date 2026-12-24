@@ -544,24 +544,42 @@ struct NowPlayingCaptureTests {
         }
     }
 
-    /// A call has no Play on its page: paused from its card, it's heard again once you press in the page.
-    @Test func aCallPausedFromItsCardGoesOnOnceYouPressInIt() async throws {
-        try await page(running: Self.sound["a call's remote audio"]!) { tab, webView in
-            @MainActor func waitUntil(paused: Bool) async throws -> Bool {
+    /// Sound with no Play on its page: what the page runs, and whether it's heard.
+    nonisolated static let live: [String: (run: String, heard: String)] = [
+        "a call": (sound["a call's remote audio"]!, "window.a && !a.paused"),
+        "a call you only listen to": ("""
+            const c = window.c = new AudioContext(), d = c.createMediaStreamDestination(), o = c.createOscillator(); o.connect(d); o.start(); await c.resume();
+            window.a = new Audio(); a.srcObject = d.stream; await a.play();
+            """, "!a.paused && c.state === 'running'"),
+        "a game": (game, "c.state === 'running'"),
+        "a game beside a song": (game + "window.a = new Audio(wav(0.5)); a.loop = true; window.song = a; await a.play();", "c.state === 'running'"),
+    ]
+    nonisolated private static let game = """
+        const c = window.c = new AudioContext(), o = c.createOscillator(); o.connect(c.destination); o.start(); await c.resume();
+
+        """
+
+    /// Paused from its card, it goes on once you press in the page. A song beside it has a Play and stays paused.
+    @Test(arguments: live.keys.sorted())
+    func whatHasNoPlayOnItsPageGoesOnOnceYouPressInIt(_ name: String) async throws {
+        let sound = Self.live[name]!
+        try await page(running: sound.run) { tab, webView in
+            @MainActor func waitUntil(heard: Bool) async throws -> Bool {
                 for _ in 0..<100 {
-                    if try await webView.evaluateJavaScript("window.a ? a.paused : null") as? Bool == paused { return true }
+                    if try await webView.evaluateJavaScript("!!(\(sound.heard))") as? Bool == heard { return true }
                     try await Task.sleep(for: .milliseconds(50))
                 }
                 return false
             }
-            try #require(try await waitUntil(paused: false))
-            for _ in 0..<60 where !tab.holdsCapture { try await Task.sleep(for: .milliseconds(50)) }
-            #expect(tab.holdsCapture)
+            for _ in 0..<100 where !tab.soundsForNowPlaying { try await Task.sleep(for: .milliseconds(50)) }
+            try #require(tab.soundsForNowPlaying)
+            try #require(try await waitUntil(heard: true))
             tab.setPlaybackPaused(true)
-            #expect(try await waitUntil(paused: true))
+            #expect(try await waitUntil(heard: false))
             tab.givePlaybackBack()
             #expect(!tab.isPlaybackPaused)
-            #expect(try await waitUntil(paused: false))
+            #expect(try await waitUntil(heard: true))
+            #expect(try await webView.evaluateJavaScript("!window.song || song.paused") as? Bool == true)
         }
     }
 
