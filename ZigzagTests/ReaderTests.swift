@@ -416,6 +416,20 @@ struct ReaderInSplitTests {
         #expect(!button.isSelected)
     }
 
+    /// Its page went to another address while you were in the other half: back on it, Reader is gone, not on the old story.
+    @Test func readerGoesOnceItsPageMovedOnBehindTheOtherPane() async throws {
+        try await inWindow(split: true) { shown in
+            let (controller, manager) = (shown.controller, shown.manager)
+            manager.select(shown.other)
+            #expect(controller.isShowingReader)
+            let next = try #require(shown.story.url).deletingLastPathComponent().appendingPathComponent("other.html")
+            shown.story.load(next)
+            #expect(await until { shown.story.url == next })
+            manager.select(shown.story)
+            #expect(!controller.isShowingReader)
+        }
+    }
+
     private struct Shown {
         let controller: BrowserWindowController
         let manager: TabManager
