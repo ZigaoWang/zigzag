@@ -167,6 +167,10 @@
 - Scroll up to the page's very top, or scroll up with the page already there → the bar is back.
   Test: TopBarTests.theVeryTopAlwaysBringsTheBarBack
   Test: TopBarTests.aScrollUpAtThePagesTopBringsTheBarBack
+- Scroll up with the pointer near the window's top → the bar follows and comes in under the pointer; stopped part way
+  there, it slides all the way in.
+  Test: TopBarTests.aPartShownBarUnderThePointerComesAllTheWayIn
+  Test: TopBarTests.thePointerIsOnWhatShowsOfAPanesBar
 - The page scrolls by itself (a chat, a feed) → the bar stays where it is.
   Test: TopBarTests.theVeryTopAlwaysBringsTheBarBack
 - Type in a field on the page → the bar stays where it is, there or away.

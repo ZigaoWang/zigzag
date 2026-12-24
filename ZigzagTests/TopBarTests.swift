@@ -1024,6 +1024,79 @@ struct TopBarTests {
         #expect(root.autohideOffset(at: 0) == travel)
     }
 
+    /// The trackpad's word that fingers started (1), moved (2), lifted (4) or rest on it before they move (128).
+    private func fingers(_ phase: Int64) throws -> NSEvent {
+        let cg = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 0, wheel2: 0, wheel3: 0))
+        cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+        return try #require(NSEvent(cgEvent: cg))
+    }
+
+    /// With the pointer resting near the window's top, the bar follows a scroll up as anywhere else, comes in under
+    /// the pointer, isn't taken from under it, and left part way there slides all the way in.
+    @Test func aPartShownBarUnderThePointerComesAllTheWayIn() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("pointer-band")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0), bottom = travel * 4
+        func point(_ y: CGFloat) -> NSPoint { root.convert(NSPoint(x: 450, y: y), to: nil) }
+        // Gone with the pointer lower down, which then goes to where the bar was.
+        controller.debugPointerInWindow = point(travel * 3)
+        controller.pageScrolled(to: 0, trusted: true, editing: false)
+        controller.pageScrolled(to: bottom, trusted: true, editing: false)
+        #expect(root.autohideOffset(at: 0) == travel)
+        controller.debugPointerInWindow = point(travel - 10)
+        controller.noteScrollGesture(try fingers(1), inPane: 0)
+        controller.pageScrolled(to: bottom - 4, trusted: true, editing: false)
+        controller.pageScrolled(to: bottom - 8, trusted: true, editing: false)
+        #expect(root.autohideOffset(at: 0) == travel - 8, "the pointer is on the page, not on the bar")
+        // Down to the pointer and past it.
+        controller.pageScrolled(to: bottom - travel + 6, trusted: true, editing: false)
+        controller.pageScrolled(to: bottom - travel + 4, trusted: true, editing: false)
+        #expect(root.autohideOffset(at: 0) == 4)
+        controller.pageScrolled(to: bottom, trusted: true, editing: false)
+        #expect(root.autohideOffset(at: 0) == 4, "a scroll down doesn't take it from under the pointer")
+
+        // Mostly out, with the pointer on the slice that shows.
+        root.setAutohideOffset(travel * 0.6, at: 0)
+        controller.debugPointerInWindow = point(travel / 4)
+        controller.settleAutohide()
+        #expect(root.autohideOffset(at: 0) == travel * 0.6, "fingers still down")
+        controller.noteScrollGesture(try fingers(4), inPane: 0)
+        controller.settleAutohide()
+        #expect(root.autohideOffset(at: 0) == 0)
+
+        // The page's very top brings it back under the pointer too.
+        root.setAutohideOffset(travel * 0.6, at: 0)
+        controller.pageScrolled(to: 0, trusted: true, editing: false)
+        #expect(root.autohideOffset(at: 0) == 0)
+    }
+
+    /// In a split the pointer is on a pane's bar only where that bar is drawn now.
+    @Test func thePointerIsOnWhatShowsOfAPanesBar() {
+        withBorderless(false) {
+            let (row, _) = splitRoot()
+            row.autohidesBar = true
+            row.barHoldsAddress = true
+            row.layoutSubtreeIfNeeded()
+            let half = row.autohideTravel(at: 0) / 2, places = row.tileFrames.map(\.midX)
+            row.setAutohideOffset(half, at: 0)
+            #expect(row.autohideBarContains(NSPoint(x: places[0], y: half - 4), at: 0))
+            #expect(!row.autohideBarContains(NSPoint(x: places[0], y: half + 4), at: 0))
+            #expect(row.autohideBarContains(NSPoint(x: places[1], y: half + 4), at: 1))
+            // Stacked, the lower pane's strip goes up past its card's top, out of sight.
+            let (stacked, _) = splitRoot(vertical: true)
+            stacked.autohidesBar = true
+            stacked.barHoldsAddress = true
+            stacked.layoutSubtreeIfNeeded()
+            stacked.setAutohideOffset(10, at: 1)
+            let top = stacked.secondCard.frame.minY, x = stacked.secondCard.frame.midX
+            #expect(stacked.autohideBarContains(NSPoint(x: x, y: top + 4), at: 1))
+            #expect(!stacked.autohideBarContains(NSPoint(x: x, y: top - 4), at: 1))
+        }
+    }
+
     /// A tall page of 10px rows in an Autohide window.
     private func loadRows(in tab: Tab) async throws -> WKWebView {
         let webView = try #require(tab.webView)

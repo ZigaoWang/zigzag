@@ -3614,17 +3614,20 @@ final class BrowserRootView: SpaceFrameView {
         return point.y >= topBarFrame.maxY - offset && point.y < topBarFrame.maxY
     }
 
-    /// Whether the pointer is on one pane's own bar: its strip in the row, or the strip on its card.
+    /// Whether the pointer is on what shows of one pane's own bar, wherever Autohide has it: its strip in the row, or
+    /// the strip on its card.
     func autohideBarContains(_ point: NSPoint, at index: Int) -> Bool {
-        guard tiles != nil else { return topBarFrame.contains(point) }
+        let bar = topBarFrame.offsetBy(dx: 0, dy: -autohideOffset(at: index))
+        guard tiles != nil else { return bar.contains(point) }
         guard paneCards.indices.contains(index) else { return false }
         if cardsForBar.contains(where: { $0 === paneCards[index] }) {
             let pane = tileFrames.indices.contains(index) ? tileFrames[index] : .zero
-            return topBarFrame.contains(point) && point.x >= pane.minX && point.x <= pane.maxX
+            return bar.contains(point) && point.x >= pane.minX && point.x <= pane.maxX
         }
         let header = paneCards[index].header
         guard header.superview != nil else { return false }
-        return header.convert(header.bounds, to: self).contains(point)
+        // What has slid past the card's top is out of sight.
+        return header.convert(header.bounds, to: self).intersection(paneCards[index].frame).contains(point)
     }
 
     private func layoutTopBar() {

@@ -1750,7 +1750,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         autohidePanes[index] = state
         // A scroll up with the page already at its top: no scroll is left to report, so the bar comes back here.
         if event.scrollingDeltaY > 0, state.reported, state.lastScrollY <= 0.5, root.autohidesBar, root.barHoldsAddress,
-           root.autohideOffset(at: index) > 0, !autohideHeld(inPane: index) {
+           root.autohideOffset(at: index) > 0, !autohideHeld {
             reveal(pane: index, keepingContent: false)
         }
     }
@@ -1774,7 +1774,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         state.dragging = dragging
         autohidePanes[pane] = state
-        guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar, !editing, trusted, !autohideHeld(inPane: pane) else { return }
+        guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar, !editing, trusted, !autohideHeld,
+              delta < 0 || !pointerOnBar(ofPane: pane) else { return }
         // A key scroll is its own gesture.
         if key { state.locked = false }
         // Up to the very top: the bar's place, however it went.
@@ -1885,15 +1886,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.autohideSettleDelay, execute: work)
     }
 
-    /// A bar left part way out slides to the nearer end, unless a finger, the scroll bar or the pointer still has it.
+    /// A bar left part way out slides to the nearer end, or all the way in under the pointer, unless a finger or the
+    /// scroll bar still has it.
     func settleAutohide() {
-        guard root.autohidesBar, root.barHoldsAddress else { return }
+        guard root.autohidesBar, root.barHoldsAddress, !autohideHeld else { return }
         for index in 0..<root.autohidePaneCount {
             let state = autohidePanes[index]
             let offset = root.autohideOffset(at: index), travel = root.autohideTravel(at: index)
-            guard state?.gestureActive != true, state?.dragging != true, offset > 0.5, offset < travel - 0.5,
-                  !autohideHeld(inPane: index) else { continue }
-            moveBarOnItsOwn(to: Self.settledOffset(offset, travel: travel), inPane: index, animated: true)
+            guard state?.gestureActive != true, state?.dragging != true, offset > 0.5, offset < travel - 0.5 else { continue }
+            let end = pointerOnBar(ofPane: index) ? 0 : Self.settledOffset(offset, travel: travel)
+            moveBarOnItsOwn(to: end, inPane: index, animated: true)
         }
     }
 
@@ -1937,14 +1939,19 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     var debugScrollReporters: [WKWebView] { scrollReporters.allObjects }
     #endif
 
-    /// What holds the bar: an editing field, a sheet or command bar, a sliding sidebar, or the pointer on it.
-    private func autohideHeld(inPane index: Int) -> Bool {
-        if root.isSidebarFloatingVisible || isSidebarSliding() { return true }
-        if window?.attachedSheet != nil || commandBar.isVisible { return true }
-        guard root.autohideOffset(at: index) < root.autohideTravel(at: index) - 0.5,
-              let window else { return false }
-        let point = root.convert(window.mouseLocationOutsideOfEventStream, from: nil)
-        return root.autohideBarContains(point, at: index)
+    /// What holds every bar where it is: a sheet or command bar, or the sidebar out or sliding.
+    private var autohideHeld: Bool {
+        root.isSidebarFloatingVisible || isSidebarSliding() || window?.attachedSheet != nil || commandBar.isVisible
+    }
+
+    /// The pointer is on what shows of a pane's bar: it may come in under it, not go.
+    private func pointerOnBar(ofPane index: Int) -> Bool {
+        guard root.autohideOffset(at: index) < root.autohideTravel(at: index) - 0.5, let window else { return false }
+        var point = window.mouseLocationOutsideOfEventStream
+        #if DEBUG
+        if let debugPointerInWindow { point = debugPointerInWindow }
+        #endif
+        return root.autohideBarContains(root.convert(point, from: nil), at: index)
     }
 
     private func isSidebarSliding() -> Bool { Date() < sidebarMovingUntil }
