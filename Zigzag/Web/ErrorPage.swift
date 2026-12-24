@@ -705,10 +705,10 @@ enum ErrorPage {
     /* With no capsule before it, a quiet button's word starts on the column's edge. */
     .actions.plain { margin-left: -10px; }
     /* Korean breaks at its spaces, Japanese where its phrases are marked (`phrased`), neither inside a word. */
-    :lang(ko), :lang(ja) { word-break: keep-all; }
+    :lang(ko) :is(h1, .message, .why), :lang(ja) :is(h1, .message) { word-break: keep-all; }
     #details { position: absolute; top: calc(100% - var(--gutter)); left: 0; width: 400px; max-width: calc(50vw + 50% - var(--gutter));
                margin-top: 18px; padding: 16px 0 var(--gutter); border-top: 1px solid var(--line); color: var(--muted); }
-    .why { margin: 0 0 12px; text-wrap: pretty; }
+    .why { margin: 0 0 12px; text-wrap: pretty; overflow-wrap: anywhere; }
     .technical { font: var(--label)/17px ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; cursor: text; }
     #details .actions { margin-top: 10px; }
     /* No room in the margin for the shield: over the headline. */

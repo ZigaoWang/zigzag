@@ -660,6 +660,34 @@ struct PageSurfaceTests {
         }
     }
 
+    /// What Details say wraps inside a narrow page: a reason with nowhere marked to break, a long host in one, and the
+    /// system's words, whose bracket stays with the word after it.
+    @Test func theReasonStaysInsideANarrowPage() async throws {
+        let host = "a-very-long-subdomain-name-for-a-preview-deploy-of-some-project-1234567890.example-deploys.app"
+        let reasons = [("ja", "このサイトの証明書は2026年12月24日に期限切れになりました。サイトが更新していないか、Macの日付と時刻が正しくない可能性があります。"),
+                       ("ko", "사이트의 인증서가 다른 주소 \(host)용입니다."), ("en", "The site’s certificate is for a different address, \(host).")]
+        for (language, reason) in reasons {
+            for width: CGFloat in [320, 860] {
+                try await errorPage(NSSize(width: width, height: 700)) { page, read in
+                    let r = try await read("""
+                    (() => {
+                      document.documentElement.lang = '\(language)';
+                      const why = document.getElementById('why'), words = document.getElementById('technical').firstChild;
+                      why.textContent = '\(reason)';
+                      document.getElementById('toggle').click();
+                      const top = at => { const r = document.createRange(); r.setStart(words, at); r.setEnd(words, at + 1); return r.getBoundingClientRect().top; };
+                      const bracket = words.data.indexOf('(');
+                      return [why.scrollWidth, why.clientWidth, bracket, top(bracket), top(bracket + 1)];
+                    })()
+                    """)
+                    try #require(r.count == 5)
+                    #expect(r[0] <= r[1], "\(language) at \(width): \(r)")
+                    #expect(r[2] > 0 && r[3] == r[4], "\(language) at \(width): \(r)")
+                }
+            }
+        }
+    }
+
     /// The error page keeps to its place: the column in the middle of the page and 34% down, higher on a short page, with
     /// a long host and long words wrapped; the shield in the margin, or over the headline where there's none.
     @Test func theErrorPageFitsItsPlace() async throws {
