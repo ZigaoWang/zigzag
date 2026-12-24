@@ -89,6 +89,24 @@ struct LinkListTests {
         }
     }
 
+    /// The tabs ⌘Z closes are closed tabs like any other: ⇧⌘T brings each back in its place, at the page it had got to.
+    @Test func theTabsUndoClosesReopen() throws {
+        try inWindow { controller, manager in
+            let here = try #require(manager.selectedTab)
+            controller.openLinks(try #require(LinkList.links(in: Self.list(3))))
+            let opened = manager.currentTabs.filter { $0 !== here }
+            let far = URL(string: "http://127.0.0.1:9/list/far")!
+            opened[2].moveUnloaded(to: far, title: "Far")
+            let pages = manager.currentTabs.map(\.url)
+            controller.sidebarUndo.undo()
+            #expect(manager.currentTabs.map(\.id) == [here.id] && opened.allSatisfy(\.isClosed))
+            #expect(manager.selectedTab === here)
+            #expect(manager.reopenClosedTab()?.url == far)
+            for _ in 0..<2 { manager.reopenClosedTab() }
+            #expect(manager.currentTabs.map(\.url) == pages)
+        }
+    }
+
     @Test func plainTitledAndMarkdownLines() throws {
         let text = """
         https://example.com/a

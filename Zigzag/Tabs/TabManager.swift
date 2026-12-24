@@ -3036,10 +3036,19 @@ final class TabManager {
     /// again at the page they were on, and tabs opened since stay.
     func restore(_ target: Arrangement, undoing done: Arrangement) {
         let now = arrangement
-        for (id, tab) in now.tabs where target.tabs[id] == nil && done.tabs[id] != nil {
-            tab.close()
-            store.unwatch(id)
-            recentTabIDs.removeAll { $0 == id }
+        let undone = allTabs.filter { target.tabs[$0.id] == nil && done.tabs[$0.id] != nil }
+        if !undone.isEmpty {
+            // As closing several does, the one you're on last, so ⇧⌘T brings each back.
+            closedLimit = max(closedLimit, undone.count + 50)
+            let shown = selectedTab
+            together {
+                for tab in undone.filter({ $0 !== shown }) + undone.filter({ $0 === shown }) {
+                    let pair = split(for: tab)
+                    leaveGroup(tab, notify: false)
+                    if #available(macOS 15.4, *) { ExtensionCenter.tabClosed(tab) }
+                    closeKeepingSelection(tab, split: pair)
+                }
+            }
         }
         let since = now.tabs.filter { target.tabs[$0.key] == nil && done.tabs[$0.key] == nil }
         let alive = target.tabs.filter { now.tabs[$0.key] != nil }
@@ -3063,7 +3072,7 @@ final class TabManager {
         groups = restored
         for space in Array(tabsBySpace.keys) { repairTree(in: space) }
         splits = target.splits.filter { $0.ids.allSatisfy { alive[$0] != nil } }
-            + now.splits.filter { $0.ids.contains { since[$0] != nil } }
+            + splits.filter { $0.ids.contains { since[$0] != nil } }
         for (space, id) in target.selected where alive[id] != nil { selectedBySpace[space] = id }
         selectedBySpace = selectedBySpace.filter { tab(with: $0.value) != nil }
         bringChosenFavorite()

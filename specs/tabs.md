@@ -138,6 +138,8 @@
   Test: TabCloseSelectionTests.aClosedPinUnpinnedSinceReopensWhereANewTabWould
 - Closed tabs kept for ⇧⌘T → the last 50, however each was closed, a split's half you were in included.
   Test: TabCloseSelectionTests.closingASplitsHalfKeepsToTheClosedTabLimit
+- Tabs ⌘Z closes (after Open All in Tabs, Open in Split View) → closed tabs like any other: ⇧⌘T brings each back in its place, at the page it was on.
+  Test: LinkListTests.theTabsUndoClosesReopen
 - ⇧⌘T in an everyday window → never a private tab; private windows reopen only their own.
   Test: ReopenLastClosedTests.aPrivateTabNeverComesBackInAnEverydayWindow
 - A space removed by sync, by restoring a backup or by ⌘Z → its open tabs close as closed tabs, so ⇧⌘T brings them back, as it does after deleting the space here.
