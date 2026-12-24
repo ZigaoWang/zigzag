@@ -1540,9 +1540,11 @@ final class SidebarListView: NSView {
             return row
         case .separator:
             let separator = SeparatorRowView()
-            separator.clearButton.onClick = { [weak self, weak separator] _ in
+            separator.clearButton.onClick = { [weak self, weak separator] event in
                 // One step per deliberate click: the second click of a double-click is ignored, and each step re-arms.
-                guard separator?.clearIsArmed == true, (NSApp.currentEvent?.clickCount ?? 1) <= 1 else { return }
+                // VoiceOver's press can come with an event that isn't a click, which has no click count to ask for.
+                let isRepeat = event.type == .leftMouseUp && event.clickCount > 1
+                guard separator?.clearIsArmed == true, !isRepeat else { return }
                 separator?.rearmClear()
                 self?.previewClear(false)
                 self?.delegate?.listClearTabs()
