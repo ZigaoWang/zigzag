@@ -504,13 +504,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             completion(quits)
         }
         askToQuit(in: host, pausing: pausing, losing: losing) { answerQuit?($0) }
-        // While it asks, the Quit key again means yes (macOS doesn't ask the app a second time on its own).
-        monitor = EventMonitors.add(matching: .keyDown) { event in
-            guard isQuitKey(event) else { return event }
-            host.subviews.compactMap { $0 as? ConfirmSheet }.forEach { $0.removeFromSuperview() }
-            answerQuit?(true)
-            return nil
-        }
+        monitor = EventMonitors.add(matching: .keyDown) { quitKeyAgain($0, in: host) }
+    }
+
+    /// While it asks, the Quit key again means yes (macOS doesn't ask the app a second time on its own).
+    static func quitKeyAgain(_ event: NSEvent, in host: NSView) -> NSEvent? {
+        guard isAskingToQuit, isQuitKey(event) else { return event }
+        host.subviews.compactMap { $0 as? ConfirmSheet }.forEach { $0.removeFromSuperview() }
+        answerQuit?(true)
+        return nil
     }
 
     /// The sheet that asks before quitting, with what quitting keeps. Another question up in `host` closes unanswered.

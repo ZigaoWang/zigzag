@@ -243,10 +243,9 @@ struct QuitDownloadsTests {
         AppDelegate.waitForQuitAnswer(in: host, of: window, pausing: 0, losing: 0) { quits.append($0) }
         let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: window.windowNumber,
                                                 context: nil, characters: "q", charactersIgnoringModifiers: "q", isARepeat: false, keyCode: 12))
-        // Checked first: a ⌘Q nothing takes goes on to the menu bar and ends the test host.
-        try #require(AppDelegate.isQuitKey(key))
         try #require(EventMonitors.counts["AppDelegate", default: 0] == monitors + 1)
-        NSApp.sendEvent(key)
+        // Handed over directly: sent to the app, a ⌘Q nothing takes ends the test host.
+        #expect(AppDelegate.quitKeyAgain(key, in: host) == nil)
         #expect(quits == [true])
         #expect(!AppDelegate.isAskingToQuit)
         #expect(!host.subviews.contains { $0 is ConfirmSheet })
