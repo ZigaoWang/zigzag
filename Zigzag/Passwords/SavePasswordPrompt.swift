@@ -259,6 +259,8 @@ final class SavePasswordPrompt: FloatingPanelView {
     }
 
     static func debugClose() { current?.close(saved: false) }
+    /// The name it would save.
+    var debugUsername: String { usernameField.stringValue }
 
     /// For the debug bridge: Save or Not Now on the prompt showing, as its buttons would.
     /// Says so when there's none yet: it comes up a moment after the sign-in, and an answer sent before then is lost.

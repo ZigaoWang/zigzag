@@ -170,6 +170,11 @@ final class PasswordCapture: NSObject, WKScriptMessageHandler {
             if owner is PopupWindowController { release(key) }
             return
         }
+        // A link off a form that still has the password in it: a wrong one, or one never sent.
+        if kind == "left" {
+            release(key)
+            return
+        }
         if kind == "username" {
             if !typedUsername.isEmpty { pendingUsernames[key] = (origin, typedUsername, Date()) }
             return
@@ -548,6 +553,14 @@ final class PasswordCapture: NSObject, WKScriptMessageHandler {
             }
             return update(target)
         }
+        // A page that only confirms your password names no account: one saved with this password is the one meant.
+        if username.isEmpty {
+            for login in saved {
+                guard let current = try? await store.password(for: login.id), current.matches(password) else { continue }
+                try? await store.markUsed(login.id)
+                return nil
+            }
+        }
         return .save(username: username)
     }
 
@@ -588,8 +601,9 @@ final class PasswordCapture: NSObject, WKScriptMessageHandler {
         const before = all.slice(0, all.indexOf(password)).filter((el) => el.type !== 'password' && el.value && (isUserField(el) || el.type === 'text'));
         return before.length ? before[before.length - 1].value : '';
       };
-      // `canceled`: your last press was on a Cancel, so what's typed isn't sent, even if the page goes away.
-      let typed = new WeakSet(), last = '', pressed = -Infinity, canceled = false;
+      // `canceled`: your last press was on a Cancel or a link elsewhere, so what's typed isn't sent, even if the page
+      // goes away.
+      let typed = new WeakSet(), last = '', lastUser = '', pressed = -Infinity, canceled = false;
       // A password typed again (after a failed try, often the same length) is a new login to report. Only typing a
       // person did counts: a page can fill in a password of its own, but mustn't get it offered for saving.
       document.addEventListener('input', (e) => { if (e.isTrusted && e.target && e.target.type === 'password') { typed.add(e.target); last = ''; } }, true);
@@ -609,10 +623,12 @@ final class PasswordCapture: NSObject, WKScriptMessageHandler {
         const change = fresh.length > 0 || passwords.length >= 2;
         const chosen = change ? (fresh.length ? fresh[fresh.length - 1] : passwords[passwords.length - 1]) : passwords[0];
         if (!yours(chosen)) return;
-        const signature = chosen.value.length + ':' + location.href;
-        if (signature === last) return;
+        const signature = chosen.value.length + ':' + location.href, username = usernameBefore(passwords[0], scope);
+        // The same one again, unless under another name: one mistyped, then put right.
+        if (signature === last && (!username || username === lastUser)) return;
         last = signature;
-        post({ kind: change ? 'change' : 'login', username: usernameBefore(passwords[0], scope), password: chosen.value, leaving });
+        lastUser = username;
+        post({ kind: change ? 'change' : 'login', username, password: chosen.value, leaving });
       };
       document.addEventListener('submit', (e) => { if (e.isTrusted && !canceled && performance.now() - pressed < 1000) capture(e.target); }, true);
       // A button that sends the form, not one that shows the password or links to "Forgot?": a submit button, or
@@ -626,11 +642,22 @@ final class PasswordCapture: NSObject, WKScriptMessageHandler {
       };
       // One that cancels instead, in the languages Zigzag speaks: in a form it's often a submit button too.
       const cancels = (el) => /^(cancel|annul|abbrechen|anuluj|отмен|vazgeç|[iİ]ptal|キャンセル|취소|取消|close|dismiss|关闭|關閉)/i.test(label(el));
+      // One for a forgotten password, in the same languages.
+      const forgets = (el) => /forgot|vergessen|olvid|oubli|dimentic|忘|잊|vergeten|zapomnia|esquec|забыл|unuttu/i.test(label(el));
+      // A link in this tab to somewhere else, not one drawn as the button that signs in.
+      const goesElsewhere = (el, e) => {
+        const href = el.tagName === 'A' ? (el.getAttribute('href') || '') : '';
+        return !!href && !href.startsWith('#') && !/^javascript:/i.test(href) && el.target !== '_blank' && !e.metaKey && !e.shiftKey && !sends(el);
+      };
       document.addEventListener('click', (e) => {
         if (!e.isTrusted || !e.target || !e.target.closest) return;
         const el = e.target.closest('button, input[type=submit], input[type=button], [role=button], a');
         canceled = !!el && cancels(el);
         if (canceled) post({ kind: 'cancel' });
+        else if (el && (forgets(el) || goesElsewhere(el, e)) && fields(document).some((el) => el.type === 'password' && el.value)) {
+          canceled = true;
+          post({ kind: 'left' });
+        }
         const button = e.target.closest('button, input[type=submit], [role=button]');
         if (button && !canceled && sends(button)) capture(button.form || button.closest('form') || document);
       }, true);

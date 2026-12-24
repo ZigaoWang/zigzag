@@ -781,11 +781,12 @@ struct PasswordMenuTests {
         }
     }
 
-    /// Cancel leads to a page without the form, as from one site's sign-in back to another's: what was typed, or sent and
-    /// turned down, was asked about.
-    @Test(arguments: [false, true]) func aCancelThatLeadsToAnotherPageOffersNothing(sent: Bool) async throws {
+    /// Cancel, a link for a forgotten password or any other link leads to a page without the form: what was typed, or
+    /// sent and turned down with the password left in its field, was asked about.
+    @Test(arguments: [false, true], ["Cancel", "Forgot password?", "忘记密码", "Help"])
+    func aCancelThatLeadsToAnotherPageOffersNothing(sent: Bool, link: String) async throws {
         let html = form(password: "current-password", button: "Sign in") + """
-        <a id="cancel" href="/canceled">Cancel</a><script>if (location.pathname !== '/signin') document.querySelector('form').remove()</script>
+        <a id="cancel" href="/canceled">\(link)</a><script>if (location.pathname !== '/signin') document.querySelector('form').remove()</script>
         """
         try await withPopUp(html) { app, popup, _ in
             let webView = popup.webView
@@ -806,6 +807,49 @@ struct PasswordMenuTests {
             popup.webViewDidClose(webView)
             try await Task.sleep(for: .milliseconds(500))
             #expect(!asksToSave(in: app))
+        }
+    }
+
+    /// A mistyped name put right, with the password left in its field: it's the right one that's asked about.
+    @Test func aNamePutRightIsTheOneAskedAbout() async throws {
+        try await withPopUp(form(password: "current-password", button: "Sign in")) { app, popup, _ in
+            let webView = popup.webView
+            try await signIn(webView)
+            _ = try await webView.evaluateJavaScript("document.getElementById('u').value = 'samantha@example.com'")
+            try await pressButton(webView)
+            // Emptied as the site answers, it's still that one.
+            _ = try await webView.evaluateJavaScript("document.getElementById('u').value = ''")
+            try await pressButton(webView)
+            try await takeLogin(webView, to: "/home")
+            #expect(await until(10) { PasswordCapture.shared.debugAsks(onClosing: popup) })
+            popup.window?.close()
+            #expect(await until { asksToSave(in: app) })
+            let prompt = try #require(app.promptOverlay.subviews.compactMap { $0 as? SavePasswordPrompt }.first { !$0.dismissing })
+            #expect(prompt.debugUsername == "samantha@example.com")
+        }
+    }
+
+    /// A page that only asks to confirm your password shows no name: the login saved with it is the one meant.
+    @Test(arguments: [true, false]) func confirmingASavedPasswordAsksNothing(saved: Bool) async throws {
+        let html = """
+        <meta charset="utf-8"><form onsubmit="event.preventDefault()"><input id="p" type="password" autocomplete="current-password"><button id="go">Confirm</button></form>
+        """
+        try await withPopUp(html) { app, popup, vault in
+            let webView = popup.webView, site = try #require(Origin(webView.url))
+            _ = try await vault.save(origin: site, username: "other@example.com", password: SecretString("another-pass"))
+            _ = try await vault.save(origin: site, username: "sam@example.com", password: SecretString(saved ? "fake-pass" : "old-pass"))
+            _ = try await webView.evaluateJavaScript("document.getElementById('p').focus(); document.execCommand('insertText', false, 'fake-pass')")
+            #expect(await value("p", in: webView) == "fake-pass")
+            try await pressButton(webView)
+            try await takeLogin(webView, to: "/home")
+            #expect(await until(10) { PasswordCapture.shared.debugAsks(onClosing: popup) })
+            popup.window?.close()
+            if saved {
+                try await Task.sleep(for: .milliseconds(500))
+                #expect(!asksToSave(in: app))
+            } else {
+                #expect(await until { asksToSave(in: app) })
+            }
         }
     }
 

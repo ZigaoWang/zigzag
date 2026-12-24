@@ -78,9 +78,14 @@
   Test: PasswordMenuTests.aPopUpClosedBeforeTheSiteAnswersOffersNothing
   Test: PasswordMenuTests.aCancelThatLeadsToAnotherPageOffersNothing
   Test: PasswordMenuTests.aPopUpThatClosesAtThePressTookNothing
-- Type a password and press Cancel → it wasn't sent, so nothing is offered.
+- Type a password and press Cancel, Forgot password? or a link to another page → it wasn't sent, or was turned down, so nothing is offered.
+  Test: PasswordMenuTests.aCancelThatLeadsToAnotherPageOffersNothing
   Test: PasswordMenuTests.aPopUpsOwnCancelSendsNothing
   Test: PasswordMenuTests.aStrongPasswordCanceledInAPopUpStaysPending
+- A sign-in turned down for a mistyped name, put right with the password still in its field → the question has the right name.
+  Test: PasswordMenuTests.aNamePutRightIsTheOneAskedAbout
+- A page that only asks you to confirm your password, one that's saved → nothing is asked.
+  Test: PasswordMenuTests.confirmingASavedPasswordAsksNothing
 - A pop-up that stays open after a sign-in → only the last login sent there is asked about as it closes, and not if that account was saved or changed since.
   Test: PasswordMenuTests.aStrongPasswordTakenSinceLeavesNothingToAsk
   Test: PasswordMenuTests.aLaterSignInLeavesNothingToAsk
