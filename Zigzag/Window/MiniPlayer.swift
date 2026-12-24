@@ -108,13 +108,14 @@ final class MiniPlayer {
 
     /// Docked in the sidebar, as you last chose (#711), from the card's or its row's dock button or Settings; floating until then.
     static var docks: Bool {
-        get { UserDefaults.standard.bool(forKey: "MiniPlayerDocked") }
+        get { UserDefaults.standard.bool(forKey: docksKey) }
         set {
             guard newValue != docks else { return }
-            UserDefaults.standard.set(newValue, forKey: "MiniPlayerDocked")
+            UserDefaults.standard.set(newValue, forKey: docksKey)
             NotificationCenter.default.post(name: docksChanged, object: nil)
         }
     }
+    static let docksKey = "MiniPlayerDocked"
     /// `docks` changed: every window's player goes where it says, and Settings shows it.
     static let docksChanged = Notification.Name("MiniPlayerDocksChanged")
 

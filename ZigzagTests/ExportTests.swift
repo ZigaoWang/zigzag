@@ -635,6 +635,11 @@ import os
         let settings = ZigzagBackup.settings(from: defaults, profiles: [Profile.defaultID, other])
         #expect(Set(settings.values.keys) == ["AskBeforeQuitting", "SiteBoosts", "CookiesKeptSites.\(other.uuidString)"])
 
+        // Each of these has a row in Settings, and was once left out.
+        for key in ["TabSleepAfter", "SmoothWheelScrolling", "PinchShowsAllTabs", "ShowsPaneStrips", "MiniAutohideChrome", "MiniPlayerDocked"] {
+            #expect(ZigzagBackup.settingOwner(key).carried, "\(key)")
+        }
+
         // A backup that names more than that only ever writes the carried ones, and only for profiles here.
         let target = try #require(UserDefaults(suiteName: name + "-in"))
         defer { target.removeScratchSuite(name + "-in") }

@@ -370,6 +370,9 @@ extension ZigzagBackup {
             SyncedPreferenceEffects.apply(changed: changed, before: before)
             SitePermissions.answersReplaced(since: answers)
             Updater.settingsRestored(changed)
+            if changed.contains(PaneStrips.key) { NotificationCenter.default.post(name: PaneStrips.changed, object: nil) }
+            if changed.contains(MiniChromeAutohide.key) { MiniWindowController.chromeAutohideChanged() }
+            if changed.contains(MiniPlayer.docksKey) { NotificationCenter.default.post(name: MiniPlayer.docksChanged, object: nil) }
             if profiles.contains(where: { changed.contains(ProfileKey.keptCookieSites.name(in: $0)) }) { KeptCookies.changed.send() }
             for id in profiles where changed.contains(ProfileKey.clearsCookiesOnQuit.name(in: id)) { KeptCookies.clearingChanged.send(id) }
             undo?.record(settingsCame: true)

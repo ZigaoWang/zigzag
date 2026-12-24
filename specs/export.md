@@ -36,7 +36,7 @@
   Test: ExportTests.aNewerOrForeignFileIsNotRead
 - A backup → carries each profile's Bookmarks too: folders, names, addresses, dates and order. The bookmarks file doesn't; they export from the Bookmarks menu.
   Test: ExportTests.aBackupCarriesEachProfilesBookmarks
-- Settings in a backup → preferences and site settings only, never passwords, keys, counters or what lets other apps in; a backup that names more only ever restores those.
+- Settings in a backup → preferences and site settings only (when tabs go to sleep, smooth scrolling, pinch to show all tabs, the bars above split pages, the Mini's toolbar and where the mini player goes among them), never passwords, keys, counters or what lets other apps in; a backup that names more only ever restores those.
   Test: ExportTests.settingsCarryPreferencesNeverSecretsOrCounters
 
 ## Writing the files

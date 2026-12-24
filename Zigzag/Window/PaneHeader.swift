@@ -750,7 +750,7 @@ final class PaneAddressView: InteractiveView {
 /// Settings › Tabs › Show bars above split pages (#659). Off, each split page's strip stays away until the pointer
 /// comes to the top of that page, and the page takes its room.
 enum PaneStrips {
-    private static let key = "ShowsPaneStrips"
+    static let key = "ShowsPaneStrips"
     static let changed = Notification.Name("PaneStripsChanged")
     /// On unless turned off in Settings.
     static var shown: Bool {

@@ -383,7 +383,7 @@ extension TabSleep {
 
     /// Where the choice is kept; tests use their own.
     @MainActor static var defaults: UserDefaults = .standard
-    private static let afterKey = "TabSleepAfter"
+    static let afterKey = "TabSleepAfter"
 
     /// Every tab on its way to sleep, whichever window or watcher sent it: two at a time, a tenth of a second apart.
     @MainActor static let queue = StagedQueue<UUID>()

@@ -6,7 +6,7 @@ import AppKit
 /// every step. Trackpads and the Magic Mouse already scroll by pixels and are left alone.
 @MainActor
 final class WheelGlide: NSObject {
-    private static let key = "SmoothWheelScrolling"
+    static let key = "SmoothWheelScrolling"
     static var isOn: Bool {
         get { UserDefaults.standard.bool(forKey: key) }
         set { UserDefaults.standard.set(newValue, forKey: key) }

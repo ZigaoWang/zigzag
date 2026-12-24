@@ -1544,7 +1544,7 @@ enum TouchDoubleTap {
 /// Two fingers pinched in on a page at its usual size open Show All Tabs, as on an iPad, when Settings › Tabs allows it;
 /// pinched out on a card there, it opens.
 enum TouchPinch {
-    private static let key = "PinchShowsAllTabs"
+    static let key = "PinchShowsAllTabs"
     /// Pinching in shows all tabs, on the trackpad and on a touch screen alike. Off unless turned on in Settings; then
     /// a pinch only zooms the page.
     static var showsAllTabs: Bool {
