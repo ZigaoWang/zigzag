@@ -1114,7 +1114,14 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let covered = host.dockIsCovered || isSidebarTucking
         guard covered != isCoveredInDock || force else { return }
         isCoveredInDock = covered
-        if covered { window.orderOut(nil) } else { window.orderFront(nil) }
+        if covered {
+            window.orderOut(nil)
+        } else if window.parent !== parent {
+            // AppKit detaches a child window when it is ordered out.
+            parent.addChildWindow(window, ordered: .above)
+        } else {
+            window.orderFront(nil)
+        }
     }
 
     /// Takes the Mini out of the page only if `owner` still owns the slot.
