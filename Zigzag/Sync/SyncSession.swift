@@ -639,14 +639,20 @@ final class SyncSession {
         localChanged()
         let found = SyncMapping.strays(state.base.filter { !state.heldNames.contains($0.key) }, held: waiting, unsent: state.unsent,
                                        kept: keptNames, gone: gone)
-        let due = found.filter { strays[$0.key] == $0.value }
-        strays = found.filter { due[$0.key] == nil }
-        guard !due.isEmpty else { return }
-        onEvent?("moved after their folder", Array(due.keys))
-        state.base.merge(due) { $1 }
-        state.unsent.formUnion(due.keys)
-        queue((Array(due.keys), []))
+        // All together: a page put right without the folder it's in would fall out of it.
+        guard !found.isEmpty, found == strays else { strays = found; return }
+        strays = [:]
+        follow(found)
         layOut()
+    }
+
+    /// Pages and folders put in their folder's space, each with its own date, and sent.
+    private func follow(_ moved: [String: SyncItem]) {
+        guard !moved.isEmpty else { return }
+        onEvent?("moved after their folder", Array(moved.keys))
+        state.base.merge(moved) { $1 }
+        state.unsent.formUnion(moved.keys)
+        queue((Array(moved.keys), []))
     }
 
     private func settle() {

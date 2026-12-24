@@ -2625,6 +2625,27 @@ extension SyncTests {
         #expect(a.sent + b.sent == sent)
     }
 
+    @Test func aFolderChangedWhileItsPageWaitsWithItKeepsThePage() {
+        let page = Sample.page("f"), folder = BookmarkFolder(name: "F", bookmarkIDs: [page.id])
+        let (_, a, b) = twoMacs(oneAndTwo([folder], [page]))
+        // A moves the folder; before that arrives, B makes a folder in it with a page.
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        b.edit { $0.editSpace("One") { $0.folders?.append(BookmarkFolder(name: "Made", parentID: folder.id)) } }
+        b.edit { $0.pin(Sample.page("made"), inFolder: "Made", of: "One") }
+        b.sync()
+        a.fetch()
+        // While both wait on A, B folds the new folder: only the page is as A last saw it.
+        b.edit { $0.editSpace("One") { space in if let i = space.folders?.firstIndex(where: { $0.name == "Made" }) { space.folders?[i].isOpen = false } } }
+        b.send()
+        a.fetch()
+        a.sync(); b.sync(); a.sync(); b.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.titles(inFolder: "Made", of: "Two") == ["made"], "\(n)")
+            #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f", "made"], "\(n)")
+            #expect(mac.library.space(named: "Two")?.folders?.first { $0.name == "Made" }?.isOpen == false, "\(n)")
+        }
+    }
+
     /// `pagesFirst`: iCloud took the moved page before it refused the folder.
     @Test(arguments: [false, true]) func aFolderFoldedAfterAnotherMacMovedItKeepsItsPages(pagesFirst: Bool) throws {
         let page = Sample.page("f"), folder = BookmarkFolder(name: "F", bookmarkIDs: [page.id])

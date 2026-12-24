@@ -344,6 +344,7 @@
   Test: SyncTests.aFolderMovedToAnotherSpaceAndReadAfterItsPagesKeepsThem
 - A page pinned in a folder, or a folder put in it, while another Mac moves that folder to another space → after one more fetch it's in the folder, in its new space, on every Mac. The page's own later move still wins. A page an earlier Zigzag left hidden this way comes back the same way.
   Test: SyncTests.aPagePinnedInAFolderWhileAnotherMacMovesItGoesWithIt
+  Test: SyncTests.aFolderChangedWhileItsPageWaitsWithItKeepsThePage
   Test: SyncTests.aPageLeftHiddenByItsFoldersMoveComesBackInIt
   Test: SyncTests.aPagesOwnMoveWinsOverFollowingItsFolder
   Test: SyncTests.aMacWithSpacesOffLeavesAPageItsFolderLeftBehind
