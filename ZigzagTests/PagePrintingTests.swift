@@ -377,6 +377,79 @@ struct PageCaptureOnPageTests {
         }
     }
 
+    /// Element's picture of what's at `point` of the page's own coordinates, and the part of the overlay it lit.
+    private func element(at point: NSPoint, zoom: CGFloat, in controller: BrowserWindowController) async throws -> (picture: NSBitmapImageRep, lit: NSRect) {
+        let capture = controller.capture
+        capture.begin(.element)
+        capture.debugHover(NSPoint(x: point.x * zoom, y: point.y * zoom))
+        var lit: [Double] { capture.debugState["highlight"] as? [Double] ?? [] }
+        #expect(await until { lit.count == 4 })
+        let box = try #require(lit.count == 4 ? NSRect(x: lit[0], y: lit[1], width: lit[2], height: lit[3]) : nil)
+        capture.take(.element)
+        #expect(await until { capture.debugPreview != nil })
+        capture.dismissPreview()
+        let data = try #require(PageCapture.pasteboard.data(forType: .png))
+        return (try #require(NSBitmapImageRep(data: data)), box)
+    }
+
+    /// Whether the picture is all the element's: its color in the middle and at each corner, at its shape.
+    private func shows(_ picture: NSBitmapImageRep, red: Bool = false, green: Bool = false, blue: Bool = false, size: NSSize) -> Bool {
+        let right = picture.pixelsWide - 3, foot = picture.pixelsHigh - 3
+        let shape = Double(picture.pixelsWide) / Double(picture.pixelsHigh) / Double(size.width / size.height)
+        return abs(shape - 1) < 0.03 && [(2, 2), (right, 2), (2, foot), (right, foot), (right / 2, foot / 2)].allSatisfy { x, y in
+            guard let color = picture.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return false }
+            return (color.redComponent > 0.7) == red && (color.greenComponent > 0.7) == green && (color.blueComponent > 0.7) == blue
+        }
+    }
+
+    /// Pinched in, Element lights what's under the pointer and takes that, whole: on screen, partly off it, and
+    /// taller than what shows.
+    @Test func elementIsRightOnAPinchedPage() async throws {
+        let body = """
+        <style>body { margin: 0; height: 4000px } div { position: absolute; width: 60px }</style>
+        <div style='background:#f00;left:40px;top:40px;height:40px'></div>
+        <div style='background:#00f;left:200px;height:100px'></div>
+        <div style='background:#0f0;left:300px;top:120px'></div>
+        """
+        try await page(body) { controller, _, webView in
+            let height = webView.bounds.height
+            let shown = NSRect(origin: .zero, size: webView.bounds.size)
+            let half = NSRect(x: 200, y: height / 2 - 50, width: 60, height: 100), tall = NSRect(x: 300, y: 120, width: 60, height: height)
+            _ = try await webView.evaluateJavaScript("const boxes = document.querySelectorAll('div'); boxes[1].style.top = '\(half.minY)px'; boxes[2].style.height = '\(tall.height)px'; 0")
+            webView.magnification = 2
+            for scroll in [NSPoint.zero, NSPoint(x: 30, y: 20)] {
+                var scrolled = false
+                for _ in 0..<200 where !scrolled {
+                    let place = try await webView.evaluateJavaScript("scrollTo({ left: \(scroll.x), top: \(scroll.y), behavior: 'instant' }); [visualViewport.scale, scrollX, scrollY]") as? [Double]
+                    scrolled = place == [2, Double(scroll.x), Double(scroll.y)]
+                    if !scrolled { try await Task.sleep(for: .milliseconds(20)) }
+                }
+                #expect(scrolled)
+                func lights(_ lit: NSRect, _ box: NSRect) -> Bool {
+                    let box = box.offsetBy(dx: -scroll.x, dy: -scroll.y)
+                    let seen = NSRect(x: box.minX * 2, y: box.minY * 2, width: box.width * 2, height: box.height * 2).intersection(shown)
+                    return abs(lit.minX - seen.minX) <= 1 && abs(lit.minY - seen.minY) <= 1 && abs(lit.maxX - seen.maxX) <= 1 && abs(lit.maxY - seen.maxY) <= 1
+                }
+                func take(_ box: NSRect, at y: CGFloat) async throws -> (picture: NSBitmapImageRep, lit: NSRect) {
+                    try await element(at: NSPoint(x: box.midX - scroll.x, y: y - scroll.y), zoom: 2, in: controller)
+                }
+                let whole = NSRect(x: 40, y: 40, width: 60, height: 40)
+                let onScreen = try await take(whole, at: whole.midY)
+                #expect(lights(onScreen.lit, whole), "\(onScreen.lit)")
+                #expect(shows(onScreen.picture, red: true, size: whole.size))
+
+                let scrolledTo = try await take(half, at: height / 2 - 30)
+                #expect(lights(scrolledTo.lit, half), "\(scrolledTo.lit)")
+                #expect(shows(scrolledTo.picture, blue: true, size: half.size))
+                #expect(try await webView.evaluateJavaScript("[scrollX, scrollY]") as? [Double] == [Double(scroll.x), Double(scroll.y)])
+
+                let drawn = try await take(tall, at: 150)
+                #expect(lights(drawn.lit, tall), "\(drawn.lit)")
+                #expect(shows(drawn.picture, green: true, size: tall.size))
+            }
+        }
+    }
+
     /// Where Full Page's scrolls put a page and its boxes, as each is asked for. Heard in the script world they run in.
     private final class Scrolls: NSObject, WKScriptMessageHandler {
         static let name = "zigzagTestScrolls"

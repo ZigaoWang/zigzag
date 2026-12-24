@@ -293,7 +293,7 @@ final class PageCapture {
         guard mode == .element, let webView else { return }
         if hoverInFlight { hoverPending = point; return }
         hoverInFlight = true
-        let zoom = webView.pageZoom
+        let zoom = Self.zoom(of: webView)
         webView.callAsyncJavaScript(Self.hoverScript, arguments: ["x": Double(point.x / zoom), "y": Double(point.y / zoom)], in: nil, in: .defaultClient) { [weak self] result in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -313,6 +313,10 @@ final class PageCapture {
             }
         }
     }
+
+    /// The web view's points to each of the page's CSS pixels. Pinched in, the page's own coordinates start at the
+    /// part of it that shows.
+    private static func zoom(of webView: WKWebView) -> CGFloat { webView.pageZoom * webView.magnification }
 
     /// A click in Element mode: the element there, the one just lit.
     private func pick(at point: NSPoint) {
@@ -487,8 +491,9 @@ final class PageCapture {
     /// page so nothing jumps, and back; drawn in one piece from the page when it's bigger than the screen.
     private static func element(in webView: WKWebView) async -> Data? {
         guard let found = await measure(webView, script: measureScript) else { return nil }
-        let zoom = webView.pageZoom
-        let viewport = NSSize(width: found.view[0], height: found.view[1])
+        let zoom = Self.zoom(of: webView)
+        // Pinched in, less of the page shows than it's laid out for.
+        let viewport = NSSize(width: found.view[0] / webView.magnification, height: found.view[1] / webView.magnification)
         switch CaptureGeometry.route(css: found.css, viewport: viewport, inner: found.inner, pinned: found.pinned) {
         case .onScreen, .visiblePart:
             return await snapshot(webView, rect: CaptureGeometry.viewRect(css: found.css, zoom: zoom))
