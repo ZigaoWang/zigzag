@@ -398,6 +398,26 @@ struct ExtensionFolderTests {
         #expect(text("mark.txt") == "mark")
     }
 
+    /// Under the same version. The copy running keeps what it was allowed, as in Chrome, until it starts again.
+    @Test func whatItAsksForStandsUntilItStartsAgain() async throws {
+        let work = try Workspace(["permissions": ["storage", "history"]])
+        defer { work.cleanUp() }
+        let profile = await work.addProfile(), installs = profile.installs
+        #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) != nil)
+        #expect(installs.approves("history", for: work.id))
+
+        try work.write(["permissions": ["storage"], "optional_permissions": ["bookmarks"]])
+        // As when Zigzag comes to the front.
+        ExtensionStore.forgetWhatWasRead()
+        #expect(installs.approves("history", for: work.id))
+        #expect(!installs.someEnabledExtensionDeclares("bookmarks"))
+
+        await ExtensionStore.reloadUnpacked(work.id)
+        #expect(!installs.approves("history", for: work.id))
+        #expect(installs.someEnabledExtensionDeclares("bookmarks"))
+        #expect(ExtensionStore.declaredPermissions(work.id).optional == ["bookmarks"])
+    }
+
     @Test func addingTheFolderAgainKeepsItsChoicesAndRunsItsFiles() async throws {
         let first: [String: Any] = ["permissions": ["storage"], "optional_permissions": ["nativeMessaging"], "host_permissions": ["https://a.example/*"]]
         let work = try Workspace(first, files: ["content.js": "old();"])

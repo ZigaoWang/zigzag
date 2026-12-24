@@ -147,32 +147,6 @@ import WebKit
         #expect(ExtensionStore.read(ExtensionStore.Package.self, from: file)?.version == "2.0")
     }
 
-    /// A folder or a rebuilt .crx can ask for more under the version it had.
-    @Test func whatAnExtensionAsksForIsReadAgainUnderTheSameVersion() throws {
-        let folder = try FileManager.default.scratchFolder("zigzag-asks"), id = "asks-for-more-test"
-        ExtensionStore.rootOverride = folder.appendingPathComponent("Extensions", isDirectory: true)
-        ExtensionStore.forgetWhatWasRead()
-        defer {
-            ExtensionStore.rootOverride = nil
-            ExtensionStore.forgetWhatWasRead()
-        }
-        let manifest = folder.appendingPathComponent("manifest.json")
-        func write(_ permissions: String) throws {
-            try Data(#"{"manifest_version":3,"name":"Asks","version":"1.0",\#(permissions)}"#.utf8).write(to: manifest)
-            ExtensionStore.forgetWhatWasRead()
-        }
-        try write(#""permissions":["storage"]"#)
-        ExtensionStore.save(ExtensionStore.Package(version: "1.0", unpackedPath: folder.path), for: id)
-        #expect(ExtensionStore.declaredPermissions(id).required == ["storage"])
-        try write(#""permissions":["storage","history"],"optional_permissions":["tabs"]"#)
-        #expect(ExtensionStore.declaredPermissions(id).required == ["storage", "history"])
-        #expect(ExtensionStore.declaredPermissions(id).optional == ["tabs"])
-        // Its folder is being rebuilt: what it asked for before.
-        try FileManager.default.removeItem(at: manifest)
-        ExtensionStore.forgetWhatWasRead()
-        #expect(ExtensionStore.declaredPermissions(id).required == ["storage", "history"])
-    }
-
     @Test func anAnswerWorkedOutIsKeptUntilTheFilesChange() throws {
         var remembered = Remembered<Int>()
         var made = 0

@@ -704,6 +704,7 @@ final class ExtensionHost: NSObject {
             #if DEBUG
             context.isInspectable = true
             #endif
+            ExtensionStore.forgetDeclaredPermissions(id)
             restoreGrants(for: context, extension: ext)
             context.hasAccessToPrivateData = installs.allowsPrivate(id)
             try controller.load(context)
