@@ -30,6 +30,9 @@
 - A paused download resumed on a server that can't pick up partway → starts over into its own file, also with another of the same address paused beside it. If that stops before the server answers, Try Again is a download like any other: its progress, Pause and its own name once done.
   Test: DownloadStartTests.twoPausedDownloadsOfOneAddressKeepTheirFiles
   Test: DownloadStartTests.aRestartThatStoppedLeavesTryAgainItsOwnName
+- Resume right after Pause → the download goes on where it stopped; Cancel right after Pause gives it up, and Try Again starts over.
+  Test: DownloadStartTests.resumeRightAfterPauseGoesOnWhereItStopped
+  Test: DownloadStartTests.cancelRightAfterPauseGivesItUp
 - An extension's "overwrite" → replaces only the file that same extension saved itself, and only while that file is still the one there; a file that took the name since (its download failed, or you made one) keeps its place, and the download is saved under a new name beside it.
   Test: ExtensionDownloadOwnershipTests.onlyAFinishedDownloadsFileIsItsOwn
   Test: DownloadBesideTests.aFileThatTookTheNameMeanwhileKeepsItsPlace

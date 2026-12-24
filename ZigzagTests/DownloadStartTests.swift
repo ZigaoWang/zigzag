@@ -424,7 +424,10 @@ struct DownloadStartTests {
 
     nonisolated private static let partBody = Data(repeating: 7, count: 200_000)
 
-    /// Whether `/held/` downloads stop partway; a test lets them through to finish.
+    /// How much of a held download comes before it stops.
+    nonisolated private static let heldBytes = 50_000
+
+    /// Whether `/held/` and `/ranged/` downloads stop partway; a test lets them through to finish.
     nonisolated private final class Gate: @unchecked Sendable {
         private let lock = NSLock()
         private var holding = true, silent = false, unanswered = 0
@@ -454,7 +457,16 @@ struct DownloadStartTests {
             var reply = LocalPageServer.Reply(headers: ["Content-Type": "application/octet-stream",
                                                         "Content-Disposition": "attachment; filename=\"\(name)\""],
                                               body: partBody)
-            if path.hasPrefix("/held/"), gate.isHolding { reply.sendsOnly = 50_000 }
+            let picksUp = path.hasPrefix("/ranged/")
+            if picksUp { reply.headers.merge(["ETag": "\"one\"", "Accept-Ranges": "bytes"]) { $1 } }
+            if picksUp || path.hasPrefix("/held/"), gate.isHolding {
+                reply.sendsOnly = heldBytes
+            } else if picksUp {
+                // Only the rest, as for a download that goes on where it stopped.
+                reply.status = "206 Partial Content"
+                reply.headers["Content-Range"] = "bytes \(heldBytes)-\(partBody.count - 1)/\(partBody.count)"
+                reply.body = partBody.dropFirst(heldBytes)
+            }
             return reply
         }
     }
@@ -574,6 +586,49 @@ struct DownloadStartTests {
         #expect(item.state == .finished)
         #expect(parts.names == [parts.name])
         #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+    }
+
+    /// Resume at once after Pause, before WebKit has said what it needs to go on: it still goes on where it stopped,
+    /// so the server sends only the rest.
+    @Test func resumeRightAfterPauseGoesOnWhereItStopped() async throws {
+        let parts = try await Parts()
+        defer { parts.end() }
+        let manager = DownloadManager.shared
+        let item = await parts.download("ranged")
+        try await parts.wait { item.completedBytes == Self.heldBytes }
+        #expect(item.completedBytes == Self.heldBytes)
+        parts.gate.isHolding = false
+        manager.pause(item)
+        manager.resume(item)
+        try await parts.wait { item.state == .finished }
+        #expect(item.state == .finished)
+        #expect(parts.names == [parts.name])
+        #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+    }
+
+    /// Cancel at once after Pause gives the download up, and a Resume before it: WebKit's late answer brings nothing
+    /// back, and Try Again starts a new download rather than going on with a file that's gone.
+    @Test func cancelRightAfterPauseGivesItUp() async throws {
+        let parts = try await Parts()
+        let manager = DownloadManager.shared
+        let item = await parts.download("ranged")
+        defer {
+            manager.items.filter { $0.sourceURL == item.sourceURL }.forEach(manager.remove)
+            parts.end()
+        }
+        try await parts.wait { item.completedBytes == Self.heldBytes }
+        manager.pause(item)
+        manager.resume(item)
+        manager.cancel(item)
+        #expect(item.state == .cancelled)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(item.state == .cancelled)
+        #expect(parts.names.isEmpty)
+        #expect(manager.retry(item))
+        try await parts.wait { manager.items.contains { $0.sourceURL == item.sourceURL && $0 !== item && manager.canPause($0) } }
+        #expect(!manager.items.contains { $0 === item })
+        #expect(manager.items.contains { $0.sourceURL == item.sourceURL && manager.canPause($0) })
+        #expect(parts.names == [parts.name + ".download"])
     }
 
     /// Resumed on a server that can't pick up partway, then canceled before it answers: Try Again is a download like

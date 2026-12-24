@@ -27,6 +27,10 @@ final class DownloadItem {
     fileprivate weak var download: WKDownload?
     fileprivate var progressObservation: NSKeyValueObservation?
     fileprivate var resumeData: Data?
+    /// Paused, and WebKit hasn't answered yet with what's needed to go on.
+    fileprivate var isStopping = false
+    /// Resume came before that answer: it goes on once it's here.
+    fileprivate var resumesOnceStopped = false
     /// The file this download replaces once it's done; until then it goes to a hidden file beside it, so a failed
     /// or canceled download never costs you the one you had.
     fileprivate var replaces: URL?
@@ -616,6 +620,7 @@ final class DownloadManager: NSObject {
     /// A paused download given up on: the part already downloaded goes too.
     private func discardPartial(_ item: DownloadItem) {
         item.resumeData = nil
+        item.resumesOnceStopped = false
         helpers[item.id] = nil
         if let file = item.partial ?? item.destination { try? FileManager.default.removeItem(at: file) }
     }
@@ -655,15 +660,31 @@ final class DownloadManager: NSObject {
     /// Stops a download where it is, keeping what's arrived so far when the server lets it go on from there.
     func pause(_ item: DownloadItem) {
         guard canPause(item), let download = item.download else { return }
+        markPaused(item)
+        changed.send(item)
+        stop(download, of: item) { [weak self] in
+            self?.changed.send(item)
+            if item.resumesOnceStopped { self?.resume(item) }
+        }
+    }
+
+    private func markPaused(_ item: DownloadItem) {
         item.state = .paused
         item.progressObservation = nil
         item.speed = 0
         item.lastSample = nil
-        changed.send(item)
-        download.cancel { [weak self] data in
+    }
+
+    /// Stops the transfer of a paused download; `then` runs once WebKit has given what's needed to go on, if it can.
+    private func stop(_ download: WKDownload, of item: DownloadItem, then: @escaping () -> Void) {
+        item.isStopping = true
+        item.resumesOnceStopped = false
+        download.cancel { data in
             MainActor.assumeIsolated {
-                item.resumeData = data
-                self?.changed.send(item)
+                item.isStopping = false
+                // Canceled meanwhile, its part is gone and there's nothing to go on from.
+                if item.state == .paused { item.resumeData = data }
+                then()
             }
         }
     }
@@ -686,18 +707,12 @@ final class DownloadManager: NSObject {
             done()
         }
         for item in items where pausesForQuit(item) {
-            item.state = .paused
-            item.progressObservation = nil
-            item.speed = 0
-            item.lastSample = nil
+            markPaused(item)
             guard let download = item.download else { continue }
             countdown.left += 1
-            download.cancel { data in
-                MainActor.assumeIsolated {
-                    item.resumeData = data
-                    countdown.left -= 1
-                    if countdown.left == 0 { finish() }
-                }
+            stop(download, of: item) {
+                countdown.left -= 1
+                if countdown.left == 0 { finish() }
             }
         }
         if countdown.left == 0 { finish(); return }
@@ -707,7 +722,10 @@ final class DownloadManager: NSObject {
     /// Goes on with a paused download in the same row: from where it stopped, or from the start when the server
     /// doesn't allow picking up partway.
     func resume(_ item: DownloadItem) {
-        guard item.state == .paused, let webView = webView(for: item) else { return }
+        guard item.state == .paused else { return }
+        // Without WebKit's answer to the pause it would start over.
+        guard !item.isStopping else { item.resumesOnceStopped = true; return }
+        guard let webView = webView(for: item) else { return }
         item.state = .downloading
         changed.send(item)
         let attach: @MainActor (WKDownload) -> Void = { [weak self] download in
@@ -1552,7 +1570,7 @@ extension DownloadManager: WKDownloadDelegate {
         // Failed before Ask Each Time's sheet: listed now, so the failure is seen.
         item.waitsForSheet = false
         // Pausing cancels the transfer underneath; the row stays paused, with what's needed to go on.
-        if item.state == .paused { return }
+        if item.state == .paused || item.isStopping { return }
         // A File handoff never runs for a failed or cancelled download.
         failFileHandoff(item)
         helpers[item.id] = nil
