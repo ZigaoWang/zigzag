@@ -1220,7 +1220,11 @@ final class MiniPlayer {
             }
             return elsewhere == nil ? MiniPlayerLayout.choose(frame.videos, viewport: frame.viewport, by: MiniPlayerLayout.carriesOn) : nil
         } ?? elsewhere.map { found in
-            frameID = found.frame.id
+            if found.frame.id != frameID {
+                frameID = found.frame.id
+                // Another frame, or the page loaded again, hasn't been told to report as it plays.
+                watchPage()
+            }
             frameOrigin = .zero
             // Another frame's video: its own previous and next.
             askTracks()

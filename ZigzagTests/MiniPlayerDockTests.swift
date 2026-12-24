@@ -1860,6 +1860,39 @@ struct MiniPlayerDockTests {
         }
     }
 
+    /// A page whose video plays by itself, with the same page in a frame under it, whose video plays once `goOn()` is called.
+    private static let twoFramePlayer = """
+    <!doctype html><title>Plays - Tube</title>\(playerStyle)<video id='v' playsinline></video>
+    <script>\(canvasStream)
+    const v = document.getElementById('v');
+    const start = () => { v.srcObject = voiced(c.captureStream(30)); v.play(); };
+    if (window === top) {
+      const next = document.createElement('iframe'); next.src = '/next';
+      next.style.cssText = 'display:block;border:0;width:640px;height:360px'; document.body.append(next);
+      window.goOn = () => { v.pause(); next.contentWindow.postMessage('start', '*'); };
+      start();
+    } else { addEventListener('message', start); }
+    </script>
+    """
+
+    /// The page's own video stops in the card and one in a frame plays: the card goes on with that one, its time
+    /// moving (#1057).
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aVideoInAnotherFrameTakesOverWithItsTimeMoving() async throws {
+        try await autoplaying(Self.twoFramePlayer) { controller, manager, tab, other in
+            let player = controller.miniPlayer
+            let webView = try #require(tab.webView)
+            manager.select(other)
+            try await wait("the video follows") { player.holds(tab) && player.debugShowsLive }
+            _ = try await webView.callAsyncJavaScript("goOn(); return true", arguments: [:], in: nil, contentWorld: .page)
+            try await wait("the frame's video plays on, its time moving", seconds: 10) {
+                player.holds(tab) && PageVideos.shared.frames(in: webView).contains { frame in
+                    !frame.isMain && frame.videos.contains { $0.isPlaying && $0.time > 2 }
+                }
+            }
+        }
+    }
+
     /// The pages listed for a web view: one, unless one that's gone is still there.
     private func mainFrames(in webView: WKWebView) -> [PageVideos.Frame] {
         PageVideos.shared.frames(in: webView).filter(\.isMain)
@@ -1880,6 +1913,25 @@ struct MiniPlayerDockTests {
             let now = mainFrames(in: webView)
             #expect(now.count == 1 && stopped.isDisjoint(with: now.map(\.id)))
             try await wait("the card goes with the video it showed", seconds: 8) { !player.isShowing }
+        }
+    }
+
+    /// The same, the page playing by itself as it loads again: the card goes on with the new page's video, its time
+    /// moving, or went before that one played. It never stays with its time standing still (#1057).
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aPageThatPlaysAgainAfterItStoppedNeverStandsStill() async throws {
+        try await autoplaying { controller, manager, tab, other in
+            let player = controller.miniPlayer
+            let webView = try #require(tab.webView)
+            manager.select(other)
+            try await wait("the video follows") { player.holds(tab) && player.debugShowsLive }
+            let stopped = Set(mainFrames(in: webView).map(\.id))
+            webView.perform(NSSelectorFromString("_killWebContentProcessAndResetState"))
+            try await wait("the new page's video plays on in the card, or the card went", seconds: 15) {
+                !player.isShowing || mainFrames(in: webView).contains { frame in
+                    !stopped.contains(frame.id) && frame.videos.contains { $0.isPlaying && $0.time > 2 }
+                }
+            }
         }
     }
 
