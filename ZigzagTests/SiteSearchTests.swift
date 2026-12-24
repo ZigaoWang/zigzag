@@ -379,6 +379,7 @@ import WebKit
                          (home: "https://www.zqargos.co.uk", own: "https://zqargos.co.uk/cats", other: "https://www.zqnews.co.uk")]
             for (index, site) in sites.enumerated() {
                 let profile = Profile(id: UUID())
+                defer { try? FileManager.default.removeItem(at: profile.folder) }
                 // The other site has more pages, visited more.
                 let others = (0..<60).map { (URL(string: "\(site.other)/watch/\($0)?from=\(site.home)")!, "Other", 50, Date()) }
                 #expect(profile.history.importVisits(others + [(URL(string: site.own)!, "Cats", 1, Date())]).imported == 61)
