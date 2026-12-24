@@ -73,6 +73,51 @@ enum PageDialogs {
         return false
     }
 
+    // MARK: Sending a form again (#1057)
+
+    /// Whether going there sends a form again: a reload of what the form led to, or Back to it once WebKit has let it go.
+    static func sendsFormAgain(_ action: WKNavigationAction) -> Bool {
+        [.reload, .formResubmitted].contains(action.navigationType) && (action.request.httpMethod ?? "GET").uppercased() != "GET"
+    }
+
+    /// The question asked on each page, and which navigation it's asked for.
+    private static var formQuestions: [ObjectIdentifier: (answer: Task<Bool, Never>, turn: Int)] = [:]
+    private static var formTurn = 0
+
+    /// Asks before a form is sent again, as Safari does; no with no one there. Reloaded again while it asks, the same
+    /// question answers for the later one. Nil: the page has gone on, and the answer is no longer this navigation's.
+    static func sendFormAgain(_ webView: WKWebView, window: NSWindow?) async -> Bool? {
+        guard let window else { return false }
+        let page = ObjectIdentifier(webView)
+        formTurn += 1
+        let turn = formTurn
+        let answer = formQuestions[page]?.answer ?? askAboutForm(webView, window: window)
+        formQuestions[page] = (answer, turn)
+        let sends = await answer.value
+        guard formQuestions[page]?.turn == turn else { return nil }
+        formQuestions[page] = nil
+        return sends
+    }
+
+    private static func askAboutForm(_ webView: WKWebView, window: NSWindow) -> Task<Bool, Never> {
+        Task {
+            let result = await PageDialogSheet.ask(in: window, title: String(localized: "Send the form again?", comment: "Title of the sheet shown before a reload, or Back, sends a form on a web page again."),
+                                                   message: String(localized: "This might result in duplicate purchases, comments or other actions.", comment: "Message of the sheet shown before a reload, or Back, sends a form on a web page again."),
+                                                   confirmTitle: String(localized: "Send Again", comment: "Button in the sheet shown before a reload, or Back, sends a form on a web page again: sends it."),
+                                                   showsCancel: true, offersBlock: false, page: webView, tag: formTag(webView))
+            if case .confirmed = result { return true }
+            return false
+        }
+    }
+
+    private static func formTag(_ webView: WKWebView) -> String { "form \(ObjectIdentifier(webView))" }
+
+    /// The question goes, as Cancel (Stop was pressed) or `overtaken`, with nothing left to ask about.
+    static func endFormQuestion(_ webView: WKWebView, overtaken: Bool) {
+        if overtaken { formQuestions[ObjectIdentifier(webView)] = nil }
+        PageDialogSheet.cancel(tag: formTag(webView))
+    }
+
     static func openPanel(parameters: WKOpenPanelParameters, window: NSWindow?) async -> [URL]? {
         let panel = NSOpenPanel()
         // A page that asks for a folder gets a folder; one that asks for files gets files.

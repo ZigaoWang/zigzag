@@ -75,6 +75,14 @@
 - Close a tab whose page doesn't ask, or one you haven't used → it closes at once.
   Test: LeavePageTests.aPageThatNeverAsksClosesAtOnce
   Test: LeavePageTests.aPageNotUsedYetClosesWithoutAsking
+- A reload, Back or Zigzag loading a page again (its tab woken or restored, or its process ended) that would send a form again → asks “Send the form again?” first, in tabs and pop-ups. Send Again goes on. Cancel, or Stop, sends nothing and leaves the page as it was; with no page there to leave, the error page is in its place. Going elsewhere takes the question away.
+  Test: LeavePageTests.reloadingWhatAFormLedToAsksFirst
+  Test: LeavePageTests.stopOrGoingElsewhereTakesTheQuestionAway
+  Test: LeavePageTests.aPageThatStoppedAsksBeforeItSendsItsForm
+  Test: LeavePageTests.aSleepingTabAsksBeforeItSendsItsForm
+  Test: LeavePageTests.aPopUpAsksBeforeItSendsItsFormAgain
+- Reload a page no form led to → it reloads, never asking.
+  Test: LeavePageTests.aPageNoFormLedToReloadsWithoutAsking
 - Tab pictures (for previews, the switcher and tabs asleep) kept in memory past each tab's own → under a budget of about twelve screenfuls, 48 to 192 MB, the latest kept; memory short, or Zigzag in the background for 10 minutes, lets them go, and each is read back from disk.
   Test: BookmarkFolderTests.tabPicturesInMemoryStayWithinTheirBudget
 - Tabs' own pictures drawn ready (to stand in on a switch, a swipe or a preview) → under the same budget, the tabs pictured last kept; past it, the oldest out of sight keep theirs compressed, drawn again ahead of a swipe that shows it, and a switch to one shows the page's color first, as with no picture. The tab in sight, each space's chosen tab with the pages beside it, and the page that opened the tab in sight always keep theirs.
@@ -497,7 +505,7 @@
   Test: LoadingCardTests.aNewWaitStartsWithNothingSaid
 - Nothing drawn after 8 seconds and still loading → "Taking longer than usual" under the name; nothing else moves for it. Press Stop → the words go; the icon and name stay.
   Test: LoadingCardTests.aLongWaitGetsWordsUntilStopped
-- The page asks before any of it shows (a site's sign-in) → its sheet is over its place, with no icon or name under it; they come back once it's answered, if the page is still on its way.
+- The page asks before any of it shows (a site's sign-in, a form about to be sent again) → its sheet is over its place, with no icon or name under it; they come back once it's answered, if the page is still on its way.
   Test: LoadingCardTests.aQuestionTakesTheCardsPlace
 - A tab you go to that has been loading for a while → its icon and name are there at once: the wait counts from when its load began.
   Test: LoadingCardTests.aTabGoneToLateSaysItsNameAtOnce

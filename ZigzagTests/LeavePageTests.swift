@@ -6,6 +6,7 @@ import WebKit
 
 /// A page with changes it may lose (a beforeunload handler, after you've used it) asks "Leave this page?" before a
 /// link, ⌘W or its window takes it away, as Safari and Chrome do. Pages without one, and sleeping tabs, never ask.
+/// A page a form led to asks "Send the form again?" before it's loaded again.
 @MainActor @Suite(.serialized) struct LeavePageTests {
     private var space: UUID { Library.shared.spaces[0].id }
 
@@ -21,13 +22,26 @@ import WebKit
         switch path {
         case "/next": return LocalPageServer.Reply.html("<!doctype html><title>next</title>next")
         case "/plain": return LocalPageServer.Reply.html(page(asks: false))
+        case "/form": return LocalPageServer.Reply.html("""
+            <!doctype html><title>draft</title><form method="post" action="/sent"><input name="word" value="hello"></form>
+            """)
         default: return LocalPageServer.Reply.html(page(asks: true))
         }
     }
 
+    /// The test server, counting the forms it's sent.
+    nonisolated private static func server(counting forms: ProxyRulesTests.Counter) throws -> LocalPageServer {
+        try LocalPageServer { method, path in
+            guard method == "POST" else { return Self.respond(method: method, path: path) }
+            forms.add()
+            return LocalPageServer.Reply.html("<!doctype html><title>sent</title>sent")
+        }
+    }
+
     /// A window on the test server's `paths`, the first in front, each loaded.
-    private func inWindow(_ paths: [String], _ body: (BrowserWindowController, [Tab]) async throws -> Void) async throws {
-        let server = try LocalPageServer(Self.respond)
+    private func inWindow(_ paths: [String], counting forms: ProxyRulesTests.Counter = ProxyRulesTests.Counter(),
+                          _ body: (BrowserWindowController, [Tab]) async throws -> Void) async throws {
+        let server = try Self.server(counting: forms)
         let site = try await server.start()
         defer { server.stop() }
         let before = Library.shared.snapshot
@@ -488,5 +502,127 @@ import WebKit
             controller = WebAppWindowController.controller(for: draft.id)
             return (controller?.window, { controller?.tab.webView })
         }, closing: { controller?.windowShouldClose($0) ?? true }, isGone: { WebAppWindowController.controller(for: app.id) == nil })
+    }
+
+    // MARK: Sending a form again (#1057)
+
+    /// A tab in front on what its form led to, the form sent once, and a plain page's tab behind it.
+    private func afterAForm(_ body: (BrowserWindowController, Tab, Tab, ProxyRulesTests.Counter) async throws -> Void) async throws {
+        let forms = ProxyRulesTests.Counter()
+        try await inWindow(["/form", "/plain"], counting: forms) { controller, tabs in
+            let tab = tabs[0]
+            tab.webView?.evaluateJavaScript("document.forms[0].submit()", completionHandler: nil)
+            #expect(await until { tab.webView?.title == "sent" && !tab.isLoading && tab.pageShows })
+            #expect(forms.count == 1)
+            try await body(controller, tab, tabs[1], forms)
+        }
+    }
+
+    @Test func reloadingWhatAFormLedToAsksFirst() async throws {
+        try await afterAForm { controller, tab, _, forms in
+            tab.reload()
+            #expect(await until { asking(controller) })
+            #expect(PageDialogSheet.debugState().first?["title"] as? String == "Send the form again?")
+            // Reloaded again while it asks: still the one question.
+            tab.reload()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(tab.webView?.subviews.filter { $0 is PageDialogSheet }.count == 1)
+            PageDialogSheet.debugCancel()
+            #expect(await until { !tab.isLoading })
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!asking(controller))
+            #expect(tab.webView?.title == "sent" && tab.pageShows)
+            #expect(forms.count == 1)
+
+            tab.reload()
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { forms.count == 2 && !tab.isLoading })
+            #expect(tab.webView?.title == "sent")
+        }
+    }
+
+    @Test func aPageNoFormLedToReloadsWithoutAsking() async throws {
+        try await afterAForm { controller, _, plain, forms in
+            controller.tabManager.select(plain)
+            plain.webView?.evaluateJavaScript("document.title = 'before'", completionHandler: nil)
+            #expect(await until { plain.webView?.title == "before" })
+            plain.reload()
+            #expect(await until { plain.webView?.title == "draft" || asking(controller) })
+            #expect(!asking(controller))
+            #expect(forms.count == 1)
+        }
+    }
+
+    @Test func stopOrGoingElsewhereTakesTheQuestionAway() async throws {
+        try await afterAForm { controller, tab, _, forms in
+            tab.reload()
+            #expect(await until { asking(controller) })
+            tab.stopLoading()
+            #expect(await until { !asking(controller) })
+            #expect(tab.webView?.title == "sent")
+
+            tab.reload()
+            #expect(await until { asking(controller) })
+            tab.load(try #require(URL(string: "/next", relativeTo: tab.webView?.url)?.absoluteURL))
+            #expect(await until { tab.webView?.title == "next" })
+            #expect(!asking(controller))
+            #expect(forms.count == 1)
+        }
+    }
+
+    /// Its page is gone, so the sheet lies over the page's place, and Cancel leaves the error page there.
+    @Test func aPageThatStoppedAsksBeforeItSendsItsForm() async throws {
+        try await afterAForm { controller, tab, _, forms in
+            tab.webView?.perform(NSSelectorFromString("_killWebContentProcessAndResetState"))
+            #expect(await until { asking(controller) })
+            #expect(tab.pageHolder?.subviews.contains(where: { $0 is PageDialogSheet }) == true)
+            PageDialogSheet.debugCancel()
+            #expect(await until { tab.showsErrorDocument })
+            #expect(forms.count == 1)
+        }
+    }
+
+    @Test func aSleepingTabAsksBeforeItSendsItsForm() async throws {
+        try await afterAForm { controller, tab, plain, forms in
+            controller.tabManager.select(plain)
+            tab.suspend(because: "test", chosen: true)
+            #expect(await until { tab.isAsleep && !tab.isLoaded })
+            controller.tabManager.select(tab)
+            #expect(await until { asking(controller) })
+            #expect(forms.count == 1)
+            PageDialogSheet.debugConfirm()
+            #expect(await until { forms.count == 2 && tab.webView?.title == "sent" })
+        }
+    }
+
+    @Test func aPopUpAsksBeforeItSendsItsFormAgain() async throws {
+        let forms = ProxyRulesTests.Counter()
+        let server = try Self.server(counting: forms)
+        let site = try await server.start()
+        defer { server.stop() }
+        let webView = PopupWindowController.open(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(), parent: nil, opener: nil)
+        let popup = try #require(PopupWindowController.all.first { $0.webView === webView })
+        let window = try #require(popup.window)
+        defer {
+            PageDialogSheet.debugConfirm()
+            window.close()
+        }
+        webView.load(URLRequest(url: try #require(URL(string: site.absoluteString + "/form"))))
+        #expect(await until { webView.title == "draft" && !webView.isLoading })
+        webView.evaluateJavaScript("document.forms[0].submit()", completionHandler: nil)
+        #expect(await until { webView.title == "sent" && !webView.isLoading })
+
+        popup.reloadPage(nil)
+        #expect(await until { PageDialogSheet.isShowing(in: window) })
+        PageDialogSheet.debugCancel()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(webView.title == "sent")
+        #expect(forms.count == 1)
+
+        popup.reloadPage(nil)
+        #expect(await until { PageDialogSheet.isShowing(in: window) })
+        PageDialogSheet.debugConfirm()
+        #expect(await until { forms.count == 2 })
     }
 }

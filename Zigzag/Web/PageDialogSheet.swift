@@ -272,6 +272,12 @@ final class PageDialogSheet: NSView {
         return !tagged.isEmpty
     }
 
+    /// Nothing is left to ask: the sheet tagged so answers "cancel" and goes.
+    static func cancel(tag: String) {
+        for box in open where box.sheet?.answers == tag && box.sheet?.isUp == true { box.sheet?.finish(.cancelled) }
+        open = open.filter { $0.sheet?.isUp == true }
+    }
+
     // MARK: Saved passwords
 
     /// The saved passwords, in the menu that fills a sign-in form, under the button.

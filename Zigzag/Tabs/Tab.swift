@@ -436,7 +436,7 @@ final class Tab: NSObject {
 
     /// Something a page asked with no one there, answered no for it.
     struct Unanswered: Equatable {
-        enum Kind: String { case alert, confirm, prompt, filePicker = "file picker", print, signIn = "sign-in", certificate, app = "open an app", permission, leave = "leave page" }
+        enum Kind: String { case alert, confirm, prompt, filePicker = "file picker", print, signIn = "sign-in", certificate, app = "open an app", permission, leave = "leave page", resend = "send a form again" }
         let kind: Kind
         /// What the page said, in its own words, or what it asked for.
         var message = ""
@@ -1865,6 +1865,7 @@ final class Tab: NSObject {
     func reloadFromOrigin() { webView?.reloadFromOrigin() }
     func stopLoading() {
         webView?.stopLoading()
+        if let webView { PageDialogs.endFormQuestion(webView, overtaken: false) }
         // Nothing more is coming: the last picture of the page goes.
         awaitsReload = false
         pageHolder?.endStandIn()
@@ -3043,7 +3044,7 @@ extension Tab: WKNavigationDelegate {
             // A route loaded because its page never drew it never sends a form again.
             if loadsRestoredRoute {
                 loadsRestoredRoute = false
-                if [.reload, .formResubmitted].contains(navigationAction.navigationType), (navigationAction.request.httpMethod ?? "GET").uppercased() != "GET" {
+                if PageDialogs.sendsFormAgain(navigationAction) {
                     (webView as? BrowserWebView)?.swipeNavigator.pageArrived()
                     return (.cancel, preferences)
                 }
@@ -3078,6 +3079,19 @@ extension Tab: WKNavigationDelegate {
             // The http fallback ends when the main frame goes elsewhere.
             if let pending = pendingHTTPFallback, !(navigationAction.request.url.map { Self.sameAddress(pending.secure, $0) } ?? false) {
                 pendingHTTPFallback = nil
+            }
+            // A form is sent again only once you say so. Going anywhere else takes the question away.
+            if PageDialogs.sendsFormAgain(navigationAction) {
+                // A swipe's picture would lie over the question.
+                (webView as? BrowserWebView)?.swipeNavigator.pageArrived()
+                noteUnanswered(.resend)
+                let sends = await PageDialogs.sendFormAgain(webView, window: promptWindow)
+                if sends != true {
+                    if sends == false { formNotSent(to: navigationAction.request.url, in: webView) }
+                    return (.cancel, preferences)
+                }
+            } else {
+                PageDialogs.endFormQuestion(webView, overtaken: true)
             }
         }
         if let frame = navigationAction.targetFrame, !frame.isMainFrame {
@@ -4076,6 +4090,20 @@ extension Tab: WKNavigationDelegate {
         ErrorPage.show(error: nsError, url: failingURL, in: webView, proceedNonce: certificateWarningNonce, noWayPast: noWayPast)
     }
 
+    /// Its form wasn't sent again: the page stays, under its own name. Woken, restored or stopped, there's no page to
+    /// stay on, and the error page says so.
+    private func formNotSent(to target: URL?, in webView: WKWebView) {
+        // Once this one is refused: the error page is a navigation of its own.
+        DispatchQueue.main.async { [weak self, weak webView] in
+            guard let self, let webView, self.webView === webView else { return }
+            self.titleWaits = false
+            guard !self.pageArrived || self.stoppedFor != nil else { self.takeTitle(of: webView); return }
+            self.stoppedFor = nil
+            self.restoresPageState = false
+            ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorResourceUnavailable), url: target, in: webView)
+        }
+    }
+
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         pageStopped(webView, reason: nil)
     }
@@ -4090,6 +4118,9 @@ extension Tab: WKNavigationDelegate {
     private func pageStopped(_ webView: WKWebView, reason: Int?) {
         // Its process ended while asked: the close is called off, and the page loads again as after any crash.
         answerLeave(false)
+        // What else it asked goes with it, so a question about loading it again isn't left waiting behind.
+        PageDialogs.endFormQuestion(webView, overtaken: true)
+        PageDialogSheet.cancel(for: webView)
         let stop = PageStop(webKitReason: reason, lowOnMemoryAgo: MemoryPressure.shared.warningAgo)
         let site = (url ?? webView.url)?.host()
         stoppedFor = stop

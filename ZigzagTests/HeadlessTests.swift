@@ -276,6 +276,37 @@ struct UnattendedPageTests {
         Library.shared.finishedRemovingProfile(profile.id)
     }
 
+    /// A form is never sent again there, and the app is told.
+    @Test func aFormIsNotSentAgainThere() async throws {
+        let forms = ProxyRulesTests.Counter()
+        let server = try LocalPageServer { method, _ in
+            guard method == "POST" else {
+                return LocalPageServer.Reply.html("<!doctype html><title>form</title><form method=\"post\" action=\"/sent\"><input name=\"word\" value=\"hello\"></form>")
+            }
+            forms.add()
+            return LocalPageServer.Reply.html("<!doctype html><title>sent</title>sent")
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let opened = Headless.openWindow()
+        defer { Headless.closeWindow() }
+        let profile = try #require(Library.shared.directory.headless)
+        let tab = opened.tabManager.newTab(url: site, select: true)
+        let page = tab.ensureWebView()
+        for _ in 0..<100 where page.title != "form" || page.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+        page.evaluateJavaScript("document.forms[0].submit()", completionHandler: nil)
+        for _ in 0..<100 where page.title != "sent" || page.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(forms.count == 1 && page.title == "sent")
+        tab.reload()
+        for _ in 0..<100 where tab.unanswered.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(tab.takeUnanswered().map(\.kind) == [.resend])
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(forms.count == 1 && page.title == "sent")
+        Headless.closeWindow()
+        #expect(Library.shared.removeProfile(profile.id))
+        Library.shared.finishedRemovingProfile(profile.id)
+    }
+
     /// A certificate request there goes on without one, and the app is told.
     @Test func aCertificateAskedForThereIsToldOf() async throws {
         let opened = Headless.openWindow()

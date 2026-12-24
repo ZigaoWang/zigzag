@@ -27,6 +27,8 @@ then work in an unseen window of their own, on the AI Apps profile.
   Test: AgentSpaceTests.closingItHidesItAndSaysSo
 - A page there asks for a dialog, a file, a sign-in or a permission → answered no at once, and the app is told.
   Test: UnattendedPageTests.aPermissionAskedThereIsRefusedAndTold
+- A page there would send a form again (a reload, Back, a tab woken) → it isn't sent, and the app is told.
+  Test: UnattendedPageTests.aFormIsNotSentAgainThere
 - A page there asks for full screen → it fills its page only, never your screen.
   Test: NothingOfYoursTests.noFullScreenOrClipboardWrites
 - A page there copies, cuts or writes the clipboard → refused.

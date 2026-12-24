@@ -79,6 +79,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     /// The strip at the top with the traffic lights and whose page it is.
     static let headerHeight = Tokens.Space.x8 + Tokens.Space.x1
     private var lastCrash: Date?
+    /// Its page's process ended and nothing has loaded since.
+    private var hasStopped = false
     /// True until the pop-up question is answered: the window exists (so `window.opener` works) but nothing is
     /// fetched, so a denied pop-up makes no request.
     private var isHoldingFirstLoad = false
@@ -435,7 +437,10 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     @objc func goForward(_ sender: Any?) { webView.goForward() }
     @objc func reloadPage(_ sender: Any?) { webView.reload() }
     @objc func reloadPageFromOrigin(_ sender: Any?) { webView.reloadFromOrigin() }
-    @objc func stopLoading(_ sender: Any?) { webView.stopLoading() }
+    @objc func stopLoading(_ sender: Any?) {
+        webView.stopLoading()
+        PageDialogs.endFormQuestion(webView, overtaken: false)
+    }
 
     @objc func showFindBar(_ sender: Any?) { findBar.toggle() }
     @objc func findNextMatch(_ sender: Any?) { findBar.next(backwards: false) }
@@ -740,6 +745,18 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             }
             return .cancel
         }
+        // A form is sent again only once you say so, as in a tab.
+        if navigationAction.targetFrame?.isMainFrame == true {
+            if PageDialogs.sendsFormAgain(navigationAction) {
+                let sends = await PageDialogs.sendFormAgain(webView, window: window)
+                if sends != true {
+                    if sends == false, hasStopped { formNotSent(to: navigationAction.request.url) }
+                    return .cancel
+                }
+            } else {
+                PageDialogs.endFormQuestion(webView, overtaken: true)
+            }
+        }
         // Unclicked download streams are refused, as in a tab.
         let clicked = PopupNotice.isUserInitiated(navigationAction)
         if let frame = navigationAction.targetFrame, !frame.isMainFrame {
@@ -824,8 +841,17 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         return .allow
     }
 
+    /// The page stopped and its form wasn't sent again: the error page says so rather than leave the window blank.
+    private func formNotSent(to target: URL?) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.isClosed else { return }
+            ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorResourceUnavailable), url: target, in: self.webView)
+        }
+    }
+
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         openedByRule = false
+        hasStopped = false
         // A click on the page before doesn't let this one open a pop-up.
         PopupNotice.forgetInput(in: webView)
         PageDialogs.pageLoaded(webView)
@@ -859,8 +885,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     /// The page's process crashed: load it again rather than leave a blank window, unless it just did the same.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        // Its process ended while asked: the close is called off.
+        // Its process ended while asked: the close is called off, and what else it asked goes with it, as in a tab.
         answerLeave(false)
+        PageDialogs.endFormQuestion(webView, overtaken: true)
+        PageDialogSheet.cancel(for: webView)
+        hasStopped = true
         let again = lastCrash.map { Date().timeIntervalSince($0) < 10 } ?? false
         Diagnostics.note("Pop-up page stopped", site: webView.url?.host(), isPrivate: isPrivate)
         lastCrash = Date()
