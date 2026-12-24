@@ -21,6 +21,7 @@ import WebKit
     }
 
     nonisolated private static func respond(method: String, path: String) -> LocalPageServer.Reply? {
+        if let reply = TestLists.sendingOn(path) { return reply }
         switch path {
         case "/next": return LocalPageServer.Reply.html("<!doctype html><title>next</title>next")
         case "/plain": return LocalPageServer.Reply.html(page(asks: false))
@@ -233,6 +234,25 @@ import WebKit
             PageDialogSheet.debugConfirm()
             #expect(await until { tab.webView?.title == "next" })
             #expect(tab.webView?.url?.path == "/next")
+        }
+    }
+
+    /// A link that a site without ad blocking sends on to a blocked one is loaded again there, and asks once all the same.
+    @Test func aLinkSentOnAsksOnce() async throws {
+        try await TestLists.using(allowed: ["localhost"]) {
+            try await inWindow(["/draft"]) { controller, tabs in
+                let tab = tabs[0], page = try #require(tab.webView)
+                try click(tab, y: 150)
+                try await Task.sleep(for: .milliseconds(300))
+                let next = try #require(page.url).deletingLastPathComponent().appending(path: "next")
+                let asked = PageDialogs.leaveQuestions
+                _ = try await page.callAsyncJavaScript("location.href = address", arguments: ["address": TestLists.sending(to: next).absoluteString],
+                                                       contentWorld: .page)
+                #expect(await until { asking(controller) })
+                PageDialogSheet.debugConfirm()
+                #expect(await until { page.title == "next" })
+                #expect(PageDialogs.leaveQuestions == asked + 1)
+            }
         }
     }
 

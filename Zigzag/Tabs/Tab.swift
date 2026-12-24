@@ -1590,6 +1590,16 @@ final class Tab: NSObject {
     private var addressWaits: Bool { awaitedLoad != nil || pendingLoadWaits }
     /// What the navigation under way was redirected through to sign you in.
     private var signInRedirects = SignInRedirects()
+    /// The last load that started on a site without ad blocking: WebKit leaves the lists out of it to its end.
+    private weak var unblockedLoad: WKNavigation?
+    /// Such a load, refused where it was redirected to a site that's blocked, and the one made there in its place.
+    private struct LoadedAgain {
+        weak var refused: WKNavigation?
+        weak var load: WKNavigation?
+        /// Whether a click started it: WebKit doesn't know that of the new load.
+        let clicked: Bool
+    }
+    private var loadedAgain: LoadedAgain?
     /// A click on AMO's file link, from the click until its response.
     private var addonsClick: ExtensionStore.AddonsClick?
     /// That file, checked against AMO's API, until it becomes a download.
@@ -3133,10 +3143,12 @@ extension Tab: WKNavigationDelegate {
         let dataStore = webView.configuration.websiteDataStore
         NetworkProcessCookies.check(dataStore)
         if SessionCookies.isRestoring(dataStore) { await SessionCookies.ready(dataStore) }
-        let userInitiated = PopupNotice.isUserInitiated(navigationAction)
+        let decidesMainFrame = navigationAction.targetFrame?.isMainFrame == true
+        let navigation = decidesMainFrame ? WebKitPrivateAPI.mainFrameNavigation(of: navigationAction) : nil
+        let isLoadedAgain = navigation != nil && navigation === loadedAgain?.load
+        let userInitiated = PopupNotice.isUserInitiated(navigationAction) || (isLoadedAgain && loadedAgain?.clicked == true)
         // The own load ends at the next main-frame decision so it never lingers. Only a decision for its URL counts as
         // own.
-        let decidesMainFrame = navigationAction.targetFrame?.isMainFrame == true
         defer { if decidesMainFrame { pendingLoadWaits = false } }
         let ownSender = decidesMainFrame ? Self.ownSender(of: ownLoadPending, for: navigationAction.request.url) : nil
         let ownLoad = ownSender != nil
@@ -3423,6 +3435,18 @@ extension Tab: WKNavigationDelegate {
             DispatchQueue.main.async { [weak self] in self?.load(viewer, by: .zigzag) }
             return (.cancel, preferences)
         }
+        // Sent on from a site without ad blocking to one that's blocked: loaded again there, as WebKit can't put the
+        // lists back in this load. Once, so sites that keep sending each other on still end.
+        if let navigation, navigation === unblockedLoad, !isLoadedAgain, ContentBlocker.blocks(on: url),
+           Self.canLoadAgain(navigationAction), await !hasOpener(webView) {
+            let request = navigationAction.request
+            DispatchQueue.main.async { [weak self, weak webView] in
+                guard let self, let webView, self.webView === webView else { return }
+                self.pendingLoadWaits = true
+                self.loadedAgain = LoadedAgain(refused: navigation, load: webView.load(request), clicked: userInitiated)
+            }
+            return (.cancel, preferences)
+        }
         // For the page about to load here: a link opening a new tab is decided again in that tab, for its own page.
         if decidesMainFrame {
             pdfFreshLoad = navigationAction.navigationType != .backForward
@@ -3430,7 +3454,9 @@ extension Tab: WKNavigationDelegate {
             loadIsGet = (navigationAction.request.httpMethod ?? "GET").uppercased() == "GET"
             // The page's ad blocking follows where it's going: allowed sites load without it. Only now, once it's
             // going there.
-            if !showsExtensionPage { ContentBlocker.prepare(webView, for: url, preferences: preferences) }
+            if !showsExtensionPage, ContentBlocker.prepare(webView, for: url, preferences: preferences) {
+                unblockedLoad = navigation
+            }
             // The site's zapped elements, hidden from document start (`PageBoosts`).
             PageBoosts.prepare(webView, for: showsExtensionPage ? nil : url, privateStore: privateStore,
                                errorPage: isErrorPage)
@@ -3439,7 +3465,7 @@ extension Tab: WKNavigationDelegate {
             // Only back/forward and own loads show the address before commit. Reloads wait too: a redirect that never
             // commits mustn't show its name.
             let waits = openedByPage || (!ownLoad && navigationAction.navigationType != .backForward)
-            awaitedLoad = waits ? AwaitedLoad(navigation: WebKitPrivateAPI.mainFrameNavigation(of: navigationAction), url: url) : nil
+            awaitedLoad = waits ? AwaitedLoad(navigation: navigation, url: url) : nil
         }
         // The community lists' scriptlets for the document's site, in place before it starts (a frame's follow the
         // page it's in, as the blocklist does).
@@ -3451,6 +3477,21 @@ extension Tab: WKNavigationDelegate {
                                                     isPrivate: isPrivate, owns: ownsPageScripts, current: localReceivers)
         }
         return (.allow, preferences)
+    }
+
+    /// Whether a load can be made again where it was redirected to: not Back, Forward or a reload, which keep their
+    /// place in the tab's history, nor a form still being sent.
+    private static func canLoadAgain(_ action: WKNavigationAction) -> Bool {
+        (action.request.httpMethod ?? "GET").uppercased() == "GET" && ![.backForward, .reload, .formResubmitted].contains(action.navigationType)
+    }
+
+    /// Whether the page still has the one that opened it: a load of Zigzag's would part them, and a sign-in needs both.
+    /// Yes when it doesn't say, or the tab was sent elsewhere meanwhile.
+    private func hasOpener(_ webView: WKWebView) async -> Bool {
+        guard openedByPage else { return false }
+        let address = webView.url
+        let answer = (try? await webView.runOwnScript("!!window.opener")) as? Bool
+        return answer != false || webView.url != address
     }
 
     /// Where a main-frame link click opens: ⌘ or middle click a new tab (⇧ in front), ⇧ Zigzag Mini, ⌥ download, else the
@@ -4201,6 +4242,11 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         loadTimings.failed(navigation, error: error as NSError)
+        // Refused to be loaded again (`loadedAgain`): that load goes on from here.
+        if let navigation, navigation === loadedAgain?.refused {
+            endAddressWait(by: navigation)
+            return
+        }
         // Failed with nothing on its way: the last picture goes, and the surface stays until a page draws. A load
         // called off for another (a woken page's history put back) isn't the end of it; Stop is (`stopLoading`).
         let cancelled = (error as NSError).domain == NSURLErrorDomain && (error as NSError).code == NSURLErrorCancelled
@@ -4640,6 +4686,8 @@ extension Tab: WKUIDelegate {
     @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
+        // Asked as the load this one replaces started (`loadedAgain`).
+        if !leaving.isAsking, let load = loadedAgain?.load, !hasStarted(load) { return completionHandler(true) }
         // With no one there it leaves, as WebKit did without asking, and the app is told.
         noteUnanswered(.leave, message)
         leaving.pageAsks()

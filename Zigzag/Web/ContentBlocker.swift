@@ -213,15 +213,24 @@ enum ContentBlocker {
 
     /// Readies a web view for the page it's going to: the full lists (or the short one until they're ready), or none
     /// for that page alone if its site is allowed. The page it's on, which may stay (a download), and other tabs with
-    /// the same lists (a page's new window has its opener's) keep what they have.
-    static func prepare(_ webView: WKWebView, for url: URL, preferences: WKWebpagePreferences) {
-        guard WebKitPrivateAPI.canLeaveOutRuleLists else { return apply(to: webView, for: url) }
+    /// the same lists (a page's new window has its opener's) keep what they have. True when it goes without for that
+    /// load, redirects included.
+    @discardableResult
+    static func prepare(_ webView: WKWebView, for url: URL, preferences: WKWebpagePreferences) -> Bool {
+        guard WebKitPrivateAPI.canLeaveOutRuleLists else {
+            apply(to: webView, for: url)
+            return false
+        }
         // With blocking off for everything too: it may be turned on while the page is open.
         let leavesOut = isOff(for: url)
         if leavesOut { leaveOut(of: preferences) }
-        guard isEnabled else { return apply(to: webView, for: url) }
+        guard isEnabled else {
+            apply(to: webView, for: url)
+            return leavesOut
+        }
         if !leavesOut { put(activeLists, on: webView) }
         applyScripts(to: webView, for: url, lists: !leavesOut && !activeLists.isEmpty)
+        return leavesOut
     }
 
     /// Loads one page without the lists its web view has; extensions' rules stay.

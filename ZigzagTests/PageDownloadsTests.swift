@@ -53,6 +53,7 @@ struct PageDownloadsTests {
         document.body.append(form); form.submit();
       },
       otherSitesFile(origin) { location.href = origin + '/attachment/other.docx'; },
+      sentOnFile(origin) { location.href = origin + '/to?' + location.origin + '/unnamed/said/sent'; },
       async blankWindow() {
         const made = window.open('');
         window.loads = await made.fetch(location.origin + '/ads/one').then(() => true, () => false);
@@ -68,6 +69,7 @@ struct PageDownloadsTests {
     """
 
     nonisolated private static func respond(method: String, path: String) -> LocalPageServer.Reply? {
+        if let reply = TestLists.sendingOn(path) { return reply }
         if path.hasPrefix("/attachment/") {
             let name = String(path.dropFirst("/attachment/".count))
             return LocalPageServer.Reply(headers: ["Content-Type": docx, "Content-Disposition": "attachment; filename=\"\(name)\""],
@@ -362,6 +364,19 @@ struct PageDownloadsTests {
         }
     }
 
+    /// A clicked file that a site without ad blocking sends the page on to is still the click's, though the page is
+    /// loaded again where it's blocked.
+    @Test func aFileSentOnIsStillTheClicks() async throws {
+        try await handingOffUnnamedFiles { setup, handedOff in
+            try await TestLists.using(allowed: ["localhost"]) {
+                try await setup.click("sentOnFile", in: setup.tab())
+                let request = try await theHandoff(handedOff)
+                #expect(request?.url.path == "/unnamed/said/sent")
+                #expect(request?.wasClicked == true)
+            }
+        }
+    }
+
     /// A response that names nothing hands off the address's last part as a guess, and its row still shows it.
     @Test func anUnnamedResponseIsHandedOffAsAGuess() async throws {
         try await handingOffUnnamedFiles { setup, handedOff in
@@ -438,7 +453,7 @@ struct PageDownloadsTests {
 
 /// A browser window with no window: a page's new window becomes a tab of its own, as a click would make one.
 @MainActor
-private final class WindowlessHost: TabHost {
+final class WindowlessHost: TabHost {
     var tabs: [Tab] = []
     var hostWindow: NSWindow? { nil }
     func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender) {}

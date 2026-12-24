@@ -310,6 +310,12 @@
 - A page without ad blocking (Compatibility mode, or Ad blocking off for its site) that opens another site in a new tab, or downloads a file from one → stays without it until it's reloaded; the new tab follows its own site.
   Test: ContentBlockerTests.aTabAPageOpensLeavesThePagesOwnBlocking
   Test: PageDownloadsTests.anotherSitesFileLeavesThePagesOwnBlocking
+- An address on such a site that sends you on to another (google.com/url, a sign-in) → the page follows the site it lands on, in the same tab or a new one; leaving a page with changes still asks once, and a file you clicked for is still your click's.
+  Test: ContentBlockerTests.aPageSentOnFollowsTheSiteItLandsOn
+  Test: LeavePageTests.aLinkSentOnAsksOnce
+  Test: PageDownloadsTests.aFileSentOnIsStillTheClicks
+- Sent on by Back, Forward or Reload, or in a window that still has the page that opened it (a sign-in window, which talks to it) → the page it lands on goes without ad blocking until it's next loaded, and the two pages stay connected.
+  Test: ContentBlockerTests.aWindowSentOnKeepsThePageThatOpenedIt
 - A pop-up window → without ad blocking where its own site has it off, as in a tab, and where the page that opened it does.
   Test: ContentBlockerTests.aPopUpWindowFollowsItsSiteAndItsOpener
 - Turned off again → the site's own choices for each come back exactly as they were; none of them changed while it was on.

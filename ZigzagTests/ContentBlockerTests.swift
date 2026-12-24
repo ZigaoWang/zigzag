@@ -40,6 +40,18 @@ enum TestLists {
         }
     }
 
+    /// An address on the same server under its other name, another site to Zigzag, that sends the page on to `url`.
+    static func sending(to url: URL) throws -> URL {
+        let port = try #require(url.port), other = url.host() == "localhost" ? "127.0.0.1" : "localhost"
+        return try #require(URL(string: "http://\(other):\(port)/to?\(url.absoluteString)"))
+    }
+
+    /// The server's answer at such an address.
+    nonisolated static func sendingOn(_ path: String) -> LocalPageServer.Reply? {
+        guard path.hasPrefix("/to?") else { return nil }
+        return LocalPageServer.Reply(status: "302 Found", headers: ["Location": String(path.dropFirst("/to?".count))])
+    }
+
     /// Whether a request the list stops gets through.
     static func loadsAds(in page: WKWebView) async throws -> Bool {
         try await page.callAsyncJavaScript("return await fetch('/ads/' + Math.random()).then(() => true, () => false)", contentWorld: .page) as? Bool == true
@@ -178,7 +190,7 @@ struct ContentBlockerTests {
     // MARK: Each page's own
 
     private static func pages() throws -> LocalPageServer {
-        try LocalPageServer { _, _ in .html("<!doctype html><title>page</title>") }
+        try LocalPageServer { _, path in TestLists.sendingOn(path) ?? .html("<!doctype html><title>page</title>") }
     }
 
     /// The same server under another name, another site to Zigzag.
@@ -221,6 +233,84 @@ struct ContentBlockerTests {
             try await Self.arrived(again, in: app.ensureWebView())
             #expect(try await TestLists.loadsAds(in: app.ensureWebView()))
             #expect(try await TestLists.loadsAds(in: opened.ensureWebView()) == false)
+        }
+    }
+
+    private static func goTo(_ url: URL, in page: WKWebView) async throws {
+        _ = try await page.callAsyncJavaScript("location.href = address", arguments: ["address": url.absoluteString], contentWorld: .page)
+    }
+
+    /// WebKit leaves the lists out of a load to its end: one an allowed site sends on to a blocked one is loaded again.
+    @Test func aPageSentOnFollowsTheSiteItLandsOn() async throws {
+        let server = try Self.pages()
+        let site = try await server.start()
+        defer { server.stop() }
+        try await TestLists.using(allowed: ["localhost"]) {
+            let tab = try await Self.tab(at: site.appending(path: "first"))
+            defer { tab.close() }
+            let page = tab.ensureWebView()
+            // An address of yours, then a link in the page.
+            let typed = site.appending(path: "typed"), linked = site.appending(path: "linked")
+            tab.load(try TestLists.sending(to: typed), by: .you)
+            try await Self.arrived(typed, in: page)
+            #expect(tab.url == typed)
+            #expect(try await TestLists.loadsAds(in: page) == false)
+            try await Self.goTo(TestLists.sending(to: linked), in: page)
+            try await Self.arrived(linked, in: page)
+            #expect(tab.url == linked)
+            #expect(try await TestLists.loadsAds(in: page) == false)
+            #expect(page.backForwardList.backList.map(\.url.path) == ["/first", "/typed"])
+            // The other way round.
+            let allowed = try Self.localhost(site).appending(path: "allowed")
+            tab.load(try TestLists.sending(to: allowed), by: .you)
+            try await Self.arrived(allowed, in: page)
+            #expect(try await TestLists.loadsAds(in: page))
+        }
+    }
+
+    /// A window sent back from an allowed site keeps the page that opened it, which a sign-in talks to and loading it
+    /// again would cut off. One opened without it is blocked.
+    @Test(arguments: [true, false])
+    func aWindowSentOnKeepsThePageThatOpenedIt(hasOpener: Bool) async throws {
+        let server = try Self.pages()
+        let site = try await server.start()
+        defer { server.stop() }
+        try await TestLists.using(allowed: ["localhost"]) {
+            let host = WindowlessHost()
+            let app = try await Self.tab(at: site.appending(path: "app"))
+            app.host = host
+            defer { (host.tabs + [app]).forEach { $0.close() } }
+            let signIn = try Self.localhost(site).appending(path: "signin"), back = site.appending(path: "back")
+            _ = try await app.ensureWebView().callAsyncJavaScript("window.open(address, '_blank', features)",
+                arguments: ["address": signIn.absoluteString, "features": hasOpener ? "" : "noopener"], contentWorld: .page)
+            let window = try #require(host.tabs.first).ensureWebView()
+            try await Self.arrived(signIn, in: window)
+            try await Self.goTo(TestLists.sending(to: back), in: window)
+            try await Self.arrived(back, in: window)
+            #expect(try await window.callAsyncJavaScript("return !!window.opener", contentWorld: .page) as? Bool == hasOpener)
+            #expect(try await TestLists.loadsAds(in: window) == hasOpener)
+        }
+    }
+
+    /// An allowed site and a blocked one that send each other on without end stop, as any two do.
+    @Test func sitesThatSendEachOtherOnStillEnd() async throws {
+        let asked = ProfileProxyTests.Counter(), port = OSAllocatedUnfairLock(initialState: 0)
+        let server = try LocalPageServer { _, path in
+            asked.add()
+            let next = path == "/ping" ? "127.0.0.1:\(port.withLock { $0 })/pong" : "localhost:\(port.withLock { $0 })/ping"
+            return LocalPageServer.Reply(status: "302 Found", headers: ["Location": "http://" + next])
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        port.withLock { $0 = site.port ?? 0 }
+        try await TestLists.using(allowed: ["localhost"]) {
+            let tab = Tab(url: nil, spaceID: UUID())
+            defer { tab.close() }
+            tab.load(try Self.localhost(site).appending(path: "ping"))
+            let page = tab.ensureWebView()
+            for _ in 0..<200 where !ErrorPage.mayReturn(to: page) { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(ErrorPage.mayReturn(to: page))
+            #expect(asked.count < 100)
         }
     }
 
