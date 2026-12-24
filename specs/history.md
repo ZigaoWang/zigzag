@@ -39,6 +39,10 @@
   Test: HistoryClustersTests.runsOfTwoStayRows
 - A page with no title → named by its file name, else its site.
   Test: HistoryStoreTests.aPDFIsListedByItsFileName
+- A page, or a site's own route, left a moment after its title came → listed by that title all the same.
+  Test: EverydayFlowsTests.pagesLeftQuicklyKeepTheirTitlesInHistory
+- A page that changes its title while the next one loads → the title is the page's you see, never the next one's.
+  Test: EverydayFlowsTests.aTitleChangedWhileTheNextPageLoadsIsThePagesShown
 
 ## Search
 - Words typed → pages with every word in the title or address, in any order, ignoring case, accents and full-width letters.

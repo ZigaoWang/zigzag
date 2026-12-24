@@ -2802,6 +2802,23 @@ final class Tab: NSObject {
         profile.history.recordVisit(url: url, title: named, count: Self.visitCount(countsVisit: countsVisit))
     }
 
+    /// Written once the title settles: a page that counts in its title ("(3) Inbox") isn't a database write every second.
+    private func recordTitle(_ title: String, for url: URL) {
+        guard !isPrivate else { return }
+        if let waiting = titleWrite {
+            // For a page since left, it has settled.
+            if waiting.url != url { waiting.work.perform() }
+            waiting.work.cancel()
+        }
+        let history = profile.history
+        let work = DispatchWorkItem { [weak self] in
+            self?.titleWrite = nil
+            history.updateTitle(title, for: url)
+        }
+        titleWrite = (url, work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
+    }
+
     /// 1 for a load, 0 for a same-document change.
     static func visitCount(countsVisit: Bool) -> Int { countsVisit ? 1 : 0 }
 
@@ -2820,15 +2837,8 @@ final class Tab: NSObject {
                     self.titleIsPageBefores = false
                     self.title = title
                     self.changed.send(.title)
-                    // Written once the title settles: a page that counts in its title ("(3) Inbox") isn't a database
-                    // write every second.
-                    if let url = self.url, !self.isPrivate {
-                        self.titleWrite?.cancel()
-                        let history = self.profile.history
-                        let write = DispatchWorkItem { history.updateTitle(title, for: url) }
-                        self.titleWrite = write
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: write)
-                    }
+                    // The page shown: `url` can already be the next one's.
+                    if let url = WebKitPrivateAPI.committedURL(of: wv) ?? wv.url { self.recordTitle(title, for: url) }
                 }
             },
             webView.observe(\.url, options: [.new]) { [weak self] wv, _ in
@@ -3053,8 +3063,8 @@ final class Tab: NSObject {
         func site(_ url: URL) -> String { FaviconStore.siteKey(for: url) ?? url.scheme ?? "" }
         return site(previous) == site(committed)
     }
-    /// The title waiting to go into History, a moment after the page last changed it.
-    private var titleWrite: DispatchWorkItem?
+    /// The title waiting to go into History, a moment after the page last changed it, and that page's address.
+    private var titleWrite: (url: URL, work: DispatchWorkItem)?
 
     /// The page changed its icon links (a light or dark swap): read them again.
     func pageIconsChanged() { refreshFavicon() }

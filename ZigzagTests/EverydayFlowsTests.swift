@@ -1960,6 +1960,43 @@ import WebKit
         }
     }
 
+    /// history.md: a page, or a site's own route, left before its title settled is still listed by that title.
+    @Test func pagesLeftQuicklyKeepTheirTitlesInHistory() async throws {
+        let server = try namedPages()
+        let base = try await server.start()
+        defer { server.stop() }
+        try await pageWindow(base.appendingPathComponent("first")) { _, tab in
+            #expect(await until(10) { tab.title == "first" })
+            let page = try #require(tab.webView)
+            _ = try await page.evaluateJavaScript("location.href = '/second'; ''")
+            #expect(await until(10) { tab.title == "second" })
+            for route in ["third", "fourth"] {
+                _ = try await page.evaluateJavaScript("history.pushState(null, '', '/\(route)'); document.title = '\(route)'; ''")
+                #expect(await until { tab.title == route })
+            }
+            for name in ["first", "second", "third", "fourth"] {
+                let url = base.appendingPathComponent(name)
+                #expect(await until { tab.profile.history.item(for: url)?.entry.title == name }, "\(name)")
+            }
+        }
+    }
+
+    /// history.md: with the next address typed and still loading, a new title is the page's you see.
+    @Test func aTitleChangedWhileTheNextPageLoadsIsThePagesShown() async throws {
+        let server = try LocalPageServer { _, path in path.hasPrefix("/slow") ? nil : .html("<title>Inbox</title><p>inbox") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let inbox = base.appendingPathComponent("inbox"), slow = base.appendingPathComponent("slow")
+        try await pageWindow(inbox) { _, tab in
+            #expect(await settled(tab, at: inbox))
+            #expect(await until { tab.title == "Inbox" })
+            tab.load(slow, by: .you)
+            #expect(tab.url == slow)
+            _ = try await tab.webView?.evaluateJavaScript("document.title = 'Inbox, 1 new'; ''")
+            #expect(await until { tab.profile.history.item(for: inbox)?.entry.title == "Inbox, 1 new" })
+        }
+    }
+
     /// A file in Quick Look is pictured for a swipe back to it as the viewer shows it, not as the blank page under it.
     @Test func aQuickLookFileIsPicturedAsItsViewerShowsIt() async throws {
         try #require(SwipeNavigator.anyOn, "swiping between pages is off on this Mac")
