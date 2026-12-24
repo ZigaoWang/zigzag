@@ -539,6 +539,16 @@ struct ColorWheelDragTests {
         #expect(plain.debugState.swatch == 0)
         #expect(!plain.debugState.defaultsOn)
     }
+
+    /// Use Default Colors' words start on the edge the labels' do.
+    @Test func useDefaultColorsLinesUpWithTheLabels() throws {
+        let editor = SpaceLookEditor(space: SpaceInfo(name: "School", color: .slate), defaultColor: .slate, dark: false)
+        editor.frame = NSRect(x: 0, y: 0, width: 276, height: editor.preferredHeight)
+        editor.layoutSubtreeIfNeeded()
+        let button = try #require(editor.subviews.compactMap { $0 as? TextButton }.first)
+        let label = try #require(editor.subviews.compactMap { $0 as? Label }.first)
+        #expect(abs(button.frame.minX + button.textInset - (label.frame.minX + Label.inset)) < 0.5)
+    }
 }
 
 /// Where the space editor opens: at what opened it, always inside the window.

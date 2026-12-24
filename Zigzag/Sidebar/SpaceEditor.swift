@@ -1794,7 +1794,7 @@ final class SpaceLookEditor: NSView {
         y += sliderHeight + Tokens.Space.x3
         let size = defaultsButton.intrinsicContentSize
         // Its words start on the labels' edge.
-        let buttonX = Label.inset - defaultsButton.textInset
+        let buttonX = -defaultsButton.textInset
         defaultsButton.frame = NSRect(x: buttonX, y: y, width: min(size.width, width - buttonX), height: size.height)
     }
 
