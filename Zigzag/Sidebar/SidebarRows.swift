@@ -79,7 +79,10 @@ class SidebarRowView: InteractiveView {
             frame.origin.x = bounds.width - frame.maxX
             view.frame = frame
         }
+        didMirror()
     }
+    /// What sits on an icon's corner goes back on it: icons move in the mirror image but aren't turned round.
+    func didMirror() {}
 
     override func layout() {
         beginLayout()
@@ -554,15 +557,27 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     }
 
     /// Always there while a pinned tab is away from its page: a short slanted stroke, the ribbon's own slant,
-    /// between the icon and the title, so you can tell at a glance it isn't on its pinned page.
-    private lazy var awayMark: CAShapeLayer = {
-        let mark = CAShapeLayer()
-        mark.lineWidth = 1.6
-        mark.lineCap = .round
-        mark.fillColor = nil
+    /// between the icon and the title, so you can tell at a glance it isn't on its pinned page. A view, so it's mirrored
+    /// and fades with the names.
+    private lazy var awayMark: NSView = {
+        let mark = NSView(frame: NSRect(x: 0, y: 0, width: 6, height: 11))
+        mark.wantsLayer = true
+        awayStroke.frame = mark.bounds
+        mark.layer?.addSublayer(awayStroke)
         mark.isHidden = true
-        layer?.addSublayer(mark)
+        addSubview(mark)
         return mark
+    }()
+    private lazy var awayStroke: CAShapeLayer = {
+        let stroke = CAShapeLayer()
+        stroke.lineWidth = 1.6
+        stroke.lineCap = .round
+        stroke.fillColor = nil
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: 5, y: 10))
+        path.addLine(to: CGPoint(x: 1, y: 1))
+        stroke.path = path
+        return stroke
     }()
     /// A pinned page none of whose pages is running (never opened, put to sleep, or not loaded yet since Zigzag
     /// reopened): no open card and no unload button, the way a pinned page that was never opened looks (#205).
@@ -1595,17 +1610,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             let shift = nameWidth > 0 ? nameWidth + Tokens.Space.x1 : 0
             title.frame.origin.x += shift
             title.frame.size.width = max(0, title.frame.width - shift)
-            let x = title.frame.minX
-            let h: CGFloat = 11
-            Tokens.Motion.withoutAnimation {
-                awayMark.isHidden = renaming
-                awayMark.frame = CGRect(x: x, y: (bounds.height - h) / 2, width: 6, height: h)
-                let path = CGMutablePath()
-                path.move(to: CGPoint(x: 5, y: isFlipped ? 1 : h - 1))
-                path.addLine(to: CGPoint(x: 1, y: isFlipped ? h - 1 : 1))
-                awayMark.path = path
-                awayMark.strokeColor = cgColor(Tokens.Color.textTertiary)
-            }
+            awayMark.isHidden = renaming
+            awayMark.frame.origin = NSPoint(x: title.frame.minX, y: (bounds.height - awayMark.frame.height) / 2)
+            Tokens.Motion.withoutAnimation { awayStroke.strokeColor = cgColor(Tokens.Color.textTertiary) }
             title.frame.origin.x += 6 + Tokens.Space.x1
             title.frame.size.width = max(0, title.frame.width - 6 - Tokens.Space.x1)
         }
@@ -1623,6 +1630,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         }
         layoutRenameField()
         layoutTitleFade()
+    }
+
+    override func didMirror() {
+        let speakers = [(icon, audioButton), (partnerIcon, partnerAudioButton)] + (extraViews ?? []).map { ($0.icon, $0.audio) }
+        for (icon, speaker) in speakers where !speaker.isHidden && SpeakerBadge.isBadge(speaker) { SpeakerBadge.place(speaker, on: icon) }
     }
 
     /// The title fades right before the leftmost trailing control covering it, and at its own end otherwise, with the
@@ -2119,6 +2131,8 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
             chip.contents = FaviconView.renderBadge(side: spot.width, scale: scale, color: color, mark: mark)
         }
     }
+
+    override func didMirror() { layoutChip() }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()

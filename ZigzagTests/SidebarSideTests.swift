@@ -403,6 +403,25 @@ struct PinnedSpaceNameTests {
         _ = tab
     }
 
+    /// The slash of a moved-on row: the one mark in it drawn as a stroke.
+    private func slash(_ row: TabRowView) -> NSView? {
+        row.subviews.first { $0.layer?.sublayers?.contains { $0 is CAShapeLayer } == true }
+    }
+
+    /// Between the pinned page's name and the page's own, in the sidebar and in the folded one widened on the right,
+    /// where the row is its mirror image.
+    @Test(arguments: [false, true])
+    func aMovedOnPinnedRowsSlashStandsBetweenItsNames(_ onRight: Bool) throws {
+        let (row, tab) = row(pinned: true, away: true)
+        row.iconTrailing = onRight
+        let names = frames(row).sorted { $0.minX < $1.minX }
+        try #require(names.count == 2)
+        let mark = try #require(slash(row))
+        #expect(!mark.isHidden)
+        #expect(names[0].maxX <= mark.frame.minX && mark.frame.maxX <= names[1].minX, "\(mark.frame) between \(names)")
+        _ = tab
+    }
+
     @Test func theTabYouAreOnKeepsRoomForItsCloseButton() {
         let (row, tab) = row(pinned: false, away: false)
         row.isSelected = true

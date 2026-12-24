@@ -1292,6 +1292,60 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Widened on either side, what sits on an icon's corner stays on it, where the icon is cut for it: a split page's
+    /// speaker and a live folder's chip.
+    @Test(arguments: [false, true])
+    func widenedTheMarksStayOnTheirIcons(_ onRight: Bool) throws {
+        let side = Tokens.Sidebar.foldedTile, across: CGFloat = 228
+        let tabs = (0..<2).map { Tab(url: URL(string: "https://example.com/\($0)"), title: "Page \($0)", spaceID: UUID()) }
+        for tab in tabs { tab.debugShowSound(playing: true, muted: false) }
+        let split = TabRowView(frame: NSRect(x: 0, y: 0, width: across, height: TabRowView.iconOnlyHeight(side: side, pages: 2)))
+        split.configure(tab: tabs[0])
+        split.configure(parts: [TabRowView.Part(page: tabs[1])])
+        split.iconOnly = true
+        split.stacksTitles = true
+        split.iconTrailing = onRight
+        split.layoutSubtreeIfNeeded()
+        let icons = split.subviews.compactMap { $0 as? FaviconView }.filter { !$0.isHidden }
+        let speakers = [split.audioButton, split.partnerAudioButton]
+        #expect(icons.count == 2 && speakers.allSatisfy { !$0.isHidden && SpeakerBadge.isBadge($0) })
+        for icon in icons {
+            let cut = split.convert(try #require(icon.speakerCut), from: icon)
+            #expect(speakers.contains { abs($0.frame.midX - cut.midX) < 0.01 && abs($0.frame.midY - cut.midY) < 0.01 }, "\(speakers.map(\.frame)) \(cut)")
+        }
+
+        let folder = FolderRowView(frame: NSRect(x: 0, y: 0, width: across, height: side))
+        folder.configure(name: "Feed", open: false, count: 3, live: true)
+        folder.iconTrailing = onRight
+        folder.layoutSubtreeIfNeeded()
+        let icon = try #require(folder.subviews.first { $0 is NSImageView && $0.frame.width == Tokens.Sidebar.favicon }).frame
+        #expect((icon.midX > across / 2) == onRight)
+        // The chip is a layer of the row's own, no view's.
+        let chip = try #require(folder.layer?.sublayers?.first { $0.delegate == nil && $0.contents != nil && !$0.isHidden })
+        #expect(abs(chip.frame.minX - icon.minX - FaviconView.badgeFrame(side: icon.width).minX) < 0.01, "\(chip.frame) \(icon)")
+    }
+
+    /// A moved-on pinned row's slash goes with its names as the sidebar goes back to the column.
+    @Test(arguments: [false, true])
+    func widenedAMovedOnRowsSlashGoesWithItsNames(_ onRight: Bool) throws {
+        try with(["addressBarPlace": "off", "sidebarOnRight": onRight]) {
+            try window(onRight: onRight) { controller, tabs in
+                let space = tabs[0].spaceID
+                let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Apple")!, title: "Apple", to: space))
+                controller.tabManager.adoptBookmarkTab(Tab(url: URL(string: "http://127.0.0.1:9/icons/MacBook")!, title: "MacBook Pro", spaceID: space), bookmarkID: pin.id)
+                fold(controller)
+                rest(on: middle(try #require(controller.sidebar.list.row(for: tabs[2]))), in: controller)
+                try #require(controller.sidebar.isWidened)
+                settle(controller)
+                let row = try #require(controller.sidebar.list.row(forBookmark: pin.id) as? TabRowView)
+                try #require(row.isAway)
+                let slash = try #require(row.subviews.first { $0.layer?.sublayers?.contains { $0 is CAShapeLayer } == true })
+                #expect(controller.sidebar.debugWidenedParts.names.contains { $0 === slash })
+                controller.root.debugEdgePointer(nil)
+            }
+        }
+    }
+
     @Test func aClickOnATileActsAtOnce() throws {
         let (controller, manager, tabs, close) = try foldedWindow(["Wikipedia", "GitHub", "Apple"])
         defer { close() }
