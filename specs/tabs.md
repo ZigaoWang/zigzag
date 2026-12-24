@@ -282,6 +282,8 @@
   Test: InPageMiniHostTests.aTabSwitchClosesTheDockedMini
 - Go to another tab or space while the Mini over a page has changes it may lose → it asks “Leave this page?” over where you went; Leave closes it there, Stay goes back to the tab it's over, the Mini as it was. One already asking, after Esc or a click on the dimmed page, brings you back to its question.
   Test: LeavePageTests.leavingTheTabAMiniIsOverAsksAndStayGoesBackToIt
+- Close another tab whose page would ask while a Mini with changes it may lose is over the page you're on → the Mini asks first, then the tab, one question at a time; Stay on the Mini's keeps both.
+  Test: LeavePageTests.closingAnotherTabThatAsksAsksTheMiniFirst
   Test: LeavePageTests.leavingTheTabOfAMiniThatIsAskingComesBackToTheQuestion
 - A page asks “Leave this page?” as it closes, with a Mini over it → the Mini closes, asking first if its own page has changes it may lose, and the question shows.
   Test: LeavePageTests.aPageThatAsksUnderAMiniShowsItsQuestion

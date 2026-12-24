@@ -4517,9 +4517,25 @@ extension Tab: WKUIDelegate {
     @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
-        if leaveAnswer != nil { showQuestion() }
         // With no one there it leaves, as WebKit did without asking, and the app is told.
         noteUnanswered(.leave, message)
+        guard leaveAnswer != nil, let browser = host as? BrowserWindowController else {
+            if leaveAnswer != nil { showQuestion() }
+            askWhetherToLeave(webView, completionHandler)
+            return
+        }
+        browser.inPageMini.makeRoom(for: self) { [weak self] cleared in
+            guard let self, cleared else {
+                completionHandler(false)
+                self?.answerLeave(false)
+                return
+            }
+            showQuestion()
+            askWhetherToLeave(webView, completionHandler)
+        }
+    }
+
+    private func askWhetherToLeave(_ webView: WKWebView, _ completionHandler: @escaping (Bool) -> Void) {
         Task { @MainActor in
             let leaves = await PageDialogs.leave(webView, window: promptWindow)
             completionHandler(leaves)

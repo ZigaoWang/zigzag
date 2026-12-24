@@ -160,6 +160,20 @@ final class InPageMiniHost {
         }
     }
 
+    /// `tab` is about to ask before it closes, and coming to the front it would close the Mini over another tab: the
+    /// Mini asks first, so one question shows at a time. `then(false)`: the Mini stays, so `tab` does too.
+    func makeRoom(for tab: Tab, then: @escaping (Bool) -> Void) {
+        guard let record, record.hostTabID != tab.id else { then(true); return }
+        let controller = record.controller
+        asked = controller
+        controller.askToClosePage { [weak self, weak controller] leaves in
+            guard let self else { then(leaves); return }
+            asked = nil
+            if leaves, let controller, self.record?.controller === controller { closeShown() }
+            then(leaves)
+        }
+    }
+
     /// `tab` asks before it closes, and the Mini over it would cover the question: the Mini closes, asking first too.
     func makeWay(for tab: Tab) {
         guard record?.hostTabID == tab.id else { return }

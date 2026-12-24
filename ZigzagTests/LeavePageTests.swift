@@ -528,6 +528,32 @@ import WebKit
         }
     }
 
+    /// Closing another tab that asks, with a Mini that asks over the page you're on: one question at a time, the Mini's
+    /// first. Stay on it keeps the other tab too.
+    @Test func closingAnotherTabThatAsksAsksTheMiniFirst() async throws {
+        try await inWindow(["/plain", "/draft"]) { controller, tabs in
+            let manager = controller.tabManager, other = tabs[1]
+            try await use([other], in: manager)
+            let mini = try await openMini(from: tabs[0], in: controller)
+            let page = try #require(mini.tab.webView), behind = try #require(other.webView)
+            controller.closeWithUndo(other)
+            #expect(await until { PageDialogSheet.isUp(on: page) })
+            #expect(!PageDialogSheet.isUp(on: behind) && manager.selectedTab === tabs[0])
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!PageDialogSheet.isUp(on: page) && !PageDialogSheet.isUp(on: behind), "nothing asks any more")
+            #expect(mini.isDockedInPage && !other.isClosed && manager.selectedTab === tabs[0])
+
+            controller.closeWithUndo(other)
+            #expect(await until { PageDialogSheet.isUp(on: page) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { mini.tab.isClosed && PageDialogSheet.isUp(on: behind) }, "then the tab itself")
+            #expect(manager.selectedTab === other)
+            PageDialogSheet.debugConfirm()
+            #expect(await until { other.isClosed })
+        }
+    }
+
     /// Asked already, by Esc or a click on the dim: the question stays in front, over the tab it's about.
     @Test func leavingTheTabOfAMiniThatIsAskingComesBackToTheQuestion() async throws {
         try await inWindow(["/plain", "/plain"]) { controller, tabs in
