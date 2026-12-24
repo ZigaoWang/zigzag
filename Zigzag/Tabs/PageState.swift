@@ -183,7 +183,8 @@ nonisolated struct PageState: Equatable, Sendable {
     static let frameReader = """
     (() => {
     \(typedRules)
-      return [...(window.__zigzagTyped || [])].some(holdsText);
+      // A frame of a page WebKit only keeps for Back has no parent: what's typed there isn't in the page you're on.
+      return !!window.parent && [...(window.__zigzagTyped || [])].some(holdsText);
     })()
     """
 
