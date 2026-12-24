@@ -173922,25 +173922,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suchen oder Adresse eingeben"
+            "value" : "Suche oder Adresse"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Busca o escribe una dirección"
+            "value" : "Búsqueda o dirección"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chercher ou saisir l’adresse"
+            "value" : "Recherche ou adresse"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerca o inserisci un indirizzo"
+            "value" : "Cerca o digita indirizzo"
           }
         },
         "ja" : {
@@ -173976,7 +173976,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Введите запрос или адрес"
+            "value" : "Поиск или адрес"
           }
         },
         "tr" : {

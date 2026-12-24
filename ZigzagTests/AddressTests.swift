@@ -599,6 +599,25 @@ struct AddressTests {
         _ = window
     }
 
+    /// The prompt is whole beside the star and Site Controls in every language, at the width the sidebar opens at (#1057).
+    @Test func thePromptFitsTheSidebarInEveryLanguage() throws {
+        let address = AddressView(frame: NSRect(x: 0, y: 0, width: Tokens.Metric.sidebarWidth - Tokens.Sidebar.edge * 2, height: Tokens.Sidebar.addressHeight))
+        address.setSaved(false, canSave: true)
+        address.show(url: nil, notSecure: false)
+        address.layoutSubtreeIfNeeded()
+        let room = address.labelFrame.width - Label.inset * 2
+        let key = "Search or enter address"
+        var prompts = ["en": key]
+        for language in ["de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt-BR", "ru", "tr", "zh-Hans", "zh-Hant"] {
+            let bundle = try #require(Bundle(path: Bundle.main.path(forResource: language, ofType: "lproj") ?? ""))
+            prompts[language] = bundle.localizedString(forKey: key, value: nil, table: nil)
+        }
+        for (language, prompt) in prompts {
+            let width = ceil(Label(prompt, font: Tokens.Font.sidebarRow()).inkWidth)
+            #expect(width <= room, "\(language): \(prompt) is \(width) wide in \(room)")
+        }
+    }
+
     @Test func searches() {
         #expect(CommandRanker.url(from: "node.js") == nil)
         #expect(CommandRanker.url(from: "main.swiftui") == nil)
