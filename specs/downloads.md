@@ -42,11 +42,12 @@
   Test: DownloadStartTests.aFileThatCameInWholeOutlivesItsCanceledRow
 - A server whose certificate you chose to trust → sends its files too, also one paused, stopped or failed and started again; any other certificate no Mac trusts still stops the download.
   Test: DownloadStartTests.aServerYouTrustSendsItsFiles
-- A file that needs a name and password → asks for them as the site's page would, also when it's started again; an AI app's download never asks.
+- A file that needs a name and password → asks for them as the site's page would, also when it's started again, or you chose Download Linked File on another site's page. A download another site's page starts by itself never asks, nor does an AI app's.
   Test: DownloadStartTests.aDownloadThatNeedsASignInAsks
   Test: DownloadStartTests.aResumedDownloadThatNeedsASignInAsks
+  Test: DownloadStartTests.aFileOnAnotherSiteAsksOnlyWhenYouChoseIt
   Test: DownloadStartTests.anAIAppsDownloadNeverAsksToSignIn
-- A download started again → asks over its site's page when that's in front, else over the whole window: the one it was started from, or your front one of its kind (private or not), never one that's minimized or closed.
+- A download you started again, or from a page's menu → asks over its site's page when that's in front, else over the whole window: the one it was started from, or your front one of its kind (private or not), never one that's minimized or closed.
   Test: DownloadStartTests.aDownloadTriedAgainAsksInAWindowYouCanSee
 - A download that doesn't get the sign-in it needs → saves nothing, never the site's error page under the file's name: canceled in the sheet it's canceled, and one that couldn't ask fails, both with Try Again.
   Test: DownloadStartTests.aDownloadCanceledAtItsSignInSavesNothing

@@ -529,11 +529,12 @@ struct DownloadStartTests {
         /// Its downloads, one started again included.
         var rows: [DownloadItem] { DownloadManager.shared.items.filter { $0.sourceURL?.lastPathComponent == name } }
 
+        func request(_ kind: String) -> URLRequest { URLRequest(url: site.appendingPathComponent(kind + "/" + name)) }
+
         /// From a page of its own, or from `page` in `window`.
         func download(_ kind: String, on page: WKWebView? = nil, in window: NSWindow? = nil, profile: UUID? = nil) async -> DownloadItem {
-            let url = site.appendingPathComponent(kind + "/" + name)
-            return await withCheckedContinuation { done in
-                (page ?? webView).startDownload(using: URLRequest(url: url)) { download in
+            await withCheckedContinuation { done in
+                (page ?? webView).startDownload(using: request(kind)) { download in
                     done.resume(returning: DownloadManager.shared.track(download, window: window, profile: profile))
                 }
             }
@@ -950,12 +951,51 @@ struct DownloadStartTests {
         }
     }
 
+    /// Download Linked File on another site's page asks for the file's sign-in. A download that page starts by itself never
+    /// does, and fails.
+    @Test func aFileOnAnotherSiteAsksOnlyWhenYouChoseIt() async throws {
+        let parts = try await Parts()
+        defer { parts.end() }
+        try await signingIn(parts) { window, signIns in
+            let host = WindowHost(window: window), tab = Tab(url: nil, spaceID: UUID())
+            tab.host = host
+            let page = tab.ensureWebView()
+            window.contentView?.addSubview(page)
+            defer {
+                page.removeFromSuperview()
+                tab.close()
+            }
+            page.loadHTMLString("<title>links</title>", baseURL: URL(string: "https://example.com/"))
+            try await parts.wait { page.title == "links" && !page.isLoading }
+            parts.gate.lockOnce()
+            let started = await parts.download("whole", on: page, in: window)
+            try await parts.wait { started.state != .downloading }
+            #expect(started.state == .failed)
+            #expect(started.failure == DownloadManager.reason(for: URLError(.userAuthenticationRequired)))
+            #expect(signIns.asked == 0)
+            #expect(parts.names.isEmpty)
+            DownloadManager.shared.remove(started)
+            parts.gate.lockOnce()
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                page.startDownload(using: parts.request("whole")) { download in
+                    tab.webView(page, contextMenuDidCreate: download)
+                    done.resume()
+                }
+            }
+            let chosen = try #require(parts.rows.first)
+            try await parts.wait { chosen.state != .downloading }
+            #expect(chosen.state == .finished)
+            #expect(signIns.asked == 1)
+            #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+        }
+    }
+
     /// Tried again on a hidden page, it asks in a window of its kind you can see, never one out of sight.
     @Test func aDownloadTriedAgainAsksInAWindowYouCanSee() async throws {
         let parts = try await Parts(isPrivate: true)
         defer { parts.end() }
-        let hidden = WindowManager.shared.newWindow(isPrivate: true, placement: .behind)
-        let seen = WindowManager.shared.newWindow(isPrivate: true, placement: .behind)
+        let hidden = WindowManager.shared.newWindow(showCommandBar: false, isPrivate: true, placement: .behind)
+        let seen = WindowManager.shared.newWindow(showCommandBar: false, isPrivate: true, placement: .behind)
         defer {
             hidden.window?.close()
             seen.window?.close()
@@ -964,7 +1004,7 @@ struct DownloadStartTests {
         try await signingIn(parts) { window, signIns in
             signIns.answer = .cancel
             parts.gate.lockOnce()
-            let item = await parts.download("whole", window: window)
+            let item = await parts.download("whole", in: window)
             try await parts.wait { item.state != .downloading }
             #expect(item.state == .cancelled)
             signIns.answer = .none

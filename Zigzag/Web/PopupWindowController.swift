@@ -1185,7 +1185,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     @objc(_webView:contextMenuDidCreateDownload:)
     func webView(_ webView: WKWebView, contextMenuDidCreate download: WKDownload) {
-        DownloadManager.shared.track(download, window: window)
+        DownloadManager.shared.track(download, window: window).startedByYou = true
     }
 
     /// The page's own Print button (`window.print()`), as in a tab (`PagePrinting`).

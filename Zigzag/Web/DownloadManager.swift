@@ -90,8 +90,8 @@ final class DownloadItem {
     }
     /// The data store it came from, so a paused download resumes with the same cookies (a private one's own).
     fileprivate weak var dataStore: WKWebsiteDataStore?
-    /// Started again from its row: it comes in on whichever page is open, not the one it's from.
-    fileprivate var startedAgain = false
+    /// Started by you, from its row or a page's menu: whatever page it comes in on, it asks for itself.
+    var startedByYou = false
     /// What its sign-in or certificate sheet is for, while it waits for one.
     fileprivate var asking: AskingLoad?
     /// From a private window: listed only in private windows, and forgotten when the last one closes.
@@ -861,7 +861,7 @@ final class DownloadManager: NSObject {
         guard item.missingDisk == nil else { changed.send(item); return }
         guard let webView = webView(for: item) else { return }
         item.state = .downloading
-        item.startedAgain = true
+        item.startedByYou = true
         changed.send(item)
         let attach: @MainActor (WKDownload) -> Void = { [weak self] download in
             MainActor.assumeIsolated {
@@ -975,7 +975,7 @@ final class DownloadManager: NSObject {
         if let data = Self.takeResumeData(of: item) {
             item.failure = nil
             item.state = .downloading
-            item.startedAgain = true
+            item.startedByYou = true
             changed.send(item)
             webView.resumeDownload(fromResumeData: data) { [weak self] download in
                 MainActor.assumeIsolated {
@@ -1002,7 +1002,7 @@ final class DownloadManager: NSObject {
                 self.items.removeAll { $0 === item }
                 // The last private window may have closed before WebKit answered.
                 let new = self.track(download, window: window ?? webView.window, isForgotten: item.isPrivate && session != self.privateSession)
-                new.startedAgain = true
+                new.startedByYou = true
                 if let helper { self.helpers[new.id] = helper }
             }
         }
@@ -1233,9 +1233,9 @@ extension DownloadManager: WKDownloadDelegate {
             return await AuthenticationPrompt.respond(to: challenge, window: nil, store: store, page: webView)
         }
         let isOnItsSite = AuthenticationPrompt.mayAnswer(pageHost: webView.url?.host() ?? "", askingHost: space.host)
-        let isYours = item.startedAgain && !item.isForAIApps
+        let isYours = item.startedByYou && !item.isForAIApps
         let window = item.isForAIApps ? nil : isYours ? askingWindow(for: item, download) : webView.window
-        // Started again, it asks for itself unless the page there is its site's.
+        // Over the page only when that's its site's: another site's page isn't the one asking.
         let page = isYours && !(isOnItsSite && webView.window === window) ? nil : webView
         let asking = AskingLoad(over: page)
         item.asking = asking
@@ -1250,7 +1250,7 @@ extension DownloadManager: WKDownloadDelegate {
         return answer
     }
 
-    /// Where a download started again asks: the window it was started from, your front one of its kind, or the one it
+    /// Where a download you started asks: the window it was started from, your front one of its kind, or the one it
     /// first came from. Never one you can't see.
     private func askingWindow(for item: DownloadItem, _ download: WKDownload) -> NSWindow? {
         let open = WindowManager.shared.controllers.filter { $0.tabManager.isPrivate == item.isPrivate && $0.window?.isVisible == true }

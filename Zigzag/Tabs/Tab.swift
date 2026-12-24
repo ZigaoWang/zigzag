@@ -4695,7 +4695,7 @@ extension Tab: WKUIDelegate {
     /// (unpublished but long-standing) delegate method; without it they'd go nowhere.
     @objc(_webView:contextMenuDidCreateDownload:)
     func webView(_ webView: WKWebView, contextMenuDidCreate download: WKDownload) {
-        DownloadManager.shared.track(download, window: host?.hostWindow)
+        DownloadManager.shared.track(download, window: host?.hostWindow).startedByYou = true
     }
 
     /// A page's own Print button (`window.print()`): WebKit asks the browser to print through this (WKUIDelegatePrivate,
