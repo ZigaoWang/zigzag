@@ -749,6 +749,9 @@ final class TabManager {
         let together = !alone && pair != nil && panes.count == pair?.count && panes.allSatisfy { $0.bookmarkID == nil }
         let pages = together ? panes : [tab]
         let places = pages.map { page in other.tabsForExtensions.firstIndex { $0 === page } ?? 0 }
+        // Closed and reopened there, one has a new id: ⌘Z here still finds it by the id it left with.
+        let ids = Set(pages.map(\.id))
+        reopenedAs.merge(other.reopenedAs.filter { ids.contains(other.reopenedID($0.key)) }) { _, new in new }
         pages.forEach { other.release($0, toWindow: true) }
         // Each in at the same place, last first, so they keep their order.
         for page in pages.reversed() { insert(page, at: index) }

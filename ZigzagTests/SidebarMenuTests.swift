@@ -740,7 +740,7 @@ struct SidebarRowMenuTests {
     }
 
     /// A page of a split moved to another window, closed and brought back there: ⌘Z there still sends it back into its
-    /// split.
+    /// split, and ⌘Z here then takes back what came before the move.
     @Test func aTabMovedToAWindowGoesBackAfterItClosedAndCameBack() throws {
         try inWindow(["A", "B", "C"], local: true) { controller, tabs, space in
             let there = TabManager(spaceID: space)
@@ -750,12 +750,16 @@ struct SidebarRowMenuTests {
             defer { target.window?.close() }
             let manager = controller.tabManager, undo = target.sidebarUndo
             manager.makeSplit(tabs[0], with: tabs[1])
+            oneStep(controller.sidebarUndo) { controller.moveWithUndo(tabs[2], to: 0, in: space) }
             oneStep(undo) { controller.move([tabs[1]], to: target, at: 0, alone: true) }
             #expect(there.currentTabs.map(\.displayTitle) == ["B", "X"] && manager.split(for: tabs[0]) == nil)
             oneStep(undo) { target.closeWithUndo(tabs[1]) }
             undo.undo()
             undo.undo()
             #expect(there.currentTabs.map(\.displayTitle) == ["X"])
+            #expect(manager.currentTabs.map(\.displayTitle) == ["C", "A", "B"])
+            #expect(manager.partner(of: tabs[0])?.displayTitle == "B")
+            controller.sidebarUndo.undo()
             #expect(manager.currentTabs.map(\.displayTitle) == ["A", "B", "C"])
             #expect(manager.partner(of: tabs[0])?.displayTitle == "B")
         }
