@@ -556,6 +556,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir bağlantıyı izlemek, adres yazmak veya başka bir siteye geri dönmek, sayfada kaybolabilecek değişiklikler varsa artık “Bu sayfadan ayrılınsın mı?” diye soruyor. Önceden yalnızca aynı site içindeki bağlantılar soruyordu ve yazdıklarınız kayboluyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir sayfada ⌘Z artık yalnızca o sayfada yazdıklarınızı veya kenar çubuğundaki son değişikliğinizi, hangisi daha yeniyse onu geri alıyor. Önceden görmediğiniz başka bir sekmede yazdıklarınızı geri alabiliyordu ve sayfanın kendi betiği kenar çubuğundaki değişikliklerinizi geri alabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “12 sekme kapatıldı” gibi bir mesajdaki Geri Al artık tam olarak onu geri alıyor. O zamandan beri bir şey değiştirdiyseniz geri alınamayacağını söylüyor; önceden hiçbir şey olmuyor veya aynı türden daha eski bir değişiklik geri alınıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Uzun bir geçmişi temizlemek veya bunu geri almak artık Zigzag’ı bir an dondurmuyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -557,6 +557,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Following a link, typing an address or going Back to another site now also asks “Leave this page?” if the page has changes it may lose. Before, only links within the same site asked, and what you had typed was gone. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘Z in a page takes back only what you typed there or your last change in the sidebar, whichever came last. Before, it could take back typing in another tab you couldn't see, and a page's own script could undo your changes in the sidebar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Undo in a message like “Closed 12 tabs” takes back exactly that. If you've changed something since, it says it can't, where it did nothing before or took back an older change of the same kind. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Clearing a long history, or taking that back, no longer freezes Zigzag for a moment. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

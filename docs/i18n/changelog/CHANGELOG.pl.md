@@ -556,6 +556,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przejście przez link, wpisanie adresu lub powrót do innej witryny teraz też wywołuje pytanie „Opuścić tę stronę?”, gdy strona ma zmiany, które może stracić. Wcześniej pytały tylko linki w obrębie tej samej witryny, a wpisany tekst przepadał. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘Z na stronie cofa tylko tekst wpisany na niej albo ostatnią zmianę w pasku bocznym, zależnie od tego, co było później. Wcześniej mogło cofnąć tekst wpisany w innej karcie, której nie było widać, a skrypt strony mógł cofać zmiany w pasku bocznym. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - „Cofnij” w komunikacie takim jak „Zamknięto 12 kart” cofa dokładnie to. Jeśli od tego czasu coś się zmieniło, Zigzag informuje, że się nie da; wcześniej nic się nie działo albo cofana była starsza zmiana tego samego rodzaju. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Czyszczenie długiej historii lub cofnięcie tego nie zawiesza już Zigzag na chwilę. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

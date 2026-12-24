@@ -119,6 +119,32 @@ struct SiteIconChoiceTests {
         #expect(cached("/athletic/story") == "red")
     }
 
+    /// However many icons go or stay, the right ones do, and what was saved again since stays as it is.
+    @Test(arguments: [(40, 2), (2, 40), (5, 0), (0, 5)])
+    func iconsMoveAsideAndBack(going: Int, staying: Int) throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("icons-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appendingPathComponent("Icons"), aside = root.appendingPathComponent("Aside")
+        for place in [folder, aside] { try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true) }
+        func names(in place: URL) throws -> Set<String> { Set(try FileManager.default.contentsOfDirectory(atPath: place.path)) }
+        func save(_ name: String, _ text: String) throws -> URL {
+            let file = folder.appendingPathComponent(name)
+            try Data(text.utf8).write(to: file)
+            return file
+        }
+        // The mark that says its icons are the sites' own stays in the folder in use.
+        let mark = try save(".own-first", "")
+        let gone = try (0..<going).map { try save("gone\($0)", "old") }, left = try (0..<staying).map { try save("left\($0)", "old") }
+        FaviconStore.setAside(gone, of: gone + left, in: folder, to: aside)
+        #expect(try names(in: folder) == Set((left + [mark]).map(\.lastPathComponent)))
+        #expect(try names(in: aside) == Set(gone.map(\.lastPathComponent)))
+        let again = try save("gone0", "new"), new = try save("new", "new")
+        FaviconStore.putBack(aside, into: folder)
+        #expect(try names(in: folder) == Set((gone + left + [mark, again, new]).map(\.lastPathComponent)))
+        #expect(try String(contentsOf: again, encoding: .utf8) == "new")
+        #expect(!FileManager.default.fileExists(atPath: aside.path))
+    }
+
     /// Clearing the last hour leaves the icon of a site an open tab, a bookmark or an older page in History still names.
     /// A private window's tab doesn't count, and neither does another port of the same host (#1057).
     @Test func clearingTheLastHourKeepsTheIconsStillNeeded() async throws {

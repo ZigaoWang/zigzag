@@ -556,6 +556,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Folgst du einem Link, gibst eine Adresse ein oder gehst zurück zu einer anderen Website, kommt jetzt auch dann die Frage „Diese Seite verlassen?“, wenn die Seite Änderungen verlieren könnte. Bisher fragten nur Links innerhalb derselben Website, und was du getippt hattest, war weg. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘Z auf einer Seite nimmt nur noch zurück, was du dort getippt hast, oder deine letzte Änderung in der Seitenleiste, je nachdem, was zuletzt kam. Bisher konnte es Getipptes in einem anderen Tab zurücknehmen, den du nicht sahst, und ein Skript der Seite konnte deine Änderungen in der Seitenleiste widerrufen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - „Widerrufen“ in einer Meldung wie „12 Tabs geschlossen“ nimmt genau das zurück. Hast du seitdem etwas geändert, sagt Zigzag, dass es nicht geht. Bisher passierte nichts oder eine ältere Änderung derselben Art wurde zurückgenommen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Einen langen Verlauf zu löschen oder das zu widerrufen, lässt Zigzag nicht mehr kurz einfrieren. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

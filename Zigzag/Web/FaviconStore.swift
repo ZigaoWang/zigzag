@@ -155,12 +155,14 @@ final class FaviconStore {
         Self.keepOldIconsAsStandIns(in: Paths.favicons)
     }
 
+    nonisolated private static let ownFirstMark = ".own-first"
+
     /// A home-screen icon could be kept as a site's own before the two were told apart (#386). Icons kept before then
     /// stay, as stand-ins that a site's own icon replaces when one of its pages loads. Marked in the folder itself,
     /// so it goes with the icons it describes.
     nonisolated static func keepOldIconsAsStandIns(in folder: URL) {
         let fm = FileManager.default
-        let ownFirst = folder.appendingPathComponent(".own-first")
+        let ownFirst = folder.appendingPathComponent(ownFirstMark)
         guard !fm.fileExists(atPath: ownFirst.path) else { return }
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
         let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
@@ -670,8 +672,6 @@ final class FaviconStore {
         return (decoded, false)
     }
 
-
-    /// Keeps an icon we already have (onboarding's site logos), so the sidebar never starts with a globe.
     /// Clearing history: the icons saved for sites you visited go too (all of them, or those saved since `date`), so
     /// the icon folder never stands in for the history you cleared. Icons of what names the site anyway stay: your
     /// pinned pages and favorites, bookmarks, open tabs, and the pages left in `histories`.
@@ -697,9 +697,7 @@ final class FaviconStore {
             let left = history.sitesLeft(among: going.map(\.lastPathComponent))
             going.removeAll { left.contains($0.lastPathComponent) }
         }
-        for file in going {
-            try? FileManager.default.moveItem(at: file, to: aside.appendingPathComponent(file.lastPathComponent))
-        }
+        Self.setAside(going, of: files, in: Paths.favicons, to: aside)
         // Sections whose icon went with it are forgotten too, and come back with ⌘Z.
         let gone = sections.filter { !FileManager.default.fileExists(atPath: file(for: $0).path) }
         if !gone.isEmpty {
@@ -725,14 +723,48 @@ final class FaviconStore {
             saveSections()
         }
         try? FileManager.default.removeItem(at: list)
-        let files = (try? FileManager.default.contentsOfDirectory(at: aside, includingPropertiesForKeys: nil)) ?? []
-        for file in files {
-            try? FileManager.default.moveItem(at: file, to: Paths.favicons.appendingPathComponent(file.lastPathComponent))
-        }
-        try? FileManager.default.removeItem(at: aside)
+        Self.putBack(aside, into: Paths.favicons)
         missing.removeAll()
     }
 
+    /// Moves `going`, some of `files` in `folder`, into the empty folder `aside`. When most of them go, those that stay
+    /// move and the folders change places: one at a time, months of icons held Zigzag up for a second.
+    nonisolated static func setAside(_ going: [URL], of files: [URL], in folder: URL, to aside: URL) {
+        let names = Set(going.map(\.lastPathComponent)), staying = files.filter { !names.contains($0.lastPathComponent) }
+        if staying.count < going.count {
+            // The folder's mark stays with it too, or its icons would be taken for old ones at the next launch.
+            let staying = staying + [folder.appendingPathComponent(ownFirstMark)]
+            move(staying, to: aside)
+            if swap(folder, aside) { return }
+            move(staying.map { aside.appendingPathComponent($0.lastPathComponent) }, to: folder)
+        }
+        move(going, to: aside)
+    }
+
+    /// Moves what's in `aside` back into `folder`, but for what `folder` has again, and removes `aside`.
+    nonisolated static func putBack(_ aside: URL, into folder: URL) {
+        func files(in place: URL) -> [URL] { (try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? [] }
+        let since = files(in: folder)
+        var isBack = false
+        if since.count < files(in: aside).count {
+            for file in since { try? FileManager.default.removeItem(at: aside.appendingPathComponent(file.lastPathComponent)) }
+            move(since, to: aside)
+            isBack = swap(folder, aside)
+        }
+        if !isBack { move(files(in: aside), to: folder) }
+        try? FileManager.default.removeItem(at: aside)
+    }
+
+    nonisolated private static func move(_ files: [URL], to place: URL) {
+        for file in files { try? FileManager.default.moveItem(at: file, to: place.appendingPathComponent(file.lastPathComponent)) }
+    }
+
+    /// Two folders on one disk change places in one step.
+    nonisolated private static func swap(_ a: URL, _ b: URL) -> Bool {
+        renamex_np(a.path, b.path, UInt32(RENAME_SWAP)) == 0
+    }
+
+    /// Keeps an icon we already have (onboarding's site logos), so the sidebar never starts with a globe.
     func remember(_ image: NSImage, for url: URL) {
         guard let key = key(for: url), memory[key] == nil else { return }
         store(image, key: key)

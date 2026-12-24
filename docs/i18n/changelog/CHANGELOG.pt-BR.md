@@ -556,6 +556,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Seguir um link, digitar um endereço ou voltar para outro site agora também pergunta “Sair desta página?” se a página tem alterações que pode perder. Antes, só os links dentro do mesmo site perguntavam, e o que você tinha digitado se perdia. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘Z em uma página desfaz apenas o que você digitou nela ou sua última alteração na barra lateral, o que tiver sido mais recente. Antes, podia desfazer o que foi digitado em outra aba que você não via, e um script da página podia desfazer suas alterações na barra lateral. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “Desfazer” em uma mensagem como “12 abas fechadas” desfaz exatamente aquilo. Se você mudou algo depois, o Zigzag avisa que não é possível; antes nada acontecia ou uma mudança mais antiga do mesmo tipo era desfeita. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Limpar um histórico longo, ou desfazer isso, não trava mais o Zigzag por um instante. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
