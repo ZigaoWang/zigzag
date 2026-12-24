@@ -107,6 +107,19 @@ struct PageTranslatorTests {
         #expect(texts(text, groups.first).contains { $0.hasPrefix("首先") })
     }
 
+    /// A formula's letters, and a drawing's own styles, are never handed over; a drawing's labels are.
+    @Test func formulasAndADrawingsStylesAreLeftAlone() async throws {
+        let (webView, loading) = await page("""
+        <html><body><p>La formule suivante est connue de tous.</p>
+        <math><mi>sin</mi><mo>(</mo><mi>x</mi><mo>)</mo><mtext>pour tout x</mtext></math>
+        <svg width="200" height="60"><style>.label { fill: red }</style><script type="text/plain">let label = 1</script><text class="label" x="5" y="30">Hauteur du triangle</text></svg>
+        </body></html>
+        """)
+        defer { _ = loading }
+        let text = await PageTranslator.text(in: webView)
+        #expect(text.pieces == ["La formule suivante est connue de tous.", "Hauteur du triangle"])
+    }
+
     @Test func translationsLandInPlaceAndTheOriginalComesBack() async throws {
         let (webView, loading) = await page(Self.englishWithChineseAndJapanese)
         defer { _ = loading }

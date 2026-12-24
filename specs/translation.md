@@ -46,6 +46,8 @@
   Test: PageTranslatorTests.aLongPageIsTranslatedAllTheWayDownWhatsOnScreenFirst
 
 ## While a page is translated
+- A formula (MathML) on a page → it stays as it is, as code does, and so do the styles inside a drawing (SVG); a drawing's labels are translated.
+  Test: PageTranslatorTests.formulasAndADrawingsStylesAreLeftAlone
 - Another page arrives in the tab while the one before is still being read → it isn't taken as translated; it's translated or offered on its own.
   Test: PageTranslatorTests.aPageArrivingWhileOneIsReadIsntTakenAsTranslated
 - Another toast comes up meanwhile, like Undo → progress leaves it up, and "Translating…" shows again once it has gone. The translate button shows the page is still being translated. A translation you ask for shows at once.

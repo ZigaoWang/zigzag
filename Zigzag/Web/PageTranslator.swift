@@ -702,7 +702,8 @@ enum PageTranslator {
     /// land in the same places and the original can come back.
     private static let core = """
     window.__zigzagTranslate = window.__zigzagTranslate || (() => {
-      const skip = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'CODE', 'PRE', 'TEXTAREA', 'INPUT', 'SELECT', 'SVG', 'MATH', 'KBD', 'SAMP', 'VAR']);
+      // By local name: a formula's and a drawing's tag names keep their own case.
+      const skip = new Set(['script', 'style', 'noscript', 'template', 'code', 'pre', 'textarea', 'input', 'select', 'math', 'kbd', 'samp', 'var']);
       // Where a piece of text belongs, for telling its language: the paragraph, heading or cell it's in.
       const blockTags = new Set(['P', 'DIV', 'LI', 'DT', 'DD', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'FIGCAPTION', 'TD', 'TH',
         'CAPTION', 'SECTION', 'ARTICLE', 'ASIDE', 'HEADER', 'FOOTER', 'NAV', 'MAIN', 'FORM', 'FIELDSET', 'LEGEND', 'LABEL', 'BUTTON',
@@ -743,7 +744,7 @@ enum PageTranslator {
       };
       const dequeue = (node) => { if (queue.has(node)) { release(queue.get(node)); queue.delete(node); } };
       const empty = () => { nearby.disconnect(); held.clear(); queue = new Map(); };
-      const excluded = (el) => skip.has(el.tagName) || el.isContentEditable || el.getAttribute('translate') === 'no' || el.classList.contains('notranslate');
+      const excluded = (el) => skip.has(el.localName) || el.isContentEditable || el.getAttribute('translate') === 'no' || el.classList.contains('notranslate');
       const blocked = (node) => {
         for (let el = node.nodeType === 1 ? node : up(node); el; el = up(el)) { if (el.nodeType === 1 && excluded(el)) return true; }
         return false;
