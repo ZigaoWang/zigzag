@@ -73,6 +73,13 @@ struct BookmarksPageTests {
             """)
     }
 
+    /// Shows a folder, and waits until `count` rows of it are drawn.
+    private func show(_ folder: UUID, in webView: WKWebView, rows count: Int) async throws {
+        _ = try await run(webView, "window.zigzagShowFolder('\(folder.uuidString)');")
+        for _ in 0..<100 where try await rows(webView).count != count { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(try await rows(webView).count == count)
+    }
+
     private func settle() async throws { try await Task.sleep(for: .milliseconds(200)) }
 
     @Test func showBookmarksReusesTheSpacesTab() async throws {
@@ -262,6 +269,34 @@ struct BookmarksPageTests {
         #expect(try await rows(webView) == ["Docs", "Work", "Café news"])
         #expect(try await run(webView, "return window.zigzagSelectAll()") as? Bool == true)
         #expect(try await rows(webView) == ["Docs*", "Work*", "Café news*"])
+        withExtendedLifetime(window) {}
+    }
+
+    /// A long list drawn again after a change stays where it was scrolled (#1057).
+    @Test func aChangeKeepsALongListsPlace() async throws {
+        await BookmarkStoreTests.loaded()
+        let (tree, done) = Self.seed()
+        defer { done() }
+        var ids: [UUID] = []
+        BookmarkStore.shared.update(Self.profile) { tree in
+            for i in 0..<700 {
+                let item = BookmarkItem.page(URL(string: "https://long.example.com/\(i)")!, title: "Page \(i)")
+                tree.add(item, to: tree.other)
+                ids.append(item.id)
+            }
+        }
+        let (webView, window, _) = try await load()
+        try await show(tree.other, in: webView, rows: 200)
+        // Select All draws every row, as scrolling down does.
+        let before = try await run(webView, "window.zigzagSelectAll(); scrollTo(0, document.querySelectorAll('#rows .row')[600].offsetTop); return scrollY;") as? Double
+        #expect((before ?? 0) > 500 * Tokens.Page.rowHeight)
+        BookmarkStore.shared.update(Self.profile) { $0.remove([ids[600]]) }
+        let after = try await run(webView, "await window.zigzagRefresh(); document.body.offsetHeight; return scrollY;") as? Double
+        #expect(after == before)
+        // Another folder starts with its first rows only.
+        try await show(tree.bar, in: webView, rows: 3)
+        try await show(tree.other, in: webView, rows: 200)
+        #expect(try await run(webView, "return scrollY") as? Double == 0)
         withExtendedLifetime(window) {}
     }
 

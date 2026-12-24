@@ -444,21 +444,24 @@ function choose(r, extend) {
 function clearSelection() { selected.clear(); anchor = null; paint(); }
 const chosenIDs = () => state ? state.items.filter((i) => selected.has(i.id)).map((i) => i.id) : [];
 
+function draw(count) {
+  for (const item of state.items.slice(drawn, drawn + count)) rowsBox.append(row(item));
+  drawn = Math.min(state.items.length, drawn + count);
+}
 // Rows are drawn a screenful ahead at a time, so a folder of thousands never waits on rows far below.
 function drawMore() {
   if (!state) return;
-  while (drawn < state.items.length && (rowsBox.lastElementChild?.getBoundingClientRect().bottom ?? 0) < innerHeight + 600) {
-    for (const item of state.items.slice(drawn, drawn + batch)) rowsBox.append(row(item));
-    drawn = Math.min(state.items.length, drawn + batch);
-  }
+  while (drawn < state.items.length && (rowsBox.lastElementChild?.getBoundingClientRect().bottom ?? 0) < innerHeight + 600) draw(batch);
 }
 
-function render() {
+// `before`: how many rows to draw before anything is measured, so a list drawn again stays where it was scrolled.
+function render(before) {
   document.body.classList.toggle('searching', !!searching);
   for (const name of head.querySelectorAll('.name')) name.textContent = state.name;
   head.hidden = !!searching;
   rowsBox.textContent = '';
   drawn = 0;
+  draw(before);
   drawMore();
   const none = !state.items.length;
   empty.hidden = !none;
@@ -474,13 +477,14 @@ async function load() {
   const mine = ++generation, asked = searching;
   const answer = await ask({ action: 'list', folder, query: asked });
   if (mine !== generation || !answer) return;
+  const again = state?.folder === answer.folder && shown === asked;
   state = answer; folder = answer.folder; shown = asked;
   marks = searching ? foldWords(searching) : [];
   const keep = new Set(state.items.map((i) => i.id));
   for (const id of [...selected]) if (!keep.has(id)) selected.delete(id);
   // The folders on the way to the one shown stay open in the column.
   for (const id of state.path) closed.delete(id);
-  render();
+  render(again ? drawn : 0);
 }
 function go(id) { folder = id; searching = ''; query.value = ''; selected.clear(); anchor = null; scrollTo(0, 0); load(); }
 // The browser asks after a change anywhere: shown again where it was, the search kept.
@@ -490,7 +494,7 @@ window.zigzagFocusSearch = () => { query.focus(); query.select(); };
 window.zigzagSelectAll = () => {
   if ((document.activeElement === query && query.value) || !rowsBox.querySelector('.row')) return false;
   if (document.activeElement === query) query.blur();
-  while (drawn < state.items.length) { for (const item of state.items.slice(drawn, drawn + batch)) rowsBox.append(row(item)); drawn = Math.min(state.items.length, drawn + batch); }
+  draw(state.items.length);
   selected.clear(); for (const i of state.items) selected.add(i.id); paint();
   return true;
 };
