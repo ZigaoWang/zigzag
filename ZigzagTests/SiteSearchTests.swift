@@ -204,6 +204,61 @@ import WebKit
         }
     }
 
+    /// ⌘T's bar in a window, searching a site you added: "zqt", Tab, then "lofi". Suggestions are the text and " songs".
+    private func searchingASite(_ body: (BrowserWindowController, CommandBarController) throws -> Void) async throws {
+        try await withStore {
+            #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "zqt", template: Self.taobao)) != nil)
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tab = Tab(url: nil, title: "A", spaceID: space)
+            manager.adopt([tab], in: space)
+            manager.select(tab)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+            defer { controller.window?.close() }
+            let bar = controller.commandBar
+            bar.debugFetcher.debugAnswer = { $0.isEmpty ? [] : [$0 + " songs"] }
+            controller.newTab(nil)
+            bar.debugType("zqt")
+            bar.debugTab()
+            bar.debugType("lofi")
+            try #require(bar.debugState["chip"] as? String == "Taobao")
+            try body(controller, bar)
+        }
+    }
+
+    /// ⌘T after a site search: the bar is simply there, with none of the motion Esc has leaving one (#1057).
+    @Test func theNextBarOpensWithoutTheLastSiteLeavingIt() async throws {
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false }
+        try await searchingASite { controller, bar in
+            // Its views have their layers once the window has drawn.
+            controller.window?.displayIfNeeded()
+            @MainActor func views(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(views) }
+            let all = views(bar.panelView)
+            // Held open: in a window that isn't on screen, motion is over as soon as it's committed.
+            CATransaction.begin()
+            defer { CATransaction.commit() }
+            let field = try #require(all.first { $0 is PlainTextField })
+            let name = try #require(all.first { ($0 as? Label)?.stringValue == "Taobao" }?.superview)
+            @MainActor func motion() -> Set<String> {
+                let layers = [field, name].compactMap(\.layer)
+                let keys = Set(layers.flatMap { $0.animationKeys() ?? [] })
+                layers.forEach { $0.removeAllAnimations() }
+                return keys.intersection(["glide", "hide", kCATransition])
+            }
+            _ = motion()
+            bar.debugEscape()
+            #expect(motion() == ["glide", "hide", kCATransition])
+            bar.debugTab()
+            _ = motion()
+            bar.dismiss(restoringFocus: false)
+            controller.newTab(nil)
+            #expect(bar.debugState["chip"] as? String == "" && !bar.isSearchingSite)
+            #expect(motion().isEmpty)
+        }
+    }
+
     @Test func settingsListsYourSitesThenZigzagsOwn() async throws {
         try await withStore {
             #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tb", template: Self.taobao)) != nil)

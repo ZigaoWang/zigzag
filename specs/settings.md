@@ -55,6 +55,8 @@
   Test: SiteSearchTests.tabSearchesASiteYouAddedAndBackspaceLeavesIt
 - Searching a site you added → its name sits in front of the field, each result says Search and the name, and Backspace in the empty field leaves it with what you'd typed back.
   Test: SiteSearchTests.tabSearchesASiteYouAddedAndBackspaceLeavesIt
+- ⌘T after a search on a site → the bar is there at once, the site's name already gone.
+  Test: SiteSearchTests.theNextBarOpensWithoutTheLastSiteLeavingIt
 - Edit a site you added → its new keyword and address are used at once; switched off, Tab no longer offers it.
   Test: SiteSearchTests.editingASiteChangesItsKeywordAndAddress
 - Delete in the Edit sheet of a site you added → after asking, its keyword no longer searches it.

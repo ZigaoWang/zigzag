@@ -398,7 +398,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if !isVisible || mode != self.mode {
             typed = ""
             field.stringValue = ""
-            setScope(nil)
+            setScope(nil, animated: false)
         }
         if !isVisible || mode != self.mode { isForEmptyWindow = mode == .newTab && host.commandBarTab == nil }
         if mode != .split { splitTab = nil } else if mode != self.mode || !isVisible { splitTab = host.commandBarTab }
@@ -1109,14 +1109,15 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     }
     #endif
 
-    private func setScope(_ site: SiteSearch?) { applyScope(site: site, keyword: nil) }
+    /// `animated` false: the last site's name goes at once, for a bar that opens afresh.
+    private func setScope(_ site: SiteSearch?, animated: Bool = true) { applyScope(site: site, keyword: nil, animated: animated) }
 
     /// Into an extension's keyword. `text`: what followed the keyword and its space; `typedBefore`: what Esc gives back.
     private func setKeyword(_ keyword: OmniboxKeyword, text: String = "", typedBefore: String) {
         applyScope(site: nil, keyword: keyword, text: text, typedBefore: typedBefore)
     }
 
-    private func applyScope(site: SiteSearch?, keyword next: OmniboxKeyword?, text: String = "", typedBefore: String? = nil) {
+    private func applyScope(site: SiteSearch?, keyword next: OmniboxKeyword?, text: String = "", typedBefore: String? = nil, animated: Bool = true) {
         let named = site?.name ?? next?.name
         let entering = named != nil && !isScoped, leaving = named == nil && isScoped
         let before = field.frame
@@ -1126,7 +1127,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             endKeyword()
             keyword = next
         }
-        if leaving { fadeOutChip() } else { chip.isHidden = named == nil }
+        if leaving, animated { fadeOutChip() } else { chip.isHidden = named == nil }
         // The site's name in the space's accent, then a hairline, as a page heads itself ("zigzag | history"):
         // no capsule, no brand color.
         let theme = Brand.Theme.for(panel)
@@ -1159,8 +1160,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let icon = next != nil ? omniboxInput?.icon : nil
         fieldIcon.image = icon ?? Tokens.Symbol.image("magnifyingglass", size: Tokens.TypeSize.title)
         refreshHint()
-        refreshResults(animated: true, source: "scope")
-        if entering || leaving { animateScope(entering: entering, fieldFrom: before) }
+        refreshResults(animated: animated, source: "scope")
+        if animated, entering || leaving { animateScope(entering: entering, fieldFrom: before) }
     }
 
     // MARK: Extension keywords
