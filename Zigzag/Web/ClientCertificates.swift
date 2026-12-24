@@ -39,17 +39,19 @@ enum ClientCertificates {
 
     nonisolated static let declineHolds: TimeInterval = 60
 
-    /// Session choice first, then the kept one; a choice whose identity is gone or expired asks again.
-    nonisolated static func decide(candidates: [Info], session: SessionAnswer?, kept: String?, now: Date) -> Decision {
+    /// Session choice first, then the kept one; a choice whose identity is gone or expired, or that the site refused,
+    /// asks again.
+    nonisolated static func decide(candidates: [Info], session: SessionAnswer?, kept: String?, refused: Set<String> = [], now: Date) -> Decision {
         guard !candidates.isEmpty else { return .noMatch }
+        func place(of sha256: String) -> Int? { refused.contains(sha256) ? nil : candidates.firstIndex { $0.sha256 == sha256 } }
         switch session {
         case .identity(let sha256):
-            if let index = candidates.firstIndex(where: { $0.sha256 == sha256 }) { return .use(index) }
+            if let index = place(of: sha256) { return .use(index) }
         case .declined(let until):
             if until > now { return .declined }
         case nil: break
         }
-        if let kept, let index = candidates.firstIndex(where: { $0.sha256 == kept }) { return .use(index) }
+        if let kept, let index = place(of: kept) { return .use(index) }
         return .ask
     }
 
@@ -174,6 +176,17 @@ enum ClientCertificates {
     private final class SessionBox {
         var answers: [String: SessionAnswer] = [:]
         var asked: [String: Date] = [:]
+        /// Each host's certificates by sha256: the one last sent, the one that last opened it and those it refused.
+        var sent: [String: String] = [:]
+        var opened: [String: String] = [:]
+        var refused: [String: Set<String>] = [:]
+    }
+
+    private static func box(for store: WKWebsiteDataStore) -> SessionBox {
+        if let box = sessions.object(forKey: store) { return box }
+        let box = SessionBox()
+        sessions.setObject(box, forKey: store)
+        return box
     }
 
     static func sessionAnswer(host: String, store: WKWebsiteDataStore) -> SessionAnswer? {
@@ -181,15 +194,35 @@ enum ClientCertificates {
     }
 
     private static func setSession(_ answer: SessionAnswer?, host: String, store: WKWebsiteDataStore) {
-        let box = sessions.object(forKey: store) ?? SessionBox()
-        box.answers[site(host)] = answer
-        sessions.setObject(box, forKey: store)
+        box(for: store).answers[site(host)] = answer
     }
 
     private static func noteAsked(host: String, store: WKWebsiteDataStore, now: Date = Date()) {
-        let box = sessions.object(forKey: store) ?? SessionBox()
-        box.asked[site(host)] = now
-        sessions.setObject(box, forKey: store)
+        box(for: store).asked[site(host)] = now
+    }
+
+    private static func noteSent(_ info: Info, host: String, store: WKWebsiteDataStore) {
+        box(for: store).sent[site(host)] = info.sha256
+    }
+
+    private static func refused(host: String, store: WKWebsiteDataStore) -> Set<String> {
+        sessions.object(forKey: store)?.refused[site(host)] ?? []
+    }
+
+    /// The site's page came: it takes the certificate last sent to it.
+    static func noteOpened(_ url: URL?, store: WKWebsiteDataStore) {
+        guard url?.scheme?.lowercased() == "https", let host = url?.host().map(site), let box = sessions.object(forKey: store),
+              let sent = box.sent[host] else { return }
+        box.opened[host] = sent
+    }
+
+    /// The site only opens with another certificate, or with one: the next try asks which, in place of the one it refused
+    /// or a Cancel. One that had opened the site is sent once more first, as the connection may only have dropped.
+    static func noteRefused(_ url: URL, store: WKWebsiteDataStore) {
+        guard let host = url.host().map(site), let box = sessions.object(forKey: store) else { return }
+        if case .declined = box.answers[host] { box.answers[host] = nil }
+        guard let sent = box.sent.removeValue(forKey: host), box.opened.removeValue(forKey: host) != sent else { return }
+        box.refused[host, default: []].insert(sent)
     }
 
     /// How long after a certificate request a dropped connection counts as a refusal.
@@ -213,6 +246,7 @@ enum ClientCertificates {
     /// from a non-persistent (private) store.
     static func noteChosen(_ info: Info, host: String, store: WKWebsiteDataStore, always: Bool, profile: UUID) {
         setSession(.identity(sha256: info.sha256), host: host, store: store)
+        box(for: store).refused[site(host)]?.remove(info.sha256)
         guard always, store.isPersistent else { return }
         var now = stored(in: profile)
         now[site(host)] = ["sha256": info.sha256, "name": info.name]
@@ -274,13 +308,15 @@ enum ClientCertificates {
         let candidates = await Task.detached { search(issuers) }.value
         // Private windows never send a kept choice unasked.
         let keptHere = store.isPersistent ? kept(host: host, profile: profile)?.sha256 : nil
-        switch decide(candidates: candidates.map(\.info), session: sessionAnswer(host: host, store: store), kept: keptHere, now: Date()) {
+        switch decide(candidates: candidates.map(\.info), session: sessionAnswer(host: host, store: store), kept: keptHere,
+                      refused: refused(host: host, store: store), now: Date()) {
         case .noMatch:
             return (.performDefaultHandling, nil)
         case .declined:
             return (.rejectProtectionSpace, nil)
         case .use(let index):
             let found = candidates[index]
+            noteSent(found.info, host: host, store: store)
             return (.useCredential, await Task.detached { credential(for: found) }.value)
         case .ask:
             guard !load.isOver, let window, PageDialogs.canAsk(on: page, in: window) else { return nil }
@@ -293,12 +329,15 @@ enum ClientCertificates {
                                                    remember: store.isPersistent ? String(localized: "Always use this certificate for \(host)", comment: "Choice in the sheet a site asks for a certificate with. The placeholder is the site's host name.") : nil)
             // Gone unanswered isn't a no: the site asks again when you're back.
             if case .left = result { return nil }
+            // A refusal comes after the answer, however long that took.
+            noteAsked(host: host, store: store)
             guard case .chose(let index, let always) = result, candidates.indices.contains(index) else {
                 noteDeclined(host: host, store: store)
                 return (.rejectProtectionSpace, nil)
             }
             let found = candidates[index]
             noteChosen(found.info, host: host, store: store, always: always, profile: profile)
+            noteSent(found.info, host: host, store: store)
             // Other tabs and windows asking the same go on with it.
             PageDialogSheet.cancel(tag: tag)
             return (.useCredential, await Task.detached { credential(for: found) }.value)

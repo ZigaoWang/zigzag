@@ -229,6 +229,9 @@
 - A site asks which certificate to use, and its page is stopped or goes elsewhere before you answer → the question goes, or never shows, and that isn't taken as a no. A page beside it waiting for the same answer then asks for itself.
   Test: ClientCertificatesTests.aPageWaitingAsksOnceTheOneThatAskedHasGone
   Test: ClientCertificatesTests.aPageGoneDuringTheSearchIsntAsked
+- A site refuses the certificate it was sent, or won't open without one after Cancel, and its error page shows → Try Again asks which to use. The one you always send stays kept until you choose another. One that opened the site earlier this session is sent once more first, as the connection may only have dropped.
+  Test: ClientCertificatesTests.tryAgainAsksAgain
+  Test: ClientCertificatesTests.aCertificateThatOpenedTheSiteIsTriedOnceMore
 - A site asks which certificate to use in a tab behind the one you're on, or while the window is minimized or Zigzag hidden → the page waits, and the question is there when you go to it.
   Test: ClientCertificatesTests.aPageOutOfSightKeepsItsQuestion
 - Two tabs want the same certificate, one out of the other's sight → each asks for itself, and the one you choose goes for both. Closing the tab that asks isn't a no: one beside it then asks for itself.

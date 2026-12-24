@@ -22,6 +22,9 @@ struct ClientCertificatesTests {
         #expect(ClientCertificates.decide(candidates: [a], session: nil, kept: "BB", now: now) == .ask)
         #expect(ClientCertificates.decide(candidates: [a, b], session: .identity(sha256: "AA"), kept: "BB", now: now) == .use(0))
         #expect(ClientCertificates.decide(candidates: [b], session: .identity(sha256: "AA"), kept: nil, now: now) == .ask)
+        // One the site refused isn't sent again unasked, chosen this session or kept.
+        #expect(ClientCertificates.decide(candidates: [a, b], session: .identity(sha256: "AA"), kept: "AA", refused: ["AA"], now: now) == .ask)
+        #expect(ClientCertificates.decide(candidates: [a, b], session: .identity(sha256: "AA"), kept: "BB", refused: ["AA"], now: now) == .use(1))
         // Cancel holds briefly, then the site may ask again.
         #expect(ClientCertificates.decide(candidates: [a], session: .declined(until: now.addingTimeInterval(5)), kept: "AA", now: now) == .declined)
         #expect(ClientCertificates.decide(candidates: [a], session: .declined(until: now.addingTimeInterval(-5)), kept: "AA", now: now) == .use(0))
@@ -297,6 +300,54 @@ struct ClientCertificatesTests {
                 try #require(try await SiteSignInTests.until { PageDialogSheet.isUp(on: second) }, "never asked")
                 try SiteSignInTests.press("Continue", on: second)
                 #expect(await answers[1].value == .useCredential)
+            }
+        }
+    }
+
+    /// The site refuses the certificate you chose, or you press Cancel and it won't open without one: Try Again on its
+    /// error page asks again. A choice kept with Always stays until you make another.
+    @Test(arguments: [false, true]) func tryAgainAsksAgain(cancelled: Bool) async throws {
+        try await withIdentity {
+            try await SiteSignInTests.sideBySide { window, tabs in
+                let page = try #require(tabs[0].webView)
+                let host = "\(UUID().uuidString.lowercased()).example"
+                let given: URLSession.AuthChallengeDisposition = cancelled ? .rejectProtectionSpace : .useCredential
+                let kept: String? = cancelled ? nil : "AA"
+                let answer = certificate(for: host, on: page, in: window)
+                #expect(try await SiteSignInTests.until { PageDialogSheet.isUp(on: page) })
+                try SiteSignInTests.press(cancelled ? "Cancel" : "Continue", on: page)
+                #expect(await answer.value == given)
+                // The page's other connections go on with that answer.
+                #expect(await certificate(for: host, on: page, in: window).value == given)
+                ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorNetworkConnectionLost), url: URL(string: "https://\(host)/"), in: page)
+                #expect(try await SiteSignInTests.until { page.url?.host() == host && !page.isLoading })
+                let again = certificate(for: host, on: page, in: window)
+                try #require(try await SiteSignInTests.until { PageDialogSheet.isUp(on: page) }, "went on without asking")
+                #expect(ClientCertificates.kept(host: host, profile: tabs[0].profile.id)?.sha256 == kept)
+                try SiteSignInTests.press("Continue", on: page)
+                #expect(await again.value == .useCredential)
+            }
+        }
+    }
+
+    /// One that opened the site is sent once more before it's asked about, as the connection may only have dropped.
+    @Test func aCertificateThatOpenedTheSiteIsTriedOnceMore() async throws {
+        try await withIdentity {
+            try await SiteSignInTests.sideBySide { window, tabs in
+                let page = try #require(tabs[0].webView), store = page.configuration.websiteDataStore
+                let host = "\(UUID().uuidString.lowercased()).example", url = try #require(URL(string: "https://\(host)/"))
+                let answer = certificate(for: host, on: page, in: window)
+                #expect(try await SiteSignInTests.until { PageDialogSheet.isUp(on: page) })
+                try SiteSignInTests.press("Continue", on: page)
+                #expect(await answer.value == .useCredential)
+                ClientCertificates.noteOpened(url, store: store)
+                ClientCertificates.noteRefused(url, store: store)
+                #expect(await certificate(for: host, on: page, in: window).value == .useCredential)
+                ClientCertificates.noteRefused(url, store: store)
+                let again = certificate(for: host, on: page, in: window)
+                try #require(try await SiteSignInTests.until { PageDialogSheet.isUp(on: page) }, "sent again unasked")
+                try SiteSignInTests.press("Continue", on: page)
+                #expect(await again.value == .useCredential)
             }
         }
     }

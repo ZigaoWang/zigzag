@@ -65,6 +65,7 @@ enum ErrorPage {
         guard let navigation, loads.contains(navigation) else {
             // Something else came: the offline page it showed is gone.
             OfflineRetry.forget(webView)
+            ClientCertificates.noteOpened(webView.url, store: webView.configuration.websiteDataStore)
             return false
         }
         webView.runOwnScript("globalThis.zigzagErrorPage = true", world: world)
@@ -114,6 +115,7 @@ enum ErrorPage {
         let page = html(error: error, url: url, canGoBack: canGoBack, proceedLink: proceed, noWayPast: proceed == nil ? noWayPast : nil, proxy: proxy,
                         adBlocking: adBlocking(on: url, in: webView), style: style(for: webView), nonce: nonce)
         if kind == .offline { OfflineRetry.wait(webView, for: url) } else { OfflineRetry.forget(webView) }
+        if kind == .clientCertificate { ClientCertificates.noteRefused(url, store: webView.configuration.websiteDataStore) }
         // WebKit won't show anything at an address of an extension it doesn't have, so that page has none.
         if ExtensionOrigin.isExtensionURL(url) {
             expect(webView.loadHTMLString(page, baseURL: nil), in: webView)
