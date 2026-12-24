@@ -526,19 +526,44 @@ extension BrowserWindowController {
     func removeFavoriteWithUndo(_ id: UUID) {
         // A split favorite goes as one: both its pages.
         let ids = Library.shared.pinnedSplit(containing: id).map(\.ids) ?? [id]
-        pageChange(String(localized: "Remove from Favorites", comment: "Undo action name, shown in the Edit menu as Undo Remove from Favorites.")) { [tabManager] in
-            for id in ids { if let live = tabManager.bookmarkTab(for: id) { tabManager.close(live) } }
-            Library.shared.removeBookmarks(ids)
+        askToLeave(ids.compactMap(tabManager.bookmarkTab(for:))) { [weak self] in
+            guard let self else { return }
+            pageChange(String(localized: "Remove from Favorites", comment: "Undo action name, shown in the Edit menu as Undo Remove from Favorites.")) { [tabManager] in
+                for id in ids { if let live = tabManager.bookmarkTab(for: id) { tabManager.close(live) } }
+                Library.shared.removeBookmarks(ids)
+            }
         }
     }
 
     // MARK: Tabs
 
-    /// Closes several tabs; ⌘Z reopens them all, each where it was, with the tab you were on selected again.
+    /// Asks the pages about to close, one after another (`Tab.askToLeave`), then runs `close`: at once when none asks,
+    /// never once you stay on one. A page that asks comes to the front, so you're back where you were before `close`.
+    func askToLeave(_ pages: [Tab], then close: @escaping () -> Void) {
+        let space = tabManager.currentSpaceID, page = tabManager.selectedTab
+        Tab.askToLeave(pages) { [weak self] leaves in
+            guard leaves, let self, !self.windowClosed else { return }
+            tabManager.switchToSpace(space)
+            if let page, tabManager.selectedTab !== page { tabManager.select(page, claiming: false) }
+            close()
+        }
+    }
+
+    /// Closes several tabs; ⌘Z reopens them all, each where it was, with the tab you were on selected again. Pages with
+    /// changes they may lose ask first, unless `asking` is false (they already did); Stay on one keeps them all.
     /// `leavingSpaceEmpty`: if no tabs are left, the space shows empty instead of a pinned page from earlier.
-    func closeManyWithUndo(_ tabs: [Tab], leavingSpaceEmpty: Bool = false) {
+    /// `done` runs once they've closed.
+    func closeManyWithUndo(_ tabs: [Tab], leavingSpaceEmpty: Bool = false, asking: Bool = true, then done: (() -> Void)? = nil) {
+        if asking {
+            askToLeave(tabs) { [weak self] in
+                self?.closeManyWithUndo(tabs, leavingSpaceEmpty: leavingSpaceEmpty, asking: false, then: done)
+            }
+            return
+        }
+        // One may have closed or moved to another window while another asked.
+        let closing = tabs.filter { tabManager.tab(with: $0.id) === $0 }
         let selectedID = tabManager.selectedTab?.id
-        let ids = leavingSpaceEmpty ? tabManager.closeLeavingSpaceEmpty(tabs) : tabManager.close(tabs)
+        let ids = leavingSpaceEmpty ? tabManager.closeLeavingSpaceEmpty(closing) : tabManager.close(closing)
         guard !ids.isEmpty else { return }
         sidebarUndo.registerUndo(withTarget: self) { controller in
             // By id, so a tab reopened meanwhile with ⇧⌘T doesn't make this bring back an unrelated one.
@@ -556,6 +581,7 @@ extension BrowserWindowController {
             controller.sidebarUndo.setActionName(String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs."))
         }
         sidebarUndo.setActionName(String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs."))
+        done?()
     }
 
     // MARK: Spaces

@@ -1003,10 +1003,15 @@ extension BrowserWindowController {
         }), duration: Toast.undoDuration, in: self)
     }
 
-    /// Takes pinned pages out of the sidebar, open ones closing first. ⌘Z (or Undo on the toast) puts them back.
-    func removePinnedWithUndo(_ pins: [UUID]) {
+    /// Takes pinned pages out of the sidebar, open ones closing first. ⌘Z (or Undo on the toast) puts them back. Open
+    /// ones with changes they may lose ask first, unless `asking` is false (they already did).
+    func removePinnedWithUndo(_ pins: [UUID], asking: Bool = true) {
         guard !tabManager.isPrivate, !pins.isEmpty else { return }
         let ids = markedPinPages(pins)
+        if asking {
+            askToLeave(ids.compactMap(tabManager.bookmarkTab(for:))) { [weak self] in self?.removePinnedWithUndo(pins, asking: false) }
+            return
+        }
         pageChange(String(localized: "Remove Pinned Pages", comment: "Undo action name, shown in Edit › Undo."), puttingBack: true) { [tabManager] in
             Library.shared.together {
                 tabManager.close(ids.compactMap(tabManager.bookmarkTab(for:)))
@@ -1027,8 +1032,7 @@ extension BrowserWindowController {
         let tabs = markedTabs(items)
         let pages = markedPinPages(markedPinRows(items)).compactMap(tabManager.bookmarkTab(for:))
         if tabs.isEmpty { closeManyWithUndo(pages); return }
-        closeManyWithUndo(pages + tabs)
-        showClosedToast(tabs.count)
+        closeManyWithUndo(pages + tabs) { [weak self] in self?.showClosedToast(tabs.count) }
     }
 
     /// What ⌘W closes with these rows picked, for the File menu to say: their tabs and open pinned pages.
@@ -1072,10 +1076,14 @@ extension BrowserWindowController {
 
     /// ⌫ on picked rows: their tabs close and their pinned pages come out of the sidebar, as one ⌘Z.
     func listRemove(_ items: [SidebarItem]) {
-        let pins = markedPinRows(items)
+        let pins = tabManager.isPrivate ? [] : markedPinRows(items)
         let tabs = markedTabs(items)
-        if !pins.isEmpty, !tabManager.isPrivate { removePinnedWithUndo(pins) }
-        // The tabs last, so the toast's Undo (Close Tabs) takes back both: they're one step.
-        if !tabs.isEmpty { closeManyWithUndoToast(tabs) }
+        // Asked before the first step, so both come in one event and one ⌘Z.
+        askToLeave(markedPinPages(pins).compactMap(tabManager.bookmarkTab(for:)) + tabs) { [weak self] in
+            guard let self else { return }
+            if !pins.isEmpty { removePinnedWithUndo(pins, asking: false) }
+            // The tabs last, so the toast's Undo (Close Tabs) takes back both: they're one step.
+            if !tabs.isEmpty { closeManyWithUndoToast(tabs, asking: false) }
+        }
     }
 }

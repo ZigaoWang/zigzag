@@ -4320,6 +4320,8 @@ extension BrowserWindowController: TabHost {
         } else if tabManager.selectedTab !== tab {
             tabManager.select(tab)
         }
+        // Rows picked in the sidebar give the page the keys, so Return and Esc answer it.
+        if sidebar.list.marksHaveFocus { window?.makeFirstResponder(selectedWebView) }
     }
 
     func tabWantsFocus(_ tab: Tab) {
@@ -4407,16 +4409,16 @@ extension BrowserWindowController: SidebarDelegate {
     /// close with it, as one step, and a toast says how many (#155); `alone` closes just this one. A page with changes it
     /// may lose asks first, unless `asking` is false (it already did).
     func closeWithUndo(_ tab: Tab, alone: Bool = false, asking: Bool = true) {
+        if !alone {
+            let closing = tabManager.closing(tab)
+            if closing.count > 1 { closeManyWithUndoToast(closing, asking: asking); return }
+        }
         if asking {
             tab.askToLeave { [weak self, weak tab] leaves in
                 guard leaves, let tab, !tab.isClosed else { return }
-                self?.closeWithUndo(tab, alone: alone, asking: false)
+                self?.closeWithUndo(tab, alone: true, asking: false)
             }
             return
-        }
-        if !alone {
-            let closing = tabManager.closing(tab)
-            if closing.count > 1 { closeManyWithUndoToast(closing); return }
         }
         let id = tab.id
         // A pinned page you'd wandered away from: the pin keeps its own address, and the note offers to keep where
@@ -4529,8 +4531,7 @@ extension BrowserWindowController: SidebarDelegate {
         // The tabs you've drifted away from, else every tab but yours (TabManager.tabsToClear).
         let closing = tabManager.tabsToClear(in: tabManager.currentSpaceID).tabs
         guard !closing.isEmpty else { return }
-        closeManyWithUndo(closing, leavingSpaceEmpty: true)
-        showClosedToast(closing.count)
+        closeManyWithUndo(closing, leavingSpaceEmpty: true) { [weak self] in self?.showClosedToast(closing.count) }
     }
 
     /// "Closed 3 tabs", with an Undo that brings back these tabs, never whatever else was done since.

@@ -48,6 +48,11 @@
   Test: LeavePageTests.commandWAsksAndStayKeepsTheTab
 - Close a window whose tabs close with it → each such page asks the same, one at a time, its tab brought to the front; Stay keeps the window open.
   Test: LeavePageTests.closingTheWindowAsksAndStayKeepsItOpen
+- Close several tabs at once (picked rows, Clear, Close Split View, Close Other Tabs, Close Tabs Below, Close Group, cards in the tab overview, a tab with tabs folded under it) → each such page asks the same, one at a time, its tab brought to the front; Stay keeps them all. After the last Leave they close as one ⌘Z, and the tab you were on is in front again if it stays.
+  Test: LeavePageTests.everyWayToCloseSeveralAsksAndStayKeepsThemAll
+  Test: LeavePageTests.afterTheLastLeaveTheyCloseAsOneUndo
+- Remove an open pinned page or favorite, from its menu or with ⌫ on picked rows → its page asks the same first; Stay keeps it where it was, open.
+  Test: LeavePageTests.removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt
 - A page that asks as it closes with the tab overview up → the overview goes and the page shows, with its question.
   Test: LeavePageTests.aPageThatAsksUnderTheOverviewShows
 - Quit → each such page in any window asks the same; Stay calls the quit off, and after Leave the Quit key's own “Quit Zigzag?” isn't asked too, unless files are downloading. Never when the Mac logs out, restarts or shuts down, nor for an update's restart.

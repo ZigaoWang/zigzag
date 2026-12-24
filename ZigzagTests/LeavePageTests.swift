@@ -74,6 +74,18 @@ import WebKit
         }
     }
 
+    /// Clicks in each page, so WebKit lets it ask, then goes back to the tab in front.
+    private func use(_ tabs: [Tab], in manager: TabManager) async throws {
+        let front = try #require(manager.selectedTab)
+        for tab in tabs {
+            manager.select(tab)
+            #expect(await until { tab.webView?.window != nil })
+            try click(tab, y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        manager.select(front)
+    }
+
     private func asking(_ controller: BrowserWindowController) -> Bool {
         PageDialogSheet.isShowing(in: controller.window)
     }
@@ -155,6 +167,97 @@ import WebKit
             PageDialogSheet.debugCancel()
             #expect(await until { !asking(controller) })
             #expect(!tabs[0].isClosed)
+        }
+    }
+
+    /// Every way to close several tabs asks the page among them that may lose changes; Stay keeps them all.
+    @Test func everyWayToCloseSeveralAsksAndStayKeepsThemAll() async throws {
+        try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager
+            let front = tabs[0], draft = tabs[1], other = tabs[2]
+            try await use([draft], in: manager)
+            func expectAsks(_ way: String, _ close: () throws -> Void) async throws {
+                manager.select(front)
+                try close()
+                #expect(await until { asking(controller) }, "\(way) asks")
+                #expect(manager.selectedTab === draft, "\(way): the page asking is in front")
+                PageDialogSheet.debugCancel()
+                try await Task.sleep(for: .milliseconds(300))
+                #expect(!asking(controller), "\(way): asked once")
+                #expect(tabs.allSatisfy { !$0.isClosed }, "\(way): Stay keeps them all")
+            }
+            let picked: [SidebarItem] = [.tab(draft.id), .tab(other.id)]
+            try await expectAsks("⌘W on picked rows") { controller.closeMarked(picked) }
+            try await expectAsks("⌫ on picked rows") { controller.listRemove(picked) }
+            try await expectAsks("Clear") { controller.listClearTabs() }
+            try await expectAsks("Close Other Tabs") { controller.closeOtherTabs(nil) }
+            try await expectAsks("Close Tabs Below") { controller.closeTabsBelow(nil) }
+
+            let group = try #require(manager.makeGroup(with: [draft, other], name: "Group"))
+            try await expectAsks("Close Group") { controller.closeGroupWithUndo(group) }
+            manager.ungroup(group)
+
+            manager.makeSplit(draft, with: other)
+            try await expectAsks("Close Split View") {
+                let menu = SidebarMenus.itemMenu(for: .tab(draft.id), controller: controller)
+                let item = try #require(menu.items.first { $0.title == "Close Split View" })
+                NSApp.sendAction(try #require(item.action), to: item.target, from: item)
+            }
+            manager.unsplit(draft)
+
+            manager.move(draft, to: 1, nesting: .under(front.id))
+            manager.setNestedTabsCollapsed(front, true)
+            try await expectAsks("⌘W on a tab with tabs folded under it") { controller.closeTab(nil) }
+        }
+    }
+
+    /// Each page asks in turn; after the last Leave they close together, and one ⌘Z brings them all back.
+    @Test func afterTheLastLeaveTheyCloseAsOneUndo() async throws {
+        try await inWindow(["/plain", "/draft", "/draft", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager
+            try await use([tabs[1], tabs[2]], in: manager)
+            controller.closeOtherTabs(nil)
+            for page in [tabs[1], tabs[2]] {
+                #expect(await until { asking(controller) && manager.selectedTab === page })
+                #expect(tabs.allSatisfy { !$0.isClosed })
+                PageDialogSheet.debugConfirm()
+            }
+            #expect(await until { tabs.dropFirst().allSatisfy { $0.isClosed } })
+            #expect(manager.selectedTab === tabs[0])
+            controller.sidebarUndo.undo()
+            #expect(manager.currentTabs.count == 4)
+            #expect(manager.selectedTab === tabs[0], "back on the tab you were on, not one that asked")
+        }
+    }
+
+    @Test func removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt() async throws {
+        try await inWindow(["/plain", "/draft", "/letter"]) { controller, tabs in
+            let manager = controller.tabManager
+            try await use([tabs[1], tabs[2]], in: manager)
+            manager.bookmarkTab(tabs[1], in: space)
+            manager.favoriteTab(tabs[2])
+            let pin = try #require(tabs[1].bookmarkID), favorite = try #require(tabs[2].bookmarkID)
+            let removals: [(mark: UUID, remove: () -> Void)] = [(pin, { controller.removePinnedWithUndo([pin]) }),
+                                                                (favorite, { controller.removeFavoriteWithUndo(favorite) })]
+            for (mark, remove) in removals {
+                remove()
+                #expect(await until { asking(controller) })
+                PageDialogSheet.debugCancel()
+                try await Task.sleep(for: .milliseconds(300))
+                #expect(Library.shared.bookmark(mark) != nil)
+                #expect(manager.bookmarkTab(for: mark)?.isLoaded == true)
+
+                manager.select(tabs[0])
+                remove()
+                #expect(await until { asking(controller) })
+                PageDialogSheet.debugConfirm()
+                #expect(await until { Library.shared.bookmark(mark) == nil })
+                #expect(manager.bookmarkTab(for: mark) == nil)
+                #expect(manager.selectedTab === tabs[0])
+                controller.sidebarUndo.undo()
+                #expect(Library.shared.bookmark(mark) != nil)
+                #expect(manager.bookmarkTab(for: mark) != nil)
+            }
         }
     }
 
