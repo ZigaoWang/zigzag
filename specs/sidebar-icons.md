@@ -193,6 +193,10 @@ the update card, the tab numbers) treats the column as without it.
   when they can't be pressed, Reload a Stop while the page loads. A press between them moves the window. Tab goes
   through them in reading order, then the address, then the tiles.
   Test: SidebarIconsTests.besideTheLightsTheButtonsAreTheOpenSidebars
+- The pointer resting on the address's buttons or a row's × in the widened column → their tips, as in the open sidebar.
+  What has its name beside it doesn't say it again: a favorite's tip is only why its page isn't loaded, or that it's in
+  Developer Mode, and the foot's buttons have none.
+  Test: SidebarIconsTests.widenedTheButtonsHaveTheirTips
 - In full screen, with no lights, the toggle stays where the column has it; Back, Forward and Reload come at the far
   end of its row, and the address under them across the sidebar, as in the open one.
   Test: SidebarIconsTests.withoutTheLightsTheToggleStandsInTheColumn

@@ -867,6 +867,35 @@ struct SidebarIconsTests {
         }
     }
 
+    /// The tips are the open sidebar's while the column is widened, and none at rest: the page's buttons and the toggle,
+    /// the address's and a row's ×. What has its name drawn beside it says it once: a favorite keeps only its note, and
+    /// the foot's buttons none.
+    @Test func widenedTheButtonsHaveTheirTips() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                fold(controller)
+                let sidebar = controller.sidebar, list = sidebar.list
+                defer { controller.root.debugEdgePointer(nil) }
+                func tip(_ view: InteractiveView) -> String { view.view(view, stringForToolTip: 0, point: .zero, userData: nil) }
+                let row = try #require(list.row(for: tabs[2]) as? TabRowView)
+                let favorite = try #require(sidebar.favorites.subviews.compactMap { $0 as? FavoriteTile }.first { $0.bookmark?.title == "Mail" })
+                let page = Tab(url: favorite.bookmark?.url, title: "Mail", spaceID: tabs[0].spaceID)
+                favorite.track(page)
+                let note = try #require(page.notLoadedNote)
+                #expect(favorite.toolTip == "Mail\n\(note)")
+                let buttons: [InteractiveView] = topButtons(sidebar) + [sidebar.address.siteControlsButton, sidebar.address.saveButton, row.closeButton]
+                #expect((buttons + [favorite, sidebar.downloadsButton]).allSatisfy { tip($0).isEmpty }, "at rest")
+                rest(on: middle(row), in: controller)
+                try #require(sidebar.isWidened)
+                settle(controller)
+                favorite.track(page)
+                for button in buttons { #expect(tip(button) == button.toolTip && !tip(button).isEmpty, "\(button.toolTip ?? "")") }
+                #expect(tip(favorite) == note)
+                #expect(tip(sidebar.downloadsButton).isEmpty)
+            }
+        }
+    }
+
     /// Over the empty card the widened column's edge is drawn, a hairline and a shadow on the card's side, the window's
     /// height; beside a page there's none, one still loading too, and a page opened meanwhile takes over from it, the
     /// line fading (#1010).

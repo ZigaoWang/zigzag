@@ -1159,13 +1159,21 @@ final class FavoriteTile: InteractiveView {
         isOpen = TabRowView.showsOpenCard(pinned: true, loaded: live.compactMap { $0?.isLoaded })
         refreshClose()
         refreshAway()
-        let name = self.name
-        // Favorites have no hover card, so the tooltip explains an unloaded page (asleep and memory freed, or not loaded since
-        // relaunch). Shown without an edge, like an unopened favorite.
-        let notes = [inDeveloperMode ? TabRowView.developerTip(for: tab?.url) : nil, tab?.notLoadedNote].compactMap { $0 }
         toolTip = ([name].filter { !$0.isEmpty } + notes).joined(separator: "\n")
         if awayParts.first != true, let image = tab?.displayIcon, !(tab?.isLoading ?? false) { icon.image = image; needsLayout = true }
         refreshAwayIcons()
+    }
+
+    /// What the tooltip says after the name. Favorites have no hover card, so it explains an unloaded page (asleep and
+    /// memory freed, or not loaded since relaunch). Shown without an edge, like an unopened favorite.
+    private var notes: [String] {
+        [inDeveloperMode ? TabRowView.developerTip(for: tab?.url) : nil, tab?.notLoadedNote].compactMap { $0 }
+    }
+
+    override func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+        let tip = super.view(view, stringForToolTip: tag, point: point, userData: data)
+        // Titled, its name is drawn beside it.
+        return titledSide == nil || tip.isEmpty ? tip : notes.joined(separator: "\n")
     }
 
     func refreshIcon() {
