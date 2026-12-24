@@ -2211,6 +2211,12 @@
         "value": "Un blocco contenuti impedisce il caricamento di questa pagina. Se ti fidi del sito, consentilo nel blocco contenuti, poi riprova."
       }
     },
+    "Zigzag’s ad blocking or an extension doesn’t let this page load. If you trust the site, turn off Ad blocking in Site Controls or allow the site in the extension, then try again.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Il blocco pubblicità di Zigzag o un’estensione impedisce il caricamento di questa pagina. Se ti fidi del sito, disattiva Blocco pubblicità nei Controlli del sito o consenti il sito nell’estensione, poi riprova."
+      }
+    },
     "A development site at localhost or 127.0.0.1 that uses its own certificate for https opens without the warning. Only for servers on this Mac, and only the certificate first shown.": {
       "stringUnit": {
         "state": "translated",

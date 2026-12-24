@@ -2211,6 +2211,12 @@
         "value": "Bir içerik engelleyici bu sayfanın yüklenmesine izin vermiyor. Siteye güveniyorsanız engelleyicide ona izin verin, sonra yeniden deneyin."
       }
     },
+    "Zigzag’s ad blocking or an extension doesn’t let this page load. If you trust the site, turn off Ad blocking in Site Controls or allow the site in the extension, then try again.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag’in reklam engellemesi veya bir genişletme bu sayfanın yüklenmesine izin vermiyor. Siteye güveniyorsanız Site Ayarları’nda “Reklam engelleme” seçeneğini kapatın veya genişletmede siteye izin verin, sonra yeniden deneyin."
+      }
+    },
     "A development site at localhost or 127.0.0.1 that uses its own certificate for https opens without the warning. Only for servers on this Mac, and only the certificate first shown.": {
       "stringUnit": {
         "state": "translated",

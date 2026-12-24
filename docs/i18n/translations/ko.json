@@ -2073,6 +2073,12 @@
         "value": "콘텐츠 차단기가 이 페이지를 로드하지 못하게 합니다. 사이트를 신뢰한다면 차단기에서 허용한 다음 다시 시도하세요."
       }
     },
+    "Zigzag’s ad blocking or an extension doesn’t let this page load. If you trust the site, turn off Ad blocking in Site Controls or allow the site in the extension, then try again.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag의 광고 차단 또는 확장 프로그램이 이 페이지를 로드하지 못하게 합니다. 사이트를 신뢰한다면 사이트 제어에서 ‘광고 차단’을 끄거나 확장 프로그램에서 사이트를 허용한 다음 다시 시도하세요."
+      }
+    },
     "A development site at localhost or 127.0.0.1 that uses its own certificate for https opens without the warning. Only for servers on this Mac, and only the certificate first shown.": {
       "stringUnit": {
         "state": "translated",

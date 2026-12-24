@@ -301,10 +301,13 @@ struct SiteControlTests {
             privateTab.privateStore = .nonPersistent()
             defer { everyday.close(); privateTab.close() }
             let blocked = NSError(domain: "WebKitErrorDomain", code: 104)
-            @MainActor func namesIt(_ tab: Tab) -> Bool {
-                ErrorPage.describe(blocked, url: url, adBlocking: ErrorPage.adBlocking(on: url, in: tab.ensureWebView())).1.contains(SiteControl.adBlocking.title)
+            @MainActor func message(_ tab: Tab) -> String {
+                ErrorPage.describe(blocked, url: url, adBlocking: ErrorPage.adBlocking(on: url, in: tab.ensureWebView())).1
             }
+            @MainActor func namesIt(_ tab: Tab) -> Bool { message(tab).contains(SiteControl.adBlocking.title) }
             #expect(namesIt(everyday))
+            // An extension may be what stopped it.
+            #expect(message(everyday).contains("allow the site in the extension"))
             #expect(!namesIt(privateTab))
             SiteControl.adBlocking.write(.adBlocking(false), in: pageContext())
             #expect(!namesIt(everyday))

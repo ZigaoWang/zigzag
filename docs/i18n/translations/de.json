@@ -1270,6 +1270,12 @@
         "value": "Ein Inhaltsblocker lässt diese Seite nicht laden. Wenn du der Website vertraust, erlaube sie im Blocker und versuche es erneut."
       }
     },
+    "Zigzag’s ad blocking or an extension doesn’t let this page load. If you trust the site, turn off Ad blocking in Site Controls or allow the site in the extension, then try again.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Der Werbeblocker von Zigzag oder eine Erweiterung lässt diese Seite nicht laden. Wenn du der Website vertraust, schalte „Werbeblocker“ in den Website-Einstellungen aus oder erlaube die Website in der Erweiterung und versuche es dann erneut."
+      }
+    },
     "A development site at localhost or 127.0.0.1 that uses its own certificate for https opens without the warning. Only for servers on this Mac, and only the certificate first shown.": {
       "stringUnit": {
         "state": "translated",

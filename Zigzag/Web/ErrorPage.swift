@@ -319,7 +319,7 @@ enum ErrorPage {
                     String(localized: "The address uses a port kept for other things, like email, so browsers don’t open it.", comment: "Message on the page Zigzag shows when a page can't load."))
         case .blocked:
             return (String(localized: "A blocker stopped this page", comment: "Title of the page Zigzag shows when a content blocker kept a page from loading."),
-                    adBlocking ? String(localized: "Zigzag’s ad blocking or an extension doesn’t let this page load. If you trust the site, turn off Ad blocking in Site Controls, then try again.", comment: "Message on the page Zigzag shows when a content blocker kept a page from loading and Zigzag's own ad blocking is on for the site. Ad blocking is the row's name in Site Controls.")
+                    adBlocking ? String(localized: "Zigzag’s ad blocking or an extension doesn’t let this page load. If you trust the site, turn off Ad blocking in Site Controls or allow the site in the extension, then try again.", comment: "Message on the page Zigzag shows when a content blocker kept a page from loading and Zigzag's own ad blocking is on for the site. Ad blocking is the row's name in Site Controls.")
                     : String(localized: "A content blocker doesn’t let this page load. If you trust the site, allow it in the blocker, then try again.", comment: "Message on the page Zigzag shows when a content blocker kept a page from loading."))
         case .filtered:
             return (String(localized: "This site is blocked on this Mac", comment: "Title of the page Zigzag shows when Screen Time or a content filter blocks a site."),
