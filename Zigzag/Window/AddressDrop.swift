@@ -75,7 +75,7 @@ final class AddressDrop {
         Tokens.Motion.withoutAnimation {
             ring.frame = view.bounds
             ring.cornerRadius = layer.cornerRadius
-            ring.borderColor = view.cgColor(Tokens.Color.accent)
+            ring.borderColor = view.cgColor(Brand.Theme.for(view).accent)
         }
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = ring.presentation()?.opacity ?? ring.opacity

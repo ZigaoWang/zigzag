@@ -1642,6 +1642,10 @@
 - The line hasn't visibly grown for a second → it breathes, fading softly in and out where it is, until the page moves it again; with Reduce Motion it dims instead. A page that keeps moving never breathes.
   Test: LoadingLineTests.aStillLineShowsItsWaitingUntilThePageMoves
   Test: LoadingLineTests.aMovingLineNeverWaits
+- Its window covered, minimized or on another desktop → the breath stops, and picks up when the window can be seen again.
+  Test: LoadingLineTests.anUnseenLineDoesntBreathe
+- Two windows in spaces of different colors → each one's line is in its own space's color, whichever is in front.
+  Test: LoadingLineTests.theLineIsInItsOwnWindowsColor
 - A new page opened while the last one is still loading starts over → the line goes back with it; a lower value WebKit takes back within a tenth of a second leaves the line where it is, never dipping and bouncing back.
   Test: LoadingLineTests.aNewPageMidLoadTakesTheLineBack
   Test: LoadingLineTests.aMomentaryRestartDoesNotDipTheLine

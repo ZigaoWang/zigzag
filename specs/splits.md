@@ -182,6 +182,8 @@
   Test: PaneStripsTests.theBarsShowUntilTurnedOff
 - Strips away, the pointer at the top of a page (or a finger tapping there) → that page's strip comes down over the page, the page staying where it is; the other pages' stay away. The pointer gone, it goes again a moment later.
   Test: PaneStripsTests.thePointerAtAPagesTopBringsItsBarOverThePage
+- The same over Reader or Settings → the strip comes over them too, on its own ground.
+  Test: PaneStripsTests.theBarComesOverReaderAndSettings
 - Strips away, a strip in use (its address being edited, its Site Controls or a menu from it open) → it stays until that's done.
   Test: PaneStripsTests.aBarInUseStays
 - Strips away, ⌘L → the address is edited in the command bar as before.

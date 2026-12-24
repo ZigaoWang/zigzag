@@ -106,6 +106,16 @@ struct LoadingCardTests {
         #expect(LoadingCardView.stage(waited: long, isLoading: false) == .name)
     }
 
+    /// A tab that isn't loading, drawn ahead for a swipe, waits for nothing: its card doesn't keep looking.
+    @Test func aTabNotLoadingIsntLookedAtAgain() {
+        let tab = Tab(url: URL(string: "https://example.com/asleep"), spaceID: Library.shared.spaces[0].id)
+        defer { tab.close() }
+        let card = LoadingCardView(), bounds = NSRect(x: 0, y: 0, width: 600, height: 400)
+        card.place(bounds, page: bounds)
+        card.show(tab, on: .white)
+        #expect(tab.unshownSince == nil && !card.debugLooksAgain)
+    }
+
     /// Nothing for 0.4 s, then the icon and the name in the middle of the page's place; never the words of a long wait.
     @Test func theNameComesAfterAMoment() async throws {
         try await waiting { controller, _, tab, _ in

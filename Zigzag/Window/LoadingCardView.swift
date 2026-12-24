@@ -180,12 +180,18 @@ final class LoadingCardView: NSView {
             fade(slow, to: shown == .long ? 1 : 0, animated: fades)
         }
         arrange()
-        guard !title.isEmpty, let wait = [Tokens.Motion.loadingNamed, Tokens.Motion.loadingLong].first(where: { $0 > waited }) else { return }
+        // Nothing is on its way into this tab yet: the load beginning is heard above.
+        guard !title.isEmpty, tab.unshownSince != nil, let wait = [Tokens.Motion.loadingNamed, Tokens.Motion.loadingLong].first(where: { $0 > waited }) else { return }
         let work = DispatchWorkItem { [weak self] in self?.refresh(fades: true) }
         next = work
         // A hair after, so the clock has passed it.
         DispatchQueue.main.asyncAfter(deadline: .now() + wait - waited + 0.005, execute: work)
     }
+
+    #if DEBUG
+    /// Whether it's coming back by itself to say more.
+    var debugLooksAgain: Bool { next.map { !$0.isCancelled } ?? false }
+    #endif
 
     private func fade(_ view: NSView, to alpha: CGFloat, animated: Bool) {
         guard animated, window?.isVisible == true else { view.alphaValue = alpha; return }

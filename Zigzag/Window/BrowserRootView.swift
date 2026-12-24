@@ -161,7 +161,7 @@ final class SidebarContainer: NSView {
         Tokens.Motion.withoutAnimation {
             ring.frame = frame
             ring.cornerRadius = Tokens.Radius.card
-            ring.borderColor = view.cgColor(Tokens.Color.accent)
+            ring.borderColor = view.cgColor(Brand.Theme.for(view).accent)
         }
         // In and out from wherever it is, so it fades away too instead of vanishing.
         let fade = CABasicAnimation(keyPath: "opacity")
@@ -4948,8 +4948,9 @@ final class SplitDropHint: NSView {
             return
         }
         let target = Self.zoneFrame(for: frame)
-        zone.color = Tokens.Color.accent.withAlphaComponent(0.16)
-        zone.edgeColor = Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha)
+        let accent = Brand.Theme.for(self).accent
+        zone.color = accent.withAlphaComponent(0.16)
+        zone.edgeColor = accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha)
         label.stringValue = title ?? ""
         let arriving = !isShowing
         isShowing = true

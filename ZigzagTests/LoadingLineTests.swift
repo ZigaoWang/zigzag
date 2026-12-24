@@ -63,6 +63,42 @@ struct LoadingLineTests {
         }
     }
 
+    /// The breath runs only while its window can be seen, and picks up again when it can.
+    @Test func anUnseenLineDoesntBreathe() async throws {
+        try await line { card in
+            card.debugCanBeSeen = false
+            card.debugShowLoading(true, progress: 0.1)
+            for _ in 0..<200 where !card.debugIsWaiting { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(card.debugIsWaiting && !card.debugBreathes)
+            card.debugCanBeSeen = true
+            #expect(card.debugBreathes)
+            card.debugCanBeSeen = false
+            #expect(card.debugIsWaiting && !card.debugBreathes)
+            card.debugCanBeSeen = true
+            card.debugShowLoading(true, progress: 0.4)
+            #expect(!card.debugIsWaiting && !card.debugBreathes)
+        }
+    }
+
+    /// Two windows side by side: each one's line is in its own space's color, whichever is in front.
+    @Test func theLineIsInItsOwnWindowsColor() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let spaces = [SpaceColor.fern, .coral].map { color in
+            Library.shared.addSpace(name: "Line", color: color).id
+        }
+        let managers = spaces.map { TabManager(spaceID: $0) }
+        defer { managers.forEach { $0.invalidate() } }
+        let windows = managers.map { BrowserWindowController(tabManager: $0, frame: NSRect(x: -6000, y: 200, width: 900, height: 600)) }
+        defer { windows.forEach { $0.window?.close() } }
+        for (controller, id) in zip(windows, spaces) {
+            let card = controller.root.card, space = try #require(Library.shared.space(id))
+            card.debugShowLoading(true, progress: 0.2)
+            #expect(card.debugLineColor == card.cgColor(Brand.Theme.of(space).accent))
+        }
+        #expect(windows[0].root.card.debugLineColor != windows[1].root.card.debugLineColor)
+    }
+
     /// Held still, the line shows it's waiting; the next visible step ends the wait.
     @Test func aStillLineShowsItsWaitingUntilThePageMoves() async throws {
         try await line { card in

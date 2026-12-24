@@ -67,6 +67,8 @@ final class PageCardView: NSView {
             stripHide?.cancel()
             updateTrackingAreas()
             placeStrip()
+            // Settings goes under a strip that comes over it, and back.
+            if let document, document is SettingsView, let holder { seat(document, over: holder) }
             needsLayout = true
         }
     }
@@ -568,6 +570,7 @@ final class PageCardView: NSView {
     private var lastStep: CGFloat = 0
     private var stillness: DispatchWorkItem?
     private var isWaiting = false
+    private var occlusionToken: NSObjectProtocol?
     /// A lower value than the line shows, waiting to see if it holds.
     private var pendingDrop: CGFloat?
     private var drop: DispatchWorkItem?
@@ -577,6 +580,10 @@ final class PageCardView: NSView {
     func debugShowLoading(_ loading: Bool, progress value: Double) { setLoading(loading, progress: value) }
     var debugProgress: CGFloat { progress }
     var debugIsWaiting: Bool { isWaiting }
+    var debugBreathes: Bool { progressLine.animation(forKey: "waiting") != nil }
+    var debugLineColor: CGColor? { progressLine.backgroundColor }
+    /// Tests say whether the card's window can be seen; nil asks the window.
+    var debugCanBeSeen: Bool? { didSet { breathe() } }
     #endif
 
     /// The page whose load the line shows: the one in this card, whichever tab is selected. In split view each card
@@ -699,6 +706,23 @@ final class PageCardView: NSView {
             CATransaction.commit()
             return
         }
+        watchWindow()
+        breathe()
+    }
+
+    private var canBeSeen: Bool {
+        #if DEBUG
+        if let debugCanBeSeen { return debugCanBeSeen }
+        #endif
+        return window?.occlusionState.contains(.visible) ?? false
+    }
+
+    /// The breath runs only where it can be seen: in a covered or minimized window it would still cost a frame every
+    /// refresh, for as long as the page never answers.
+    private func breathe() {
+        guard isWaiting, !Tokens.Motion.reduceMotion else { return }
+        guard canBeSeen else { progressLine.removeAnimation(forKey: "waiting"); return }
+        guard progressLine.animation(forKey: "waiting") == nil else { return }
         let breath = CABasicAnimation(keyPath: "opacity")
         breath.fromValue = 1
         breath.toValue = 0.35
@@ -709,11 +733,32 @@ final class PageCardView: NSView {
         progressLine.add(breath, forKey: "waiting")
     }
 
+    /// Only a line that waits listens for its window being covered, minimized or shown again.
+    private func watchWindow() {
+        if let occlusionToken { NotificationCenter.default.removeObserver(occlusionToken) }
+        occlusionToken = nil
+        guard isWaiting, let window else { return }
+        occlusionToken = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.breathe() }
+        }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        watchWindow()
+        breathe()
+    }
+
+    isolated deinit {
+        if let occlusionToken { NotificationCenter.default.removeObserver(occlusionToken) }
+    }
+
     private func stopWaiting() {
         stillness?.cancel()
         stillness = nil
         guard isWaiting else { return }
         isWaiting = false
+        watchWindow()
         // Back to full from wherever the breath was, not in a jump.
         let current = progressLine.presentation()?.opacity ?? progressLine.opacity
         progressLine.removeAnimation(forKey: "waiting")
@@ -736,7 +781,7 @@ final class PageCardView: NSView {
     }
 
     private func paintProgress() {
-        Tokens.Motion.withoutAnimation { progressLine.backgroundColor = cgColor(Brand.Theme.current.accent) }
+        Tokens.Motion.withoutAnimation { progressLine.backgroundColor = cgColor(Brand.Theme.for(self).accent) }
     }
 
     func setOverlay(_ view: NSView?) {
@@ -747,8 +792,8 @@ final class PageCardView: NSView {
             let top = headerOnCard ? PaneHeaderView.height : 0
             view.frame = NSRect(x: 0, y: 0, width: clip.bounds.width, height: clip.bounds.height - top)
             view.autoresizingMask = [.width, .height]
-            // Under the header while it's on the card; lent to the bar, the header isn't here.
-            if header.superview === clip { clip.addSubview(view, positioned: .below, relativeTo: header) } else { clip.addSubview(view) }
+            // Under the header and what's behind it while it's on the card; lent to the bar, the header isn't here.
+            if header.superview === clip { clip.addSubview(view, positioned: .below, relativeTo: stripHolder) } else { clip.addSubview(view) }
         }
         tellBarsRoom()
     }
@@ -983,7 +1028,9 @@ final class PageCardView: NSView {
     /// card's top edge whatever the card's height is doing. On the clip, which counts from its bottom, its top would
     /// be the clip's height less its own: two heights changing in two animations, which on screen don't keep step,
     /// so Settings would run ahead of its card or behind it by a pixel or two.
-    private func glides(_ document: NSView?) -> Bool { document is SettingsView }
+    ///
+    /// Not with the strips away: the strip that comes over the page is in the clip, and Settings goes under it there.
+    private func glides(_ document: NSView?) -> Bool { document is SettingsView && !stripFloats }
 
     override func layout() {
         super.layout()
@@ -1108,7 +1155,7 @@ final class PageCardView: NSView {
         Tokens.Motion.withoutAnimation {
             surface.layer?.backgroundColor = cgColor(ground)
             // An AI app at work in the page tints the edge in the space's accent (#631).
-            edge.borderColor = cgColor(isUsedByApp ? Brand.Theme.current.accent : Tokens.Color.cardEdge)
+            edge.borderColor = cgColor(isUsedByApp ? Brand.Theme.for(self).accent : Tokens.Color.cardEdge)
             // Meeting the window's edges, the page's own edge is its outline: a drawn one runs along the window's edge
             // and round the corners as an extra line.
             // Showing the frame, it has no edge of its own: the window reads as one surface (#649).
@@ -1673,6 +1720,14 @@ final class PageCardView: NSView {
         }
         document = viewer
         guard let viewer, let webView, let holder else { return }
+        seat(viewer, over: holder)
+        if let window, window.firstResponder === webView { window.makeFirstResponder((viewer as? PDFViewerView)?.pdfView ?? viewer) }
+    }
+
+    /// Puts a document where it's drawn over the page. Typing in it goes on when it's only changing places.
+    private func seat(_ viewer: NSView, over holder: NSView) {
+        let responder = window?.firstResponder as? NSView
+        let typing = responder.flatMap { responder in responder.isDescendant(of: viewer) ? responder : nil }
         // The page's whole room, whatever the page's own size is: a page at a size of its own has a holder
         // smaller than that. Laid out again with the card.
         let room = NSRect(x: 0, y: 0, width: clip.bounds.width, height: max(0, clip.bounds.height - contentTop))
@@ -1685,7 +1740,7 @@ final class PageCardView: NSView {
             viewer.frame = room
             clip.addSubview(viewer, positioned: .above, relativeTo: holder)
         }
-        if let window, window.firstResponder === webView { window.makeFirstResponder((viewer as? PDFViewerView)?.pdfView ?? viewer) }
+        if let typing, window?.firstResponder !== typing { window?.makeFirstResponder(typing) }
     }
 
     func hidePlaceholder() {
@@ -1721,7 +1776,7 @@ final class PageCardView: NSView {
         if elsewhere == nil {
             view.frame = NSRect(x: 0, y: 0, width: clip.bounds.width, height: max(0, clip.bounds.height - contentTop))
             view.autoresizingMask = [.width, .height]
-            if header.superview === clip { clip.addSubview(view, positioned: .below, relativeTo: header) } else { clip.addSubview(view) }
+            if header.superview === clip { clip.addSubview(view, positioned: .below, relativeTo: stripHolder) } else { clip.addSubview(view) }
             elsewhere = view
         }
         view.showHere.onClick = { _ in showHere?() }

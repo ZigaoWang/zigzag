@@ -161,6 +161,34 @@ struct PaneStripsTests {
     }
 
     /// Unsplit, a page has no strip to keep away.
+    /// The strip that comes over the page comes over all of it: Reader and Settings too, on its own backing.
+    @Test func theBarComesOverReaderAndSettings() throws {
+        try inSplit { controller, cards in
+            func order(_ view: NSView, in card: PageCardView) -> Int? { card.header.superview?.subviews.firstIndex(of: view) }
+            let shown = try #require(controller.tabManager.selectedTab)
+            let settings = try #require(controller.tabManager.panes(of: shown).last)
+            settings.ensureWebView()
+            settings.debugShow(SettingsPage.url)
+            controller.root.layoutSubtreeIfNeeded()
+            let view = try #require(settings.settingsView), pane = try #require(cards.first { $0.webView === settings.webView })
+            #expect(view.isDescendant(of: pane) && view.superview !== pane.header.superview)
+
+            let article = NSView(), reader = try #require(cards.first { $0 !== pane })
+            PaneStrips.shown = false
+            settle(controller)
+            reader.setOverlay(article)
+            #expect(view.superview === pane.header.superview && abs(view.frame.height - pane.bounds.height + pane.band) < 0.5)
+            for (card, page) in [(pane, view as NSView), (reader, article)] {
+                let at = try #require(order(page, in: card))
+                #expect(at < (order(card.debugStripBacking, in: card) ?? -1) && at < (order(card.header, in: card) ?? -1))
+            }
+            PaneStrips.shown = true
+            settle(controller)
+            #expect(view.superview !== pane.header.superview && view.isDescendant(of: pane))
+            reader.setOverlay(nil)
+        }
+    }
+
     @Test func aSinglePageHasNothingFloating() throws {
         try inSplit { controller, cards in
             PaneStrips.shown = false
