@@ -72,9 +72,9 @@ enum BookmarkExchange {
             guard BookmarkAddress.canBookmark(page.url) else { continue }
             let target = folder(Array(page.folders.prefix(32)), under: page.onBar ? tree.bar : tree.other)
             if known[target] == nil {
-                known[target] = Set(tree.children(of: target).compactMap { $0.url.map(BookmarkAddress.key) })
+                known[target] = Set(tree.children(of: target).compactMap { $0.url.map(BookmarkAddress.keyWithFragment) })
             }
-            let key = BookmarkAddress.key(page.url)
+            let key = BookmarkAddress.keyWithFragment(page.url)
             guard known[target]?.insert(key).inserted == true else { continue }
             if let id = tree.add(.page(page.url, title: page.title), to: target) {
                 added.pages.append(id)

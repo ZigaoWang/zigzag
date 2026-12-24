@@ -195,6 +195,22 @@ struct BookmarkImportTests {
         #expect(tree.folders.count == 3)
     }
 
+    /// A web app's views differ only after the #: each comes in, once, and through Zigzag's own file too.
+    @Test func bookmarksThatDifferOnlyAfterTheHashAllComeIn() {
+        let pages = ["https://mail.example.com/u/0/#label/Work", "https://mail.example.com/u/0/#label/Home",
+                     "https://mail.example.com/u/0/#label/Home%2FBills", "https://mail.example.com/u/0/"]
+            .map { BookmarkExchange.Incoming(url: URL(string: $0)!, title: $0, folders: ["Mail"]) }
+        var tree = BookmarkTree()
+        #expect(BookmarkExchange.merge(pages, into: &tree) == 4)
+        #expect(tree.allPages.map(\.url) == pages.map(\.url))
+        // Again, one written a little differently: nothing twice.
+        let again = pages + [.init(url: URL(string: "http://www.mail.example.com/u/0#label/Work")!, title: "Work again", folders: ["Mail"])]
+        #expect(BookmarkExchange.merge(again, into: &tree) == 0)
+        var back = BookmarkTree()
+        BookmarkExchange.merge(BookmarksHTML.bookmarks(in: BookmarkExchange.html(tree, barName: BookmarkStore.barName)).map(BookmarkExchange.Incoming.init), into: &back)
+        #expect(back.allPages.map(\.url) == pages.map(\.url))
+    }
+
     /// Only web addresses come in (#882): a `javascript:` or `file:` record from a new importer makes no bookmark, and
     /// no folder that only it was in.
     @Test func onlyWebAddressesComeIn() {

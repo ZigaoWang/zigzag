@@ -267,6 +267,12 @@ nonisolated enum BookmarkAddress {
         return components.string ?? url.absoluteString
     }
 
+    /// `key` with what's after #, since two bookmarks can differ only there (a web app's views).
+    static func keyWithFragment(_ url: URL) -> String {
+        guard let fragment = url.fragment(), !fragment.isEmpty else { return key(url) }
+        return key(url) + "#" + fragment
+    }
+
     /// Only web addresses are bookmarked: never Zigzag's own pages, files or scripts.
     static func canBookmark(_ url: URL?) -> Bool {
         guard let scheme = url?.scheme?.lowercased(), scheme == "http" || scheme == "https", url?.host()?.isEmpty == false else { return false }

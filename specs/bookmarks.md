@@ -124,6 +124,8 @@ bookmarks and folders in your order.
   Test: BookmarkImportTests.onlyWebAddressesComeIn
 - Importing again → only what isn't there yet comes, nothing twice.
   Test: BookmarkImportTests.importingAgainAddsNothingTwice
+- Bookmarks in one folder that differ only after the # (a web app's views, a page's sections) → each comes in, from a browser, a file or another profile.
+  Test: BookmarkImportTests.bookmarksThatDifferOnlyAfterTheHashAllComeIn
 - From Arc → each space's pinned tabs as a folder named after the space, their folders inside, and its favorites in an Arc Favorites folder; Arc's file is read and parsed off the main thread.
   Test: BookmarkImportTests.arcsSpacesComeAsFolders
   Test: BookmarkImportTests.arcsSidebarReadsTheSameParsedElsewhere
