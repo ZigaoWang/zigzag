@@ -960,8 +960,22 @@ class FloatingPanelView: NSView {
     }
 
     override func viewWillMove(toSuperview newSuperview: NSView?) {
-        if newSuperview == nil { recede(false) }
+        if newSuperview == nil {
+            recede(false)
+            if !dismissing { uncover() }
+        }
         super.viewWillMove(toSuperview: newSuperview)
+    }
+
+    /// Hover for what it covered under the pointer, in the next turn of the run loop: what closing it does comes first.
+    private func uncover() {
+        guard let area = window?.contentView else { return }
+        RunLoop.main.perform(inModes: [.common]) { [weak area] in
+            MainActor.assumeIsolated {
+                guard let area, MenuPanel.current == nil else { return }
+                HoverHold.refresh(in: area)
+            }
+        }
     }
 
     /// For things that live at the top edge of the page (offers, prompts): they slide down from above the window's
@@ -1018,7 +1032,7 @@ class FloatingPanelView: NSView {
     }
 
     /// Dismissing: ignores clicks so they reach what's below (`MenuPanel` sets it).
-    var dismissing = false
+    var dismissing = false { didSet { if dismissing { uncover() } } }
     override func hitTest(_ point: NSPoint) -> NSView? { dismissing ? nil : super.hitTest(point) }
     /// Counts the times it's been sent off, so only the latest going takes it away.
     private var exits = 0

@@ -1287,6 +1287,10 @@
   Test: MenuPressTests.menuButtonsOpenOnThePress
 - A press whose drags and release the window never hears (the title bar's band) → the menu follows the pointer and the button itself, the same way.
   Test: MenuPressTests.aPressWhoseDragsNeverArriveStillChooses
+- A menu or panel closes → what it covered under the pointer is hovered at once, a row with its ×; after a click, once the button is up.
+  Test: SidebarMenuTests.theRowUnderAClosedMenuIsHovered
+  Test: SidebarMenuTests.theRowUnderAMenuClosedByAClickIsHoveredOnceItLifts
+  Test: SidebarMenuTests.theRowUnderASecondPanelWaitsForIt
 - A menu a finger opens → the finger's slide and lift, as under Touch, not the mouse's.
   Test: MenuPressTests.aMenuAFingerOpensDoesntFollowAPress
 

@@ -174,6 +174,79 @@ struct SidebarMenuTests {
         #expect(items.first?.accessibilityLabel() == "New Tab")
     }
 
+    // MARK: What the menu covered
+
+    /// A menu over a row, the test's own pointer on both; `button` stands in for the mouse button.
+    private func menuOverARow(_ body: (NSWindow, MenuPanel, InteractiveView, _ button: (Bool) -> Void) throws -> Void) throws {
+        let (window, anchor) = host()
+        window.isReleasedWhenClosed = false
+        window.orderFrontRegardless()
+        var isDown = false, pointer = NSPoint.zero
+        let active = SidebarView.appIsActive, landed = TouchPress.landedAt
+        InteractiveView.debugPointerInWindow = { pointer }
+        InteractiveView.heldButtons = { isDown ? 1 : 0 }
+        SidebarView.appIsActive = { true }
+        TouchPress.landedAt = nil
+        defer {
+            MenuPanel.current?.close(animated: false)
+            HoverHold.release()
+            InteractiveView.debugPointerInWindow = nil
+            InteractiveView.heldButtons = { NSEvent.pressedMouseButtons }
+            SidebarView.appIsActive = active
+            TouchPress.landedAt = landed
+            window.close()
+        }
+        let menu = try #require(MenuPanel.show(entries { _ in }, from: anchor, placement: .at(NSPoint(x: 100, y: 400))))
+        let row = InteractiveView(frame: menu.frame)
+        anchor.superview?.addSubview(row, positioned: .below, relativeTo: menu)
+        pointer = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+        // Its tracking area is set up while the menu covers it, so that doesn't light it afterward.
+        pump()
+        row.mouseEntered(with: try #require(NSEvent.enterExitEvent(with: .mouseEntered, location: pointer, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                                                   context: nil, eventNumber: 0, trackingNumber: 0, userData: nil)))
+        try #require(!row.isHovered, "covered by the menu")
+        try body(window, menu, row) { isDown = $0 }
+    }
+
+    private func pump() { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+
+    /// The pointer went into the row under the menu, so nothing tells the row once the menu is gone.
+    @Test func theRowUnderAClosedMenuIsHovered() throws {
+        try menuOverARow { window, menu, row, _ in
+            #expect(menu.handleKey(key(53, in: window)))
+            pump()
+            #expect(row.isHovered)
+        }
+    }
+
+    /// A click elsewhere closes the menu: nothing lights under the button held, and the row does as it lifts.
+    @Test func theRowUnderAMenuClosedByAClickIsHoveredOnceItLifts() throws {
+        try menuOverARow { window, menu, row, button in
+            button(true)
+            menu.close()
+            pump()
+            #expect(!row.isHovered)
+            button(false)
+            HoverHold.pointer(try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                                              context: nil, eventNumber: 0, clickCount: 1, pressure: 0)))
+            #expect(row.isHovered)
+        }
+    }
+
+    /// Under a panel still up the row stays unlit, until that goes too.
+    @Test func theRowUnderASecondPanelWaitsForIt() throws {
+        try menuOverARow { _, menu, row, _ in
+            let panel = FloatingPanelView(frame: row.frame)
+            row.superview?.addSubview(panel, positioned: .below, relativeTo: menu)
+            menu.close(animated: false)
+            pump()
+            #expect(!row.isHovered)
+            panel.dismiss(instantly: true)
+            pump()
+            #expect(row.isHovered)
+        }
+    }
+
     // MARK: Submenus
 
     /// "Copy Link", then "Move To" with "Work" and "Home" inside.
