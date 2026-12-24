@@ -318,7 +318,10 @@ struct DarkReaderTests {
         <html><head><style>
         body, #app { margin: 0; min-height: 600px; }
         \(part) { background: #fff; color: #111; transition: background-color .3s; }
-        #slide { width: 40px; height: 40px; transition: transform 20s linear; }
+        #slide { width: 40px; height: 40px; transition: transform 20s linear, opacity 20s linear; }
+        #slide::before { content: ''; background: #fff; }
+        #slide.on { transform: translateX(100px); opacity: 0; }
+        #slide.on::before { background: #c00; transition: background-color 20s linear; }
         </style></head><body><div id="app"><p>Light.</p><div id="slide"></div></div></body></html>
         """
     }
@@ -338,7 +341,8 @@ struct DarkReaderTests {
         }
     }
 
-    /// Looking at a darkened page leaves what's moving on it to move: a slide under way isn't ended.
+    /// Looking at a darkened page leaves what's moving on it to move: a slide, an opacity fade or a color fade of its
+    /// ::before under way isn't ended.
     @Test func aSlideGoesOnAsADarkenedPageIsLookedAt() async throws {
         try await withDefaults { () async throws in
             DarkPages.mode = .always
@@ -347,10 +351,10 @@ struct DarkReaderTests {
             let webView = await page(Self.fadingPage("body"), in: window)
             let darkened = await until { (try? await state(webView))?["darkened"] as? Bool == true }
             #expect(darkened)
-            _ = try await js(webView, "document.getElementById('slide').style.transform = 'translateX(100px)'")
+            _ = try await js(webView, "document.getElementById('slide').className = 'on'")
             _ = try await webView.callAsyncJavaScript("window.__zigzagDark.check(); return true", arguments: [:], in: nil, contentWorld: DarkPages.world)
-            let moved = try await js(webView, "return new DOMMatrix(getComputedStyle(document.getElementById('slide')).transform).e") as? Double
-            #expect((moved ?? 100) < 90)
+            let moving = try await js(webView, "return document.getElementById('slide').getAnimations({ subtree: true }).map((a) => a.transitionProperty).sort().join()") as? String
+            #expect(moving == "background-color,opacity,transform")
         }
     }
 

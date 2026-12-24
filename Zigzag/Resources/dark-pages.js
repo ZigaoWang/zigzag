@@ -397,16 +397,20 @@
   };
   // On the page while Zigzag switches its own style (to look at the page, darken it or let go of it) and off again in the
   // same go (`release`): a switch would set off the page's own fades, and a fading background reads as the color it's
-  // leaving. Fades already under way go on, or end at once when `settled`: the site just switched its theme (#134).
+  // leaving. A slide or an opacity fade under way goes on; a fade of a color Dark Reader changes ends.
+  // 'settled': every fade ends, for a look just after the site switched its theme (#134). 'look': any other look, which
+  // leaves the page as it was, so ::before and ::after, half of what the rule costs, are left out.
   const freeze = document.createElement('style');
   freeze.setAttribute('data-zigzag-dark', 'freeze');
-  const hold = (settled) => {
+  let held = '';
+  const hold = (how = 'switch') => {
     const root = document.documentElement;
-    if (!root || freeze.isConnected) return;
+    if (!root || (freeze.isConnected && (how === 'look' || held !== 'look'))) return;
+    held = how;
     // Reading a size brings the whole page's style up to date, so what the page changed before this still fades.
     void root.offsetHeight;
-    freeze.textContent = '*, *::before, *::after { '
-      + (settled ? 'transition: none !important; }' : 'transition-duration: 0s !important; transition-delay: 0s !important; }');
+    freeze.textContent = (how === 'look' ? '* { ' : '*, *::before, *::after { ')
+      + (how === 'settled' ? 'transition: none !important; }' : 'transition-duration: 0s !important; transition-delay: 0s !important; }');
     root.appendChild(freeze);
   };
   const release = () => {
@@ -416,7 +420,7 @@
   };
   // True when the page draws itself dark, false when light. `settled`: with its transitions ended (`hold`).
   const isDarkOnItsOwn = (settled) => {
-    if (settled) hold(true);
+    if (settled) hold('settled');
     return looksDark();
   };
   // A site's own dark mark on the root or body: a `dark` attribute (YouTube), a theme attribute set to dark, or a dark
@@ -454,7 +458,7 @@
     // A dark mark the site set itself (not one Zigzag put there to start it on its own dark).
     if (!markPut && markedDark()) return true;
     const sheets = ownSheets();
-    if (sheets.length) hold();
+    if (sheets.length) hold('look');
     sheets.forEach((s) => { s.disabled = true; });
     try { return drawsDark(); } finally { sheets.forEach((s) => { s.disabled = false; }); }
   };
