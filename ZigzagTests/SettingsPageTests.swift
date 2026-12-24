@@ -1263,6 +1263,24 @@ struct SettingsLazyBuildTests {
     }
 
     @Test func eachDownloadRuleIsABoxWithItsAnswersInside() throws {
+        let answered = DownloadRule(name: "Answered", pattern: "answered.example", action: DownloadRuleAction(kind: .openURL))
+        let plain = DownloadRule(name: "Plain", pattern: "plain.example", action: DownloadRuleAction(kind: .openURL))
+        try withRules([answered, plain]) {
+            SitePermissions.remember("handOff", subject: PermissionSubject.handoff(answered.id), origin: "https://answered.example", profile: Profile.defaultID)
+            let boxes = settings(.downloads).debugRuleBoxes
+            #expect(boxes.map(\.headerRow.debugTitle) == ["Answered", "Plain"])
+            // Its saved answer inside, under the rule's own row.
+            let answer = try #require(boxes.first?.rows.first)
+            #expect(answer.debugDetail.stringValue.contains("answered.example"))
+            // Nothing saved: a card with no chevron.
+            #expect(boxes.last?.header.isLeaf == true)
+            // Each is dragged by its header to change the order.
+            #expect(boxes.allSatisfy { $0.header.onDragStart != nil })
+        }
+    }
+
+    /// The download rules swapped for these, and answers kept apart, while `body` runs.
+    private func withRules(_ rules: [DownloadRule], _ body: () throws -> Void) throws {
         let name = "SettingsLazyBuildTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         let before = SitePermissions.defaults
@@ -1274,19 +1292,34 @@ struct SettingsLazyBuildTests {
             SitePermissions.defaults = before
             defaults.removeScratchSuite(name)
         }
+        store.replace(rules)
+        try body()
+    }
+
+    private func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+
+    /// × on a rule's saved answer takes that answer, and the list keeps its room, its note and its clicks (#1057).
+    @Test func forgettingARulesAnswerKeepsTheListLaidOut() throws {
+        var everywhere = DownloadRule(name: "Everywhere", pattern: "everywhere.example", action: DownloadRuleAction(kind: .openURL))
+        everywhere.handoffAnswer = "handOff"
         let answered = DownloadRule(name: "Answered", pattern: "answered.example", action: DownloadRuleAction(kind: .openURL))
-        let plain = DownloadRule(name: "Plain", pattern: "plain.example", action: DownloadRuleAction(kind: .openURL))
-        store.replace([answered, plain])
-        SitePermissions.remember("handOff", subject: PermissionSubject.handoff(answered.id), origin: "https://answered.example", profile: Profile.defaultID)
-        let boxes = settings(.downloads).debugRuleBoxes
-        #expect(boxes.map(\.headerRow.debugTitle) == ["Answered", "Plain"])
-        // Its saved answer inside, under the rule's own row.
-        let answer = try #require(boxes.first?.rows.first)
-        #expect(answer.debugDetail.stringValue.contains("answered.example"))
-        // Nothing saved: a card with no chevron.
-        #expect(boxes.last?.header.isLeaf == true)
-        // Each is dragged by its header to change the order.
-        #expect(boxes.allSatisfy { $0.header.onDragStart != nil })
+        try withRules([everywhere, answered]) {
+            SitePermissions.remember("handOff", subject: PermissionSubject.handoff(answered.id), origin: "https://answered.example", profile: Profile.defaultID)
+            let settings = settings(.downloads)
+            for index in [0, 1] {
+                let row = try #require(settings.debugRuleBoxes[index].rows.first)
+                let forget = try #require(all(row.control).compactMap { $0 as? IconButton }.first)
+                #expect(forget.accessibilityPerformPress())
+                settings.layoutSubtreeIfNeeded()
+                let boxes = settings.debugRuleBoxes
+                #expect(boxes.count == 2 && boxes[index].header.isLeaf)
+                let group = try #require(boxes.first?.superview), last = try #require(boxes.last)
+                #expect(last.frame.height > 0 && group.frame.height >= last.frame.maxY)
+                #expect(all(settings).contains { ($0 as? NSTextField)?.stringValue == SettingsView.downloadRulesOrderNote })
+            }
+            #expect(DownloadRulesStore.shared.rules.first?.handoffAnswer == nil)
+            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(answered.id), profile: Profile.defaultID).isEmpty)
+        }
     }
 
     @Test func shortcutsAreABoxForEachMenu() throws {

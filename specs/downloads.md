@@ -192,6 +192,8 @@
   Test: DownloadStoreVersionTests.anUnreadableRulesFileIsSetAsideAndSaid
 - Each rule in Settings › Downloads → a box headed by its name, switch, Change and Delete, its saved answers inside; dragging the box changes the order, and a rule with no answers is a box with no chevron.
   Test: SettingsLazyBuildTests.eachDownloadRuleIsABoxWithItsAnswersInside
+- × on a saved answer in a rule's box → that answer alone is forgotten, and the rules stay where they are, ready for the next click.
+  Test: SettingsLazyBuildTests.forgettingARulesAnswerKeepsTheListLaidOut
 - A rule that hands downloads to an app, a script or a service → asks first: Don't Allow, Save in Zigzag or Hand Off.
   No test yet.
 - Always for the rule on that question → the answer holds on every site.

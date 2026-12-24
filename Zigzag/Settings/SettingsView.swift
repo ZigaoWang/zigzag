@@ -2410,11 +2410,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             guard let self else { return }
             DownloadRuleSheet.show(in: self, kind: .saveToFolder)
         }
-        downloadRulesToken = DownloadRulesStore.shared.changed.observe { [weak self] in
-            guard let self else { return }
-            self.reloadDownloadRules()
-            if self.pane == .downloads || self.isSearching { self.layoutDocument() }
-        }
+        downloadRulesToken = DownloadRulesStore.shared.changed.observe { [weak self] in self?.reloadDownloadRules() }
         refreshDownloadPlaceRules()
         downloadRuleTest.field.delegate = self
         let testRow = FormRow(title: String(localized: "Test an address", comment: "A setting in Settings › Downloads: a field to type an address and see which rule takes it."),
@@ -5528,14 +5524,21 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         String(localized: "Rules run from the top. Drag one to change its order.", comment: "Under the download rules in Settings › Downloads, when there are two or more: the first match wins, and dragging a rule changes the order.")
     }
 
-    /// Rule boxes in order; each toggles, drags, edits or deletes its rule, its saved answers inside (#536).
+    /// The rules, the file types and the test address, laid out once their rows are all there.
     private func reloadDownloadRules() {
+        layingOutOnce {
+            listDownloadRules()
+            reloadDownloadTypes()
+            updateDownloadRuleTest()
+        }
+    }
+
+    /// Rule boxes in order; each toggles, drags, edits or deletes its rule, its saved answers inside (#536).
+    private func listDownloadRules() {
         downloadRulesGroup.removeAllRows()
         // A rule's saved site answers are each profile's (#802): the boxes show and forget the profile Settings is on.
         let profile = self.profile
         downloadRuleRows = []
-        updateDownloadRuleTest()
-        reloadDownloadTypes()
         // File types have their own list below; only handoff rules here.
         let rules = DownloadRulesStore.shared.rules.filter { !$0.action.kind.isDestination }
         guard !rules.isEmpty else {
@@ -5727,7 +5730,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Tests the address as a link and as a download: the first matching rule and its expanded first field.
     private func updateDownloadRuleTest() {
         // A wrapping result adds a line, so relayout.
-        defer { if pane == .downloads, paneWidth > 0 { layoutDocument() } }
+        defer { if pane == .downloads || isSearching, paneWidth > 0 { layoutDocument() } }
         guard let row = downloadRuleTestRow else { return }
         let typed = downloadRuleTest.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else {
