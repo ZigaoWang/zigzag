@@ -678,12 +678,19 @@ struct PageSurfaceTests {
               said.push(timers.size, Math.abs(beside() - place) < 0.5 ? 'still' : 'moved');
               timers.forEach(run => run());
               said.push(button.textContent);
+              // Where Copy is the longer word, as in German.
+              const words = button.parentElement.dataset;
+              words.word = button.textContent = 'Kopieren';
+              words.done = 'Kopiert';
+              const long = beside();
+              button.click();
+              said.push(button.textContent, Math.abs(beside() - long) < 0.5 ? 'still' : 'moved');
               return [said.join(' '), copied];
             })()
             """) as? [String]
             let got = try #require(result)
             try #require(got.count == 2)
-            #expect(got[0] == "Copy Copied Copied 1 still Copy")
+            #expect(got[0] == "Copy Copied Copied 1 still Copy Kopiert still")
             #expect(got[1].hasPrefix("copy ") && got[1].contains("NSURLErrorDomain -1202") && got[1].contains("https://example.com/some/page"), "\(got[1])")
         }
     }
