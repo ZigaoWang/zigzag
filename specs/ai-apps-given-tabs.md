@@ -68,6 +68,8 @@ In every choice but their own window, in the background.
   Test: MCPUploadPageTests.dropsOnAZone
 - The first upload to a site → Zigzag's question on the tab names the app, the site and each file; neither answer is the default: Return does nothing, Escape is Don't Allow, and Allow takes no click for its first second.
   Test: MCPUploadTests.theCardNamesTheAppSiteAndFiles
+- Several files → the question lists every one, a name on each line, a long one cut in its middle so its ending shows.
+  Test: MCPUploadTests.theCardShowsEveryFile
 - Two uploads asked at once → a question for each set of files, one after the other; Allow covers only the files its own question names. The very same upload asked twice shares one question.
   Test: MCPUploadTests.eachSetOfFilesHasItsOwnQuestion
   Test: MCPUploadTests.onlyTheSameUploadSharesAQuestion

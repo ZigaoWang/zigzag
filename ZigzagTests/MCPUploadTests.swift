@@ -351,6 +351,47 @@ struct MCPUploadTests {
         }
     }
 
+    /// The height `label`'s whole text takes at its width.
+    private func needed(_ label: Label) -> CGFloat {
+        let probe = NSTextField(wrappingLabelWithString: label.stringValue)
+        probe.font = label.font
+        return probe.sizeThatFits(NSSize(width: label.frame.width, height: 10_000)).height
+    }
+
+    /// The card is as tall as its files need: a line for each of ten, and all of a question with one long name.
+    @Test func theCardShowsEveryFile() async throws {
+        let server = try PageServer(MCPUploadPageTests.form)
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager, folder in
+            let tab = await front(base, in: manager)
+            let origin = try #require(SiteOrigin.of(base))
+            let ten = (1...10).map { "Report \($0).pdf" }, long = "Quarterly report for the whole finance team, signed copy.pdf"
+            for names in [ten, [long]] {
+                let files = names.map { MCPUploadFiles.File(url: folder.appendingPathComponent($0), name: $0, size: 5, type: "application/pdf") }
+                let app = MCPClient(key: "upload-test", name: "An App With Quite a Long Name")
+                let asked = Task { await MCPUpload.ask(client: app, origin: origin, site: "uploads.example.com", files: files, tab: tab, in: controller) }
+                #expect(await until { PermissionPrompt.isShowing(in: controller) })
+                let card = try #require(controller.promptOverlay.subviews.compactMap { $0 as? PermissionPrompt }.first { !$0.isHidden && !$0.dismissing })
+                card.layoutSubtreeIfNeeded()
+                let labels = card.subviews.compactMap { $0 as? Label }
+                let question = try #require(labels.first { $0.stringValue.hasSuffix("uploads.example.com?") })
+                #expect(question.frame.height >= needed(question), "\(question.frame) needs \(needed(question))")
+                if names.count > 1 {
+                    let list = try #require(labels.first { $0.stringValue == names.joined(separator: "\n") })
+                    #expect(list.frame.height >= needed(list), "\(list.frame) needs \(needed(list))")
+                    #expect(list.frame.minY >= question.frame.maxY)
+                    let buttons = card.subviews.compactMap { $0 as? PillButton }
+                    #expect(buttons.count == 2 && buttons.allSatisfy { $0.frame.minY >= list.frame.maxY && $0.frame.maxY <= card.bounds.maxY })
+                } else {
+                    #expect(question.stringValue.contains(long))
+                }
+                PermissionPrompt.debugAnswer(nil, in: controller)
+                #expect(await asked.value == .declined)
+            }
+        }
+    }
+
     /// The very same upload asked twice shares one card; another app, site or file never does.
     @Test func onlyTheSameUploadSharesAQuestion() {
         func key(_ paths: [String], app: MCPClient, origin: String = "https://example.com") -> String {
@@ -420,8 +461,12 @@ struct MCPUploadTests {
     @Test func theCardNamesTheAppSiteAndFiles() {
         #expect(MCPUploadWords.question(app: "Test App", site: "example.com", files: ["report.pdf"]) == "Let Test App upload “report.pdf” to example.com")
         #expect(MCPUploadWords.question(app: nil, site: "example.com", files: ["a.png", "b.png"]) == "Let an AI app upload these files to example.com")
-        #expect(MCPUploadWords.detail(files: ["a.png", "b.png"]) == "a.png, b.png")
+        #expect(MCPUploadWords.detail(files: ["a.png", "b.png"]) == "a.png\nb.png")
         #expect(MCPUploadWords.detail(files: ["a.png"]) == nil)
+        // A long name keeps its ending, and no name makes a line of its own.
+        let long = String(repeating: "a", count: 240) + ".pdf"
+        #expect(MCPUploadWords.clipped(long).count == 60 && MCPUploadWords.clipped(long).hasSuffix("a.pdf"))
+        #expect(MCPUploadWords.detail(files: [long, "b\nc.png"]) == long + "\nb c.png")
         #expect(SignInCard.allowDelay == 1)
         // Escape is Don't Allow (nothing answered is no); Return answers only on a card with a default.
         #expect(PermissionPrompt.keyAction(keyCode: 53, modified: false, focused: false) == .cancel)

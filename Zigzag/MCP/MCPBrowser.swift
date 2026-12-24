@@ -506,13 +506,13 @@ enum MCPBrowser {
         return told
     }
 
-    /// A page's words for one line: no control characters, at most 200.
-    nonisolated static func plain(_ text: String) -> String {
+    /// A page's words for one line: no control characters, at most `limit`.
+    nonisolated static func plain(_ text: String, to limit: Int = 200) -> String {
         let seen = String(String.UnicodeScalarView(text.unicodeScalars.map { scalar in
             scalar.properties.generalCategory == .control || scalar.properties.generalCategory == .lineSeparator
                 || scalar.properties.generalCategory == .paragraphSeparator ? " " : scalar
         }.filter { $0.properties.generalCategory != .format && !$0.properties.isDefaultIgnorableCodePoint }))
-        return MCPSnapshot.clipped(seen.split(whereSeparator: \.isWhitespace).joined(separator: " "))
+        return MCPSnapshot.clipped(seen.split(whereSeparator: \.isWhitespace).joined(separator: " "), to: limit)
     }
 
     /// Why a tool can't go on with the tab's page now, after a wait: checked again each time one ends.

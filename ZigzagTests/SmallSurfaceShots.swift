@@ -304,6 +304,37 @@ struct SmallSurfaceShots {
         }
     }
 
+    /// An AI app's upload question with ten files, in a wide window and in the narrowest: every name on the card.
+    @Test func uploadQuestion() async throws {
+        let names = (1...9).map { "IMG_204\($0).HEIC" } + ["Quarterly report for the whole finance team, final signed version.pdf"]
+        let files = names.map { MCPUploadFiles.File(url: URL(fileURLWithPath: "/tmp/\($0)"), name: $0, size: 1, type: "image/heic") }
+        for dark in [false, true] {
+            for narrow in [false, true] {
+                let (controller, tab, done) = window(dark: dark)
+                defer { done() }
+                if narrow {
+                    let width = Tokens.Metric.windowMinSize.width
+                    controller.window?.setContentSize(NSSize(width: width, height: 680))
+                    controller.root.frame = NSRect(x: 0, y: 0, width: width, height: 680)
+                    controller.root.sidebarWidth = Tokens.Metric.sidebarMinWidth
+                    controller.root.layoutSubtreeIfNeeded()
+                }
+                let host = try #require(controller.window?.contentView)
+                let asking = Task { await MCPUpload.ask(client: MCPClient(key: "shots", name: "Notes Helper"), origin: "https://example.com",
+                                                        site: "example.com", files: files, tab: tab, in: controller) }
+                try await Task.sleep(for: .milliseconds(900))
+                pump(0.3)
+                try PanelPolishShots.savePNG(try PanelPolishShots.render(host), "surface-upload\(narrow ? "-narrow" : "")-\(dark ? "dark" : "light")")
+                let card = try #require(PanelPolishShots.all(host).compactMap { $0 as? PermissionPrompt }.first)
+                let list = try #require(card.subviews.compactMap { $0 as? Label }.first { $0.stringValue == names.joined(separator: "\n") })
+                #expect(list.frame.height >= Label("Hg", font: Tokens.Font.small()).lineHeight * CGFloat(names.count), "\(list.frame)")
+                #expect(controller.promptOverlay.bounds.contains(card.frame), "\(card.frame)")
+                PermissionPrompt.debugAnswer(nil, in: controller)
+                _ = await asking.value
+            }
+        }
+    }
+
     @Test func signInCard() throws {
         for dark in [false, true] {
             let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Notes Helper"), site: "google.com",

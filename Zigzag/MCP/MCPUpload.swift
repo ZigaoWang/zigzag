@@ -187,8 +187,8 @@ enum MCPUpload {
                                                 what: "", symbol: "arrow.up.doc", in: controller, tab: tab,
                                                 title: MCPUploadWords.question(app: client.name, site: site, files: names),
                                                 actions: [.deny, .allow], canRemember: true, rememberTitle: MCPUploadWords.remember,
-                                                detail: MCPUploadWords.detail(files: names), cancellation: cancellation,
-                                                hasDefault: false, allowDelay: SignInCard.allowDelay)
+                                                detail: MCPUploadWords.detail(files: names), showsEveryLine: true,
+                                                cancellation: cancellation, hasDefault: false, allowDelay: SignInCard.allowDelay)
         guard let answer else {
             guard cancellation.isCancelled else { return .declined }
             return AgentControl.shared.mayUpload(client, to: origin) ? .allowed : .unanswered
@@ -220,17 +220,21 @@ enum MCPUploadWords {
         return String(localized: "Let \(name) upload these files to \(site)", comment: "Question on the card when an AI app wants to upload several files from your Mac to a site; a question mark follows, and the files' names are listed under it. Placeholders: the app's name as it gives it, the site, like example.com.")
     }
 
-    /// Under the question: the files by name, or with one, the site.
+    /// Under the question: the files by name, one a line, or with one, the site.
     static func detail(files: [String]) -> String? {
-        files.count > 1 ? files.map(clipped).joined(separator: ", ") : nil
+        files.count > 1 ? files.map(whole).joined(separator: "\n") : nil
     }
 
     static var remember: String {
         String(localized: "Don’t ask again for this site until Zigzag quits", comment: "Checkbox on the card where an AI app wants to upload files to a site: allowed, the same app uploads to this site without asking until you quit Zigzag.")
     }
 
+    /// A file's whole name on one line; no name is longer than 255.
+    private static func whole(_ name: String) -> String { MCPBrowser.plain(name, to: 255) }
+
+    /// A long name is cut in its middle: its ending says what kind of file it is.
     static func clipped(_ name: String) -> String {
-        let plain = MCPBrowser.plain(name)
-        return plain.count > 60 ? String(plain.prefix(59)) + "…" : plain
+        let name = whole(name)
+        return name.count > 60 ? String(name.prefix(30)) + "…" + String(name.suffix(29)) : name
     }
 }
