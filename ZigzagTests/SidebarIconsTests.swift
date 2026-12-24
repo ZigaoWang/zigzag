@@ -2463,29 +2463,47 @@ struct SidebarIconsTests {
         #expect(manager.currentTabs.contains { $0.displayTitle == "Mail" }, "\(manager.currentTabs.map(\.displayTitle))")
     }
 
+    /// Carries what `find` shows from its row to where the open sidebar has `space`'s key, over the folded column's foot,
+    /// and lets go after longer than a key held over takes to open its space.
+    private func carry(_ find: () -> NSView?, overTheKeyOf space: UUID, in controller: BrowserWindowController) async throws {
+        let sidebar = controller.sidebar, manager = controller.tabManager, home = manager.currentSpaceID
+        // Open first, so the keys have had their places.
+        controller.root.setSidebarForm(.full, animated: false)
+        settle(controller)
+        controller.root.setSidebarForm(.folded, animated: false)
+        settle(controller)
+        let start = try grab(find, out: true, in: controller)
+        let key = middle(try #require(sidebar.dot(for: space))), foot = try #require(sidebar.downloadsButton.superview)
+        try #require(foot.convert(foot.bounds, to: nil).contains(key), "over the foot")
+        #expect(sidebar.spaceDot(at: key) == nil)
+        try await carry(from: start, to: key, in: controller) {
+            try? await Task.sleep(for: .milliseconds(600))
+            #expect(manager.currentSpaceID == home)
+        }
+        #expect(manager.currentSpaceID == home)
+    }
+
     /// Folded, the open sidebar's space keys take nothing: a tab held and let go over the foot where they'd be stays in
     /// its space (#1057).
     @Test func aTabLetGoOverTheFootStaysInItsSpace() async throws {
         let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C"])
         defer { close() }
         let home = tabs[0].spaceID, work = Library.shared.addSpace(name: "Work").id
-        // Open first, so the keys have had their places.
-        controller.root.setSidebarForm(.full, animated: false)
-        settle(controller)
-        controller.root.setSidebarForm(.folded, animated: false)
-        settle(controller)
-        let sidebar = controller.sidebar
-        let start = try grab({ sidebar.list.row(for: tabs[0]) }, out: true, in: controller)
-        let key = middle(try #require(sidebar.dot(for: work))), foot = try #require(sidebar.downloadsButton.superview)
-        try #require(foot.convert(foot.bounds, to: nil).contains(key), "over the foot")
-        #expect(sidebar.spaceDot(at: key) == nil)
-        try await carry(from: start, to: key, in: controller) {
-            // Longer than a key held over takes to open its space.
-            try? await Task.sleep(for: .milliseconds(600))
-            #expect(manager.currentSpaceID == home)
-        }
-        #expect(manager.currentSpaceID == home && tabs[0].spaceID == home)
-        #expect(manager.tabs(in: home).contains { $0 === tabs[0] })
+        try await carry({ controller.sidebar.list.row(for: tabs[0]) }, overTheKeyOf: work, in: controller)
+        #expect(tabs[0].spaceID == home && manager.tabs(in: home).contains { $0 === tabs[0] })
+    }
+
+    /// A favorite held and let go there stays a favorite, in its place, and becomes no other space's tab (#1057).
+    @Test func aFavoriteLetGoOverTheFootGoesBackToItsPlace() async throws {
+        let profile = Library.shared.profileID(ofSpace: Library.shared.spaces[0].id)
+        let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C"])
+        defer { close() }
+        for name in ["Mail", "Calendar"] { _ = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/icons/\(name)")!, title: name, in: profile) }
+        let work = Library.shared.addSpace(name: "Work").id, favorites = Library.shared.favoriteTiles(in: profile).map(\.0.id)
+        let mail = try #require(Library.shared.favoriteTiles(in: profile).first { $0.0.title == "Mail" }).0.id
+        try await carry({ controller.sidebar.tile(for: mail) }, overTheKeyOf: work, in: controller)
+        #expect(Library.shared.favoriteTiles(in: profile).map(\.0.id) == favorites)
+        #expect(manager.tabs(in: work).isEmpty && manager.tabs(in: tabs[0].spaceID).count == tabs.count)
     }
 
     /// The sidebar out over the column is the whole sidebar: its row's ×, middle-click and click are the row's.

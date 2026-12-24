@@ -373,9 +373,10 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.aTileGoesToAnotherWindow
   Test: SidebarIconsTests.aTileLetGoOffTheWindowMakesANewOne
   Test: SidebarIconsTests.aFavoriteCarriedIntoTheTabs
-- A tab or favorite held or let go over the foot → it stays in its space, and the column in its own: the open sidebar's
-  space keys aren't there to take it.
+- A tab held or let go over the foot → it stays in its space; a favorite goes back to its place. The column stays in its
+  own space: the open sidebar's space keys aren't there to take anything.
   Test: SidebarIconsTests.aTabLetGoOverTheFootStaysInItsSpace
+  Test: SidebarIconsTests.aFavoriteLetGoOverTheFootGoesBackToItsPlace
 - A page carried onto a tile's middle → the tile lights its upper or lower part, where the page would stack, not a
   side of it; above the tile's middle it comes first, below it last.
   Test: SidebarIconsTests.theDropPartFollowsTheStack
