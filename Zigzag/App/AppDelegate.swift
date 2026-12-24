@@ -346,12 +346,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static var pagesAgreedToQuit = false
     private static var askingPagesToQuit = false
 
-    /// Every open page, once each: browser windows (sharing tabs or not), Zigzag Minis, installed sites and pop-ups.
-    private static var openPages: [any AsksToLeave] {
-        var seen = Set<ObjectIdentifier>()
-        let tabs = WindowManager.shared.controllers.flatMap(\.tabManager.allTabs) + MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab)
-        let pages: [any AsksToLeave] = tabs.filter { seen.insert(ObjectIdentifier($0)).inserted }
-        return pages + PopupWindowController.all
+    /// Every open page, once each: browser windows (sharing tabs or not), Zigzag Minis, installed sites and pop-ups. The
+    /// Minis over a page come first, as closing its window asks them (`BrowserWindowController.pagesClosing`).
+    static func openPages(in windows: [BrowserWindowController] = WindowManager.shared.controllers) -> [any AsksToLeave] {
+        let overPages = MiniWindowController.all.filter { $0.isDockedInPage && $0.isExtensionWindow }
+        var seen = Set(overPages.map { ObjectIdentifier($0.tab) })
+        let tabs = windows.flatMap(\.tabManager.allTabs) + MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab)
+        let pages: [any AsksToLeave] = overPages
+        return pages + tabs.filter { seen.insert(ObjectIdentifier($0)).inserted } + PopupWindowController.all
     }
 
     /// Asks before quitting, in the window, like Zigzag's other confirmations. Never when the Mac is logging out,
@@ -420,6 +422,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let questions = PageDialogs.leaveQuestions
         var answered: Bool?
         Tab.askToLeave(pages) { leaves in
+            // Quitting can still be called off.
+            pages.forEach { $0.staysAfterAll() }
             guard askingPagesToQuit else { answered = leaves; return }
             askingPagesToQuit = false
             if leaves { agreed(fromKey && PageDialogs.leaveQuestions == questions) }
@@ -436,7 +440,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Self.pagesAgreedToQuit {
             Self.pagesAgreedToQuit = false
         } else if !Self.quitConfirmed, !systemQuit {
-            let leftAtOnce = Self.pagesLeave(Self.openPages, fromKey: Self.quittingFromKey) { fromKey in
+            let leftAtOnce = Self.pagesLeave(Self.openPages(), fromKey: Self.quittingFromKey) { fromKey in
                 Self.pagesAgreedToQuit = true
                 Self.quit(fromKey: fromKey)
             }

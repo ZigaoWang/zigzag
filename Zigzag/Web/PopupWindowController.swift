@@ -13,6 +13,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     private static var open: Set<PopupWindowController> = []
     /// Every popup window, for extensions: 1Password fills sign-in popups as it does tabs.
     static var all: [PopupWindowController] { Array(open) }
+    /// The private pop-ups that close with `window`, and with them the ones they opened.
+    static func closing(with window: NSWindow) -> [PopupWindowController] {
+        open.filter { $0.parentObserver != nil && $0.parentWindow === window }
+            .flatMap { [$0] + ($0.window.map(closing(with:)) ?? []) }
+    }
     /// The popup you're in, if it's one extensions may see.
     static var key: PopupWindowController? { open.first { !$0.isPrivate && $0.window?.isKeyWindow == true } }
     /// The popup's page, as extensions see it: one tab in a popup window, as in Chrome.
@@ -511,9 +516,13 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     }
 
     /// Asks the page whether it may close, as a tab does: "Leave this page?" for a page with changes it may lose, at
-    /// once for any other. `done(false)`: you chose to stay, or it's already asking.
+    /// once for any other. `done(false)`: you chose to stay, or it's already asking, and then it comes back in front.
     func askToLeave(_ done: @escaping (Bool) -> Void) {
-        guard leaveAnswer == nil else { done(false); return }
+        guard leaveAnswer == nil else {
+            if PageDialogSheet.isUp(on: webView) { window?.makeKeyAndOrderFront(nil) }
+            done(false)
+            return
+        }
         guard !isClosed, !isHoldingFirstLoad, !webView.tryClose() else { done(true); return }
         leaveAnswer = done
     }

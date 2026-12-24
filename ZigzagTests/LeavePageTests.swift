@@ -558,7 +558,120 @@ import WebKit
         }
     }
 
+    /// The Mini over the page asks before a tab's question can be hidden under it. Stay on the tab keeps the window.
+    @Test func closingTheWindowAsksTheMiniOverItsPageFirst() async throws {
+        try await inWindow(["/draft"]) { controller, tabs in
+            let window = try #require(controller.window)
+            try click(tabs[0], y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            let mini = try await openMini(from: tabs[0], in: controller)
+            #expect(!controller.windowShouldClose(window))
+            #expect(await until { asking(mini) })
+            #expect(!asking(controller))
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!controller.windowClosed && mini.isDockedInPage && !mini.tab.isClosed)
+
+            #expect(!controller.windowShouldClose(window))
+            #expect(await until { asking(mini) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { asking(controller) && mini.tab.isClosed })
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!controller.windowClosed && !tabs[0].isClosed)
+        }
+    }
+
+    /// A private window takes its Minis and pop-ups with it, the pop-ups they opened too. A Mini that agreed to go asks
+    /// again once another page has kept the window open.
+    @Test func closingAPrivateWindowAsksItsMinisAndPopUps() async throws {
+        let server = try LocalPageServer(Self.respond)
+        let site = try await server.start()
+        defer { server.stop() }
+        let manager = TabManager(spaceID: space, isPrivate: true)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        let window = try #require(controller.window)
+        defer {
+            PageDialogSheet.debugConfirm()
+            window.close()
+        }
+        let tab = manager.newTab(url: try #require(URL(string: site.absoluteString + "/plain")), spaceID: space)
+        #expect(await until { tab.webView?.isLoading == false && tab.webView?.title == "draft" })
+        let mini = try await openMini(from: tab, in: controller, overPage: false)
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = try #require(manager.privateStore)
+        let page = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: mini.window, opener: tab)
+        let popup = try #require(PopupWindowController.all.first { $0.webView === page })
+        page.load(URLRequest(url: try #require(URL(string: site.absoluteString + "/draft"))))
+        #expect(await until { !page.isLoading && page.title == "draft" })
+        try click(page, y: 150)
+        try await Task.sleep(for: .milliseconds(300))
+
+        for _ in 0..<2 {
+            #expect(!controller.windowShouldClose(window))
+            #expect(await until { asking(mini) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { PageDialogSheet.isShowing(in: popup.window) })
+            // Closed again from the window: the question still waiting comes back in front.
+            window.makeKeyAndOrderFront(nil)
+            #expect(!controller.windowShouldClose(window))
+            #expect(StayBehind.madeKey === popup.window)
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!controller.windowClosed && !mini.tab.isClosed && !popup.isClosed)
+        }
+
+        #expect(!controller.windowShouldClose(window))
+        #expect(await until { asking(mini) })
+        PageDialogSheet.debugConfirm()
+        #expect(await until { PageDialogSheet.isShowing(in: popup.window) })
+        PageDialogSheet.debugConfirm()
+        #expect(await until { controller.windowClosed && mini.tab.isClosed && popup.isClosed })
+    }
+
+    @Test func aWindowWithNothingToLoseClosesAtOnceWithItsMini() async throws {
+        try await inWindow(["/plain"]) { controller, tabs in
+            let mini = try await openMini("/plain", from: tabs[0], in: controller)
+            #expect(controller.windowShouldClose(try #require(controller.window)))
+            #expect(!asking(mini) && !asking(controller))
+        }
+    }
+
     // MARK: Quitting (#1057)
+
+    /// The Mini over a page is asked before the tabs: one that asks takes its place, and would ask for the Mini too.
+    @Test func quittingAsksTheMiniOverAPageOnceBeforeTheTabs() async throws {
+        try await inWindow(["/plain", "/draft"]) { controller, tabs in
+            try await use([tabs[1]], in: controller.tabManager)
+            let mini = try await openMini(from: tabs[0], in: controller)
+            var agreed = false
+            _ = AppDelegate.pagesLeave(AppDelegate.openPages(in: [controller]), fromKey: false) { _ in agreed = true }
+            #expect(await until { asking(mini) })
+            #expect(controller.tabManager.selectedTab === tabs[0])
+            PageDialogSheet.debugConfirm()
+            #expect(await until { asking(controller) && mini.tab.isClosed })
+            #expect(controller.tabManager.selectedTab === tabs[1])
+            PageDialogSheet.debugConfirm()
+            #expect(await until { agreed })
+        }
+    }
+
+    /// Quitting called off after its page agreed, the Mini asks again when it's closed.
+    @Test func aMiniThatAgreedToQuitAsksAgainWhenItCloses() async throws {
+        try await inWindow(["/plain"]) { controller, tabs in
+            let mini = try await openMini(from: tabs[0], in: controller)
+            var agreed = false
+            _ = AppDelegate.pagesLeave([mini], fromKey: false) { _ in agreed = true }
+            #expect(await until { asking(mini) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { agreed })
+            #expect(await until { !asking(mini) })
+            mini.closeInPage(asking: true)
+            #expect(await until { asking(mini) })
+            #expect(!mini.tab.isClosed)
+        }
+    }
 
     /// A page that goes without asking hasn't answered for you: the Quit key still asks.
     @Test func quittingPastAPageThatDoesntAskLeavesTheQuitKeyToAsk() async throws {

@@ -59,6 +59,10 @@
 - Quit an installed app from its Dock icon, or with Q in ⌘Tab, while its page would ask → its window comes forward and asks the same; Stay keeps it open and puts its Dock icon back. A page that doesn't ask closes at once.
   Test: LeavePageTests.quittingAnInstalledAppFromItsDockIconAsksAndStayKeepsItOpen
   Test: LeavePageTests.quittingAnInstalledAppWhosePageDoesntAskClosesIt
+- Close a window with a Mini over its page, or a private window with Zigzag Minis or pop-ups of its own → they close with it, so their pages ask the same, the Mini over the page first; Stay on any page keeps the window open. With nothing to lose, all close at once.
+  Test: LeavePageTests.closingTheWindowAsksTheMiniOverItsPageFirst
+  Test: LeavePageTests.closingAPrivateWindowAsksItsMinisAndPopUps
+  Test: LeavePageTests.aWindowWithNothingToLoseClosesAtOnceWithItsMini
 - Close several tabs at once (picked rows, Clear, Close Split View, Close Other Tabs, Close Tabs Below, Close Group, cards in the tab overview, a tab with tabs folded under it) → each such page asks the same, one at a time, its tab brought to the front; Stay keeps them all. After the last Leave they close as one ⌘Z, and the tab you were on is in front again if it stays, in the window you closed them from.
   Test: LeavePageTests.everyWayToCloseSeveralAsksAndStayKeepsThemAll
   Test: LeavePageTests.afterTheLastLeaveTheyCloseAsOneUndo
@@ -79,6 +83,8 @@
   Test: TabSwitcherGridTests.theOverviewKeepsTheKeyboardAsCardsClose
 - Quit → each such page in any window asks the same; Stay calls the quit off, and after Leave the Quit key's own “Quit Zigzag?” isn't asked too, unless files are downloading. Never when the Mac logs out, restarts or shuts down, nor for an update's restart.
   Test: LeavePageTests.leavingAPageToQuitIsTheAnswerToQuitting
+  Test: LeavePageTests.quittingAsksTheMiniOverAPageOnceBeforeTheTabs
+  Test: LeavePageTests.aMiniThatAgreedToQuitAsksAgainWhenItCloses
 - Press the Quit key with Ask before quitting on and pages open that go without asking (a beforeunload handler on a page you haven't used) → “Quit Zigzag?” is asked.
   Test: LeavePageTests.quittingPastAPageThatDoesntAskLeavesTheQuitKeyToAsk
 - Press the Quit key with the window in the Dock and Ask before quitting on → the window comes back out to ask.

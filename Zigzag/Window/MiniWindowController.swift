@@ -188,7 +188,7 @@ final class MiniSectionPageObserver: NSObject, WKScriptMessageHandler {
     }
 }
 
-final class MiniWindowController: NSWindowController, NSWindowDelegate {
+final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLeave {
     /// The last to be asked about a key: one nothing took goes by quietly (`QuietKeys`).
     override func noResponder(for eventSelector: Selector) {
         if QuietKeys.answer(eventSelector, NSApp.currentEvent) { return }
@@ -3000,6 +3000,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             done(leaves)
         }
     }
+
+    func askToLeave(_ done: @escaping (Bool) -> Void) { askToClosePage(done) }
+    /// Asked again the next time.
+    func staysAfterAll() { pageMayLeave = false }
 
     /// Closing fades it away first, however it's closed (⌘W, the red light, an extension); the page goes with it. A
     /// page of its own with changes it may lose asks first, as its tab would; Stay keeps the window.

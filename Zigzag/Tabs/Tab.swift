@@ -4424,7 +4424,13 @@ extension Tab: WKUIDelegate {
     /// Several pages, one after another; `done(false)` at the first that stays.
     static func askToLeave(_ pages: [any AsksToLeave], done: @escaping (Bool) -> Void) {
         guard let first = pages.first else { done(true); return }
-        first.askToLeave { leaves in leaves ? askToLeave(Array(pages.dropFirst()), done: done) : done(false) }
+        first.askToLeave { leaves in
+            guard leaves else { done(false); return }
+            askToLeave(Array(pages.dropFirst())) { othersLeave in
+                if !othersLeave { first.staysAfterAll() }
+                done(othersLeave)
+            }
+        }
     }
 
     private func answerLeave(_ leaves: Bool) {
@@ -4810,11 +4816,14 @@ extension Tab {
     }
 }
 
-/// A page that asks "Leave this page?" before it closes: a tab's, or a pop-up's.
+/// A page that asks "Leave this page?" before it closes: a tab's, a Zigzag Mini's or a pop-up's.
 @MainActor protocol AsksToLeave: AnyObject {
     func askToLeave(_ done: @escaping (Bool) -> Void)
+    /// It agreed to go, but a page asked after it stays, so nothing closes.
+    func staysAfterAll()
 }
 
+extension AsksToLeave { func staysAfterAll() {} }
 extension Tab: AsksToLeave {}
 
 extension WKWebView {
