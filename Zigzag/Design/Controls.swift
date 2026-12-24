@@ -3584,8 +3584,10 @@ final class StatusLabel: NSView, FormSheetSizing {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        check.contentTintColor = Brand.Theme.for(self).accent
+        refreshColors()
     }
+
+    func refreshColors() { check.contentTintColor = Brand.Theme.for(self).accent }
 
     override var intrinsicContentSize: NSSize { NSSize(width: 16 + Tokens.Space.x2 + label.inkWidth + Label.inset, height: Tokens.Space.x7Height) }
 

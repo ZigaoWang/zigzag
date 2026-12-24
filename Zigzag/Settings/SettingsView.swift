@@ -2250,6 +2250,24 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }
 
     private var themeToken: SignalToken?
+    /// The hue the controls here are painted in.
+    private var paintedHue: Double?
+
+    /// The space's color changed, perhaps: what keeps its paint takes the new accent.
+    private func followTheme() {
+        needsDisplay = true
+        let theme = Brand.Theme.for(self)
+        guard window != nil, theme.hue != paintedHue else { return }
+        paintedHue = theme.hue
+        sectionSelection.tint = theme.accent
+        settingSearch.tint = theme.accent
+        func repaint(_ view: NSView) {
+            (view as? InteractiveView)?.stateDidChange(animated: false)
+            (view as? StatusLabel)?.refreshColors()
+            view.subviews.forEach(repaint)
+        }
+        repaint(self)
+    }
 
     // MARK: Building
 
@@ -2269,7 +2287,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         columnScroll.documentView = column
         addSubview(columnScroll)
         addSubview(columnEdge)
-        themeToken = Brand.themeChanged.observe { [weak self] in self?.needsDisplay = true }
+        themeToken = Brand.themeChanged.observe { [weak self] in self?.followTheme() }
 
         downloadPlaceToken = DownloadPlace.changed.observe { [weak self] in
             self?.refreshDownloadPlaceRules()
@@ -3530,6 +3548,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if let keyToken { NotificationCenter.default.removeObserver(keyToken) }
         keyToken = nil
         guard let window else { return }
+        paintedHue = Brand.Theme.for(self).hue
         keyToken = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }

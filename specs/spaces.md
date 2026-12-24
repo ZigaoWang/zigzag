@@ -86,6 +86,8 @@
 - Your spaces' file can't be read, so it's set aside and Zigzag starts fresh → the pictures it names stay, there when you put it back; its live folders keep what you've read until the next time Zigzag opens.
   Test: EmptyPageTests.pruneKeepsThePicturesOfALibrarySetAside
   Test: LiveFoldersTests.goneFoldersAreForgottenOnlyWhenTheLibraryWasRead
+- A space's color changed while Settings is open in it → the switches and boxes that are on and the chosen section take it at once.
+  Test: SettingsPageTests.switchesTakeTheSpacesNewColorAtOnce
 - Transparency above 0 → the desktop shows through and the color thins, never below half; with Reduce Transparency on, it stays solid.
   No test yet.
 - Glass in the editor → Clear or Frosted on macOS 26 and later, usable once Transparency is above 0; Clear is the default.

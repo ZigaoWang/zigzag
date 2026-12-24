@@ -14,6 +14,35 @@ struct SettingsPageTests {
         }
     }
 
+    /// Its space's color changed while Settings is open: switches that are on and the chosen section take the new accent
+    /// at once, not when the pointer next passes over them.
+    @Test func switchesTakeTheSpacesNewColorAtOnce() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.addSpace(name: "Changing", color: .sky)
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
+        defer { controller.window?.close() }
+        let settings = SettingsView(pane: .sidebar)
+        settings.frame = controller.root.bounds
+        controller.root.addSubview(settings)
+        defer { settings.removeFromSuperview() }
+        settings.layoutSubtreeIfNeeded()
+        let toggle = settings.debugEdgeSidebarToggle
+        toggle.isOn = true
+        let section = try #require(settings.selfAndDescendants(of: SelectionGlide.self).first)
+        func accent() -> CGColor { settings.cgColor(Brand.Theme.for(settings).accent) }
+        let old = accent()
+        #expect(toggle.layer?.backgroundColor == old)
+
+        Library.shared.setLook(space.withDefaultColors(.coral))
+        for _ in 0..<100 where toggle.layer?.backgroundColor == old { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(accent() != old)
+        #expect(toggle.layer?.backgroundColor == accent())
+        #expect(section.tint.map { settings.cgColor($0) } == accent())
+    }
+
     @Test func readsTheAddressAPageLeaves() {
         // What history.replaceState leaves for General, and an address typed by hand.
         #expect(SettingsPage.pane(for: URL(string: "zigzag://settings/")) == .general)
