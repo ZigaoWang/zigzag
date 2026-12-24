@@ -131,6 +131,8 @@
   Test: SiteRoutesTests.portsAreAcceptedButDoNotRestrictTheRule
 - Type an address, click a link, or open one from another app → it opens in its rule's space, unless you're already there.
   Test: SiteRoutesTests.whatYouDoYourselfIsRouted
+- A link from another app that starts Zigzag with nothing to bring back, or comes with no window to go to → its window opens in its rule's space.
+  Test: SiteRoutesTests.aLinkThatOpensAWindowOpensInItsSpace
 - The page already open in its rule's space, in a tab or pinned → that one comes forward, never a second beside it.
   Test: SiteRoutesTests.aRoutedLinkGoesToTheOpenPinnedPage
 - A redirect, script, frame, form, pop-up, back, forward or reload → stays where it is.

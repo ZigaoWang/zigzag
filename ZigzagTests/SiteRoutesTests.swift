@@ -433,6 +433,23 @@ struct SiteRoutesTests {
         }
     }
 
+    /// The link that starts Zigzag with no session to bring back gets a window in its rule's space; one with no
+    /// rule, in the usual space.
+    @Test func aLinkThatOpensAWindowOpensInItsSpace() throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try inWindow { _, _, ruled in
+            let usual = windows.newWindow(forLink: url("http://localhost:9/a"))
+            defer { usual.window?.close() }
+            let home = usual.tabManager.currentSpaceID
+            #expect(home != ruled)
+            let routed = windows.newWindow(forLink: url("http://127.0.0.1:9/a"))
+            defer { routed.window?.close() }
+            #expect(routed.tabManager.currentSpaceID == ruled)
+            #expect(routed.tabManager.selectedTab?.spaceID == ruled && routed.tabManager.selectedTab?.url == url("http://127.0.0.1:9/a"))
+        }
+    }
+
     /// Pinned and open in the rule's space, the page comes forward instead of a second one beside it.
     @Test func aRoutedLinkGoesToTheOpenPinnedPage() throws {
         try inWindow { controller, manager, ruled in

@@ -252,7 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !pendingURLs.isEmpty {
             // A link for Zigzag Mini opens just that, as it would with Zigzag already running.
             if !restored, !goesToMini(pendingURLs[0]) {
-                WindowManager.shared.newWindow(url: pendingURLs.removeFirst(), showCommandBar: false)
+                WindowManager.shared.newWindow(forLink: pendingURLs.removeFirst())
             }
             pendingURLs.forEach { handoffs.contains($0) ? WindowManager.shared.openHandedOff($0) : WindowManager.shared.openExternal($0) }
             pendingURLs = []

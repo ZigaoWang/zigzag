@@ -651,7 +651,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     /// The space a new one opens in, and so its profile: a link from another app goes to its site's space (#884),
     /// anything else to the front window's.
     static func space(for url: URL, fromAnotherApp: Bool) -> UUID {
-        if fromAnotherApp, let routed = Library.shared.siteRoute(for: url)?.spaceID, Library.shared.space(routed) != nil { return routed }
+        if fromAnotherApp, let routed = Library.shared.routedSpace(for: url) { return routed }
         return MiniQuickOpen.space.id
     }
 

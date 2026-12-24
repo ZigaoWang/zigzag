@@ -1256,6 +1256,9 @@ final class Library {
 
     func siteRoute(for url: URL?) -> SiteRoutes.Route? { SiteRoutes.route(for: url, in: siteRoutes) }
 
+    /// The space a link from another app opens in by its site's rule, while there is one.
+    func routedSpace(for url: URL) -> UUID? { siteRoute(for: url).flatMap { space($0.spaceID)?.id } }
+
     func saveRoute(_ rule: SiteRoutes.Route) {
         guard space(rule.spaceID) != nil else { return }
         if let index = siteRoutes.firstIndex(where: { $0.id == rule.id }) {

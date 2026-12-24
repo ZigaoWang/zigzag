@@ -420,6 +420,13 @@ final class WindowManager {
         return controller
     }
 
+    /// A link from another app with no window to go to, as one that started Zigzag: a window for it, in the space its
+    /// site's rule names (#286).
+    @discardableResult
+    func newWindow(forLink url: URL) -> BrowserWindowController {
+        newWindow(url: url, spaceID: Library.shared.routedSpace(for: url), showCommandBar: false)
+    }
+
     /// Puts a new window on screen without taking focus from the window in front, or into the Dock.
     static func show(_ window: NSWindow, _ placement: Placement, front: NSWindow?) {
         switch placement {
@@ -546,6 +553,8 @@ final class WindowManager {
             }
             controller.open(url, disposition: .foregroundTab)
             controller.window?.makeKeyAndOrderFront(nil)
+        } else if fromAnotherApp {
+            newWindow(forLink: url)
         } else {
             newWindow(url: url)
         }
