@@ -614,6 +614,58 @@ import Testing
         }
     }
 
+    /// The page can close itself, go to another window or lose the space it was to go to while the sheet is up: Move
+    /// and Reload then moves only what's still there.
+    @Test func nothingGoneWhileTheSheetAskedIsMoved() throws {
+        try base.inWindow { controller, space in
+            let manager = controller.tabManager
+            let profile = Library.shared.addProfile(name: "Asked meanwhile")
+            let other = Library.shared.addSpace(name: "Asked meanwhile", profile: profile.id).id
+            let tabs = try (0..<5).map { i in
+                Tab(url: try #require(URL(string: "http://127.0.0.1:9/asked/\(i)")), title: "Asked \(i)", spaceID: space)
+            }
+            manager.adopt(tabs, in: space)
+            tabs.forEach { $0.ensureWebView() }
+            var seen: [ConfirmSheet] = []
+            @MainActor func sheet() throws -> ConfirmSheet {
+                let new = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.filter { shown in !seen.contains { $0 === shown } }
+                seen += new
+                return try #require(new.last, "asks first")
+            }
+            @MainActor func toasts() -> Int { controller.root.overlay.subviews.filter { $0 is ToastView }.count }
+
+            controller.moveToSpaceWithToast(tabs[0], spaceID: other)
+            let closed = try sheet()
+            manager.close(tabs[0])
+            closed.debugConfirm()
+            #expect(manager.tabs(in: other).isEmpty && tabs[0].isClosed, "no row for a closed tab")
+            #expect(toasts() == 0 && !controller.sidebarUndo.canUndo)
+
+            let elsewhere = TabManager(spaceID: space)
+            defer { elsewhere.invalidate() }
+            controller.moveToSpaceWithToast(tabs[1], spaceID: other)
+            let left = try sheet()
+            elsewhere.take(tabs[1], from: manager, at: 0)
+            left.debugConfirm()
+            #expect(manager.tabs(in: other).isEmpty && elsewhere.tabs(in: space) == [tabs[1]], "it's in one window only")
+
+            // Picked rows: the ones left still go.
+            controller.moveMarked([.tab(tabs[2].id), .tab(tabs[3].id)], to: other)
+            let picked = try sheet()
+            manager.close(tabs[2])
+            picked.debugConfirm()
+            #expect(manager.tabs(in: other) == [tabs[3]])
+
+            controller.sidebarUndo.removeAllActions()
+            controller.moveToSpaceWithToast(tabs[4], spaceID: other)
+            let gone = try sheet()
+            Library.shared.removeSpace(other)
+            gone.debugConfirm()
+            #expect(manager.tabs(in: space).contains(tabs[4]) && tabs[4].spaceID == space && !tabs[4].isClosed)
+            #expect(!controller.sidebarUndo.canUndo)
+        }
+    }
+
     /// A live folder's page has the item's menu, made from its abilities: what any pinned page in a folder can do,
     /// less what its feed decides (its name, its place, whether it's there), and read or unread.
     @Test func aFeedsPageHasTheItemsMenu() throws {

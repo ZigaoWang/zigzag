@@ -2139,7 +2139,8 @@ final class TabManager {
     }
 
     func move(_ tab: Tab, to index: Int, in spaceID: UUID? = nil, nesting: Nesting = .fit, grouping: Grouping = .fit) {
-        guard tab.bookmarkID == nil else { return }
+        // Closed or gone to another window since the move was asked for: there's no row to move.
+        guard tab.bookmarkID == nil, self.tab(with: tab.id) === tab else { return }
         // Moving to another space leaves the group unless one is given.
         let joining: UUID? = if case .into(let group) = grouping { group } else { nil }
         let target = spaceID ?? tab.spaceID
@@ -2208,7 +2209,7 @@ final class TabManager {
         let staying = partner(of: tab).flatMap { $0.bookmarkID == nil ? nil : $0 }
         let list = tabs(in: tab.spaceID)
         move(tab, to: index, in: spaceID, grouping: grouping)
-        guard wasSelected else { return }
+        guard wasSelected, tab.spaceID == spaceID else { return }
         chooseNext(at: list.firstIndex { $0 === tab } ?? 0, in: list) { [self] index in
             if let staying { selectQuietly(staying) } else { selectAfterClosing(Tab(url: nil, spaceID: currentSpaceID), index: index) }
         }

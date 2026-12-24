@@ -171,7 +171,8 @@ enum ProfileSheets {
                           message: one ? String(localized: "\(space.name) is on \(profile.displayName), a profile with its own sign-ins and extensions. The page reloads there and keeps its back and forward history.", comment: "Message of the sheet that asks before a tab moves to a space on another profile. First the space's name, then the profile's.")
                                        : String(localized: "\(space.name) is on \(profile.displayName), a profile with its own sign-ins and extensions. The pages reload there and keep their back and forward history.", comment: "Message of the sheet that asks before several tabs move to a space on another profile. First the space's name, then the profile's."),
                           confirmTitle: String(localized: "Move and Reload", comment: "Button of the sheet that asks before tabs move to a space on another profile.")) { confirmed in
-            if confirmed { move() } else { cancelled() }
+            // The space may have been deleted meanwhile.
+            if confirmed, Library.shared.space(spaceID) != nil { move() } else { cancelled() }
         }
     }
 

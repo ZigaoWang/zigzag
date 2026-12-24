@@ -4617,6 +4617,7 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     func moveNow(_ tab: Tab, to index: Int, in spaceID: UUID, nesting: TabManager.Nesting, grouping: TabManager.Grouping) {
+        guard tabManager.tab(with: tab.id) === tab else { return }
         pageChange(spaceID == tab.spaceID ? String(localized: "Move Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Tab.") : String(localized: "Move to Space", comment: "Undo action name, shown in the Edit menu as Undo Move to Space.")) { [weak self] in
             guard let self else { return }
             let oldSpace = tab.spaceID
@@ -4629,7 +4630,7 @@ extension BrowserWindowController: SidebarDelegate {
     /// Sends a tab to another space. It leaves the screen, so a toast says where it went, with Undo to bring it back.
     func moveToSpaceWithToast(_ tab: Tab, spaceID: UUID) {
         guard let name = Library.shared.space(spaceID)?.name, spaceID != tab.spaceID else { return }
-        moveWithUndo(tab, to: 0, in: spaceID) { [weak self] in self?.toastMoved(to: name) }
+        moveWithUndo(tab, to: 0, in: spaceID) { [weak self] in if tab.spaceID == spaceID { self?.toastMoved(to: name) } }
     }
 
     private func toastMoved(to name: String) {
