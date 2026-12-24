@@ -149,6 +149,10 @@
   Test: FormSheetTests.commandArrowsMoveTheCursorInAField
 - A form or a question over Settings, and the keyboard in the new tab bar, the sidebar or the page beside it → keys go there; back in Settings, they're the sheet's.
   Test: MenuShortcutsTests.sheetsOverSettingsLeaveTheNewTabBarItsKeys
+- Zigzag asking before it quits, over a form, the sheet that adds an extension, Capture, Downloads, Site Controls or the Zigzag Minis list → Return and Esc answer the question; what's under it stays as it was.
+  Test: QuitDownloadsTests.theQuitSheetHasTheKeysOverOtherSheets
+  Test: QuitDownloadsTests.theQuitSheetTakesEscBeforeThePanelUnderIt
+  Test: MenuShortcutsTests.aQuestionOverCaptureHasTheKeys
 - Quit's shortcut with a form or a question up, whichever keys it has → quits as anywhere else; again while Zigzag asks before quitting → yes.
   Test: QuitDownloadsTests.theQuitKeyAgainQuits
   Test: QuitDownloadsTests.aChangedQuitKeyAgainQuits

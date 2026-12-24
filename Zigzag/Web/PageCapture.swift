@@ -249,6 +249,7 @@ final class PageCapture {
     /// Esc leaves, Return takes, A, E, F and V pick the mode, the arrows nudge the area (⇧ by 10). Other keys stay out
     /// of the page while capturing; ⌘ keys go to the menus as ever.
     func handle(_ event: NSEvent) -> Bool {
+        if let overlay, ConfirmSheet.isUp(over: overlay) { return false }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
         if flags.contains(.command) || flags.contains(.control) { return false }
         switch event.keyCode {

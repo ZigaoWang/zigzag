@@ -484,6 +484,30 @@ import Testing
         }
     }
 
+    /// A question over Capture (quitting) has the keys: Return takes no picture and Esc doesn't leave Capture.
+    @Test func aQuestionOverCaptureHasTheKeys() async throws {
+        try await pages(["one"]) { urls in
+            try await inWindow(urls) { controller, tabs in
+                #expect(await settled(tabs[0], at: urls[0]))
+                controller.root.layoutSubtreeIfNeeded()
+                controller.takePageScreenshot(nil)
+                #expect(controller.capture.isActive)
+                let window = try #require(controller.window), host = try #require(window.contentView)
+                ConfirmSheet.show(in: host, title: "Quit?", message: "Your tabs come back.", confirmTitle: "Quit") { _ in }
+                let question = try #require(host.subviews.last as? ConfirmSheet)
+                for (code, typed) in [(36, "\r"), (53, "\u{1b}")] as [(UInt16, String)] {
+                    let event = try NSEvent.key(code, typed: typed, in: window)
+                    #expect(!controller.capture.handle(event))
+                }
+                #expect(controller.capture.isActive)
+                question.debugCancel()
+                let esc = try NSEvent.key(53, typed: "\u{1b}", in: window)
+                #expect(controller.capture.handle(esc))
+                #expect(!controller.capture.isActive)
+            }
+        }
+    }
+
     @Test func commandFShowsTheFindBarAndAgainHidesIt() async throws {
         #expect(keys(#selector(BrowserWindowController.showFindBar(_:))) == ["⌘f"])
         try await inWindow([nil]) { controller, _ in

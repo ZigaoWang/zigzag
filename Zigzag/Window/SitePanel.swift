@@ -398,11 +398,12 @@ final class SitePanel: FloatingPanelView {
     }
 
     /// A click or key while it's open, in its own window only: Esc goes back from one of its pages, or closes it; a
-    /// click outside it and its button closes it. A menu open over it takes Esc and the click that closes it.
-    private func handle(_ event: NSEvent) -> NSEvent? {
+    /// click outside it and its button closes it. A menu open over it takes Esc and the click that closes it, and a
+    /// question over it takes Esc.
+    func handle(_ event: NSEvent) -> NSEvent? {
         guard event.window === window, MenuPanel.current == nil else { return event }
         if event.type == .keyDown {
-            if event.keyCode == 53 {
+            if event.keyCode == 53, !ConfirmSheet.isUp(over: self) {
                 if showsSubpage { show(.main) } else { close() }
                 return nil
             }

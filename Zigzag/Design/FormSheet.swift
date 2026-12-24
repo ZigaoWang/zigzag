@@ -220,7 +220,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
 
     /// Every key while the form is up goes through here.
     func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
-        guard sheetHasKeyboard else { return event }
+        guard sheetHasKeyboard, !ConfirmSheet.isUp(over: self) else { return event }
         // Quit's shortcut as it is now asks about quitting itself.
         if AppDelegate.isQuitKey(event) { return event }
         // A dropdown's menu, open over the form, has the keys while it's up.

@@ -275,4 +275,68 @@ struct QuitDownloadsTests {
         #expect(quits == [true])
         #expect(!AppDelegate.isAskingToQuit)
     }
+
+    private func esc(in window: NSWindow) throws -> NSEvent { try NSEvent.key(53, typed: "\u{1b}", in: window) }
+
+    /// The quit sheet over a form or the sheet that adds an extension has every key: neither is answered behind it.
+    /// Once it's answered, the keys are theirs again.
+    @Test func theQuitSheetHasTheKeysOverOtherSheets() throws {
+        let window = quitWindow()
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        let overlay = NSView(frame: host.bounds)
+        host.addSubview(overlay)
+        var saved: [Bool] = [], added: [Bool] = [], quits: [Bool] = []
+        let form = FormSheet.show(in: overlay, title: "Edit Bookmark", rows: [.init(label: "Name", view: FilledField(placeholder: "Name"))], confirmTitle: "Save") { saved.append($0) }
+        let content = ExtensionSheet.Content(icon: nil, title: "Dark Reader", subtitle: "4.9.96", heading: "It will be able to",
+                                             report: ExtensionReport(requesting: ["tabs"], patterns: ["<all_urls>"], id: "eimadpbcbfnmbkopoojfekhnkhdbieeh"),
+                                             confirm: "Add", cancel: "Cancel")
+        let adding = ExtensionSheet.present(content, over: overlay, onConfirm: { added.append(true) }, onCancel: { added.append(false) })
+        let enter = try NSEvent.key(36, typed: "\r", in: window), esc = try esc(in: window), tab = try NSEvent.key(48, typed: "\t", in: window)
+
+        AppDelegate.waitForQuitAnswer(in: host, of: window, pausing: 0, losing: 0) { quits.append($0) }
+        let question = try #require(host.subviews.last as? ConfirmSheet)
+        for event in [enter, esc, tab] {
+            #expect(form.handle(event, in: window) === event)
+            #expect(adding.handle(event, in: window) === event)
+        }
+        #expect(question.handle(esc, in: window) == nil)
+        #expect(quits == [false])
+        #expect(saved.isEmpty && added.isEmpty)
+
+        #expect(adding.handle(esc, in: window) == nil)
+        #expect(form.handle(esc, in: window) == nil)
+        #expect(saved == [false] && added == [false])
+    }
+
+    /// Over Downloads, Site Controls or the list of Zigzag Minis, Esc answers the quit sheet and the panel stays; after
+    /// that Esc closes the panel, as before.
+    @Test func theQuitSheetTakesEscBeforeThePanelUnderIt() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window), overlay = controller.root.overlay, esc = try esc(in: window)
+        DownloadsPanel.show(from: controller.sidebar.downloadsAnchor, in: controller)
+        let downloads = try #require(overlay.subviews.compactMap { $0 as? DownloadsPanelView }.last)
+        let site = try #require(SitePanel.forTesting(tab: Tab(url: URL(string: "https://example.com/"), title: "Example", spaceID: manager.currentSpaceID)))
+        let minis = MiniListPanelView(controller: controller)
+        for panel in [site, minis] { overlay.addSubview(panel) }
+
+        var quits: [Bool] = []
+        let host = try #require(window.contentView)
+        AppDelegate.waitForQuitAnswer(in: host, of: window, pausing: 0, losing: 0) { quits.append($0) }
+        let question = try #require(host.subviews.last as? ConfirmSheet)
+        #expect(!downloads.key(esc))
+        #expect(site.handle(esc) === esc)
+        #expect(!minis.key(esc))
+        #expect(question.handle(esc, in: window) == nil)
+        #expect(quits == [false])
+        #expect(DownloadsPanel.isOpen(in: window) && !downloads.dismissing)
+
+        #expect(downloads.key(esc))
+        #expect(site.handle(esc) == nil)
+        #expect(minis.key(esc))
+        #expect(downloads.dismissing || downloads.superview == nil)
+    }
 }

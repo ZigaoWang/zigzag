@@ -100,6 +100,7 @@ final class ConfirmSheet: NSView {
         sheet.frame = host.bounds
         sheet.autoresizingMask = [.width, .height]
         host.addSubview(sheet)
+        shown.add(sheet)
         // The compact card's default keeps the deep accent with white words in dark mode too, as a tactile primary does.
         if sheet.icon != nil, !sheet.isDestructive { sheet.confirm.tint = Brand.Theme.for(host).deepAccent }
         sheet.updateBackdrop()
@@ -119,6 +120,22 @@ final class ConfirmSheet: NSView {
             guard let sheet, let window = sheet.window, event.window === window else { return event }
             return sheet.handle(event, in: window)
         }
+    }
+
+    /// The ones shown that are still around.
+    private static let shown = NSHashTable<ConfirmSheet>.weakObjects()
+
+    /// Whether one is up in front of `view`, in its window: the keys are that one's. Key monitors run in no set order,
+    /// so a form's or a panel's steps aside for it.
+    static func isUp(over view: NSView) -> Bool {
+        guard let window = view.window else { return false }
+        return shown.allObjects.contains { $0.window === window && !$0.isLeaving && stackOrder(of: view).lexicographicallyPrecedes(stackOrder(of: $0)) }
+    }
+
+    /// Where a view is in its window, back to front.
+    private static func stackOrder(of view: NSView) -> [Int] {
+        guard let parent = view.superview else { return [] }
+        return stackOrder(of: parent) + [parent.subviews.firstIndex(of: view) ?? 0]
     }
 
     /// What a key does while a sheet is up.
@@ -159,7 +176,7 @@ final class ConfirmSheet: NSView {
 
     /// Every key while it's up goes through here; ⌘W and other shortcuts don't reach the page behind it.
     func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
-        guard sheetHasKeyboard else { return event }
+        guard sheetHasKeyboard, !Self.isUp(over: self) else { return event }
         // Quit's shortcut as it is now: it asks about quitting or, pressed again, means yes.
         if AppDelegate.isQuitKey(event) { return event }
         let focused = (window.firstResponder as? InteractiveView).flatMap { $0.isDescendant(of: panel) && $0.hasKeyboardFocus ? $0 : nil }

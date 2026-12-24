@@ -695,16 +695,20 @@ final class DownloadsPanelView: FloatingPanelView {
             // Only its own window: keys and clicks in Settings or another window are theirs. A menu open over it
             // takes Esc and the click that closes it.
             guard let self, event.window === self.window, MenuPanel.current == nil else { return event }
-            if event.type == .keyDown {
-                if event.keyCode == 53 { self.close(); return nil }
-                return event
-            }
+            if event.type == .keyDown { return self.key(event) ? nil : event }
             let point = self.convert(event.locationInWindow, from: nil)
             if self.bounds.contains(point) { self.touched = true }
             let onAnchor = FoldedControlRow.presses(self.anchor, at: event.locationInWindow)
             if !self.bounds.contains(point) && !onAnchor { self.close() }
             return event
         }
+    }
+
+    /// Esc closes it, unless a question over it has the keys.
+    func key(_ event: NSEvent) -> Bool {
+        guard event.keyCode == 53, !ConfirmSheet.isUp(over: self) else { return false }
+        close()
+        return true
     }
 
     private weak var watched: DownloadItem?

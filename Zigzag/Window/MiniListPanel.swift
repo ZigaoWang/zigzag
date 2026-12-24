@@ -167,9 +167,10 @@ final class MiniListPanelView: FloatingPanelView {
         }
     }
 
-    /// Esc closes it; ↑ and ↓ pick a row; Return brings the picked one forward.
+    /// Esc closes it; ↑ and ↓ pick a row; Return brings the picked one forward. A question over it has them all.
     @discardableResult
     func key(_ event: NSEvent) -> Bool {
+        if ConfirmSheet.isUp(over: self) { return false }
         switch event.keyCode {
         case 53: close(); return true
         case 125: moveHighlight(by: 1); return true
