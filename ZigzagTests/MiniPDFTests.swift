@@ -160,6 +160,30 @@ struct MiniPDFTests {
         }
     }
 
+    /// In an installed app's window, a message that's up as a file opens moves under the file's bar.
+    @Test func aMessageInAnInstalledAppMovesUnderAFilesBar() async throws {
+        try await withLibrary {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MiniPDFTests-\(UUID().uuidString)", isDirectory: true)
+                .resolvingSymlinksInPath()
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let file = folder.appendingPathComponent("Paper.pdf")
+            try SafePDFTests.pdf(pages: 2).write(to: file)
+            let space = Library.shared.spaces[0].id
+            let app = WebApp(id: "0000filebar1057", name: "Paper", url: file, profileID: Library.shared.profileID(ofSpace: space), spaceID: space,
+                             bundlePath: "/nonexistent/Paper.app", created: Date())
+            WebAppWindowController.show(app)
+            let controller = try #require(WebAppWindowController.controller(for: app.id))
+            defer { controller.window?.close() }
+            Toast.show("Copied", duration: 30, over: controller.overlay, area: controller.promptToastPlace.area)
+            defer { Toast.hide(over: controller.overlay) }
+            let toast = try #require(controller.overlay.subviews.compactMap { $0 as? ToastView }.first)
+            #expect(toast.frame.minY == Tokens.Space.x3)
+            _ = try await viewer(in: controller.tab)
+            #expect(toast.frame.minY == FileHeaderView.height + Tokens.Space.x3)
+        }
+    }
+
     /// An installed app's page is outside a tab list too, and gets the viewer all the same.
     @Test func aPDFInAnInstalledAppsPage() async throws {
         try await withLibrary {

@@ -106,6 +106,13 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         tokens.append(tab.changed.observe { [weak self] change in self?.tabChanged(change) })
         // Its toolbar turned on or off, here or in Settings.
         tokens.append(WebAppStore.shared.changed.observe { [weak self] in self?.applyToolbar() })
+        // A file's bar coming or going moves what hangs from the page's top with it.
+        root.card.onTopRoom = { [weak self] _, _ in
+            guard let self else { return }
+            PermissionPrompt.reposition(in: self)
+            NoticeCard.reposition(in: self)
+            Toast.reposition(in: self)
+        }
         root.dragStrip.menuEntries = { [weak self] in self?.toolbarMenu() ?? [] }
         strip.menuEntries = root.dragStrip.menuEntries
         root.card.show(tab.ensureWebView())
