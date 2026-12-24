@@ -338,7 +338,7 @@ struct WokenPageTests {
             try #require((frame != nil) == framed)
             let field = framed ? "document.getElementById('t')" : "document.getElementById('host').shadowRoot.getElementById('t')"
             // As your own typing reaches the page, unlike a value its script sets.
-            func edit(_ command: String) async throws -> String? {
+            @MainActor func edit(_ command: String) async throws -> String? {
                 try await page.evaluateJavaScript("(() => { const t = \(field); t.focus(); t.select(); document.execCommand(\(command)); return t.value })()",
                                                   in: frame, contentWorld: .defaultClient) as? String
             }
