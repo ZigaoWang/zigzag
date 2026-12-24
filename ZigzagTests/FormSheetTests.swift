@@ -116,6 +116,34 @@ struct FormSheetTests {
         #expect(confirm.toolTip == nil)
     }
 
+    /// A form opened in a window of its own, laid out.
+    private func shown(_ rows: [FormSheet.Row], height: CGFloat) throws -> (NSWindow, FormSheet) {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let sheet = FormSheet.show(in: try #require(window.contentView), title: "Title", rows: rows, confirmTitle: "OK") { _ in }
+        sheet.layoutSubtreeIfNeeded()
+        return (window, sheet)
+    }
+
+    /// Rows taller than the window scroll under a line over the buttons, and one under the heading once scrolled; a
+    /// form that fits has neither.
+    @Test func aTallFormShowsThereIsMoreToScroll() throws {
+        let rows = (0..<20).map { FormSheet.Row(label: nil, view: FilledField(placeholder: "\($0)")) }
+        let (small, short) = try shown(Array(rows.prefix(2)), height: 400)
+        defer { short.close(); small.close() }
+        #expect(!short.debugEdges.top && !short.debugEdges.bottom)
+
+        let (window, sheet) = try shown(Array(rows.dropFirst(2)), height: 400)
+        defer { sheet.close(); window.close() }
+        #expect(!sheet.debugEdges.top && sheet.debugEdges.bottom)
+        let scroll = try #require(sheet.selfAndDescendants(of: OverlayScrollView.self).first)
+        let end = try #require(scroll.documentView).frame.height - scroll.contentView.bounds.height
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: 20))
+        #expect(sheet.debugEdges.top && sheet.debugEdges.bottom)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: end))
+        #expect(sheet.debugEdges.top && !sheet.debugEdges.bottom)
+    }
+
     /// A field on the window's frame takes the sidebar address's fill, and the accent ring while typing, as every field.
     @Test func aFieldOnTheFrameKeepsTheSharedRing() throws {
         let field = FilledField.search("Search tabs")

@@ -31,6 +31,9 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     private let scroll = OverlayScrollView()
     /// Scrolls rows between a fixed heading and buttons when the form is taller than the screen.
     private let content = FlippedView()
+    /// Hairlines where the rows run under the heading or the buttons, only while there's more that way.
+    private let topEdge = ColorView(color: Tokens.Color.separator)
+    private let bottomEdge = ColorView(color: Tokens.Color.separator)
     let header: DialogHeader
     private let body: NSTextField?
     private var rows: [Row]
@@ -70,6 +73,9 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         scroll.borderType = .noBorder
         scroll.documentView = content
         panel.addSubview(scroll)
+        [topEdge, bottomEdge].forEach { $0.isHidden = true; panel.addSubview($0) }
+        scroll.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(rowsScrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         if let body { panel.addSubview(body) }
         for row in rows {
             let label = row.label.map { Label($0, font: Tokens.Font.body(), color: Tokens.Color.textPrimary) }
@@ -372,6 +378,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     #if DEBUG
     /// Whether the labels are over their controls, for tests.
     var debugLabelsAbove: Bool { labelsAbove(width - Tokens.Dialog.padding * 2) }
+    /// Whether the lines at the rows' top and bottom show, for tests.
+    var debugEdges: (top: Bool, bottom: Bool) { (!topEdge.isHidden, !bottomEdge.isHidden) }
     #endif
 
     /// The narrowest a field beside its label may get.
@@ -461,7 +469,17 @@ final class FormSheet: NSView, NSTextFieldDelegate {
             }
             rowY += height + rowGap
         }
+        let line = Tokens.Metric.hairline
+        topEdge.frame = NSRect(x: 0, y: scroll.frame.minY, width: panel.bounds.width, height: line)
+        bottomEdge.frame = NSRect(x: 0, y: scroll.frame.maxY - line, width: panel.bounds.width, height: line)
+        rowsScrolled()
         buttons.frame = NSRect(x: pad, y: buttonsTop, width: inner, height: buttonsHeight)
+    }
+
+    @objc private func rowsScrolled() {
+        let clip = scroll.contentView.bounds
+        topEdge.isHidden = clip.minY <= 0
+        bottomEdge.isHidden = content.frame.height - clip.maxY <= 1
     }
 }
 

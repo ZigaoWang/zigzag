@@ -801,7 +801,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   A form (`FormSheet`) is the same dialog with rows between the text and the buttons: a field, or a control after
   its label, the labels sharing a column. For what needs more than yes or no: a profile's name and color (the
   space editor's `LookSwatch`), or its name typed to remove it. Return confirms once it can be, never what's
-  destructive; Tab stays within it.
+  destructive; Tab stays within it. Rows taller than the window scroll between the heading and the buttons, a
+  `Color.separator` hairline across the panel at either end only while there's more that way, as in What's New.
 - **Buttons** (`ButtonLook`, `applyButtonLook`), capsules `Metric.controlHeight` (28) tall, `Font.control()`:
   - Secondary (`PillButton` `.plain`): `controlFill` (white; a lighter step of the surface in
     dark mode), a hairline `controlEdge` and a faint `controlShadow` (1.5pt, 0.5 down). A symbol may lead the title.
