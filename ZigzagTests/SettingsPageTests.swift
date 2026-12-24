@@ -1481,7 +1481,7 @@ struct SettingsLazyBuildTests {
             SitePermissions.remember("handOff", subject: subject, origin: "https://home.example", profile: Profile.defaultID)
             SitePermissions.remember("handOff", subject: subject, origin: "https://work.example", profile: work.id)
             let settings = settings(.downloads)
-            func listed() -> [String] { settings.debugRuleBoxes.flatMap(\.rows).map(\.debugDetail.stringValue) }
+            let listed: @MainActor () -> [String] = { settings.debugRuleBoxes.flatMap { $0.rows }.map { $0.debugDetail.stringValue } }
             #expect(listed().count == 1 && listed()[0].contains("home.example"))
             settings.choose(profile: work.id)
             #expect(listed().count == 1 && listed()[0].contains("work.example"))
