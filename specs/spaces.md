@@ -68,6 +68,8 @@
   Test: SpaceSwitchLookTests.aPressMidSwitchLandsInTheSpaceYouWentTo
 - Switch spaces → the window takes the new space's color before its page shows.
   Test: SpaceSwitchLookTests.aSwitchSaysTheSpaceBeforeThePage
+- A space's row in Settings › Spaces → says how many pinned and open tabs it has, counted in every window but private ones, and Empty only when it has none.
+  Test: SettingsPageTests.aSpacesOpenTabsAreCountedInEveryWindow
 
 ## Colors and looks
 - Use Default Colors in the space editor → the colors it was made with come back; its name, icon and pages stay.

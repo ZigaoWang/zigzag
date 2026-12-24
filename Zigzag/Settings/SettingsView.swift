@@ -1447,10 +1447,17 @@ final class SpaceSettingsRow: CarriedSettingsRow {
         }
     }
 
+    /// What's in it now: tabs open and close in any window.
+    func refreshSummary() {
+        if let space = Library.shared.space(spaceID) { detail.stringValue = Self.summary(of: space) }
+    }
+
     /// What's in it, said plainly.
     private static func summary(of space: SpaceInfo) -> String {
         let pinned = space.bookmarks.count
-        let open = BrowserWindowController.undoTarget?.tabManager.tabs(in: space.id).count ?? 0
+        // In every window but a private one; tabs that windows share count once.
+        let windows = WindowManager.shared.controllers.map(\.tabManager).filter { !$0.isPrivate }
+        let open = Set(windows.flatMap { $0.tabs(in: space.id).map(\.id) }).count
         let pinnedTabs = String(localized: "\(pinned) pinned tabs", comment: "Under a space's name in Settings › Spaces.")
         let openTabs = String(localized: "\(open) open tabs", comment: "Under a space's name in Settings › Spaces.")
         let holds: String
@@ -6171,7 +6178,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             developerBarToggle.isOn = DeveloperTools.showsInBar
             developerTrustToggle.isOn = DeveloperTools.trustsLocalServers
         }
-        if isBuilt(.spaces) { ownProfileToggle.isOn = Library.newSpacesGetOwnProfile }
+        if isBuilt(.spaces) {
+            ownProfileToggle.isOn = Library.newSpacesGetOwnProfile
+            spaceRows.forEach { $0.refreshSummary() }
+        }
         if isBuilt(.mini) {
             miniToggle.isOn = MiniWindowController.opensExternalLinks
             autohideMiniChromeToggle.isOn = MiniChromeAutohide.isOn

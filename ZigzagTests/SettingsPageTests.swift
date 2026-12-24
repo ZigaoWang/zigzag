@@ -244,6 +244,30 @@ struct SettingsPageTests {
         #expect(onLaunch.selectedIndex == 1 && into.selectedIndex == 2)
     }
 
+    /// A space's tabs are counted in every window but a private one, so one open elsewhere never reads Empty (#1057).
+    @Test func aSpacesOpenTabsAreCountedInEveryWindow() throws {
+        let before = Library.shared.snapshot
+        let space = Library.shared.addSpace(name: "Counted", color: .fern)
+        func open(isPrivate: Bool = false) -> BrowserWindowController {
+            WindowManager.shared.newWindow(spaceID: space.id, showCommandBar: false, isPrivate: isPrivate, placement: .behind)
+        }
+        let front = open(), other = open(), hidden = open(isPrivate: true)
+        WindowManager.shared.debugTarget = front
+        defer {
+            WindowManager.shared.debugTarget = nil
+            [hidden, other, front].forEach { $0.window?.close() }
+            Library.shared.restore(before)
+        }
+        func count() -> Int { Set([front, other].flatMap { $0.tabManager.tabs(in: space.id).map(\.id) }).count }
+        let started = count()
+        let row = SpaceSettingsRow(space: space)
+        for window in [front, other, other, hidden] { window.tabManager.newTab(url: URL(string: "about:blank"), spaceID: space.id) }
+        #expect(count() == started + 3)
+        row.refreshSummary()
+        #expect(row.detail.stringValue.contains("\(count()) open tabs"))
+        #expect(SpaceSettingsRow(space: space).detail.stringValue == row.detail.stringValue)
+    }
+
     /// An address typed for a custom search engine is kept when its field is left, as with Return; one Zigzag can't use
     /// is marked and not kept. One changed in another window's Settings shows here, and an unedited field left puts
     /// nothing back over it (#1057).
