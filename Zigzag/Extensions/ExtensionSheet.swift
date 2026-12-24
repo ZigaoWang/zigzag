@@ -193,7 +193,11 @@ final class ExtensionSheet: FloatingPanelView {
         case 36 where !typing, 76 where !typing:   // Return, Enter
             guard returnConfirms else { return nil }
             finish(confirmed: true); return nil
-        case 53: finish(confirmed: false); return nil      // Escape
+        case 53:   // Escape
+            // The command bar over it, or a word being composed, has its own.
+            if (window.windowController as? PromptHost)?.promptIsCovered == true
+                || (window.firstResponder as? NSTextInputClient)?.hasMarkedText() == true { return event }
+            finish(confirmed: false); return nil
         default: return event
         }
     }

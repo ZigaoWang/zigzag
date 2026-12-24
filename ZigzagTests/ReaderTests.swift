@@ -397,9 +397,7 @@ struct ReaderToggleTests {
         controller.showReader(article, in: tab, from: url, store: .nonPersistent())
         #expect(controller.isReaderOnHere)
         func readerTakesEscape(markedText: Bool = false) -> Bool {
-            BrowserWindowController.readerTakesEscape(floatingPanel: controller.hasFloatingPanel,
-                                                      findBarVisible: controller.findBar.isVisible,
-                                                      markedText: markedText)
+            BrowserWindowController.readerTakesEscape(inFront: controller.escIsForWhatsInFront, markedText: markedText)
         }
         #expect(readerTakesEscape())
         controller.findBar.show(focus: false, animated: false, searches: false)

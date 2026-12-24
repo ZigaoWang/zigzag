@@ -1593,7 +1593,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             zoomEscMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
                 guard let self, self.paneZoom.isZoomed, event.keyCode == 53, event.window === self.window,
                       event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
-                      !(self.window?.firstResponder is NSText) else { return event }
+                      !(self.window?.firstResponder is NSText), !self.escIsForWhatsInFront else { return event }
                 self.unzoomPane()
                 return nil
             }
@@ -3212,9 +3212,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Esc belongs to Reader only when nothing over the article is using it (#918).
-    static func readerTakesEscape(floatingPanel: Bool, findBarVisible: Bool, markedText: Bool) -> Bool {
-        !floatingPanel && !findBarVisible && !markedText
-    }
+    static func readerTakesEscape(inFront: Bool, markedText: Bool) -> Bool { !inFront && !markedText }
 
     private func endReaderWait() {
         readerWait?.cancel()
@@ -3309,9 +3307,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Opened again quickly: one listener, never two.
         if let old = readerKeyMonitor { EventMonitors.remove(old) }
         readerKeyMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
-            // The command bar or a panel over it, the find bar, and mid-word in an input method: Esc belongs to that.
+            // What's in front of it, and mid-word in an input method: Esc belongs to that.
             guard let self, event.keyCode == 53, event.window === self.window, self.reader != nil,
-                  Self.readerTakesEscape(floatingPanel: self.hasFloatingPanel, findBarVisible: self.findBar.isVisible,
+                  Self.readerTakesEscape(inFront: self.escIsForWhatsInFront,
                                          markedText: (self.window?.firstResponder as? NSTextInputClient)?.hasMarkedText() == true) else { return event }
             // The page's question over the article takes Esc first.
             if let page = self.readerTab?.webView, PageDialogSheet.isUp(on: page) { return event }
@@ -4100,7 +4098,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         inPageMiniEscMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard let self, event.keyCode == 53, !event.isARepeat,
                   self.window?.isKeyWindow == true, self.inPageMini.record != nil,
-                  self.inPageMiniPageHasKeyboard else { return event }
+                  self.inPageMiniPageHasKeyboard, !self.escIsForWhatsInFront else { return event }
             return self.inPageMini.escapePressed(event) ? nil : event
         }
     }
@@ -4521,6 +4519,19 @@ extension BrowserWindowController: TabHost {
         switcher.isActive || commandBar.isVisible || SitePanel.isOpen(in: window) || DownloadsPanel.isOpen(in: window) || ReaderOptions.isOpen(in: window)
             || MiniListPanel.isOpen(in: window) || BookmarkPanel.isOpen(in: window)
             || SpaceEditorPanel.current?.controller === self || desk.isVisible || iconPicker != nil
+    }
+
+    /// Something in front of the page has Esc: a panel, the find bar, Capture, a menu or a question. Reader, an enlarged
+    /// pane, a docked Mini and a page that fills the window wait for it: key monitors run in no set order.
+    var escIsForWhatsInFront: Bool {
+        hasFloatingPanel || findBar.isVisible || capture.isActive || MenuPanel.isOpen(in: window) || sheetIsUp
+    }
+
+    /// A sheet needing an answer is open over the window: a form, a confirmation, an extension's.
+    var sheetIsUp: Bool {
+        [window?.contentView, root.overlay].contains { host in
+            host?.subviews.contains { $0 is FormSheet || $0 is ConfirmSheet || $0 is ExtensionSheet || $0 is WhatsNewSheet } == true
+        }
     }
 
     /// A folder's icon picker, when it's open in this window.

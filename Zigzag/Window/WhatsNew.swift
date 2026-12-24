@@ -556,10 +556,8 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
     /// A sheet needing an answer is open (Install as App, a confirmation, an extension's, a page dialog): don't stack
     /// on it.
     private static func otherSheetIsUp(in controller: BrowserWindowController) -> Bool {
-        let hosts = [controller.window?.contentView, controller.root.overlay].compactMap { $0 }
         // Page dialogs sit over their page, so check each page host.
-        return hosts.contains { $0.subviews.contains { $0 is FormSheet || $0 is ConfirmSheet || $0 is ExtensionSheet } }
-            || PageDialogSheet.isShowing(in: controller.window)
+        controller.sheetIsUp || PageDialogSheet.isShowing(in: controller.window)
     }
 
     /// Another sheet is opening in `window`: the notes give way.

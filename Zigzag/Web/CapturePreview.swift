@@ -256,12 +256,18 @@ final class CapturePreview: FloatingPanelView {
             return event
         }
         let keys = EventMonitors.add(matching: .keyDown) { [weak self] event in
-            guard let self, !self.holds, event.window === self.window, event.keyCode == 53 else { return event }
+            guard let self, !self.holds, event.window === self.window, event.keyCode == 53, !self.escIsForWhatsInFront else { return event }
             self.close()
             return nil
         }
         monitors = [clicks, keys].compactMap { $0 }
         restartTimer()
+    }
+
+    /// The command bar or a menu is open over the card, or a word is being composed: Esc is theirs.
+    var escIsForWhatsInFront: Bool {
+        (window?.windowController as? PromptHost)?.promptIsCovered == true || MenuPanel.isOpen(in: window)
+            || (window?.firstResponder as? NSTextInputClient)?.hasMarkedText() == true
     }
 
     private func restartTimer() {

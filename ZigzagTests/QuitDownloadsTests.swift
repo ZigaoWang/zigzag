@@ -458,4 +458,51 @@ struct QuitDownloadsTests {
         #expect(minis.key(esc))
         #expect(downloads.dismissing || downloads.superview == nil)
     }
+
+    /// “Quit Zigzag?” over a page that fills the window: Esc answers the question, and the next one takes the page out
+    /// of full screen. Reader and an enlarged pane ask the same (#1057).
+    @Test func theQuitSheetTakesEscBeforeAPageThatFillsTheWindow() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let tab = Tab(url: URL(string: "https://example.com/film"), title: "Film", spaceID: manager.currentSpaceID)
+        manager.adopt([tab], in: manager.currentSpaceID)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window), host = try #require(window.contentView), esc = try esc(in: window)
+        _ = tab.ensureWebView()
+        tab.isInPageFullScreen = true
+        window.makeFirstResponder(nil)
+        #expect(!controller.escIsForWhatsInFront)
+
+        var quits: [Bool] = []
+        AppDelegate.waitForQuitAnswer(in: host, of: window, pausing: 0, losing: 0) { quits.append($0) }
+        let question = try #require(host.subviews.last as? ConfirmSheet)
+        #expect(controller.escIsForWhatsInFront)
+        #expect(!PageFullScreen.key(esc, in: controller))
+        #expect(tab.isInPageFullScreen)
+        #expect(question.handle(esc, in: window) == nil)
+        #expect(quits == [false])
+
+        question.removeFromSuperview()
+        #expect(!controller.escIsForWhatsInFront)
+        window.makeFirstResponder(nil)
+        #expect(PageFullScreen.key(esc, in: controller))
+        #expect(!tab.isInPageFullScreen)
+    }
+
+    /// The command bar open over a finished capture's card: Esc is the bar's, and the card stays.
+    @Test func theCommandBarTakesEscBeforeACapturesCard() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let card = CapturePreview(image: NSImage(size: NSSize(width: 20, height: 20)), data: Data(), name: "Capture", note: nil, dragFolder: nil)
+        controller.root.overlay.addSubview(card)
+        #expect(!card.escIsForWhatsInFront)
+        controller.commandBar.show(mode: .newTab)
+        #expect(card.escIsForWhatsInFront)
+        controller.commandBar.dismiss()
+        #expect(!card.escIsForWhatsInFront)
+    }
 }

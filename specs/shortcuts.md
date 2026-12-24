@@ -238,10 +238,13 @@
 - A form or a question over Settings, and the keyboard nowhere (after a rename in the sidebar) → the keys are the sheet's.
   Test: MenuShortcutsTests.sheetsOverSettingsHaveTheKeysAfterARename
   Test: MenuShortcutsTests.aFormOverSettingsHasTheKeysOnceANameIsTyped
-- Zigzag asking before it quits, over a form, the sheet that adds an extension, Capture, Downloads, Site Controls or the Zigzag Minis list → Return and Esc answer the question; what's under it stays as it was.
+- Zigzag asking before it quits, over a form, the sheet that adds an extension, Capture, Downloads, Site Controls, the Zigzag Minis list, Reader, an enlarged pane or a page that fills the window → Return and Esc answer the question; what's under it stays as it was.
+  Test: QuitDownloadsTests.theQuitSheetTakesEscBeforeAPageThatFillsTheWindow
   Test: QuitDownloadsTests.theQuitSheetHasTheKeysOverOtherSheets
   Test: QuitDownloadsTests.theQuitSheetTakesEscBeforeThePanelUnderIt
   Test: MenuShortcutsTests.aQuestionOverCaptureHasTheKeys
+- The command bar open over a capture's card or the sheet that adds an extension → Esc closes the bar and they stay.
+  Test: QuitDownloadsTests.theCommandBarTakesEscBeforeACapturesCard
 - Quit's shortcut with a form or a question up, whichever keys it has and on a keyboard without Latin letters too → quits as anywhere else; again while Zigzag asks before quitting → yes.
   Test: MenuShortcutsTests.theQuitKeyOnALayoutWithoutLatinLetters
   Test: DialogPasswordFixesTests.theQuitKeyGetsPastTheSheetOnALayoutWithoutLatinLetters
