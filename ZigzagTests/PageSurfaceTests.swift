@@ -518,8 +518,8 @@ struct PageSurfaceTests {
         #expect(night > 200, "on a deep one: \(night)")
     }
 
-    /// A page that never answers: Stop takes its picture away at once, and a click goes to the page under it meanwhile.
-    /// Left and come back to quickly, the picture stands in again.
+    /// A page that never answers: Stop takes its picture away at once, leaving its card with the site's name, and a click
+    /// goes to the page under it meanwhile. Left and come back to quickly, the picture stands in again.
     @Test func aPictureOfAPageThatNeverComesLetsGo() async throws {
         let server = try ColorPageServer()
         defer { server.listener.cancel() }
@@ -556,8 +556,13 @@ struct PageSurfaceTests {
             #expect(holder.covering == .picture && !controller.root.card.showsFrame && !controller.root.card.showsSurface)
             #expect(Self.middle(sleeper.wakePicture) == good, "a picture of something else: \(Self.middle(sleeper.wakePicture) ?? "none")")
         }
+        // Long enough for the card to say its name at once.
+        sleeper.debugWaited(1)
         sleeper.stopLoading()
         #expect(holder.coverView == nil, "the picture stayed after Stop")
+        let card = try #require(controller.root.card.debugLoadingCard)
+        #expect(Self.isSolid(controller.root.card, for: sleeper) && !card.isHidden && card.tab === sleeper, "a blank card after Stop")
+        #expect(card.debugStage == .name && card.debugWords.name == AddressView.name(of: sleeper.url) && !card.debugWords.name.isEmpty)
         #expect(PageHolder.unshownPictureLimit <= 15)
     }
 

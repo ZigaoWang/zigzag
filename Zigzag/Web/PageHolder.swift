@@ -660,7 +660,6 @@ final class PageHolder: NSView {
     func endStandIn() {
         if covering == .surface { covering = nil }
         guard waitsForPage else { return }
-        waitsForPage = false
         uncover()
     }
 
