@@ -63,7 +63,7 @@ struct LocationBlockTests {
             "Object.prototype.hasOwnProperty.call(navigator.geolocation, 'getCurrentPosition')")) as? Bool
         #expect(own == false)
 
-        PageLocation.shared.allow(in: webView)
+        PageLocation.shared.restore(in: webView, allowed: true, site: site, profile: Profile.defaultID)
 
         // And it works: a watch started after the Allow is a real watch, not the guard's immediate refusal. The
         // position itself may never arrive without Core Location, so this asserts only that no permission error did.
@@ -82,25 +82,84 @@ struct LocationBlockTests {
         #expect(answer != "error:1", "a watch after an Allow must not be refused as blocked")
     }
 
-    /// A watch already running when the Block comes ends with the permission error, rather than going on getting
-    /// positions. Run against a stand-in for WebKit's Geolocation, whose watch ids are random and can't be guessed.
-    @Test func aBlockEndsAWatchThatIsRunning() throws {
+    /// The page's guard over a stand-in for WebKit's Geolocation, whose watch ids are random and can't be guessed:
+    /// `reached` counts the requests that got to it, `send` is a command from Zigzag.
+    private func standIn() throws -> JSContext {
         let context = try #require(JSContext())
         context.evaluateScript("""
-        var window = this, cleared = [], errors = [];
+        var window = this, cleared = [], errors = [], reached = 0;
         function setTimeout(f) { f(); }
         var listeners = {};
         function addEventListener(type, f) { listeners[type] = f; }
         function send(command) { listeners[key + command]({ stopImmediatePropagation() {} }); }
         function Geolocation() {}
-        Geolocation.prototype.getCurrentPosition = function () {};
+        Geolocation.prototype.getCurrentPosition = function () { reached++; };
         Geolocation.prototype.watchPosition = function () { return 7041; };
         Geolocation.prototype.clearWatch = function (id) { cleared.push(id); };
         """)
         context.setObject(PageGuard.key, forKeyedSubscript: "key" as NSString)
         context.evaluateScript(PageLocation.watchTracker)
+        context.evaluateScript("var geolocation = new Geolocation();")
+        return context
+    }
+
+    /// Block, then Ask: a page that hasn't used your location asks again without a reload.
+    @Test func askAfterABlockLetsThePageAskAgain() throws {
+        let context = try standIn()
         context.evaluateScript("""
-        var geolocation = new Geolocation();
+        const locate = () => geolocation.getCurrentPosition(function () {}, function (e) { errors.push(e.code); });
+        send('blockLocation');
+        locate();
+        """)
+        #expect(context.evaluateScript("reached + ':' + errors.join()")?.toString() == "0:1")
+        context.evaluateScript("send('askLocation'); locate();")
+        #expect(context.evaluateScript("reached + ':' + errors.join()")?.toString() == "1:1")
+    }
+
+    /// Block, then Ask, on a page that asked before: it stays refused until it loads again or the site is allowed, so an
+    /// earlier Allow never comes back without a question.
+    @Test func askAfterABlockNeverBringsBackAnEarlierAllow() throws {
+        for request in ["getCurrentPosition", "watchPosition"] {
+            let context = try standIn()
+            context.evaluateScript("""
+            geolocation.\(request)(function () {}, function () {});
+            reached = 0;
+            send('blockLocation'); send('askLocation');
+            geolocation.getCurrentPosition(function () {}, function (e) { errors.push(e.code); });
+            """)
+            #expect(context.evaluateScript("reached + ':' + errors[errors.length - 1]")?.toString() == "0:1", "\(request)")
+            context.evaluateScript("send('allowLocation'); geolocation.getCurrentPosition(function () {}, function () {});")
+            #expect(context.evaluateScript("reached")?.toInt32() == 1, "\(request)")
+        }
+    }
+
+    /// The site's Allow or Ask lifts the refusal for its own frames; one from another site goes by its own answer.
+    @Test func aFrameFromElsewhereGoesByItsOwnAnswer() throws {
+        let suite = "zigzag-location-block-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let was = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer {
+            SitePermissions.defaults = was
+            defaults.removePersistentDomain(forName: suite)
+        }
+        let profile = Profile.defaultID, frame = "https://tiles.example.net"
+        let key = try #require(SitePermissions.answerKey(frame: frame, page: site))
+        #expect(PageLocation.restoring(allowed: true, frame: site, site: site, profile: profile) == .allowLocation)
+        #expect(PageLocation.restoring(allowed: nil, frame: site, site: site, profile: profile) == .askLocation)
+        #expect(PageLocation.restoring(allowed: true, frame: frame, site: site, profile: profile) == .askLocation)
+        #expect(PageLocation.restoring(allowed: true, frame: nil, site: site, profile: profile) == .askLocation)
+        SitePermissions.remember("deny", subject: PermissionSubject.location, origin: key, profile: profile)
+        #expect(PageLocation.restoring(allowed: true, frame: frame, site: site, profile: profile) == nil)
+        SitePermissions.remember("allow", subject: PermissionSubject.location, origin: key, profile: profile)
+        #expect(PageLocation.restoring(allowed: true, frame: frame, site: site, profile: profile) == .allowLocation)
+    }
+
+    /// A watch already running when the Block comes ends with the permission error, rather than going on getting
+    /// positions.
+    @Test func aBlockEndsAWatchThatIsRunning() throws {
+        let context = try standIn()
+        context.evaluateScript("""
         var id = geolocation.watchPosition(function () {}, function (e) { errors.push(e.code); });
         send('blockLocation');
         """)

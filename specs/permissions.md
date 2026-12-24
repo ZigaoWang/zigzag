@@ -105,6 +105,11 @@
 - Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request. Reset Permissions also forgets every open tab's own WebRTC answer for the site.
   Test: LivePermissionsTests.onlyABlockTakesSomethingAway
   Test: LiveBlockTests.resetForgetsEveryTabsOwnWebRTCAnswer
+- Location changed to Block, then to Ask → an open page that hasn't asked for it since it loaded asks on its next request, without a reload. One that has stays refused until it loads again, so an earlier Allow never comes back without a question.
+  Test: LocationBlockTests.askAfterABlockLetsThePageAskAgain
+  Test: LocationBlockTests.askAfterABlockNeverBringsBackAnEarlierAllow
+- Site changed to Allow or Ask after a Block → a frame from another site on its open pages goes by its own kept answer.
+  Test: LocationBlockTests.aFrameFromElsewhereGoesByItsOwnAnswer
 - A kept answer changing → leaves the answer kept for the site alone, so the next load is already what you chose, with no question.
   Test: LivePermissionsTests.changingAKeptAnswerSaysWhatChanged
 - A permission allowed → one line over the page with the permission's symbol, saying where it can be changed: "Allowed. You can change this in Site Controls."

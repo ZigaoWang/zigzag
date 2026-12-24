@@ -39,7 +39,7 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
       \(PageGuard.nativeLook)
       const native = { getCurrentPosition: G.getCurrentPosition, watchPosition: G.watchPosition, clearWatch: G.clearWatch };
       const watches = new Map();
-      let blocked = false;
+      let blocked = false, asked = false;
       const fail = (failure) => {
         if (typeof failure !== 'function') return;
         const error = { code: 1, message: 'User denied Geolocation', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
@@ -49,10 +49,12 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
       const wrapped = {
         getCurrentPosition(successCallback) {
           if (blocked) { fail(arguments[1]); return; }
+          asked = true;
           return apply(native.getCurrentPosition, this, arguments);
         },
         watchPosition(successCallback) {
           if (blocked) { fail(arguments[1]); return Math.floor(Math.random() * 2147483646) + 1; }
+          asked = true;
           const id = apply(native.watchPosition, this, arguments);
           try { apply(saved.mapSet, watches, [id, [this, arguments[1]]]); } catch (e) {}
           return id;
@@ -67,13 +69,15 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
         G[name] = wrapped[name];
       }
       const clear = native.clearWatch;
-      \(PageGuard.listen(to: [.blockLocation, .allowLocation], body: watchCommand))
+      \(PageGuard.listen(to: [.blockLocation, .allowLocation, .askLocation], body: watchCommand))
     })();
     """
 
     private static let watchCommand = """
     (command) => {
       if (command === 'allowLocation') { blocked = false; return; }
+      // A document that asked before may still have WebKit's earlier Allow, so it stays refused until the next load.
+      if (command === 'askLocation') { if (!asked) blocked = false; return; }
       if (command !== 'blockLocation') return;
       blocked = true;
       apply(saved.mapForEach, watches, [(watch, id) => {
@@ -171,9 +175,28 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
         api.setProvider(manager, Self.provider)
     }
 
-    /// Gives a page open now its location back, in every frame, for a site just switched to Allow.
-    func allow(in webView: WKWebView) {
-        PageGuard.run(.allowLocation, in: webView)
+    /// Lifts the refusal in a page of `site` open now, frame by frame, for a site just switched to Allow, or to Ask
+    /// (`allowed` nil).
+    func restore(in webView: WKWebView, allowed: Bool?, site: String, profile: UUID) {
+        for frame in PageGuard.shared.frames(of: webView) {
+            let origin: String? = if let frame { SiteOrigin.of(frame.securityOrigin) } else { site }
+            guard let command = Self.restoring(allowed: allowed, frame: origin, site: site, profile: profile) else { continue }
+            PageGuard.run(command, in: webView, frame: frame)
+        }
+    }
+
+    /// What a frame's guard is told then. A frame from another site goes by its own kept answer, as its questions do;
+    /// nil leaves it refused.
+    static func restoring(allowed: Bool?, frame: String?, site: String, profile: UUID) -> PageGuard.Command? {
+        var allowed = allowed
+        if frame != site {
+            allowed = SitePermissions.answerKey(frame: frame, page: site).flatMap { SitePermissions.location(origin: $0, profile: profile) }
+        }
+        return switch allowed {
+        case true?: .allowLocation
+        case false?: nil
+        case nil: .askLocation
+        }
     }
 
     /// Refuses a page open now its location, in every frame, and ends its watches; Core Location stops once no page
