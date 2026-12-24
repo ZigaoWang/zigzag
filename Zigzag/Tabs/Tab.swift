@@ -1358,6 +1358,7 @@ final class Tab: NSObject {
         translationOffer = .unread
         isLoading = false
         isLeavingPage = false
+        extensionWait = nil
         isPlayingAudio = false
         reloadWhenShown = false
         forgetPageErrors()
@@ -1499,6 +1500,8 @@ final class Tab: NSObject {
 
     /// True while the web view was built for an extension's own pages (settings, dashboards).
     private var showsExtensionPage = false
+    /// Held while its address, an extension's page, waits for that extension to load. Any other load ends it.
+    private var extensionWait: SignalToken?
     /// A navigation the page started is on its way: its address waits until it commits (see followAddress).
     private var addressWaitsForCommit = false
     /// A click on AMO's file link, from the click until its response.
@@ -1578,11 +1581,6 @@ final class Tab: NSObject {
         return profile.extensions.context(forPage: url)?.webViewConfiguration
     }
 
-    /// The profile a page is in: its tab's, or for a page that isn't a tab's (a pop-up window), the one it was made in.
-    private static func profile(of webView: WKWebView) -> Profile {
-        Profiles.shared.profile(ofPage: webView)
-    }
-
     /// Starts this tab with another tab's back/forward list, then navigates: used for search folding.
     func restoreHistory(_ state: Data, thenLoad url: URL, by sender: LoadSender = .zigzag) {
         if let webView {
@@ -1623,13 +1621,14 @@ final class Tab: NSObject {
         let url = viewer ?? url
         let sender: LoadSender = viewer != nil && sender == .page ? .zigzag : sender
         startsQuietly = false
+        extensionWait = nil
         ownLoadPending = sender == .page ? nil : OwnLoad(sender: sender, url: url)
         if httpFallback {
             pendingHTTPFallback = Self.overHTTP(url).map { HTTPFallback(secure: url, plain: $0, sender: sender) }
         } else if let pending = pendingHTTPFallback, !Self.sameAddress(pending.secure, url) {
             pendingHTTPFallback = nil
         }
-        return Self.load(url, in: webView)
+        return load(url, in: webView)
     }
 
     /// The sender of a main-frame navigation: the pending own load only if it's for the same URL. WebKit may normalize
@@ -1699,29 +1698,24 @@ final class Tab: NSObject {
     }
 
     /// Local files need read access granted to their folder; everything else is a plain request.
-    @discardableResult
-    static func load(_ url: URL, in webView: WKWebView) -> WKNavigation? {
+    private func load(_ url: URL, in webView: WKWebView) -> WKNavigation? {
         // WebKit quietly ignores a page from an extension it doesn't have; say what happened instead.
-        let profile = Self.profile(of: webView)
-        if isExtensionPage(url), extensionConfiguration(for: url, in: profile) == nil {
+        if Self.isExtensionPage(url), Self.extensionConfiguration(for: url, in: profile) == nil {
             // Opened by an extension that's still loading (1Password's welcome page, right after it installs):
-            // wait for it, briefly, before saying the page is unavailable. One that isn't installed says so at once.
-            if #available(macOS 15.4, *), url.host().map(profile.installs.hasRecord) == true {
-                var token: SignalToken?
-                var waited = false
-                token = profile.extensions.changed.observe { [weak webView] in
-                    guard let webView, !waited, extensionConfiguration(for: url, in: profile) != nil else { return }
-                    waited = true
-                    token = nil
-                    (webView as? BrowserWebView)?.owner?.load(url)
+            // wait for it, briefly, before saying the page is unavailable. One that's off or isn't installed says so
+            // at once.
+            if #available(macOS 15.4, *), url.host().map(profile.installs.isEnabled) == true {
+                let wait = profile.extensions.changed.observe { [weak self] in
+                    guard let self, Self.extensionConfiguration(for: url, in: self.profile) != nil else { return }
+                    self.extensionWait = nil
+                    self.load(url)
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak webView] in
-                    guard !waited, let webView else { return }
-                    waited = true
-                    token = nil
+                extensionWait = wait
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self, weak webView, weak wait] in
+                    guard let self, let webView, let wait, self.extensionWait === wait else { return }
+                    self.extensionWait = nil
                     ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorResourceUnavailable), url: url, in: webView)
                 }
-                _ = token
                 return nil
             }
             ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorResourceUnavailable), url: url, in: webView)
@@ -3692,6 +3686,7 @@ extension Tab: WKNavigationDelegate {
         // load must not bring the preview back.
         hoveredLinkChanged(nil)
         isLeavingPage = true
+        extensionWait = nil
         // The page is going: a socket it opened to this Mac goes with it.
         localReceivers?.closeAllSockets()
         // Ended while the page is still in its process: the next page may get a new one (#348).

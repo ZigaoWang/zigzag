@@ -189,6 +189,10 @@
   Test: AddressTests.aHiddenPinNeedingAttentionDotsTheOverflowButton
 - A chrome-extension://<id>/… address, typed or given by an extension → opens that extension's page; an extension that isn't installed → "This extension isn't here".
   Test: ChromeExtensionAddressTests.chromesAddressBecomesZigzagsOwn
+- A tab on the page of an extension that's still loading, as just after launch → the page opens once the extension has loaded; go somewhere else in the tab meanwhile and it stays there.
+  Test: ExtensionTabStateTests.aTabWaitingForAnExtensionStaysWhereYouSendIt
+- The page of an extension that's turned off → "This extension isn't here", at once.
+  Test: ExtensionTabStateTests.thePageOfAnExtensionTurnedOffSaysSoAtOnce
 - A website's link to a chrome-extension:// address → goes nowhere; only Zigzag and the extension's own pages open them.
   Test: ChromeExtensionAddressTests.aWebsiteCantSendATabThere
 

@@ -3,7 +3,8 @@ import Testing
 import WebKit
 @testable import Zigzag
 
-/// Tabs asleep as extensions see them, `tabs.discard`, and Firefox's values kept with a tab (#1043).
+/// Tabs asleep as extensions see them, `tabs.discard`, and Firefox's values kept with a tab (#1043); a tab on the page
+/// of an extension that isn't loaded.
 @MainActor @Suite(.serialized)
 struct ExtensionTabStateTests {
     private static func manifest(_ permissions: [String]) -> String {
@@ -142,6 +143,41 @@ struct ExtensionTabStateTests {
             }
             let statuses = try await run("return statuses", in: page)
             #expect(heard == "[true,false]", "statuses \(statuses)")
+        }
+    }
+
+    /// A tab waiting for its extension to load shows the page once it has; one sent to a site meanwhile stays there (#1057).
+    @Test func aTabWaitingForAnExtensionStaysWhereYouSendIt() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium) { _, _, tabs, context, profile in
+            let id = context.uniqueIdentifier, address = context.baseURL.appendingPathComponent("page.html")
+            let site = try #require(tabs[0].url)
+            // On but not loaded, as just after launch.
+            profile.extensions.unload(id)
+            let waiting = Tab(url: address, spaceID: tabs[0].spaceID), sent = Tab(url: address, spaceID: tabs[0].spaceID)
+            defer {
+                waiting.close()
+                sent.close()
+            }
+            #expect(!ErrorPage.isComing(in: waiting.ensureWebView()))
+            #expect(!ErrorPage.isComing(in: sent.ensureWebView()))
+            sent.load(site, by: .you)
+            #expect(await until { sent.hasLoadedOnce && sent.webView?.isLoading == false })
+            _ = await profile.extensions.load(id)
+            #expect(await until { waiting.webView?.title == "page" })
+            #expect(waiting.url == address)
+            #expect(sent.url == site && sent.webView?.url == site)
+        }
+    }
+
+    @Test func thePageOfAnExtensionTurnedOffSaysSoAtOnce() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium) { _, _, tabs, context, profile in
+            let address = context.baseURL.appendingPathComponent("page.html")
+            profile.installs.setEnabled(context.uniqueIdentifier, false)
+            let tab = Tab(url: address, spaceID: tabs[0].spaceID)
+            defer { tab.close() }
+            #expect(ErrorPage.isComing(in: tab.ensureWebView()))
         }
     }
 
