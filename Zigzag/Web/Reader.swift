@@ -1115,8 +1115,7 @@ final class ReaderOptions: FloatingPanelView {
         dismiss()
     }
 
-    /// The window grew or shrank under it: back under its button.
-    override func resize(withOldSuperviewSize oldSize: NSSize) {
+    override func placeAgain() {
         guard let place, monitor != nil else { return }
         frame.origin = place(frame.size)
     }

@@ -368,13 +368,15 @@ struct ReaderToggleTests {
         #expect(controller.isReaderOnHere)
         #expect(button.isSelected)
         let reader = try #require(controller.readerHere)
+        let window = try #require(controller.window)
+        window.layoutIfNeeded()
         reader.optionsButton.button.onClick?(NSEvent())
         #expect(ReaderOptions.isOpen(in: controller.window))
         #expect(reader.optionsButton.button.isSelected && reader.presence.panelOpen)
         #expect(ReaderOptions.debugCurrent?.debugRowCount == 4)
         #expect(ReaderOptions.debugCurrent?.debugThemes == Reader.Preferences.Theme.allCases)
         // It stays in a window made narrower.
-        let panel = try #require(ReaderOptions.debugCurrent), window = try #require(controller.window)
+        let panel = try #require(ReaderOptions.debugCurrent)
         let room = controller.root.overlay.bounds.width - panel.frame.maxX
         window.setFrame(NSRect(x: 0, y: 0, width: 760, height: 600), display: false)
         window.layoutIfNeeded()

@@ -615,6 +615,16 @@ class FloatingPanelView: NSView {
     /// Stays where it is as its window resizes, and hears of it (`resize(withOldSuperviewSize:)`): macOS 27 doesn't tell
     /// a view without a mask.
     static let hearsResizes: NSView.AutoresizingMask = [.maxXMargin, .maxYMargin]
+    private var placesAgain = false
+
+    override func resize(withOldSuperviewSize oldSize: NSSize) {
+        super.resize(withOldSuperviewSize: oldSize)
+        placesAgain = true
+        needsLayout = true
+    }
+
+    /// Back by what it opened from after its window resized, once that has moved too.
+    func placeAgain() {}
 
     override var isFlipped: Bool { true }
     /// A panel is never a handle for the window (#216).
@@ -750,6 +760,10 @@ class FloatingPanelView: NSView {
 
     override func layout() {
         super.layout()
+        if placesAgain {
+            placesAgain = false
+            placeAgain()
+        }
         surface.frame = bounds
         material.frame = bounds
         if let arrowX {

@@ -657,10 +657,20 @@ final class SitePanel: FloatingPanelView {
     /// The window grew or shrank under it (full screen, a resize): it takes the room there is now, and what doesn't fit
     /// scrolls.
     override func resize(withOldSuperviewSize oldSize: NSSize) {
+        super.resize(withOldSuperviewSize: oldSize)
         guard let superview, maxHeight < .greatestFiniteMagnitude else { return }
-        // Narrower now: as narrow as it must be, and back inside the window's right edge, as it opened.
-        let inset = Tokens.Metric.cardInset
+        // Narrower now: as narrow as it must be.
         width = Self.fittingWidth(in: superview.bounds.width)
+        placeAgain()
+        frame.size.width = width
+        maxHeight = SitePanelSizing.maxHeight(overlayHeight: superview.bounds.height, top: frame.minY)
+        resize()
+    }
+
+    /// Inside the window's right edge, as it opened.
+    override func placeAgain() {
+        guard let superview, maxHeight < .greatestFiniteMagnitude else { return }
+        let inset = Tokens.Metric.cardInset
         if isAlongAddress, let anchor, anchor.window === window {
             // Keep alignment with the address after a resize.
             let along = anchor.convert(anchor.bounds, to: superview)
@@ -672,9 +682,6 @@ final class SitePanel: FloatingPanelView {
         } else {
             frame.origin.x = max(inset, min(frame.minX, superview.bounds.width - inset - width))
         }
-        frame.size.width = width
-        maxHeight = SitePanelSizing.maxHeight(overlayHeight: superview.bounds.height, top: frame.minY)
-        resize()
     }
 
     /// The connection line again, as the page now is: a page that finished loading has its certificate.
