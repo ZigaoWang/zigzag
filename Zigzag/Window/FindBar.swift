@@ -329,6 +329,8 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
     }
 
     func controlTextDidChange(_ obj: Notification) {
+        // Half a Chinese or Japanese word: searched once its characters are picked, which is a change too.
+        guard !Self.isComposing(field.currentEditor()) else { return }
         query = field.stringValue
         if query.isEmpty { countLabel.stringValue = ""; clearHighlights(); layoutPanel(); return }
         search(backwards: false, fromStart: true)
