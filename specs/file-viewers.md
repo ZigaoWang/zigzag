@@ -178,6 +178,8 @@
   Test: FileViewerTests.aFolderListsSortsAndOpens
 - ⌘-click or middle-click a file or folder in the list → it opens in a tab behind, ⇧⌘-click in front, as a link does; the list stays, and a column's heading still sorts it.
   Test: FileViewerTests.aCommandClickInAFolderOpensATab
+- One opened behind with the sidebar hidden → its row slides out for a moment, as a link's does.
+  Test: FileViewerTests.aFolderOpenedBehindShowsItsRowWithTheSidebarHidden
 - The list runs no scripts: sorting and hidden files are links to the same list, and it can send the tab only to itself or to Quick Look for a file in it.
   Test: FileViewerTests.aFolderPageSendsItsTabOnlyToItselfOrItsFiles
 

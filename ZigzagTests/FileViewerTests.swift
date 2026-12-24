@@ -294,6 +294,28 @@ struct FileViewerTests {
         #expect(host.opened.count == 3)
     }
 
+    /// With the sidebar hidden, a folder opened behind from a list shows its row for a moment, as a site's link does; a
+    /// tab Zigzag opens itself shows none (#1057).
+    @Test func aFolderOpenedBehindShowsItsRowWithTheSidebarHidden() throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let sub = folder.appendingPathComponent("Sub", isDirectory: true)
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: false)
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let list = manager.newTab(url: FolderPage.address(for: folder))
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.root.sidebarVisible = false
+        controller.open(FolderPage.address(for: sub), disposition: .backgroundTab)
+        #expect(!controller.newTabNote.isShowing)
+        controller.tab(list, openURL: FolderPage.address(for: sub), disposition: .backgroundTab, by: .zigzag)
+        #expect(controller.newTabNote.isShowing)
+        #expect(manager.selectedTab === list)
+    }
+
     /// A request for an icon, keeping what it's answered.
     @MainActor private final class IconRequest: NSObject, WKURLSchemeTask {
         let request: URLRequest
