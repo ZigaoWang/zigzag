@@ -3274,7 +3274,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         readerTab.flatMap(paneIndex).flatMap { root.paneCards.indices.contains($0) ? root.paneCards[$0] : nil }
     }
 
-    /// The panes changed: Reader goes where its page went, at the same place in the article, and leaves with it.
+    /// The panes changed: Reader goes where its page went, and leaves with it.
     private func placeReader() {
         guard let reader else { return }
         guard let card = readerPane else { closeReader(); return }

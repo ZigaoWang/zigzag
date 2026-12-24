@@ -489,8 +489,8 @@ struct ReaderInSplitTests {
         }
     }
 
-    /// A page dropped on the left, the two swapped, and one of them closed: the article is always over its own page,
-    /// the same one at the same place, and keeps the keyboard.
+    /// A page dropped on the left, the two swapped, and one of them closed: the same article is always over its own
+    /// page, and once you're in it, it keeps the keyboard.
     @Test func readerGoesWhereItsPageGoes() async throws {
         try await inWindow(split: false) { shown in
             let (controller, manager) = (shown.controller, shown.manager)
@@ -510,6 +510,7 @@ struct ReaderInSplitTests {
             #expect(controller.paneIndex(of: shown.story) == 0)
             #expect(shown.isOverItsPage)
             #expect(shown.reader === reader)
+            #expect(controller.window?.firstResponder === reader.webView)
         }
     }
 

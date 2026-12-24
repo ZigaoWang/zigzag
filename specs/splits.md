@@ -190,7 +190,7 @@
   Test: ReaderInSplitTests.everyPlaceSaysReaderIsOnInTheOtherPane
 - Reader up over one page of a split, over to the other page and back → Reader stays on, and the article has the keyboard again.
   Test: ReaderInSplitTests.goingBackToItsOwnPaneKeepsReader
-- Reader up over a page whose split is made, swapped, moved or parted → the article goes with its page to the pane it's in now, at the same place; a page that leaves the screen takes Reader with it.
+- Reader up over a page whose split is made, swapped, moved or parted → the article goes with its page to the pane it's in now; a page that leaves the screen takes Reader with it.
   Test: ReaderInSplitTests.readerGoesWhereItsPageGoes
   Test: ReaderInSplitTests.readerLeavesWithItsPage
 - Show All Tabs (⇧⌘\) → a split's card shows each page as it rests in the window, scaled down: its strip as its card has it (none with the bars off), the page under it, and the gap and corners between them; the strips there are only pictures.
