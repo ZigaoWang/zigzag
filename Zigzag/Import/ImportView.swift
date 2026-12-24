@@ -1335,6 +1335,12 @@ final class ImportWindowController: NSWindowController, NSWindowDelegate {
     }
 }
 
+/// What the big number counts as an import finishes. A plural form in the catalog has to have its number in the text,
+/// so it comes first, before a bar: "%lld|bookmarks".
+nonisolated enum ImportLead {
+    static func word(_ text: String) -> String { text.split(separator: "|", maxSplits: 1).last.map(String.init) ?? text }
+}
+
 /// The brand moment above the import: the wordmark on the lit surface on first launch, and the count of what
 /// came over when it's done.
 private final class ImportHero: NSView {
@@ -1387,35 +1393,23 @@ private final class ImportHero: NSView {
         let extensions = summaries.map(\.extensions).reduce(0, +)
         // The biggest thing that came over leads, its number large and what it counts under it; the rest follow in a line.
         let kinds: [(n: Int, unit: (Int) -> String, phrase: (Int) -> String)] = [
-            (passwords, { $0 == 1 ? String(localized: "import.lead.passwords.one", defaultValue: "password",
-                                           comment: "Under the big number when an import finishes, which is 1, so without the number.")
-                                 : String(localized: "import.lead.passwords", defaultValue: "passwords",
-                                          comment: "Under the big number when an import finishes, so without the number. Several, never 1.") },
+            (passwords, { ImportLead.word(String(localized: "import.lead.passwords", defaultValue: "\($0)|passwords",
+                                          comment: "Under the big number when an import finishes: what it counts. Only what follows the bar shows; the number before it picks the plural form.")) },
              { String(localized: "\($0) passwords", comment: "Item in a list of what a browser holds or what came over, in the Import window.") }),
-            (bookmarks, { $0 == 1 ? String(localized: "import.lead.bookmarks.one", defaultValue: "bookmark",
-                                           comment: "Under the big number when an import finishes, which is 1, so without the number.")
-                                 : String(localized: "import.lead.bookmarks", defaultValue: "bookmarks",
-                                          comment: "Under the big number when an import finishes, so without the number. Several, never 1.") },
+            (bookmarks, { ImportLead.word(String(localized: "import.lead.bookmarks", defaultValue: "\($0)|bookmarks",
+                                          comment: "Under the big number when an import finishes: what it counts. Only what follows the bar shows; the number before it picks the plural form.")) },
              { String(localized: "\($0) bookmarks", comment: "Item in a list of what a browser holds or what came over, in the Import window.") }),
-            (spaces, { $0 == 1 ? String(localized: "import.lead.spaces.one", defaultValue: "space",
-                                        comment: "Under the big number when an import finishes, which is 1, so without the number.")
-                              : String(localized: "import.lead.spaces", defaultValue: "spaces",
-                                       comment: "Under the big number when an import finishes, so without the number. Several, never 1.") },
+            (spaces, { ImportLead.word(String(localized: "import.lead.spaces", defaultValue: "\($0)|spaces",
+                                          comment: "Under the big number when an import finishes: what it counts. Only what follows the bar shows; the number before it picks the plural form.")) },
              { String(localized: "\($0) spaces", comment: "Item in the list of what came over, in the Import window.") }),
-            (signedIn, { $0 == 1 ? String(localized: "import.lead.sites-with-sign-ins.one", defaultValue: "site with sign-ins",
-                                          comment: "Under the big number when an import finishes, which is 1, so without the number.")
-                                : String(localized: "import.lead.sites-with-sign-ins", defaultValue: "sites with sign-ins",
-                                         comment: "Under the big number when an import finishes, so without the number. Several, never 1.") },
+            (signedIn, { ImportLead.word(String(localized: "import.lead.sites-with-sign-ins", defaultValue: "\($0)|sites with sign-ins",
+                                          comment: "Under the big number when an import finishes: what it counts. Only what follows the bar shows; the number before it picks the plural form.")) },
              { String(localized: "\($0) sites with sign-ins", comment: "Item in the list of what came over, in the Import window.") }),
-            (history, { $0 == 1 ? String(localized: "import.lead.pages-of-history.one", defaultValue: "page of history",
-                                         comment: "Under the big number when an import finishes, which is 1, so without the number.")
-                               : String(localized: "import.lead.pages-of-history", defaultValue: "pages of history",
-                                        comment: "Under the big number when an import finishes, so without the number. Several, never 1.") },
+            (history, { ImportLead.word(String(localized: "import.lead.pages-of-history", defaultValue: "\($0)|pages of history",
+                                          comment: "Under the big number when an import finishes: what it counts. Only what follows the bar shows; the number before it picks the plural form.")) },
              { String(localized: "\($0) pages of history", comment: "Item in the list of what came over, in the Import window.") }),
-            (extensions, { $0 == 1 ? String(localized: "import.lead.extensions.one", defaultValue: "extension",
-                                            comment: "Under the big number when an import finishes, which is 1, so without the number.")
-                                  : String(localized: "import.lead.extensions", defaultValue: "extensions",
-                                           comment: "Under the big number when an import finishes, so without the number. Several, never 1.") },
+            (extensions, { ImportLead.word(String(localized: "import.lead.extensions", defaultValue: "\($0)|extensions",
+                                          comment: "Under the big number when an import finishes: what it counts. Only what follows the bar shows; the number before it picks the plural form.")) },
              { String(localized: "\($0) extensions", comment: "Item in a list of what a browser holds or what came over, in the Import window.") }),
         ]
         var lead: (Int, String)?

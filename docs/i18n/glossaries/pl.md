@@ -69,6 +69,6 @@ Interfejs Zigzag w języku polskim to `pl`. Znaczenie wynika z angielskiego oryg
 - „Około” łączy się z dopełniaczem we wszystkich formach: „pozostało około 1 godziny / 2 godzin / 5 godzin”, „pozostało około godziny”.
 - Forma `other` dotyczy tylko ułamków i dla `%lld` się nie pojawia; zapisujemy ją w dopełniaczu liczby pojedynczej („1,5 karty”, „wyniku”), co dla większości rzeczowników pokrywa się z `few`.
 - Szerokość kolumny w Czytniku: „Wąski”, „Średni”, „Szeroki”, w jednym rodzaju z „Średni”, który dzieli ciąg z rozmiarem paska bocznego.
-- Etykiety pod dużą liczbą po imporcie („import.lead.*”) nie mają odmiany liczbowej; używamy dopełniacza liczby mnogiej („zakładek”), który pasuje do większości liczb.
+- Etykiety pod dużą liczbą po imporcie („import.lead.*”) mają zwykłą odmianę liczbową („%lld|zakładka”, „%lld|zakładki”, „%lld|zakładek”); widać tylko to, co jest po kresce.
 - Pisownia „nie” z imiesłowami przymiotnikowymi łącznie (zasady od 2026 r.): „niewczytana”, „nieużywana”, „niezachowywane”.
 - Wyrażenia „pozostajesz zalogowany” unikamy na rzecz form bez rodzaju („logowanie zostaje zachowane”, „Logowania pozostają”).

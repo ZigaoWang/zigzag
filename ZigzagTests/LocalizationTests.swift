@@ -219,6 +219,24 @@ struct LocalizationTests {
         #expect([first, again].allSatisfy { $0.contains("Passwords sync separately") })
     }
 
+    /// The big number an import finishes on has its word in each form the language has, shown without the number again.
+    @Test func anImportsBigNumberTakesTheLanguagesForms() throws {
+        let catalog = try Self.catalog()
+        for (language, forms) in ["ru": ["one": "закладка", "few": "закладки", "many": "закладок"],
+                                  "pl": ["one": "zakładka", "few": "zakładki", "many": "zakładek"],
+                                  "en": ["one": "bookmark", "other": "bookmarks"], "ja": ["other": "ブックマーク"]] {
+            let entry = try #require(catalog["import.lead.bookmarks"] as? [String: Any])
+            let locale = try #require((entry["localizations"] as? [String: [String: Any]])?[language])
+            let plural = try #require((locale["variations"] as? [String: [String: Any]])?["plural"] as? [String: [String: [String: String]]])
+            for (form, word) in forms {
+                let text = try #require(plural[form]?["stringUnit"]?["value"])
+                #expect(ImportLead.word(text.replacingOccurrences(of: "%lld", with: "3")) == word, "\(language) \(form)")
+            }
+        }
+        #expect(ImportLead.word(String(localized: "import.lead.spaces", defaultValue: "\(1)|spaces")) == "space")
+        #expect(ImportLead.word(String(localized: "import.lead.spaces", defaultValue: "\(3)|spaces")) == "spaces")
+    }
+
     /// History and the Bookmarks page count by themselves: each number takes its language's own form, "3 страницы" and
     /// "21 страница" in Russian, "3 zakładki" and "21 zakładek" in Polish (#1057).
     @Test(arguments: [("ru", "%lld pages", ["1 страница", "3 страницы", "5 страниц", "21 страница", "22 страницы"]),
