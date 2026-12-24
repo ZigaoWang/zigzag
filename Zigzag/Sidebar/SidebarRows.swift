@@ -1181,7 +1181,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             ? String(localized: "needs your answer", comment: "Spoken by VoiceOver after a tab row's name: a question is waiting for that page.")
             : nil
         let unread = isUnread ? String(localized: "unread", comment: "Spoken by VoiceOver after the name of a live folder's page in the sidebar: it hasn't been opened yet.") : nil
-        let capture = tab?.holdsCapture == true ? String(localized: "using the camera or microphone", comment: "Spoken by VoiceOver after a tab row's name: the tab's page holds the camera or the microphone, muted or not.") : nil
+        let capture = Self.captureWords(for: tab)
         let separator = String(localized: "accessibility.state-separator", defaultValue: ", ", comment: "Separates the states VoiceOver reads after a tab row's name, like “current tab, playing audio”.")
         // Which page an AI app is in, or was given: in a split by its title.
         let marks: [String] = zip(aiMarks, names).compactMap { mark, name in mark.map { Self.words(for: $0, page: split ? name : nil) } }
@@ -1192,6 +1192,18 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         setAccessibilityValue(state.isEmpty ? nil : state)
         setAccessibilitySelected(isSelected)
         refreshPageActions()
+    }
+
+    /// What VoiceOver says of a page using the camera or microphone, nil when it uses neither.
+    static func captureWords(for tab: Tab?) -> String? {
+        guard tab?.holdsCapture == true else { return nil }
+        return String(localized: "using the camera or microphone", comment: "Spoken by VoiceOver after a tab row's name: the tab's page holds the camera or the microphone, muted or not.")
+    }
+
+    /// The device on the icon of a page with no title beside it.
+    static func captureMark(for tab: Tab?) -> FaviconView.BadgeMark? {
+        guard let tab, tab.holdsCapture else { return nil }
+        return tab.isUsingCamera ? .camera : .microphone
     }
 
     /// What VoiceOver says of a page playing sound or muted, nil when it's neither; `page`: its title, in a split.
@@ -1505,6 +1517,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             captureDot?.isHidden = !showsCapture
             needsLayout = true
         }
+        icon.capture = iconOnly && !isSplit ? Self.captureMark(for: tab) : nil
         // Hidden again once the last tab under it leaves (#526).
         madeNestedButton?.isHidden = !showsNested
     }

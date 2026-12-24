@@ -1031,6 +1031,14 @@ final class FavoriteTile: InteractiveView {
         stateDidChange(animated: false)
     }
 
+    /// The camera or microphone on the icon of a page using it; a split's tile shows none, as its row.
+    private func refreshCapture() {
+        let mark = partners.isEmpty ? TabRowView.captureMark(for: tab) : nil
+        guard icon.capture != mark else { return }
+        icon.capture = mark
+        refreshSpokenState()
+    }
+
     private func refreshAudio() {
         var sounds = false
         for (part, page) in livePages.enumerated() {
@@ -1182,15 +1190,17 @@ final class FavoriteTile: InteractiveView {
                 }
             }
         }
-        guard tab !== self.tab else { refreshLoading(); refreshAudio(); return }
+        guard tab !== self.tab else { refreshLoading(); refreshAudio(); refreshCapture(); return }
         self.tab = tab
         tabToken = tab?.changed.observe { [weak self] change in
             if change == .loading || change == .favicon || change == .webView || change == .url || change == .title { self?.refreshLoading() }
             if change == .audio || change == .webView { self?.refreshAudio() }
+            if change == .capture || change == .webView { self?.refreshCapture() }
             if change == .developer { self?.refreshDeveloperMode() }
         }
         refreshLoading()
         refreshAudio()
+        refreshCapture()
         refreshDeveloperMode()
     }
 
@@ -1426,7 +1436,8 @@ final class FavoriteTile: InteractiveView {
         let state = isSelected ? String(localized: "current tab", comment: "Spoken by VoiceOver after a tab row's name: it's the tab you're on.") : isOpen ? String(localized: "open", comment: "Spoken by VoiceOver after a favorite's name: its page is loaded.") : nil
         let mode = inDeveloperMode ? DeveloperTool.modeName : nil
         let sounds = zip([bookmark].compactMap { $0 } + partners, livePages).map { TabRowView.soundWords(for: $1, page: partners.isEmpty ? nil : $0.title) }
-        let value = ([state, mode] + sounds).compactMap { $0 }.joined(separator: String(localized: "accessibility.state-separator", defaultValue: ", ", comment: "Separates the states VoiceOver reads after a tab row's name, like “current tab, playing audio”."))
+        let capture = partners.isEmpty ? TabRowView.captureWords(for: tab) : nil
+        let value = ([state, mode, capture] + sounds).compactMap { $0 }.joined(separator: String(localized: "accessibility.state-separator", defaultValue: ", ", comment: "Separates the states VoiceOver reads after a tab row's name, like “current tab, playing audio”."))
         setAccessibilityValue(value.isEmpty ? nil : value)
         setAccessibilitySelected(isSelected)
     }

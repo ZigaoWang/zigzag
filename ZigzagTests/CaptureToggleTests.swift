@@ -94,6 +94,46 @@ struct RowCaptureDotTests {
         #expect(row.showsCapture)
         #expect(tab.isUsingCamera && tab.isCameraMuted && tab.holdsCapture)
     }
+
+    /// A folded tile and a favorite have no title for the dot to follow: the device's chip is on their icon, in the
+    /// speaker's place until a speaker shows there. A split's tile has none, as its row.
+    @Test func anIconWithoutATitleHasTheDevicesChip() throws {
+        let tab = Tab(url: nil, title: "Call", spaceID: UUID())
+        let row = row(tab)
+        row.iconOnly = true
+        let call = Bookmark(url: URL(string: "https://call.example.com/")!, title: "Call")
+        let notes = Bookmark(url: URL(string: "https://notes.example.com/")!, title: "Notes")
+        let tile = FavoriteTile(bookmark: call), split = FavoriteTile(bookmark: call, partners: [notes])
+        for each in [tile, split] { each.frame = NSRect(x: 0, y: 0, width: 60, height: Tokens.Sidebar.favoriteHeight) }
+        tile.track(tab)
+        split.track(tab, partners: [nil])
+        func chips(_ icon: FaviconView) -> Bool {
+            icon.superview?.layoutSubtreeIfNeeded()
+            let place = SpeakerBadge.frame(on: icon)
+            return icon.layer?.sublayers?.contains { !$0.isHidden && $0.contents != nil && $0.frame == place } == true
+        }
+        let icons = [row.icon, tile.pageIcons[0]]
+        #expect(icons.allSatisfy { !chips($0) })
+
+        tab.debugShowCapture(microphone: .active)
+        #expect(icons.allSatisfy { chips($0) && $0.capture == .microphone })
+        #expect(!chips(split.pageIcons[0]) && !row.showsCapture)
+        let words = try #require(TabRowView.captureWords(for: tab))
+        #expect((tile.accessibilityValue() as? String)?.contains(words) == true)
+        tab.debugShowCapture(camera: .muted, microphone: .active)
+        #expect(icons.allSatisfy { chips($0) && $0.capture == .camera })
+
+        tab.debugShowSound(playing: true, muted: false)
+        #expect(icons.allSatisfy { !chips($0) && $0.speakerCut != nil })
+        tab.debugShowSound(playing: false, muted: false)
+        #expect(icons.allSatisfy { chips($0) })
+
+        // Widened, the row has its title and its dot again.
+        row.iconOnly = false
+        #expect(!chips(row.icon) && row.showsCapture)
+        tab.debugShowCapture()
+        #expect(!chips(tile.pageIcons[0]))
+    }
 }
 
 /// A device button's right-click menu: Stop ends the device, and the site's answer can be kept or asked again.

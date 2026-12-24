@@ -49,9 +49,19 @@ final class FaviconView: NSView {
             needsLayout = true
         }
     }
-    /// What the chip has knocked out of it: Developer Mode's hammer, a live folder's feed mark, or the open ring a
-    /// live folder shows while it fetches.
-    enum BadgeMark { case developer, feed, updating }
+    /// What the chip has knocked out of it: Developer Mode's hammer, a live folder's feed mark, the open ring a
+    /// live folder shows while it fetches, or the device a page is using (`capture`).
+    enum BadgeMark {
+        case developer, feed, updating, camera, microphone
+
+        fileprivate var symbol: String {
+            switch self {
+            case .camera: "video"
+            case .microphone: "mic"
+            default: DeveloperTool.modeSymbol
+            }
+        }
+    }
     var badgeMark = BadgeMark.developer {
         didSet {
             guard oldValue != badgeMark else { return }
@@ -96,6 +106,12 @@ final class FaviconView: NSView {
     /// is cut away round it by `speakerGap`, so the ground shows as a ring. Nil: none.
     var speakerCut: CGRect? { didSet { if oldValue != speakerCut { needsLayout = true } } }
     static let speakerGap: CGFloat = 1.5
+    /// The device the page is using, where no title has the row's dot after it (a favorite, a folded tile): a chip in
+    /// the dot's orange, in the speaker's place while no speaker has it. Nil: none.
+    var capture: BadgeMark? { didSet { if oldValue != capture { needsLayout = true } } }
+    private var captureBadge: CALayer?
+    private var renderedCapture: (mark: BadgeMark, side: CGFloat, scale: CGFloat, color: CGColor)?
+    private var captureFrame: CGRect? { capture == nil || speakerCut != nil ? nil : SpeakerBadge.frame(on: self) }
 
     /// Where a speaker badge of `chip` points sits on an icon of `side`: the bottom-trailing corner as the Developer
     /// Mode chip's, reaching as far past it, or the bottom-leading one while that chip (or an away icon) has the corner.
@@ -172,6 +188,7 @@ final class FaviconView: NSView {
             spinner.ribbonWidth = bounds.width * 0.62
             fallback.frame = bounds
             layoutBadge()
+            layoutCapture()
             layoutAttention()
         }
         refreshColors()
@@ -181,7 +198,8 @@ final class FaviconView: NSView {
     /// of the icon round it (the rest of the cut reaching well past the icon).
     private func layoutBadge() {
         let hasBadge = developerBadge != nil || originalIcon != nil
-        guard hasBadge || speakerCut != nil, bounds.width > 0 else { body.mask = nil; return }
+        let speaker = speakerCut ?? captureFrame
+        guard hasBadge || speaker != nil, bounds.width > 0 else { body.mask = nil; return }
         let frame = Self.badgeFrame(side: bounds.width)
         let gap = Tokens.Sidebar.developerBadgeGap
         let reach = bounds.insetBy(dx: -bounds.width, dy: -bounds.height)
@@ -192,7 +210,7 @@ final class FaviconView: NSView {
             let round = developerBadge == nil ? Self.originalRadius(side: frame.width) + gap : frame.width / 2 + gap
             path.addRoundedRect(in: frame.insetBy(dx: -gap, dy: -gap), cornerWidth: round, cornerHeight: round)
         }
-        if let speaker = speakerCut { path.addEllipse(in: speaker.insetBy(dx: -Self.speakerGap, dy: -Self.speakerGap)) }
+        if let speaker { path.addEllipse(in: speaker.insetBy(dx: -Self.speakerGap, dy: -Self.speakerGap)) }
         let scale = window?.backingScaleFactor ?? 2
         badgeCut.frame = body.bounds
         badgeCut.path = path
@@ -246,10 +264,29 @@ final class FaviconView: NSView {
         return context.makeImage()
     }
 
-    /// Waiting question dot: at the chip's corner, or the other top corner while the chip shows.
+    private func layoutCapture() {
+        captureBadge?.isHidden = captureFrame == nil
+        guard let mark = capture, let frame = captureFrame, bounds.width > 0 else { return }
+        let chip = captureBadge ?? CALayer()
+        if captureBadge == nil {
+            chip.contentsGravity = .resizeAspect
+            layer?.insertSublayer(chip, below: attentionDot)
+            captureBadge = chip
+        }
+        chip.frame = frame
+        let scale = window?.backingScaleFactor ?? 2
+        var color = NSColor.systemOrange.cgColor
+        effectiveAppearance.performAsCurrentDrawingAppearance { color = NSColor.systemOrange.cgColor }
+        if let last = renderedCapture, last.mark == mark, last.side == frame.width, last.scale == scale, last.color == color { return }
+        renderedCapture = (mark, frame.width, scale, color)
+        chip.contents = Self.renderBadge(side: frame.width, scale: scale, color: color, mark: mark)
+        chip.contentsScale = scale
+    }
+
+    /// Waiting question dot: at the chip's corner, or the other top corner while a chip shows.
     private func layoutAttention() {
         guard let color = attentionColor, bounds.width > 0 else { return }
-        let frame = Self.attentionFrame(side: bounds.width, overBadge: developerBadge != nil || originalIcon != nil)
+        let frame = Self.attentionFrame(side: bounds.width, overBadge: developerBadge != nil || originalIcon != nil || captureFrame != nil)
         attentionDot.frame = frame
         let scale = window?.backingScaleFactor ?? 2
         var resolved = color.cgColor
@@ -289,8 +326,8 @@ final class FaviconView: NSView {
             return context.makeImage()
         }
         let config = NSImage.SymbolConfiguration(pointSize: side * scale, weight: .bold)
-        if let glyph = NSImage(systemSymbolName: DeveloperTool.modeSymbol + ".fill", accessibilityDescription: nil)?.withSymbolConfiguration(config)
-            ?? NSImage(systemSymbolName: DeveloperTool.modeSymbol, accessibilityDescription: nil)?.withSymbolConfiguration(config) {
+        if let glyph = NSImage(systemSymbolName: mark.symbol + ".fill", accessibilityDescription: nil)?.withSymbolConfiguration(config)
+            ?? NSImage(systemSymbolName: mark.symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config) {
             // Its longer side a share of the disc's, in the middle of it.
             let size = glyph.size
             let fit = rect.width * Tokens.Sidebar.developerGlyphShare / max(size.width, size.height, 1)
@@ -341,12 +378,12 @@ final class FaviconView: NSView {
         super.viewDidChangeEffectiveAppearance()
         refreshColors()
         renderedOriginal = nil
-        if developerBadge != nil || originalIcon != nil { needsLayout = true }
+        if developerBadge != nil || originalIcon != nil || capture != nil { needsLayout = true }
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if developerBadge != nil || originalIcon != nil { needsLayout = true }
+        if developerBadge != nil || originalIcon != nil || capture != nil { needsLayout = true }
         imageLayer.contentsScale = window?.backingScaleFactor ?? 2
         if isLoading { startSpinning() }
     }
@@ -574,13 +611,17 @@ final class FaviconView: NSView {
         button.glyphInk = glyph.ink
     }
 
-    /// Puts the badge on `icon`'s bottom corner (the leading one while Developer Mode's chip or an away icon has the
-    /// trailing one), cuts the icon round it, and centers the button on it.
-    static func place(_ button: IconButton, on icon: FaviconView) {
+    /// Where the badge sits on `icon`: its bottom corner, the leading one while Developer Mode's chip or an away icon
+    /// has the trailing one.
+    static func frame(on icon: FaviconView) -> CGRect {
         let side = icon.frame.width
         let chip = (side * Tokens.Sidebar.favoriteSpeakerShare * 2).rounded() / 2
-        let leading = icon.developerBadge != nil || icon.originalIcon != nil
-        let cut = FaviconView.speakerFrame(side: side, chip: chip, leading: leading)
+        return FaviconView.speakerFrame(side: side, chip: chip, leading: icon.developerBadge != nil || icon.originalIcon != nil)
+    }
+
+    /// Puts the badge in its place on `icon`, cuts the icon round it, and centers the button on it.
+    static func place(_ button: IconButton, on icon: FaviconView) {
+        let cut = frame(on: icon), chip = cut.width
         icon.speakerCut = cut
         guard let host = button.superview else { return }
         let disc = host.convert(cut, from: icon)

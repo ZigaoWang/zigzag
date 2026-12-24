@@ -135,6 +135,9 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.tilesAreSquareInOneColumnAndASplitStacksItsPages
 - A page playing sound → the speaker badge on its icon; Developer Mode → its chip, as on a row.
   No test yet.
+- A page using the camera or microphone → that device's chip on its icon, in the orange of a row's dot, while no
+  speaker has the place.
+  Test: RowCaptureDotTests.anIconWithoutATitleHasTheDevicesChip
 - A folder or a group of tabs → one tile with its icon. A click opens or shuts it, as its row; open, its pages follow
   as tiles. Resting on a shut folder brings the whole sidebar out over the column, then its row's rest its panel (#671).
   No test yet.

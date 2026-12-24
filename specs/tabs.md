@@ -884,6 +884,8 @@
 ## Camera and microphone
 - A tab whose page is using the camera or microphone → an orange dot after its title, the color the address bar's buttons are; VoiceOver says so after the name. A split row shows none for now.
   Test: RowCaptureDotTests.aTabHoldingADeviceSaysSo
+- A favorite, a pinned tab's tile or a tile of the folded column, with no title for the dot to follow → a chip in the dot's orange on its icon, a camera or a microphone in it, in the speaker's place while no speaker shows there. A split's shows none, as its row.
+  Test: RowCaptureDotTests.anIconWithoutATitleHasTheDevicesChip
 - A device muted rather than stopped → the page still holds it, so the row's dot stays and the address bar keeps its button.
   Test: RowCaptureDotTests.aMutedDeviceStillCounts
 
