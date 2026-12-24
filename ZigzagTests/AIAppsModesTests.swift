@@ -1121,6 +1121,20 @@ struct SignInGrantTests {
         try await check(opened, Profiles.shared.profile(id), defaults)
     }
 
+    private func shows(_ title: String, in page: WKWebView) async -> Bool {
+        for _ in 0..<200 where page.isLoading || page.title != title { try? await Task.sleep(for: .milliseconds(50)) }
+        return page.title == title
+    }
+
+    /// A tab not loaded that holds a sign-in in its sessionStorage.
+    private func sleepingTab(_ origin: String, in manager: TabManager) throws -> Tab {
+        let url = try #require(URL(string: origin + "/mail"))
+        let tab = Tab(url: url, spaceID: manager.currentSpaceID)
+        manager.adopt([tab], in: manager.currentSpaceID)
+        tab.takeSavedSession(PageState.Session(origin: origin, items: [["token", "yours"]]), from: url)
+        return tab
+    }
+
     /// Take Back loads the site's page in the AI Apps window again too, so no app goes on reading it signed in.
     @Test func takeBackReloadsTheirWindowsTabs() async throws {
         let server = try LocalPageServer { _, _ in .html("<title>Signed out</title>") }
@@ -1129,15 +1143,11 @@ struct SignInGrantTests {
         try await withTheirWindow { opened, profile, defaults in
             let tab = opened.tabManager.newTab(url: base, select: true)
             let page = tab.ensureWebView()
-            func shows(_ title: String) async -> Bool {
-                for _ in 0..<200 where page.isLoading || page.title != title { try? await Task.sleep(for: .milliseconds(50)) }
-                return page.title == title
-            }
-            try #require(await shows("Signed out"))
+            try #require(await shows("Signed out", in: page))
             _ = try await page.evaluateJavaScript("document.title = 'Signed in'; 0")
-            try #require(await shows("Signed in"))
+            try #require(await shows("Signed in", in: page))
             await SignInGrants.takeBack(site: "127.0.0.1", in: profile.store, defaults: defaults, aiProfile: profile.id)
-            #expect(await shows("Signed out"))
+            #expect(await shows("Signed out", in: page))
         }
     }
 
@@ -1145,14 +1155,9 @@ struct SignInGrantTests {
     @Test func takeBackForgetsWhatASleepingTabKept() async throws {
         try await withTheirWindow { opened, profile, defaults in
             // Made first: a tab holds what it kept for the store it will load in.
-            let store = profile.store, space = opened.tabManager.currentSpaceID
-            func sleeping(_ origin: String) throws -> Tab {
-                let url = try #require(URL(string: origin + "/mail")), tab = Tab(url: url, spaceID: space)
-                opened.tabManager.adopt([tab], in: space)
-                tab.takeSavedSession(PageState.Session(origin: origin, items: [["token", "yours"]]), from: url)
-                return tab
-            }
-            let taken = try sleeping("https://mail.example.com"), other = try sleeping("https://example.org")
+            let store = profile.store
+            let taken = try sleepingTab("https://mail.example.com", in: opened.tabManager)
+            let other = try sleepingTab("https://example.org", in: opened.tabManager)
             #expect(taken.pageState?.session != nil && other.pageState?.session != nil)
             await SignInGrants.takeBack(site: "example.com", in: store, defaults: defaults, aiProfile: profile.id)
             #expect(taken.webView == nil && taken.pageState?.session == nil)
