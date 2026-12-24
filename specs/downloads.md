@@ -227,8 +227,9 @@
   Test: DownloadRuleTests.theOpenPlaceChoiceIsOnlyForOpen
 - An Open rule's Other Folder that's gone (deleted, its disk ejected) → the file is saved where Save downloads to says and still opens.
   Test: DownloadRuleTests.aDestinationIsReadAsAPlaceToSave
-- An Open rule on Temporary Files for a file that won't open (a private window the rule isn't allowed in, or no app for it) → it's saved where Save downloads to says instead, not left where macOS clears it.
+- An Open rule on Temporary Files for a file that won't open (a private window the rule isn't allowed in, no app for it, or resumed after a quit) → it's saved where Save downloads to says instead, not left where macOS clears it.
   Test: DownloadRuleTests.aTemporaryOpenThatWontOpenIsSavedToDownloads
+  Test: HandoffFolderTests.anOpenRulesFileThatWontOpenMovesToDownloads
 - A handoff rule by file type → sends every download whose own name ends in one of its extensions, whatever its address says; links have no name, so they never match.
   Test: DownloadRuleTests.aFileTypeHandoffMatchesTheDownloadsNameAndNeverALink
 - An Open URL rule set to Zigzag Mini → opens it for a link in a pop-up too, on the pop-up's profile, and for a magnet link kept in the sidebar, in the window's space. Where nothing can open, the link carries on as if no rule had matched.

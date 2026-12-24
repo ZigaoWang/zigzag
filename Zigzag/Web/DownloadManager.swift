@@ -1111,7 +1111,15 @@ final class DownloadManager: NSObject {
 
     /// Temporary Files for an Open rule: Zigzag's own 0700 folder in the system temporary directory, which macOS clears.
     static var openFolder: URL {
-        Paths.privateDirectory("Open Downloads", in: FileManager.default.temporaryDirectory)
+        Paths.privateDirectory(openFolderName, in: FileManager.default.temporaryDirectory)
+    }
+
+    private static let openFolderName = "Open Downloads"
+
+    /// Asked of every finished file, so the folder isn't made for it.
+    private static func isInOpenFolder(_ file: URL) -> Bool {
+        file.deletingLastPathComponent().standardizedFileURL
+            == FileManager.default.temporaryDirectory.appendingPathComponent(openFolderName, isDirectory: true).standardizedFileURL
     }
 
     /// A destination rule's save location, de-duplicated. Nil when a Save rule's folder is gone, so the setting decides
@@ -1552,7 +1560,8 @@ extension DownloadManager: WKDownloadDelegate {
     /// A finished download opens if it was promised to and goes to its File handoff, each once the file is where it
     /// stays: one in Temporary Files that isn't handed off moves to Downloads first.
     private func openAndHandOff(_ item: DownloadItem) {
-        // A retried download that lost its handoff doesn't stay in Temporary Files.
+        // A retried download that lost its handoff doesn't stay in Temporary Files, nor one for an Open rule that won't
+        // open anymore (paused at a quit).
         if item.fileHandoff == nil { moveOutOfHandoffFolder(item) }
         let opensAfterHandoff = item.fileHandoff != nil && Self.isInHandoffFolder(item.destination)
         if item.opensWhenFinished, !opensAfterHandoff { openWhenFinished(item) }
@@ -1583,7 +1592,8 @@ extension DownloadManager: WKDownloadDelegate {
 
     /// Moves a finished file out of Temporary Files into the downloads folder.
     private func moveOutOfHandoffFolder(_ item: DownloadItem) {
-        guard let file = item.destination, Self.isInHandoffFolder(file) else { return }
+        guard let file = item.destination,
+              Self.isInHandoffFolder(file) || (!item.opensWhenFinished && Self.isInOpenFolder(file)) else { return }
         let target = Self.uniqueDestination(for: file.lastPathComponent)
         guard (try? FileManager.default.moveItem(at: file, to: target)) != nil else { return }
         item.destination = target

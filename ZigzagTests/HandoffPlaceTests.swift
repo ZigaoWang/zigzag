@@ -598,6 +598,38 @@ struct HandoffFlightTests {
         #expect(opened.existed)
     }
 
+    /// An Open rule's file on Temporary Files opens there. One that won't open anymore, as after a quit partway, is
+    /// moved to Downloads.
+    @MainActor @Test func anOpenRulesFileThatWontOpenMovesToDownloads() throws {
+        let downloads = FileManager.default.temporaryDirectory.appendingPathComponent("zz-open-dl-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+        let before = UserDefaults.standard.string(forKey: "DownloadFolder")
+        DownloadManager.folder = downloads
+        nonisolated final class Opened: @unchecked Sendable { var urls: [URL] = [] }
+        let opened = Opened()
+        DownloadManager.debugOpened = { opened.urls.append($0) }
+        defer {
+            DownloadManager.debugOpened = nil
+            UserDefaults.standard.set(before, forKey: "DownloadFolder")
+            try? FileManager.default.removeItem(at: downloads)
+        }
+        for opens in [true, false] {
+            let name = "zz-\(UUID().uuidString).pdf"
+            let waiting = DownloadManager.openFolder.appendingPathComponent(name)
+            try Data("x".utf8).write(to: waiting)
+            defer { try? FileManager.default.removeItem(at: waiting) }
+            let item = DownloadItem(filename: name, sourceURL: nil, isPrivate: false)
+            DownloadManager.shared.debugSetDestination(waiting, of: item)
+            DownloadManager.shared.debugPromiseOpen(opens, on: item)
+            DownloadManager.shared.debugFinish(item)
+            let kept = opens ? waiting : downloads.appendingPathComponent(name)
+            #expect(item.destination?.standardizedFileURL == kept.standardizedFileURL, "opens: \(opens)")
+            #expect(FileManager.default.fileExists(atPath: kept.path), "opens: \(opens)")
+            #expect(opened.urls == (opens ? [waiting] : []), "opens: \(opens)")
+            opened.urls = []
+        }
+    }
+
     /// A finished file not handed off leaves Temporary Files for the downloads folder.
     @MainActor @Test func aFileNotHandedOffMovesToDownloads() throws {
         let downloads = FileManager.default.temporaryDirectory.appendingPathComponent("zz-handoff-dl-\(UUID().uuidString)", isDirectory: true)
