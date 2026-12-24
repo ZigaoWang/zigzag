@@ -166,6 +166,8 @@ enum SyncMapping {
         var emptyFolders: Set<UUID>
         /// A folder that just got its first pages keeps the place it had: the library should be laid out again.
         var needsLayout = false
+        /// Records that wait for their parent, kept as they were.
+        var waiting: Set<String> = []
     }
 
     // MARK: Waiting for a parent
@@ -231,6 +233,54 @@ enum SyncMapping {
         return Set(items.keys.filter(waits))
     }
 
+    /// Each folder's space: that of the outermost folder it's in. In a loop, the folder whose ID sorts first decides.
+    static func folderSpaces(_ folders: [UUID: SyncFolder]) -> [UUID: UUID] {
+        var spaces: [UUID: UUID] = [:]
+        for start in folders.keys where spaces[start] == nil {
+            var path: [UUID] = [], walked: Set<UUID> = [], at = start
+            while spaces[at] == nil, walked.insert(at).inserted {
+                path.append(at)
+                if let parent = folders[at]?.parent, folders[parent] != nil { at = parent }
+            }
+            var space = spaces[at]
+            // The outermost folder reads as a loop of one.
+            if space == nil, let loop = path.firstIndex(of: at), let decides = path[loop...].min(by: { $0.uuidString < $1.uuidString }) {
+                space = folders[decides]?.space
+            }
+            for id in path { spaces[id] = space }
+        }
+        return spaces
+    }
+
+    /// The pages and folders among `held` that wait only because their folder is in another space, as they'd be in that
+    /// space. Each keeps its date, so its own move or a later edit still wins.
+    static func strays(_ items: [String: SyncItem], held: Set<String>, unsent: Set<String>, kept: Set<String>, gone: Set<String>) -> [String: SyncItem] {
+        var folders: [UUID: SyncFolder] = [:]
+        for (name, item) in items where item.type == SyncBody.folderType {
+            if case .folder(let folder) = item.body, let id = SyncName.id(name) { folders[id] = folder }
+        }
+        let spaces = folderSpaces(folders)
+        var moved: [String: SyncItem] = [:]
+        for name in held.subtracting(gone) {
+            guard let item = items[name] else { continue }
+            switch item.body {
+            case .page(var page):
+                guard let space = page.parent.flatMap({ spaces[$0] }), space != page.space else { continue }
+                page.space = space
+                moved[name] = SyncItem(.page(page), modified: item.modified)
+            case .folder(var folder):
+                guard let space = SyncName.id(name).flatMap({ spaces[$0] }), space != folder.space else { continue }
+                folder.space = space
+                moved[name] = SyncItem(.folder(folder), modified: item.modified)
+            default:
+                continue
+            }
+        }
+        guard !moved.isEmpty else { return [:] }
+        let still = waiting(items.merging(moved) { $1 }, unsent: unsent, kept: kept, gone: gone)
+        return moved.filter { !still.contains($0.key) }
+    }
+
     // MARK: Library to records
 
     /// `kept`: profiles removed on another Mac and kept here. They and their favorites and settings aren't sent; their
@@ -263,6 +313,7 @@ enum SyncMapping {
         }
         var export = Export(items: [:], emptyFolders: [])
         let held = waiting(previous, unsent: unsent, kept: Set(kept.map { SyncName.profile(aliases.server($0)) }), gone: gone)
+        export.waiting = held
         /// Splits iCloud has whose pages (or favorites) haven't arrived here yet, or wait: kept as they are.
         func pendingSplits(_ earlier: [PinnedSplit]?, here: Set<UUID>, name: (UUID) -> String) -> [PinnedSplit] {
             (earlier ?? []).filter { split in
@@ -596,15 +647,16 @@ enum SyncMapping {
         // Where what lost its space goes: the first space.
         let fallbackSpace = newSpaces.first?.id
 
-        // Pages and folders into their spaces.
+        // Pages and folders into their spaces; what's in a folder goes where the folder is.
         let oldPages = Dictionary(old.spaces.flatMap(\.bookmarks).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let oldFolders = Dictionary(old.spaces.flatMap { $0.folders ?? [] }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         func spaceHere(_ id: UUID) -> UUID? {
             let local = aliases.local(id)
             return syncedSpaceIDs.contains(local) ? local : fallbackSpace
         }
+        let decided = folderSpaces(Dictionary(folders.map { (aliases.server($0.0), $0.1) }, uniquingKeysWith: { a, _ in a }))
         var folderSpace: [UUID: UUID] = [:]
-        for (id, folder) in folders { if let s = spaceHere(folder.space) { folderSpace[id] = s } }
+        for (id, folder) in folders { if let s = spaceHere(decided[aliases.server(id)] ?? folder.space) { folderSpace[id] = s } }
         var children: [UUID: [UUID?: [Child]]] = [:]
         var folderRecords: [UUID: SyncFolder] = [:]
         for (id, folder) in folders {
@@ -617,10 +669,10 @@ enum SyncMapping {
         for s in children.keys { cutLoops(&children[s, default: [:]]) }
         var pageRecords: [UUID: SyncPage] = [:]
         for (id, page) in pages {
-            guard let s = spaceHere(page.space) else { continue }
+            var space = spaceHere(page.space), parent = page.parent.map(aliases.local)
+            if let p = parent, let folder = folderRecords[p], folder.live == nil { space = folderSpace[p] } else { parent = nil }
+            guard let s = space else { continue }
             pageRecords[id] = page
-            var parent = page.parent.map(aliases.local)
-            if let p = parent, folderSpace[p] != s || folderRecords[p]?.live != nil { parent = nil }
             children[s, default: [:]][parent, default: []].append((page.position, id, false))
         }
 

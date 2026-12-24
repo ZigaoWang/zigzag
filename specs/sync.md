@@ -338,6 +338,15 @@
   Test: SyncTests.aPageArrivingBeforeItsSpaceWaitsForIt
 - A folder moved to another space, read before its pages → the pages wait until they've moved too; nothing is left behind or sent back.
   Test: SyncTests.aFolderMovedToAnotherSpaceAndReadInPartsKeepsItsPages
+  Test: SyncTests.aFolderMovedToAnotherSpaceAndReadAfterItsPagesKeepsThem
+- A page pinned in a folder, or a folder put in it, while another Mac moves that folder to another space → after one more fetch it's in the folder, in its new space, on every Mac. The page's own later move still wins. A page an earlier Zigzag left hidden this way comes back the same way.
+  Test: SyncTests.aPagePinnedInAFolderWhileAnotherMacMovesItGoesWithIt
+  Test: SyncTests.aPageLeftHiddenByItsFoldersMoveComesBackInIt
+  Test: SyncTests.aPagesOwnMoveWinsOverFollowingItsFolder
+- A folder folded or renamed later than another Mac moved it to another space → the later change wins, as for any item, and what's in the folder stays in it.
+  Test: SyncTests.aFolderFoldedAfterAnotherMacMovedItKeepsItsPages
+- Folders inside folders that say different spaces → all are in the outermost one's.
+  Test: SyncTests.aFoldersSpaceIsItsOutermostFoldersAndALoopHasOne
 - A split (or favorites side by side) read before its pages → the split shows once they arrive, and isn't sent back without them meanwhile.
   Test: SyncTests.aSplitReadBeforeItsPagesIsKept
 - Something inside a space, folder or profile only a newer Zigzag can read → left as it is, never moved or rewritten here.

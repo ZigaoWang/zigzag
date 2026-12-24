@@ -324,6 +324,39 @@ extension SyncLibrary {
         guard let i = contents.spaces.firstIndex(where: { $0.name == name }) else { return }
         change(&contents.spaces[i])
     }
+
+    /// What's in a folder, and in the folders inside it.
+    func titles(inFolder name: String, of space: String) -> Set<String> {
+        guard let space = self.space(named: space), let folders = space.folders, let folder = folders.first(where: { $0.name == name }) else { return [] }
+        let pages = folders.pages(in: folder.id)
+        return Set(space.bookmarks.filter { pages.contains($0.id) }.map(\.title))
+    }
+
+    mutating func pin(_ page: Bookmark, inFolder name: String, of space: String) {
+        editSpace(space) { space in
+            guard let i = space.folders?.firstIndex(where: { $0.name == name }) else { return }
+            space.folders?[i].bookmarkIDs.append(page.id)
+            space.bookmarks.append(page)
+        }
+    }
+
+    /// Moves a folder, with all that's in it, below another space's pinned tabs.
+    mutating func moveFolder(_ name: String, from old: String, to new: String) {
+        guard let space = self.space(named: old), let folders = space.folders, let id = folders.first(where: { $0.name == name })?.id else { return }
+        let moved = Set(folders.descendants(of: id) + [id]), pages = folders.pages(in: id)
+        editSpace(old) { space in
+            space.folders?.removeAll { moved.contains($0.id) }
+            space.bookmarks.removeAll { pages.contains($0.id) }
+        }
+        editSpace(new) { other in
+            other.folders = (other.folders ?? []) + folders.filter { moved.contains($0.id) }.map { folder in
+                var folder = folder
+                if folder.id == id { folder.parentID = nil }
+                return folder
+            }
+            other.bookmarks += space.bookmarks.filter { pages.contains($0.id) }
+        }
+    }
 }
 
 // MARK: - Tests
@@ -2524,6 +2557,134 @@ extension SyncTests {
             #expect(mac.library.urls(in: "One") == ["o"], "\(n): pages left behind in the old space")
             #expect(mac.library.space(named: "Two")?.folders?.first?.bookmarkIDs.count == 2, "\(n)")
         }
+    }
+
+    /// Two spaces with a pinned tab each, and folders in the first.
+    private func oneAndTwo(_ folders: [BookmarkFolder], _ pages: [Bookmark]) -> SyncLibrary {
+        Sample.library([Sample.space("One", [Sample.page("o")] + pages, folders: folders), Sample.space("Two", [Sample.page("t")])])
+    }
+
+    @Test func aFolderMovedToAnotherSpaceAndReadAfterItsPagesKeepsThem() {
+        let page = Sample.page("f")
+        let (cloud, a, b) = twoMacs(oneAndTwo([BookmarkFolder(name: "F", bookmarkIDs: [page.id])], [page]))
+        let before = cloud.changes(since: 0).token
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        a.sync()
+        let changes = cloud.changes(since: before)
+        // B reads the page, and another fetch ends before the folder comes.
+        b.clock = a.clock + 5
+        b.session.fetched(changes.records.filter { !$0.name.hasPrefix("folder.") }, deleted: changes.deleted)
+        b.session.fetchFinished()
+        b.session.fetchFinished()
+        b.clock += 1
+        b.session.fetched(changes.records.filter { $0.name.hasPrefix("folder.") }, deleted: [])
+        b.session.fetchFinished()
+        b.sync(); a.sync(); b.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
+            #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f"], "\(n)")
+        }
+    }
+
+    @Test func aPagePinnedInAFolderWhileAnotherMacMovesItGoesWithIt() {
+        let page = Sample.page("f"), deep = Sample.page("i")
+        let folder = BookmarkFolder(name: "F", bookmarkIDs: [page.id])
+        let inner = BookmarkFolder(name: "Inner", bookmarkIDs: [deep.id], parentID: folder.id)
+        let (_, a, b) = twoMacs(oneAndTwo([folder, inner], [page, deep]))
+        // A moves the folder; before that arrives, B pins a page in it and one in the folder inside it.
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        b.edit { $0.pin(Sample.page("new"), inFolder: "F", of: "One") }
+        b.edit { $0.pin(Sample.page("deeper"), inFolder: "Inner", of: "One") }
+        b.sync(); a.sync(); b.sync(); a.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
+            #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f", "i", "new", "deeper"], "\(n)")
+            #expect(mac.library.titles(inFolder: "Inner", of: "Two") == ["i", "deeper"], "\(n)")
+        }
+        // And that's the end of it: neither has more to send.
+        let sent = a.sent + b.sent
+        a.sync(); b.sync(); a.sync()
+        #expect(a.sent + b.sent == sent)
+    }
+
+    /// `pagesFirst`: iCloud took the moved page before it refused the folder.
+    @Test(arguments: [false, true]) func aFolderFoldedAfterAnotherMacMovedItKeepsItsPages(pagesFirst: Bool) throws {
+        let page = Sample.page("f"), folder = BookmarkFolder(name: "F", bookmarkIDs: [page.id])
+        let (cloud, a, b) = twoMacs(oneAndTwo([folder], [page]))
+        // A moves the folder; B folds it later, before that arrives, so B's version of the folder wins.
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        b.clock = a.clock + 5
+        b.edit { $0.editSpace("One") { $0.folders?[0].isOpen = false } }
+        b.sync()
+        a.clock = b.clock + 5
+        if pagesFirst {
+            let folderName = SyncName.folder(folder.id)
+            let moved = try #require(a.session.upload(SyncName.page(page.id))), refused = try #require(a.session.upload(folderName))
+            if case .saved(let record) = cloud.save(moved) { a.session.saved([record]) } else { Issue.record("the page wasn't saved") }
+            if case .failed(let failure) = cloud.save(refused) { a.session.saveFailed(folderName, failure) } else { Issue.record("the folder was saved") }
+        }
+        a.sync(); b.sync(); a.sync(); b.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.titles(inFolder: "F", of: "One") == ["f"], "\(n)")
+            #expect(mac.library.space(named: "One")?.folders?.first?.isOpen == false, "\(n)")
+            #expect(mac.library.urls(in: "Two") == ["t"], "\(n)")
+        }
+    }
+
+    @Test func aPageLeftHiddenByItsFoldersMoveComesBackInIt() throws {
+        let page = Sample.page("f"), name = SyncName.page(page.id)
+        let (cloud, a, b) = twoMacs(oneAndTwo([BookmarkFolder(name: "F", bookmarkIDs: [page.id])], [page]))
+        let one = try #require(a.library.space(named: "One")?.id)
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        a.sync(); b.sync()
+        // As an earlier Zigzag left it in iCloud: the page still in the space its folder was in.
+        let stored = try #require(cloud.remote(name))
+        guard case .page(var left) = SyncBody.decode(type: stored.type, payload: stored.payload) else { Issue.record("not a page"); return }
+        left.space = one
+        let hidden = SyncItem(.page(left), modified: stored.modified)
+        cloud.save(SyncUpload(name: name, type: hidden.type, payload: hidden.payload, modified: hidden.modified, systemFields: stored.systemFields))
+        // The rest of a move may still be on its way: nothing is sent after one fetch.
+        let sent = a.sent
+        a.sync()
+        #expect(a.sent == sent)
+        a.sync(); b.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f"], "\(n)")
+            #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
+        }
+    }
+
+    @Test func aPagesOwnMoveWinsOverFollowingItsFolder() {
+        let page = Sample.page("f")
+        let (_, a, b) = twoMacs(oneAndTwo([BookmarkFolder(name: "F", bookmarkIDs: [page.id])], [page]))
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        b.edit { $0.pin(Sample.page("new"), inFolder: "F", of: "One") }
+        b.sync()
+        // B takes the page out of the folder, and A puts it in the folder's new space before that arrives.
+        b.edit { $0.editSpace("One") { $0.folders?[0].bookmarkIDs.removeLast() } }
+        a.clock = b.clock + 10
+        a.sync()
+        #expect(a.library.titles(inFolder: "F", of: "Two") == ["f", "new"])
+        b.sync(); a.sync(); b.sync()
+        for (n, mac) in [("a", a), ("b", b)] {
+            #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f"], "\(n)")
+            #expect(Set(mac.library.urls(in: "One")) == ["o", "new"], "\(n)")
+        }
+    }
+
+    @Test func aFoldersSpaceIsItsOutermostFoldersAndALoopHasOne() {
+        let ids = (0..<4).map { _ in UUID() }.sorted { $0.uuidString < $1.uuidString }
+        let one = UUID(), two = UUID()
+        func folder(_ space: UUID, in parent: UUID?) -> SyncFolder {
+            SyncFolder(name: "", icon: nil, isOpen: true, space: space, parent: parent, position: "", live: nil)
+        }
+        #expect(SyncMapping.folderSpaces([ids[0]: folder(one, in: ids[1]), ids[1]: folder(one, in: ids[2]), ids[2]: folder(two, in: nil)])
+            == [ids[0]: two, ids[1]: two, ids[2]: two])
+        // Two folders each inside the other, and one inside them.
+        #expect(SyncMapping.folderSpaces([ids[1]: folder(one, in: ids[2]), ids[2]: folder(two, in: ids[1]), ids[0]: folder(two, in: ids[2])])
+            == [ids[0]: one, ids[1]: one, ids[2]: one])
+        // Its folder isn't here: its own space.
+        #expect(SyncMapping.folderSpaces([ids[0]: folder(one, in: ids[3])]) == [ids[0]: one])
     }
 
     @Test func aSplitReadBeforeItsPagesIsKept() throws {

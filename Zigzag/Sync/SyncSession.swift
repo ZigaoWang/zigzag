@@ -373,6 +373,7 @@ final class SyncSession {
                                         kept: state.keptProfiles, unsent: state.unsent, gone: gone, now: (stamp.map(edited) ?? editedNow()),
                                         settingsChanged: host.settingTimes.mapValues(edited), settingsNow: editedNow())
         state.emptyFolders = export.emptyFolders
+        waiting = export.waiting
         let changes = diff(export.items, deletes: true, stamp: stamp)
         if !changes.saves.isEmpty { onEvent?("changed here", changes.saves) }
         if !changes.deletes.isEmpty { onEvent?("removed here", changes.deletes) }
@@ -611,9 +612,33 @@ final class SyncSession {
                 decideGone(name)
             }
             state.goneAsked = []
+            followFolders()
         }
         state.lastSynced = now()
         onChange?()
+    }
+
+    /// What waited for its parent when the library was last read (`SyncMapping.waiting`).
+    private var waiting: Set<String> = []
+    /// Pages and folders in another space than their folder once the last fetch was done, as they'd be in its space.
+    private var strays: [String: SyncItem] = [:]
+
+    /// A page or folder whose folder is in another space waits one fetch for the rest of a move read halfway. Still so
+    /// after the next, it was pinned or changed there while the folder moved elsewhere: it goes where its folder is.
+    private func followFolders() {
+        guard !waiting.isEmpty, host.read().choices.spaces else { strays = [:]; return }
+        // What changed here first, so laying out doesn't undo it.
+        localChanged()
+        let found = SyncMapping.strays(state.base.filter { !state.heldNames.contains($0.key) }, held: waiting, unsent: state.unsent,
+                                       kept: Set(state.keptProfiles.map { SyncName.profile(state.aliases.server($0)) }), gone: gone)
+        let due = found.filter { strays[$0.key] == $0.value }
+        strays = found.filter { due[$0.key] == nil }
+        guard !due.isEmpty else { return }
+        onEvent?("moved after their folder", Array(due.keys))
+        state.base.merge(due) { $1 }
+        state.unsent.formUnion(due.keys)
+        queue((Array(due.keys), []))
+        layOut()
     }
 
     private func settle() {
@@ -923,6 +948,7 @@ final class SyncSession {
         write(SyncMapping.apply(merge.items, onto: host.read(), aliases: state.aliases).library)
         let export = SyncMapping.export(host.read(), previous: state.base, aliases: state.aliases, now: editedNow())
         state.emptyFolders = export.emptyFolders
+        waiting = export.waiting
         // Nothing in iCloud is removed because this Mac lacks it.
         queue(diff(export.items, deletes: false))
     }
