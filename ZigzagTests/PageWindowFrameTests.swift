@@ -159,6 +159,51 @@ struct PageWindowFrameTests {
         popup.openInTab()
         #expect(!popup.isClosed)
     }
+
+    // MARK: Zoom (#1057)
+
+    private func show(_ page: URL, in popup: PopupWindowController) async throws {
+        let title = UUID().uuidString
+        popup.webView.loadHTMLString("<title>\(title)</title>", baseURL: page)
+        for _ in 0..<250 where popup.webView.title != title || popup.webView.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(popup.webView.title == title)
+    }
+
+    /// Each site in a pop-up shows at its kept zoom, else the default, and ⌘+ goes on from there.
+    @Test func aPopUpShowsEachSiteAtItsZoom() async throws {
+        let kept = try #require(URL(string: "https://popup-zoom-kept.example/")), other = try #require(URL(string: "https://popup-zoom-other.example/"))
+        ZoomLevels.set(1.5, for: kept)
+        defer { ZoomLevels.forget(host: "popup-zoom-kept.example") }
+        let popup = popup()
+        defer { popup.close() }
+        #expect(popup.revealHeldPage())
+        try await show(kept, in: popup)
+        #expect(popup.webView.pageZoom == 1.5)
+        popup.zoomIn(nil)
+        #expect(ZoomLevels.zoom(for: kept) == 1.75)
+        try await show(other, in: popup)
+        #expect(popup.webView.pageZoom == ZoomLevels.defaultZoom)
+    }
+
+    /// In a private pop-up a zoom you choose isn't kept for the site: it lasts while the page stays on it.
+    @Test func aPrivatePopUpKeepsYourZoomWhileOnTheSite() async throws {
+        let kept = try #require(URL(string: "https://popup-zoom-private.example/")), other = try #require(URL(string: "https://popup-zoom-other.example/"))
+        ZoomLevels.set(1.5, for: kept)
+        defer { ZoomLevels.forget(host: "popup-zoom-private.example") }
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let popup = PopupWindowController.asking(configuration: configuration, features: WKWindowFeatures(), parent: nil, opener: nil)
+        defer { popup.close() }
+        #expect(popup.revealHeldPage())
+        try await show(kept, in: popup)
+        #expect(popup.webView.pageZoom == 1.5)
+        popup.zoomIn(nil)
+        try await show(kept.appendingPathComponent("next"), in: popup)
+        #expect(popup.webView.pageZoom == 1.75)
+        #expect(ZoomLevels.zoom(for: kept) == 1.5)
+        try await show(other, in: popup)
+        #expect(popup.webView.pageZoom == ZoomLevels.defaultZoom)
+    }
 }
 
 /// A sign-in pop-up opens where you can see it: over a window kept on top (Zigzag Mini often is) and over a full-screen

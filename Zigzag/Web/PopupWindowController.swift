@@ -477,6 +477,9 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         webView.magnification = 1
     }
 
+    /// The site whose page was last committed here, so a private pop-up keeps its zoom from page to page on it.
+    private var zoomHost: String?
+
     /// As in a tab: kept for the site, except in private.
     private func setZoom(_ zoom: CGFloat) {
         webView.pageZoom = zoom
@@ -867,6 +870,15 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         shownURL = webView.url
         errorShownFor = ErrorPage.committed(navigation, in: webView) ? webView.url : nil
         updateHeader()
+        // The site's zoom, as in a tab; an extension's own page is left as it is.
+        if let url = Self.movableURL(webView.url) {
+            let host = HistoryStore.normalizedHost(url)
+            if !(isPrivate && host == zoomHost) {
+                let zoom = ZoomLevels.zoom(for: url)
+                if webView.pageZoom != zoom { webView.pageZoom = zoom }
+            }
+            zoomHost = host
+        }
     }
 
     /// A page that never arrived says why, as a tab does, rather than leave the window blank.

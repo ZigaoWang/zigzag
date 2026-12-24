@@ -110,6 +110,9 @@
   Test: MenuShortcutsTests.bookmarksKeepChromesKeysAndBookmarkPageHasNone
 - ⌘+ (or ⌘=) / ⌘− → zoom in or out by steps, saved per site; ⌘0 → back to the default page zoom in Settings.
   Test: ZoomStepperTests.stepsInAndOutThroughTheLevels
+- A pop-up window → each site in it shows at its saved zoom, or the default page zoom, as in a tab; in a private one, a zoom you choose lasts while the page stays on that site.
+  Test: PopupWindowTests.aPopUpShowsEachSiteAtItsZoom
+  Test: PopupWindowTests.aPrivatePopUpKeepsYourZoomWhileOnTheSite
 - ⌘P → print; a PDF prints as itself.
   No test yet.
 - ⌘S → Save Page As: a web archive, or the file itself for a PDF, image or text.
