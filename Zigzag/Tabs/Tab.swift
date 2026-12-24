@@ -3033,8 +3033,8 @@ final class Tab: NSObject {
                 let links = ((try? answer.get()) as? [[String: String]]) ?? []
                 if let self, self.favicon != nil, let source = self.iconSource, source.page == pageURL, source.links == links { return }
                 let fromFront = self?.landedFromFront(pageURL) ?? false
-                let proxies = self?.webView?.configuration.websiteDataStore.proxyConfigurations ?? []
-                FaviconStore.shared.resolve(pageURL: pageURL, links: links, fromFront: fromFront, proxies: proxies) { image in
+                let route = (self?.webView).map { ProfileProxy.pageFetchRoute(in: $0.configuration.websiteDataStore, for: pageURL) } ?? PageFetchRoute()
+                FaviconStore.shared.resolve(pageURL: pageURL, links: links, fromFront: fromFront, route: route) { image in
                     guard let self, let image, let shown = self.url,
                           FaviconStore.siteKey(for: shown) == FaviconStore.siteKey(for: pageURL), !self.showsErrorPage else { return }
                     self.iconSource = (pageURL, links)

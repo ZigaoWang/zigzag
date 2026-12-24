@@ -284,8 +284,8 @@ enum WebAppInstaller {
             let picture = found ?? FaviconStore.shared.cachedIcon(for: app.url)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
             done(WebAppIcon.render(picture, name: app.name).flatMap(WebAppIcon.icns(from:)))
         }
-        let proxies = Profiles.shared.profile(forSpace: WebAppWindowController.space(for: app)).store.proxyConfigurations
-        Task { settle(await WebAppIconFinder.look(facts: WebAppIcon.PageFacts(), url: app.url, proxies: proxies).picture) }
+        let route = ProfileProxy.pageFetchRoute(in: Profiles.shared.profile(forSpace: WebAppWindowController.space(for: app)).store, for: app.url)
+        Task { settle(await WebAppIconFinder.look(facts: WebAppIcon.PageFacts(), url: app.url, route: route).picture) }
         DispatchQueue.main.asyncAfter(deadline: .now() + WebAppIconWell.patience) { settle(nil) }
     }
 

@@ -73,6 +73,10 @@
   Test: ProfileProxyTests.aProxyThatLooksNamesUpTakesOver
 - Zigzag's own fetches for the profile (search suggestions, a private window's too, site icons, dark pages, certificate details, PDFs, live folders, site search descriptions, notification pictures, extension installs, update checks and requests) → go through the same tunnel while Secure DNS is in use. Icons fetched with no page take the first profile's; an extension's update check takes that of the first profile that has it.
   Test: ProfileProxyTests.zigzagsOwnFetchesTakeSecureDNS
+- An icon, a style sheet for dark pages or a notification's picture while Secure DNS is in use → its name and its page's are never looked up by the Mac's DNS to check where they lead. The tunnel checks the address it connects to instead, before anything is sent: only a public one, or, for a page on the Mac's network, its own site's icons there. With no answer there's no icon.
+  Test: ProfileProxyTests.whatAPageNamesIsNeverLookedUpPlainly
+  Test: ProfileProxyTests.whatAPageNamesIsOpenedOnlyAtAPublicAddress
+  Test: ProfileProxyTests.onlyAnIntranetPagesOwnSiteIsOpenedOnItsNetwork
 - Fetches that aren't any profile's (the update feed, ad-filter and scriptlet lists, the icons shown while setting up), download rules' services and devices on the local network → by the Mac's settings.
 - The setting → kept on this Mac and in use from launch, before any page loads.
   Test: ProfileProxyTests.theSecureDNSSettingSurvivesARelaunch

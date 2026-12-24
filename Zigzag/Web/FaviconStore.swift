@@ -57,10 +57,12 @@ final class FaviconStore {
     /// Whether Zigzag may fetch `icon` for `page`. A page picks its icon links, and the fetch is Zigzag's own, so it
     /// could reach what the page's own requests can't: http and https only (never file:, which reads this Mac's
     /// files), and on a public address (`IconAddress`), unless the page is itself on this Mac or its network.
-    /// `proxied`: the fetch goes through the profile's proxies; nil checks the Mac's settings only.
-    nonisolated static func mayFetch(_ icon: URL, for page: URL, proxied: Bool? = nil) async -> Bool {
+    /// `proxied`: the fetch goes through the profile's proxies; nil checks the Mac's settings only. `secureDNS`: through
+    /// Secure DNS's tunnel (`PageFetchRoute`), which checks where the name leads as this does, so it's not looked up here.
+    nonisolated static func mayFetch(_ icon: URL, for page: URL, proxied: Bool? = nil, secureDNS: Bool = false) async -> Bool {
         guard ["http", "https"].contains(icon.scheme?.lowercased() ?? "") else { return false }
         if IconAddress.isLocal(page) { return true }
+        if secureDNS { return IconAddress.mayFetchByName(icon) }
         // An intranet page (split-horizon DNS) may have its own site's icons on its network, which it reaches itself.
         if IconAddress.sameSite(icon, page), await IconAddress.resolvesLocally(page) { return true }
         // By what the name resolves to, not as written: a page writes the link, and its name can answer this Mac's
@@ -70,11 +72,11 @@ final class FaviconStore {
     }
 
     /// An icon's bytes, checked by `mayFetch` here and at every redirect, and at most `maxIconBytes` of them.
-    nonisolated static func download(_ icon: URL, for page: URL, configuration: URLSessionConfiguration,
+    nonisolated static func download(_ icon: URL, for page: URL, configuration: URLSessionConfiguration, secureDNS: Bool = false,
                                      limit: Int = maxIconBytes) async -> Data? {
         let proxied: Bool? = configuration.proxyConfigurations.isEmpty ? nil : true
-        guard await mayFetch(icon, for: page, proxied: proxied) else { return nil }
-        return await CappedDownload(limit: limit, mayFollow: { await mayFetch($0, for: page, proxied: proxied) })
+        guard await mayFetch(icon, for: page, proxied: proxied, secureDNS: secureDNS) else { return nil }
+        return await CappedDownload(limit: limit, mayFollow: { await mayFetch($0, for: page, proxied: proxied, secureDNS: secureDNS) })
             .fetch(URLRequest(url: icon), configuration: configuration)
     }
 
@@ -277,8 +279,8 @@ final class FaviconStore {
     /// gets the same icon in every tab: a page that declares none (or none yet, early in its load) wears its site's
     /// own, and a home-screen icon stands in only while the site has none of its own (#386).
     /// `fromFront`: the page is where its site's front page landed (`landedFromFront`), so it speaks for the site.
-    /// `proxies`: the page's profile's, which its icons are fetched through too.
-    func resolve(pageURL: URL, links: [[String: String]], fromFront: Bool = false, proxies: [ProxyConfiguration] = [],
+    /// `route`: the page's profile's (`ProfileProxy.pageFetchRoute`), which its icons are fetched through too.
+    func resolve(pageURL: URL, links: [[String: String]], fromFront: Bool = false, route: PageFetchRoute = PageFetchRoute(),
                  completion: @escaping (NSImage?) -> Void) {
         guard let key = key(for: pageURL) else { completion(nil); return }
         let hasOwn = hasOwnIcon(key)
@@ -287,7 +289,7 @@ final class FaviconStore {
         // A section's front page decides once its icon is in whether it's the site's or the section's own.
         let section = hasOwn && !fromFront ? Self.sectionFront(of: pageURL) : nil
         let save = section == nil && (fromFront || Self.speaksForSite(pageURL, hasIcon: hasOwn))
-        fetchFirst(icons, touch: touch, page: pageURL, key: key, save: save, proxies: proxies) { [weak self] image, fromTouch in
+        fetchFirst(icons, touch: touch, page: pageURL, key: key, save: save, route: route) { [weak self] image, fromTouch in
             // Only home-screen icons loaded this time, yet the site has its own: that one.
             if fromTouch, let self, self.hasOwnIcon(key), let own = self.cachedIcon(for: pageURL) { completion(own); return }
             if let self, let section, let image, !fromTouch { completion(self.place(image, section: section, site: key)); return }
@@ -377,7 +379,7 @@ final class FaviconStore {
     nonisolated static let unreadWait: TimeInterval = 15
 
     /// A site's icon with no page to go by: through the first profile's Secure DNS while it's in use there (#996).
-    private static var siteProxies: [ProxyConfiguration] { SecureDNSRoutes.fetchRoute(for: Profile.defaultID)?.proxies ?? [] }
+    private static func siteRoute(for page: URL) -> PageFetchRoute { ProfileProxy.pageFetchRoute(profile: Profile.defaultID, for: page) }
 
     /// Loads an icon for a URL we have never visited (bookmarks, imports, history): the site's usual addresses
     /// first, then the icons its page lists, then the ones its front page lists. One fetch per site at a time.
@@ -413,7 +415,7 @@ final class FaviconStore {
         var pages = [url]
         if let home = URL(string: "/", relativeTo: url)?.absoluteURL, home.path() != url.path() { pages.append(home) }
         let (icons, touch) = Self.rank(links: [], pageURL: url)
-        fetchFirst(icons, touch: touch, page: url, key: key, proxies: Self.siteProxies) { [weak self] image, _ in
+        fetchFirst(icons, touch: touch, page: url, key: key, route: Self.siteRoute(for: url)) { [weak self] image, _ in
             guard image == nil else { done(true); return }
             // Nothing at the usual addresses (Brave Search keeps its icons on a CDN): the icons the pages list.
             self?.fetchListed(on: pages, key: key, done: done)
@@ -428,7 +430,7 @@ final class FaviconStore {
             guard let self else { return }
             guard !links.isEmpty else { self.fetchListed(on: rest, key: key, done: done); return }
             let (icons, touch) = Self.rank(links: links, pageURL: page)
-            self.fetchFirst(icons, touch: touch, page: page, key: key, proxies: Self.siteProxies) { [weak self] image, _ in
+            self.fetchFirst(icons, touch: touch, page: page, key: key, route: Self.siteRoute(for: page)) { [weak self] image, _ in
                 if image == nil { self?.fetchListed(on: rest, key: key, done: done) } else { done(true) }
             }
         }
@@ -440,7 +442,8 @@ final class FaviconStore {
     private func declaredIcons(of url: URL, completion: @escaping @MainActor ([[String: String]]) -> Void) {
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.setValue("text/html", forHTTPHeaderField: "Accept")
-        let proxies = Self.siteProxies
+        // The page itself, fetched as it would load.
+        let proxies = SecureDNSRoutes.fetchRoute(for: Profile.defaultID)?.proxies ?? []
         let session = proxies.isEmpty ? session : URLSession(configuration: Self.makeConfiguration(proxies: proxies))
         defer { if session !== self.session { session.finishTasksAndInvalidate() } }
         session.dataTask(with: request) { data, response, _ in
@@ -538,7 +541,7 @@ final class FaviconStore {
     /// `isTouch`: these are home-screen icons, kept only as a stand-in (`standInFile`) for a site with none of its own,
     /// and the completion says so.
     private func fetchFirst(_ candidates: [URL], touch: [URL] = [], page: URL, key: String, save: Bool = true, small: NSImage? = nil,
-                            isTouch: Bool = false, proxies: [ProxyConfiguration] = [], completion: @escaping (NSImage?, Bool) -> Void) {
+                            isTouch: Bool = false, route: PageFetchRoute, completion: @escaping (NSImage?, Bool) -> Void) {
         func finish(_ image: NSImage, normalized: NSImage? = nil) {
             if isTouch {
                 if hasOwnIcon(key) { completion(normalized ?? Self.normalize(image), true); return }
@@ -554,12 +557,12 @@ final class FaviconStore {
         func found(_ image: NSImage, rest: [URL], read: Decoded? = nil) {
             // An icon that draws nothing (an SVG styled by the page, which AppKit can't follow) is passed over.
             if read?.blank ?? Self.isBlank(image) {
-                fetchFirst(rest, touch: touch, page: page, key: key, save: save, small: small, isTouch: isTouch, proxies: proxies, completion: completion)
+                fetchFirst(rest, touch: touch, page: page, key: key, save: save, small: small, isTouch: isTouch, route: route, completion: completion)
                 return
             }
             let pixels = image.representations.map(\.pixelsWide).max() ?? 0
             if pixels > 0, pixels < 32, !rest.isEmpty {
-                fetchFirst(rest, touch: touch, page: page, key: key, save: save, small: small ?? image, isTouch: isTouch, proxies: proxies, completion: completion)
+                fetchFirst(rest, touch: touch, page: page, key: key, save: save, small: small ?? image, isTouch: isTouch, route: route, completion: completion)
             } else if pixels > 0, pixels < 32, let small, (small.representations.map(\.pixelsWide).max() ?? 0) >= pixels {
                 finish(small)
             } else {
@@ -570,7 +573,7 @@ final class FaviconStore {
             if let small {
                 finish(small)
             } else if !touch.isEmpty {
-                fetchFirst(touch, page: page, key: key, save: save, isTouch: true, proxies: proxies, completion: completion)
+                fetchFirst(touch, page: page, key: key, save: save, isTouch: true, route: route, completion: completion)
             } else {
                 completion(nil, isTouch)
             }
@@ -578,14 +581,14 @@ final class FaviconStore {
         }
         let rest = Array(candidates.dropFirst())
         let side = Tokens.Metric.favicon
-        let configuration = proxies.isEmpty ? session.configuration : Self.makeConfiguration(proxies: proxies)
+        let configuration = route.proxies.isEmpty ? session.configuration : Self.makeConfiguration(proxies: route.proxies)
         Task {
             let data: Data?
             if next.scheme?.lowercased() == "data" {
                 // The page's own bytes, read like any icon.
                 data = SafePictures.bytes(ofDataURL: next.absoluteString, limit: Self.maxIconBytes)
             } else {
-                data = await Self.download(next, for: page, configuration: configuration)
+                data = await Self.download(next, for: page, configuration: configuration, secureDNS: route.secureDNS)
             }
             // Read by the picture helper, then drawn to its square and looked at off the main thread: many tabs
             // loading at once each fetch one.
@@ -594,7 +597,7 @@ final class FaviconStore {
                 found(read.image, rest: rest, read: read)
             } else {
                 if unavailable { unread.insert(key) }
-                fetchFirst(rest, touch: touch, page: page, key: key, save: save, small: small, isTouch: isTouch, proxies: proxies, completion: completion)
+                fetchFirst(rest, touch: touch, page: page, key: key, save: save, small: small, isTouch: isTouch, route: route, completion: completion)
             }
         }
     }

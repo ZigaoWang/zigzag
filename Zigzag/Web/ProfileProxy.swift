@@ -198,6 +198,8 @@ enum ProfileProxy {
         var fromExtension: [ProxyConfiguration]?
         var extensionKey = ""
         var extensionName: String?
+        /// The resolver its pages look names up with, while Secure DNS is in use.
+        var resolver: SecureDNSResolver?
         var applied: String?
         init(profile: UUID, isPrivate: Bool) {
             self.profile = profile
@@ -269,6 +271,7 @@ enum ProfileProxy {
             if setting.mode == .manual, setting.server != nil { manual = made }
             forPrivate = manual ?? (resolver == nil ? nil : made)
         }
+        entry.resolver = resolver
         // Zigzag's own fetches for the profile take the same way: the extension's proxy, Secure DNS or Manual.
         if !entry.isPrivate {
             SecureDNSRoutes.setExtension(entry.fromExtension.map { ("extension \(entry.extensionKey)", $0) }, for: entry.profile)
@@ -311,15 +314,46 @@ enum ProfileProxy {
         guard let tunnel = directTunnel(resolver) else {
             // Secure DNS never falls back to plain lookups: with no tunnel, pages fail.
             guard resolver != nil else { return ([], "system") }
-            var closed = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: .any))
-            closed.allowFailover = false
             return ([closed], "secure dns unavailable")
         }
+        return ([configuration(through: tunnel, username: tunnel.username)], resolver.map { "secure dns \($0.url) \(tunnel.port)" } ?? "direct \(tunnel.port)")
+    }
+
+    private static func configuration(through tunnel: ProxyTunnel, username: String) -> ProxyConfiguration {
         var configuration = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port)) ?? .any))
         configuration.excludedDomains = ProxyRules.implicitlyExcluded
         configuration.allowFailover = false
-        configuration.applyCredential(username: tunnel.username, password: tunnel.password)
-        return ([configuration], resolver.map { "secure dns \($0.url) \(tunnel.port)" } ?? "direct \(tunnel.port)")
+        configuration.applyCredential(username: username, password: tunnel.password)
+        return configuration
+    }
+
+    /// A proxy that's never there, so nothing leaves.
+    private static var closed: ProxyConfiguration {
+        var closed = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: .any))
+        closed.allowFailover = false
+        return closed
+    }
+
+    /// The way Zigzag fetches what a page in a store names: as its pages go, but with Secure DNS the tunnel opens only
+    /// public addresses for it. `page`: the page it's for, when its own site's icons may be on this network with it.
+    static func pageFetchRoute(in store: WKWebsiteDataStore, for page: URL? = nil) -> PageFetchRoute {
+        guard let resolver = followed.object(forKey: store)?.resolver else { return PageFetchRoute(proxies: store.proxyConfigurations) }
+        return pageFetchRoute(through: resolver, for: page)
+    }
+
+    /// The same with only the profile to go by: the way the profile's own fetches go (`SecureDNSRoutes.fetchRoute`).
+    static func pageFetchRoute(profile: UUID, for page: URL? = nil) -> PageFetchRoute {
+        guard SecureDNSRoutes.route(for: profile) != nil, let resolver = ProxySettings.secureDNS(for: profile).resolver else {
+            return PageFetchRoute(proxies: SecureDNSRoutes.fetchRoute(for: profile)?.proxies ?? [])
+        }
+        return pageFetchRoute(through: resolver, for: page)
+    }
+
+    private static func pageFetchRoute(through resolver: SecureDNSResolver, for page: URL?) -> PageFetchRoute {
+        guard let tunnel = tunnels[resolver.url.absoluteString] else { return PageFetchRoute(proxies: [closed], secureDNS: true) }
+        // A page on this Mac or its network, by its address as written, may have its icons anywhere (`FaviconStore.mayFetch`).
+        let username = page.map(IconAddress.isLocal) == true ? tunnel.username : ProxyTunnel.publicUsername(for: page?.host(percentEncoded: false))
+        return PageFetchRoute(proxies: [configuration(through: tunnel, username: username)], secureDNS: true)
     }
 
     /// No proxy, whatever the Mac's settings. WebKit sends an address its own proxy doesn't take by the Mac's

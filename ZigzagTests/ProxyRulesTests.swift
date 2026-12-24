@@ -453,11 +453,11 @@ struct ProfileProxyTests {
     }
 
     /// A CONNECT through `tunnel` to host:port: the status it answered, 0 when it closed without one.
-    private func connect(through tunnel: ProxyTunnel, to target: String) async throws -> Int {
+    private func connect(through tunnel: ProxyTunnel, to target: String, as user: String? = nil) async throws -> Int {
         let link = ProxyLink(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port))!, using: .tcp), queue: .global())
         defer { link.cancel() }
         try await link.open(timeout: 5)
-        let auth = Data("\(tunnel.username):\(tunnel.password)".utf8).base64EncodedString()
+        let auth = Data("\(user ?? tunnel.username):\(tunnel.password)".utf8).base64EncodedString()
         try await link.send(Data("CONNECT \(target) HTTP/1.1\r\nHost: \(target)\r\nProxy-Authorization: Basic \(auth)\r\n\r\n".utf8))
         guard let (head, _) = try? await link.readHead() else { return 0 }
         return head.split(separator: " ").dropFirst().first.flatMap { Int($0) } ?? 0
@@ -993,6 +993,89 @@ struct ProfileProxyTests {
         defer { icons.invalidateAndCancel() }
         _ = try? await icons.data(for: URLRequest(url: URL(string: "https://\(unknownName())/favicon.ico")!, timeoutInterval: 3))
         #expect(try await eventually { resolver.connections > before })
+    }
+
+    /// An icon, a style sheet or a notification's picture through Secure DNS: neither its name nor its page's is looked
+    /// up by this Mac (#1057).
+    @Test func whatAPageNamesIsNeverLookedUpPlainly() async throws {
+        let resolver = try await LocalResolver()
+        defer { resolver.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        let page = URL(string: "https://\(unknownName())/")!
+        // Off, and with a Manual proxy: the page's own way, as before.
+        #expect(!ProfileProxy.pageFetchRoute(in: store, for: page).secureDNS && ProfileProxy.pageFetchRoute(in: store, for: page).proxies.isEmpty)
+        ProxySettings.set(manual(.http, port: 9), for: profile)
+        #expect(!ProfileProxy.pageFetchRoute(in: store, for: page).secureDNS && !ProfileProxy.pageFetchRoute(profile: profile, for: page).secureDNS)
+        #expect(ProfileProxy.pageFetchRoute(profile: profile, for: page).proxies.map(\.debugDescription) == store.proxyConfigurations.map(\.debugDescription))
+        ProxySettings.set(ProxySetting(), for: profile)
+
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom, custom: "https://127.0.0.1:\(resolver.port)/dns-query"), for: profile)
+        #expect(ProfileProxy.pageFetchRoute(profile: profile, for: page).secureDNS)
+        let icon = URL(string: "https://\(unknownName())/favicon.ico")!, style = URL(string: "https://\(unknownName())/a.css")!
+        let picture = URL(string: "https://\(unknownName())/picture.png")!
+        let route = ProfileProxy.pageFetchRoute(in: store, for: page)
+        #expect(route.secureDNS && route.proxies.count == 1)
+        #expect(await FaviconStore.download(icon, for: page, configuration: FaviconStore.makeConfiguration(proxies: route.proxies),
+                                            secureDNS: route.secureDNS) == nil)
+        #expect(try await eventually { resolver.connections > 0 })
+        let before = resolver.connections
+        #expect(await DarkPages.fetch(style, route: ProfileProxy.pageFetchRoute(in: store)) == nil)
+        #expect(try await eventually { resolver.connections > before })
+        #expect(await IconAddress.mayFetch(picture, secureDNS: true))
+        // An answer kept from a lookup would be given here instead.
+        for url in [page, icon, style, picture] {
+            let answer = await IconAddress.addresses(of: url.host()!, resolver: { _ in [[10, 0, 0, 1]] })
+            #expect(answer == [[10, 0, 0, 1]], "\(url)")
+        }
+        // An address as written is still refused, for a page on the web.
+        for address in ["http://192.168.1.1/i.png", "http://127.0.0.1./i.png", "http://localhost/i.png", "http://printer.local/i.png", "file:///etc/hosts"] {
+            let url = URL(string: address)!
+            #expect(await !FaviconStore.mayFetch(url, for: page, secureDNS: true), "\(address)")
+            #expect(await !DarkPages.fetchable(url, proxied: true, secureDNS: true), "\(address)")
+            #expect(await !IconAddress.mayFetch(url, secureDNS: true), "\(address)")
+        }
+    }
+
+    /// With no lookup here, the tunnel checks where a name leads: `localhost` answers this Mac, as a name on the web may.
+    @Test func whatAPageNamesIsOpenedOnlyAtAPublicAddress() async throws {
+        let site = try await LocalProxy()
+        defer { site.stop() }
+        let resolver = SecureDNSResolver(url: URL(string: "https://127.0.0.1:9/dns-query")!, addresses: ["127.0.0.1"])
+        let tunnel = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'DIRECT'; }", url: nil, mandatory: false),
+                                     bypassingLoopback: false, ignoringSystemProxies: true, resolver: resolver)
+        defer { tunnel.stop() }
+        let named = "localhost:\(site.port)", elsewhere = ProxyTunnel.publicUsername(for: "www.example.com")
+        let intranet = ProxyTunnel.publicUsername(for: "localhost")
+        #expect(try await connect(through: tunnel, to: named, as: ProxyTunnel.publicUsername()) == 502)
+        #expect(try await connect(through: tunnel, to: named, as: elsewhere) == 502)
+        #expect(try await connect(through: tunnel, to: "127.0.0.1:\(site.port)", as: elsewhere) == 502)
+        // A page there too has its own site's, never another's.
+        #expect(try await connect(through: tunnel, to: named, as: intranet) == 200)
+        #expect(try await connect(through: tunnel, to: named) == 200)
+        #expect(try await connect(through: tunnel, to: named, as: intranet) == 200)
+        #expect(try await connect(through: tunnel, to: "127.0.0.1:\(site.port)", as: intranet) == 502)
+        #expect(try await connect(through: tunnel, to: named, as: elsewhere) == 502)
+        // No other name has the tunnel's password.
+        #expect(try await connect(through: tunnel, to: named, as: "someone") == 407)
+        #expect(ProxyTunnel.publicUsername(for: "2606:2800::1") == ProxyTunnel.publicUsername())
+    }
+
+    /// An intranet page's own site on its network, as `FaviconSourceTests.anIntranetPageGetsItsOwnSitesIconsFromItsNetwork`.
+    @Test func onlyAnIntranetPagesOwnSiteIsOpenedOnItsNetwork() {
+        #expect(ProxyTunnel.isOwn("jira.corp-x.com", of: "jira.corp-x.com", pageOnNetwork: true))
+        #expect(ProxyTunnel.isOwn("assets.corp-x.com", of: "jira.corp-x.com", pageOnNetwork: true))
+        #expect(!ProxyTunnel.isOwn("nas.other-x.com", of: "jira.corp-x.com", pageOnNetwork: true))
+        // A page on the web can't point at its own site's name on the network, nor at its own name once that moves there.
+        #expect(!ProxyTunnel.isOwn("lan.web-x.com", of: "www.web-x.com", pageOnNetwork: false))
+        #expect(!ProxyTunnel.isOwn("www.web-x.com", of: "www.web-x.com", pageOnNetwork: false))
+        // A saved page not opened yet has the icon at its own name.
+        #expect(ProxyTunnel.isOwn("jira.corp-x.com", of: "jira.corp-x.com", pageOnNetwork: nil))
+        #expect(!ProxyTunnel.isOwn("assets.corp-x.com", of: "jira.corp-x.com", pageOnNetwork: nil))
+        #expect(!ProxyTunnel.isOwn("jira.corp-x.com", of: "", pageOnNetwork: nil))
     }
 
     @Test func theSecureDNSSettingSurvivesARelaunch() throws {

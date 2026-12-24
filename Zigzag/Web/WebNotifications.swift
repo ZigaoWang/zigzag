@@ -249,15 +249,19 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         var data: Data?, type = UTType.png
         // A data: icon is the page's own bytes; one on the web only from a public address (`IconAddress`), as
         // fetched by Zigzag, never from this Mac or its network. Otherwise the site's own icon stands in.
+        let route = ProfileProxy.pageFetchRoute(profile: profile)
         var fetches = icon?.scheme?.lowercased() == "data"
-        if let icon, !fetches { fetches = await IconAddress.mayFetch(icon) }
+        if let icon, !fetches { fetches = await IconAddress.mayFetch(icon, secureDNS: route.secureDNS) }
         if let icon, fetches {
             var request = URLRequest(url: icon, timeoutInterval: 4)
             request.setValue(WebKitSetup.applicationNameForUserAgent, forHTTPHeaderField: "User-Agent")
             // Read by the sandboxed picture helper and handed on as a PNG of its pixels, never as the site's bytes.
             // Through the profile's Secure DNS while it's in use there.
-            let session = SecureDNSRoutes.fetchRoute(for: profile) == nil ? Self.session : SecureDNSRoutes.cookielessSession(for: profile)
-            if let (bytes, response) = try? await session.data(for: request, delegate: Self.redirects), bytes.count < 4_000_000,
+            let configuration = URLSessionConfiguration.cookieless
+            configuration.proxyConfigurations = route.proxies
+            let session = route.proxies.isEmpty ? Self.session : URLSession(configuration: configuration)
+            defer { if session !== Self.session { session.finishTasksAndInvalidate() } }
+            if let (bytes, response) = try? await session.data(for: request, delegate: IconRedirects(secureDNS: route.secureDNS)), bytes.count < 4_000_000,
                let mime = response.mimeType, let found = UTType(mimeType: mime), [UTType.png, .jpeg, .gif].contains(found),
                let picture = await SafePictures.shared.decode(bytes, maxSide: 256) {
                 data = SafePictures.png(picture.image)
@@ -276,7 +280,6 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
 
     /// No cookies or cache: an icon is fetched like a stranger would.
     private static let session = URLSession(configuration: .cookieless)
-    private static let redirects = IconRedirects()
 
     private func remove(_ keys: [String]) {
         guard !keys.isEmpty else { return }
@@ -475,7 +478,9 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
 /// address the name resolves to, and again for any redirect.
 nonisolated enum IconAddress {
     /// Whether `url` may be fetched: http or https, on a host that's a public address or resolves only to them.
-    static func mayFetch(_ url: URL) async -> Bool {
+    /// `secureDNS`: through Secure DNS's tunnel (`PageFetchRoute`), so judged by name here and by address there.
+    static func mayFetch(_ url: URL, secureDNS: Bool = false) async -> Bool {
+        if secureDNS { return mayFetchByName(url) }
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host(percentEncoded: false), isPublicName(host) else { return false }
         if let literal = bytes(of: host) { return isPublic(literal) }
         let addresses = await addresses(of: host)
@@ -490,12 +495,14 @@ nonisolated enum IconAddress {
         await mayFetchForPage(url, proxied: proxied)
     }
 
-    /// The same by the address as written alone, never by what DNS answers. Only for a fetch through a proxy that
-    /// answers names itself (in fake-IP mode, Clash and the like, every name is 198.18.0.0/15), where a lookup here
-    /// answers nothing or answers the proxy's address: a name judged on its own can answer anything.
+    /// The same by the address as written alone, never by what DNS answers. Only for a fetch through Secure DNS's tunnel,
+    /// which checks the address it connects to (`ProxyTunnel.publicUsername`), or through a proxy that answers names
+    /// itself (in fake-IP mode, Clash and the like, every name is 198.18.0.0/15), where a lookup here answers nothing or
+    /// answers the proxy's address: a name judged on its own can answer anything.
     static func mayFetchByName(_ url: URL) -> Bool {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host(percentEncoded: false), isPublicName(host) else { return false }
-        if let literal = bytes(of: host) { return isPublic(literal) }
+        // "127.0.0.1." is still an address.
+        if let literal = bytes(of: host.trimmingCharacters(in: CharacterSet(charactersIn: "."))) { return isPublic(literal) }
         return true
     }
 
@@ -536,14 +543,20 @@ nonisolated enum IconAddress {
     /// Whether two addresses are on the same site, by registrable domain.
     static func sameSite(_ a: URL, _ b: URL) -> Bool {
         guard let one = a.host(percentEncoded: false)?.lowercased(), let other = b.host(percentEncoded: false)?.lowercased() else { return false }
-        return (PublicSuffix.registrableDomain(one) ?? one) == (PublicSuffix.registrableDomain(other) ?? other)
+        return sameSite(one, other)
+    }
+
+    /// The same for two hosts, in lowercase.
+    static func sameSite(_ one: String, _ other: String) -> Bool {
+        (PublicSuffix.registrableDomain(one) ?? one) == (PublicSuffix.registrableDomain(other) ?? other)
     }
 
     /// For fetches a page asks Zigzag to make for it, its styles (Dark Pages reads them) and its icons: checks every
     /// resolved address like `mayFetch`, except that a proxy fake-IP range address (198.18.0.0/15, never a LAN
     /// device) counts as the public site it stands for. `proxied`: whether the fetch uses a proxy (the profile's, set
-    /// by an extension); nil checks system settings only.
-    static func mayFetchForPage(_ url: URL, proxied: Bool? = nil) async -> Bool {
+    /// by an extension); nil checks system settings only. `secureDNS`: as for `mayFetch`.
+    static func mayFetchForPage(_ url: URL, proxied: Bool? = nil, secureDNS: Bool = false) async -> Bool {
+        if secureDNS { return mayFetchByName(url) }
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host(percentEncoded: false), isPublicName(host) else { return false }
         if let literal = bytes(of: host) { return isPublic(literal) }
         let addresses = await addresses(of: host)
@@ -688,9 +701,13 @@ nonisolated enum IconAddress {
 
 /// Follows an icon's redirect only to where the icon itself could have been.
 nonisolated final class IconRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    let secureDNS: Bool
+    init(secureDNS: Bool) { self.secureDNS = secureDNS }
+
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
         guard let url = request.url else { completionHandler(nil); return }
-        Task { completionHandler(await IconAddress.mayFetch(url) ? request : nil) }
+        let secureDNS = secureDNS
+        Task { completionHandler(await IconAddress.mayFetch(url, secureDNS: secureDNS) ? request : nil) }
     }
 }

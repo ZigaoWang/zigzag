@@ -61,6 +61,8 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private var resolverReached = true
     /// Names whose lookup just failed that way, and when.
     private var lookupsFailed: [String: Date] = [:]
+    /// Secure DNS: whether each name a page last connected to was on this Mac or its network.
+    private var onNetwork: [String: Bool] = [:]
     /// A network change fetches a failed script again at once.
     private let path = NWPathMonitor()
 
@@ -275,10 +277,9 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             try? await client.send(Data("HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
             return
         }
-        let expected = Data("\(username):\(password)".utf8).base64EncodedString()
         let given = lines.dropFirst().first { $0.lowercased().hasPrefix("proxy-authorization:") }
             .map { $0.dropFirst("proxy-authorization:".count).split(separator: " ", omittingEmptySubsequences: true) }
-        guard let given, given.count == 2, given[0].lowercased() == "basic", given[1] == expected else {
+        guard let given, given.count == 2, given[0].lowercased() == "basic", let user = user(signedInWith: given[1]) else {
             try? await client.send(Data("HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"Zigzag\"\r\nContent-Length: 0\r\n\r\n".utf8))
             return
         }
@@ -312,6 +313,10 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             return
         }
         defer { upstream.cancel() }
+        guard allows(host, at: upstream.remoteAddress, to: user) else {
+            try? await client.send(Data("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
+            return
+        }
         do {
             try await client.send(Data("HTTP/1.1 200 Connection Established\r\n\r\n".utf8))
             if !early.isEmpty { try await client.send(early) }
@@ -431,6 +436,47 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             }
             return false
         }
+    }
+
+    // MARK: What a page names
+
+    private static let publicOnly = "public@"
+
+    /// The username for what a page names and Zigzag fetches (an icon, a style sheet): only public addresses are opened
+    /// for it, checked as it connects. `page`: the page's host, whose own site may be on this network with it.
+    static func publicUsername(for page: String? = nil) -> String {
+        // An address with colons can't be in a Basic username, and has no site of its own.
+        publicOnly + (page.flatMap { $0.contains(":") ? nil : $0.lowercased() } ?? "")
+    }
+
+    /// The username given with this tunnel's password, when it's one of its own.
+    private func user(signedInWith basic: Substring) -> String? {
+        guard let text = Data(base64Encoded: String(basic)).map({ String(decoding: $0, as: UTF8.self) }),
+              let colon = text.firstIndex(of: ":"), text[text.index(after: colon)...] == password else { return nil }
+        let user = String(text[..<colon])
+        return user == username || user.hasPrefix(Self.publicOnly) ? user : nil
+    }
+
+    /// Whether `user` may have the connection to `host` that opened at `remote`. Pages may have any.
+    private func allows(_ host: String, at remote: String?, to user: String) -> Bool {
+        let name = host.lowercased(), isPublic = remote.map(IconAddress.isPublicConnection) ?? false
+        guard user.hasPrefix(Self.publicOnly) else {
+            if resolver != nil {
+                lock.withLock {
+                    if onNetwork.count >= 1000 { onNetwork = onNetwork.filter(\.value) }
+                    onNetwork[name] = remote == nil ? nil : !isPublic
+                }
+            }
+            return true
+        }
+        let page = String(user.dropFirst(Self.publicOnly.count))
+        return isPublic || Self.isOwn(name, of: page, pageOnNetwork: lock.withLock { onNetwork[page] })
+    }
+
+    /// Whether `host`, on this network, is `page`'s own site while the page is there too (an intranet's), as
+    /// `FaviconStore.mayFetch` allows. `pageOnNetwork`: nil when no page connected to it yet: only its own name then.
+    static func isOwn(_ host: String, of page: String, pageOnNetwork: Bool?) -> Bool {
+        (pageOnNetwork ?? (host == page)) && IconAddress.sameSite(host, page)
     }
 
     // MARK: Reaching the site
@@ -598,6 +644,12 @@ nonisolated final class ProxyLink: @unchecked Sendable {
         guard let remote = connection.currentPath?.remoteEndpoint else { return true }
         if case .hostPort(.name, _) = remote { return true }
         return false
+    }
+
+    /// The address an open connection reached; nil when that isn't known.
+    var remoteAddress: String? {
+        guard !isLookingUp, case .hostPort(let host, _)? = connection.currentPath?.remoteEndpoint else { return nil }
+        return "\(host)"
     }
 
     /// Fails `open` with `error` if it hasn't finished yet.
