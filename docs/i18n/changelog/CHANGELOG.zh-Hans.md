@@ -509,6 +509,11 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 扩展现在可以从你已登录的网站载入大文件，收到很大的消息时，和自己的 App 或服务器的连接也不会断了。以前这两样都会失败。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 从网页打开的 PDF 会一直用网站给它的名字，比如“发票.pdf”。在 beta 12 里，PDF 载入完成后标签页会变成网站的名字。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 扩展的请求被重定向到别的网站时，登录令牌不会再跟着发过去，和 Chrome 一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver 现在能读出 PDF 的页面和链接，也能选边栏里的页面缩略图。以前 PDF 完全读不出来。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 给文件夹起名时，从屏幕边缘拉出的边栏不会再收回去，名字也会留下。在里面做的操作可以用 ⌘Z 撤销，“新建标签页”用你改过的快捷键也能打开。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 从别的窗口把固定的页面往下拖，会落在线标出的位置，不会再低一行。标签页拖到那边的实时文件夹上松手，会回到原来的行；每到一个新位置，触控板会轻震一下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用 iCloud 同步打开的标签页时，在另一台 Mac 上关掉标签页，不会再断掉这边正在进行的通话或屏幕共享。在另一台 Mac 上改名或折叠的标签组，就算在第二个窗口里，这边也会跟着变。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 打开“减弱动态效果”后，更新卡片上的进度条不再来回动。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -501,6 +501,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Genişletmeler giriş yaptığınız sitelerden büyük dosyaları yükleyebiliyor ve büyük bir ileti artık genişletmenin uygulamasıyla veya sunucusuyla bağlantısını kesmiyor. Önceden ikisi de başarısız oluyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir sayfadan açılan PDF, sitesinin verdiği adı koruyor, örneğin Fatura.pdf. Beta 12’de PDF yüklenince sekme sitenin adını alıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir genişletmenin isteği başka bir siteye yönlendirildiğinde giriş belirteci artık o siteye gönderilmiyor, Chrome’da olduğu gibi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver artık bir PDF’in sayfalarını ve bağlantılarını okuyor, kenar çubuğundaki sayfa küçük resimleri de onunla seçilebiliyor. Önceden PDF sessiz kalıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ekran kenarından gelen kenar çubuğu, siz bir klasöre ad verirken açık kalıyor ve ad korunuyor. ⌘Z orada yaptığınızı geri alıyor, “Yeni Sekme” de değiştirdiğiniz kestirmeyle çalışıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Başka bir pencereden listede aşağı sürüklediğiniz sabitlenmiş sayfa bir satır aşağıya değil, çizginin gösterdiği yere yerleşiyor. Orada canlı bir klasöre bırakılan sekme satırına geri dönüyor, izleme dörtgeni de her yeni yerde hafifçe titreşiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Açık sekmeler iCloud’dayken başka bir Mac’te bir sekmeyi kapatmak artık buradaki aramayı veya ekran paylaşımını sonlandırmıyor. Başka bir Mac’te adı değişen veya katlanan sekme grubu, ikinci bir pencerede olsa da burada değişiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Hareketi Azalt açıkken güncelleme kartındaki çubuk hareket etmiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

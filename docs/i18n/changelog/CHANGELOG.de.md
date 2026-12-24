@@ -501,6 +501,11 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Erweiterungen können große Dateien von Websites laden, bei denen du angemeldet bist, und eine große Nachricht trennt nicht mehr die Verbindung einer Erweiterung zu ihrer App oder ihrem Server. Vorher schlug beides fehl. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ein PDF, das du von einer Seite aus öffnest, behält den Namen, den die Website ihm gibt, etwa Rechnung.pdf. In Beta 12 hieß der Tab nach dem Laden wie die Website. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Das Anmeldetoken einer Erweiterung wird nicht mehr an eine andere Website weitergegeben, wenn ihre Anfrage dorthin umgeleitet wird, wie in Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver liest jetzt die Seiten eines PDFs und seine Links vor, und die Seitenbilder in der Seitenleiste lassen sich damit auswählen. Vorher blieb ein PDF stumm. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Die Seitenleiste vom Bildschirmrand bleibt offen, während du einen Ordner benennst, und der Name wird behalten. ⌘Z macht rückgängig, was du darin getan hast, und „Neuer Tab“ klappt dort auch mit einem geänderten Kurzbefehl. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Eine angeheftete Seite, die du aus einem anderen Fenster in der Liste nach unten bewegst, landet dort, wo die Linie steht, nicht eine Zeile tiefer. Ein Tab, den du dort auf einem Live-Ordner loslässt, kehrt in seine Zeile zurück, und das Trackpad tippt bei jeder neuen Stelle. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Mit offenen Tabs in iCloud beendet das Schließen eines Tabs auf einem anderen Mac nicht mehr den Anruf oder die Bildschirmfreigabe, die hier darin läuft. Eine Tabgruppe, die auf einem anderen Mac umbenannt oder eingeklappt wird, ändert sich jetzt auch hier in einem zweiten Fenster. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Der Balken auf der Update-Karte steht still, wenn „Bewegung reduzieren“ eingeschaltet ist. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

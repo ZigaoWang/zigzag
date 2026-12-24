@@ -501,6 +501,11 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 확장 프로그램이 로그인한 사이트에서 큰 파일을 로드할 수 있고, 큰 메시지를 받아도 앱이나 서버와의 연결이 끊기지 않습니다. 이전에는 둘 다 실패했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 페이지에서 연 PDF가 ‘청구서.pdf’처럼 사이트에서 지정한 이름을 유지합니다. 베타 12에서는 PDF가 로드되면 탭 이름이 사이트 이름으로 바뀌었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 확장 프로그램의 요청이 다른 사이트로 리디렉션될 때, Chrome에서처럼 로그인 토큰이 더 이상 그 사이트로 전송되지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 이제 VoiceOver가 PDF의 페이지와 링크를 읽어 주고, 사이드바의 페이지 축소판도 선택할 수 있습니다. 이전에는 PDF를 전혀 읽지 않았습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 화면 가장자리에서 나오는 사이드바가 폴더 이름을 입력하는 동안 열려 있고, 이름도 유지됩니다. 그 안에서 한 작업은 ⌘Z로 실행 취소할 수 있고, ‘새로운 탭’은 변경한 단축키로도 작동합니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 다른 윈도우에서 고정된 페이지를 목록 아래쪽으로 드래그하면 한 줄 아래가 아니라 선이 표시된 자리에 놓입니다. 거기 있는 라이브 폴더 위에 탭을 놓으면 원래 줄로 돌아가고, 새 위치에 올 때마다 트랙패드가 톡 울립니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- iCloud로 열린 탭을 동기화할 때, 다른 Mac에서 탭을 닫아도 여기서 진행 중인 통화나 화면 공유가 끝나지 않습니다. 다른 Mac에서 이름을 바꾸거나 접은 탭 그룹은 두 번째 윈도우에 있어도 여기에 반영됩니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 동작 줄이기가 켜져 있으면 업데이트 카드의 막대가 움직이지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

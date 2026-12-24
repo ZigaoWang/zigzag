@@ -502,6 +502,11 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Extensions can load large files from sites you're signed in to, and a large message no longer cuts off an extension's connection to its app or server. Before, both failed. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A PDF opened from a page keeps the name its site gave it, like Invoice.pdf. In beta 12, the tab went by the site's name once the PDF had loaded. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - An extension's sign-in token is no longer sent on to another site when its request is redirected there, as in Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver now reads a PDF's pages and its links, and the page pictures in its sidebar can be chosen with it. Before, a PDF was silent. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- The sidebar from the screen edge stays out while you name a folder, and the name is kept. ⌘Z takes back what you did in it, and New Tab works there with a shortcut you've changed. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A pinned page dragged down the list from another window lands where the line shows, not a row below. A tab let go on a live folder there goes back to its row, and the trackpad taps at each new place. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- With iCloud's open tabs on, closing a tab on another Mac no longer ends the call or screen share it's in here. A tab group renamed or folded on another Mac changes here too when it's in a second window. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- The bar on the update card stands still when Reduce Motion is on. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

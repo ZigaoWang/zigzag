@@ -501,6 +501,11 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Extensies kunnen grote bestanden laden van sites waarop je bent ingelogd, en een groot bericht verbreekt niet langer de verbinding van een extensie met de bijbehorende app of server. Voorheen mislukte dat allebei. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Een pdf die je vanaf een pagina opent, houdt de naam die de site eraan geeft, zoals Factuur.pdf. In bèta 12 kreeg het tabblad na het laden de naam van de site. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Het inlogtoken van een extensie wordt niet langer doorgestuurd naar een andere site als het verzoek daarheen wordt omgeleid, net als in Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver leest nu de pagina’s van een pdf en de links erin voor, en je kunt er de paginaminiaturen in de navigatiekolom mee kiezen. Voorheen bleef een pdf stil. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- De navigatiekolom vanaf de schermrand blijft open terwijl je een map een naam geeft, en de naam blijft bewaard. ⌘Z maakt ongedaan wat je erin deed, en ‘Nieuw tabblad’ werkt er ook met een toetscombinatie die je hebt gewijzigd. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Een vastgezette pagina die je vanuit een ander venster omlaag sleept, komt waar de lijn staat, niet een rij lager. Een tabblad dat je daar op een livemap loslaat, gaat terug naar zijn rij, en het trackpad tikt bij elke nieuwe plek. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Met open tabbladen in iCloud beëindigt het sluiten van een tabblad op een andere Mac niet langer het gesprek of de schermdeling die hier loopt. Een tabbladgroep die je op een andere Mac hernoemt of inklapt, verandert nu ook hier als die in een tweede venster staat. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- De balk op de updatekaart staat stil als ‘Verminder beweging’ aanstaat. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

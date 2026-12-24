@@ -501,6 +501,11 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Las extensiones pueden cargar archivos grandes de sitios en los que has iniciado sesión, y un mensaje grande ya no corta la conexión de una extensión con su app o su servidor. Antes ambas cosas fallaban. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un PDF abierto desde una página conserva el nombre que le da su sitio, como Factura.pdf. En la beta 12, la pestaña pasaba a llamarse como el sitio al terminar de cargar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - El token de inicio de sesión de una extensión ya no se envía a otro sitio cuando su solicitud se redirige allí, como en Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver ahora lee las páginas de un PDF y sus enlaces, y permite elegir las miniaturas de las páginas en su barra lateral. Antes un PDF no decía nada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- La barra lateral desde el borde de la pantalla sigue abierta mientras pones nombre a una carpeta, y el nombre se guarda. ⌘Z deshace lo que hiciste en ella, y «Nueva pestaña» funciona ahí con la función rápida que hayas elegido. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Una página fijada que arrastras hacia abajo desde otra ventana queda donde indica la línea, no una fila más abajo. Una pestaña que sueltas allí sobre una carpeta dinámica vuelve a su fila, y el trackpad da un toque en cada lugar nuevo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Con las pestañas abiertas en iCloud, cerrar una pestaña en otro Mac ya no corta la llamada o la pantalla compartida que tiene aquí. Un grupo de pestañas que renombras o pliegas en otro Mac también cambia aquí si está en una segunda ventana. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- La barra de la tarjeta de actualización se queda quieta cuando «Reducir movimiento» está activado. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

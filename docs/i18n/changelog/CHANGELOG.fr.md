@@ -501,6 +501,11 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Les extensions peuvent charger de gros fichiers depuis les sites où vous êtes connecté, et un gros message ne coupe plus la connexion d’une extension à son app ou à son serveur. Avant, les deux échouaient. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un PDF ouvert depuis une page garde le nom donné par son site, comme Facture.pdf. Dans la bêta 12, l’onglet prenait le nom du site une fois le PDF chargé. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Le jeton de connexion d’une extension n’est plus transmis à un autre site quand sa requête y est redirigée, comme dans Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver lit désormais les pages d’un PDF et ses liens, et permet de choisir les vignettes des pages dans sa barre latérale. Avant, un PDF restait muet. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- La barre latérale depuis le bord de l’écran reste ouverte pendant que vous nommez un dossier, et le nom est conservé. ⌘Z annule ce que vous y avez fait, et « Nouvel onglet » y marche avec le raccourci que vous avez choisi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Une page épinglée que vous faites glisser vers le bas depuis une autre fenêtre arrive là où la ligne l’indique, pas une rangée plus bas. Un onglet lâché là-bas sur un dossier dynamique revient à sa rangée, et le trackpad donne un petit coup à chaque nouvel emplacement. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Avec les onglets ouverts dans iCloud, fermer un onglet sur un autre Mac ne coupe plus l’appel ou le partage d’écran en cours ici. Un groupe d’onglets renommé ou replié sur un autre Mac change aussi ici quand il est dans une deuxième fenêtre. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- La barre de la fiche de mise à jour reste immobile quand « Réduire les animations » est activé. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

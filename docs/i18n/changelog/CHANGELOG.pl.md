@@ -501,6 +501,11 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Rozszerzenia mogą wczytywać duże pliki z witryn, na których masz otwartą sesję, a duża wiadomość nie zrywa już połączenia rozszerzenia z jego aplikacją lub serwerem. Wcześniej jedno i drugie się nie udawało. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - PDF otwarty ze strony zachowuje nazwę nadaną przez witrynę, na przykład Faktura.pdf. W wersji beta 12 po wczytaniu karta przyjmowała nazwę witryny. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Token logowania rozszerzenia nie trafia już do innej witryny, gdy jego żądanie zostaje tam przekierowane, tak jak w Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver czyta teraz strony PDF-a i jego łącza, a miniatury stron na pasku bocznym można nim wybierać. Wcześniej PDF był niemy. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Pasek boczny od krawędzi ekranu nie chowa się, gdy nadajesz nazwę folderowi, a nazwa zostaje. ⌘Z cofa to, co w nim zrobiono, a „Nowa karta” działa tam też ze zmienionym skrótem. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Przypięta strona przeciągnięta w dół listy z innego okna ląduje tam, gdzie pokazuje linia, a nie wiersz niżej. Karta upuszczona tam na folder na żywo wraca do swojego wiersza, a gładzik stuka przy każdym nowym miejscu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy otwarte karty są w iCloud, zamknięcie karty na innym Macu nie kończy już rozmowy ani udostępniania ekranu, które trwa w niej tutaj. Grupa kart przemianowana lub zwinięta na innym Macu zmienia się też tutaj, gdy jest w drugim oknie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Pasek na karcie aktualizacji stoi w miejscu, gdy włączone jest „Ogranicz ruch”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

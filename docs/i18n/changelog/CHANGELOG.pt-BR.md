@@ -501,6 +501,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - As extensões podem carregar arquivos grandes de sites em que você fez login, e uma mensagem grande não derruba mais a conexão de uma extensão com o app ou servidor dela. Antes, as duas coisas falhavam. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Um PDF aberto a partir de uma página mantém o nome que o site deu a ele, como Fatura.pdf. No beta 12, a aba passava a ter o nome do site quando o PDF carregava. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - O token de login de uma extensão não é mais enviado a outro site quando a solicitação dela é redirecionada para lá, como no Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- O VoiceOver agora lê as páginas de um PDF e os links dele, e permite escolher as miniaturas das páginas na barra lateral. Antes, um PDF ficava mudo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A barra lateral na borda da tela continua aberta enquanto você dá nome a uma pasta, e o nome é mantido. ⌘Z desfaz o que você fez nela, e “Nova aba” funciona ali com o atalho que você escolheu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Uma página fixada arrastada para baixo a partir de outra janela fica onde a linha indica, não uma linha abaixo. Uma aba solta ali sobre uma pasta dinâmica volta para o lugar dela, e o trackpad dá um toque a cada novo lugar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Com as abas abertas no iCloud, fechar uma aba em outro Mac não encerra mais a chamada ou o compartilhamento de tela que ela tem aqui. Um grupo de abas renomeado ou recolhido em outro Mac também muda aqui quando está em uma segunda janela. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A barra no cartão de atualização fica parada quando “Reduzir movimento” está ativado. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

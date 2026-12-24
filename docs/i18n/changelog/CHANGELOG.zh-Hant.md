@@ -506,6 +506,11 @@
 - 延伸功能現在可以從你已登入的網站載入大檔案，收到很大的訊息時，和自己的 App 或伺服器的連線也不會斷了。以前這兩樣都會失敗。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 從網頁開啟的 PDF 會一直用網站給它的名稱，例如「發票.pdf」。在 beta 12 裡，PDF 載入完成後分頁會變成網站的名稱。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 延伸功能的請求被重新導向到別的網站時，登入權杖不會再跟著送過去，和 Chrome 一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver 現在能讀出 PDF 的頁面和連結，也能選側邊欄裡的頁面縮圖。以前 PDF 完全讀不出來。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 為資料夾命名時，從螢幕邊緣拉出的側邊欄不會再收回去，名稱也會留下。在裡面做的操作可以用 ⌘Z 復原，「新增分頁」用你改過的快速鍵也能開啟。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 從別的視窗把釘選的網頁往下拖，會落在線標出的位置，不會再低一列。分頁拖到那邊的即時資料夾上放開，會回到原來的列；每到一個新位置，觸控板會輕震一下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用 iCloud 同步開啟的分頁時，在另一台 Mac 上關掉分頁，不會再中斷這邊正在進行的通話或螢幕分享。在另一台 Mac 上改名或收合的分頁群組，就算在第二個視窗裡，這邊也會跟著變。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 開啟「減少動態效果」後，更新卡片上的進度列不再來回動。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

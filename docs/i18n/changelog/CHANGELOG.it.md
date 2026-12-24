@@ -501,6 +501,11 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Le estensioni possono caricare file grandi dai siti a cui hai effettuato l’accesso, e un messaggio grande non interrompe più la connessione di un’estensione alla sua app o al suo server. In precedenza entrambe le cose non riuscivano. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un PDF aperto da una pagina mantiene il nome che gli dà il sito, come Fattura.pdf. Nella beta 12, una volta caricato, il pannello prendeva il nome del sito. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Il token di accesso di un’estensione non viene più inviato a un altro sito quando la sua richiesta viene reindirizzata lì, come in Chrome. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- VoiceOver ora legge le pagine di un PDF e i suoi link, e permette di scegliere le miniature delle pagine nella barra laterale. In precedenza un PDF restava muto. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- La barra laterale dal bordo dello schermo resta aperta mentre dai un nome a una cartella, e il nome viene mantenuto. ⌘Z annulla ciò che hai fatto lì, e “Nuovo pannello” funziona anche con l’abbreviazione che hai scelto tu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Una pagina fissata trascinata verso il basso da un’altra finestra finisce dove indica la linea, non una riga più sotto. Un pannello rilasciato lì su una cartella live torna alla sua riga, e il trackpad dà un tocco a ogni nuova posizione. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Con i pannelli aperti in iCloud, chiudere un pannello su un altro Mac non interrompe più la chiamata o la condivisione dello schermo in corso qui. Un gruppo di pannelli rinominato o chiuso su un altro Mac cambia anche qui quando è in una seconda finestra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- La barra sulla scheda dell’aggiornamento resta ferma quando “Riduci movimento” è attivo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
