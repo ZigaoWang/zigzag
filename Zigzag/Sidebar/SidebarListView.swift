@@ -2511,7 +2511,7 @@ final class SidebarListView: NSView {
         let fullOrder = shownSpaceID.map { Library.shared.bookmarks(in: $0).map(\.id) } ?? []
         return DragSnapshot(rows: rows, order: pinnedOrder(without: carried), fullOrder: fullOrder,
                             folders: shownSpaceID.map { Library.shared.folders(in: $0) } ?? [],
-                            carried: carried, kind: kind, carriedFolder: folder)
+                            carried: carried, kind: kind, carriedFolder: folder, isFlat: iconOnly)
     }
 
     /// The tab side of a drag, built once when it starts: the tab and group rows on show with their frames and depths,
@@ -2564,10 +2564,6 @@ final class SidebarListView: NSView {
                                moving: moving, takesGroup: takesGroup, splits: splits, isFlat: isFlat, home: home)
     }
 
-    /// The pointer's x for the level a gap lands at. The folded column shows no levels: there it stays where the row
-    /// was picked up.
-    private func levelX(_ x: CGFloat, dragging drag: DragState) -> CGFloat { iconOnly ? drag.grabX : x }
-
     /// Where the tabs start: the line above them. A page or tab below it is among the tabs; above it, among the pinned
     /// rows. With no pinned section at all, the tabs start at the top.
     private var tabsBoundary: CGFloat {
@@ -2581,7 +2577,7 @@ final class SidebarListView: NSView {
         guard manager?.isPrivate == false else { return nil }
         guard drag.snapshot.kind == .folder || point.y < tabsBoundary else { return nil }
         let interval = SidebarDragTiming.begin("pinnedDrop")
-        let drop = drag.snapshot.drop(at: NSPoint(x: levelX(point.x, dragging: drag), y: point.y), grabbedAt: drag.grabX, grabDepth: drag.grabDepth)
+        let drop = drag.snapshot.drop(at: point, grabbedAt: drag.grabX, grabDepth: drag.grabDepth)
         SidebarDragTiming.dropRan(interval.end())
         // A live folder fills itself: nothing lands inside one, and its own pages keep their order.
         if let folder = drop?.folder, Library.shared.folder(folder)?.live != nil { return nil }
@@ -3451,7 +3447,8 @@ final class SidebarListView: NSView {
                 }
             }
             lastDragPoint = point
-            drag.pointX = levelX(point.x, dragging: drag)
+            // In the folded column a move right sets nothing in; a step left still takes a row out a level.
+            drag.pointX = iconOnly ? min(point.x, drag.grabX) : point.x
             // One target for the pointer: a folder row's middle takes the drop whole, a tab row's offers a split, and
             // the edges of a row are gaps. A page or tab goes in a folder it rests on, or into a folder at the gap it
             // aims at. A folder stays among the pinned rows, wherever the pointer is.

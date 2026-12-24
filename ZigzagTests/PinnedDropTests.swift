@@ -148,8 +148,9 @@ struct PinnedDropFixture {
     }
 
     /// The snapshot a drag of `item` resolves against: the rows on show, the pages left without the ones that leave, and
-    /// the folders they sit in. The line reads it too, so the test compares both answers from the same value.
-    func snapshot(carrying item: SidebarItem) -> DragSnapshot {
+    /// the folders they sit in. The line reads it too, so the test compares both answers from the same value. `folded`:
+    /// in the folded column.
+    func snapshot(carrying item: SidebarItem, folded: Bool = false) -> DragSnapshot {
         let leaving = carried(item)
         let kind: DragKind = switch item {
         case .folder: .folder
@@ -158,7 +159,7 @@ struct PinnedDropFixture {
         }
         let folder: UUID? = if case .folder(let id) = item { id } else { nil }
         return DragSnapshot(rows: rows, order: order(without: leaving), fullOrder: pages.map(\.id), folders: folders,
-                            carried: leaving, kind: kind, carriedFolder: folder)
+                            carried: leaving, kind: kind, carriedFolder: folder, isFlat: folded)
     }
     // MARK: The place transaction
 
@@ -543,6 +544,39 @@ struct PinnedDropTests {
         let nameLine = try #require(shown.line(for: atName, rowGap: gap))
         #expect(nameLine.depth == 2)
         #expect(nameLine.y == edgeLine.y)
+    }
+
+    /// The folded column shows no levels, so the gap below a folder's last row files nothing in it: what comes from
+    /// elsewhere lands after the folder, wherever the pointer is across and however deep it was. The folder's own page
+    /// stays in it, until a step left takes it out.
+    @Test func inTheFoldedColumnAFoldersEndKeepsOnlyItsOwn() throws {
+        var tree = tree
+        func folder(of carried: SidebarItem, below row: SidebarItem, depth: Int, x: CGFloat = 200) throws -> UUID? {
+            let drop = tree.snapshot(carrying: carried, folded: true)
+                .drop(at: try tree.point(in: row, .below, x: x), grabbedAt: 100, grabDepth: depth)
+            return try #require(drop).folder
+        }
+        let reading = try tree.folderID("Reading"), shut = SidebarItem.folder(try tree.folderID("Shut"))
+        let r1 = SidebarItem.bookmark(try tree.pageID("R1")), r12 = SidebarItem.bookmark(try tree.pageID("R12"))
+        let a = SidebarItem.bookmark(try tree.pageID("A")), b = SidebarItem.bookmark(try tree.pageID("B"))
+        let docs = SidebarItem.folder(try tree.folderID("Docs")), f = SidebarItem.bookmark(try tree.pageID("F"))
+        for (carried, depth) in [(f, 0), (a, 1), (b, 2), (docs, 1)] {
+            for x in [CGFloat(100), 200] {
+                #expect(try folder(of: carried, below: r12, depth: depth, x: x) == nil)
+                #expect(try folder(of: carried, below: shut, depth: depth, x: x) == nil)
+            }
+        }
+        // Reading's own pages, from its top and in the last one's own place.
+        for page in [r1, r12] {
+            #expect(try folder(of: page, below: r12, depth: 1) == reading)
+            #expect(try folder(of: page, below: r12, depth: 1, x: 100 - SidebarListView.folderIndent) == nil)
+        }
+        // From a folder inside it, a page still stays in the outer one.
+        tree = PinnedDropFixture()
+        let inner = tree.page("Inner"), last = tree.page("Last")
+        let outer = tree.folder("Outer", holding: [last])
+        tree.folder("Nested", parent: outer, holding: [inner])
+        #expect(try folder(of: .bookmark(inner), below: .bookmark(last), depth: 2) == outer)
     }
 
     /// Docs above Work, its own parent, over Work's name. It leaves Work: a top-level gap above Work.

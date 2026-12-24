@@ -420,17 +420,21 @@ struct TabDropTests {
         #expect(picked.drop(at: onGroup)?.place == .onto(team))
     }
 
-    /// The folded column sets no row in, so a step across nests nothing there: a tab goes where the rows either side
-    /// put it, and one that was under a tab or in a group stays so at the end of that run, never under or in another.
+    /// The folded column sets no row in, so a step right nests nothing there: a tab goes where the rows either side put
+    /// it. One that was under a tab or in a group stays so at the end of that run until a step left takes it out, and
+    /// never goes under or into another.
     @Test func inTheFoldedColumnMovingAcrossNestsNothing() throws {
         let c = SidebarItem.tab(try tree.tabID("C"))
         let a = try tree.tabID("A"), a1 = try tree.tabID("A1"), a1a = try tree.tabID("A1a")
         let b = SidebarItem.tab(try tree.tabID("B")), t2 = SidebarItem.tab(try tree.tabID("T2"))
         let team = try tree.groupID("Team")
-        func parent(of carried: SidebarItem, at gap: SidebarItem, _ band: RowBand, depth: Int = 0) throws -> UUID? {
-            let drop = tree.snapshot(carrying: carried, folded: true)
-                .drop(at: try tree.point(in: gap, band, x: 200), grabbedAt: 0, grabDepth: depth)
-            return try #require(drop).folder
+        let step = SidebarListView.folderIndent
+        func drop(_ carried: SidebarItem, at gap: SidebarItem, _ band: RowBand, depth: Int = 0, x: CGFloat = 200) throws -> SidebarDrop {
+            try #require(tree.snapshot(carrying: carried, folded: true)
+                .drop(at: try tree.point(in: gap, band, x: x), grabbedAt: 100, grabDepth: depth))
+        }
+        func parent(of carried: SidebarItem, at gap: SidebarItem, _ band: RowBand, depth: Int = 0, x: CGFloat = 200) throws -> UUID? {
+            try drop(carried, at: gap, band, depth: depth, x: x).folder
         }
         // Set in as far as the pointer goes, C isn't under B, nor under A1 past the end of A's run.
         #expect(try parent(of: c, at: b, .below) == nil)
@@ -441,10 +445,17 @@ struct TabDropTests {
         #expect(try parent(of: .tab(a1a), at: .tab(a1a), .above, depth: 2) == a1)
         #expect(try parent(of: .tab(a1), at: .tab(a1), .above, depth: 1) == a)
         #expect(try parent(of: .tab(a1), at: b, .below, depth: 1) == nil)
-        // After a group's last tab: in the group for its own tab, past it for any other.
+        // A step left takes it out a level, as in the open sidebar.
+        #expect(try parent(of: .tab(a1a), at: .tab(a1a), .above, depth: 2, x: 100 - step) == a)
+        #expect(try parent(of: .tab(a1a), at: .tab(a1a), .above, depth: 2, x: 100 - step * 2) == nil)
+        // After a group's last tab: in the group for its own tab until a step left, past it for any other.
         let t1 = SidebarItem.tab(try tree.tabID("T1"))
-        #expect(tree.snapshot(carrying: t2, folded: true).tabGapGroup(above: t1, below: c, parent: nil, nestX: 0) == team)
-        #expect(tree.snapshot(carrying: .tab(a1), folded: true).tabGapGroup(above: t2, below: c, parent: nil, nestX: 200) == nil)
+        #expect(try drop(t2, at: t2, .above, depth: 1).place == .gap(above: t1, below: c, depth: 1))
+        #expect(try drop(t2, at: t2, .above, depth: 1, x: 100 - step).place == .gap(above: t1, below: c, depth: 0))
+        #expect(try drop(.tab(a1), at: t2, .below, depth: 1).place == .gap(above: t2, below: c, depth: 0))
+        let set = SidebarListView.indent(depth: 1)
+        #expect(tree.snapshot(carrying: t2, folded: true).tabGapGroup(above: t1, below: c, parent: nil, nestX: set) == team)
+        #expect(tree.snapshot(carrying: .tab(a1), folded: true).tabGapGroup(above: t2, below: c, parent: nil, nestX: set) == nil)
     }
 
     /// Below a row with no tabs under it: short of a step the tab lands after it, a step in the tab

@@ -74,6 +74,8 @@ nonisolated struct DragSnapshot {
     let kind: DragKind
     /// The folder being dragged: a drop never goes into it or into a folder inside it.
     let carriedFolder: UUID?
+    /// The folded column (#737), whose rows show no levels: below a folder's last row, only `homes` keep what's carried.
+    let isFlat: Bool
 
     private let folderByID: [UUID: BookmarkFolder]
     /// Where each page sits in `order`.
@@ -90,18 +92,21 @@ nonisolated struct DragSnapshot {
     private let folderDepth: [UUID: Int]
     /// The carried folder and every folder inside it.
     private let blocked: Set<UUID>
+    /// The folder the carried row is in, and the folders around that one.
+    private let homes: Set<UUID>
     /// The place of an empty folder that has no stored place: the top of its parent, in the folders' own order, as the
     /// list draws it. Without this a drop beside such a folder reads its place from the page line and lands above it.
     private let emptyFolderPlace: [UUID: Double]
 
     init(rows: [DropRow], order: [UUID], fullOrder: [UUID] = [], folders: [BookmarkFolder], carried: Set<SidebarItem>,
-         kind: DragKind, carriedFolder: UUID?) {
+         kind: DragKind, carriedFolder: UUID?, isFlat: Bool = false) {
         self.rows = rows
         self.order = order
         self.folders = folders
         self.carried = carried
         self.kind = kind
         self.carriedFolder = carriedFolder
+        self.isFlat = isFlat
         // A folder's stored rank is a place on the full page line. The indexes and places below are on the line the
         // pages that stay make, so the rank moves with the carried pages: find the last page that stays before it and
         // put the folder just after that page's new index. Without this, a drop beside an empty folder inside a folder
@@ -144,6 +149,15 @@ nonisolated struct DragSnapshot {
         var pageFolder: [UUID: UUID] = [:]
         for folder in folders { for id in folder.bookmarkIDs { pageFolder[id] = folder.id } }
         self.pageFolder = pageFolder
+
+        var homes: Set<UUID> = [], home: UUID?
+        if let carriedFolder {
+            home = folderParent[carriedFolder]
+        } else {
+            for case .bookmark(let id) in carried { home = pageFolder[id] }
+        }
+        while let id = home, homes.insert(id).inserted { home = folderParent[id] }
+        self.homes = homes
 
         // A folder's first and last page, its subfolders' with it, gathered up the tree once.
         var first: [UUID: Int] = [:], end: [UUID: Int] = [:]
@@ -341,7 +355,8 @@ nonisolated struct DragSnapshot {
     ///
     /// A folder row's own bottom band is the same gap, over its whole block. A row with no children below it is the
     /// other side of the same rule: after it, or as its only child. Nil at every other gap, including the gap just
-    /// under a folder's row, and with no pick-up point, where the rows alone set the level.
+    /// under a folder's row, and with no pick-up point, where the rows alone set the level. In the folded column only a
+    /// folder the row is in already takes it, until a step left; any other leaves it after the folder.
     private func boundaryLanding(hit: DropRow?, band: RowBand?, hitIndex: Int?, rawAbove: DropRow?,
                                  rawBelow: DropRow?,
                                  above shownAbove: DropRow?, below shownBelow: DropRow?,
@@ -349,7 +364,9 @@ nonisolated struct DragSnapshot {
                                  index: Int) -> BoundaryLanding? {
         // The carried row's start against the level's own step: a whole step past the level's indent is set in.
         let x = SidebarListView.nestX(pointer: pointerX, grabbedAt: grabbedAt, depth: grabDepth)
-        func setIn(_ level: Int) -> Bool { SidebarListView.setsIn(x, depth: level) }
+        func setIn(_ level: Int, _ folder: UUID) -> Bool {
+            (!isFlat || homes.contains(folder)) && SidebarListView.setsIn(x, depth: level)
+        }
         // 1. A shut or empty folder's own bottom band: the gap after it. An open folder's bottom band is the top
         // inside it, above its first child, and is ordinary.
         if let hit, let hitIndex, case .folder(let id) = hit.item, band == .below,
@@ -360,7 +377,7 @@ nonisolated struct DragSnapshot {
             let above = nearestShown(atOrBefore: end)
             let below = nearestShown(atOrAfter: end + 1)
             let place = folderEnd[id] ?? index
-            if setIn(inside) {
+            if setIn(inside, id) {
                 return BoundaryLanding(level: inside, folder: id, index: place, above: above, below: below)
             }
             return BoundaryLanding(level: below?.depth ?? 0, folder: below.flatMap { parentOnTheWay(to: $0.item) },
@@ -388,7 +405,7 @@ nonisolated struct DragSnapshot {
         // A row below still inside the folder is an ordinary gap, not the block's end.
         if let shownBelow, shownBelow.depth > (folderDepth[folderID] ?? 0) { return nil }
         let place = folderEnd[folderID] ?? index
-        if setIn(inside) {
+        if setIn(inside, folderID) {
             return BoundaryLanding(level: inside, folder: folderID, index: place, above: shownAbove, below: shownBelow)
         }
         return BoundaryLanding(level: shownBelow?.depth ?? 0, folder: shownBelow.flatMap { parentOnTheWay(to: $0.item) },
@@ -553,15 +570,16 @@ nonisolated struct TabDropSnapshot {
     let takesGroup: Bool
     /// Whether a tab row's middle can take what's carried beside it: one page. A picked set lands in the gap there.
     let splits: Bool
-    /// The folded column (#737), whose rows show no levels: moving across nests nothing there.
+    /// The folded column (#737), whose rows show no levels: past the end of a run or a group, only `homes` and the
+    /// carried tab's own group keep it.
     let isFlat: Bool
-    /// The tab the carried tab is under.
-    let home: UUID?
 
     /// Where each tab sits in `list`.
     private let positions: [UUID: Int]
     /// How far each tab is nested.
     private let levels: [UUID: Int]
+    /// The tab the carried tab is under, and the tabs that one is under.
+    private let homes: Set<UUID>
 
     static let empty = TabDropSnapshot(rows: [], rowTabs: [], list: [], nodes: [], groups: [:], openGroups: [:],
                                        carried: [], kind: .page, moving: [], takesGroup: false)
@@ -581,7 +599,10 @@ nonisolated struct TabDropSnapshot {
         self.takesGroup = takesGroup
         self.splits = splits
         self.isFlat = isFlat
-        self.home = home
+        let parents = Dictionary(nodes.map { ($0.id, $0.parent) }, uniquingKeysWith: { first, _ in first })
+        var homes: Set<UUID> = [], up = home
+        while let id = up, homes.insert(id).inserted { up = parents[id] ?? nil }
+        self.homes = homes
         var positions: [UUID: Int] = [:]
         for (position, id) in list.enumerated() { positions[id] = position }
         self.positions = positions
@@ -678,13 +699,12 @@ nonisolated struct TabDropSnapshot {
         guard let grabbedAt, kind != .group else {
             return TabTree.dropParent(before: before, after: after, in: nodes) { _ in false }
         }
-        if isFlat { return TabTree.flatDropParent(before: before, after: after, home: home, in: nodes) }
         let x = SidebarListView.nestX(pointer: pointerX, grabbedAt: grabbedAt, depth: grabDepth)
         // Group tabs are set in one more step.
         let inGroup = before.flatMap { groups[$0] } != nil ? 1 : 0
         // A split is one row at the top level: it goes under no tab, and none goes under it.
         let nests = !(above.map(isSplit) ?? false) && !carried.contains(where: isSplit)
-        return TabTree.dropParent(before: before, after: after, in: nodes, nests: nests) { level in
+        return TabTree.dropParent(before: before, after: after, in: nodes, nests: nests, home: isFlat ? homes : nil) { level in
             SidebarListView.setsIn(x, depth: level + inGroup)
         }
     }
@@ -708,8 +728,8 @@ nonisolated struct TabDropSnapshot {
         case .tab(let id)?:
             guard let group = groups[id] else { return nil }
             if groupBelow == group { return group }
-            // The folded column can't show which: only the group's own tab stays in it.
-            if isFlat { return moving.contains { groups[$0] == group } ? group : nil }
+            // The folded column can't show which: only the group's own tab may stay in it.
+            if isFlat, !moving.contains(where: { groups[$0] == group }) { return nil }
             // Under its last tab: set in, it stays in the group; out a step, it leaves.
             return nestX.map { SidebarListView.setsIn($0, depth: 1) } == true ? group : nil
         default:

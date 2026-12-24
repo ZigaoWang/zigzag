@@ -2487,25 +2487,72 @@ struct SidebarIconsTests {
         #expect(tabs[2].parentID == tabs[1].id, "where the rows leave one place")
     }
 
-    /// Nor does it file a tab in the folder above the line: only the folder's tile or a place between its pages does.
-    @Test(arguments: [false, true])
-    func aDriftBelowAFolderInTheColumnStaysOutOfIt(_ out: Bool) async throws {
+    /// What's carried to below an open folder's last page: a tab, and what a level already set in.
+    enum BelowAFolder { case tab, nestedTab, groupsTab, anotherFoldersPage }
+
+    /// Nor does it file anything in the folder above the line, or a level it had elsewhere: only the folder's tile or a
+    /// place between its pages does.
+    @Test(arguments: [(BelowAFolder.tab, false), (.tab, true), (.nestedTab, false), (.groupsTab, true),
+                      (.anotherFoldersPage, false), (.anotherFoldersPage, true)])
+    func aDriftBelowAFolderInTheColumnStaysOutOfIt(_ carried: BelowAFolder, _ out: Bool) async throws {
         let space = Library.shared.spaces[0].id
-        let (controller, _, tabs, close) = try foldedWindow(["A", "B", "C"], addressed: true)
+        let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C"], addressed: true)
         defer { close() }
-        let filed = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Filed")!, title: "Filed", to: space))
-        let folder = try #require(Library.shared.addFolder(named: "Reading", with: [filed.id], in: space))
-        Library.shared.setFolderOpen(folder.id, true)
-        _ = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Docs")!, title: "Docs", to: space))
+        func pin(_ title: String) throws -> UUID {
+            try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/\(title)")!, title: title, to: space)).id
+        }
+        func folder(_ name: String, with page: UUID) throws {
+            let folder = try #require(Library.shared.addFolder(named: name, with: [page], in: space))
+            Library.shared.setFolderOpen(folder.id, true)
+        }
+        var page: UUID?
+        switch carried {
+        case .tab: break
+        case .nestedTab: try #require(manager.nest(tabs[1], deeper: true))
+        case .groupsTab: try #require(manager.makeGroup(with: [tabs[1]], name: "Team") != nil)
+        case .anotherFoldersPage:
+            let other = try pin("Other")
+            try folder("Elsewhere", with: other)
+            page = other
+        }
+        let filed = try pin("Filed")
+        try folder("Reading", with: filed)
+        _ = try pin("Docs")
         settle(controller)
         let list = controller.sidebar.list
-        let start = try grab({ list.row(for: tabs[0]) }, out: out, in: controller)
-        let last = try #require(list.row(forBookmark: filed.id))
+        let start = try grab({ page.map { list.row(forBookmark: $0) } ?? list.row(for: tabs[1]) }, out: out, in: controller)
+        let last = try #require(list.row(forBookmark: filed))
         try await carry(from: start, to: NSPoint(x: start.x + SidebarListView.folderIndent + 2, y: edge(of: last, top: false).y), in: controller)
-        let pinned = try #require(tabs[0].bookmarkID, "pinned where the line was")
-        #expect(Library.shared.folderID(containing: pinned) == nil)
-        let order = Library.shared.bookmarks(in: space).map(\.title).filter(["Filed", "A", "Docs"].contains)
-        #expect(order == ["Filed", "A", "Docs"], "\(order)")
+        let moved = try #require(page ?? tabs[1].bookmarkID, "pinned where the line was")
+        #expect(Library.shared.folderID(containing: moved) == nil)
+        let pages = Library.shared.bookmarks(in: space).map(\.id), names = Library.shared.bookmarks(in: space).map(\.title)
+        let at = try #require(pages.firstIndex(of: moved))
+        #expect(at > 0 && pages[at - 1] == filed && names.dropFirst(at + 1).first == "Docs", "\(names)")
+    }
+
+    /// Below the last page of its own folder a page stays in it, wherever the pointer drifts to the right; a step left
+    /// takes it out, as in the open sidebar.
+    @Test(arguments: [false, true])
+    func aStepLeftInTheColumnTakesAPageOutOfItsFolder(_ out: Bool) async throws {
+        let space = Library.shared.spaces[0].id
+        let (controller, _, _, close) = try foldedWindow(["A", "B"], addressed: true)
+        defer { close() }
+        let pages = try ["One", "Two"].map { title in
+            try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/\(title)")!, title: title, to: space)).id
+        }
+        let folder = try #require(Library.shared.addFolder(named: "Reading", with: pages, in: space))
+        Library.shared.setFolderOpen(folder.id, true)
+        settle(controller)
+        let list = controller.sidebar.list, step = SidebarListView.folderIndent + 2
+        func order() -> [UUID] { Library.shared.bookmarks(in: space).map(\.id).filter(pages.contains) }
+        let first = try grab({ list.row(forBookmark: pages[0]) }, out: out, in: controller)
+        try await carry(from: first, to: NSPoint(x: first.x + step, y: edge(of: try #require(list.row(forBookmark: pages[1])), top: false).y), in: controller)
+        #expect(order() == [pages[1], pages[0]] && Library.shared.folderID(containing: pages[0]) == folder.id)
+        controller.root.reveal(false)
+        settle(controller)
+        let next = try grab({ list.row(forBookmark: pages[1]) }, out: out, in: controller)
+        try await carry(from: next, to: NSPoint(x: next.x - step, y: edge(of: try #require(list.row(forBookmark: pages[0])), top: false).y), in: controller)
+        #expect(order() == [pages[0], pages[1]] && Library.shared.folderID(containing: pages[1]) == nil)
     }
 
     /// A tab carried onto the favorites becomes a favorite, as from its row.

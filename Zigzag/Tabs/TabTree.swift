@@ -255,34 +255,22 @@ nonisolated enum TabTree {
     /// under a tab whose tabs show below it, or between two tabs of the same group, it joins that group. Set in past
     /// the row above (`nests`), it goes under that row, as its last tab (#523). After a group's last row, the pointer
     /// picks how many levels out it lands, never further out than the row below: `setIn(level)` says whether the
-    /// pointer is set in as far as a row at that level, as for folders.
-    static func dropParent(before: UUID?, after: UUID?, in nodes: [Node], nests: Bool = true, setIn: (Int) -> Bool) -> UUID? {
+    /// pointer is set in as far as a row at that level, as for folders. `home`: the only tabs that may take it that way,
+    /// for the folded column, whose rows show no levels; nil: any.
+    static func dropParent(before: UUID?, after: UUID?, in nodes: [Node], nests: Bool = true, home: Set<UUID>? = nil,
+                           setIn: (Int) -> Bool) -> UUID? {
         let parents = Dictionary(nodes.map { ($0.id, $0.parent) }, uniquingKeysWith: { a, _ in a })
         let levels = self.levels(nodes)
         let below = after.flatMap { parents[$0] ?? nil }
         guard let before else { return nil }
         if let below, below == before { return before }
         let level = levels[before] ?? 0
-        if nests, canNestUnder(level: level), setIn(level + 1) { return before }
+        if nests, canNestUnder(level: level), home?.contains(before) ?? true, setIn(level + 1) { return before }
         var candidate = parents[before] ?? nil
         var seen: Set<UUID> = []
         while let id = candidate, seen.insert(id).inserted {
             if id == below { return id }
-            if setIn(shownLevel((levels[id] ?? 0) + 1)) { return id }
-            candidate = parents[id] ?? nil
-        }
-        return nil
-    }
-
-    /// The same in the folded column, whose rows show no levels: under the tab the row below is under, else under
-    /// `home`, the tab the carried one was already under, while in its run.
-    static func flatDropParent(before: UUID?, after: UUID?, home: UUID?, in nodes: [Node]) -> UUID? {
-        let parents = Dictionary(nodes.map { ($0.id, $0.parent) }, uniquingKeysWith: { a, _ in a })
-        let below = after.flatMap { parents[$0] ?? nil }
-        var candidate = before
-        var seen: Set<UUID> = []
-        while let id = candidate, seen.insert(id).inserted {
-            if id == below || id == home { return id }
+            if home?.contains(id) ?? true, setIn(shownLevel((levels[id] ?? 0) + 1)) { return id }
             candidate = parents[id] ?? nil
         }
         return nil
