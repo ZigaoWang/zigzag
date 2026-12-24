@@ -156,8 +156,8 @@ nonisolated enum ChromiumImporter {
         static let cookies = Choice(rawValue: 16)
     }
 
-    /// A profile's bookmark files: the ones kept on this Mac, and the ones saved to a Google account.
-    static let bookmarkFiles = ["Bookmarks", "AccountBookmarks"]
+    /// A profile's bookmark files: the ones saved to a Google account, which Chrome lists first, and the ones kept on this Mac.
+    static let bookmarkFiles = ["AccountBookmarks", "Bookmarks"]
 
     static func read(_ browser: Browser, _ choice: Choice, in root: URL? = nil) -> ImportBatch {
         var batch = ImportBatch()

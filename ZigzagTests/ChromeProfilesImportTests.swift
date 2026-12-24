@@ -83,7 +83,7 @@ struct ChromeProfilesImportTests {
     }
 
     /// Chrome keeps bookmarks saved to a Google account in a file of their own: alone or beside the ones on this Mac,
-    /// they come over and are counted.
+    /// they come over, first as Chrome lists them, and are counted.
     @Test func bookmarksInAGoogleAccountComeToo() throws {
         let root = try Self.makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -101,7 +101,7 @@ struct ChromeProfilesImportTests {
         try Data(account.utf8).write(to: root.appendingPathComponent("Profile 1/AccountBookmarks"))
         let bookmarks = ChromiumImporter.read(Self.chrome, [.bookmarks], in: root).bookmarks
         #expect(bookmarks.filter { $0.from?.name == "Personal" }.map(\.title) == ["Recipes", "Map"])
-        #expect(bookmarks.filter { $0.from?.name == "Work" }.map(\.title) == ["Tracker", "Docs", "Wiki", "On the Bar", "Elsewhere"])
+        #expect(bookmarks.filter { $0.from?.name == "Work" }.map(\.title) == ["On the Bar", "Elsewhere", "Tracker", "Docs", "Wiki"])
         #expect(bookmarks.first { $0.title == "On the Bar" }?.onBar == true)
         #expect(bookmarks.first { $0.title == "Elsewhere" }?.onBar == false)
         #expect(ChromiumImporter.counts(Self.chrome, in: root).bookmarks == 7)

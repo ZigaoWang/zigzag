@@ -114,7 +114,7 @@ bookmarks and folders in your order.
 - Importing from a browser → its bookmarks bar comes into the Bookmarks Bar and the rest into Other Bookmarks, with its folders in its order; a toast says how many came.
   Test: BookmarkImportTests.aBrowsersBarComesToTheBarAndTheRestToOther
   Test: OrionImportTests.itsBookmarksBarComesToTheBar
-- Importing from Chrome or its kin → bookmarks saved to a Google account, which Chrome keeps in a file of their own, come too, and are counted under its name.
+- Importing from Chrome or its kin → bookmarks saved to a Google account, which Chrome keeps in a file of their own, come too and are counted under its name. The account's come first, then the ones kept on this Mac: Chrome's own default order.
   Test: ChromeProfilesImportTests.bookmarksInAGoogleAccountComeToo
   Test: ChromeProfilesImportTests.anAccountsBookmarksThatCantBeReadAreSaid
 - Importing → each folder's bookmarks and folders in the browser's or the file's exact order (Firefox's and Zen's position in each folder, Chrome's and Safari's lists, Orion's index, the file's lines), and a bookmark without a name stays without one. Changed in 1.0: a folder's folders came after its bookmarks, and a bookmark without a name was given its host.
