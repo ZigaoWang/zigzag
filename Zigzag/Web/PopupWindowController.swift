@@ -553,16 +553,22 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     // MARK: Permissions, as a tab's
 
+    /// How many of its page's questions are up or waiting in the opener's window.
+    private var questionsOut = 0
+
     /// The opener's window asks for the pop-up, which has no question card of its own. It comes forward only when
-    /// the site has no kept answer for `subjects`, and the pop-up comes back in front once answered.
-    private func ask<Answer>(frame: String?, subjects: [String], _ body: (NSWindow?) async -> Answer) async -> Answer {
+    /// the site has no kept answer for `subjects`, and the pop-up comes back in front once all its questions are answered.
+    func ask<Answer>(frame: String?, subjects: [String], _ body: (NSWindow?) async -> Answer) async -> Answer {
         let window = WindowManager.shared.promptHost(for: parentWindow)?.window
             ?? opener.flatMap { WindowManager.shared.promptHost(holding: $0)?.window }
         let key = SitePermissions.answerKey(frame: frame, page: pageSite ?? frame)
         let raises = window != nil && Self.willAsk(subjects, key: key, profile: answerProfile)
-        if raises { window?.makeKeyAndOrderFront(nil) }
+        guard raises else { return await body(window) }
+        questionsOut += 1
+        window?.makeKeyAndOrderFront(nil)
         let answer = await body(window)
-        if raises, !isClosed { self.window?.makeKeyAndOrderFront(nil) }
+        questionsOut -= 1
+        if questionsOut == 0, !isClosed { self.window?.makeKeyAndOrderFront(nil) }
         return answer
     }
 

@@ -18,8 +18,9 @@
   Test: SiteControlsPermissionTests.aRequestForBothTakesTwoAnswers
 - Screen sharing → Don't Allow, Share Screen… or Share Window…, then macOS's own picker.
   Test: SitePermissionsPolicyTests.screenSharingOffersThreeActionsAndKeepsThem
-- A pop-up window's page asks for the camera, microphone, your location or your screen → the question comes in the window that opened the pop-up, which comes to the front; once it's answered, the pop-up is in front again. A request a kept answer settles moves neither window.
+- A pop-up window's page asks for the camera, microphone, your location or your screen → the question comes in the window that opened the pop-up, which comes to the front; once it's answered, and any other the pop-up has there, the pop-up is in front again. A request a kept answer settles moves neither window.
   Test: LiveBlockTests.aPopUpsQuestionBringsTheWindowBehindItForward
+  Test: LiveBlockTests.aPopUpWithTwoQuestionsComesBackAfterTheLast
   Test: LiveBlockTests.aPopUpsKeptAnswerBringsNothingForward
 - A link to an app (zoommtg:) → Cancel or Open, with "Always allow <site> to open <app>".
   Test: PermissionPromptTests.theAppQuestionPutsCancelFirstAndOpenLast

@@ -549,8 +549,8 @@ struct LiveBlockTests {
         }
     }
 
-    /// A pop-up's question is in the window behind it, which comes forward to ask; answered, the pop-up is in front again.
-    @Test func aPopUpsQuestionBringsTheWindowBehindItForward() async throws {
+    /// An empty pop-up in front of the browser window that opened it.
+    private func popUpInFront(_ body: (PopupWindowController, BrowserWindowController) async throws -> Void) async throws {
         try await scratch {
             let space = Library.shared.spaces[0].id
             let manager = TabManager(spaceID: space)
@@ -566,18 +566,56 @@ struct LiveBlockTests {
                                                      parent: controller.window, opener: nil)
             defer { popup.close() }
             #expect(popup.revealHeldPage())
+            popup.window?.makeKeyAndOrderFront(nil)
+            #expect(StayBehind.madeKey === popup.window)
+            try await body(popup, controller)
+        }
+    }
+
+    /// Waits for a question up in `controller`'s window, `count` of them unanswered.
+    private func waitForQuestion(in controller: BrowserWindowController, of count: Int = 1) async throws {
+        func isUp() -> Bool { PermissionPrompt.isShowing(in: controller) && PermissionPrompt.questionsWaiting(in: controller) == count }
+        for _ in 0..<100 where !isUp() { try await Task.sleep(for: .milliseconds(50)) }
+        try #require(isUp())
+    }
+
+    /// A pop-up's question is in the window behind it, which comes forward to ask; answered, the pop-up is in front again.
+    @Test func aPopUpsQuestionBringsTheWindowBehindItForward() async throws {
+        try await popUpInFront { popup, controller in
             let webView = popup.webView
             mockCapture(webView)
             webView.loadHTMLString("<p id='ready'></p>", baseURL: URL(string: site + "/"))
             #expect(try await poll("!!document.getElementById('ready')", in: webView, until: "1") == "1")
-            popup.window?.makeKeyAndOrderFront(nil)
-            #expect(StayBehind.madeKey === popup.window)
             try await askForCamera(in: webView)
-            for _ in 0..<100 where !PermissionPrompt.isShowing(in: controller) { try await Task.sleep(for: .milliseconds(50)) }
-            #expect(PermissionPrompt.isShowing(in: controller))
+            try await waitForQuestion(in: controller)
             #expect(StayBehind.madeKey === controller.window)
             PermissionPrompt.debugAnswer(PermissionAnswer(action: "deny", remember: false), in: controller)
             #expect(try await poll("window.got", in: webView, until: "error:NotAllowedError") == "error:NotAllowedError")
+            #expect(StayBehind.madeKey === popup.window)
+        }
+    }
+
+    /// Two questions from one pop-up take turns in the window behind it, which stays in front until both are answered.
+    @Test func aPopUpWithTwoQuestionsComesBackAfterTheLast() async throws {
+        try await popUpInFront { popup, controller in
+            func ask(for type: WKMediaCaptureType) -> Task<WKPermissionDecision, Never> {
+                Task {
+                    await popup.ask(frame: site, subjects: SitePermissions.mediaTypes(for: type).map(PermissionSubject.media)) { window in
+                        await SitePermissions.decide(frame: site, type: type, window: window, isPrivate: false, tab: nil, profile: Profile.defaultID)
+                    }
+                }
+            }
+            let no = PermissionAnswer(action: "deny", remember: false)
+            let first = ask(for: .camera)
+            try await waitForQuestion(in: controller)
+            let second = ask(for: .microphone)
+            try await waitForQuestion(in: controller, of: 2)
+            PermissionPrompt.debugAnswer(no, in: controller)
+            #expect(await first.value == .deny)
+            #expect(StayBehind.madeKey === controller.window)
+            try await waitForQuestion(in: controller)
+            PermissionPrompt.debugAnswer(no, in: controller)
+            #expect(await second.value == .deny)
             #expect(StayBehind.madeKey === popup.window)
         }
     }
