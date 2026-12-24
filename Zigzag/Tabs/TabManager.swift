@@ -2005,7 +2005,7 @@ final class TabManager {
             let others = pair.ids.filter { $0 != oldID }
             let now = others.map(reopenedID)
             let pages = now.compactMap { self.tab(with: $0) }
-            if pages.count == now.count, pages.allSatisfy({ $0.spaceID == space && $0.bookmarkID == nil }),
+            if pages.count == now.count, groupFits(pages + [tab]),
                let current = split(for: pages[0]), Set(current.ids) == Set(now) {
                 var restored = pair
                 restored.replace(oldID, with: tab.id)

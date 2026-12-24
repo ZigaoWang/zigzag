@@ -208,6 +208,32 @@ import Testing
         }
     }
 
+    /// Unload Pages on a pinned or favorite split of three or four, then one ⌘Z: every page is side by side again as it
+    /// was laid out, on the page you were on.
+    @Test(arguments: [3, 4], [false, true]) func unloadPagesOnAKeptSplitUndoesWhole(count: Int, favorite: Bool) throws {
+        try inWindow((0..<count).map { "Page \($0)" } + ["Other"]) { controller, tabs in
+            let manager = controller.tabManager
+            let pages = Array(tabs[0..<count])
+            manager.makeGroup(pages, shape: count == 3 ? TileShape(regions: [.left, .topRight, .bottomRight], column: 0.4, row: 0.3)
+                : TileShape(regions: [.topLeft, .topRight, .bottomLeft, .bottomRight], column: 0.4, row: 0.3))
+            if favorite { manager.favoriteTab(pages[0]) } else { manager.bookmarkTab(pages[0]) }
+            let marks = pages.compactMap(\.bookmarkID)
+            try #require(marks.count == count)
+            manager.select(pages[2])
+            let shape = try #require(manager.split(for: pages[2])?.shape)
+            let unload = try #require(item("Unload Pages", in: SidebarMenus.itemMenu(for: .pinned(marks[2]), controller: controller)))
+            NSApp.sendAction(try #require(unload.action), to: unload.target, from: unload)
+            #expect(marks.allSatisfy { manager.bookmarkTab(for: $0) == nil })
+            controller.sidebarUndo.undo()
+            let back = marks.compactMap { manager.bookmarkTab(for: $0) }
+            try #require(back.count == count)
+            let split = try #require(manager.split(for: back[2]))
+            #expect(split.ids == back.map(\.id))
+            #expect(split.shape == shape)
+            #expect(manager.selectedTab === back[2])
+        }
+    }
+
     /// A middle-click on a split's row closes the page of the part under the pointer, the other left open.
     @Test func aMiddleClickClosesThePartUnderThePointer() throws {
         try inWindow(["A", "B"]) { controller, tabs in
