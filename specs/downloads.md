@@ -195,6 +195,8 @@
   Test: HandoffPlaceTests.aFileHandoffRowNamesThePlaceInItsOwnSentence
 - Hand off switched in a rule's sheet → Save handoffs to shows for File and hides for URL, at once.
   Test: DownloadRuleTests.switchingHandOffShowsWhereHandoffsAreSaved
+- A rule's sheet → says what File does right under Hand off, and what a service's parameters take right under Parameters.
+  Test: DownloadRuleTests.theSheetsNotesSitUnderWhatTheyExplain
 - A rule's sheet taller than its window → its fields scroll, with a line over the buttons while there's more below and one under the heading while there's more above.
   Test: FormSheetTests.aTallFormShowsThereIsMoreToScroll
 - A File handoff under Default → its file is saved where Save downloads to puts downloads, as before; under Temporary Files it waits in the temporary folder, which macOS clears, so there is no copy in Downloads to clean up afterwards. A handoff that fails or is declined moves its file to the downloads folder.

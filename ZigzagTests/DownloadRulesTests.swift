@@ -1241,6 +1241,29 @@ struct DownloadRuleTests {
         #expect(place.isHidden)
     }
 
+    /// The sheet says what File does right under Hand off, and what a service's parameters take right under them.
+    @MainActor @Test func theSheetsNotesSitUnderWhatTheyExplain() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        DownloadRuleSheet.show(in: host, kind: .jsonRPC)
+        let sheet = try #require(host.subviews.compactMap { $0 as? FormSheet }.last)
+        defer { sheet.close() }
+        sheet.layoutSubtreeIfNeeded()
+        let handoffTitle = String(localized: "Hand off", comment: "Label of the choice between handing off a download rule's URL or its saved file.")
+        let handoff = try #require(sheet.selfAndDescendants(of: DropdownButton.self).first { $0.accessibilityLabel() == handoffTitle })
+        let parameters = try #require(sheet.selfAndDescendants(of: MultilineField.self).first)
+        // The rows' controls and notes, top to bottom.
+        let rows = try #require(handoff.superview).subviews.filter { !$0.isHidden && !($0 is Label) }.sorted { $0.frame.minY < $1.frame.minY }
+        func note(under view: NSView) throws -> String {
+            let index = try #require(rows.firstIndex { $0 === view })
+            return try #require(rows[index + 1] as? NSTextField).stringValue
+        }
+        #expect(try note(under: handoff).hasPrefix("File saves the download in Zigzag first"))
+        #expect(try note(under: parameters).hasPrefix("A JSON array."))
+    }
+
     /// The Keep in dropdown is only for Open; Save rules keep their folder field.
     @Test func theOpenPlaceChoiceIsOnlyForOpen() {
         #expect(DownloadRuleSheet.showsOpenPlace(for: .openFile))

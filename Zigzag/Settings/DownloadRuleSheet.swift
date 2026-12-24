@@ -234,13 +234,13 @@ enum DownloadRuleSheet {
             parametersView = parameters
             actionRows.append(FormSheet.Row(label: String(localized: "Parameters", comment: "Label of the parameters field in a JSON-RPC download rule's sheet."),
                                             view: parameters, height: 110))
+            actionRows.append(.note(String(localized: "A JSON array. Tokens are filled in.",
+                                           comment: "Under the parameters of a JSON-RPC download rule.")))
             let secret = FilledField(placeholder: String(localized: "Token, if the service asks for one", comment: "Placeholder of the token field in a JSON-RPC download rule's sheet. It's kept in the Keychain."), secure: true)
             secret.stringValue = existing.flatMap { HandoffSecrets.secret(for: $0.id) } ?? ""
             secret.toolTip = String(localized: "Kept in the Keychain", comment: "Tooltip on the token field of a JSON-RPC download rule's sheet.")
             secretField = secret
             actionRows.append(FormSheet.Row(label: String(localized: "Token", comment: "Label of the token field in a JSON-RPC download rule's sheet."), view: secret))
-            actionRows.append(.note(String(localized: "A JSON array. Tokens are filled in.",
-                                           comment: "Under the parameters of a JSON-RPC download rule.")))
         case .saveToFolder, .openFile:
             // A destination's kind and, when saving, its folder. The kind row is where "Add File Type…" opens; the
             // folder row is hidden for Open.
@@ -325,6 +325,7 @@ enum DownloadRuleSheet {
                 FormSheet.Row(label: String(localized: "Name", comment: "Label of the name field in a download rule's sheet."), view: name),
                 FormSheet.Row(label: String(localized: "Applies to", comment: "Label of the choice of what a download rule catches, in its sheet."), view: applies),
                 FormSheet.Row(label: String(localized: "Hand off", comment: "Label of the choice between handing off a download rule's URL or its saved file, in its sheet."), view: handoff),
+                handoffNote,
                 FormSheet.Row(label: String(localized: "Match", comment: "Label of the choice of how a download rule matches an address, in its sheet."), view: match),
                 FormSheet.Row(label: source.match == .fileType ? extensionsLabel : addressLabel, view: pattern),
                 FormSheet.Row(label: String(localized: "Match case", comment: "Label of the case choice in a download rule's sheet."), view: matchCase),
@@ -332,8 +333,8 @@ enum DownloadRuleSheet {
                 FormSheet.Row(label: String(localized: "Save handoffs to", comment: "Label of the choice of where a File handoff's file waits, in a download rule's sheet: where downloads go, as before, or Temporary Files, the system's temporary folder."),
                               view: handoffPlace),
             ]
-            patternRow = 4
-            handoffPlaceRow = 7
+            patternRow = 5
+            handoffPlaceRow = 8
         }
         // Destinations take no tokens; address rules list them unless the path is literal (Open App).
         let trailingRows: [FormSheet.Row]
@@ -346,7 +347,7 @@ enum DownloadRuleSheet {
         } else {
             trailingRows = action.kind == .openApp ? [] : [tokens]
         }
-        let rows = matchRows + (isDestination ? [] : [handoffNote]) + actionRows + trailingRows
+        let rows = matchRows + actionRows + trailingRows
 
         func ruleFromFields() -> DownloadRule? {
             var action = action
