@@ -106,7 +106,7 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         }
     }
 
-    /// Where the pointer was at the last key: a row that comes under it there is lit only once the pointer moves.
+    /// Where the pointer was at the last key: until it moves, rows coming and going under it leave the lit page alone.
     private var pointerAtRest: NSPoint?
     private weak var rowAtRest: Row?
     private var pointer: NSPoint? { window.map { InteractiveView.pointer(in: $0) } }
@@ -169,11 +169,12 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
                 row.onClick = { [weak self] _ in self?.onPick?(page) }
                 row.hoverChanged = { [weak self, weak row] hovered in
                     guard let self, let row else { return }
+                    let rests = self.pointer == self.pointerAtRest
                     if hovered {
-                        if self.pointer == self.pointerAtRest { self.rowAtRest = row } else { self.highlighted = index }
+                        if rests { self.rowAtRest = row } else { self.highlighted = index }
                     } else {
                         if self.rowAtRest === row { self.rowAtRest = nil }
-                        if self.highlighted == index { self.highlighted = nil }
+                        if !rests, self.highlighted == index { self.highlighted = nil }
                     }
                 }
                 row.pressChanged = { [weak self] pressed in self?.pill.showPressed(pressed) }

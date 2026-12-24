@@ -645,7 +645,8 @@ struct FolderPeekTests {
         }
     }
 
-    /// A row that comes under a pointer at rest, as the list narrows or scrolls by key, leaves the lit page to the keys.
+    /// Rows coming and going under a pointer at rest, as the list narrows or scrolls by key, leave the lit page to the
+    /// keys.
     @Test func aRestingPointerLeavesTheLitPageToTheKeys() async throws {
         try await inWindow(pages: FolderPeekPanel.maxRows + 6) { controller, folder, pins in
             let window = try #require(controller.window)
@@ -659,6 +660,10 @@ struct FolderPeekTests {
             @MainActor func rows() -> [InteractiveView] { scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? [] }
             let first = try #require(rows().first)
             var pointer = first.convert(NSPoint(x: first.bounds.midX, y: first.bounds.height * 3.5), to: nil)
+            // Just inside the list's edges, where a row only peeks out.
+            let edge = FolderPeekPanel.pad / 2
+            let top = first.convert(NSPoint(x: first.bounds.midX, y: edge), to: nil)
+            let bottom = first.convert(NSPoint(x: first.bounds.midX, y: FolderPeekPanel.rowHeight * CGFloat(FolderPeekPanel.maxRows) + edge), to: nil)
             InteractiveView.debugPointerInWindow = { pointer }
             InteractiveView.heldButtons = { 0 }
             defer {
@@ -673,9 +678,12 @@ struct FolderPeekTests {
             #expect(hovered() == 3 && panel.highlighted == 3)
 
             // Typed: the first match is lit, not the one now under the pointer.
-            panel.filter?.stringValue = "peek"
-            panel.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
-            try #require(rows().count == pins.count)
+            @MainActor func typeFilter() throws {
+                panel.filter?.stringValue = "peek"
+                panel.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
+                try #require(rows().count == pins.count)
+            }
+            try typeFilter()
             #expect(hovered() == 3 && panel.highlighted == 0)
             // ↓ goes on to the last one, the list scrolling under the pointer.
             for step in 1..<pins.count {
@@ -696,6 +704,25 @@ struct FolderPeekTests {
             scroll.contentView.scroll(to: .zero)
             NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: scroll)
             #expect(hovered() == 3 && panel.highlighted == 3)
+
+            // At the list's edges the page just lit is itself carried out from under the pointer, and stays lit.
+            pointer = bottom
+            #expect(hovered() == FolderPeekPanel.maxRows && panel.highlighted == FolderPeekPanel.maxRows)
+            try typeFilter()
+            #expect(hovered() == FolderPeekPanel.maxRows && panel.highlighted == 0)
+            for step in 1..<pins.count {
+                panel.move(1)
+                _ = hovered()
+                #expect(panel.highlighted == step)
+            }
+            pointer = top
+            let from = try #require(hovered())
+            #expect(from > 1 && panel.highlighted == from)
+            for step in (0..<from).reversed() {
+                panel.move(-1)
+                _ = hovered()
+                #expect(panel.highlighted == step)
+            }
         }
     }
 
