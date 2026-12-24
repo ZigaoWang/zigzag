@@ -107,6 +107,8 @@
   Test: SplitDropTests.whatOpensSideBySide
 - Add to Favorites on either page of that pair → that page alone goes to Favorites: the tab leaves the kept page, which stays where it's kept; the kept page stays beside the tab. One ⌘Z puts it back.
   Test: PageItemTests.addToFavoritesOnATabBesideAPinnedPageTakesThatPageAlone
+- Move to Space on the tab of that pair → the tab goes alone, and the kept page stays on screen, whichever of the two you were on.
+  Test: TabCloseSelectionTests.movingTheTabBesideAPinnedPageKeepsThatPageOnScreen
 - A favorite beside a tab, and you go to another space where that favorite is the page you were on → it shows there alone, as when you click it there; the tab stays in its own space.
   Test: TabCloseSelectionTests.aFavoriteBesideATabComesAloneToAnotherSpace
 - That pair takes no third page. A tab dropped in its tab's middle on the page, or a kept page in its kept page's, takes that page's place.

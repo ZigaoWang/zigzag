@@ -2078,9 +2078,12 @@ final class TabManager {
         guard keepsTo(spaceID) else { return }
         // Either half of a split moving together counts: the page you were on leaves with it.
         let wasSelected = panes(of: tab).contains { selectedTab === $0 }
+        // A kept page beside it stays, and stays on screen.
+        let staying = partner(of: tab).flatMap { $0.bookmarkID == nil ? nil : $0 }
         let oldIndex = tabs(in: tab.spaceID).firstIndex { $0 === tab } ?? 0
         move(tab, to: index, in: spaceID, grouping: grouping)
-        if wasSelected { selectAfterClosing(Tab(url: nil, spaceID: currentSpaceID), index: oldIndex) }
+        guard wasSelected else { return }
+        if let staying { selectQuietly(staying) } else { selectAfterClosing(Tab(url: nil, spaceID: currentSpaceID), index: oldIndex) }
     }
 
     // MARK: Duplicates

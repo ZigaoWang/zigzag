@@ -528,6 +528,25 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// The tab beside a pinned page moved to another space leaves alone: the pinned page stays on screen, whichever of
+    /// the two you were on.
+    @Test(arguments: [true, false]) func movingTheTabBesideAPinnedPageKeepsThatPageOnScreen(onThePinnedPage: Bool) throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            let pinned = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/move/beside")!, title: "Pinned", to: space))
+            manager.openBookmark(pinned)
+            let page = try #require(manager.bookmarkTab(for: pinned.id))
+            manager.makeSplit(page, with: tabs[1])
+            if onThePinnedPage { manager.select(page) }
+            manager.moveTabToSpace(tabs[1], spaceID: other)
+            #expect(manager.tabs(in: other).map(\.id) == [tabs[1].id])
+            #expect(manager.currentSpaceID == space)
+            #expect(manager.selectedTab === page)
+            #expect(manager.panes(of: page).count == 1)
+        }
+    }
+
     /// A favorite open here and removed in another window or on another Mac stays as a tab of its space like any other:
     /// picked from another space it takes you back to its own, and ⌘W closes it.
     @Test func aFavoriteRemovedElsewhereIsATabLikeAnyOther() throws {
