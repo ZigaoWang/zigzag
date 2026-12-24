@@ -10,7 +10,7 @@ protocol PageOwner: AnyObject {
     var passwordPage: WKWebView? { get }
     /// The address of the page on screen.
     var passwordPageURL: URL? { get }
-    func observePasswordPageURL(_ body: @escaping () -> Void) -> SignalToken
+    func observePasswordPageURL(_ body: @escaping @MainActor () -> Void) -> SignalToken
     /// Asks whether to save or update a login a site took on its page.
     func askToSave(_ kind: SavePasswordPrompt.Kind, origin: Origin, password: SecretString)
 }
@@ -19,7 +19,7 @@ extension Tab: PageOwner {
     var passwordProfile: Profile { profile }
     var passwordPage: WKWebView? { webView }
     var passwordPageURL: URL? { url }
-    func observePasswordPageURL(_ body: @escaping () -> Void) -> SignalToken {
+    func observePasswordPageURL(_ body: @escaping @MainActor () -> Void) -> SignalToken {
         changed.observe { if $0 == .url { body() } }
     }
     func askToSave(_ kind: SavePasswordPrompt.Kind, origin: Origin, password: SecretString) {

@@ -1184,7 +1184,7 @@ extension PopupWindowController: PageOverlay, PageOwner {
     var passwordProfile: Profile { profile ?? opener?.profile ?? Profiles.shared.default }
     var passwordPage: WKWebView? { webView }
     var passwordPageURL: URL? { shownURL }
-    func observePasswordPageURL(_ body: @escaping () -> Void) -> SignalToken {
+    func observePasswordPageURL(_ body: @escaping @MainActor () -> Void) -> SignalToken {
         let observation = webView.observe(\.url) { _, _ in MainActor.assumeIsolated { body() } }
         return SignalToken { observation.invalidate() }
     }
