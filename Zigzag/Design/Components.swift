@@ -743,8 +743,8 @@ enum PanelMaterial {
 
 // MARK: - Dialogs
 
-/// The top of every dialog (`Tokens.Dialog`): a picture (a site's or an app's icon, or a symbol on a soft circle of
-/// the accent), the question in the heading's weight, and a quiet line under it (the site, the version).
+/// The top of every dialog (`Tokens.Dialog`): a picture (a site's or an app's icon, or a symbol on a soft circle),
+/// the question in the heading's weight, and a quiet line under it (the site, the version).
 final class DialogHeader: NSView {
     private let picture = NSImageView()
     /// The part of the picture that fills its place, as shares of its side: all of it, or an app icon's art.
@@ -837,7 +837,7 @@ final class DialogHeader: NSView {
         circle.isHidden = image == nil
     }
 
-    /// A symbol in the accent on a soft circle of it.
+    /// A symbol in `tint` on a soft circle of it.
     func setSymbol(_ name: String, tint: NSColor) {
         setTemplate(Tokens.Symbol.image(name, size: Tokens.TypeSize.heading), tint: tint)
     }

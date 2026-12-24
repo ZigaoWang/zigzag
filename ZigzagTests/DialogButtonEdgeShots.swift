@@ -286,6 +286,7 @@ struct ButtonRowShots {
             prompt.setFrameOrigin(NSPoint(x: 500, y: 120))
             prompt.isHidden = false
             try check("save-password", in: content, dark: dark)
+            #expect(all(prompt).compactMap { $0 as? FilledField }.map(\.frame.height) == [Tokens.Metric.controlHeight])
         }
     }
 

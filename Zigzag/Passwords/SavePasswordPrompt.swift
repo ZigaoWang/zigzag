@@ -20,10 +20,12 @@ final class SavePasswordPrompt: FloatingPanelView {
 
     /// The site's icon, the question and exactly where the password goes: the one header every dialog has.
     private let header = DialogHeader(title: "")
+    private let usernameField = FilledField(placeholder: String(localized: "Username", comment: "Placeholder of the username field in the save-password prompt."))
+    /// An update's username, which can't be edited, in the field's place.
     private let usernameBox = ColorView(color: Tokens.Color.fieldFill)
-    private let usernameField = PlainTextField(font: Tokens.Font.body(), placeholder: String(localized: "Username", comment: "Placeholder of the username field in the save-password prompt."))
     private let usernameText = Label("", font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
     private let isUpdate: Bool
+    private var usernameView: NSView { isUpdate ? usernameBox : usernameField }
     private let buttons = DialogButtons()
     private let saveButton: PillButton
     private let notNowButton = PillButton(title: String(localized: "Not Now", comment: "Button in the save-password prompt."), style: .plain)
@@ -44,7 +46,7 @@ final class SavePasswordPrompt: FloatingPanelView {
     /// The shared dialog width, or the wide one when its buttons need it.
     private var width: CGFloat { buttons.dialogWidth() }
     private let pad = Tokens.Dialog.padding
-    private let fieldHeight = Tokens.Metric.controlHeight + Tokens.Space.x1
+    private let fieldHeight = Tokens.Metric.controlHeight
 
     private init(kind: Kind, origin: Origin) {
         isUpdate = { if case .update = kind { true } else { false } }()
@@ -59,7 +61,7 @@ final class SavePasswordPrompt: FloatingPanelView {
         if let favicon = site.flatMap({ FaviconStore.shared.cachedIcon(for: $0) }) {
             header.setImage(favicon)
         } else {
-            header.setSymbol("key", tint: Brand.Theme.current.accent)
+            header.setSymbol("key", tint: Tokens.Color.icon)
         }
         usernameBox.wantsLayer = true
         usernameBox.layer?.cornerRadius = Tokens.Radius.field
@@ -67,12 +69,11 @@ final class SavePasswordPrompt: FloatingPanelView {
         switch kind {
         case .save(let username):
             usernameField.stringValue = username
-            usernameBox.addSubview(usernameField)
         case .update(let credential):
             usernameText.stringValue = credential.username.isEmpty ? String(localized: "No username", comment: "Shown in place of a login's username when it has none.") : credential.username
             usernameBox.addSubview(usernameText)
         }
-        [header, usernameBox, buttons].forEach { addSubview($0) }
+        [header, usernameView, buttons].forEach { addSubview($0) }
         buttons.leading = [neverButton]
         buttons.trailing = [notNowButton, saveButton]
         buttons.stacksWhenNarrow = true
@@ -264,7 +265,7 @@ final class SavePasswordPrompt: FloatingPanelView {
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.superview != nil else { return }
-                if let window = self.window, self.bounds.contains(self.convert(window.mouseLocationOutsideOfEventStream, from: nil)) || window.firstResponder === self.usernameField.currentEditor() {
+                if let window = self.window, self.bounds.contains(self.convert(window.mouseLocationOutsideOfEventStream, from: nil)) || window.firstResponder === self.usernameField.field.currentEditor() {
                     self.scheduleHide()
                 } else {
                     self.close(saved: false)
@@ -306,12 +307,11 @@ final class SavePasswordPrompt: FloatingPanelView {
         // The site's icon, then what's being asked and where.
         header.frame = NSRect(x: pad, y: pad, width: inner, height: header.height(for: inner))
         // The username, editable before saving.
-        usernameBox.frame = NSRect(x: pad, y: header.frame.maxY + Tokens.Dialog.gap, width: inner, height: fieldHeight)
-        let fh = ceil(usernameField.intrinsicContentSize.height)
-        usernameField.frame = NSRect(x: Tokens.Space.x3, y: usernameField.centeredY(in: fieldHeight), width: inner - Tokens.Space.x3 * 2, height: fh)
-        usernameText.frame = NSRect(x: Tokens.Space.x3, y: usernameText.centeredY(in: fieldHeight), width: inner - Tokens.Space.x3 * 2, height: usernameText.lineHeight)
+        usernameView.frame = NSRect(x: pad, y: header.frame.maxY + Tokens.Dialog.gap, width: inner, height: fieldHeight)
+        let textX = Tokens.Space.x3 - Label.inset
+        usernameText.frame = NSRect(x: textX, y: usernameText.centeredY(in: fieldHeight), width: inner - textX * 2, height: usernameText.lineHeight)
         // Never at the left; Not Now and Save at the right.
-        let y = usernameBox.frame.maxY + Tokens.Dialog.gap
+        let y = usernameView.frame.maxY + Tokens.Dialog.gap
         buttons.frame = NSRect(x: pad, y: y, width: inner, height: buttons.height(for: inner))
     }
 }

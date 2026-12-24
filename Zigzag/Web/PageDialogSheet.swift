@@ -454,7 +454,7 @@ final class PageDialogSheet: NSView {
     private var bodyHeight: CGFloat { ceil(body.sizeThatFits(NSSize(width: width - pad * 2 + Label.inset * 2, height: 600)).height) }
     /// The message's height as shown: whole, or cut to the lines that leave the buttons in view in a short pane.
     private var shownBodyHeight: CGFloat = 0
-    private let fieldHeight: CGFloat = 36
+    private let fieldHeight = Tokens.Metric.controlHeight
     /// Up to four visible; more scroll.
     private var choicesHeight: CGFloat {
         choiceRows.isEmpty ? 0 : CGFloat(min(choiceRows.count, 4)) * ChoiceRow.height + Tokens.Space.x2

@@ -109,4 +109,19 @@ struct DialogPasswordFixesTests {
         try await until { !page.subviews.contains { $0 is PageDialogSheet } }
         #expect(!page.subviews.contains { $0 is PageDialogSheet })
     }
+
+    /// A site's sign-in has its fields as tall as every other form's.
+    @Test func pageSignInFieldsAreAsTallAsEveryForms() async throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let asking = Task { await PageDialogSheet.ask(in: window, title: "example.com", message: "Hello", fields: [.init(placeholder: "Name"), .init(placeholder: "Password", secure: true)],
+                                                      showsCancel: true, offersBlock: false, page: page) }
+        try await until { page.subviews.contains { $0 is PageDialogSheet } }
+        let sheet = try #require(page.subviews.first { $0 is PageDialogSheet })
+        sheet.layoutSubtreeIfNeeded()
+        #expect(sheet.selfAndDescendants(of: FilledField.self).map(\.frame.height) == [Tokens.Metric.controlHeight, Tokens.Metric.controlHeight])
+        PageDialogSheet.cancel(for: page)
+        _ = await asking.value
+    }
 }

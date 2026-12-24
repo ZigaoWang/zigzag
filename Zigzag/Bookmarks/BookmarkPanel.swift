@@ -6,8 +6,8 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
     private(set) static weak var current: BookmarkPanel?
 
     private let header = DialogHeader(title: "")
-    private let nameLabel = Label(String(localized: "Name", comment: "Label of the name field in the panel Bookmark Page… opens over a bookmarked page."), font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
-    private let folderLabel = Label(String(localized: "Folder", comment: "Label of the folder menu in the panel Bookmark Page… opens over a bookmarked page."), font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
+    private let nameLabel = Label(String(localized: "Name", comment: "Label of the name field in the panel Bookmark Page… opens over a bookmarked page."), font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
+    private let folderLabel = Label(String(localized: "Folder", comment: "Label of the folder menu in the panel Bookmark Page… opens over a bookmarked page."), font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
     let name = FilledField(placeholder: String(localized: "Name", comment: "Placeholder of the name field in the panel Bookmark Page… opens over a bookmarked page."))
     let folder = DropdownButton()
     let newFolder = FilledField(placeholder: String(localized: "New Folder", comment: "Placeholder of the field that names a new folder in the panel Bookmark Page… opens over a bookmarked page."))
@@ -26,7 +26,7 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
 
     private let pad = Tokens.Dialog.padding
     private let gap = Tokens.Space.x3
-    private let rowHeight = Tokens.Metric.controlHeight + Tokens.Space.x1
+    private let rowHeight = Tokens.Metric.controlHeight
 
     private init(bookmark id: UUID, profile: UUID, isNew: Bool, controller: BrowserWindowController) {
         bookmarkID = id
@@ -39,7 +39,7 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
         header.title.stringValue = isNew ? String(localized: "Bookmark Added", comment: "Title of the panel Bookmark Page… opens after bookmarking the page.")
             : String(localized: "Edit Bookmark", comment: "Title of the panel Bookmark Page… opens on a page that's already bookmarked.")
         header.subtitle.stringValue = item?.url.map(CommandRanker.displayURL) ?? ""
-        if let url = item?.url, let icon = BookmarkIcons.shared.icon(for: url) { header.setImage(icon) } else { header.setSymbol("bookmark", tint: Brand.Theme.current.accent) }
+        if let url = item?.url, let icon = BookmarkIcons.shared.icon(for: url) { header.setImage(icon) } else { header.setSymbol("bookmark", tint: Tokens.Color.icon) }
         name.stringValue = item?.title ?? ""
         // A bookmark without a name shows its address here, and keeps no name while the field stays empty.
         if let url = item?.url { name.placeholder = CommandRanker.displayURL(url) }
