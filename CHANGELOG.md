@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- A site can be allowed the camera, microphone, location, notifications or screen sharing for one day, then asks again, in Site Controls and Settings › Privacy › Site Permissions. ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
+
 ### Changed
 - Ad blocking uses EasyList, EasyPrivacy and EasyList China from December 24. The ones before were from November 8. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 

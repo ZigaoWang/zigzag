@@ -50,8 +50,15 @@
   Test: PageLocationTests.locationServicesOffForTheMacAnswersWithAnError
 
 ## What's kept
-- Remember → starts checked for notifications, camera, microphone and location; unchecked for screen, downloads and pop-ups.
+- Camera, microphone, location, notifications and screen sharing questions → Remember is replaced by the duration dropdown: This time, For One Day or Always on this site. It starts at Always on this site for notifications, camera, microphone and location, and This time for screen sharing; private windows and places the site can't remember show only This time. The underlying per-question defaults are unchanged. AI Apps/headless profile pages ignore temporary grants like kept answers and store none.
+  Test: PermissionPromptTests.aScopeQuestionOffersThisTimeOneDayAndAlways
+  Test: PermissionPromptTests.aScopeDropdownIsVisibleWithDefaultAndHidesRemember
+  Test: PermissionPromptTests.aPrivatePromptShowsNoScopeAndKeepsThisTime
+  Test: PermissionPromptTests.aHeadlessPromptRecheckIgnoresTemporaryGrant
+  Test: SitePermissionsPolicyTests.aHeadlessProfileDoesNotReadTemporaryGrant
   Test: PermissionPromptTests.chromeKeptQuestionsStartWithRememberChecked
+- Other questions that keep an answer (downloads, pop-ups and the rest) → keep the Remember checkbox; it starts unchecked for downloads and pop-ups.
+  Test: PermissionPromptTests.aUnsupportedPromptKeepsRemember
 - Answer without Remember → it holds for that page until it navigates or reloads; nothing is kept for the site.
   Test: SiteControlsPermissionTests.aQuestionsAnswerHoldsForThePageOnly
 - Answer with Remember → Allow or Don't Allow is kept for the site.
@@ -105,11 +112,14 @@
   Test: DarkReaderTests.aPageHearsNoOldProxyEvent
 - Changed to Allow → location works again on the open page; the camera and microphone are given on the page's next request, and WebRTC on its next load.
   Test: LocationBlockTests.theGuardComesOffAgainForAnAllowedSite
-- Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request, except for location after a Block, below. Reset Permissions also forgets every open tab's own WebRTC answer for the site.
+- Changed to Ask, or Reset Permissions → for kept answers nothing the page holds ends, and it's asked on its next request, except for location after a Block, below. When Ask or Reset Permissions removes an active one-day grant, the one-day expiry/revoke rules apply instead: camera and microphone end, location watches end, notifications go, screen sharing stops applying to new requests only, and that permission's page-only answers are cleared. Reset Permissions also forgets every open tab's own WebRTC answer for the site.
   Test: LivePermissionsTests.onlyABlockTakesSomethingAway
   Test: LiveBlockTests.resetForgetsEveryTabsOwnWebRTCAnswer
-- Forget on a site, or Reset All…, in Settings › Privacy → the site's open pages hear it at once, as when each permission is changed to Ask. An answer given for one page only stays, and so does a tab's own WebRTC answer.
+  Test: LivePermissionsTests.aOneDayGrantRevokeCutsActiveUse
+- Forget on a site, or Reset All…, in Settings › Privacy → the site's open pages hear it at once, as when each permission is changed to Ask. An answer given for one page only stays, except when the removed answer is that permission's one-day grant: then that permission's page-only answers for the site are cleared too so it asks again, and an active one-day grant ends camera, microphone, location and notifications use while screen sharing stops applying to new requests; a tab's own WebRTC answer stays.
   Test: LivePermissionsTests.forgettingInSettingsReachesTheOpenPages
+  Test: SitePermissionsPolicyTests.aOneDayGrantExpirySignalsAndClearsPageAnswers
+  Test: SitePermissionsPolicyTests.aOneDayGrantRevokeReturnsToAskAndSignals
 - Location changed to Block, then to Ask → an open page that hasn't asked for it since it loaded asks on its next request, without a reload. One that has stays refused until it loads again, so an earlier Allow never comes back without a question.
   Test: LocationBlockTests.askAfterABlockLetsThePageAskAgain
   Test: LocationBlockTests.askAfterABlockNeverBringsBackAnEarlierAllow
@@ -290,3 +300,84 @@
   Test: SiteCompatibilityTests.privateWindowsFollowItAndKeepNothing
 - Boosts saved before it existed → still load, with it off.
   Test: SiteCompatibilityTests.boostsSavedBeforeCompatibilityStillRead
+
+## One-day grants
+- Camera, microphone, location, notifications and screen sharing questions → Remember is replaced by the duration dropdown: This time, For One Day or Always on this site. It starts at Always on this site for notifications, camera, microphone and location, and This time for screen sharing; private windows and places the site can't remember show only This time. Other questions that keep an answer (downloads, pop-ups and the rest) keep the Remember checkbox; it starts unchecked for downloads and pop-ups. AI Apps/headless profile pages ignore kept and one-day answers and store no one-day grant.
+  Test: PermissionPromptTests.aScopeQuestionOffersThisTimeOneDayAndAlways
+  Test: PermissionPromptTests.aScopeDropdownIsVisibleWithDefaultAndHidesRemember
+  Test: PermissionPromptTests.aPrivatePromptShowsNoScopeAndKeepsThisTime
+  Test: PermissionPromptTests.aHeadlessPromptRecheckIgnoresTemporaryGrant
+  Test: ScreenSharingPromptTests.aHeadlessScreenRequestIgnoresTemporaryGrant
+  Test: PermissionPromptTests.aUnsupportedPromptKeepsRemember
+  Test: PermissionPromptTests.chromeKeptQuestionsStartWithRememberChecked
+- Prompt edge cases → a scoped cancel answers nothing; an unsupported prompt's early/in-flight Remember answer keeps `.site` when rememberable; an active temporary grant rechecked or returned in flight stays `.oneDay`/not remembered (never promoted to `.site`); a screen request that cannot remember clamps to `.page`; a duplicate/recheck answer preserves the existing active expiry; an AI Apps/headless profile ignores temporary grants like kept answers in prompt recheck/in-flight and screen requests and stores none.
+  Test: PermissionPromptTests.aScopedCancelAnswersNothing
+  Test: PermissionPromptTests.aUnsupportedEarlyAndInFlightRememberPreservesSite
+  Test: PermissionPromptTests.aRecheckAndInFlightTemporaryAnswerStaysOneDay
+  Test: PermissionPromptTests.aHeadlessPromptRecheckIgnoresTemporaryGrant
+  Test: ScreenSharingPromptTests.aUnrememberableScreenRequestClampsToPageOnly
+  Test: ScreenSharingPromptTests.aHeadlessScreenRequestIgnoresTemporaryGrant
+  Test: SitePermissionsPolicyTests.aDuplicateOneDayAnswerPreservesExpiry
+  Test: SitePermissionsPolicyTests.aPermanentHelpersIgnoreTemporaryGrant
+  Test: SitePermissionsPolicyTests.aHeadlessProfileDoesNotReadTemporaryGrant
+- AI Apps/headless profile → never reads a one-day grant, like kept answers (`kept`/`getsYourData`): prompt recheck/in-flight and screen requests ignore it, decisions/rows ignore it, no temp grant is stored for that profile, and its pages are asked as before.
+  Test: SitePermissionsPolicyTests.aHeadlessProfileDoesNotReadTemporaryGrant
+  Test: PermissionPromptTests.aHeadlessPromptRecheckIgnoresTemporaryGrant
+  Test: ScreenSharingPromptTests.aHeadlessScreenRequestIgnoresTemporaryGrant
+- Embedded-frame one-day grants in host rows → an active temporary grant stored only under a `page|embed:frame|subject` key still shows on its host site's Site Controls and Settings rows as For One Day with the earliest expiry and Revoke One-Day Grant; the summary/choice counts it allowed. Revoke, Ask, Forget or Reset removes every site and embedded temporary key for that permission, preserving each key's own expiry and action when For One Day is re-selected; expiry/revoke emits `temporaryEnded` once per removed key whose exact key has no permanent answer remaining. Embedded-key signals carry the embedded origin and clear only that frame's page-only answer without cutting host or embedded active use.
+  Test: SitePermissionsPolicyTests.aEmbeddedTempGrantShowsInHostRowAndRevokes
+  Test: SitePermissionsPolicyTests.aTemporaryEndedPerRemovedKeyUsesExactPermanentCheck
+  Test: SitePanelLayoutTests.aEmbeddedTempGrantShowsInHostRowAndRevokes
+  Test: SettingsSitePermissionsTests.aEmbeddedTempGrantShowsInHostRowAndRevokes
+  Test: LiveBlockTests.aOneDayEmbeddedGrantRevokeClearsOnlyItsPageAnswerWithoutCuttingThePage
+- For One Day → the permission is allowed for 24 hours from the grant, then the site asks again; it is never stored as a permanent Allow. Rechecking or re-selecting For One Day while the grant is active keeps its original expiry.
+  Test: SitePermissionsPolicyTests.aOneDayGrantAllowsForTwentyFourHoursThenAsks
+  Test: SitePermissionsPolicyTests.aDuplicateOneDayAnswerPreservesExpiry
+- For One Day with Don’t Allow → that answer holds for the page only; no temporary deny is kept and the site asks again next visit.
+  Test: PermissionPromptTests.aOneDayDenyIsPageOnly
+  Test: SitePermissionsPolicyTests.aOneDayDenyStoresNoTemporaryGrant
+- Precedence → a kept Allow or Block wins over a one-day grant; an active one-day grant wins over a page-only answer; then Ask. A prompt never overrides a kept answer; choosing For One Day explicitly in Site Controls or Settings replaces a kept Block or Allow and writes the one-day grant.
+  Test: SitePermissionsPolicyTests.aOneDayGrantNeverOverridesAKepBlockOrPromotesToPermanentAllow
+  Test: SitePermissionsPolicyTests.aKnownAnswerSiteWinsOverTemporaryAndPage
+  Test: PermissionPromptTests.aKnownTemporaryAnswerKeepsItsScope
+  Test: SiteControlsPermissionTests.aExplicitOneDayRowReplacesAKeptBlockWhilePromptRefuses
+- A one-day grant expires at exactly 24 hours → it is removed and the site asks again.
+  Test: SitePermissionsPolicyTests.aOneDayGrantExpiresAtTheBoundaryAndPurges
+- A one-day grant is per profile and per origin (scheme, host and port).
+  Test: SitePermissionsPolicyTests.aOneDayGrantIsPerProfileAndPerOrigin
+- A private window → no one-day option, prompt scope or storage; it follows a one-day grant already kept for the profile like other kept answers, showing it in private Site Controls rows as effective Allow with the single localized expiry status `Allowed until …` until it lapses (never Ask while the expiry says allowed), with no `For One Day` option, no `Revoke One-Day Grant` action, and read-only while that temp is active; private UI cannot write or revoke a one-day grant.
+  Test: SitePermissionsPolicyTests.aPrivateWindowKeepsNoOneDayGrant
+  Test: SiteControlsPermissionTests.aPrivateWindowOffersNoOneDayChoice
+  Test: SiteControlsPermissionTests.aPrivateWindowCannotWriteTemp
+  Test: SiteControlsPermissionTests.aPrivateRowFollowsProfileTempUntilExpiry
+  Test: SitePanelLayoutTests.aPrivateWindowRowFollowsProfileTempUntilExpiry
+- Screen sharing for one day → keeps the chosen Share Screen… or Share Window… action; Site Controls' For One Day uses Share Window….
+  Test: SitePermissionsPolicyTests.aOneDayScreenGrantKeepsItsAction
+  Test: ScreenSharingPromptTests.aOneDayScreenRequestPathKeepsScopeAndAction
+- A one-day grant expires or is revoked while the site's page is open → camera and microphone end, location watches end, notifications go and the page reads Ask; the permission's page-only answers are cleared. Screen sharing stops applying to new requests, while a share already running stays until stopped (WebKit has no API to end it). Each removed temporary key signals `temporaryEnded` only when that exact key has no permanent answer remaining. A one-day grant for an embedded frame clears only that embedded frame's page-only answer on its host page; the host page's own capture, location and notifications continue, and the embedded frame's own active capture, location and notifications use also continues after expiry (no live cut for embedded keys; its next request asks again or follows a kept answer).
+  Test: LiveBlockTests.aOneDayGrantExpiryCutsTheCamera
+  Test: LiveBlockTests.aOneDayGrantExpiryCutsTheMicrophone
+  Test: LiveBlockTests.aOneDayGrantExpiryEndsNotifications
+  Test: LocationBlockTests.aOneDayGrantExpiryEndsALocationWatch
+  Test: LivePermissionsTests.aOneDayGrantExpiryForScreenDoesNotCutLive
+  Test: LiveBlockTests.aOneDayEmbeddedGrantExpiryClearsOnlyItsPageAnswerWithoutCuttingThePage
+- Expiry timing → a main-run-loop timer is set to the earliest active expiry across all profiles and is rescheduled after every one-day set, revoke, expiry or clear; waking from sleep or a system clock change expires due grants and reschedules, and reads never honor an expired grant, so active-use cuts are not delayed by an older later timer.
+  Test: SitePermissionsPolicyTests.aTemporaryExpiryUsesEarliestGrantAcrossProfiles
+  Test: SitePermissionsPolicyTests.aTemporaryExpiryWakeOrClockChangeExpiresAndReschedules
+- A one-day grant is kept in Site Controls and Settings › Privacy › Site Permissions with its single localized expiry status/detail `Allowed until …` (the dropdown supplies `For One Day`; no composed `For One Day (…)` fragments); host rows cover site and embedded temporary grants, show the earliest expiry, and public rows offer `Revoke One-Day Grant`; Ask, Revoke One-Day Grant, Forget or Reset All… ends every temporary key for the permission on that site, embedded keys included. Open Site Controls/Settings refresh on expiry without reopening: a row returns to Ask (or the kept answer) only when `noteAsked`/another kept choice exists, otherwise a temp-only row/site disappears; a Settings row changed there stays Ask until Settings closes.
+  Test: SitePanelLayoutTests.aOneDayGrantShowsExpiryAndRevokesToAsk
+  Test: SitePanelLayoutTests.aEmbeddedTempGrantShowsInHostRowAndRevokes
+  Test: SitePanelLayoutTests.aOneDayGrantExpiryRemovesRowWhenNotAsked
+  Test: SitePanelLayoutTests.aOneDayGrantExpiryRefreshesOpenPanelToAskWhenAsked
+  Test: SettingsSitePermissionsTests.listsOneDayGrantWithExpiry
+  Test: SettingsSitePermissionsTests.aOneDayGrantRevokeActionEndsIt
+  Test: SettingsSitePermissionsTests.aEmbeddedTempGrantShowsInHostRowAndRevokes
+  Test: SettingsSitePermissionsTests.aOneDayGrantExpiryRemovesSiteFromOpenSettings
+  Test: SettingsSitePermissionsTests.aOneDayGrantExpiryRefreshesOpenSettingsRowWhenAnotherChoiceExists
+  Test: SettingsSitePermissionsTests.aOneDayGrantExpiryRefreshesChangedRowToAsk
+- A one-day grant is carried in a backup and not synced with iCloud; whole-second and fractional expiry epochs round-trip through backup apply, malformed entries are ignored and pruned, and older builds ignore the store and never read it as a permanent Allow.
+  Test: SitePermissionsPolicyTests.aOneDayGrantIsBackedUpAndLeavesExistingStoresReadable
+  Test: SitePermissionsPolicyTests.aOneDayGrantBackupRoundTripKeepsIntegerAndFractionalEpochs
+- Pop-ups, downloads, open apps, WebRTC, Apps on This Mac, download-rule handoffs and AI app uploads → no one-day option; their answers and Remember checkbox are unchanged, and `rememberTemporary`/`rememberAnswer` ignore unsupported permission kinds for one-day (no temporary grant written).
+  Test: SiteControlsPermissionTests.oneDayIsOfferedOnlyForSupportedPermissions
+  Test: SitePermissionsPolicyTests.aOneDayGrantIsIgnoredForUnsupportedPermissions

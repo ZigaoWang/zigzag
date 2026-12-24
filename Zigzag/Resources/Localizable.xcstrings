@@ -262552,6 +262552,21 @@
           }
         }
       }
+    },
+    "Allow for" : {
+      "comment" : "VoiceOver label of the duration choice on a site's permission question: how long the answer holds."
+    },
+    "Allowed for one day. You can change this in Site Controls." : {
+      "comment" : "Toast after a site's permission question is answered Allow for one day. Its symbol shows which permission (camera, microphone, location)."
+    },
+    "Allowed until %@" : {
+      "comment" : "Status under a site permission in Site Controls or Settings: the permission is allowed until the date and time shown."
+    },
+    "For One Day" : {
+      "comment" : "Duration choice on a site's permission question: the answer holds for this site for 24 hours, then asks again."
+    },
+    "Revoke One-Day Grant" : {
+      "comment" : "Action in a permission row's menu in Site Controls and Settings: ends a one-day grant for the site."
     }
   },
   "version" : "1.0"
