@@ -835,6 +835,8 @@
   Test: RowSpeakerTests.eachPartOfASplitKeepsItsSpeakerBeforeItsClose
 - A tab's menu, or an open pinned page's or favorite's → Mute Tab or Unmute Tab, even before it plays; it stays muted through a reload and sleep.
   Test: SidebarRowMenuTests.aTabCanBeMutedBeforeItPlays
+- A tab, pinned page or favorite you muted, closed and brought back with ⌘Z or ⇧⌘T → still muted.
+  Test: ReopenLastClosedTests.aMutedTabComesBackMuted
 - Pause the video or audio a tab's sound came from → its speaker goes away after a moment, even if WebKit still says it plays.
   Test: MiniPlayerPageTests.aSoundFromAVideoEndsOnceItStops
 - Pause a tab from its Now Playing card, then go to the tab and leave again → it stays paused, a call too, and its card is back with a Play that plays it.

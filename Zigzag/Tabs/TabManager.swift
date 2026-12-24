@@ -106,6 +106,8 @@ final class TabManager {
         var childIDs: [UUID] = []
         /// Whether the tabs under it were folded away, so they come back folded.
         var isCollapsed = false
+        /// You had muted it: it comes back muted.
+        var isMuted = false
         /// Its tab group; reopening restores it (and the group if it was removed).
         var groupID: UUID? = nil
         /// When it closed, so ⇧⌘T takes the latest closed anywhere, tab or window.
@@ -1404,7 +1406,8 @@ final class TabManager {
     private func liveTab(for bookmark: Bookmark, reopening closed: ClosedTab? = nil) -> Tab {
         if let tab = bookmarkTabs[bookmark.id] { return tab }
         let spaceID = Library.shared.spaceID(ofBookmark: bookmark.id) ?? currentSpaceID
-        let tab = closed.map { Tab(url: $0.url, title: $0.title, spaceID: spaceID, interactionState: $0.interactionState, lastActivated: $0.lastActivated) }
+        let tab = closed.map { Tab(url: $0.url, title: $0.title, spaceID: spaceID, interactionState: $0.interactionState,
+                                   lastActivated: $0.lastActivated, isMuted: $0.isMuted) }
             ?? Tab(url: bookmark.pageURL, title: bookmark.pageTitle, spaceID: spaceID)
         closed?.apply(to: tab)
         tab.isFavorite = Library.shared.isFavorite(bookmark.id)
@@ -1964,7 +1967,7 @@ final class TabManager {
         }
         let space = Library.shared.space(closed.spaceID) != nil ? closed.spaceID : currentSpaceID
         let tab = Tab(url: closed.url, title: closed.title, spaceID: space, interactionState: closed.interactionState,
-                      lastActivated: closed.lastActivated)
+                      lastActivated: closed.lastActivated, isMuted: closed.isMuted)
         closed.apply(to: tab)
         tab.host = host
         watch(tab)
@@ -3650,7 +3653,7 @@ extension TabManager.ClosedTab {
         self.init(id: tab.id, url: tab.url, title: tab.displayTitle, spaceID: tab.spaceID, index: index,
                   interactionState: tab.interactionStateForSaving, customTitle: tab.customTitle, customIcon: tab.customIcon, split: pair,
                   lastActivated: tab.lastActivated, parentID: tab.parentID, childIDs: childIDs, isCollapsed: tab.isCollapsed,
-                  groupID: tab.groupID, bookmarkID: tab.bookmarkID)
+                  isMuted: tab.isMuted, groupID: tab.groupID, bookmarkID: tab.bookmarkID)
     }
 
     /// What it had beyond its page, back on the tab that reopens it.

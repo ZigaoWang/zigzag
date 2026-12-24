@@ -588,7 +588,8 @@ final class Tab: NSObject {
     private let videosReported = Coalescer()
 
     init(id: UUID = UUID(), url: URL?, title: String? = nil, spaceID: UUID, configuration: WKWebViewConfiguration? = nil,
-         interactionState: Data? = nil, lastActivated: Date = Date(), createdAt: Date = Date(), keepsToAIApps: Bool = false) {
+         interactionState: Data? = nil, lastActivated: Date = Date(), createdAt: Date = Date(), isMuted: Bool = false,
+         keepsToAIApps: Bool = false) {
         self.id = id
         // A web view WebKit made for a page's new window shows no address until its first page arrives: the page
         // that opened it can write into it while a load that never finishes would name another site over it.
@@ -602,7 +603,7 @@ final class Tab: NSObject {
         // One of AI Apps' pages in a space of yours stays on their profile, never moved into yours.
         self.keepsToAIApps = keepsToAIApps || (made?.isHeadless == true && !Library.shared.isAIAppsSpace(spaceID))
         // AI apps' tabs start muted, each page with them (`ensureWebView`).
-        self.isMuted = profile.isHeadless
+        self.isMuted = isMuted || profile.isHeadless
         self.pendingConfiguration = configuration
         self.pendingInteractionState = interactionState
         self.lastActivated = lastActivated

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// Tab groups (#209): a folder over one contiguous run of tabs that stays intact, collapses, restores with the session, and is cleared as one.
@@ -948,6 +949,23 @@ struct TabGroupRulesTests {
         #expect(WindowManager.shared.canReopenLastClosed(from: manager))
         WindowManager.shared.reopenLastClosed(from: manager)
         #expect(manager.tabs(in: space).map(\.displayTitle) == ["0", "2"])
+    }
+
+    /// A tab or pinned page you muted comes back muted, its page too; one you didn't comes back with its sound.
+    @Test func aMutedTabComesBackMuted() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (manager, t) = manager()
+        defer { manager.invalidate() }
+        manager.bookmarkTab(t[2])
+        let heard = manager.newTab(url: nil, spaceID: space, select: false)
+        for tab in t[1...] { tab.setMuted(true) }
+        for tab in [heard, t[2], t[1]] { manager.close(tab) }
+        for muted in [true, true, false] {
+            let back = try #require(manager.reopenClosedTab())
+            #expect(back.isMuted == muted)
+            #expect(back.webView?.pageMutedState.map(WKWebView.isAudioMuted) == muted)
+        }
     }
 
     /// A tab back with ⇧⌘T is told to its extensions, as a new tab is (#738).
