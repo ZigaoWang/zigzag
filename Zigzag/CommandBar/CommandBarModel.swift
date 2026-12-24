@@ -189,7 +189,8 @@ enum CommandRanker {
         let url: URL
         /// Retried once over http (`Tab.load`).
         var httpFallback = false
-        /// It could be words too ("nas:5000"): the search is the next row, and selected text doesn't count.
+        /// It could be words too ("nas:5000", a link with a space in it): the search is the next row, and selected text
+        /// doesn't count.
         var mayBeWords = false
     }
 
@@ -202,7 +203,8 @@ enum CommandRanker {
     /// Nil unless the text looks like an address.
     static func destination(from text: String) -> Destination? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !trimmed.contains(" ") else { return nil }
+        guard !trimmed.isEmpty else { return nil }
+        if trimmed.contains(" ") { return destination(withSpaces: trimmed) }
         let lower = trimmed.lowercased()
         // An extension's page as Chrome names it opens as Zigzag's own (Tab.extensionPageAddress).
         if lower.hasPrefix("http://") || lower.hasPrefix("https://") || lower.hasPrefix("file://") || lower.hasPrefix("about:")
@@ -229,6 +231,16 @@ enum CommandRanker {
         guard isTopLevelDomain(tld) else { return nil }
         // https first, then http.
         return URL(string: "https://" + trimmed).map { Destination(url: $0, httpFallback: true) }
+    }
+
+    /// A full address with a space in it past its site, as file shares and chat apps leave them. Words after a site or a
+    /// slash, several links and several lines are a search.
+    private static func destination(withSpaces text: String) -> Destination? {
+        guard text.range(of: #"^(https?://[^/?#\s]+|file://)[/?#]\S*[^/?#\s] (?!.*://).*$"#, options: [.regularExpression, .caseInsensitive]) != nil
+        else { return nil }
+        // With a space left in, URL encodes the %20s already there again.
+        let url = URL(string: text.replacingOccurrences(of: " ", with: "%20"), encodingInvalidCharacters: false) ?? URL(string: text)
+        return url.map { Destination(url: $0, mayBeWords: true) }
     }
 
     /// Strips surrounding quotes, brackets and punctuation. A parenthesis stays if its pair is inside
@@ -630,10 +642,11 @@ enum CommandRanker {
     /// `manager`: the browser window whose tabs and commands are offered; with none (Zigzag Mini on its own), only
     /// pages to open and searches. `history`: the pages History has for the text, read off the main thread
     /// (`HistoryLookup`, asked for `historyLimit` of them; nil while it still is), so these results never wait on History.
-    /// `minis`: the pages of open standalone Zigzag Minis (`MiniWindowController.switchable`).
+    /// `minis`: the pages of open standalone Zigzag Minis (`MiniWindowController.switchable`). `severalLines`: the text
+    /// was pasted from several lines, so a space in it isn't an address's.
     static func results(for text: String, manager: TabManager?, profile: Profile, suggestions: [String], history: [HistoryEntry]?,
                         editingCurrent: Bool, historyOnly: Bool, leavingOutFailed: Bool = false,
-                        sources: CommandBarSources = .current, minis: [Tab] = []) -> [CommandResult] {
+                        sources: CommandBarSources = .current, minis: [Tab] = [], severalLines: Bool = false) -> [CommandResult] {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // Search history asks for history itself, so the History switch leaves it alone.
         let includesHistory = sources.history || historyOnly
@@ -691,7 +704,7 @@ enum CommandRanker {
             }
         }
         if !historyOnly {
-            let destination = Self.destination(from: query)
+            let destination = Self.destination(from: query).flatMap { severalLines && $0.mayBeWords ? nil : $0 }
             if let destination {
                 let url = destination.url
                 add(CommandResult(kind: .open(url, httpFallback: destination.httpFallback), title: displayURL(url), detail: "",

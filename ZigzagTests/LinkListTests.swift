@@ -186,6 +186,25 @@ struct LinkListTests {
         }
     }
 
+    /// A link and words pasted from several lines are searched, edited or not; a link with a space pasted next opens.
+    @Test func aLinkAndWordsFromSeveralLinesAreSearched() throws {
+        try inWindow { controller, _ in
+            let bar = controller.commandBar
+            bar.show(mode: .newTab)
+            defer { bar.dismiss() }
+            func opens() -> Bool { kinds(bar).contains { if case .open = $0 { true } else { false } } }
+            paste("http://127.0.0.1:9/a\nsome words", into: bar)
+            guard case .search? = kinds(bar).first else { Issue.record("not searched"); return }
+            #expect(!opens())
+            bar.debugType((bar.debugState["typed"] as? String ?? "") + " more")
+            #expect(!opens())
+            let plan = "http://127.0.0.1:9/Shared Documents/Plan.pdf"
+            let address = try #require(URL(string: "http://127.0.0.1:9/Shared%20Documents/Plan.pdf"))
+            paste(plan, into: bar)
+            #expect(Array(kinds(bar).prefix(2)) == [.open(address), .search(plan)])
+        }
+    }
+
     @Test func editingThePastedTextTakesTheOfferAway() throws {
         try inWindow { controller, _ in
             let bar = controller.commandBar

@@ -261,6 +261,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private var linkList: (text: String, links: [LinkList.Link])?
     /// What a paste is putting in the field, line breaks and all, until the field says it changed.
     private var pasted: String?
+    /// The field's text while it holds words pasted from several lines, edited or not: a search, not an address with spaces.
+    private var pastedLines: String?
     /// Whether a list of links can open from here: where a browser window's tabs open one by one, not in a split's, a
     /// Mini's, History's or a site's own search.
     private var takesLinkLists: Bool { controller != nil && !isScoped && (mode == .newTab || mode == .editCurrent) }
@@ -906,7 +908,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         var results = CommandRanker.results(for: query, manager: host.commandBarTabs, profile: host.commandBarProfile, suggestions: suggestions, history: pages,
                                             editingCurrent: mode == .editCurrent, historyOnly: mode == .history,
                                             leavingOutFailed: controller == nil, sources: sources,
-                                            minis: sources.openTabs && mode != .split ? MiniWindowController.switchable.filter { $0 !== host.commandBarTab } : [])
+                                            minis: sources.openTabs && mode != .split ? MiniWindowController.switchable.filter { $0 !== host.commandBarTab } : [],
+                                            severalLines: pastedLines == typed)
         #if DEBUG
         CommandBarTiming.log("results", typed: typed, source: source, start: resultsStarted, rows: results.count)
         #endif
@@ -1337,6 +1340,9 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             setKeyword(entered.keyword, text: entered.rest, typedBefore: String(text.prefix { $0 != " " }))
             return
         }
+        let severalLines = pasted?.trimmingCharacters(in: .whitespacesAndNewlines).contains(where: \.isNewline) == true
+        let keepsLines = pastedLines == typed && text.contains(" ") && pasted.map { !LinkList.isOnly($0, in: text) } ?? true
+        pastedLines = severalLines || keepsLines ? text : nil
         typed = text
         completion = nil
         completionAsked = nil

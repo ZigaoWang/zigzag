@@ -86,10 +86,18 @@
 ## Typing an address
 - A host and the start of its port (localhost:5) → it completes to the server you've used that goes on so (localhost:5173), whether it's pinned, a favorite, open or in History, on the scheme it was used with.
   Test: CommandBarSearchIndexTests.theStartOfAPortCompletes
+- A full http, https or file address with a space in it past its site (https://files.example.com/Shared Documents/Plan.pdf), typed, pasted or dropped on an address → it opens with the space as %20, with the web search for it in the next row. What's encoded in it already stays as it is.
+  Test: AddressTests.aFullAddressMayHaveSpacesInIt
+  Test: AddressDropTests.textThatReadsAsAnAddressLoads
+- A site with words after it (https://example.com is down), several links on one line, or a link and words pasted or dropped from several lines, edited or not → searched.
+  Test: AddressTests.aFullAddressMayHaveSpacesInIt
+  Test: AddressDropTests.otherTextIsSearchedFor
+  Test: LinkListTests.aLinkAndWordsFromSeveralLinesAreSearched
 - A server's short name with a port, or with a slash right after it and nothing more (nas:5000, router/) → it opens over http, with the web search for it in the next row; pasted with Paste and Go or dropped on an address, it opens too. A word alone, and/or, 16:9 and 10:30 are searched.
   Test: AddressTests.aServersShortNameTakesAPortOrASlash
   Test: AddressDropTests.textThatReadsAsAnAddressLoads
-- The same in text selected on a page → no Open for it in the right-click menu.
+- Either of these selected in a page's text → no Open for it in the right-click menu.
+  Test: AddressTests.aFullAddressMayHaveSpacesInIt
   Test: AddressTests.aServersShortNameTakesAPortOrASlash
 
 ## Pasting a list of links

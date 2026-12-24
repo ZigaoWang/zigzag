@@ -30,6 +30,7 @@ struct AddressDropTests {
         #expect(go("  https://example.com/path \n") == "https://example.com/path")
         #expect(go("localhost:8080") == "http://localhost:8080")
         #expect(go("nas:5000") == "http://nas:5000")
+        #expect(go("https://example.com/Shared Documents/Plan.pdf\n") == "https://example.com/Shared%20Documents/Plan.pdf")
         #expect(go("github.com/ZigaoWang/zigzag") == "https://github.com/ZigaoWang/zigzag")
     }
 
@@ -40,6 +41,7 @@ struct AddressDropTests {
         #expect(go("someone@example.com")?.hasPrefix("https://duckduckgo.com/") == true)
         // Over lines, one search.
         #expect(go("first line\nsecond") == "https://duckduckgo.com/?q=first%20line%20second")
+        #expect(go("https://example.com/a\nsome words")?.hasPrefix("https://duckduckgo.com/") == true)
     }
 
     @Test func nothingUsableIsRefused() {

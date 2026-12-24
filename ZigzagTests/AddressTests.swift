@@ -54,6 +54,29 @@ struct AddressTests {
         #expect(CommandRanker.destination(from: "go to example.com") == nil)
     }
 
+    /// A full address may have spaces past its site: they're encoded and the search is one row down. Words after a site,
+    /// several links and several lines are searched.
+    @Test func aFullAddressMayHaveSpacesInIt() {
+        let plan = "https://files.example.com/Shared Documents/Plan.pdf"
+        for (text, address) in [
+            (plan, "https://files.example.com/Shared%20Documents/Plan.pdf"),
+            ("file:///Users/me/My File.pdf", "file:///Users/me/My%20File.pdf"),
+            ("https://example.com?q=two words", "https://example.com?q=two%20words"),
+            // Encoded in part already, or not at all.
+            ("https://example.com/caf%C3%A9 menu.pdf", "https://example.com/caf%C3%A9%20menu.pdf"),
+            ("https://example.com/Our Café.pdf", "https://example.com/Our%20Caf%C3%A9.pdf")
+        ] {
+            let destination = CommandRanker.destination(from: text)
+            #expect(destination?.url.absoluteString == address && destination?.mayBeWords == true, "\(text)")
+            #expect(CommandRanker.destination(fromSelection: text) == nil, "\(text)")
+        }
+        for text in ["https://example.com is down", "https://example.com/ is down", "https://example.com/a https://example.com/b",
+                     "https://example.com/a b\nc", "see https://example.com/a b", "example.com/a b", "about:blank b"] {
+            #expect(CommandRanker.destination(from: text) == nil, "\(text)")
+        }
+        #expect(SuggestionFetcher.url(for: plan, engine: .duckDuckGo, isOn: true) == nil)
+    }
+
     /// A server's short name opens over http with a port or a slash right after it, the search one row down; a word, a
     /// ratio or a time is searched.
     @Test func aServersShortNameTakesAPortOrASlash() {
