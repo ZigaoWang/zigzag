@@ -91,7 +91,7 @@
 - A full http, https or file address with a space in it past its site (https://files.example.com/Shared Documents/Plan.pdf), typed, pasted or dropped on an address → it opens with the space as %20, with the web search for it in the next row. What's encoded in it already stays as it is.
   Test: AddressTests.aFullAddressMayHaveSpacesInIt
   Test: AddressDropTests.textThatReadsAsAnAddressLoads
-- A site with words after it (https://example.com is down), several links on one line, or a link and words pasted or dropped from several lines, edited or not → searched.
+- A site with words after it (https://example.com is down), several links on one line, or a link and words pasted or dropped from several lines, edited or not → searched, with suggestions as for any words.
   Test: AddressTests.aFullAddressMayHaveSpacesInIt
   Test: AddressDropTests.otherTextIsSearchedFor
   Test: LinkListTests.aLinkAndWordsFromSeveralLinesAreSearched

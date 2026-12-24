@@ -707,8 +707,8 @@ enum CommandRanker {
                                   symbol: action.symbol), key: "action:\(action.id)")
             }
         }
+        let destination = destination(from: query).flatMap { severalLines && $0.mayBeWords ? nil : $0 }
         if !historyOnly {
-            let destination = Self.destination(from: query).flatMap { severalLines && $0.mayBeWords ? nil : $0 }
             if let destination {
                 let url = destination.url
                 add(CommandResult(kind: .open(url, httpFallback: destination.httpFallback), title: displayURL(url), detail: "",
@@ -823,7 +823,7 @@ enum CommandRanker {
             }
         }
 
-        if !historyOnly && url(from: query) == nil {
+        if !historyOnly && destination == nil {
             for suggestion in suggestions.prefix(4) where suggestion.lowercased() != query.lowercased() {
                 add(CommandResult(kind: .suggestion(suggestion), title: suggestion, detail: "", symbol: "magnifyingglass"), key: "search:\(suggestion)")
             }
@@ -852,20 +852,20 @@ final class SuggestionFetcher {
         set { UserDefaults.standard.set(newValue, forKey: "SearchSuggestions") }
     }
 
-    /// Where a query would be sent for suggestions, or nil when it stays on the Mac.
-    static func url(for query: String, engine: SearchEngine, isOn: Bool) -> URL? {
+    /// Where a query would be sent for suggestions, or nil when it stays on the Mac. `severalLines`: as in `CommandRanker.results`.
+    static func url(for query: String, engine: SearchEngine, isOn: Bool, severalLines: Bool = false) -> URL? {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
-        guard isOn, trimmed.count >= 2, CommandRanker.url(from: trimmed) == nil else { return nil }
+        guard isOn, trimmed.count >= 2, severalLines || CommandRanker.url(from: trimmed) == nil else { return nil }
         return engine.suggestionsURL(trimmed)
     }
 
     /// `completion` gets an empty list when the engine can't be reached, and isn't called after another fetch or `cancel`.
-    func fetch(_ query: String, completion: @escaping ([String]) -> Void) {
+    func fetch(_ query: String, severalLines: Bool = false, completion: @escaping ([String]) -> Void) {
         task?.cancel()
         #if DEBUG
         if let debugAnswer { debugAsked.append(query); completion(debugAnswer(query)); return }
         #endif
-        guard let url = Self.url(for: query, engine: Library.shared.searchEngine, isOn: Self.isOn) else { completion([]); return }
+        guard let url = Self.url(for: query, engine: Library.shared.searchEngine, isOn: Self.isOn, severalLines: severalLines) else { completion([]); return }
         let session = session()
         task = Task {
             try? await Task.sleep(for: .milliseconds(90))

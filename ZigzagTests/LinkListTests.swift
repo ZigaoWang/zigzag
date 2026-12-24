@@ -192,17 +192,22 @@ struct LinkListTests {
             let bar = controller.commandBar
             bar.show(mode: .newTab)
             defer { bar.dismiss() }
+            bar.debugFetcher.debugAnswer = { _ in ["zq idea"] }
             @MainActor func opens() -> Bool { kinds(bar).contains { if case .open = $0 { true } else { false } } }
             paste("http://127.0.0.1:9/a\nsome words", into: bar)
             guard case .search? = kinds(bar).first else { Issue.record("not searched"); return }
-            #expect(!opens())
+            #expect(!opens() && kinds(bar).contains(.suggestion("zq idea")))
             bar.debugType((bar.debugState["typed"] as? String ?? "") + " more")
             #expect(!opens())
             let plan = "http://127.0.0.1:9/Shared Documents/Plan.pdf"
             let address = try #require(URL(string: "http://127.0.0.1:9/Shared%20Documents/Plan.pdf"))
             paste(plan, into: bar)
-            #expect(Array(kinds(bar).prefix(2)) == [.open(address), .search(plan)])
+            #expect(Array(kinds(bar).prefix(2)) == [.open(address), .search(plan)] && !kinds(bar).contains(.suggestion("zq idea")))
         }
+        // Its suggestions are the engine's, as any search's; a link's text stays on this Mac.
+        let text = "http://127.0.0.1:9/a some words"
+        #expect(SuggestionFetcher.url(for: text, engine: .duckDuckGo, isOn: true, severalLines: true) != nil)
+        #expect(SuggestionFetcher.url(for: text, engine: .duckDuckGo, isOn: true) == nil)
     }
 
     @Test func editingThePastedTextTakesTheOfferAway() throws {

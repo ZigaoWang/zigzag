@@ -1380,7 +1380,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // Searching history stays on this Mac: nothing you type there goes to the search engine. Nor does a list of links.
         guard mode != .history, linkList == nil else { fetcher.cancel(); return }
         let text = typed
-        fetcher.fetch(text) { [weak self] list in
+        fetcher.fetch(text, severalLines: pastedLines == text) { [weak self] list in
             guard let self, self.isVisible, self.typed == text else { return }
             self.suggestions = list
             self.mergeArrived(source: "suggestions")
