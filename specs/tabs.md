@@ -78,11 +78,13 @@
 - A reload, Back or Zigzag loading a page again (its tab woken or restored, or its process ended) that would send a form again → asks “Send the form again?” first, in tabs and pop-ups. Send Again goes on. Cancel, or Stop, sends nothing and leaves the page as it was; with no page there to leave, the error page is in its place. Going elsewhere takes the question away.
   Test: LeavePageTests.reloadingWhatAFormLedToAsksFirst
   Test: LeavePageTests.goingBackToWhatAFormLedToAsksFirst
-  Test: LeavePageTests.callingOffBackLeavesAPDFInItsViewer
   Test: LeavePageTests.stopOrGoingElsewhereTakesTheQuestionAway
   Test: LeavePageTests.aPageThatStoppedAsksBeforeItSendsItsForm
   Test: LeavePageTests.aSleepingTabAsksBeforeItSendsItsForm
   Test: LeavePageTests.aPopUpAsksBeforeItSendsItsFormAgain
+- It asks while a PDF's viewer or Reader covers the page → the question is over that, Return and Esc answer it, and Cancel leaves the PDF or the article there. Close Reader meanwhile → the question is on the page.
+  Test: LeavePageTests.callingOffBackLeavesAPDFInItsViewer
+  Test: LeavePageTests.theQuestionShowsOverReader
 - Reload a page no form led to → it reloads, never asking.
   Test: LeavePageTests.aPageNoFormLedToReloadsWithoutAsking
 - Tab pictures (for previews, the switcher and tabs asleep) kept in memory past each tab's own → under a budget of about twelve screenfuls, 48 to 192 MB, the latest kept; memory short, or Zigzag in the background for 10 minutes, lets them go, and each is read back from disk.

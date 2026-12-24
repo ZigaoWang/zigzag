@@ -574,19 +574,54 @@ import WebKit
         }
     }
 
-    /// A PDF stays in Zigzag's viewer when Back from it is called off.
+    /// Esc, pressed in `window`.
+    private func pressEsc(in window: NSWindow) throws {
+        NSApp.sendEvent(try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                      windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
+                                                      charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)))
+    }
+
+    /// A PDF stays in Zigzag's viewer, the question over it, when Back from it is called off.
     @Test func callingOffBackLeavesAPDFInItsViewer() async throws {
         try await afterAForm { controller, tab, _, forms in
             _ = try await goOn(tab, to: "/paper.pdf")
             #expect(await until(10) { tab.pdfViewer?.document != nil })
-            let viewer = try #require(tab.pdfViewer)
+            let viewer = try #require(tab.pdfViewer), window = try #require(controller.window)
+            window.makeFirstResponder(viewer.pdfView)
             tab.goBack()
             #expect(await until { asking(controller) })
-            PageDialogSheet.debugCancel()
+            let sheet = try #require(viewer.subviews.last as? PageDialogSheet, "under the viewer, where it can't be seen")
+            #expect(sheet.frame == viewer.bounds)
+            try pressEsc(in: window)
             #expect(await until { !asking(controller) })
             try await Task.sleep(for: .milliseconds(300))
-            #expect(tab.pdfViewer === viewer && viewer.window === controller.window)
+            #expect(tab.pdfViewer === viewer && viewer.window === window)
             #expect(tab.url?.path == "/paper.pdf" && forms.count == 1)
+        }
+    }
+
+    /// Esc answers the question before it closes Reader; Reader closed while it asks leaves it on the page.
+    @Test func theQuestionShowsOverReader() async throws {
+        try await afterAForm { controller, tab, _, forms in
+            let page = try #require(tab.webView), window = try #require(controller.window)
+            let article = Reader.Article(title: "T", byline: "", site: "S", content: "<p>x</p>", length: 1, lang: "en")
+            controller.showReader(article, in: tab, from: try #require(tab.url), store: .nonPersistent())
+            let reader = try #require(controller.readerHere)
+            tab.reload()
+            #expect(await until { asking(controller) })
+            #expect(reader.subviews.last is PageDialogSheet, "under Reader, where it can't be seen")
+            try pressEsc(in: window)
+            #expect(await until { !asking(controller) && !tab.isLoading })
+            #expect(controller.readerHere === reader)
+
+            tab.reload()
+            #expect(await until { asking(controller) })
+            controller.toggleReader()
+            #expect(!controller.isShowingReader && asking(controller))
+            #expect(page.subviews.last is PageDialogSheet)
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(page.title == "sent" && forms.count == 1)
         }
     }
 

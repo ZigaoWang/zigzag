@@ -227,7 +227,7 @@ final class Tab: NSObject {
     /// Settings, over the page while the tab is at zigzag://settings; nil for any other page.
     private(set) var settingsView: SettingsView?
     /// Reader's web view while it covers the page; snapshots use it.
-    weak var readerWebView: WKWebView?
+    weak var readerWebView: WKWebView? { didSet { changed.send(.reader) } }
     /// The profile Settings was asked to show before this tab had its page: shown once it has.
     private var settingsProfileAsked: UUID?
     /// The extension Settings was asked to open before this tab had its page: opened once it has.
@@ -2094,6 +2094,9 @@ final class Tab: NSObject {
 
     /// A page Zigzag draws itself (Settings, a PDF, a Quick Look file): on screen as soon as it's shown.
     var drawsItself: Bool { settingsView != nil || pdfViewer != nil || quickLookViewer != nil }
+
+    /// What lies over its page and hides all of it: Reader, or what Zigzag draws itself.
+    var pageCover: NSView? { readerWebView?.superview ?? pdfViewer ?? quickLookViewer ?? settingsView }
 
     @objc(_webView:renderingProgressDidChange:)
     func webView(_ webView: WKWebView, renderingProgressDidChange events: UInt) {

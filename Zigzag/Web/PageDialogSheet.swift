@@ -181,6 +181,7 @@ final class PageDialogSheet: NSView {
             // The page turned dark or light while it asks: the sheet turns with it.
             sheet.pageToken = sheet.pageTab?.changed.observe { [weak sheet] change in
                 if [.themeColor, .darkPage, .pdf, .settings, .webView].contains(change) { sheet?.matchPage() }
+                if [.pdf, .settings, .reader].contains(change), let sheet, let page = sheet.page { sheet.place(over: page) }
             }
             sheet.answers = tag
             sheet.homeWindow = window
@@ -194,10 +195,6 @@ final class PageDialogSheet: NSView {
                     sheet.finish(.cancelled)
                 }
             }
-            // A page not shown yet is transparent, and all in it (`Tab.hidePage`): its sheet lies over it instead.
-            let unseen = page?.alphaValue == 0 ? page?.superview : nil
-            sheet.frame = unseen == nil ? host.bounds : host.frame
-            sheet.autoresizingMask = [.width, .height]
             sheet.layer?.backgroundColor = sheet.cgColor(Tokens.Color.scrim)
             // Return answers (the page asked, and is waiting); Escape cancels. Only while it's on screen, and only when
             // the keyboard is on its page: typing in the sidebar's address, or another pane, stays there.
@@ -226,9 +223,20 @@ final class PageDialogSheet: NSView {
             // A background tab's sheet waits until the tab is in front (`viewDidMoveToWindow` shows it). In front,
             // What's New makes way for it.
             WhatsNewSheet.makeRoom(in: host.window)
-            (unseen ?? host).addSubview(sheet)
-            if sheet.liesOverPage { sheet.pageTab?.standInChanged() }
+            sheet.place(over: host)
         }
+    }
+
+    /// Into `host`, or where it's seen while `host` isn't: in what covers the page (`Tab.pageCover`), or over a page not
+    /// shown yet, which is transparent with all in it (`Tab.hidePage`).
+    private func place(over host: NSView) {
+        let unseen = page?.alphaValue == 0 ? page?.superview : nil
+        let base = pageTab?.pageCover ?? unseen ?? host
+        guard superview !== base else { return }
+        frame = base === unseen ? host.frame : base.bounds
+        autoresizingMask = [.width, .height]
+        base.addSubview(self)
+        if liesOverPage { pageTab?.standInChanged() }
     }
 
     private var pageToken: SignalToken?
@@ -254,13 +262,16 @@ final class PageDialogSheet: NSView {
         layer?.backgroundColor = cgColor(Tokens.Color.scrim)
     }
 
-    /// Whether the keyboard is with this dialog: in one of its fields, or on the page it covers.
+    /// Whether the keyboard is with this dialog: in one of its fields, or on the page or viewer it covers.
     private var ownsKeyboard: Bool {
         guard let responder = window?.firstResponder as? NSView else { return page == nil }
         if responder.isDescendant(of: self) { return true }
         guard let page else { return true }
-        return responder.isDescendant(of: page)
+        return responder.isDescendant(of: page) || pageTab?.pageCover.map { responder.isDescendant(of: $0) } == true
     }
+
+    /// Where typing goes once it's answered: the page, which hands it on to a viewer over it, or Reader's article.
+    private var typingPlace: NSView? { pageTab?.readerWebView ?? page }
 
     /// Answered another way (an extension gave the sign-in it asks for): the sheet tagged so goes, with these values.
     /// Whether one was up to answer.
@@ -369,9 +380,10 @@ final class PageDialogSheet: NSView {
         monitor = nil
         if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
         closeObserver = nil
+        pageToken = nil
         // Typing goes back to the page, not nowhere.
         if let window, let responder = window.firstResponder as? NSView, responder.isDescendant(of: self) {
-            window.makeFirstResponder(page)
+            window.makeFirstResponder(typingPlace)
         }
         let completion = self.completion
         self.completion = { _ in }
@@ -422,9 +434,9 @@ final class PageDialogSheet: NSView {
             guard let self, self.window === window else { return }
             if let first = self.inputs.first {
                 window.makeFirstResponder(first.field)
-            } else if !(window.firstResponder is NSView), let page = self.page {
+            } else if !(window.firstResponder is NSView), let place = self.typingPlace {
                 // Nothing has the keyboard: the page does, so Return answers.
-                window.makeFirstResponder(page)
+                window.makeFirstResponder(place)
             }
         }
     }

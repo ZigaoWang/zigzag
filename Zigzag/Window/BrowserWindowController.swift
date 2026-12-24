@@ -3254,6 +3254,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard let self, event.keyCode == 53, event.window === self.window, self.reader != nil,
                   Self.readerTakesEscape(floatingPanel: self.hasFloatingPanel, findBarVisible: self.findBar.isVisible,
                                          markedText: (self.window?.firstResponder as? NSTextInputClient)?.hasMarkedText() == true) else { return event }
+            // The page's question over the article takes Esc first.
+            if let page = self.readerTab?.webView, PageDialogSheet.isUp(on: page) { return event }
             self.closeReader()
             return nil
         }
