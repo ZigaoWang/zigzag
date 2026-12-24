@@ -119,6 +119,8 @@
   Test: PopupWindowTests.aPopUpShowsEachSiteAtItsZoom
   Test: PopupWindowTests.aPageWithNoSiteHasItsOwnZoomBackInAPopUp
   Test: PopupWindowTests.aPrivatePopUpKeepsYourZoomWhileOnTheSite
+- ⌘0 on a page you've pinched in on → its usual size, in an installed app's window as in a tab.
+  Test: WebAppWindowTests.actualSizeUndoesAPinch
 - ⌘P → print; a PDF prints as itself.
   No test yet.
 - ⌘S → Save Page As: a web archive, or the file itself for a PDF, image or text.

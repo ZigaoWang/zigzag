@@ -232,6 +232,40 @@ struct WebAppWindowTests {
         #expect(abs(frame.minX - point.x) <= 1 && abs(frame.maxY - point.y) <= 1, "\(frame) \(point)")
     }
 
+    // MARK: Its page
+
+    /// An installed app's window on `url`, by default an address nothing answers.
+    private func openApp(_ url: URL = URL(string: "http://127.0.0.1:9/app")!, name: String = "Wikipedia") throws -> WebAppWindowController {
+        let space = Library.shared.spaces[0].id
+        let app = WebApp(id: UUID().uuidString, name: name, url: url, profileID: Library.shared.profileID(ofSpace: space), spaceID: space,
+                         bundlePath: "/nonexistent/App.app", created: Date())
+        WebAppWindowController.show(app)
+        return try #require(WebAppWindowController.controller(for: app.id))
+    }
+
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// ⌘0 undoes a pinch too, as in a tab, a pop-up and Zigzag Mini.
+    @Test func actualSizeUndoesAPinch() async throws {
+        let server = try LocalPageServer { _, _ in .html("<!doctype html><title>page</title><p>page") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let app = try openApp(site)
+        defer { app.window?.close() }
+        #expect(await until { app.tab.webView?.isLoading == false && app.tab.webView?.title == "page" })
+        let page = try #require(app.tab.webView)
+        page.magnification = 2
+        #expect(await until { page.magnification == 2 })
+        app.actualSize(nil)
+        #expect(await until(1) { page.magnification == 1 })
+    }
+
     // MARK: The menu bar
 
     private func items(_ menu: NSMenu) -> [NSMenuItem] {

@@ -318,6 +318,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     @objc func actualSize(_ sender: Any?) {
         if tab.zoomPDF(0) { return }
         setZoom(ZoomLevels.defaultZoom)
+        tab.webView?.magnification = 1
     }
 
     private func setZoom(_ zoom: CGFloat) {
