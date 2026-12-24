@@ -125,9 +125,9 @@ nonisolated enum SpaceBackground {
         try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
     }
 
-    /// Deletes stored pictures no space references (removed or replaced ones, and deleted spaces', whose undo ended
-    /// with relaunch). One set aside beside `library` may be put back: the pictures it names stay, and with one that
-    /// can't be read, all of them do.
+    /// Deletes stored pictures no space references (removed, replaced, or a deleted space's: their undo ended with
+    /// relaunch). A library set aside beside `library` may be put back, so the pictures it names stay; if it can't be
+    /// read, they all do.
     static func prune(keeping names: Set<String>, library: URL = Paths.library, in folder: URL = folder) {
         let prefix = library.deletingPathExtension().lastPathComponent + "."
         let beside = (try? FileManager.default.contentsOfDirectory(at: library.deletingLastPathComponent(), includingPropertiesForKeys: nil)) ?? []

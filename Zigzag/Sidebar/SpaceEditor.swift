@@ -2129,7 +2129,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         }
     }
 
-    /// A click or key while it's open: Esc closes it, and so does a click outside it, but for one on what opened it.
+    /// A press or key while it's open: Esc closes it, as does a press outside it. What opened it closes it by itself.
     func handle(_ event: NSEvent) -> NSEvent? {
         // The Profile menu, and a question asked from it, sit outside the panel: a click or key there is theirs.
         if MenuPanel.current != nil || isAsking { return event }

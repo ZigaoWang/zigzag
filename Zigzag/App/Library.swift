@@ -401,7 +401,7 @@ struct SpaceInfo: Identifiable, Equatable {
     }
     /// The hue the space is built on, curated or custom.
     var baseHue: Double { hue ?? color.hue }
-    /// The palette color it shows, made with it or picked since; else `color`, which a pick leaves as it was.
+    /// The palette color it shows, made with it or picked since (a pick leaves `color` as it was); else `color`.
     var shownColor: SpaceColor {
         guard let hue else { return color }
         return SpaceColor.palette.first { palette in
