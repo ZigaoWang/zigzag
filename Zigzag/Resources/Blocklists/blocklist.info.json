@@ -1,8 +1,9 @@
 {
-  "easylist": "202611080752",
-  "easyprivacy": "202611080752",
-  "easylistchina": "202611080752",
-  "rules": 130571,
+  "easylist": "202612240847",
+  "easyprivacy": "202612240847",
+  "easylistchina": "202612240851",
+  "blocking": 127870,
+  "hiding": 11329,
   "safari": "18.4",
   "converter": "SafariConverterLib v4.3.1"
 }

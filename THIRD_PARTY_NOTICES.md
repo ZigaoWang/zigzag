@@ -225,8 +225,8 @@ SOFTWARE.
 
 ### EasyList, EasyPrivacy and EasyList China
 
-Built-in ad and tracker blocking. `Zigzag/Resources/Blocklists/blocklist.json.lzfse` is made from
-[EasyList](https://easylist.to/easylist/easylist.txt) and
+Built-in ad and tracker blocking. `blocklist.json.lzfse` and `blocklist.hiding.json.lzfse` in
+`Zigzag/Resources/Blocklists` are made from [EasyList](https://easylist.to/easylist/easylist.txt) and
 [EasyPrivacy](https://easylist.to/easylist/easyprivacy.txt) by The EasyList authors
 ([easylist.to](https://easylist.to)), and from
 [EasyList China](https://easylist-downloads.adblockplus.org/easylistchina.txt), the Chinese supplement to EasyList
@@ -238,9 +238,10 @@ as [easylist.to/pages/licence.html](https://easylist.to/pages/licence.html) give
 under the GNU GPL v3 or later; Zigzag uses them under CC BY-SA 3.0.)
 
 Changes made: `scripts/update_blocklists.sh` downloads the three lists, joins them, converts the filters to WebKit
-content-blocker rules, and compresses the result with LZFSE. The converted WebKit content-blocker JSON is an
-adaptation of EasyList, EasyPrivacy and EasyList China, and is likewise licensed under CC BY-SA 3.0, not under
-Zigzag's license. Zigzag credits the lists in Settings and in About Zigzag › Acknowledgments.
+content-blocker rules, adds an exception so pages themselves open, puts the hiding rules in a list of their own, and
+compresses both with LZFSE. The converted WebKit content-blocker JSON is an adaptation of EasyList, EasyPrivacy and
+EasyList China, and is likewise licensed under CC BY-SA 3.0, not under Zigzag's license. Zigzag credits the lists in
+Settings and in About Zigzag › Acknowledgments.
 
 ### Ghostery adblocker
 

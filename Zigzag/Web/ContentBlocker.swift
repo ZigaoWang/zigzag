@@ -6,8 +6,9 @@ import WebKit
 /// site filters do (AdFilters.swift), which update on their own. On by default; can be turned off for everything, or
 /// allowed on a site.
 enum ContentBlocker {
-    /// The bundled lists, compiled. Nil until the first compile finishes (once per list version).
-    private(set) static var ruleList: WKContentRuleList?
+    /// The bundled lists, compiled: what pages may not load, then what's hidden on them. Empty until the first compile
+    /// finishes (once per list version).
+    private(set) static var ruleLists: [WKContentRuleList] = []
     /// A short list of well-known ad and tracking services, used until the full lists are ready.
     private(set) static var fallbackList: WKContentRuleList?
     /// Fires when the lists or the settings change, so open tabs can pick it up.
@@ -52,7 +53,22 @@ enum ContentBlocker {
 
     // MARK: Compiling
 
-    private static let identifierPrefix = "zigzag-blocklist-"
+    /// A list in the app: its file, and the start of its compiled name. Hiding is apart because the exception that lets
+    /// pages themselves open cancels every rule before it in its list.
+    nonisolated struct Bundled {
+        let file: String
+        let prefix: String
+
+        static let blocking = Bundled(file: "blocklist.json", prefix: "zigzag-blocklist-")
+        static let hiding = Bundled(file: "blocklist.hiding.json", prefix: "zigzag-hiding-")
+
+        /// The list's rules, as JSON. Slow: about 14 MB once decompressed.
+        func rules() -> String? {
+            guard let url = Bundle.main.url(forResource: file, withExtension: "lzfse"), let compressed = try? NSData(contentsOf: url),
+                  let json = try? compressed.decompressed(using: .lzfse) else { return nil }
+            return String(data: json as Data, encoding: .utf8)
+        }
+    }
 
     /// Looks up the compiled lists, compiling the bundled ones if this version hasn't been compiled yet.
     static func prepare() {
@@ -64,7 +80,7 @@ enum ContentBlocker {
         let fallbackID = "zigzag-trackers-" + String(Data(fallbackJSON.utf8).hashValueStable, radix: 36)
         let useFallback: @MainActor (WKContentRuleList?) -> Void = { list in
             fallbackList = list
-            if ruleList == nil, list != nil { changed.send() }
+            if ruleLists.isEmpty, list != nil { changed.send() }
         }
         store.lookUpContentRuleList(forIdentifier: fallbackID) { list, _ in
             MainActor.assumeIsolated {
@@ -80,42 +96,25 @@ enum ContentBlocker {
         }
         guard let info = Bundle.main.url(forResource: "blocklist.info", withExtension: "json"),
               let infoData = try? Data(contentsOf: info) else { return }
-        // The identifier carries the list version, so an app update with new lists compiles them once.
-        let identifier = identifierPrefix + String(infoData.hashValueStable, radix: 36)
-        store.lookUpContentRuleList(forIdentifier: identifier) { list, _ in
-            MainActor.assumeIsolated {
-                if let list {
-                    ruleList = list
-                    changed.send()
-                } else {
-                    compileBundled(identifier: identifier)
-                }
-            }
+        // The identifiers carry the lists' version, so an app update with new lists compiles them once.
+        let version = String(infoData.hashValueStable, radix: 36)
+        Task {
+            guard let blocking = await compiled(.blocking, version: version) else { return }
+            let hiding = await compiled(.hiding, version: version)
+            ruleLists = [blocking, hiding].compactMap { $0 }
+            changed.send()
         }
     }
 
-    private static func compileBundled(identifier: String) {
-        guard let url = Bundle.main.url(forResource: "blocklist.json", withExtension: "lzfse"),
-              let compressed = try? Data(contentsOf: url) else { return }
-        Task.detached(priority: .utility) {
-            guard let json = try? (compressed as NSData).decompressed(using: .lzfse) as Data,
-                  let rules = String(data: json, encoding: .utf8) else { return }
-            await MainActor.run {
-                let store = WKContentRuleListStore.default()!
-                store.compileContentRuleList(forIdentifier: identifier, encodedContentRuleList: rules) { list, _ in
-                    MainActor.assumeIsolated {
-                        guard let list else { return }
-                        ruleList = list
-                        changed.send()
-                        removeOldVersions(keeping: identifier)
-                    }
-                }
-            }
-        }
-    }
-
-    private static func removeOldVersions(keeping current: String) {
-        removeOld(withPrefix: identifierPrefix, keeping: current)
+    /// A bundled list, looked up, or compiled if this version hasn't been yet.
+    private static func compiled(_ bundled: Bundled, version: String) async -> WKContentRuleList? {
+        let store = WKContentRuleListStore.default()!
+        let identifier = bundled.prefix + version
+        if let list = try? await store.contentRuleList(forIdentifier: identifier) { return list }
+        guard let rules = await Task.detached(priority: .utility, operation: { bundled.rules() }).value,
+              let list = try? await store.compileContentRuleList(forIdentifier: identifier, encodedContentRuleList: rules) else { return nil }
+        removeOld(withPrefix: bundled.prefix, keeping: identifier)
+        return list
     }
 
     /// Removes compiled lists with `prefix` except `current`; versions are in the name, so each change leaves the old
@@ -133,8 +132,8 @@ enum ContentBlocker {
 
     // MARK: Applying
 
-    /// The list a page should be blocked with right now, if any.
-    static var activeList: WKContentRuleList? { ruleList ?? fallbackList }
+    /// The lists a page should be blocked with right now, if any.
+    static var activeLists: [WKContentRuleList] { ruleLists.isEmpty ? [fallbackList].compactMap { $0 } : ruleLists }
 
     // MARK: Site filters
 
@@ -172,22 +171,23 @@ enum ContentBlocker {
     }
 
     static func attach(to configuration: WKWebViewConfiguration) {
-        guard isEnabled, let list = activeList else { return }
-        configuration.userContentController.add(list)
+        let lists = activeLists
+        guard isEnabled, !lists.isEmpty else { return }
+        for list in lists { configuration.userContentController.add(list) }
         BlockedScriptStandIns.apply(true, to: configuration.userContentController)
     }
 
-    /// Puts the right list on a page's web view for where it's going: none if blocking is off or the site
-    /// is allowed, otherwise the full list (or the short one until the full one is ready).
+    /// Puts the right lists on a page's web view for where it's going: none if blocking is off or the site
+    /// is allowed, otherwise the full ones (or the short one until they're ready).
     static func apply(to webView: WKWebView, for url: URL?) {
         let controller = webView.configuration.userContentController
-        let wanted = blocks(on: url) ? activeList : nil
-        for list in [ruleList, fallbackList].compactMap({ $0 }) where list !== wanted {
+        let wanted = blocks(on: url) ? activeLists : []
+        for list in ruleLists + [fallbackList].compactMap({ $0 }) where !wanted.contains(list) {
             controller.remove(list)
         }
-        if let wanted { controller.add(wanted) }
+        for list in wanted { controller.add(list) }
         // A library the lists stop that a site needs to start gets a harmless stand-in, where they're on.
-        BlockedScriptStandIns.apply(wanted != nil, to: controller)
+        BlockedScriptStandIns.apply(!wanted.isEmpty, to: controller)
         applyFilters(to: webView, for: url)
     }
 
