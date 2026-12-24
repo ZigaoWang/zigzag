@@ -376,14 +376,16 @@ struct MCPUploadTests {
                 #expect(await until { PermissionPrompt.isShowing(in: controller) })
                 let card = try #require(controller.promptOverlay.subviews.compactMap { $0 as? PermissionPrompt }.first { !$0.isHidden && !$0.dismissing })
                 card.layoutSubtreeIfNeeded()
-                let labels = card.subviews.compactMap { $0 as? Label }
+                // A panel holds its parts in its surface.
+                let parts = card.subviews.flatMap(\.subviews)
+                let labels = parts.compactMap { $0 as? Label }
                 let question = try #require(labels.first { $0.stringValue.hasSuffix("uploads.example.com?") })
                 #expect(question.frame.height >= needed(question), "\(question.frame) needs \(needed(question))")
                 if names.count > 1 {
                     let list = try #require(labels.first { $0.stringValue == names.joined(separator: "\n") })
                     #expect(list.frame.height >= needed(list), "\(list.frame) needs \(needed(list))")
                     #expect(list.frame.minY >= question.frame.maxY)
-                    let buttons = card.subviews.compactMap { $0 as? PillButton }
+                    let buttons = parts.compactMap { $0 as? PillButton }
                     #expect(buttons.count == 2 && buttons.allSatisfy { $0.frame.minY >= list.frame.maxY && $0.frame.maxY <= card.bounds.maxY })
                 } else {
                     #expect(question.stringValue.contains(long))

@@ -326,7 +326,7 @@ struct SmallSurfaceShots {
                 pump(0.3)
                 try PanelPolishShots.savePNG(try PanelPolishShots.render(host), "surface-upload\(narrow ? "-narrow" : "")-\(dark ? "dark" : "light")")
                 let card = try #require(PanelPolishShots.all(host).compactMap { $0 as? PermissionPrompt }.first)
-                let list = try #require(card.subviews.compactMap { $0 as? Label }.first { $0.stringValue == names.joined(separator: "\n") })
+                let list = try #require(card.subviews.flatMap(\.subviews).compactMap { $0 as? Label }.first { $0.stringValue == names.joined(separator: "\n") })
                 #expect(list.frame.height >= Label("Hg", font: Tokens.Font.small()).lineHeight * CGFloat(names.count), "\(list.frame)")
                 #expect(controller.promptOverlay.bounds.contains(card.frame), "\(card.frame)")
                 PermissionPrompt.debugAnswer(nil, in: controller)
