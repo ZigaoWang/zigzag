@@ -785,6 +785,15 @@ struct PanelPolishShots {
                             let above = words.minY - save.minY, below = save.maxY - words.maxY
                             #expect(abs(above - below) <= 1, "\(name) Save caps \(above) above, \(below) below")
                             #expect(abs(words.midX - save.midX) <= 1, "\(name) Save \(words.midX) \(save.midX)")
+                            // The × and Share centered on their discs, Share no more than half again as tall.
+                            let marks = try corners.map { disc in
+                                let ground = try #require(rep.colorAt(x: Int((origin.x + disc.minX + 4) * 2), y: Int((origin.y + disc.midY) * 2))?.usingColorSpace(.deviceRGB))
+                                return try #require(Self.inkBox(rep, disc.insetBy(dx: 4, dy: 4), origin: origin, ground: ground, threshold: 0.9), "\(name) \(disc)")
+                            }
+                            for (mark, disc) in zip(marks, corners) {
+                                #expect(abs(mark.midX - disc.midX) <= 0.5 && abs(mark.midY - disc.midY) <= 0.5, "\(name) \(mark) in \(disc)")
+                            }
+                            #expect(marks[1].height <= marks[0].height * 1.5, "\(name) × \(marks[0]) Share \(marks[1])")
                         } else {
                             // Copied on its capsule, the inset above the foot, centered.
                             let badge = card.debugBadge.convert(card.debugBadge.bounds, to: card)

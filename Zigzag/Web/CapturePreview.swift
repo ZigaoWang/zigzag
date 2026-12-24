@@ -692,13 +692,22 @@ final class PictureButton: InteractiveView {
     private let fill = ColorView()
     private let cross = CrossView()
     private let icon = NSImageView()
+    /// How far the symbol's ink sits from its image's middle.
+    private var iconInk: CGSize = .zero
+    /// A symbol about the ×'s size, a weight up from the mini player's glyphs so its strokes look as thick as the ×'s.
+    private static let glyph: CGFloat = 10
+    private static let weight = MiniPlayerView.heavier(MiniPlayerView.weight)
 
     init(symbol: String?, label: String) {
         super.init(frame: NSRect(x: 0, y: 0, width: Tokens.Metric.capturePictureButton, height: Tokens.Metric.capturePictureButton))
         pressScales = true
         cross.tint = .white
         cross.isHidden = symbol != nil
-        icon.image = symbol.map { Tokens.Symbol.image($0, size: Tokens.Symbol.compactGlyph) }
+        if let symbol {
+            let image = MiniPlayerView.overlayGlyph(symbol, size: Self.glyph, weight: Self.weight)
+            icon.image = image
+            iconInk = Tokens.Symbol.inkOffset(of: image, key: "overlay \(symbol) \(Self.glyph) \(Self.weight.rawValue)")
+        }
         icon.contentTintColor = .white
         icon.imageScaling = .scaleNone
         icon.isHidden = symbol == nil
@@ -720,8 +729,10 @@ final class PictureButton: InteractiveView {
             view.layer?.cornerRadius = bounds.width / 2
         }
         cross.frame = bounds
-        // The share arrow's box sits a point low of its ink's middle.
-        icon.frame = bounds.offsetBy(dx: 0, dy: icon.isHidden ? 0 : -1)
+        guard let size = icon.image?.size else { return }
+        let scale = window?.backingScaleFactor ?? 2
+        let x = bounds.midX - size.width / 2 - iconInk.width, y = bounds.midY - size.height / 2 + iconInk.height
+        icon.frame = NSRect(x: round(x * scale) / scale, y: round(y * scale) / scale, width: size.width, height: size.height)
     }
 
     override func stateDidChange(animated: Bool) {
