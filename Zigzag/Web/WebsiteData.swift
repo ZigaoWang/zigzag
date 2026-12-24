@@ -4,6 +4,10 @@ import WebKit
 /// out). For one site, or for all of them. Private windows keep nothing to begin with.
 @MainActor
 enum WebsiteData {
+    /// WebKit's own record of the sites that ask to be reached only over https (HSTS). Not public, but in WebKit's list
+    /// of website data types (SiteDataListTests checks it's still there).
+    nonisolated static let strictTransport = "_WKWebsiteDataTypeHSTSCache"
+
     enum Kind {
         case cache, cookies
 
@@ -15,7 +19,7 @@ enum WebsiteData {
                 // Signing out takes the site's storage too, or it would sign straight back in.
                 [WKWebsiteDataTypeCookies, WKWebsiteDataTypeLocalStorage, WKWebsiteDataTypeSessionStorage, WKWebsiteDataTypeIndexedDBDatabases,
                  WKWebsiteDataTypeWebSQLDatabases, WKWebsiteDataTypeServiceWorkerRegistrations, WKWebsiteDataTypeFileSystem,
-                 WKWebsiteDataTypeHashSalt, WKWebsiteDataTypeMediaKeys, WKWebsiteDataTypeSearchFieldRecentSearches]
+                 WKWebsiteDataTypeHashSalt, WKWebsiteDataTypeMediaKeys, WKWebsiteDataTypeSearchFieldRecentSearches, WebsiteData.strictTransport]
             }
         }
     }
@@ -62,7 +66,7 @@ enum WebsiteData {
         await store.removeData(ofTypes: kind.types, for: matching)
     }
 
-    /// Forgets certificate exceptions and HSTS hosts, for one site or all.
+    /// Forgets certificate exceptions and Zigzag's own list of HSTS hosts, for one site or all.
     static func forgetConnections(in store: WKWebsiteDataStore, site: String? = nil) {
         CertificateExceptions.forget(in: store, site: site)
         StrictTransport.forget(in: store, site: site)

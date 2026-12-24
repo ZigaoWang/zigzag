@@ -98,6 +98,18 @@ struct SiteDataListTests {
         #expect(SiteDataKinds(types: left).isEmpty)
     }
 
+    /// WebKit keeps which sites ask for https by itself, apart from Zigzag's list: every way to clear a site's data
+    /// removes that too, and it's no reason to list a site. If WebKit ever drops the type, this says so.
+    @Test func clearingTakesWebKitsHTTPSRecordToo() throws {
+        let selector = NSSelectorFromString("_allWebsiteDataTypesIncludingPrivate")
+        let known = try #require((WKWebsiteDataStore.self as AnyObject).perform(selector)?.takeUnretainedValue() as? Set<String>)
+        #expect(known.contains(WebsiteData.strictTransport))
+        #expect(WebsiteData.Kind.cookies.types.contains(WebsiteData.strictTransport))
+        #expect(!WebsiteData.Kind.cache.types.contains(WebsiteData.strictTransport))
+        #expect(WebKitSiteData.types == WKWebsiteDataStore.allWebsiteDataTypes().union([WebsiteData.strictTransport]))
+        #expect(SiteDataKinds(types: [WebsiteData.strictTransport]).isEmpty)
+    }
+
     /// A site of which only the Mac's own note is left isn't listed; one that keeps something is removed with all its
     /// records.
     @Test func aSiteThatKeepsNothingIsntListed() {

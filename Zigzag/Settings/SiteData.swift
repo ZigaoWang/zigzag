@@ -13,10 +13,11 @@ nonisolated struct SiteDataKinds: OptionSet, Sendable, Hashable {
     static let cacheTypes: Set<String> = [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeFetchCache,
                                           WKWebsiteDataTypeOfflineWebApplicationCache]
 
-    /// The Mac's note of time spent on a site, not something the site keeps: a site with nothing else isn't listed.
+    /// What's noted about a site rather than kept by it: that it asks for https, and the Mac's Screen Time. A site with
+    /// nothing else isn't listed.
     static let unlistedTypes: Set<String> = {
-        guard #available(macOS 26.0, *) else { return [] }
-        return [WKWebsiteDataTypeScreenTime]
+        guard #available(macOS 26.0, *) else { return [WebsiteData.strictTransport] }
+        return [WebsiteData.strictTransport, WKWebsiteDataTypeScreenTime]
     }()
 
     init(rawValue: Int) { self.rawValue = rawValue }
@@ -135,13 +136,15 @@ protocol SiteDataSource: AnyObject {
 /// it keeps; WebKit does the reading in its own process, never on this thread.
 final class WebKitSiteData: SiteDataSource {
     let store: WKWebsiteDataStore
+    /// What's read and removed: every type, and WebKit's own HSTS record.
+    static var types: Set<String> { WKWebsiteDataStore.allWebsiteDataTypes().union([WebsiteData.strictTransport]) }
     /// The last records read, by name, for removing them.
     private var byName: [String: WKWebsiteDataRecord] = [:]
 
     init(store: WKWebsiteDataStore) { self.store = store }
 
     func records() async -> [SiteDataRecord] {
-        let records = await store.dataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes())
+        let records = await store.dataRecords(ofTypes: Self.types)
         byName = Dictionary(records.map { ($0.displayName, $0) }, uniquingKeysWith: { a, _ in a })
         return records.map { SiteDataRecord(name: $0.displayName, kinds: SiteDataKinds(types: $0.dataTypes)) }
     }
@@ -161,7 +164,7 @@ final class WebKitSiteData: SiteDataSource {
     func remove(_ names: [String]) async {
         let records = names.compactMap { byName[$0] }
         guard !records.isEmpty else { return }
-        await store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), for: records)
+        await store.removeData(ofTypes: Self.types, for: records)
         names.forEach { byName[$0] = nil }
         for name in Set(names) { SessionCookies.cleared(site: name, in: store) }
         // Dark pages' sites seen dark go with the site's data, as when cookies are cleared.
@@ -176,7 +179,7 @@ final class WebKitSiteData: SiteDataSource {
     func clear(_ kind: WebsiteData.Kind, site: String) async { await WebsiteData.clear(kind, site: site, in: store) }
 
     func removeAll() async {
-        await store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+        await store.removeData(ofTypes: Self.types, modifiedSince: .distantPast)
         byName = [:]
         SessionCookies.cleared(site: nil, in: store)
         DarkSeen.forget(in: store)
