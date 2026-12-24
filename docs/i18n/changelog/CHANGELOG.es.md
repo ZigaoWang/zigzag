@@ -322,6 +322,11 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un favorito, un mosaico fijado o una pestaña en la barra lateral plegada a iconos ahora muestra una pequeña cámara o un micrófono naranja en su icono mientras su página los usa, igual que la fila de una pestaña muestra un punto naranja después del título. Antes solo se indicaba en las pestañas con título. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - En la barra lateral desde el borde de la pantalla, el mosaico de un favorito o de una pestaña fijada ya no se despega si el puntero se mueve durante un clic, así que el clic abre su página. Además, la × del mosaico ya no se queda resaltada cuando el puntero sale de ella con otra app delante. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Con la barra lateral plegada a iconos, ir a un favorito o a un mosaico fijado con el teclado ahora la ensancha y muestra su nombre, como en los demás iconos. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un vídeo situado muy abajo en un feed largo ahora te sigue al minirreproductor, y su fila En reproducción tiene Mostrar vídeo. Antes solo podían hacerlo los 12 primeros vídeos de una página. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- En los sitios cuyo reproductor de vídeo es un componente web, un vídeo que puedes oír ahora te sigue al minirreproductor, y su fila En reproducción tiene Mostrar vídeo. Antes, Zigzag no veía el vídeo ahí. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Cuando una página se detiene y se vuelve a cargar con su vídeo en el minirreproductor, este ya no se queda con el vídeo de la página anterior, que había dejado de existir. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Cuando un sitio pasa en el minirreproductor al vídeo de su página siguiente o al de otro reproductor incrustado, la línea de tiempo del minirreproductor ahora sigue avanzando. Antes se quedaba parada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Con Mostrar un minirreproductor al salir de Zigzag activado, un vídeo ahora también pasa al minirreproductor cuando primero minimizas su ventana, sin otra ventana de Zigzag delante, y luego vas a otra app. Antes se quedaba en el Dock. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

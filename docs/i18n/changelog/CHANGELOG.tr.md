@@ -322,6 +322,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir favori, sabitlenmiş bir kutucuk veya simgelere katlanmış kenar çubuğundaki bir sekme, sayfası kamerayı veya mikrofonu kullanırken artık simgesinde küçük turuncu bir kamera ya da mikrofon gösteriyor; tıpkı sekme satırının başlıktan sonra gösterdiği turuncu nokta gibi. Önceden bu yalnızca başlığı görünen sekmelerde vardı. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ekran kenarından açılan kenar çubuğunda, tıklama sırasında işaretçi kayarsa bir favorinin veya sabitlenmiş sekmenin kutucuğu artık yerinden kalkmıyor ve tıklama sayfasını açıyor. Önde başka bir uygulama varken işaretçi ayrıldığında kutucuğun × düğmesi de artık vurgulu kalmıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Kenar çubuğu simgelere katlanmışken klavyeyle bir favoriye veya sabitlenmiş kutucuğa gitmek artık diğer simgelerde olduğu gibi kenar çubuğunu genişletiyor ve adını gösteriyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Uzun bir akışın çok aşağısındaki bir video artık mini oynatıcıya sizinle geliyor ve Şu an çalıyor satırında Videoyu Göster bulunuyor. Önceden bu yalnızca sayfadaki ilk 12 video için geçerliydi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Video oynatıcısı bir web bileşeni olan sitelerde, sesini duyabildiğiniz bir video artık mini oynatıcıya sizinle geliyor ve Şu an çalıyor satırında Videoyu Göster bulunuyor. Önceden Zigzag oradaki videoyu görmüyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Videosu mini oynatıcıdayken bir sayfa durup yeniden yüklendiğinde mini oynatıcı artık eski sayfanın var olmayan videosunda kalmıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Mini oynatıcıdaki bir site sonraki sayfasındaki ya da başka bir gömülü oynatıcıdaki videoya geçtiğinde mini oynatıcının zaman çizgisi artık ilerlemeye devam ediyor. Önceden olduğu yerde kalıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Zigzag’den ayrılırken mini oynatıcı göster açıkken, önde başka bir Zigzag penceresi yokken önce videonun penceresini küçültüp sonra başka bir uygulamaya geçtiğinizde de video artık mini oynatıcıya geçiyor. Önceden Dock’ta kalıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

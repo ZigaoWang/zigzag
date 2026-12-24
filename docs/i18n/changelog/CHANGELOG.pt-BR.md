@@ -322,6 +322,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um favorito, um bloco fixado ou uma aba na barra lateral recolhida aos ícones agora mostra uma pequena câmera ou um microfone laranja no ícone enquanto a página usa o dispositivo, como a linha de uma aba mostra um ponto laranja depois do título. Antes, só as abas com título indicavam isso. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Na barra lateral pela borda da tela, o bloco de um favorito ou de uma aba fixada não se solta mais quando o ponteiro se move durante um clique, então o clique abre a página. O × do bloco também não fica mais destacado depois que o ponteiro sai dele com outro app na frente. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Com a barra lateral recolhida aos ícones, ir até um favorito ou um bloco fixado pelo teclado agora a alarga e mostra o nome, como nos outros ícones. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Um vídeo bem abaixo em um feed longo agora segue você para o mini player, e a linha Em reprodução dele tem Mostrar vídeo. Antes, só os 12 primeiros vídeos de uma página podiam. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Em sites cujo player de vídeo é um componente web, um vídeo que você ouve agora segue você para o mini player, e a linha Em reprodução dele tem Mostrar vídeo. Antes, o Zigzag não via o vídeo ali. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando uma página para e carrega de novo com o vídeo dela no mini player, o mini player não fica mais no vídeo da página antiga, que já não existia. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando um site passa, no mini player, para o vídeo da página seguinte ou de outro player incorporado, a linha do tempo do mini player agora continua andando. Antes, ela ficava parada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Com Mostrar um mini player ao sair do Zigzag ativado, um vídeo agora também vai para o mini player quando você primeiro minimiza a janela dele, sem outra janela do Zigzag na frente, e depois vai para outro app. Antes, ele ficava no Dock. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

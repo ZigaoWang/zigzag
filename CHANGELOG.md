@@ -323,6 +323,11 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A favorite, a pinned tile or a tab in the sidebar folded to icons now shows a small orange camera or microphone on its icon while its page uses it, as a tab's row shows an orange dot after its title. Before, only tabs with a title showed anything. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In the sidebar from the screen edge, a favorite's or pinned tab's tile no longer lifts off when the pointer moves during a click, so the click opens its page. The tile's × also no longer stays highlighted after the pointer leaves it with another app in front. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - With the sidebar folded to icons, moving to a favorite or a pinned tile with the keyboard now widens it and shows its name, as on the other icons. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A video far down a long feed now follows you into the mini player, and its now-playing row has Show Video. Before, this worked only for the first 12 videos on a page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- On sites that build their video player as a web component, a video you can hear now follows you into the mini player, and its now-playing row has Show Video. Before, Zigzag didn't see the video there. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- When a page stops and loads again while its video is in the mini player, the mini player no longer stays on the old page's video, which was gone. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- When a site in the mini player goes on to the video on its next page, or in another embedded player, the mini player's time line keeps moving. Before, it stood still. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- With Show a mini player when you leave Zigzag on, a video now also moves into the mini player when you minimize its window first, with no other Zigzag window in front, and then go to another app. Before, it stayed behind in the Dock. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

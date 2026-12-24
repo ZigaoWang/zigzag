@@ -322,6 +322,11 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un preferito, un riquadro fissato o un pannello nella barra laterale ridotta alle icone ora mostra una piccola fotocamera o un microfono arancione sull’icona mentre la sua pagina li usa, come la riga di un pannello mostra un punto arancione dopo il titolo. Prima lo indicavano solo i pannelli con un titolo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Nella barra laterale dal bordo dello schermo, il riquadro di un preferito o di un pannello fissato non si stacca più se il puntatore si muove durante un clic, quindi il clic apre la sua pagina. Inoltre la × del riquadro non resta più evidenziata quando il puntatore la lascia con un’altra app in primo piano. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Con la barra laterale ridotta alle icone, spostarsi su un preferito o un riquadro fissato con la tastiera ora la allarga e ne mostra il nome, come per le altre icone. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un video molto in basso in un lungo feed ora ti segue nel mini player, e la sua riga In riproduzione ha Mostra video. Prima era possibile solo per i primi 12 video di una pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Sui siti il cui lettore video è un componente web, un video che puoi sentire ora ti segue nel mini player, e la sua riga In riproduzione ha Mostra video. Prima Zigzag non vedeva il video. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando una pagina si interrompe e si ricarica mentre il suo video è nel mini player, il mini player non resta più sul video della vecchia pagina, che non c’era più. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando un sito passa, nel mini player, al video della sua pagina successiva o di un altro player incorporato, la linea del tempo del mini player ora continua ad avanzare. Prima restava ferma. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Con Mostra un mini player quando lasci Zigzag attivo, un video ora passa nel mini player anche quando prima riduci a icona la sua finestra, senza un’altra finestra di Zigzag in primo piano, e poi vai a un’altra app. Prima restava nel Dock. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
