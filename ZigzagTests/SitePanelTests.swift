@@ -136,6 +136,17 @@ struct SitePanelLayoutTests {
         }
     }
 
+    /// A site without an icon has a globe as large as other sites' icons, so it starts where the rows do.
+    @Test func theGlobeFillsTheIconsPlace() throws {
+        try withStores {
+            let panel = try panel()
+            defer { panel.close() }
+            let icon = try #require(PanelPolishShots.all(panel).compactMap { $0 as? FaviconView }.first)
+            let ink = Tokens.Symbol.inkSize("globe", size: icon.globeSize)
+            #expect(abs(ink.width - icon.frame.width) <= 1, "globe \(ink.width), icon \(icon.frame.width)")
+        }
+    }
+
     @Test func theRareChoicesAreOnTheirOwnPage() throws {
         try withStores {
             let panel = try panel()

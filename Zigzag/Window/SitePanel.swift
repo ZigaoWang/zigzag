@@ -1736,6 +1736,7 @@ final class SitePanel: FloatingPanelView {
         let nameY = (middle - (nameCaps.top + nameCaps.bottom) / 2).rounded()
         let moreX = width - corner - moreSide
         place(moreButton, NSRect(x: moreX, y: corner, width: moreSide, height: moreSide))
+        icon.globeSize = iconSide
         place(icon, NSRect(x: pad, y: middle - iconSide / 2, width: iconSide, height: iconSide))
         let textX = pad + iconSide + Tokens.Space.x3
         let textWidth = (moreButton.isHidden ? width - pad : moreX) - textX

@@ -27,6 +27,14 @@ final class FaviconView: NSView {
     private var renderedImage: NSImage?
 
     var image: NSImage? { didSet { refreshImage() } }
+    /// The globe's point size: a row's symbol, or larger where the icon is.
+    var globeSize = Tokens.Symbol.row {
+        didSet {
+            guard oldValue != globeSize else { return }
+            lastGlobeDark = nil
+            refreshColors()
+        }
+    }
     var isLoading = false { didSet { if oldValue != isLoading { refreshLoading() } } }
 
     /// Developer Mode (#141): a small round chip on the icon's bottom-trailing corner in this color, the mode's hammer
@@ -348,7 +356,8 @@ final class FaviconView: NSView {
             spinner.color = Tokens.Color.icon
             if fallback.contents == nil || lastGlobeDark != effectiveAppearance.isDark {
                 lastGlobeDark = effectiveAppearance.isDark
-                fallback.contents = Self.tinted(Self.globe, Tokens.Color.textTertiary, appearance: effectiveAppearance)
+                let globe = Tokens.Symbol.image("globe", size: globeSize)
+                fallback.contents = Self.tinted(globe, Tokens.Color.textTertiary, appearance: effectiveAppearance)
                 fallback.contentsScale = window?.backingScaleFactor ?? 2
             }
             imageLayer.cornerRadius = isInk || isChosen ? 0 : Tokens.Radius.small - 1
