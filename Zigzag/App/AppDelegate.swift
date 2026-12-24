@@ -315,8 +315,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let browsing = WindowManager.shared.controllers.contains { $0.window?.isVisible == true }
         guard !flag || !browsing else { return true }
         // Only minimized: the window comes back (the last one you used first), rather than another opening beside it.
-        let windows = ([WindowManager.shared.keyController] + WindowManager.shared.controllers.reversed()).compactMap { $0?.window }
-        if let minimized = windows.first(where: \.isMiniaturized) {
+        if let minimized = Self.browserWindows.first(where: \.isMiniaturized) {
             minimized.deminiaturize(nil)
         } else {
             WindowManager.shared.reopen()
@@ -325,6 +324,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Browser windows, the last one you used first.
+    private static var browserWindows: [NSWindow] {
+        ([WindowManager.shared.keyController] + WindowManager.shared.controllers.reversed()).compactMap { $0?.window }
+    }
+
+    /// Zigzag Minis, installed apps' windows and pop-ups, the one you're in first.
+    private static var otherWindows: [NSWindow] {
+        let controllers: [[NSWindowController]] = [MiniWindowController.all, WebAppWindowController.all, PopupWindowController.all]
+        let windows = controllers.joined().compactMap(\.window)
+        return windows.filter(\.isKeyWindow) + windows
+    }
 
     /// Set once quitting is decided (confirmed, or restarting for an update), so it isn't asked twice.
     static var quitConfirmed = false
@@ -441,10 +452,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
            event.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil { return quitNow() }
         // Already asking: ⌘Q a second time means yes.
         guard !Self.isAskingToQuit else { return quitNow() }
-        guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first,
-              let window = controller.window, window.isVisible, let host = window.contentView else { return quitNow() }
-        window.makeKeyAndOrderFront(nil)
-        Self.waitForQuitAnswer(in: host, pausing: quitting.pausing, losing: quitting.losing) { quits in
+        guard let window = Self.windowToAsk(Self.browserWindows + Self.otherWindows, hidden: NSApp.isHidden), let host = window.contentView else { return quitNow() }
+        Self.bringForwardToAsk(window)
+        Self.waitForQuitAnswer(in: host, of: window, pausing: quitting.pausing, losing: quitting.losing) { quits in
             guard quits else { NSApp.reply(toApplicationShouldTerminate: false); return }
             Self.quitConfirmed = true
             Self.finishBeforeQuitting(downloading: downloading)
@@ -452,15 +462,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 
+    /// Which of these windows asks before quitting: the first in sight with room for the sheet, else the first in the
+    /// Dock, else the first in sight at all. A `hidden` Zigzag's windows count as in sight.
+    static func windowToAsk(_ windows: [NSWindow], hidden: Bool) -> NSWindow? {
+        let inSight = windows.filter { $0.isVisible || hidden && !$0.isMiniaturized }
+        let room = Tokens.Metric.miniWindowMinSize
+        return inSight.first { $0.frame.width >= room.width && $0.frame.height >= room.height }
+            ?? windows.first(where: \.isMiniaturized) ?? inSight.first
+    }
+
+    /// Brings Zigzag and the window that asks to the front, so the question isn't asked out of sight.
+    static func bringForwardToAsk(_ window: NSWindow) {
+        ComingForward.asks("the question before quitting")
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        if !NSApp.isActive { MiniLinkWake.activatingForOneWindow() }
+        NSApp.activate()
+    }
+
     /// Answers the quit sheet while it's up; nil when it isn't.
     private static var answerQuit: ((Bool) -> Void)?
     static var isAskingToQuit: Bool { answerQuit != nil }
 
-    /// Shows the quit sheet and hears its answer, once.
-    static func waitForQuitAnswer(in host: NSView, pausing: Int, losing: Int, completion: @escaping (Bool) -> Void) {
+    /// Shows the quit sheet and hears its answer, once. `window` closing while it asks calls the quit off.
+    static func waitForQuitAnswer(in host: NSView, of window: NSWindow, pausing: Int, losing: Int, completion: @escaping (Bool) -> Void) {
         var monitor: Any?
+        let closing = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
+            MainActor.assumeIsolated { ConfirmSheet.cancelAll(in: host) }
+        }
         answerQuit = { quits in
             answerQuit = nil
+            NotificationCenter.default.removeObserver(closing)
             if let monitor { EventMonitors.remove(monitor) }
             completion(quits)
         }

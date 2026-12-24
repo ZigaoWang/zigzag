@@ -4,7 +4,7 @@ import os
 @testable import Zigzag
 
 /// Quitting while files download (#846, #869): the sheet counts only the downloads quitting keeps, says which ones it
-/// loses, and the saved list is on disk before Zigzag ends.
+/// loses, and the saved list is on disk before Zigzag ends. The sheet itself asks where you see it (#1057).
 @MainActor
 @Suite(.serialized)
 struct QuitDownloadsTests {
@@ -148,11 +148,61 @@ struct QuitDownloadsTests {
 
     // MARK: The quit sheet (#1057)
 
+    /// A window in the Dock or in sight as a test says.
+    private final class QuitWindow: NSWindow {
+        var inDock = false
+        var inSight: Bool?
+        override var isMiniaturized: Bool { inDock }
+        override var isVisible: Bool { inSight ?? super.isVisible }
+        override func deminiaturize(_ sender: Any?) { inDock = false }
+    }
+
+    private func quitWindow(_ size: NSSize = NSSize(width: 900, height: 600)) -> QuitWindow {
+        let window = QuitWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        return window
+    }
+
+    /// A window in sight asks before one in the Dock, and one too small for the sheet only when there's no other.
+    /// Hidden with Zigzag counts as in sight; with no window to ask in there's nothing to ask.
+    @Test func theQuitSheetFindsAWindowYouCanSee() {
+        let front = quitWindow(), small = quitWindow(NSSize(width: 160, height: 90)), docked = quitWindow(), unseen = quitWindow()
+        defer {
+            for window in [front, small, docked, unseen] {
+                window.inSight = nil
+                window.close()
+            }
+        }
+        for window in [front, small] { window.inSight = true }
+        for window in [docked, unseen] { window.inSight = false }
+        docked.inDock = true
+        #expect(AppDelegate.windowToAsk([docked, unseen, small, front], hidden: false) === front)
+        #expect(AppDelegate.windowToAsk([small, unseen, docked], hidden: false) === docked)
+        #expect(AppDelegate.windowToAsk([unseen, small], hidden: false) === small)
+        #expect(AppDelegate.windowToAsk([docked, unseen], hidden: true) === unseen)
+        #expect(AppDelegate.windowToAsk([unseen], hidden: false) == nil)
+    }
+
+    /// The window that asks comes out of the Dock, and closing it while it asks calls the quit off, once.
+    @Test func theWindowThatAsksComesOutOfTheDock() throws {
+        let window = quitWindow()
+        window.inDock = true
+        AppDelegate.bringForwardToAsk(window)
+        #expect(!window.inDock)
+        #expect(window.isVisible)
+        let host = try #require(window.contentView)
+        var quits: [Bool] = []
+        AppDelegate.waitForQuitAnswer(in: host, of: window, pausing: 1, losing: 0) { quits.append($0) }
+        #expect(AppDelegate.isAskingToQuit)
+        window.close()
+        #expect(quits == [false])
+        #expect(!AppDelegate.isAskingToQuit)
+    }
+
     /// ⌘Q over another question cancels that one, wherever it is in the window, and asks about quitting: only the quit
     /// sheet itself makes the next quit a yes, and not while it fades out after Cancel.
     @Test func quittingOverAnotherQuestionCancelsItAndAsks() throws {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = quitWindow()
         defer { window.close() }
         let host = try #require(window.contentView)
         let overlay = NSView(frame: host.bounds)
@@ -164,7 +214,7 @@ struct QuitDownloadsTests {
         #expect(!AppDelegate.isAskingToQuit)
 
         var quits: [Bool] = []
-        AppDelegate.waitForQuitAnswer(in: host, pausing: 0, losing: 1) { quits.append($0) }
+        AppDelegate.waitForQuitAnswer(in: host, of: window, pausing: 0, losing: 1) { quits.append($0) }
         #expect(answers == [false, false])
         #expect(quits.isEmpty)
         #expect(AppDelegate.isAskingToQuit)
