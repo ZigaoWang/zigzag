@@ -192,7 +192,7 @@ struct LinkListTests {
             let bar = controller.commandBar
             bar.show(mode: .newTab)
             defer { bar.dismiss() }
-            func opens() -> Bool { kinds(bar).contains { if case .open = $0 { true } else { false } } }
+            @MainActor func opens() -> Bool { kinds(bar).contains { if case .open = $0 { true } else { false } } }
             paste("http://127.0.0.1:9/a\nsome words", into: bar)
             guard case .search? = kinds(bar).first else { Issue.record("not searched"); return }
             #expect(!opens())

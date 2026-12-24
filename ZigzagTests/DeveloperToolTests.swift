@@ -98,7 +98,7 @@ struct DeveloperToolTests {
             let manager = TabManager(spaceID: Library.shared.spaces[0].id)
             defer { manager.invalidate() }
             let tab = manager.newTab(url: URL(string: "http://localhost:1/"))
-            func offered(_ tool: DeveloperTool) -> Bool {
+            @MainActor func offered(_ tool: DeveloperTool) -> Bool {
                 CommandRanker.contextActions(CommandRanker.context(for: manager)).contains { $0.id == tool.commandID }
             }
             #expect(!offered(.rotate) && offered(.sizeCustom) && offered(.printStyles) && offered(.outlines))
