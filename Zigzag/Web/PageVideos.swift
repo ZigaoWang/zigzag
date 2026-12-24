@@ -69,8 +69,8 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         });
       };
       // A video or audio on the page playing with its sound on.
-      const sounding = (root = document) => Array.from(root.querySelectorAll('video, audio'))
-        .some((m) => !m.paused && !m.ended && !m.muted && m.volume > 0);
+      const loud = (m) => !m.paused && !m.ended && !m.muted && m.volume > 0;
+      const sounding = () => Array.from(document.querySelectorAll('video, audio')).some(loud);
       // The watch's ticks run only while a video plays on a page that's seen: paused or out of sight, events say it all.
       const tick = () => {
         const on = watching && document.visibilityState === 'visible' && list.some((v) => !v.paused && !v.ended);
@@ -109,7 +109,9 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       // A video's events never leave its shadow root. The page is searched for such roots when it's heard and nothing
       // known in it is, and as a video in one stops: the next may be in a new one.
       const look = () => {
-        if (trees().some((r) => sounding(r))) return false;
+        // A clip with no sound track, left unmuted, isn't what's heard.
+        const audible = (m) => loud(m) && (m.localName === 'audio' || voiced(m));
+        if (trees().some((r) => Array.from(r.querySelectorAll('video, audio')).some(audible))) return false;
         const found = [];
         const search = (root) => root.querySelectorAll('*').forEach((e) => {
           if (!e.shadowRoot) return;
@@ -343,10 +345,10 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         entries[key] = entry
     }
 
-    /// WebKit hears the page: a frame with nothing of its own playing looks for a video inside web components, whose
-    /// events never reach its document.
+    /// WebKit hears the page: with no video known in it that has sound playing, its frames look for one inside web
+    /// components, whose events never reach their document.
     func look(in webView: WKWebView) {
-        guard !playsSound(in: webView), playing(in: webView) == nil else { return }
+        guard !frames(in: webView).contains(where: { $0.videos.contains { $0.isPlaying && !$0.isMuted && $0.hasAudio } }) else { return }
         let source = "window.__zigzagVideos?.look()"
         webView.runOwnScript(source)
         for frame in CaptureSound.shared.playingFrames(in: webView) { webView.runOwnScript(source, in: frame) }

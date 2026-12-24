@@ -721,6 +721,27 @@ struct MiniPlayerPageTests {
         #expect(preview.map(\.isPlaying) == [false, true, false])
         #expect(followed(in: webView) == nil)
     }
+
+    /// A clip with no sound track, left unmuted, plays on a page whose player is a web component: the page is searched
+    /// for the video that's heard all the same (#1057).
+    @Test(.enabled("Needs a page canvas that draws") { await canvasDraws() })
+    func aSilentClipDoesntKeepAWebComponentsVideoFromFollowing() async throws {
+        let (webView, window) = await open(Self.playing("""
+        <video data-autoplay data-silent loop playsinline style='width:640px;height:360px'></video><x-player id='player'></x-player>
+        """))
+        defer { close(webView, window) }
+        let clip = try await playingVideos(1, in: webView)
+        #expect(clip.map(\.isPlaying) == [true] && clip.map(\.isMuted) == [false] && clip.map(\.hasAudio) == [false])
+        _ = try await webView.callAsyncJavaScript("""
+            const root = document.getElementById('player').attachShadow({ mode: 'open' });
+            root.innerHTML = "<video playsinline style='display:block;width:640px;height:240px'></video>";
+            start(root.firstChild); return true
+            """, arguments: [:], in: nil, contentWorld: .page)
+        PageVideos.shared.look(in: webView)
+        let found = try await videos(in: webView) { _ in followed(in: webView) != nil }
+        #expect(found.count == 2)
+        #expect(followed(in: webView)?.index == 1)
+    }
 }
 
 /// A sound track of pure silence for a test page's stream: `voiced(stream)` gives the stream one, so its video has
