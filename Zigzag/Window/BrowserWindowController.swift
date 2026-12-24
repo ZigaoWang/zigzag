@@ -2062,6 +2062,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             card.showsHeader = false
             card.stripFloats = false
         }
+        placeReader()
         updatePageFullScreenForLayout()
     }
 
@@ -3243,8 +3244,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         readerTab = tab
         tab.readerWebView = view.webView
         readerURL = url
-        let index = tabManager.split(for: tab)?.ids.firstIndex(of: tab.id) ?? 0
-        let card = root.paneCards[min(index, root.paneCards.count - 1)]
+        let card = readerPane ?? root.card
         readerCard = card
         card.setOverlay(view)
         // Visible from the start (WebKit doesn't paint into a hidden view); the article is local and draws
@@ -3267,6 +3267,25 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         paintTopBar()
         // An open Find follows the article in, and back out to the page.
         findBar.pageChanged()
+    }
+
+    /// The pane Reader's page is in now; nil once it's off the screen.
+    private var readerPane: PageCardView? {
+        readerTab.flatMap(paneIndex).flatMap { root.paneCards.indices.contains($0) ? root.paneCards[$0] : nil }
+    }
+
+    /// The panes changed: Reader goes where its page went, at the same place in the article, and leaves with it.
+    private func placeReader() {
+        guard let reader else { return }
+        guard let card = readerPane else { closeReader(); return }
+        guard card !== readerCard else { return }
+        // Its choices hang under the button that is about to move.
+        ReaderOptions.close(for: reader)
+        let hadKeys = (window?.firstResponder as? NSView)?.isDescendant(of: reader) == true
+        readerCard?.setOverlay(nil)
+        card.setOverlay(reader)
+        readerCard = card
+        if hadKeys { window?.makeFirstResponder(reader.webView) }
     }
 
     /// The reading page shown now, if Reader is on over the page you're in.

@@ -488,6 +488,42 @@ struct ReaderInSplitTests {
             #expect(!controller.isShowingReader, "off the screen, its page takes Reader with it")
         }
     }
+
+    /// A page dropped on the left, the two swapped, and one of them closed: the article is always over its own page,
+    /// the same one at the same place, and keeps the keyboard.
+    @Test func readerGoesWhereItsPageGoes() async throws {
+        try await inWindow(split: false) { shown in
+            let (controller, manager) = (shown.controller, shown.manager)
+            let reader = try #require(shown.reader)
+            manager.makeSplit(shown.story, with: shown.other, otherOnRight: false)
+            #expect(controller.paneIndex(of: shown.story) == 1)
+            #expect(shown.isOverItsPage)
+            manager.select(shown.story)
+            #expect(await until { controller.window?.firstResponder === reader.webView })
+            manager.swapSplit(for: shown.story)
+            #expect(controller.paneIndex(of: shown.story) == 0)
+            #expect(shown.isOverItsPage)
+            #expect(controller.window?.firstResponder === reader.webView)
+            manager.swapSplit(for: shown.story)
+            #expect(shown.isOverItsPage)
+            manager.close(shown.other)
+            #expect(controller.paneIndex(of: shown.story) == 0)
+            #expect(shown.isOverItsPage)
+            #expect(shown.reader === reader)
+        }
+    }
+
+    /// Its page parted from the split while you're in the other one: Reader goes, and says so.
+    @Test func readerLeavesWithItsPage() async throws {
+        try await inWindow(split: true) { shown in
+            let (controller, manager) = (shown.controller, shown.manager)
+            manager.select(shown.other)
+            #expect(controller.isShowingReader)
+            manager.unsplit(shown.story, keep: shown.other)
+            #expect(!controller.isShowingReader)
+            #expect(!controller.sidebar.address.readerButton.isSelected)
+        }
+    }
 }
 
 /// Reader reads its article from the page it was pressed on. If that page moves to another route or loads a new
