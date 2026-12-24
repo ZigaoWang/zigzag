@@ -2359,7 +2359,7 @@ final class PanelLinkRow: InteractiveView {
     static let gap = Tokens.Sidebar.rowGap
     private let title: Label
     /// What's there, quiet at the trailing end, before the chevron: "Secure", "2 allowed".
-    private let valueLabel = Label("", font: Tokens.Font.body(), color: Tokens.Color.textTertiary)
+    private let valueLabel = Label("", font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
     private let chevron = NSImageView()
     private let run: () -> Void
     /// The room above the caps of its name and below their baseline: the panel spaces by the ink.
@@ -2377,7 +2377,7 @@ final class PanelLinkRow: InteractiveView {
         ceil((fullText as NSString).size(withAttributes: [.font: valueLabel.font ?? Tokens.Font.body()]).width) + Tokens.Space.x2 <= room
     }
     /// The value's ink, when it warns ("Not secure").
-    var valueColor: NSColor? { didSet { valueLabel.textColor = valueColor ?? Tokens.Color.textTertiary } }
+    var valueColor: NSColor? { didSet { valueLabel.textColor = valueColor ?? Tokens.Color.textSecondary } }
 
     init(_ text: String, value: String = "", goes: Bool = false, run: @escaping () -> Void) {
         title = Label(text, font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
