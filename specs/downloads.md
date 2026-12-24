@@ -46,6 +46,8 @@
   Test: DownloadStartTests.aDownloadThatNeedsASignInAsks
   Test: DownloadStartTests.aResumedDownloadThatNeedsASignInAsks
   Test: DownloadStartTests.anAIAppsDownloadNeverAsksToSignIn
+- A download started again → asks over its site's page when that's in front, else over the whole window: the one it was started from, or your front one of its kind (private or not), never one that's minimized or closed.
+  Test: DownloadStartTests.aDownloadTriedAgainAsksInAWindowYouCanSee
 - A download that doesn't get the sign-in it needs → saves nothing, never the site's error page under the file's name: canceled in the sheet it's canceled, and one that couldn't ask fails, both with Try Again.
   Test: DownloadStartTests.aDownloadCanceledAtItsSignInSavesNothing
   Test: DownloadStartTests.anAIAppsDownloadNeverAsksToSignIn

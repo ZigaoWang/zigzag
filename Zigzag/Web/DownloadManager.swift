@@ -1217,16 +1217,29 @@ extension DownloadManager: WKDownloadDelegate {
     func download(_ download: WKDownload, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         guard let webView = download.webView, let item = item(for: download) else { return (.performDefaultHandling, nil) }
         let space = challenge.protectionSpace, store = webView.configuration.websiteDataStore
+        // The server's certificate goes by the page: nothing is asked.
+        if space.authenticationMethod == NSURLAuthenticationMethodServerTrust {
+            return await AuthenticationPrompt.respond(to: challenge, window: nil, store: store, page: webView)
+        }
         let isOnItsSite = AuthenticationPrompt.mayAnswer(pageHost: webView.url?.host() ?? "", askingHost: space.host)
-        // Started again on another site's page: the download asks, not that page.
-        let asksForItself = item.startedAgain && !item.isForAIApps && !isOnItsSite
-        let window = item.isForAIApps ? nil : asksForItself ? item.window ?? webView.window : webView.window
-        let answer = await AuthenticationPrompt.respond(to: challenge, window: window, store: store, page: asksForItself ? nil : webView)
+        let isYours = item.startedAgain && !item.isForAIApps
+        let window = item.isForAIApps ? nil : isYours ? askingWindow(for: item, download) : webView.window
+        // Started again, it asks for itself unless the page there is its site's.
+        let page = isYours && !(isOnItsSite && webView.window === window) ? nil : webView
+        let answer = await AuthenticationPrompt.respond(to: challenge, window: window, store: store, page: page)
         // Only a sign-in is answered so. WebKit would go on without it and save the site's error page as the file.
         if answer.0 == .cancelAuthenticationChallenge {
-            await stopUnsigned(download, item, wasAsked: window != nil && (isOnItsSite || asksForItself || space.isProxy()))
+            await stopUnsigned(download, item, wasAsked: window != nil && (page == nil || isOnItsSite || space.isProxy()))
         }
         return answer
+    }
+
+    /// Where a download started again asks: the window it was started from, your front one of its kind, or the one it
+    /// first came from. Never one you can't see.
+    private func askingWindow(for item: DownloadItem, _ download: WKDownload) -> NSWindow? {
+        let open = WindowManager.shared.controllers.filter { $0.tabManager.isPrivate == item.isPrivate && $0.window?.isVisible == true }
+        return [windows[ObjectIdentifier(download)], WindowManager.shared.mostRecentlyFocused(open)?.window, item.window, download.webView?.window]
+            .compactMap { $0 }.first(where: \.isVisible)
     }
 
     /// Stops a download that has no sign-in. One you went on with is paused again; a new one is canceled, or failed when

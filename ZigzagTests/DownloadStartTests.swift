@@ -950,6 +950,37 @@ struct DownloadStartTests {
         }
     }
 
+    /// Tried again on a hidden page, it asks in a window of its kind you can see, never one out of sight.
+    @Test func aDownloadTriedAgainAsksInAWindowYouCanSee() async throws {
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        let hidden = WindowManager.shared.newWindow(isPrivate: true, placement: .behind)
+        let seen = WindowManager.shared.newWindow(isPrivate: true, placement: .behind)
+        defer {
+            hidden.window?.close()
+            seen.window?.close()
+        }
+        hidden.window?.orderOut(nil)
+        try await signingIn(parts) { window, signIns in
+            signIns.answer = .cancel
+            parts.gate.lockOnce()
+            let item = await parts.download("whole", window: window)
+            try await parts.wait { item.state != .downloading }
+            #expect(item.state == .cancelled)
+            signIns.answer = .none
+            parts.gate.lockOnce()
+            #expect(DownloadManager.shared.retry(item))
+            try await parts.wait { PageDialogSheet.isShowing(in: seen.window) }
+            #expect(PageDialogSheet.isShowing(in: seen.window))
+            let again = try #require(parts.rows.first)
+            #expect(DownloadManager.shared.debugHasHiddenPage(again))
+            PageDialogSheet.debugCancel()
+            try await parts.wait { again.state != .downloading }
+            #expect(again.state == .cancelled)
+            #expect(parts.names.isEmpty)
+        }
+    }
+
     /// Canceled at the sign-in of a resumed download, it's paused again with its part, and the next Resume goes on from
     /// there.
     @Test func aResumedDownloadCanceledAtItsSignInKeepsItsPart() async throws {
