@@ -104,7 +104,7 @@ final class ICloudSync {
         let state = session.state
         return SyncDetails(lastSynced: state.lastSynced, inICloud: SyncKind.count(Set(state.serverPayloads.keys)),
                            waiting: state.unsent.subtracting([SyncName.claim]).subtracting(session.tooBigNames).subtracting(session.heldNames).count,
-                           refused: refused.count, tooBig: session.tooBig)
+                           refused: refused.keys.filter(state.unsent.contains).count, tooBig: session.tooBig)
     }
 
     /// Sync Now in Sync details: a fetch and a send at once, or connecting again when it isn't connected.
@@ -163,7 +163,7 @@ final class ICloudSync {
     }
 
     /// A send went through: what it saved is no longer refused, and what iCloud refused is noted.
-    fileprivate func noteSend(saved: [String], refused new: [String: Int]) {
+    func noteSend(saved: [String], refused new: [String: Int]) {
         let before = refused
         for name in saved { refused[name] = nil }
         refused.merge(new) { $1 }
@@ -354,7 +354,7 @@ final class ICloudSync {
     /// What was waiting has gone up (or nothing waits): the line under the switch says so, held removals or not.
     fileprivate func sent() {
         guard let session else { return }
-        shown = Self.status(afterSending: shown, merged: session.state.merged, lastSynced: session.state.lastSynced)
+        shown = isFull ? .full : Self.status(afterSending: shown, merged: session.state.merged, lastSynced: session.state.lastSynced)
     }
 
     static func status(afterSending shown: Status, merged: Bool, lastSynced: Date?) -> Status {
@@ -560,6 +560,7 @@ final class ICloudSync {
         network = nil
         laterFetchDebouncer.cancel()
         retry.reset()
+        isFull = false
         refused = [:]
         typeRetries.values.forEach { $0() }
         typeRetries = [:]
@@ -575,7 +576,10 @@ final class ICloudSync {
         connecting = true
         defer { connecting = false }
         do {
-            switch try await cloud.accountStatus() {
+            let account = try await cloud.accountStatus()
+            // Turned off meanwhile: nothing to say, and nothing to try again.
+            guard isOn, session != nil else { return }
+            switch account {
             case .available: break
             // Signing in, or iCloud allowed again, posts CKAccountChanged.
             case .noAccount: shown = .notSignedIn; return
@@ -599,6 +603,7 @@ final class ICloudSync {
             // What's unsent is queued again by the catch-up, after its fetch has read what was removed meanwhile.
             await catchUp()
         } catch {
+            guard isOn, session != nil else { return }
             Self.log.error("connecting failed: \(error.localizedDescription, privacy: .public)")
             log.note("connecting failed (\(Self.logName(error)))")
             failed(error)
@@ -608,6 +613,13 @@ final class ICloudSync {
     /// Every connection and every fetch: the first sync's merge, or what changed elsewhere while this Mac was away;
     /// then what's waiting here goes up.
     private var catchingUp = false, catchUpAgain = false
+    /// iCloud was too full for a change, and not all has gone up since. Reading from it still works, so the line says
+    /// it's full rather than Last synced until a whole catch-up has gone through.
+    private var isFull = false
+    /// This catch-up's failure has been counted: refused changes and the error after them are one try, not several.
+    private var countedFailure = false
+    /// iCloud refused a change in this catch-up for another reason, which the line says.
+    private var refusedChange = false
 
     /// One at a time: one asked for meanwhile runs once more after it.
     func catchUp() async {
@@ -623,6 +635,8 @@ final class ICloudSync {
     private func catchUpOnce() async {
         guard let engine, let session else { return }
         lastFetch = Date()
+        countedFailure = false
+        refusedChange = false
         do {
             try await Self.catchUp(session, through: engine, isCurrent: { [weak self] in self?.session === session }) { [weak self] first in
                 guard let self else { return }
@@ -631,10 +645,12 @@ final class ICloudSync {
                     shown = .synced(session.state.lastSynced)
                 }
                 if session.state.resumed { session.updateState { $0.resumed = false } }
-                retry.succeeded()
             }
-            guard self.session === session else { return }
-            if case .synced = shown { shown = .synced(session.state.lastSynced) }
+            guard self.session === session, self.engine === engine, session.state.merged, !countedFailure else { return }
+            // Only now, with what waited here gone up too, does a full iCloud's wait start over.
+            retry.succeeded()
+            isFull = false
+            if !refusedChange { shown = .synced(session.state.lastSynced) }
         } catch {
             Self.log.error("syncing failed: \(error.localizedDescription, privacy: .public)")
             log.note("sync failed (\(Self.logName(error)))")
@@ -643,6 +659,8 @@ final class ICloudSync {
                 zoneMissing(error)
                 return
             }
+            guard !countedFailure else { return }
+            countedFailure = true
             failed(error)
         }
     }
@@ -824,11 +842,33 @@ final class ICloudSync {
 
     // MARK: From the engine
 
-    fileprivate func engineEvent(_ status: Status) { shown = status }
+    fileprivate func engineEvent(_ status: Status) {
+        if case .failed = status { refusedChange = true }
+        shown = status
+    }
+
+    private var beforeFetch = Status.off
+
+    func engineFetches() {
+        if shown != .syncing { beforeFetch = shown }
+        shown = .syncing
+    }
+
+    /// The engine's fetch ended, which it says of one that failed too. `answered`: iCloud answered it.
+    func engineFetched(answered: Bool) {
+        guard let session else { return }
+        if isFull { shown = .full; return }
+        // One that brought nothing may have failed: what was wrong before still is, until a catch-up goes through.
+        let isTryingAgain = retry.failures > 0 || retry.isStopped
+        shown = !answered && isTryingAgain ? beforeFetch : .synced(session.state.lastSynced)
+    }
 
     /// iCloud is full: changes wait here, tried again with the usual waits.
-    fileprivate func iCloudFull() {
+    func iCloudFull() {
+        isFull = true
         shown = .full
+        guard !countedFailure || !retry.isWaiting else { return }
+        countedFailure = true
         retry.failed(CKError(.quotaExceeded))
     }
 
@@ -836,6 +876,7 @@ final class ICloudSync {
         log.note("iCloud account changed")
         // Signed out or another account: nothing more goes up or comes down; the library here stays.
         retry.reset()
+        isFull = false
         engine?.stop()
         engine = nil
         session?.server = nil
@@ -1487,6 +1528,8 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
     private(set) var serialization: Data?
     /// When the engine's current fetch started.
     private var fetchStarted: Date?
+    /// iCloud answered the engine's current fetch with something: a fetch's end says nothing of one that failed.
+    private var fetchAnswered = false
     /// When the engine's current send started, by this Mac's clock.
     private var sendStarted: Date?
     /// While `zoneDeletion` asks, the zone's deletion the database's changes bring, kept for it to decide.
@@ -1640,12 +1683,14 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
                 owner?.accountChanged()
             }
         case .fetchedDatabaseChanges(let changes):
+            fetchAnswered = true
             for deletion in changes.deletions where deletion.zoneID == ICloudSync.zoneID {
                 if deletionWatch.noted(deletion.reason) { return }
                 owner?.zoneDeleted(reset: ICloudSync.isReset(deletion.reason))
                 return
             }
         case .didFetchRecordZoneChanges(let fetched):
+            if fetched.zoneID == ICloudSync.zoneID { fetchAnswered = fetched.error == nil }
             if fetched.zoneID == ICloudSync.zoneID, let error = fetched.error, ICloudSync.isZoneGone(error), !deletionWatch.isAsking { owner?.zoneMissing(error) }
         case .fetchedRecordZoneChanges(let changes):
             let records = changes.modifications.map(\.record).filter { $0.recordID.zoneID == ICloudSync.zoneID }.map(Self.remote)
@@ -1711,17 +1756,17 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
             }
         case .willFetchChanges:
             fetchStarted = session.now()
-            owner?.engineEvent(.syncing)
+            fetchAnswered = false
+            owner?.engineFetches()
         case .willSendChanges:
             if sendStarted == nil { sendStarted = session.now() }
             if hasPending(syncEngine) { owner?.engineEvent(.syncing) }
         case .didFetchChanges:
             fetchStarted = nil
             guard session.state.merged else { break }
-            // This says nothing of a fetch that failed: only `fetchZone` knows it read everything.
-            session.fetchFinished(zoneRead: false)
-            owner?.retry.succeeded()
-            owner?.engineEvent(.synced(session.state.lastSynced))
+            // Only `fetchZone` knows it read everything.
+            session.fetchFinished(zoneRead: false, answered: fetchAnswered)
+            owner?.engineFetched(answered: fetchAnswered)
         case .didSendChanges:
             sendStarted = nil
             owner?.sent()

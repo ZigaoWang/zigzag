@@ -620,8 +620,8 @@ final class SyncSession {
     private var ownSaves: [String: Date] = [:]
 
     /// A fetch is done: the first sync merges, later ones settle what came. `zoneRead`: it read all there is, so what
-    /// didn't come isn't in iCloud yet.
-    func fetchFinished(zoneRead: Bool = true) {
+    /// didn't come isn't in iCloud yet. `answered`: iCloud answered it, so this Mac is synced as of now.
+    func fetchFinished(zoneRead: Bool = true, answered: Bool = true) {
         guard !isClosed else { return }
         if !state.merged {
             firstSyncOrWait()
@@ -635,7 +635,7 @@ final class SyncSession {
             state.goneAsked = []
             if zoneRead { followFolders() }
         }
-        state.lastSynced = now()
+        if answered { state.lastSynced = now() }
         onChange?()
     }
 

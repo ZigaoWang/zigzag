@@ -37,6 +37,8 @@ import Testing
     private(set) var zoneRemoved = false
     /// Record types the schema doesn't have, as a new kind not yet deployed to production.
     var missingTypes: Set<String> = []
+    /// No room for another change; what's there can still be read.
+    var isFull = false
 
     /// The zone made again, by the first sync after a reset.
     func makeZoneAgain() {
@@ -138,6 +140,8 @@ import Testing
         realTime = true
     }
     private var realTime = false
+    /// The sync this engine works for, told what CKSyncEngine would tell it.
+    weak var owner: ICloudSync?
     /// Asking the database why the zone is gone fails this many times, as offline.
     var whyFails = 0
 
@@ -195,8 +199,19 @@ import Testing
         guard scope == .zone || pushed else { return }
         pushed = false
         if zoneMissing || cloud.zoneRemoved { throw CKError(.zoneNotFound) }
+        if session.state.merged { owner?.engineFetches() }
         read()
-        if session.state.merged { session.fetchFinished() }
+        if session.state.merged {
+            session.fetchFinished()
+            owner?.engineFetched(answered: true)
+        }
+    }
+
+    /// A fetch CKSyncEngine starts on its own that iCloud never answers: it only says that it ended.
+    func fetchUnanswered() {
+        owner?.engineFetches()
+        session.fetchFinished(zoneRead: false, answered: false)
+        owner?.engineFetched(answered: false)
     }
 
     func sendChanges() async throws {
@@ -232,6 +247,13 @@ import Testing
         let sentAt = realTime ? Date() : clock
         saves = []
         deletes = []
+        if cloud.isFull, !names.isEmpty {
+            // Two batches, each refused.
+            owner?.noteSend(saved: [], refused: Dictionary(uniqueKeysWithValues: names.map { ($0, CKError.Code.quotaExceeded.rawValue) }))
+            owner?.iCloudFull()
+            owner?.iCloudFull()
+            return
+        }
         var saved: [SyncRemote] = [], newer: [SyncRemote] = []
         for name in names {
             guard let upload = session.upload(name) else { continue }
@@ -290,11 +312,17 @@ extension FakeMac: SyncEngine {
     }
 
     var isEntitled: Bool { true }
-    func accountStatus() async throws -> CKAccountStatus { status }
+    /// What happens while iCloud is asked about the account.
+    var whileAsked: (() throws -> Void)?
+    func accountStatus() async throws -> CKAccountStatus {
+        try whileAsked?()
+        return status
+    }
     func userRecordName() async throws -> String { account }
 
     func engine(for session: SyncSession, owner: ICloudSync) -> SyncEngine {
         let engine = FakeMac(cloud, engineFor: session, host: host)
+        engine.owner = owner
         engines.append(engine)
         return engine
     }
@@ -3829,6 +3857,95 @@ extension SyncTests {
         a.turnOn()
         #expect(await settled { isSynced(a) && !cloud.records.isEmpty })
         #expect(pages(cloud) == ["a", "b"])
+    }
+
+    /// A full iCloud can still be read, so each try reads and is then refused: the waits double all the same, and the
+    /// line keeps saying it's full until what waited has gone up.
+    @Test func aFullICloudWaitsLongerEachTimeAndSaysSoUntilThereIsRoom() async throws {
+        let cloud = FakeCloud()
+        let fake = FakeICloud(cloud, library: Sample.library([Sample.space("Personal", [Sample.page("a")])]))
+        let (sync, done) = makeSync(fake)
+        defer { done() }
+        let waits = Waits()
+        sync.retry.jitter = { 1 }
+        sync.retry.schedule = { [waits] delay, work in
+            waits.delays.append(delay)
+            waits.pending = work
+            return { [weak waits] in waits?.pending = nil }
+        }
+        sync.turnOn()
+        #expect(await settled { isSynced(sync) })
+        #expect(waits.delays.isEmpty)
+
+        cloud.isFull = true
+        let engine = try #require(fake.engines.last)
+        fake.host.library.editSpace("Personal") { $0.bookmarks.append(Sample.page("b")) }
+        engine.session.localChanged()
+        for _ in 0..<3 {
+            await sync.catchUp()
+            #expect(sync.status == .full)
+        }
+        #expect(waits.delays == [30, 60, 120])
+        #expect(sync.details.refused == 1 && sync.details.waiting == 1)
+
+        // Taken back here, it's no longer refused.
+        fake.host.library.editSpace("Personal") { $0.bookmarks.removeLast() }
+        engine.session.localChanged()
+        #expect(sync.details.refused == 0)
+        fake.host.library.editSpace("Personal") { $0.bookmarks.append(Sample.page("c")) }
+        engine.session.localChanged()
+
+        // Room made: the next try goes through, and only then is it synced.
+        cloud.isFull = false
+        await sync.catchUp()
+        #expect(isSynced(sync), "\(sync.status)")
+        #expect(pages(cloud) == ["a", "c"])
+        #expect(!sync.retry.isWaiting && sync.retry.failures == 0)
+    }
+
+    /// CKSyncEngine says a fetch ended whether iCloud answered or not: one it didn't isn't a sync, and leaves what was
+    /// said before.
+    @Test func aFetchICloudNeverAnswersIsntASync() async throws {
+        let cloud = FakeCloud()
+        let fake = FakeICloud(cloud, library: Sample.library([Sample.space("Personal", [Sample.page("a")])]))
+        let (sync, done) = makeSync(fake)
+        defer { done() }
+        sync.turnOn()
+        #expect(await settled { isSynced(sync) })
+        let engine = try #require(fake.engines.last), last = sync.details.lastSynced
+        #expect(last != nil)
+        engine.fetchUnanswered()
+        #expect(sync.status == .synced(last) && sync.details.lastSynced == last)
+        engine.failing = 1
+        await sync.catchUp()
+        #expect(sync.status == .offline)
+        engine.fetchUnanswered()
+        #expect(sync.status == .offline && sync.details.lastSynced == last)
+        #expect(sync.retry.failures == 1 && sync.retry.isWaiting)
+        await sync.catchUp()
+        #expect(isSynced(sync) && !sync.retry.isWaiting)
+        #expect(sync.details.lastSynced != last)
+    }
+
+    /// Turned off while iCloud is still being asked about the account: its answer, or its failure, says nothing any more.
+    @Test func turningSyncOffWhileItConnectsLeavesNothingBehind() async throws {
+        for answer in [CKAccountStatus.noAccount, .couldNotDetermine, nil] {
+            let fake = FakeICloud(FakeCloud(), library: Sample.library([Sample.space("Personal", [Sample.page("a")])]))
+            let (sync, done) = makeSync(fake)
+            defer { done() }
+            var asked = false
+            fake.whileAsked = {
+                sync.turnOff()
+                asked = true
+                if answer == nil { throw CKError(.networkUnavailable) }
+            }
+            if let answer { fake.status = answer }
+            sync.turnOn()
+            #expect(await settled { asked })
+            try await Task.sleep(for: .milliseconds(50))
+            #expect(!sync.isOn && sync.status == .off, "\(sync.status)")
+            #expect(!sync.retry.isWaiting)
+        }
     }
 
     /// iCloud busy or out of reach: the library is still there, so sync and its Remove from iCloud… button stay as

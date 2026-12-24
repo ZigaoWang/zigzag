@@ -293,7 +293,8 @@
   Test: SyncTests.theSyncLogKeepsTwoHundredStepsByKindNeverAddresses
 - The log's status lines → only changes that matter: Syncing… isn't noted, nor Synced again after Synced, so routine fetches and sends don't crowd out older steps.
   Test: SyncTests.theSyncLogLeavesOutRoutineSyncingAndSynced
-- Last synced → the last time a fetch or send went through, even when nothing changed; kept across relaunches.
+- Last synced → the last time a fetch or send went through, even when nothing changed; kept across relaunches. One iCloud never answered doesn't count.
+  Test: SyncTests.aFetchICloudNeverAnswersIsntASync
   Test: SyncTests.lastSyncedMovesAfterAnEmptyFetch
 - Syncing… → only for the first sync, after turning sync on, or a fetch or send still going after 1.5 seconds. A quick catch-up (coming back to Zigzag, a wake, the timer, a retry, a push) leaves the line as it was.
   Test: SyncTests.aQuickCatchUpDoesntSaySyncing
@@ -315,7 +316,9 @@
   Test: SyncTests.iCloudRefusingOrLosingARequestShowsItTriesAgain
   Test: SyncTests.theNetworkComingBackTriesAtOnceButNotInALoop
   Test: SyncTests.turningSyncOffStopsTryingAgain
-- iCloud full → says so; changes wait on this Mac and are sent again after the same waits as when iCloud can't be reached, never at once.
+  Test: SyncTests.turningSyncOffWhileItConnectsLeavesNothingBehind
+- iCloud full → says so, until everything that waited has gone up; changes wait on this Mac and are sent again after the same waits as when iCloud can't be reached, never at once.
+  Test: SyncTests.aFullICloudWaitsLongerEachTimeAndSaysSoUntilThereIsRoom
   Test: SyncTests.aFullICloudIsTriedAgainWithTheUsualWaits
   Test: SyncTests.aFullICloudInsideAPartialFailureSaysFull
 - Not signed in, iCloud restricted, or a Zigzag iCloud can't take → says so and doesn't try again on its own until the account or the network changes, or the Mac wakes.
