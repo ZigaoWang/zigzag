@@ -307,7 +307,7 @@
 ## Compatibility mode
 - Compatibility mode on for a site in Site Controls → extensions, ad blocking, cookie banners, zapped elements and custom style are all off there and on its subdomains; other sites keep theirs.
   Test: SiteCompatibilityTests.onSetsEverythingAsideForThatSiteOnly
-- A page without ad blocking (Compatibility mode, or Ad blocking off for its site) that opens another site in a new tab, or downloads a file from one → stays without it until it's reloaded; the new tab follows its own site.
+- A page without ad blocking (Compatibility mode, or Ad blocking off for its site) that opens another site in a new tab, or downloads a file from one → stays without it, before and after a reload; the new tab follows its own site.
   Test: ContentBlockerTests.aTabAPageOpensLeavesThePagesOwnBlocking
   Test: PageDownloadsTests.anotherSitesFileLeavesThePagesOwnBlocking
 - An address on such a site that sends you on to another (google.com/url, a sign-in) → the page follows the site it lands on, in the same tab or a new one; leaving a page with changes still asks once, and a file you clicked for is still your click's.
