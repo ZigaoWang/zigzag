@@ -114,7 +114,7 @@ nonisolated enum SpaceBackground {
         return CGImageSourceCreateThumbnailAtIndex(input, 0, options as CFDictionary)
     }
 
-    /// Whether the picture still exists (⌘Z can restore a name whose file Remove deleted).
+    /// Whether the picture still exists.
     static func isKept(_ name: String, in folder: URL = folder) -> Bool {
         isOwnName(name) && FileManager.default.fileExists(atPath: folder.appendingPathComponent(name).path)
     }
@@ -125,7 +125,8 @@ nonisolated enum SpaceBackground {
         try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
     }
 
-    /// Deletes stored pictures no space references (deleted spaces whose undo ended with relaunch).
+    /// Deletes stored pictures no space references (removed or replaced ones, and deleted spaces', whose undo ended
+    /// with relaunch).
     static func prune(keeping names: Set<String>, in folder: URL = folder) {
         let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         for file in files where !names.contains(file) && isOwnName(file) {

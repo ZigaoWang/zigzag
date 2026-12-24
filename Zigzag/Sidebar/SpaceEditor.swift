@@ -2241,7 +2241,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         }
     }
 
-    /// Remove: back to the default wash and delete Zigzag's copy.
+    /// Remove: back to the default wash.
     private func clearBackground() {
         Library.shared.setBackgroundImage(nil, forSpace: spaceID)
         edited = true

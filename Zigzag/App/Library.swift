@@ -1101,13 +1101,11 @@ final class Library {
         commit()
     }
 
-    /// Sets the space's background, deleting the previous file.
+    /// Sets the space's background. The previous file stays for ⌘Z until the next launch (`SpaceBackground.prune`).
     func setBackgroundImage(_ name: String?, forSpace id: UUID) {
         guard let i = index(of: id), spaces[i].backgroundImage != name else { return }
-        let old = spaces[i].backgroundImage
         spaces[i].backgroundImage = name
         commit()
-        SpaceBackground.remove(old)
     }
 
     /// The color each space was given when it was made, in order. A space from before that was kept still has it as

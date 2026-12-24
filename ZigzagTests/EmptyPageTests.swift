@@ -126,6 +126,33 @@ struct EmptyPageTests {
         #expect(SpaceBackground.load(name, in: folder) == nil)
     }
 
+    /// ⌘Z after Remove, or after choosing another, shows the picture again (#1057).
+    @Test func undoingRemoveFindsThePictureAgain() throws {
+        let dir = scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let library = Library.shared
+        let start = library.snapshot
+        let id = library.addSpace(name: "Work").id
+        let name = try #require(SpaceBackground.store(picture(width: 120, height: 80, in: dir), for: id, screen: CGSize(width: 100, height: 100)))
+        let other = try #require(SpaceBackground.store(picture(width: 80, height: 80, in: dir), for: id, screen: CGSize(width: 100, height: 100)))
+        defer {
+            library.restore(start)
+            SpaceBackground.remove(name)
+            SpaceBackground.remove(other)
+        }
+        library.setBackgroundImage(name, forSpace: id)
+        let before = library.snapshot
+        for next in [nil, other] {
+            library.setBackgroundImage(next, forSpace: id)
+            let after = library.snapshot
+            library.restore(before)
+            #expect(library.space(id)?.backgroundImage == name && SpaceBackground.isKept(name))
+            library.restore(after)
+            #expect(library.space(id)?.backgroundImage == next)
+            library.restore(before)
+        }
+    }
+
     @Test func pruneKeepsOnlyPicturesASpaceNames() throws {
         let dir = scratch(), folder = dir.appendingPathComponent("Backgrounds", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: dir) }

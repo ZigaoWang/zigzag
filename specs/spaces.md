@@ -59,6 +59,9 @@
 ## Colors and looks
 - Use Default Colors in the space editor → the colors it was made with come back; its name, icon and pages stay.
   Test: SpaceDefaultColorsTests.useDefaultColorsPutsBackANewSpacesLook
+- Choose another picture for a space's empty page, or Remove it, then ⌘Z → the picture is back. One no space uses is deleted the next time Zigzag opens.
+  Test: EmptyPageTests.undoingRemoveFindsThePictureAgain
+  Test: EmptyPageTests.pruneKeepsOnlyPicturesASpaceNames
 - Transparency above 0 → the desktop shows through and the color thins, never below half; with Reduce Transparency on, it stays solid.
   No test yet.
 - Glass in the editor → Clear or Frosted on macOS 26 and later, usable once Transparency is above 0; Clear is the default.
