@@ -490,17 +490,18 @@ final class EdgeSidebar {
     }
 
     /// Gives the keyboard back to the app that was in front when the panel came out. A collapse is not a request to
-    /// switch to the browser window.
-    private func restoreAppInFront() {
+    /// switch to the browser window. False: there is no app to give it to.
+    private func restoreAppInFront() -> Bool {
         defer { appInFrontBeforePanel = nil }
-        guard let app = appInFrontBeforePanel, !app.isTerminated else { return }
+        guard let app = appInFrontBeforePanel, !app.isTerminated else { return false }
         #if DEBUG
         if Self.debugRecordsRestore {
             Self.debugRestoredApp = app
-            return
+            return true
         }
         #endif
         app.activate()
+        return true
     }
 
     /// The preview's Mini takes the keyboard a moment after a click activates Zigzag, so the verdict waits.
@@ -1060,7 +1061,13 @@ final class EdgeSidebar {
     /// panel rather than picking something that should bring the browser forward.
     func hide(animated: Bool = true, restoringFocus: Bool = false) {
         // Before the page closes: closing it while Zigzag is active would bring the browser window forward.
-        if restoringFocus, sidebarHasKeyboard { restoreAppInFront() }
+        var restores = false
+        if restoringFocus, sidebarHasKeyboard {
+            // The other app is only in front a moment later. The panel holds the page's keyboard until then, or the
+            // page's window would hand it to the browser window as it closes and bring that forward (#1015).
+            if preview.map(pageHasKeyboard) == true { dockFocusPage() }
+            restores = restoreAppInFront()
+        }
         appInFrontBeforePanel = nil
         followTimer?.invalidate()
         followTimer = nil
@@ -1071,6 +1078,7 @@ final class EdgeSidebar {
         menuCoversPage = false
         closePreview(animated: false, panelStays: false)
         guard isShowing, let panel else { return }
+        if panel.isVisible { ComingForward.edgeWentAway() }
         isShowing = false
         shownDisplay = nil
         // The bar is the panel's while it's out: it goes with it, never left open behind (#560).
@@ -1088,7 +1096,9 @@ final class EdgeSidebar {
         let card = host.cardFrame
         let out = card.offsetBy(dx: (shownOnRight ? 1 : -1) * (card.width + host.inset), dy: 0)
         Tokens.Motion.withoutAnimation { container.frame = out }
-        let duration = Tokens.Motion.slide(container, fromOffsetX: card.minX - out.minX, curve: Tokens.Motion.edgeTuck)
+        let slide = Tokens.Motion.slide(container, fromOffsetX: card.minX - out.minX, curve: Tokens.Motion.edgeTuck)
+        // With no slide, a panel giving the keyboard back still waits, empty, for the other app to come to the front.
+        let duration = restores ? max(slide, EdgeSidebarLayout.focusGrace) : slide
         guard duration > 0 else { panel.orderOut(nil); return }
         let current = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in

@@ -1894,6 +1894,35 @@ struct EdgeSidebarTests {
         #expect(EdgeSidebar.debugRestoredApp === front)
     }
 
+    /// The panel going with its page clicked into: the panel holds the keyboard until the other app is in front, so the
+    /// page's window closing never hands it to the browser window (#1015).
+    @Test func thePanelHoldsThePagesKeyboardAsItGoes() throws {
+        EdgeSidebar.debugAppBeforePanel = NSRunningApplication.current
+        EdgeSidebar.debugRecordsRestore = true
+        Tokens.Motion.debugReduceMotion = true
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer {
+            done()
+            Tokens.Motion.debugReduceMotion = false
+            EdgeSidebar.debugAppBeforePanel = nil
+            EdgeSidebar.debugRestoredApp = nil
+            EdgeSidebar.debugRecordsRestore = false
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        let (panel, _) = try panelParts()
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        // As a click in the page does.
+        EdgeSidebar.shared.pagePreview?.window?.makeKey()
+        #expect(StayBehind.madeKey !== panel)
+        EdgeSidebar.debugPageHasKeyboard = true
+        EdgeSidebar.shared.hide(restoringFocus: true)
+        #expect(!EdgeSidebar.shared.isShowing && tabs[1].host === controller)
+        #expect(EdgeSidebar.debugRestoredApp != nil)
+        #expect(StayBehind.madeKey === panel)
+        // Still there with no slide to wait for, until the other app has come to the front.
+        #expect(panel.isVisible)
+    }
+
     /// Esc closes a focused sidebar with no page out and leaves the keyboard with the app that was in front before.
     @Test func escClosingTheFocusedPanelGivesTheKeyboardBack() throws {
         let front = NSRunningApplication.current

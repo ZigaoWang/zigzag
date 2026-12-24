@@ -61,6 +61,8 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.escClosingThePanelGivesTheKeyboardBack
   Test: EdgeSidebarTests.escClosingTheFocusedPanelGivesTheKeyboardBack
   Test: EdgeSidebarTests.clickingBesideTheCardGivesTheKeyboardBack
+- The same with the page clicked into → the browser window stays where it was as the page goes.
+  Test: EdgeSidebarTests.thePanelHoldsThePagesKeyboardAsItGoes
 
 ## The preview
 - Rest the pointer on a tab's row → its page comes out beside the sidebar, in the same Zigzag Mini that opens over a page, as tall as the sidebar and a third of the screen wide. The sidebar keeps its width and place, and the page is laid out once, at that size.
