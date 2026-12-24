@@ -123,6 +123,14 @@
 - Press the Quit key with Ask before quitting on and no browser window in sight → a Zigzag Mini, an installed app's window or a pop-up in sight asks, if it has room, before a window comes out of the Dock. With no window at all, Zigzag quits. In an installed app's own window the Quit key still quits only that app.
   Test: QuitDownloadsTests.theQuitSheetFindsAWindowYouCanSee
   Test: WebAppWindowTests.appMenuBarQuitsAndHidesTheAppAlone
+- A pop-up over an installed app's window in front, like a sign-in → the menu bar stays the app's, with the pop-up's own Find, Open in New Tab and Web Inspector.
+  Test: WebAppWindowTests.aPopUpOverAnAppsWindowKeepsTheAppsMenus
+  Test: WebAppWindowTests.aPopUpKeepsItsOwnCommandsInTheAppsMenus
+- The Quit key there → only that app quits, and its pop-ups close with it; a page with changes it may lose asks first, and Stay keeps them all.
+  Test: WebAppWindowTests.quittingFromAPopUpQuitsTheAppAlone
+  Test: LeavePageTests.quittingAnInstalledAppFromItsPopUpAsksAndStayKeepsBoth
+- Hide the app there → its window and its pop-ups go, and choosing the app again brings them back, the pop-up in front.
+  Test: WebAppWindowTests.hidingFromAPopUpHidesTheAppAndChoosingItBringsBothBack
 - Press the Quit key with another of Zigzag's questions up (Clear history, Restore…) → that one closes unanswered, as with Esc, and “Quit Zigzag?” is asked.
   Test: QuitDownloadsTests.quittingOverAnotherQuestionCancelsItAndAsks
 - Press the Quit key again while “Quit Zigzag?” is up → Zigzag quits.

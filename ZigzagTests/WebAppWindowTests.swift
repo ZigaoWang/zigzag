@@ -243,6 +243,20 @@ struct WebAppWindowTests {
         return try #require(WebAppWindowController.controller(for: app.id))
     }
 
+    /// A pop-up over `window`, as a page there opens it.
+    private func popUp(over window: NSWindow?, opener: Tab? = nil) throws -> PopupWindowController {
+        let page = PopupWindowController.open(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(), parent: window, opener: opener)
+        return try #require(PopupWindowController.all.first { $0.webView === page })
+    }
+
+    /// Closes what a test left open.
+    private func close(_ popups: [PopupWindowController], _ apps: [WebAppWindowController] = []) {
+        popups.filter { !$0.isClosed }.forEach { $0.window?.close() }
+        apps.filter(isOpen).forEach { $0.window?.close() }
+    }
+
+    private func isOpen(_ app: WebAppWindowController) -> Bool { WebAppWindowController.all.contains { $0 === app } }
+
     private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
         for _ in 0..<Int(seconds / 0.02) {
             if condition() { return true }
@@ -310,7 +324,7 @@ struct WebAppWindowTests {
     @Test func menuBarFollowsTheWindowInFront() {
         let browser = WebAppMenuBar.Bar(menu: NSMenu(title: "Zigzag"))
         var installed: [String] = []
-        let bar = WebAppMenuBar(browser: browser, makeWebApp: { name in WebAppMenuBar.Bar(menu: NSMenu(title: name)) },
+        let bar = WebAppMenuBar(browser: browser, makeWebApp: { name, _ in WebAppMenuBar.Bar(menu: NSMenu(title: name)) },
                                 install: { installed.append($0.menu.title) })
         bar.show(.webApp(name: "Wikipedia"))
         bar.show(.webApp(name: "Wikipedia"))
@@ -320,6 +334,74 @@ struct WebAppWindowTests {
         bar.show(.browser)
         #expect(installed == ["Wikipedia", "GitHub", "Zigzag"])
         #expect(bar.shown == .browser)
+    }
+
+    /// A pop-up is no child window of the one that opened it.
+    @Test func aPopUpOverAnAppsWindowKeepsTheAppsMenus() throws {
+        let app = try openApp(), popup = try popUp(over: app.window, opener: app.tab)
+        let inner = try popUp(over: popup.window, opener: app.tab), other = try popUp(over: nil)
+        defer { close([inner, popup, other], [app]) }
+        let window = try #require(popup.window), innerWindow = try #require(inner.window)
+        let appWindow = try #require(app.window), otherWindow = try #require(other.window)
+        #expect(WebAppMenuBar.kind(of: appWindow) == .webApp(name: "Wikipedia"))
+        #expect(WebAppMenuBar.kind(of: window) == .webApp(name: "Wikipedia", isPopup: true))
+        #expect(WebAppMenuBar.kind(of: innerWindow) == .webApp(name: "Wikipedia", isPopup: true))
+        #expect(WebAppMenuBar.kind(of: otherWindow) == .browser)
+        // The app's own items there are the app's to do.
+        for action in [#selector(WebAppWindowController.toggleToolbar(_:)), #selector(WebAppWindowController.showAppInFinder(_:))] {
+            #expect((inner.supplementalTarget(forAction: action, sender: nil) as? WebAppWindowController) === app, "\(action)")
+            #expect(other.supplementalTarget(forAction: action, sender: nil) == nil, "\(action)")
+        }
+        // With the app's window gone, it's a pop-up like any other.
+        appWindow.close()
+        #expect(WebAppMenuBar.kind(of: window) == .browser && WebAppMenuBar.kind(of: innerWindow) == .browser)
+    }
+
+    @Test func aPopUpKeepsItsOwnCommandsInTheAppsMenus() throws {
+        let popup = try popUp(over: nil)
+        defer { close([popup]) }
+        let shown = items(MainMenu.buildWebApp(name: "Wikipedia", isPopup: true).menu)
+        func keys(_ item: NSMenuItem) -> String { "\(item.keyEquivalentModifierMask.rawValue) \(item.keyEquivalent)" }
+        for item in items(MainMenu.build()) {
+            // ⌘W is Close Window in an app's menus.
+            guard let action = item.action, action != #selector(BrowserWindowController.closeTab(_:)), popup.responds(to: action) else { continue }
+            #expect(shown.contains { $0.action == action && keys($0) == keys(item) }, "\(item.title)")
+        }
+        #expect(shown.contains { $0.action == #selector(BrowserWindowController.showFindBar(_:)) })
+        for selector in [#selector(AppDelegate.quitFromMenu(_:)), #selector(BrowserWindowController.newTab(_:)), #selector(AppDelegate.newWindow(_:))] {
+            #expect(!shown.contains { $0.action == selector }, "\(selector)")
+        }
+        let taken = shown.filter { !$0.keyEquivalent.isEmpty }.map(keys)
+        #expect(Set(taken).count == taken.count)
+    }
+
+    @Test func quittingFromAPopUpQuitsTheAppAlone() async throws {
+        let app = try openApp(), popup = try popUp(over: app.window, opener: app.tab), inner = try popUp(over: popup.window, opener: app.tab)
+        let other = try openApp(name: "GitHub"), others = try popUp(over: other.window, opener: other.tab)
+        defer { close([inner, popup, others], [app, other]) }
+        inner.quitWebApp(nil)
+        #expect(await until { popup.isClosed && inner.isClosed && !isOpen(app) })
+        #expect(isOpen(other) && !others.isClosed)
+    }
+
+    @Test func hidingFromAPopUpHidesTheAppAndChoosingItBringsBothBack() throws {
+        let app = try openApp(), popup = try popUp(over: app.window, opener: app.tab)
+        // Another window in sight, so Zigzag itself doesn't hide.
+        let other = try openApp(name: "GitHub")
+        defer { close([popup], [app, other]) }
+        let window = try #require(app.window), small = try #require(popup.window)
+        try #require(other.window?.isVisible == true && small.isVisible)
+        popup.hideWebApp(nil)
+        #expect(!window.isVisible && !small.isVisible)
+        #expect(other.window?.isVisible == true)
+        WebAppWindowController.show(app.app)
+        #expect(window.isVisible && small.isVisible)
+        #expect(StayBehind.madeKey === small)
+        // The app's window closed while they're hidden: the pop-up isn't left out of sight.
+        popup.hideWebApp(nil)
+        #expect(!small.isVisible)
+        window.close()
+        #expect(small.isVisible && !popup.isClosed)
     }
 
     @Test func aSheetOverAnAppsWindowKeepsTheAppsMenus() {

@@ -41,6 +41,18 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     private var isClosing = false
     /// Zigzag is starting its small app again after a restart (`reopen`): the first ask for the window is that, not you.
     private var launcherAsksAsItStarts = false
+    /// The pop-ups Hide took off screen with this window, to come back with it.
+    private var hiddenPopups: Set<ObjectIdentifier> = []
+
+    /// The pop-ups over this window, each after the one that opened it. One still held for its question isn't open yet.
+    private var popups: [PopupWindowController] {
+        let over = PopupWindowController.all.compactMap { popup -> (popup: PopupWindowController, depth: Int)? in
+            guard !popup.isHoldingFirstLoad, let own = popup.window,
+                  let depth = WebAppMenuBar.windows(from: own).firstIndex(where: { $0 === window }) else { return nil }
+            return (popup, depth)
+        }
+        return over.sorted { $0.depth < $1.depth }.map { $0.popup }
+    }
 
     /// Questions waiting while the window isn't key or on screen; drives the edge glow.
     private var questionsWaitingForPage: Int {
@@ -198,8 +210,15 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         if window.isMiniaturized { window.deminiaturize(nil) }
         showWindow(nil)
         window.makeKeyAndOrderFront(nil)
+        showHiddenPopups()
         if !NSApp.isActive { MiniLinkWake.activatingForOneWindow() }
         NSApp.activate()
+    }
+
+    private func showHiddenPopups() {
+        let back = popups.filter { hiddenPopups.contains(ObjectIdentifier($0)) }
+        hiddenPopups = []
+        back.forEach { $0.window?.makeKeyAndOrderFront(nil) }
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
@@ -280,15 +299,35 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     /// The app menu's Quit: the app quits, as any Mac app does, and Zigzag with its other windows stays.
     @objc func quitWebApp(_ sender: Any?) { window?.performClose(sender) }
 
+    /// Quit from a pop-up over this window: the pop-ups go with the app, once every page has agreed; Stay on any keeps
+    /// them all.
+    func quitWithPopups() {
+        let popups = popups
+        let pages: [any AsksToLeave] = popups.reversed()
+        Tab.askToLeave(pages + [tab]) { [weak self] leaves in
+            guard leaves else { return }
+            popups.filter { !$0.isClosed }.forEach { $0.window?.close() }
+            if let self, !isClosing { window?.close() }
+        }
+    }
+
     /// The app menu's Hide: this window goes away until the app is chosen again (its Dock icon, ⌘Tab), and Zigzag's
     /// other windows stay where they are. With no other window of Zigzag's showing, Zigzag steps back so the app
     /// you were in before comes forward, as hiding an app does.
-    @objc func hideWebApp(_ sender: Any?) {
+    @objc func hideWebApp(_ sender: Any?) { hide(with: []) }
+
+    /// Hide from a pop-up over this window: the pop-ups go and come back with the app.
+    func hideWithPopups() { hide(with: popups.filter { $0.window?.isVisible == true }) }
+
+    private func hide(with popups: [PopupWindowController]) {
         guard let window else { return }
-        window.orderOut(sender)
-        let others = NSApp.windows.contains { $0 !== window && $0.isVisible && $0.level == .normal && !($0 is NSPanel) }
-        if !others { NSApp.hide(sender) }
-        WebAppMenuBar.shared?.follow(NSApp.keyWindow === window ? nil : NSApp.keyWindow)
+        hiddenPopups.formUnion(popups.map { ObjectIdentifier($0) })
+        // One in the Dock stays there.
+        let windows = ([window] + popups.compactMap(\.window)).filter { !$0.isMiniaturized }
+        windows.forEach { $0.orderOut(nil) }
+        let others = NSApp.windows.contains { !windows.contains($0) && $0.isVisible && $0.level == .normal && !($0 is NSPanel) }
+        if !others { NSApp.hide(nil) }
+        WebAppMenuBar.shared?.follow(NSApp.keyWindow.flatMap { windows.contains($0) ? nil : $0 })
     }
 
     /// File › Open in Zigzag: the page as it is now, in a tab of a browser window.
@@ -362,6 +401,8 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         isClosing = true
+        // Closed while hidden (quit from the Dock, removed in Settings): nothing else would bring them back.
+        showHiddenPopups()
         if SitePanel.isOpen(in: window) { SitePanel.closeCurrent() }
         Self.closedAt[app.id] = Date()
         Self.closedLaunchers[app.id] = Set(WebAppStore.runningLauncher(of: app.id).map(\.processIdentifier))
@@ -532,6 +573,8 @@ extension WebAppWindowController: TabHost {
     }
     func tabWantsToReturnToOpener(_ tab: Tab) {}
     func tabWantsToBeShown(_ tab: Tab) {
+        // Under the page that's wanted, not over it.
+        showHiddenPopups()
         // Quit from its Dock icon with another app in front: the question comes over that app.
         if isLauncherQuitting, let window { AppDelegate.bringForwardToAsk(window) } else { bringForward() }
     }

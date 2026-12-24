@@ -1353,6 +1353,28 @@ import WebKit
         }
     }
 
+    /// ⌘Q in a pop-up over an installed app's window quits the app, so the pop-up's page is asked first.
+    @Test func quittingAnInstalledAppFromItsPopUpAsksAndStayKeepsBoth() async throws {
+        let space = self.space
+        let app = WebApp(id: "0000000000000578", name: "Draft", url: URL(string: "http://127.0.0.1:9/app")!,
+                         profileID: Library.shared.profileID(ofSpace: space), spaceID: space, bundlePath: "/nonexistent/Draft.app", created: Date())
+        WebAppWindowController.show(app)
+        let controller = try #require(WebAppWindowController.controller(for: app.id))
+        defer { if !controller.tab.isClosed { controller.window?.close() } }
+        var popup: PopupWindowController?
+        try await expectClosingAsks(open: { url in
+            let webView = PopupWindowController.open(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(),
+                                                     parent: controller.window, opener: controller.tab)
+            webView.load(URLRequest(url: url))
+            popup = PopupWindowController.all.first { $0.webView === webView }
+            return (popup?.window, { popup?.webView })
+        }, closing: { _ in
+            popup?.quitWebApp(nil)
+            return popup?.isClosed ?? true
+        }, isGone: { popup?.isClosed ?? true || controller.tab.isClosed })
+        #expect(popup?.isClosed == true && controller.tab.isClosed)
+    }
+
     @Test func quittingAnInstalledAppWhosePageDoesntAskClosesIt() async throws {
         let space = self.space
         let server = try LocalPageServer(Self.respond)

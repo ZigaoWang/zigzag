@@ -154,7 +154,7 @@ enum MainMenu {
         file.submenu?.delegate = Headless.CloseTitle.shared
         main.addItem(file)
 
-        main.addItem(submenu(String(localized: "Edit", comment: "A menu in the menu bar."), editItems(browser: true)))
+        main.addItem(submenu(String(localized: "Edit", comment: "A menu in the menu bar."), editItems(browser: true, finds: true)))
 
         // The everyday core stays in View; tabs, spaces and splits each have a submenu, as Safari's Develop does for
         // its tools (#585). Keys work from a submenu as from the menu itself.
@@ -221,11 +221,7 @@ enum MainMenu {
                 item(String(localized: "Next Tab in Pane", comment: "View › Split View menu item: the next tab in the sidebar takes the place of the page in the pane you're in; that page goes back to being a tab."), #selector(C.showNextTabInPane(_:)), "]", [.control, .command]),
                 item(String(localized: "Previous Tab in Pane", comment: "View › Split View menu item: the previous tab in the sidebar takes the place of the page in the pane you're in; that page goes back to being a tab."), #selector(C.showPreviousTabInPane(_:)), "[", [.control, .command]),
             ]),
-            submenu(String(localized: "Developer", comment: "Submenu of the View menu."), [
-                item(String(localized: "Web Inspector", comment: "View › Developer menu item."), #selector(C.showWebInspector(_:)), "i", [.command, .option]),
-                // Chrome's keys, so its habits work here too.
-                item(DeveloperTool.console.title, #selector(C.showJavaScriptConsole(_:)), "j", [.command, .option]),
-                item(DeveloperTool.inspect.title, #selector(C.inspectElement(_:)), "c", [.command, .option]),
+            submenu(String(localized: "Developer", comment: "Submenu of the View menu."), inspectorItems() + [
                 item(DeveloperTool.viewSource.title, #selector(C.viewSource(_:)), "u", [.command, .option]),
                 item(C.developerBarTitle(shown: true), #selector(C.toggleDeveloperBar(_:)), ""),
             ]),
@@ -240,7 +236,7 @@ enum MainMenu {
             alternate(item(String(localized: "Next Tab", comment: "Hidden View menu item, named in Settings › Shortcuts."), #selector(C.selectNextTab(_:)), "}", [.command, .shift])),
             alternate(item(String(localized: "Previous Tab", comment: "Hidden View menu item, named in Settings › Shortcuts."), #selector(C.selectPreviousTab(_:)), "{", [.command, .shift])),
             alternate(item(String(localized: "Close Tabs Below", comment: "Hidden View menu item, named in Settings › Shortcuts."), #selector(C.closeTabsBelow(_:)), "")),
-            alternate(item(String(localized: "Web Inspector", comment: "View › Developer menu item."), #selector(C.showWebInspector(_:)), String(UnicodeScalar(NSF12FunctionKey)!), [])),
+            inspectorF12(),
         ]
         for n in 1...9 {
             viewItems.append(alternate(item(n == 9 ? String(localized: "Last Tab", comment: "Hidden View menu item, named in Settings › Shortcuts.")
@@ -309,10 +305,29 @@ enum MainMenu {
         return main
     }
 
+    /// The Web Inspector's items in View › Developer.
+    private static func inspectorItems() -> [NSMenuItem] {
+        typealias C = BrowserWindowController
+        return [
+            item(String(localized: "Web Inspector", comment: "View › Developer menu item."), #selector(C.showWebInspector(_:)), "i", [.command, .option]),
+            // Chrome's keys, so its habits work here too.
+            item(DeveloperTool.console.title, #selector(C.showJavaScriptConsole(_:)), "j", [.command, .option]),
+            item(DeveloperTool.inspect.title, #selector(C.inspectElement(_:)), "c", [.command, .option]),
+        ]
+    }
+
+    /// F12 for the Web Inspector, with no menu line of its own.
+    private static func inspectorF12() -> NSMenuItem {
+        alternate(item(String(localized: "Web Inspector", comment: "View › Developer menu item."), #selector(BrowserWindowController.showWebInspector(_:)),
+                       String(UnicodeScalar(NSF12FunctionKey)!), []))
+    }
+
     /// The menu bar while an installed app's window is in front (#165): the app's own, as in any Mac app, so ⌘Q quits
     /// that app and not Zigzag, ⌘H hides it, and nothing in it opens a tab or a browser window by surprise. Its menus
-    /// for the Window menu and Services are the returned ones, for `NSApp` to use while it shows.
-    static func buildWebApp(name: String) -> (menu: NSMenu, windows: NSMenu, services: NSMenu) {
+    /// for the Window menu and Services are the returned ones, for `NSApp` to use while it shows. A pop-up over that
+    /// window (`isPopup`) keeps its own commands: Find, Open in New Tab and the Web Inspector.
+    static func buildWebApp(name: String, isPopup: Bool = false) -> (menu: NSMenu, windows: NSMenu, services: NSMenu) {
+        typealias C = BrowserWindowController
         typealias W = WebAppWindowController
         let main = NSMenu()
         let services = NSMenu(title: String(localized: "Services", comment: "Submenu of the Zigzag menu, filled by macOS."))
@@ -330,15 +345,16 @@ enum MainMenu {
             item(String(localized: "Quit \(name)", comment: "First menu of an installed app's window: quits the app, and only it. The placeholder is the app's name, like Wikipedia."), #selector(W.quitWebApp(_:)), "q"),
         ]))
         main.addItem(submenu(String(localized: "File", comment: "A menu in the menu bar."), [
-            item(String(localized: "Open in Zigzag", comment: "File menu item of an installed app's window: opens the page it shows in a tab of a Zigzag window."), #selector(W.openInBrowser(_:)), ""),
+            isPopup ? item(PopupWindowController.openInTabTitle, #selector(C.openDocument(_:)), "o")
+                : item(String(localized: "Open in Zigzag", comment: "File menu item of an installed app's window: opens the page it shows in a tab of a Zigzag window."), #selector(W.openInBrowser(_:)), ""),
             item(String(localized: "Show in Finder", comment: "File menu item of an installed app's window: shows the app itself, selected in its folder in Finder."), #selector(W.showAppInFinder(_:)), ""),
             .separator(),
             item(String(localized: "Close Window", comment: "File menu item."), #selector(NSWindow.performClose(_:)), "w"),
             .separator(),
             item(String(localized: "Print…", comment: "File menu item."), #selector(W.printPage(_:)), "p"),
         ]))
-        main.addItem(submenu(String(localized: "Edit", comment: "A menu in the menu bar."), editItems(browser: false)))
-        main.addItem(submenu(String(localized: "View", comment: "A menu in the menu bar."), [
+        main.addItem(submenu(String(localized: "Edit", comment: "A menu in the menu bar."), editItems(browser: false, finds: isPopup)))
+        var viewItems: [NSMenuItem] = [
             item(W.toolbarTitle(showing: true), #selector(W.toggleToolbar(_:)), ""),
             .separator(),
             item(String(localized: "Back", comment: "View menu item."), #selector(W.goBack(_:)), "["),
@@ -351,11 +367,17 @@ enum MainMenu {
             item(String(localized: "Zoom In", comment: "View menu item."), #selector(W.zoomIn(_:)), "+"),
             item(String(localized: "Zoom Out", comment: "View menu item."), #selector(W.zoomOut(_:)), "-"),
             .separator(),
+        ]
+        if isPopup {
+            viewItems += [submenu(String(localized: "Developer", comment: "Submenu of the View menu."), inspectorItems()), inspectorF12(), .separator()]
+        }
+        viewItems += [
             item(String(localized: "Enter Full Screen", comment: "View menu item."), #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
             alternate(item(String(localized: "Zoom In", comment: "Hidden View menu item, named in Settings › Shortcuts."), #selector(W.zoomIn(_:)), "=")),
             alternate(item(String(localized: "Back", comment: "Hidden View menu item, named in Settings › Shortcuts."), #selector(W.goBack(_:)), String(UnicodeScalar(NSLeftArrowFunctionKey)!))),
             alternate(item(String(localized: "Forward", comment: "Hidden View menu item, named in Settings › Shortcuts."), #selector(W.goForward(_:)), String(UnicodeScalar(NSRightArrowFunctionKey)!))),
-        ]))
+        ]
+        main.addItem(submenu(String(localized: "View", comment: "A menu in the menu bar."), viewItems))
         let window = submenu(String(localized: "Window", comment: "A menu in the menu bar."), [
             item(String(localized: "Minimize", comment: "Window menu item."), #selector(NSWindow.performMiniaturize(_:)), "m"),
             item(String(localized: "Zoom", comment: "Window menu item."), #selector(NSWindow.performZoom(_:)), ""),
@@ -367,8 +389,8 @@ enum MainMenu {
         return (main, window.submenu!, services)
     }
 
-    /// The Edit menu: a browser window's, or an installed app's, which has no find bar or Markdown link.
-    private static func editItems(browser: Bool) -> [NSMenuItem] {
+    /// The Edit menu: a browser window's, or an installed app's, which has no Markdown link and only finds in its pop-ups.
+    private static func editItems(browser: Bool, finds: Bool) -> [NSMenuItem] {
         typealias C = BrowserWindowController
         var items: [NSMenuItem] = [
             item(String(localized: "Undo", comment: "Edit menu item."), Selector(("undo:")), "z"),
@@ -417,10 +439,8 @@ enum MainMenu {
                 item(String(localized: "Stop Speaking", comment: "Edit › Speech menu item."), #selector(NSTextView.stopSpeaking(_:)), ""),
             ]),
         ]
-        if !browser {
-            let browserOnly: Set<Selector> = [#selector(C.copyPageURLAsMarkdown(_:))]
-            items.removeAll { $0.action.map(browserOnly.contains) ?? false || $0.submenu?.items.contains { $0.action == #selector(C.showFindBar(_:)) } == true }
-        }
+        if !browser { items.removeAll { $0.action == #selector(C.copyPageURLAsMarkdown(_:)) } }
+        if !finds { items.removeAll { $0.submenu?.items.contains { $0.action == #selector(C.showFindBar(_:)) } == true } }
         return items
     }
 

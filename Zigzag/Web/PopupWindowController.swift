@@ -79,6 +79,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     /// The tab that opened it: WebRTC questions go to its window, and its private-window choices apply here
     /// (`WebRTCProtection`).
     private(set) weak var opener: Tab?
+    /// The window that opened it, or its tab's once that one, another pop-up, has closed.
+    var openerWindow: NSWindow? { parentWindow ?? opener?.host?.hostWindow }
     /// Copy of the opener's choices, kept after it closes.
     private var openerWebRTCChoices: [String: Bool] = [:]
     /// The opener's choices while it's open, the copy after.
@@ -99,7 +101,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     private var hasStopped = false
     /// True until the pop-up question is answered: the window exists (so `window.opener` works) but nothing is
     /// fetched, so a denied pop-up makes no request.
-    private var isHoldingFirstLoad = false
+    private(set) var isHoldingFirstLoad = false
     /// The first request, loaded if the answer is Mini. Later navigations of the held window can't change what the
     /// card asked about.
     private var heldRequest: URLRequest?
@@ -457,6 +459,23 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         guard let url = Self.movableURL(shownURL) else { return }
         CleanLink.write(url, title: webView.title)
         Toast.show(String(localized: "Link copied", comment: "Toast after the page's address is copied."), symbol: "link", over: overlay, area: overlay.bounds)
+    }
+
+    /// The installed app whose window it's over.
+    private var webApp: WebAppWindowController? {
+        guard let window else { return nil }
+        let windows = WebAppMenuBar.windows(from: window)
+        return WebAppWindowController.all.first { app in windows.contains { $0 === app.window } }
+    }
+
+    /// The app's Quit and Hide with the pop-up in front: Zigzag stays.
+    @objc func quitWebApp(_ sender: Any?) { webApp?.quitWithPopups() }
+    @objc func hideWebApp(_ sender: Any?) { webApp?.hideWithPopups() }
+
+    /// Over an installed app's window the menu bar is the app's: its other items, like Show in Finder, act on the app.
+    override func supplementalTarget(forAction action: Selector, sender: Any?) -> Any? {
+        if let webApp, webApp.responds(to: action) { return webApp }
+        return super.supplementalTarget(forAction: action, sender: sender)
     }
 
     /// ⌘W: the popup holds one page, so the window closes.

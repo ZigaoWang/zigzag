@@ -15,18 +15,19 @@ final class WebAppMenuBar {
 
     enum Kind: Equatable {
         case browser
-        case webApp(name: String)
+        /// `isPopup`: a pop-up over the app's window, with its own commands beside the app's.
+        case webApp(name: String, isPopup: Bool = false)
     }
 
     static private(set) var shared: WebAppMenuBar?
 
     private let browser: Bar
-    private let makeWebApp: (String) -> Bar
+    private let makeWebApp: (String, _ isPopup: Bool) -> Bar
     private let install: (Bar) -> Void
     private(set) var shown: Kind = .browser
     private var tokens: [NSObjectProtocol] = []
 
-    init(browser: Bar, makeWebApp: @escaping (String) -> Bar, install: @escaping (Bar) -> Void) {
+    init(browser: Bar, makeWebApp: @escaping (String, _ isPopup: Bool) -> Bar, install: @escaping (Bar) -> Void) {
         self.browser = browser
         self.makeWebApp = makeWebApp
         self.install = install
@@ -36,8 +37,8 @@ final class WebAppMenuBar {
     static func start() {
         guard shared == nil, let menu = NSApp.mainMenu else { return }
         let bar = WebAppMenuBar(browser: Bar(menu: menu, windows: NSApp.windowsMenu, services: NSApp.servicesMenu, help: NSApp.helpMenu),
-                                makeWebApp: { name in
-                                    let built = MainMenu.buildWebApp(name: name)
+                                makeWebApp: { name, isPopup in
+                                    let built = MainMenu.buildWebApp(name: name, isPopup: isPopup)
                                     Shortcuts.applySaved(to: built.menu)
                                     return Bar(menu: built.menu, windows: built.windows, services: built.services, help: nil)
                                 },
@@ -69,22 +70,24 @@ final class WebAppMenuBar {
         shown = kind
         switch kind {
         case .browser: install(browser)
-        case .webApp(let name): install(makeWebApp(name))
+        case .webApp(let name, let isPopup): install(makeWebApp(name, isPopup))
         }
     }
 
-    /// Which menus a window wants: an installed app's window, or a sheet or child window over one, the app's.
+    /// Which menus a window wants: an installed app's window, or a sheet, child window or pop-up over one, the app's.
     static func kind(of window: NSWindow) -> Kind {
-        var current: NSWindow? = window
-        while let w = current {
-            if let name = appName(w) { return .webApp(name: name) }
-            current = w.sheetParent ?? w.parent
-        }
-        return .browser
+        let windows = windows(from: window)
+        guard let name = windows.lazy.compactMap(appName).first else { return .browser }
+        return .webApp(name: name, isPopup: windows.contains { $0.windowController is PopupWindowController })
     }
 
-    /// The app's name, for an installed app's own window.
+    /// `window`, then each window it's over: a sheet's or child window's parent, the one that opened a pop-up.
+    static func windows(from window: NSWindow) -> [NSWindow] {
+        Array(sequence(first: window) { $0.sheetParent ?? $0.parent ?? ($0.windowController as? PopupWindowController)?.openerWindow })
+    }
+
+    /// The app's name, for an installed app's own window while it's open.
     static var appName: (NSWindow) -> String? = { window in
-        (window.delegate as? WebAppWindowController)?.app.name
+        WebAppWindowController.all.first { $0.window === window }?.app.name
     }
 }
