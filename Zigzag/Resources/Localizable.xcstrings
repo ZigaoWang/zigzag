@@ -1,6 +1,89 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "#%@ on GitHub" : {
+      "comment" : "Tooltip of an issue number at the end of a point in What’s New, like “#32 on GitHub”.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%@ auf GitHub"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%@ en GitHub"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%@ sur GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%@ su GitHub"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHubの#%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub의 #%@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%@ op GitHub"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%@ w serwisie GitHub"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%@ no GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%@ на GitHub"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub’da #%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 上的 #%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 上的 #%@"
+          }
+        }
+      }
+    },
     "%@ are saved first, then passed to %@" : {
       "comment" : "A File handoff in a sentence: what it catches is downloaded first, then given to the script. The placeholders are the two parts.",
       "localizations" : {
@@ -36249,89 +36332,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果還沒開啟該網站的分頁，新分頁會放在目前的分頁旁。"
-          }
-        }
-      }
-    },
-    "#%lld on GitHub" : {
-      "comment" : "Tooltip of an issue number at the end of a point in What’s New, like “#32 on GitHub”.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "#%lld auf GitHub"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "#%lld en GitHub"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "#%lld sur GitHub"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "#%lld su GitHub"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHubの#%lld"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub의 #%lld"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "#%lld op GitHub"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "#%lld w serwisie GitHub"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "#%lld no GitHub"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "#%lld на GitHub"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub’da #%lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 上的 #%lld"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 上的 #%lld"
           }
         }
       }
@@ -94411,168 +94411,168 @@
         }
       }
     },
-    "Couldn’t start. Port %lld is in use by another app, so Zigzag made a new key. Give your AI apps the new key." : {
+    "Couldn’t start. Port %@ is in use by another app, so Zigzag made a new key. Give your AI apps the new key." : {
       "comment" : "Under “Server address” in Settings › Automation when another app holds the MCP server's port: Zigzag replaced the key, since an AI app connecting there may have sent the old one to that app. The placeholder is a port number.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start fehlgeschlagen. Port %lld wird von einer anderen App verwendet, daher hat Zigzag einen neuen Schlüssel erstellt. Gib deinen KI-Apps den neuen Schlüssel."
+            "value" : "Start fehlgeschlagen. Port %@ wird von einer anderen App verwendet, daher hat Zigzag einen neuen Schlüssel erstellt. Gib deinen KI-Apps den neuen Schlüssel."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo iniciar. El puerto %lld lo usa otra app, así que Zigzag creó una clave nueva. Dale la clave nueva a tus apps de IA."
+            "value" : "No se pudo iniciar. El puerto %@ lo usa otra app, así que Zigzag creó una clave nueva. Dale la clave nueva a tus apps de IA."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Démarrage impossible. Le port %lld est utilisé par une autre app, Zigzag a donc créé une nouvelle clé. Donnez la nouvelle clé à vos apps d’IA."
+            "value" : "Démarrage impossible. Le port %@ est utilisé par une autre app, Zigzag a donc créé une nouvelle clé. Donnez la nouvelle clé à vos apps d’IA."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile avviare. La porta %lld è usata da un’altra app, quindi Zigzag ha creato una nuova chiave. Dai la nuova chiave alle tue app IA."
+            "value" : "Impossibile avviare. La porta %@ è usata da un’altra app, quindi Zigzag ha creato una nuova chiave. Dai la nuova chiave alle tue app IA."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開始できませんでした。ポート%lldはほかのAppが使用しているため、Zigzagは新しいキーを作成しました。AI Appに新しいキーを渡してください。"
+            "value" : "開始できませんでした。ポート%@はほかのAppが使用しているため、Zigzagは新しいキーを作成しました。AI Appに新しいキーを渡してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시작할 수 없습니다. 포트 %lld을(를) 다른 앱이 사용 중이어서 Zigzag가 새로운 키를 만들었습니다. AI 앱에 새로운 키를 제공하세요."
+            "value" : "시작할 수 없습니다. 포트 %@을(를) 다른 앱이 사용 중이어서 Zigzag가 새로운 키를 만들었습니다. AI 앱에 새로운 키를 제공하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kan niet starten. Poort %lld wordt gebruikt door een andere app, dus Zigzag heeft een nieuwe sleutel gemaakt. Geef je AI-apps de nieuwe sleutel."
+            "value" : "Kan niet starten. Poort %@ wordt gebruikt door een andere app, dus Zigzag heeft een nieuwe sleutel gemaakt. Geef je AI-apps de nieuwe sleutel."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie udało się uruchomić. Port %lld jest używany przez inną aplikację, więc Zigzag utworzył nowy klucz. Podaj nowy klucz swoim aplikacjom AI."
+            "value" : "Nie udało się uruchomić. Port %@ jest używany przez inną aplikację, więc Zigzag utworzył nowy klucz. Podaj nowy klucz swoim aplikacjom AI."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível iniciar. A porta %lld está em uso por outro app, então o Zigzag criou uma nova chave. Dê a nova chave aos seus apps de IA."
+            "value" : "Não foi possível iniciar. A porta %@ está em uso por outro app, então o Zigzag criou uma nova chave. Dê a nova chave aos seus apps de IA."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось запустить. Порт %lld занят другим приложением, поэтому Zigzag создал новый ключ. Передайте новый ключ вашим ИИ-приложениям."
+            "value" : "Не удалось запустить. Порт %@ занят другим приложением, поэтому Zigzag создал новый ключ. Передайте новый ключ вашим ИИ-приложениям."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başlatılamadı. %lld numaralı bağlantı noktası başka bir uygulama tarafından kullanılıyor, bu yüzden Zigzag yeni bir anahtar oluşturdu. Yapay zekâ uygulamalarınıza yeni anahtarı verin."
+            "value" : "Başlatılamadı. %@ numaralı bağlantı noktası başka bir uygulama tarafından kullanılıyor, bu yüzden Zigzag yeni bir anahtar oluşturdu. Yapay zekâ uygulamalarınıza yeni anahtarı verin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法启动。端口 %lld 已被其他 App 占用，所以 Zigzag 生成了新的密钥。请把新密钥交给你的 AI 应用。"
+            "value" : "无法启动。端口 %@ 已被其他 App 占用，所以 Zigzag 生成了新的密钥。请把新密钥交给你的 AI 应用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法啟動。埠 %lld 已被其他 App 佔用，所以 Zigzag 產生了新的金鑰。請把新金鑰交給你的 AI App。"
+            "value" : "無法啟動。埠 %@ 已被其他 App 佔用，所以 Zigzag 產生了新的金鑰。請把新金鑰交給你的 AI App。"
           }
         }
       }
     },
-    "Couldn’t start. Port %lld may be in use by another app." : {
+    "Couldn’t start. Port %@ may be in use by another app." : {
       "comment" : "Under “Server address” in Settings › Automation when Zigzag's MCP server couldn't start. The placeholder is a port number.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start fehlgeschlagen. Port %lld wird möglicherweise von einer anderen App verwendet."
+            "value" : "Start fehlgeschlagen. Port %@ wird möglicherweise von einer anderen App verwendet."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo iniciar. Puede que otra app esté usando el puerto %lld."
+            "value" : "No se pudo iniciar. Puede que otra app esté usando el puerto %@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Démarrage impossible. Le port %lld est peut-être utilisé par une autre app."
+            "value" : "Démarrage impossible. Le port %@ est peut-être utilisé par une autre app."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile avviare. La porta %lld potrebbe essere usata da un’altra app."
+            "value" : "Impossibile avviare. La porta %@ potrebbe essere usata da un’altra app."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開始できませんでした。ポート%lldはほかのAppが使用している可能性があります。"
+            "value" : "開始できませんでした。ポート%@はほかのAppが使用している可能性があります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시작할 수 없습니다. 포트 %lld을(를) 다른 앱이 사용 중일 수 있습니다."
+            "value" : "시작할 수 없습니다. 포트 %@을(를) 다른 앱이 사용 중일 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kan niet starten. Poort %lld wordt mogelijk door een andere app gebruikt."
+            "value" : "Kan niet starten. Poort %@ wordt mogelijk door een andere app gebruikt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie udało się uruchomić. Port %lld może być używany przez inną aplikację."
+            "value" : "Nie udało się uruchomić. Port %@ może być używany przez inną aplikację."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível iniciar. A porta %lld pode estar em uso por outro app."
+            "value" : "Não foi possível iniciar. A porta %@ pode estar em uso por outro app."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось запустить. Возможно, порт %lld занят другим приложением."
+            "value" : "Не удалось запустить. Возможно, порт %@ занят другим приложением."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başlatılamadı. %lld numaralı bağlantı noktası başka bir uygulama tarafından kullanılıyor olabilir."
+            "value" : "Başlatılamadı. %@ numaralı bağlantı noktası başka bir uygulama tarafından kullanılıyor olabilir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法启动。端口 %lld 可能已被其他 App 占用。"
+            "value" : "无法启动。端口 %@ 可能已被其他 App 占用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法啟動。埠 %lld 可能已被其他 App 佔用。"
+            "value" : "無法啟動。埠 %@ 可能已被其他 App 佔用。"
           }
         }
       }
@@ -97083,89 +97083,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此功能允許什麼…"
-          }
-        }
-      }
-    },
-    "Websites you switch on in Site Controls can use fetch, XMLHttpRequest and WebSocket to reach programs listening on this Mac, over loopback only.\n\nThe local network, other machines, images, scripts and stylesheets are not included, and a page cannot switch itself on.\n\nA local program may not have been written to be reachable by a web page, and a site you grant could use it in ways you did not intend. Only grant sites you trust.\n\nTurn this setting on, then turn on each site in its Site Controls. Turning this setting off stops every site." : {
-      "comment" : "The briefing shown before websites may reach apps on this Mac. fetch, XMLHttpRequest and WebSocket are API names: keep them as they are.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Websites, die du in den Website-Einstellungen einschaltest, können über fetch, XMLHttpRequest und WebSocket Programme erreichen, die auf diesem Mac lauschen, nur über Loopback.\n\nDas lokale Netzwerk, andere Computer, Bilder, Skripte und Stylesheets sind nicht eingeschlossen, und eine Seite kann sich nicht selbst einschalten.\n\nEin lokales Programm ist vielleicht nicht dafür gedacht, von einer Webseite erreicht zu werden, und eine freigegebene Website könnte es auf unbeabsichtigte Weise verwenden. Gib nur Websites frei, denen du vertraust.\n\nSchalte diese Einstellung ein und dann jede Website in ihren Website-Einstellungen. Wenn du diese Einstellung ausschaltest, wird es für alle Websites gestoppt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los sitios web que actives en Ajustes del sitio pueden usar fetch, XMLHttpRequest y WebSocket para acceder a programas que escuchan en este Mac, solo por loopback.\n\nNo se incluyen la red local, otros equipos, imágenes, scripts ni hojas de estilo, y una página no puede activarse a sí misma.\n\nEs posible que un programa local no se haya escrito para que una página web pueda acceder a él, y un sitio al que lo permitas podría usarlo de formas que no pretendías. Permítelo solo a sitios de confianza.\n\nActiva este ajuste y luego activa cada sitio en sus Ajustes del sitio. Al desactivar este ajuste, se detienen todos los sitios."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les sites web que vous activez dans Réglages du site peuvent utiliser fetch, XMLHttpRequest et WebSocket pour communiquer avec des programmes à l’écoute sur ce Mac, uniquement par la boucle locale.\n\nLe réseau local, les autres machines, les images, les scripts et les feuilles de style ne sont pas concernés, et une page ne peut pas s’activer elle-même.\n\nUn programme local n’a peut-être pas été conçu pour être accessible depuis une page web, et un site que vous autorisez pourrait l’utiliser d’une manière que vous n’aviez pas prévue. N’autorisez que des sites de confiance.\n\nActivez ce réglage, puis activez chaque site dans ses Réglages du site. Désactiver ce réglage arrête tous les sites."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I siti web che attivi nei Controlli del sito possono usare fetch, XMLHttpRequest e WebSocket per raggiungere i programmi in ascolto su questo Mac, solo tramite loopback.\n\nLa rete locale, le altre macchine, le immagini, gli script e i fogli di stile non sono inclusi, e una pagina non può attivarsi da sola.\n\nUn programma locale potrebbe non essere stato scritto per essere raggiunto da una pagina web, e un sito che autorizzi potrebbe usarlo in modi che non avevi previsto. Autorizza solo i siti di cui ti fidi.\n\nAttiva questa impostazione, poi attiva ogni sito nei suoi Controlli del sito. Disattivando questa impostazione, tutti i siti vengono fermati."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サイトコントロールでオンにしたWebサイトは、fetch、XMLHttpRequest、WebSocketを使って、このMacで待ち受けているプログラムにループバック経由でのみ接続できます。\n\nローカルネットワーク、ほかのコンピュータ、画像、スクリプト、スタイルシートは含まれません。また、ページが自分自身をオンにすることはできません。\n\nローカルのプログラムは、Webページから接続されることを想定して作られていないことがあります。許可したサイトが、意図しない方法でそれを使う可能性もあります。信頼できるサイトだけを許可してください。\n\nこの設定をオンにしてから、各サイトのサイトコントロールでそのサイトをオンにします。この設定をオフにすると、すべてのサイトが停止します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사이트 제어에서 켠 웹 사이트는 fetch, XMLHttpRequest 및 WebSocket을 사용해 이 Mac에서 수신 대기 중인 프로그램에 루프백으로만 접근할 수 있습니다.\n\n로컬 네트워크, 다른 컴퓨터, 이미지, 스크립트 및 스타일시트는 포함되지 않으며, 페이지가 스스로 이 설정을 켤 수 없습니다.\n\n로컬 프로그램은 웹 페이지가 접근하는 것을 고려하지 않고 만들어졌을 수 있으며, 허용한 사이트가 의도하지 않은 방식으로 프로그램을 사용할 수도 있습니다. 신뢰하는 사이트만 허용하세요.\n\n이 설정을 켠 다음 각 사이트의 사이트 제어에서 해당 사이트를 켜세요. 이 설정을 끄면 모든 사이트가 중지됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Websites die je inschakelt in de website-instellingen kunnen met fetch, XMLHttpRequest en WebSocket programma’s bereiken die op deze Mac luisteren, alleen via loopback.\n\nHet lokale netwerk, andere computers, afbeeldingen, scripts en stijlbladen vallen hier niet onder, en een pagina kan zichzelf niet inschakelen.\n\nEen lokaal programma is mogelijk niet gemaakt om door een webpagina bereikbaar te zijn, en een website die je toegang geeft kan het op manieren gebruiken die je niet bedoelde. Geef alleen toegang aan websites die je vertrouwt.\n\nZet deze instelling aan en schakel daarna elke website in via de website-instellingen ervan. Als je deze instelling uitzet, stoppen alle websites."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Witryny włączone w panelu „Ustawienia witryny” mogą używać fetch, XMLHttpRequest i WebSocket, aby łączyć się z programami nasłuchującymi na tym Macu, wyłącznie przez pętlę zwrotną.\n\nSieć lokalna, inne komputery, obrazy, skrypty i arkusze stylów nie są uwzględnione, a strona nie może włączyć się sama.\n\nProgram lokalny mógł nie zostać napisany z myślą o dostępie ze strony internetowej, a witryna, której zezwolisz, może go użyć w sposób niezamierzony. Zezwalaj tylko witrynom, którym ufasz.\n\nWłącz to ustawienie, a następnie włącz każdą witrynę w panelu „Ustawienia witryny”. Wyłączenie tego ustawienia zatrzymuje wszystkie witryny."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os sites que você ativa em Ajustes do site podem usar fetch, XMLHttpRequest e WebSocket para acessar programas que escutam neste Mac, apenas por loopback.\n\nA rede local, outras máquinas, imagens, scripts e folhas de estilo não estão incluídos, e uma página não pode se ativar sozinha.\n\nUm programa local pode não ter sido escrito para ser acessado por uma página da web, e um site autorizado pode usá-lo de formas que você não pretendia. Autorize apenas sites em que você confia.\n\nAtive este ajuste e depois ative cada site em Ajustes do site. Desativar este ajuste interrompe todos os sites."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сайты, которые вы включили в настройках сайта, могут использовать fetch, XMLHttpRequest и WebSocket для доступа к программам, слушающим на этом Mac, только через loopback.\n\nЛокальная сеть, другие компьютеры, изображения, скрипты и таблицы стилей сюда не входят, и страница не может включить это для себя сама.\n\nЛокальная программа может быть не рассчитана на доступ с веб-страницы, и сайт, которому вы это разрешили, может использовать её не так, как вы предполагали. Разрешайте доступ только сайтам, которым вы доверяете.\n\nВключите этот параметр, затем включите нужные сайты в их настройках сайта. Если выключить этот параметр, доступ потеряют все сайты."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Site Ayarları’nda açtığınız web siteleri, yalnızca geri döngü üzerinden, bu Mac’te dinleyen programlara ulaşmak için fetch, XMLHttpRequest ve WebSocket kullanabilir.\n\nYerel ağ, diğer makineler, resimler, betikler ve stil sayfaları dahil değildir ve bir sayfa kendi kendini açamaz.\n\nYerel bir program bir web sayfasının erişebileceği şekilde yazılmamış olabilir ve izin verdiğiniz bir site onu amaçlamadığınız şekillerde kullanabilir. Yalnızca güvendiğiniz sitelere izin verin.\n\nBu ayarı açın, sonra her siteyi kendi Site Ayarları’nda açın. Bu ayarı kapatmak her siteyi durdurur."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你在网站设置里开启的网站可以使用 fetch、XMLHttpRequest 和 WebSocket，与这台 Mac 上监听端口的程序通信，且只限本机回环。\n\n不包括本地网络、其他机器，也不包括图片、脚本和样式表，页面也无法自行开启。\n\n本机程序未必是按网页可以访问来设计的，你授予的网站可能会以你意料之外的方式使用它。只授予你信任的网站。\n\n先开启这个设置，再在网站设置里开启每个网站。关闭这个设置会停止所有网站。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你在網站設定裡開啟的網站可以使用 fetch、XMLHttpRequest 和 WebSocket，與這台 Mac 上監聽連接埠的程式通訊，且只限本機回送介面。\n\n不包括區域網路、其他機器，也不包括圖片、腳本和樣式表，網頁也無法自行開啟。\n\n本機程式未必是按網頁可以存取來設計的，你授予的網站可能會以你意料之外的方式使用它。只授予你信任的網站。\n\n先開啟這個設定，再在網站設定裡開啟每個網站。關閉這個設定會停止所有網站。"
           }
         }
       }
@@ -121896,7 +121813,7 @@
         }
       }
     },
-    "In the bar above a page in Developer Mode: its full address, the console, inspecting an element, the page’s look and size, and more. Off, they’re in the site’s controls." : {
+    "In the bar above a page in Developer Mode: its full address, the console, inspecting an element, the page’s look and size, and more. When off, they’re in Site Controls." : {
       "comment" : "Explanation under “Tools above the page” in Settings › Developer.",
       "localizations" : {
         "de" : {
@@ -121920,7 +121837,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nella barra sopra la pagina in modalità sviluppatore: l’indirizzo completo, la console, l’ispezione di un elemento, l’aspetto e la dimensione della pagina e altro. Se disattivato, si trovano nei controlli del sito."
+            "value" : "Nella barra sopra la pagina in modalità sviluppatore: l’indirizzo completo, la console, l’ispezione di un elemento, l’aspetto e la dimensione della pagina e altro. Se disattivato, si trovano nei Controlli del sito."
           }
         },
         "ja" : {
@@ -121962,7 +121879,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geliştirici Modunda sayfanın üstündeki çubukta: tam adresi, konsol, öğe inceleme, sayfanın görünümü ve boyutu ve daha fazlası. Kapalıyken sitenin ayarlarında bulunurlar."
+            "value" : "Geliştirici Modunda sayfanın üstündeki çubukta: tam adresi, konsol, öğe inceleme, sayfanın görünümü ve boyutu ve daha fazlası. Kapalıyken Site Ayarları’nda bulunurlar."
           }
         },
         "zh-Hans" : {
@@ -125129,6 +125046,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下次會重新載入它的網頁。"
+          }
+        }
+      }
+    },
+    "Its settings and data on this Mac are deleted too." : {
+      "comment" : "Message of the sheet that asks before removing an extension that didn’t come from the Chrome Web Store.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einstellungen und Daten der Erweiterung auf diesem Mac werden ebenfalls gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También se eliminan sus ajustes y datos en este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses réglages et ses données sur ce Mac sont également supprimés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche le sue impostazioni e i suoi dati su questo Mac vengono eliminati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMac上の設定とデータも削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에 있는 확장 프로그램의 설정과 데이터도 삭제됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De instellingen en gegevens op deze Mac worden ook verwijderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jego ustawienia i dane na tym Macu również zostaną usunięte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os ajustes e os dados dela neste Mac também são excluídos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Его настройки и данные на этом Mac тоже удаляются."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Mac’teki ayarları ve verileri de silinir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它在这台 Mac 上的设置和数据也会被删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它在這台 Mac 上的設定和資料也會被刪除。"
           }
         }
       }
@@ -183455,6 +183455,89 @@
         }
       }
     },
+    "Sites you turn this on for in Site Controls can use fetch, XMLHttpRequest and WebSocket to talk to apps running on this Mac.\n\nThey can’t reach other devices on your network, or load images, scripts or stylesheets from this Mac, and a page can’t turn this on by itself.\n\nSome apps don’t expect a website to talk to them, so a site you allow could use them in ways you didn’t want. Only allow sites you trust.\n\nTurn this setting on, then turn on each site in its Site Controls. Turning this setting off stops every site." : {
+      "comment" : "The briefing shown before websites may reach apps on this Mac. fetch, XMLHttpRequest and WebSocket are API names: keep them as they are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Websites, für die du dies in den Website-Einstellungen einschaltest, können über fetch, XMLHttpRequest und WebSocket mit Apps kommunizieren, die auf diesem Mac laufen.\n\nSie können keine anderen Geräte in deinem Netzwerk erreichen und keine Bilder, Skripte oder Stylesheets von diesem Mac laden, und eine Seite kann dies nicht selbst einschalten.\n\nManche Apps rechnen nicht damit, dass eine Website mit ihnen kommuniziert. Eine Website, die du erlaubst, könnte sie also auf eine Weise verwenden, die du nicht möchtest. Erlaube nur Websites, denen du vertraust.\n\nSchalte diese Einstellung ein und dann jede Website in ihren Website-Einstellungen. Wenn du diese Einstellung ausschaltest, wird es für alle Websites gestoppt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los sitios para los que actives esto en Ajustes del sitio pueden usar fetch, XMLHttpRequest y WebSocket para comunicarse con las apps que se ejecutan en este Mac.\n\nNo pueden acceder a otros dispositivos de tu red ni cargar imágenes, scripts u hojas de estilo de este Mac, y una página no puede activar esto por sí sola.\n\nAlgunas apps no esperan que un sitio web se comunique con ellas, así que un sitio que permitas podría usarlas de formas que no quieres. Permite solo los sitios en los que confíes.\n\nActiva este ajuste y luego activa cada sitio en sus Ajustes del sitio. Al desactivar este ajuste, se detienen todos los sitios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sites pour lesquels vous activez ceci dans Réglages du site peuvent utiliser fetch, XMLHttpRequest et WebSocket pour communiquer avec les apps ouvertes sur ce Mac.\n\nIls ne peuvent pas accéder aux autres appareils de votre réseau, ni charger des images, des scripts ou des feuilles de style depuis ce Mac, et une page ne peut pas activer ceci elle-même.\n\nCertaines apps ne s’attendent pas à ce qu’un site web communique avec elles : un site que vous autorisez pourrait donc les utiliser d’une manière que vous ne souhaitez pas. N’autorisez que des sites de confiance.\n\nActivez ce réglage, puis activez chaque site dans ses Réglages du site. Désactiver ce réglage arrête tous les sites."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I siti per cui attivi questa opzione nei Controlli del sito possono usare fetch, XMLHttpRequest e WebSocket per comunicare con le app in esecuzione su questo Mac.\n\nNon possono raggiungere altri dispositivi della tua rete né caricare immagini, script o fogli di stile da questo Mac, e una pagina non può attivare questa opzione da sola.\n\nAlcune app non si aspettano che un sito web comunichi con loro, quindi un sito che consenti potrebbe usarle in modi che non vuoi. Consenti solo i siti di cui ti fidi.\n\nAttiva questa impostazione, poi attiva ogni sito nei suoi Controlli del sito. Disattivando questa impostazione, tutti i siti vengono fermati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイトコントロールでこれをオンにしたサイトは、fetch、XMLHttpRequest、WebSocketを使って、このMacで動いているAppと通信できます。\n\nネットワーク上のほかのデバイスに接続したり、このMacから画像、スクリプト、スタイルシートを読み込んだりすることはできません。また、ページが自分でこれをオンにすることはできません。\n\nWebサイトから通信されることを想定していないAppもあるため、許可したサイトが望まない方法でAppを使う可能性があります。信頼できるサイトだけを許可してください。\n\nこの設定をオンにしてから、各サイトのサイトコントロールでそのサイトをオンにします。この設定をオフにすると、すべてのサイトが停止します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사이트 제어에서 이 설정을 켠 사이트는 fetch, XMLHttpRequest 및 WebSocket을 사용해 이 Mac에서 실행 중인 앱과 통신할 수 있습니다.\n\n네트워크의 다른 기기에 접근하거나 이 Mac에서 이미지, 스크립트 또는 스타일시트를 불러올 수 없으며, 페이지가 스스로 이 설정을 켤 수 없습니다.\n\n웹 사이트가 통신해 올 것을 예상하지 않는 앱도 있으므로, 허용한 사이트가 원하지 않는 방식으로 앱을 사용할 수도 있습니다. 신뢰하는 사이트만 허용하세요.\n\n이 설정을 켠 다음 각 사이트의 사이트 제어에서 해당 사이트를 켜세요. 이 설정을 끄면 모든 사이트가 중지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Websites waarvoor je dit inschakelt in de website-instellingen kunnen met fetch, XMLHttpRequest en WebSocket communiceren met apps die op deze Mac actief zijn.\n\nZe kunnen geen andere apparaten in je netwerk bereiken en geen afbeeldingen, scripts of stijlbladen van deze Mac laden, en een pagina kan dit niet zelf inschakelen.\n\nSommige apps verwachten niet dat een website met ze communiceert, dus een website die je toestaat kan ze gebruiken op manieren die je niet wilt. Sta alleen websites toe die je vertrouwt.\n\nZet deze instelling aan en schakel daarna elke website in via de website-instellingen ervan. Als je deze instelling uitzet, stoppen alle websites."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Witryny, dla których włączysz to w panelu „Ustawienia witryny”, mogą używać fetch, XMLHttpRequest i WebSocket, aby komunikować się z aplikacjami działającymi na tym Macu.\n\nNie mogą łączyć się z innymi urządzeniami w sieci ani wczytywać z tego Maca obrazów, skryptów czy arkuszy stylów, a strona nie może włączyć tego sama.\n\nNiektóre aplikacje nie spodziewają się, że będzie się z nimi komunikować witryna, więc dozwolona witryna może użyć ich w sposób, którego nie chcesz. Zezwalaj tylko witrynom, którym ufasz.\n\nWłącz to ustawienie, a następnie włącz każdą witrynę w panelu „Ustawienia witryny”. Wyłączenie tego ustawienia zatrzymuje wszystkie witryny."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os sites para os quais você ativa isto em Ajustes do site podem usar fetch, XMLHttpRequest e WebSocket para se comunicar com apps em execução neste Mac.\n\nEles não podem acessar outros dispositivos da sua rede nem carregar imagens, scripts ou folhas de estilo deste Mac, e uma página não pode ativar isto sozinha.\n\nAlguns apps não esperam que um site se comunique com eles, então um site que você permitir pode usá-los de formas que você não quer. Permita apenas sites em que você confia.\n\nAtive este ajuste e depois ative cada site em Ajustes do site. Desativar este ajuste interrompe todos os sites."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сайты, для которых вы включили это в настройках сайта, могут использовать fetch, XMLHttpRequest и WebSocket для обмена данными с приложениями, работающими на этом Mac.\n\nОни не могут обращаться к другим устройствам в вашей сети или загружать изображения, скрипты и таблицы стилей с этого Mac, и страница не может включить это сама.\n\nНекоторые приложения не рассчитаны на то, что к ним обратится сайт, поэтому разрешённый вами сайт может использовать их не так, как вам хотелось бы. Разрешайте только сайты, которым вы доверяете.\n\nВключите этот параметр, затем включите нужные сайты в их настройках сайта. Если выключить этот параметр, доступ потеряют все сайты."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site Ayarları’nda bunu açtığınız siteler, bu Mac’te çalışan uygulamalarla iletişim kurmak için fetch, XMLHttpRequest ve WebSocket kullanabilir.\n\nAğınızdaki diğer aygıtlara erişemezler veya bu Mac’ten resim, betik ya da stil sayfası yükleyemezler ve bir sayfa bunu kendi kendine açamaz.\n\nBazı uygulamalar bir web sitesinin kendileriyle iletişim kurmasını beklemez, bu yüzden izin verdiğiniz bir site onları istemediğiniz şekillerde kullanabilir. Yalnızca güvendiğiniz sitelere izin verin.\n\nBu ayarı açın, sonra her siteyi kendi Site Ayarları’nda açın. Bu ayarı kapatmak her siteyi durdurur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在网站设置里为其打开此项的网站，可以使用 fetch、XMLHttpRequest 和 WebSocket 与这台 Mac 上运行的 App 通信。\n\n它们无法访问你网络中的其他设备，也无法从这台 Mac 载入图片、脚本或样式表，网页也不能自行打开此项。\n\n有些 App 没有考虑到网站会与它们通信，所以你允许的网站可能会以你不希望的方式使用它们。请只允许你信任的网站。\n\n先开启这个设置，再在网站设置里开启每个网站。关闭这个设置会停止所有网站。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在網站設定裡為其開啟此項的網站，可以使用 fetch、XMLHttpRequest 和 WebSocket 與這台 Mac 上執行的 App 通訊。\n\n它們無法存取你網路中的其他裝置，也無法從這台 Mac 載入圖片、腳本或樣式表，網頁也不能自行開啟此項。\n\n有些 App 沒有考慮到網站會與它們通訊，所以你允許的網站可能會以你不希望的方式使用它們。請只允許你信任的網站。\n\n先開啟這個設定，再在網站設定裡開啟每個網站。關閉這個設定會停止所有網站。"
+          }
+        }
+      }
+    },
     "Sites you visit can keep cookies and files here, to keep you signed in and load faster." : {
       "comment" : "Explanation under “None yet” in Settings › Privacy.",
       "localizations" : {
@@ -191022,6 +191105,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存網站傳來的第一個檔案前，Zigzag 會先詢問你。關閉後，檔案會直接儲存，不再詢問。"
+          }
+        }
+      }
+    },
+    "Zigzag asks on each page in another language." : {
+      "comment" : "Explanation under “Offer to translate” in Settings › Translation.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag fragt auf jeder Seite in einer anderen Sprache."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag pregunta en cada página que está en otro idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag pose la question sur chaque page dans une autre langue."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag lo chiede in ogni pagina in un’altra lingua."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの言語のページごとにZigzagが確認します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 언어로 된 페이지마다 Zigzag가 묻습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag vraagt het op elke pagina in een andere taal."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag pyta na każdej stronie w innym języku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag pergunta em cada página em outro idioma."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag спрашивает на каждой странице на другом языке."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag, başka bir dildeki her sayfada sorar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遇到其他语言的网页时，Zigzag 每页都会询问。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遇到其他語言的網頁時，Zigzag 每頁都會詢問。"
           }
         }
       }
@@ -211688,89 +211854,6 @@
         }
       }
     },
-    "WebRTC, which sites use for calls, can show them your real IP address even while you use a proxy or VPN. When on, it’s off except on sites you allow in Site Controls." : {
-      "comment" : "Explanation under “Protect IP address from WebRTC” in Settings › Privacy. WebRTC is a name: keep it as it is. Site Controls is the panel from the address.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WebRTC, das Websites für Anrufe verwenden, kann ihnen deine echte IP-Adresse zeigen, selbst wenn du einen Proxy oder ein VPN verwendest. Ist die Option ein, ist WebRTC aus, außer auf Websites, die du in den Website-Einstellungen erlaubst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WebRTC, que los sitios usan para llamadas, puede mostrarles tu dirección IP real incluso mientras usas un proxy o una VPN. Si lo activas, WebRTC queda desactivado salvo en los sitios que permitas en Ajustes del sitio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WebRTC, que les sites utilisent pour les appels, peut leur révéler votre véritable adresse IP, même lorsque vous utilisez un proxy ou un VPN. Lorsque cette option est activée, WebRTC est désactivé, sauf sur les sites que vous autorisez dans Réglages du site."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WebRTC, usato dai siti per le chiamate, può mostrare loro il tuo vero indirizzo IP anche se usi un proxy o una VPN. Se attivo, è disattivato tranne che sui siti che consenti nei Controlli del sito."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サイトが通話に使うWebRTCは、プロキシやVPNを使っていても、本当のIPアドレスをサイトに知らせてしまうことがあります。オンにすると、サイトコントロールで許可したサイト以外ではWebRTCがオフになります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사이트에서 통화에 사용하는 WebRTC는 프록시나 VPN을 사용하는 중에도 실제 IP 주소를 사이트에 노출할 수 있습니다. 이 기능을 켜면 사이트 제어에서 허용한 사이트를 제외하고 WebRTC가 꺼집니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WebRTC, dat websites voor gesprekken gebruiken, kan hun je echte IP-adres tonen, zelfs als je een proxy of VPN gebruikt. Als dit aan staat, staat WebRTC uit, behalve op websites die je toestaat in de website-instellingen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WebRTC, którego witryny używają do połączeń, może pokazać im prawdziwy adres IP nawet podczas korzystania z proxy lub VPN. Gdy opcja jest włączona, WebRTC jest wyłączony, z wyjątkiem witryn dozwolonych w panelu „Ustawienia witryny”."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O WebRTC, que os sites usam para chamadas, pode mostrar a eles seu endereço IP real, mesmo com proxy ou VPN. Com isto ativado, o WebRTC só funciona nos sites que você permite em Ajustes do site."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WebRTC, который сайты используют для звонков, может показывать им ваш настоящий IP-адрес, даже если вы используете прокси или VPN. Когда включено, он выключен везде, кроме сайтов, которые вы разрешили в настройках сайта."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sitelerin aramalar için kullandığı WebRTC, proxy veya VPN kullanırken bile gerçek IP adresinizi onlara gösterebilir. Açıkken, Site Ayarları’nda izin verdiğiniz siteler dışında kapalıdır."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "网站用 WebRTC 进行通话，但即使你在用代理或 VPN，它也可能让网站看到你的真实 IP 地址。打开后，除了你在网站设置里允许的网站，其他网站都不能用 WebRTC。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "網站用 WebRTC 進行通話，但即使你在用代理或 VPN，它也可能讓網站看到你的真實 IP 位址。開啟後，除了你在網站設定裡允許的網站，其他網站都不能用 WebRTC。"
-          }
-        }
-      }
-    },
     "Website" : {
       "comment" : "Name of a field of a saved login in the Passwords window.\nRow in the About window.",
       "localizations" : {
@@ -213095,89 +213178,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zigzag 新功能"
-          }
-        }
-      }
-    },
-    "When a page is in another language, Zigzag asks once per site." : {
-      "comment" : "Explanation under “Offer to translate” in Settings › Translation.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ist eine Seite in einer anderen Sprache, fragt Zigzag einmal pro Website."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando una página está en otro idioma, Zigzag pregunta una vez por sitio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lorsqu’une page est dans une autre langue, Zigzag pose la question une fois par site."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando una pagina è in un’altra lingua, Zigzag lo chiede una sola volta per sito."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ページがほかの言語のとき、Zigzagはサイトごとに1回確認します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "페이지가 다른 언어로 되어 있으면 Zigzag가 사이트마다 한 번 묻습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als een pagina in een andere taal is, vraagt Zigzag het één keer per website."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gdy strona jest w innym języku, Zigzag pyta raz dla każdej witryny."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando uma página está em outro idioma, o Zigzag pergunta uma vez por site."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Если страница на другом языке, Zigzag спрашивает один раз для каждого сайта."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir sayfa başka bir dildeyse Zigzag site başına bir kez sorar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当页面是其他语言时，Zigzag 会在每个网站上询问一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "當網頁是其他語言時，Zigzag 會在每個網站上詢問一次。"
           }
         }
       }
@@ -230487,6 +230487,89 @@
         }
       }
     },
+    "WebRTC, which sites use for calls, can show them your real IP address even while you use a proxy or VPN. When this setting is on, only sites you allow in Site Controls can use WebRTC." : {
+      "comment" : "Explanation under “Protect IP address from WebRTC” in Settings › Privacy. WebRTC is a name: keep it as it is. Site Controls is the panel from the address.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WebRTC, das Websites für Anrufe verwenden, kann ihnen deine echte IP-Adresse zeigen, selbst wenn du einen Proxy oder ein VPN verwendest. Ist diese Einstellung ein, können nur Websites WebRTC verwenden, die du in den Website-Einstellungen erlaubst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WebRTC, que los sitios usan para llamadas, puede mostrarles tu dirección IP real incluso mientras usas un proxy o una VPN. Si activas este ajuste, solo los sitios que permitas en Ajustes del sitio pueden usar WebRTC."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WebRTC, que les sites utilisent pour les appels, peut leur révéler votre véritable adresse IP, même lorsque vous utilisez un proxy ou un VPN. Lorsque ce réglage est activé, seuls les sites que vous autorisez dans Réglages du site peuvent utiliser WebRTC."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WebRTC, usato dai siti per le chiamate, può mostrare loro il tuo vero indirizzo IP anche se usi un proxy o una VPN. Se questa impostazione è attiva, solo i siti che consenti nei Controlli del sito possono usare WebRTC."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイトが通話に使うWebRTCは、プロキシやVPNを使っていても、本当のIPアドレスをサイトに知らせてしまうことがあります。この設定をオンにすると、サイトコントロールで許可したサイトだけがWebRTCを使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사이트에서 통화에 사용하는 WebRTC는 프록시나 VPN을 사용하는 중에도 실제 IP 주소를 사이트에 노출할 수 있습니다. 이 설정을 켜면 사이트 제어에서 허용한 사이트만 WebRTC를 사용할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WebRTC, dat websites voor gesprekken gebruiken, kan hun je echte IP-adres tonen, zelfs als je een proxy of VPN gebruikt. Als deze instelling aan staat, kunnen alleen websites die je toestaat in de website-instellingen WebRTC gebruiken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WebRTC, którego witryny używają do połączeń, może pokazać im prawdziwy adres IP nawet podczas korzystania z proxy lub VPN. Gdy to ustawienie jest włączone, z WebRTC mogą korzystać tylko witryny dozwolone w panelu „Ustawienia witryny”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O WebRTC, que os sites usam para chamadas, pode mostrar a eles seu endereço IP real, mesmo com proxy ou VPN. Com isto ativado, o WebRTC só funciona nos sites que você permite em Ajustes do site."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WebRTC, который сайты используют для звонков, может показывать им ваш настоящий IP-адрес, даже если вы используете прокси или VPN. Когда этот параметр включён, WebRTC могут использовать только сайты, которые вы разрешили в настройках сайта."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitelerin aramalar için kullandığı WebRTC, proxy veya VPN kullanırken bile gerçek IP adresinizi onlara gösterebilir. Bu ayar açıkken yalnızca Site Ayarları’nda izin verdiğiniz siteler WebRTC kullanabilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网站用 WebRTC 进行通话，但即使你在用代理或 VPN，它也可能让网站看到你的真实 IP 地址。打开此设置后，只有你在网站设置里允许的网站可以使用 WebRTC。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網站用 WebRTC 進行通話，但即使你在用代理或 VPN，它也可能讓網站看到你的真實 IP 位址。開啟此設定後，只有你在網站設定裡允許的網站可以使用 WebRTC。"
+          }
+        }
+      }
+    },
     "website data cookies cache storage sites remove" : {
       "comment" : "Words that find the list of what websites keep with Find a setting in Settings. Not shown.",
       "localizations" : {
@@ -241602,6 +241685,172 @@
         }
       }
     },
+    "Your spaces, profiles, pinned tabs, folders, favorites, live folders and settings sync through your own iCloud. Open tabs and extensions can sync too: turn them on under Sync with iCloud. History, bookmarks, website data and downloads stay on this Mac. Passwords sync separately, through iCloud Keychain. What’s here and what’s in iCloud are put together: where something is in both, iCloud’s version is kept, and nothing is removed without asking. A backup is saved first." : {
+      "comment" : "Message of the sheet shown when Sync with iCloud is turned on for the first time in Settings › General.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Spaces, Profile, fixierten Tabs, Ordner, Favoriten, Live-Ordner und Einstellungen werden über deine eigene iCloud synchronisiert. Offene Tabs und Erweiterungen können ebenfalls synchronisiert werden: Schalte sie unter „Mit iCloud synchronisieren“ ein. Verlauf, Lesezeichen, Websitedaten und Downloads bleiben auf diesem Mac. Passwörter werden separat über den iCloud-Schlüsselbund synchronisiert. Was hier und was in iCloud ist, wird zusammengeführt: Ist etwas an beiden Orten, wird die Version aus iCloud behalten, und nichts wird entfernt, ohne dass du gefragt wirst. Vorher wird ein Backup gesichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus espacios, perfiles, pestañas fijadas, carpetas, favoritos, carpetas dinámicas y ajustes se sincronizan a través de tu propia cuenta de iCloud. Las pestañas abiertas y las extensiones también pueden sincronizarse: actívalas en “Sincronizar con iCloud”. El historial, los marcadores, los datos de sitios web y las descargas se quedan en este Mac. Las contraseñas se sincronizan por separado, a través del llavero de iCloud. Lo que hay aquí y lo que hay en iCloud se combina: si algo está en los dos, se conserva la versión de iCloud, y no se quita nada sin preguntarte. Antes se guarda una copia de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos espaces, profils, onglets épinglés, dossiers, favoris, dossiers dynamiques et réglages se synchronisent via votre propre compte iCloud. Les onglets ouverts et les extensions peuvent aussi se synchroniser : activez-les sous « Synchroniser avec iCloud ». L’historique, les signets, les données des sites web et les téléchargements restent sur ce Mac. Les mots de passe se synchronisent séparément, via le trousseau iCloud. Le contenu de ce Mac et celui d’iCloud sont réunis : quand un élément est des deux côtés, la version d’iCloud est conservée, et rien n’est supprimé sans vous le demander. Une sauvegarde est d’abord enregistrée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi spazi, profili, pannelli fissati, cartelle, preferiti, cartelle live e impostazioni si sincronizzano tramite il tuo iCloud. Anche i pannelli aperti e le estensioni possono sincronizzarsi: attivali in “Sincronizza con iCloud”. La cronologia, i segnalibri, i dati dei siti web e i download restano su questo Mac. Le password si sincronizzano a parte, tramite il portachiavi iCloud. Ciò che c’è qui e ciò che c’è su iCloud viene unito: se un elemento è in entrambi, resta la versione di iCloud, e niente viene rimosso senza chiedertelo. Prima viene salvato un backup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペース、プロファイル、固定タブ、フォルダ、お気に入り、ライブフォルダ、設定は、自分のiCloudを通じて同期されます。開いているタブと機能拡張も同期できます。「iCloudと同期」の下でオンにしてください。履歴、ブックマーク、Webサイトデータ、ダウンロードはこのMacに残ります。パスワードは別に、iCloudキーチェーンを通じて同期されます。このMacとiCloudの内容は統合され、両方にあるものはiCloudの内容が残ります。確認なしに削除されることはありません。先にバックアップも保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스페이스, 프로필, 고정된 탭, 폴더, 즐겨찾기, 라이브 폴더 및 설정이 사용자의 iCloud를 통해 동기화됩니다. 열린 탭과 확장 프로그램도 동기화할 수 있습니다. 'iCloud와 동기화' 아래에서 켜십시오. 방문 기록, 책갈피, 웹 사이트 데이터 및 다운로드는 이 Mac에만 남습니다. 암호는 iCloud 키체인을 통해 따로 동기화됩니다. 이 Mac과 iCloud의 항목은 합쳐지며, 양쪽에 모두 있는 항목은 iCloud의 버전이 유지되고, 묻지 않고 제거되는 항목은 없습니다. 먼저 백업이 저장됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je spaces, profielen, vastgezette tabbladen, mappen, favorieten, livemappen en instellingen worden gesynchroniseerd via je eigen iCloud. Open tabbladen en extensies kunnen ook worden gesynchroniseerd: zet ze aan onder “Synchroniseer met iCloud”. Geschiedenis, bladwijzers, websitegegevens en downloads blijven op deze Mac. Wachtwoorden worden apart gesynchroniseerd, via iCloud-sleutelhanger. Wat hier staat en wat in iCloud staat, wordt samengevoegd: staat iets op beide plekken, dan blijft de versie in iCloud bewaard, en niets wordt verwijderd zonder dat het je gevraagd wordt. Eerst wordt er een reservekopie bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przestrzenie, profile, przypięte karty, foldery, ulubione, foldery na żywo i ustawienia są synchronizowane przez własne konto iCloud. Otwarte karty i rozszerzenia również mogą być synchronizowane: włącz je w sekcji „Synchronizuj z iCloud”. Historia, zakładki, dane witryn i pobrane pliki zostają na tym Macu. Hasła są synchronizowane osobno, przez Pęk kluczy iCloud. To, co jest tutaj, i to, co jest w iCloud, zostaje połączone: gdy coś jest w obu miejscach, zostaje wersja z iCloud, a nic nie zostaje usunięte bez pytania. Najpierw zachowywana jest kopia zapasowa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus espaços, perfis, abas fixadas, pastas, favoritos, pastas dinâmicas e ajustes são sincronizados pelo seu próprio iCloud. As abas abertas e as extensões também podem ser sincronizadas: ative-as em “Sincronizar com o iCloud”. O histórico, os marcadores, os dados de sites e os downloads ficam neste Mac. As senhas são sincronizadas à parte, pelas Chaves do iCloud. O que está aqui e o que está no iCloud é reunido: quando algo está nos dois, fica a versão do iCloud, e nada é removido sem perguntar a você. Um backup é salvo antes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши пространства, профили, закреплённые вкладки, папки, избранное, живые папки и настройки синхронизируются через ваш собственный iCloud. Открытые вкладки и расширения тоже можно синхронизировать: включите их в разделе «Синхронизировать с iCloud». История, закладки, данные сайтов и загрузки остаются на этом Mac. Пароли синхронизируются отдельно, через Связку ключей iCloud. Данные здесь и в iCloud объединяются: если что-то есть и там, и там, остаётся версия из iCloud, и ничего не удаляется без спроса. Сначала сохраняется резервная копия."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space’leriniz, profilleriniz, sabitlenmiş sekmeleriniz, klasörleriniz, favorileriniz, canlı klasörleriniz ve ayarlarınız kendi iCloud hesabınız üzerinden eşzamanlanır. Açık sekmeler ve genişletmeler de eşzamanlanabilir: Bunları “iCloud ile eşzamanla” altında açın. Geçmiş, yer işaretleri, web sitesi verileri ve indirilenler bu Mac’te kalır. Parolalar ayrıca, iCloud Anahtar Zinciri üzerinden eşzamanlanır. Buradakiler ile iCloud’dakiler bir araya getirilir: İkisinde de olan bir şeyde iCloud’daki sürüm kalır ve size sorulmadan hiçbir şey kaldırılmaz. Önce bir yedek kaydedilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的空间、个人资料、已固定标签页、文件夹、收藏、实时文件夹和设置会通过你自己的 iCloud 同步。打开的标签页和扩展也可以同步：在“与 iCloud 同步”下打开它们。历史记录、书签、网站数据和下载只保留在这台 Mac 上。密码另外通过 iCloud 钥匙串同步。这台 Mac 和 iCloud 中的内容会合并：两边都有的内容以 iCloud 中的版本为准，不经询问不会移除任何内容。会先存储一份备份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的空間、個人資料、已固定分頁、資料夾、收藏、即時資料夾和設定會透過你自己的 iCloud 同步。開啟的分頁和延伸功能也可以同步：在「與 iCloud 同步」下開啟它們。瀏覽記錄、書籤、網站資料和下載項目只保留在這台 Mac 上。密碼另外透過 iCloud 鑰匙圈同步。這台 Mac 和 iCloud 中的內容會合併：兩邊都有的內容以 iCloud 中的版本為準，不經詢問不會移除任何內容。會先儲存一份備份。"
+          }
+        }
+      }
+    },
+    "Your spaces, profiles, pinned tabs, folders, favorites, live folders and settings sync through your own iCloud. Open tabs and extensions can sync too: turn them on under Sync with iCloud. History, bookmarks, website data and downloads stay on this Mac. Passwords sync separately, through iCloud Keychain. What’s here and what’s in iCloud are put together: where something is in both, the newer edit wins, and nothing is removed without asking. A backup is saved first." : {
+      "comment" : "Message of the sheet shown when Sync with iCloud is turned on again in Settings › General, after it was turned off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Spaces, Profile, fixierten Tabs, Ordner, Favoriten, Live-Ordner und Einstellungen werden über deine eigene iCloud synchronisiert. Offene Tabs und Erweiterungen können ebenfalls synchronisiert werden: Schalte sie unter „Mit iCloud synchronisieren“ ein. Verlauf, Lesezeichen, Websitedaten und Downloads bleiben auf diesem Mac. Passwörter werden separat über den iCloud-Schlüsselbund synchronisiert. Was hier und was in iCloud ist, wird zusammengeführt: Ist etwas an beiden Orten, gilt die neuere Änderung, und nichts wird entfernt, ohne dass du gefragt wirst. Vorher wird ein Backup gesichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus espacios, perfiles, pestañas fijadas, carpetas, favoritos, carpetas dinámicas y ajustes se sincronizan a través de tu propia cuenta de iCloud. Las pestañas abiertas y las extensiones también pueden sincronizarse: actívalas en “Sincronizar con iCloud”. El historial, los marcadores, los datos de sitios web y las descargas se quedan en este Mac. Las contraseñas se sincronizan por separado, a través del llavero de iCloud. Lo que hay aquí y lo que hay en iCloud se combina: si algo está en los dos, gana el cambio más reciente, y no se quita nada sin preguntarte. Antes se guarda una copia de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos espaces, profils, onglets épinglés, dossiers, favoris, dossiers dynamiques et réglages se synchronisent via votre propre compte iCloud. Les onglets ouverts et les extensions peuvent aussi se synchroniser : activez-les sous « Synchroniser avec iCloud ». L’historique, les signets, les données des sites web et les téléchargements restent sur ce Mac. Les mots de passe se synchronisent séparément, via le trousseau iCloud. Le contenu de ce Mac et celui d’iCloud sont réunis : quand un élément est des deux côtés, la modification la plus récente l’emporte, et rien n’est supprimé sans vous le demander. Une sauvegarde est d’abord enregistrée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi spazi, profili, pannelli fissati, cartelle, preferiti, cartelle live e impostazioni si sincronizzano tramite il tuo iCloud. Anche i pannelli aperti e le estensioni possono sincronizzarsi: attivali in “Sincronizza con iCloud”. La cronologia, i segnalibri, i dati dei siti web e i download restano su questo Mac. Le password si sincronizzano a parte, tramite il portachiavi iCloud. Ciò che c’è qui e ciò che c’è su iCloud viene unito: se un elemento è in entrambi, vince la modifica più recente, e niente viene rimosso senza chiedertelo. Prima viene salvato un backup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペース、プロファイル、固定タブ、フォルダ、お気に入り、ライブフォルダ、設定は、自分のiCloudを通じて同期されます。開いているタブと機能拡張も同期できます。「iCloudと同期」の下でオンにしてください。履歴、ブックマーク、Webサイトデータ、ダウンロードはこのMacに残ります。パスワードは別に、iCloudキーチェーンを通じて同期されます。このMacとiCloudの内容は統合され、両方にあるものは新しい変更が優先されます。確認なしに削除されることはありません。先にバックアップも保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스페이스, 프로필, 고정된 탭, 폴더, 즐겨찾기, 라이브 폴더 및 설정이 사용자의 iCloud를 통해 동기화됩니다. 열린 탭과 확장 프로그램도 동기화할 수 있습니다. 'iCloud와 동기화' 아래에서 켜십시오. 방문 기록, 책갈피, 웹 사이트 데이터 및 다운로드는 이 Mac에만 남습니다. 암호는 iCloud 키체인을 통해 따로 동기화됩니다. 이 Mac과 iCloud의 항목은 합쳐지며, 양쪽에 모두 있는 항목은 더 최근의 변경 사항이 적용되고, 묻지 않고 제거되는 항목은 없습니다. 먼저 백업이 저장됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je spaces, profielen, vastgezette tabbladen, mappen, favorieten, livemappen en instellingen worden gesynchroniseerd via je eigen iCloud. Open tabbladen en extensies kunnen ook worden gesynchroniseerd: zet ze aan onder “Synchroniseer met iCloud”. Geschiedenis, bladwijzers, websitegegevens en downloads blijven op deze Mac. Wachtwoorden worden apart gesynchroniseerd, via iCloud-sleutelhanger. Wat hier staat en wat in iCloud staat, wordt samengevoegd: staat iets op beide plekken, dan geldt de nieuwste wijziging, en niets wordt verwijderd zonder dat het je gevraagd wordt. Eerst wordt er een reservekopie bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przestrzenie, profile, przypięte karty, foldery, ulubione, foldery na żywo i ustawienia są synchronizowane przez własne konto iCloud. Otwarte karty i rozszerzenia również mogą być synchronizowane: włącz je w sekcji „Synchronizuj z iCloud”. Historia, zakładki, dane witryn i pobrane pliki zostają na tym Macu. Hasła są synchronizowane osobno, przez Pęk kluczy iCloud. To, co jest tutaj, i to, co jest w iCloud, zostaje połączone: gdy coś jest w obu miejscach, wygrywa nowsza zmiana, a nic nie zostaje usunięte bez pytania. Najpierw zachowywana jest kopia zapasowa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus espaços, perfis, abas fixadas, pastas, favoritos, pastas dinâmicas e ajustes são sincronizados pelo seu próprio iCloud. As abas abertas e as extensões também podem ser sincronizadas: ative-as em “Sincronizar com o iCloud”. O histórico, os marcadores, os dados de sites e os downloads ficam neste Mac. As senhas são sincronizadas à parte, pelas Chaves do iCloud. O que está aqui e o que está no iCloud é reunido: quando algo está nos dois, vale a alteração mais recente, e nada é removido sem perguntar a você. Um backup é salvo antes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши пространства, профили, закреплённые вкладки, папки, избранное, живые папки и настройки синхронизируются через ваш собственный iCloud. Открытые вкладки и расширения тоже можно синхронизировать: включите их в разделе «Синхронизировать с iCloud». История, закладки, данные сайтов и загрузки остаются на этом Mac. Пароли синхронизируются отдельно, через Связку ключей iCloud. Данные здесь и в iCloud объединяются: если что-то есть и там, и там, остаётся более позднее изменение, и ничего не удаляется без спроса. Сначала сохраняется резервная копия."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space’leriniz, profilleriniz, sabitlenmiş sekmeleriniz, klasörleriniz, favorileriniz, canlı klasörleriniz ve ayarlarınız kendi iCloud hesabınız üzerinden eşzamanlanır. Açık sekmeler ve genişletmeler de eşzamanlanabilir: Bunları “iCloud ile eşzamanla” altında açın. Geçmiş, yer işaretleri, web sitesi verileri ve indirilenler bu Mac’te kalır. Parolalar ayrıca, iCloud Anahtar Zinciri üzerinden eşzamanlanır. Buradakiler ile iCloud’dakiler bir araya getirilir: İkisinde de olan bir şeyde daha yeni değişiklik geçerli olur ve size sorulmadan hiçbir şey kaldırılmaz. Önce bir yedek kaydedilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的空间、个人资料、已固定标签页、文件夹、收藏、实时文件夹和设置会通过你自己的 iCloud 同步。打开的标签页和扩展也可以同步：在“与 iCloud 同步”下打开它们。历史记录、书签、网站数据和下载只保留在这台 Mac 上。密码另外通过 iCloud 钥匙串同步。这台 Mac 和 iCloud 中的内容会合并：两边都有的内容以较新的修改为准，不经询问不会移除任何内容。会先存储一份备份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的空間、個人資料、已固定分頁、資料夾、收藏、即時資料夾和設定會透過你自己的 iCloud 同步。開啟的分頁和延伸功能也可以同步：在「與 iCloud 同步」下開啟它們。瀏覽記錄、書籤、網站資料和下載項目只保留在這台 Mac 上。密碼另外透過 iCloud 鑰匙圈同步。這台 Mac 和 iCloud 中的內容會合併：兩邊都有的內容以較新的修改為準，不經詢問不會移除任何內容。會先儲存一份備份。"
+          }
+        }
+      }
+    },
     "icloud sync cloud macs devices mac computers" : {
       "comment" : "Words that find the Sync with iCloud setting with Find a setting in Settings. Not shown.",
       "localizations" : {
@@ -248737,89 +248986,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你在這裡新增的延伸功能會在你的其他 Mac 上建議新增。不經你同意不會新增任何內容。"
-          }
-        }
-      }
-    },
-    "Your spaces, profiles, pinned tabs, folders, favorites, live folders and settings sync through your own iCloud. Open tabs and extensions can sync too: turn them on under Sync with iCloud. History, passwords, website data and downloads stay on this Mac. What’s here and what’s in iCloud are put together: where something is in both, the newer edit wins, and nothing is removed without asking. A backup is saved first." : {
-      "comment" : "Message of the sheet shown when Sync with iCloud is turned on in Settings › General. Passwords already sync through iCloud Keychain.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Spaces, Profile, fixierten Tabs, Ordner, Favoriten, Live-Ordner und Einstellungen werden über deine eigene iCloud synchronisiert. Offene Tabs und Erweiterungen können ebenfalls synchronisiert werden: Schalte sie unter „Mit iCloud synchronisieren“ ein. Verlauf, Passwörter, Websitedaten und Downloads bleiben auf diesem Mac. Was hier und was in iCloud ist, wird zusammengeführt: Ist etwas an beiden Orten, gilt die neuere Änderung, und nichts wird entfernt, ohne dass du gefragt wirst. Vorher wird ein Backup gesichert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus espacios, perfiles, pestañas fijadas, carpetas, favoritos, carpetas dinámicas y ajustes se sincronizan a través de tu propia cuenta de iCloud. Las pestañas abiertas y las extensiones también pueden sincronizarse: actívalas en “Sincronizar con iCloud”. El historial, las contraseñas, los datos de sitios web y las descargas se quedan en este Mac. Lo que hay aquí y lo que hay en iCloud se combina: si algo está en los dos, gana el cambio más reciente, y no se quita nada sin preguntarte. Antes se guarda una copia de seguridad."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos espaces, profils, onglets épinglés, dossiers, favoris, dossiers dynamiques et réglages se synchronisent via votre propre compte iCloud. Les onglets ouverts et les extensions peuvent aussi se synchroniser : activez-les sous « Synchroniser avec iCloud ». L’historique, les mots de passe, les données des sites web et les téléchargements restent sur ce Mac. Le contenu de ce Mac et celui d’iCloud sont réunis : quand un élément est des deux côtés, la modification la plus récente l’emporte, et rien n’est supprimé sans vous le demander. Une sauvegarde est d’abord enregistrée."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I tuoi spazi, profili, pannelli fissati, cartelle, preferiti, cartelle live e impostazioni si sincronizzano tramite il tuo iCloud. Anche i pannelli aperti e le estensioni possono sincronizzarsi: attivali in “Sincronizza con iCloud”. La cronologia, le password, i dati dei siti web e i download restano su questo Mac. Ciò che c’è qui e ciò che c’è su iCloud viene unito: se un elemento è in entrambi, vince la modifica più recente, e niente viene rimosso senza chiedertelo. Prima viene salvato un backup."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スペース、プロファイル、固定タブ、フォルダ、お気に入り、ライブフォルダ、設定は、自分のiCloudを通じて同期されます。開いているタブと機能拡張も同期できます。「iCloudと同期」の下でオンにしてください。履歴、パスワード、Webサイトデータ、ダウンロードはこのMacに残ります。このMacとiCloudの内容は統合され、両方にあるものは新しい変更が優先されます。確認なしに削除されることはありません。先にバックアップも保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "스페이스, 프로필, 고정된 탭, 폴더, 즐겨찾기, 라이브 폴더 및 설정이 사용자의 iCloud를 통해 동기화됩니다. 열린 탭과 확장 프로그램도 동기화할 수 있습니다. 'iCloud와 동기화' 아래에서 켜십시오. 방문 기록, 암호, 웹 사이트 데이터 및 다운로드는 이 Mac에만 남습니다. 이 Mac과 iCloud의 항목은 합쳐지며, 양쪽에 모두 있는 항목은 더 최근의 변경 사항이 적용되고, 묻지 않고 제거되는 항목은 없습니다. 먼저 백업이 저장됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je spaces, profielen, vastgezette tabbladen, mappen, favorieten, livemappen en instellingen worden gesynchroniseerd via je eigen iCloud. Open tabbladen en extensies kunnen ook worden gesynchroniseerd: zet ze aan onder “Synchroniseer met iCloud”. Geschiedenis, wachtwoorden, websitegegevens en downloads blijven op deze Mac. Wat hier staat en wat in iCloud staat, wordt samengevoegd: staat iets op beide plekken, dan geldt de nieuwste wijziging, en niets wordt verwijderd zonder dat het je gevraagd wordt. Eerst wordt er een reservekopie bewaard."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przestrzenie, profile, przypięte karty, foldery, ulubione, foldery na żywo i ustawienia są synchronizowane przez własne konto iCloud. Otwarte karty i rozszerzenia również mogą być synchronizowane: włącz je w sekcji „Synchronizuj z iCloud”. Historia, hasła, dane witryn i pobrane pliki zostają na tym Macu. To, co jest tutaj, i to, co jest w iCloud, zostaje połączone: gdy coś jest w obu miejscach, wygrywa nowsza zmiana, a nic nie zostaje usunięte bez pytania. Najpierw zachowywana jest kopia zapasowa."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seus espaços, perfis, abas fixadas, pastas, favoritos, pastas dinâmicas e ajustes são sincronizados pelo seu próprio iCloud. As abas abertas e as extensões também podem ser sincronizadas: ative-as em “Sincronizar com o iCloud”. O histórico, as senhas, os dados de sites e os downloads ficam neste Mac. O que está aqui e o que está no iCloud é reunido: quando algo está nos dois, vale a alteração mais recente, e nada é removido sem perguntar a você. Um backup é salvo antes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваши пространства, профили, закреплённые вкладки, папки, избранное, живые папки и настройки синхронизируются через ваш собственный iCloud. Открытые вкладки и расширения тоже можно синхронизировать: включите их в разделе «Синхронизировать с iCloud». История, пароли, данные сайтов и загрузки остаются на этом Mac. Данные здесь и в iCloud объединяются: если что-то есть и там, и там, остаётся более позднее изменение, и ничего не удаляется без спроса. Сначала сохраняется резервная копия."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Space’leriniz, profilleriniz, sabitlenmiş sekmeleriniz, klasörleriniz, favorileriniz, canlı klasörleriniz ve ayarlarınız kendi iCloud hesabınız üzerinden eşzamanlanır. Açık sekmeler ve genişletmeler de eşzamanlanabilir: Bunları “iCloud ile eşzamanla” altında açın. Geçmiş, parolalar, web sitesi verileri ve indirilenler bu Mac’te kalır. Buradakiler ile iCloud’dakiler bir araya getirilir: İkisinde de olan bir şeyde daha yeni değişiklik geçerli olur ve size sorulmadan hiçbir şey kaldırılmaz. Önce bir yedek kaydedilir."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的空间、个人资料、已固定标签页、文件夹、收藏、实时文件夹和设置会通过你自己的 iCloud 同步。打开的标签页和扩展也可以同步：在“与 iCloud 同步”下打开它们。历史记录、密码、网站数据和下载只保留在这台 Mac 上。这台 Mac 和 iCloud 中的内容会合并：两边都有的内容以较新的修改为准，不经询问不会移除任何内容。会先存储一份备份。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的空間、個人資料、已固定分頁、資料夾、收藏、即時資料夾和設定會透過你自己的 iCloud 同步。開啟的分頁和延伸功能也可以同步：在「與 iCloud 同步」下開啟它們。瀏覽記錄、密碼、網站資料和下載項目只保留在這台 Mac 上。這台 Mac 和 iCloud 中的內容會合併：兩邊都有的內容以較新的修改為準，不經詢問不會移除任何內容。會先儲存一份備份。"
           }
         }
       }

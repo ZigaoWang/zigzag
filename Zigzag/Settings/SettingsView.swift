@@ -3301,7 +3301,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         developerToolsGroup.add(developerRow)
         developerBarToggle.onChange = { on in DeveloperTools.showsInBar = on }
         let developerBarRow = FormRow(title: String(localized: "Tools above the page", comment: "A setting in Settings › Developer: on a site in Developer Mode, the developer tools are in the bar above the page, with its full address."),
-                                      detail: String(localized: "In the bar above a page in Developer Mode: its full address, the console, inspecting an element, the page’s look and size, and more. Off, they’re in the site’s controls.",
+                                      detail: String(localized: "In the bar above a page in Developer Mode: its full address, the console, inspecting an element, the page’s look and size, and more. When off, they’re in Site Controls.",
                                                      comment: "Explanation under “Tools above the page” in Settings › Developer."),
                                       control: developerBarToggle)
         developerBarRow.keywords = String(localized: "toolbar top bar tools buttons copy link console inspect dark light page size reload developer bar", comment: "Words that find the Tools above the page setting with Find a setting in Settings. Not shown.")
@@ -4366,7 +4366,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// The briefing the master switch needs before it goes on. `reason` runs only after "I understand"; without one
     /// this is the row's link, read-only.
     private func explainLocalReceivers(reason: (() -> Void)?) {
-        let message = String(localized: "Websites you switch on in Site Controls can use fetch, XMLHttpRequest and WebSocket to reach programs listening on this Mac, over loopback only.\n\nThe local network, other machines, images, scripts and stylesheets are not included, and a page cannot switch itself on.\n\nA local program may not have been written to be reachable by a web page, and a site you grant could use it in ways you did not intend. Only grant sites you trust.\n\nTurn this setting on, then turn on each site in its Site Controls. Turning this setting off stops every site.",
+        let message = String(localized: "Sites you turn this on for in Site Controls can use fetch, XMLHttpRequest and WebSocket to talk to apps running on this Mac.\n\nThey can’t reach other devices on your network, or load images, scripts or stylesheets from this Mac, and a page can’t turn this on by itself.\n\nSome apps don’t expect a website to talk to them, so a site you allow could use them in ways you didn’t want. Only allow sites you trust.\n\nTurn this setting on, then turn on each site in its Site Controls. Turning this setting off stops every site.",
                           comment: "The briefing shown before websites may reach apps on this Mac. fetch, XMLHttpRequest and WebSocket are API names: keep them as they are.")
         guard let reason else {
             ConfirmSheet.notice(in: self, title: String(localized: "Apps on This Mac", comment: "Title of the briefing about the apps-on-this-Mac setting."),
@@ -4407,7 +4407,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if WebRTCProtection.isAvailable {
             webRTCToggle.isOn = WebRTCProtection.isOn
             let webRTCRow = FormRow(title: String(localized: "Protect IP address from WebRTC", comment: "A setting in Settings › Privacy: turns WebRTC off, except on sites you allow. WebRTC is a name: keep it as it is."),
-                                    detail: String(localized: "WebRTC, which sites use for calls, can show them your real IP address even while you use a proxy or VPN. When on, it’s off except on sites you allow in Site Controls.",
+                                    detail: String(localized: "WebRTC, which sites use for calls, can show them your real IP address even while you use a proxy or VPN. When this setting is on, only sites you allow in Site Controls can use WebRTC.",
                                                    comment: "Explanation under “Protect IP address from WebRTC” in Settings › Privacy. WebRTC is a name: keep it as it is. Site Controls is the panel from the address."),
                                     control: webRTCToggle)
             webRTCRow.keywords = String(localized: "webrtc ip address leak proxy vpn calls privacy", comment: "Words that find the Protect IP address from WebRTC setting with Find a setting in Settings. Not shown.")
@@ -4633,7 +4633,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                      detail: String(localized: "The language you read.", comment: "Explanation under “Translate pages into” in Settings › Translation."),
                                      control: translateInto))
         translationGroup.add(FormRow(title: String(localized: "Offer to translate", comment: "A setting in Settings › Translation."),
-                                     detail: String(localized: "When a page is in another language, Zigzag asks once per site.", comment: "Explanation under “Offer to translate” in Settings › Translation."),
+                                     detail: String(localized: "Zigzag asks on each page in another language.", comment: "Explanation under “Offer to translate” in Settings › Translation."),
                                      control: translateOffer))
         neverGroup.removeAllRows()
         let choices = PageTranslator.Choices()
@@ -5990,9 +5990,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         let detail = MCPService.problem == nil ? MCPService.address
             : MCPService.replacedKeyForBusyPort
-            ? String(localized: "Couldn’t start. Port \(Int(MCPService.port)) is in use by another app, so Zigzag made a new key. Give your AI apps the new key.",
+            ? String(localized: "Couldn’t start. Port \(String(MCPService.port)) is in use by another app, so Zigzag made a new key. Give your AI apps the new key.",
                      comment: "Under “Server address” in Settings › Automation when another app holds the MCP server's port: Zigzag replaced the key, since an AI app connecting there may have sent the old one to that app. The placeholder is a port number.")
-            : String(localized: "Couldn’t start. Port \(Int(MCPService.port)) may be in use by another app.",
+            : String(localized: "Couldn’t start. Port \(String(MCPService.port)) may be in use by another app.",
                      comment: "Under “Server address” in Settings › Automation when Zigzag's MCP server couldn't start. The placeholder is a port number.")
         let rows = [aiAddressRow, aiKeyRow, aiSetupRow, aiPromptRow]
         guard rows.contains(where: { $0.isAvailable != shown }) || aiAddressRow.detailText != detail else { return }

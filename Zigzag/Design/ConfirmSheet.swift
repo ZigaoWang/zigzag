@@ -227,12 +227,19 @@ final class ConfirmSheet: NSView {
             }
             return
         }
-        show(in: host, title: title,
-             message: String(localized: "Its settings and data on this Mac are deleted too. You can add it again from the Chrome Web Store.", comment: "Message of the sheet that asks before removing an extension."),
+        show(in: host, title: title, message: removalMessage(kind: ExtensionStore.kind(of: id), staysOnThisMac: ExtensionStore.staysOnThisMac(id)),
              confirmTitle: String(localized: "Remove", comment: "Button of the sheet that asks before removing an extension."), destructive: true) { confirmed in
             if confirmed { ExtensionStore.uninstall(id, from: profile) }
             done?(confirmed)
         }
+    }
+
+    /// The Chrome Web Store is named only for an extension that came from it.
+    static func removalMessage(kind: ExtensionKind, staysOnThisMac: Bool) -> String {
+        guard kind == .chromium, !staysOnThisMac else {
+            return String(localized: "Its settings and data on this Mac are deleted too.", comment: "Message of the sheet that asks before removing an extension that didn’t come from the Chrome Web Store.")
+        }
+        return String(localized: "Its settings and data on this Mac are deleted too. You can add it again from the Chrome Web Store.", comment: "Message of the sheet that asks before removing an extension.")
     }
 
     /// Something that didn't work, said plainly, with one button to acknowledge it.

@@ -184,10 +184,39 @@ struct LocalizationTests {
     }
 
     @Test func onlyEnglishLimitNamesLowercaseForASubsequentListItem() {
-        #expect(Words.lowercasedForList("Cookie partition details") == "cookie partition details")
-        #expect(Words.lowercasedForList("Cookie 分区详情") == "Cookie 分区详情")
-        #expect(Words.lowercasedForList("Détails des cookies") == "Détails des cookies")
-        #expect(Words.lowercasedForList("") == "")
+        #expect(Words.lowercasedForList("Cookie partition details", language: "en") == "cookie partition details")
+        #expect(Words.lowercasedForList("Notifications", language: "en") == "notifications")
+        #expect(Words.lowercasedForList("Side panel", language: "en-GB") == "side panel")
+        #expect(Words.lowercasedForList("Notifications", language: "fr") == "Notifications")
+        #expect(Words.lowercasedForList("Cookie 分区详情", language: "en") == "Cookie 分区详情")
+        #expect(Words.lowercasedForList("Détails des cookies", language: "fr") == "Détails des cookies")
+        #expect(Words.lowercasedForList("", language: "en") == "")
+    }
+
+    /// A port and an issue's number are written as they're typed, never with a language's thousands separator.
+    @Test func portsAndIssueNumbersArentGrouped() throws {
+        let catalog = try Data(contentsOf: Self.repo.appendingPathComponent("Zigzag/Resources/Localizable.xcstrings"))
+        let strings = try #require((JSONSerialization.jsonObject(with: catalog) as? [String: Any])?["strings"] as? [String: Any])
+        for start in ["Couldn’t start. Port ", "#"] {
+            let keys = strings.keys.filter { $0.hasPrefix(start) && $0.contains("%") }
+            #expect(!keys.isEmpty)
+            #expect(keys.allSatisfy { $0.contains("%@") && !$0.contains("%lld") })
+        }
+    }
+
+    /// Only what came from the Chrome Web Store can be added again from there.
+    @MainActor @Test func removingAnExtensionNamesTheStoreItCameFrom() {
+        #expect(ConfirmSheet.removalMessage(kind: .chromium, staysOnThisMac: false).contains("Chrome Web Store"))
+        #expect(!ConfirmSheet.removalMessage(kind: .chromium, staysOnThisMac: true).contains("Chrome Web Store"))
+        #expect(!ConfirmSheet.removalMessage(kind: .firefox, staysOnThisMac: false).contains("Chrome Web Store"))
+    }
+
+    /// iCloud's version is kept at a first sync, the newer edit when it's turned on again (specs/sync.md).
+    @MainActor @Test func theSyncSheetSaysWhichVersionIsKept() {
+        let first = SyncSettingsRows.turnOnSheet(again: false).message, again = SyncSettingsRows.turnOnSheet(again: true).message
+        #expect(first.contains("iCloud’s version is kept") && !first.contains("newer edit"))
+        #expect(again.contains("the newer edit wins"))
+        #expect([first, again].allSatisfy { $0.contains("Passwords sync separately") })
     }
 
     /// History and the Bookmarks page count by themselves: each number takes its language's own form, "3 страницы" and

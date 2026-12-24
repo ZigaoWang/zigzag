@@ -1,6 +1,8 @@
 # Extensions
 
 ## Installing
+- Remove an extension → asks first; only one that came from the Chrome Web Store says it can be added again from there.
+  Test: LocalizationTests.removingAnExtensionNamesTheStoreItCameFrom
 - A Chrome Web Store listing → its button reads Add to Zigzag, or Remove from Zigzag once it's in, in any language.
   Test: WebStoreButtonTests.theButtonSaysZigzagsOwnWordsByWhichButtonItIs
 - Add to Zigzag there → Zigzag downloads it, shows its review sheet and installs it, and the store hears it was added.

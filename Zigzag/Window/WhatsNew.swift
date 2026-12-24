@@ -269,7 +269,7 @@ enum WhatsNew {
             out.append(NSAttributedString(string: index == 0 ? " " : ", ", attributes: quiet))
             var link = quiet
             link[.link] = issue.url
-            link[.toolTip] = String(localized: "#\(issue.number) on GitHub", comment: "Tooltip of an issue number at the end of a point in What’s New, like “#32 on GitHub”.")
+            link[.toolTip] = String(localized: "#\(String(issue.number)) on GitHub", comment: "Tooltip of an issue number at the end of a point in What’s New, like “#32 on GitHub”.")
             out.append(NSAttributedString(string: "#\(issue.number)", attributes: link))
         }
         let paragraph = NSMutableParagraphStyle()

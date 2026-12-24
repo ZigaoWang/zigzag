@@ -99,7 +99,7 @@ final class SyncSettingsRows {
     private func switched(_ on: Bool) {
         guard on else { sync.turnOff(); refresh(); return }
         guard let host else { toggle.isOn = false; return }
-        let sheet = Self.turnOnSheet
+        let sheet = Self.turnOnSheet(again: sync.hasCopy)
         ConfirmSheet.show(in: host, title: sheet.title, message: sheet.message, confirmTitle: sheet.confirm) { [weak self] confirmed in
             guard let self else { return }
             if confirmed { self.sync.turnOn() } else { self.toggle.isOn = false }
@@ -109,12 +109,16 @@ final class SyncSettingsRows {
 
     typealias Sheet = (title: String, message: String, confirm: String)
 
-    /// Turning it on: what syncs, what doesn't, and that it merges.
-    static var turnOnSheet: Sheet {
-        (String(localized: "Sync with iCloud?", comment: "Title of the sheet shown when Sync with iCloud is turned on in Settings › General."),
-         String(localized: "Your spaces, profiles, pinned tabs, folders, favorites, live folders and settings sync through your own iCloud. Open tabs and extensions can sync too: turn them on under Sync with iCloud. History, passwords, website data and downloads stay on this Mac. What’s here and what’s in iCloud are put together: where something is in both, the newer edit wins, and nothing is removed without asking. A backup is saved first.",
-                comment: "Message of the sheet shown when Sync with iCloud is turned on in Settings › General. Passwords already sync through iCloud Keychain."),
-         String(localized: "Continue", comment: "Button of the sheet shown when Sync with iCloud is turned on: turns it on."))
+    /// Turning it on: what syncs, what doesn't, and that it merges. A first sync keeps iCloud's version of what's in both;
+    /// turned on `again`, the later edit is kept (specs/sync.md).
+    static func turnOnSheet(again: Bool) -> Sheet {
+        let message = again
+            ? String(localized: "Your spaces, profiles, pinned tabs, folders, favorites, live folders and settings sync through your own iCloud. Open tabs and extensions can sync too: turn them on under Sync with iCloud. History, bookmarks, website data and downloads stay on this Mac. Passwords sync separately, through iCloud Keychain. What’s here and what’s in iCloud are put together: where something is in both, the newer edit wins, and nothing is removed without asking. A backup is saved first.",
+                     comment: "Message of the sheet shown when Sync with iCloud is turned on again in Settings › General, after it was turned off.")
+            : String(localized: "Your spaces, profiles, pinned tabs, folders, favorites, live folders and settings sync through your own iCloud. Open tabs and extensions can sync too: turn them on under Sync with iCloud. History, bookmarks, website data and downloads stay on this Mac. Passwords sync separately, through iCloud Keychain. What’s here and what’s in iCloud are put together: where something is in both, iCloud’s version is kept, and nothing is removed without asking. A backup is saved first.",
+                     comment: "Message of the sheet shown when Sync with iCloud is turned on for the first time in Settings › General.")
+        return (String(localized: "Sync with iCloud?", comment: "Title of the sheet shown when Sync with iCloud is turned on in Settings › General."), message,
+                String(localized: "Continue", comment: "Button of the sheet shown when Sync with iCloud is turned on: turns it on."))
     }
 
     static var removeSheet: Sheet {
@@ -126,7 +130,7 @@ final class SyncSettingsRows {
 
     #if DEBUG
     static var sheets: [(name: String, sheet: Sheet)] {
-        [("turn on", turnOnSheet), ("remove", removeSheet), ("remove everywhere", removeEverywhereSheet([.page: 16, .space: 1]))]
+        [("turn on", turnOnSheet(again: false)), ("turn on again", turnOnSheet(again: true)), ("remove", removeSheet), ("remove everywhere", removeEverywhereSheet([.page: 16, .space: 1]))]
     }
     #endif
 

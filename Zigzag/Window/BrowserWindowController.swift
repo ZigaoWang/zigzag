@@ -2687,7 +2687,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// Tabs whose page is being read to work out what to translate, before their translation starts, and which
     /// document it is (`Tab.documentCommits`).
     private var planningTranslation: [ObjectIdentifier: Int] = [:]
-    /// Sites already offered this session, so browsing a site in another language doesn't ask on every page.
+    /// Sites whose offer was closed with its ×: they don't ask again this session. Every other page asks.
     private var translationDeclined: Set<String> = []
     /// Sites translated this session and their source language; their other pages auto-translate when in that language.
     private var translatedSites: [String: Locale.Language] = [:]

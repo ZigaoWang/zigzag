@@ -18,10 +18,10 @@ enum Words {
         locale.language.languageCode == .english ? Locale(identifier: "en_US") : locale
     }
 
-    /// Lowercases a feature name following another in an English list; other languages keep their case. Ideographs are
-    /// checked explicitly since a short Chinese string with an English brand can look English.
-    static func lowercasedForList(_ text: String) -> String {
-        guard NSLinguisticTagger.dominantLanguage(for: text) == "en",
+    /// Lowercases a feature name following another in an English list; other languages keep their case. `language`: the
+    /// one Zigzag shows; a name with no translation yet is checked for ideographs too.
+    static func lowercasedForList(_ text: String, language: String = Bundle.main.preferredLocalizations.first ?? "en") -> String {
+        guard language.hasPrefix("en"),
               !text.unicodeScalars.contains(where: { $0.properties.isIdeographic }) else { return text }
         return text.prefix(1).lowercased() + text.dropFirst()
     }
