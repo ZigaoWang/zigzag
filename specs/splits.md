@@ -53,7 +53,7 @@
   Test: SplitCloseTests.aMiddleClickClosesThePartUnderThePointer
 - Close Split View in the row's menu → closes every page; one ⌘Z brings them all back.
   Test: SplitCloseTests.theMenuOffersBoth
-- Unload Pages in a pinned or favorite split's menu, then ⌘Z → every page is loaded again, side by side as it was laid out, on the page you were on.
+- Unload Pages in a pinned or favorite split's menu, then ⌘Z → every page is open again, side by side as it was laid out, on the page you were on. A split you aren't on loads when you go to it.
   Test: SplitCloseTests.unloadPagesOnAKeptSplitUndoesWhole
 - Separate Tabs (⌃⌘\), in the row's menu or the View menu → every page becomes its own tab and the selection stays.
   Test: SidebarRowMenuTests.aSplitLeadsWithSeparatingItAndEachPageGetsItsOwnMenu
