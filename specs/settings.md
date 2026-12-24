@@ -125,6 +125,10 @@
   Test: SidebarIconsTests.theClosedFormIsHideUntilChangedAndKept
 - Dark pages Off or When the Mac Is Dark → a page's light or dark (`prefers-color-scheme`) follows the Mac as it changes, in every tab, whatever the window's space.
   Test: DarkPagesTests.aPagesLightOrDarkFollowsTheMacLive
+- Dark pages at work on a light page whose background fades when it changes → the page is dark from its first frame and stays dark, never flashing light; when a site fades from its dark theme to its light one, no white shows first. Anything moving on the page keeps moving.
+  Test: DarkReaderTests.aLightPageThatFadesItsBackgroundStaysDark
+  Test: DarkReaderTests.aSiteFadingToItsLightThemeIsNeverDrawnWhite
+  Test: DarkReaderTests.aSlideGoesOnAsADarkenedPageIsLookedAt
 - Reduce motion while the Mac's own Reduce motion is on → shown on, can't be turned off, with a line saying the Mac's setting is on; Zigzag's own choice is kept for when the Mac's is off.
   Test: SettingsLayoutTests.reduceMotionShowsTheMacsSettingOn
 - Dock icon follows the space, off by default → Zigzag's icon in the Dock and ⌘Tab stays as it is. The choice is kept, and travels with Settings in iCloud sync and backups.

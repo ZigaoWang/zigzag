@@ -171,6 +171,7 @@
   };
   const apply = (on) => {
     if (on === darkened) return;
+    hold();
     darkened = on;
     passDone = false;
     started++;
@@ -255,6 +256,7 @@
   const releaseMark = () => {
     if (!markPut) return;
     markWatch.disconnect();
+    hold();
     const root = document.documentElement;
     if (root) { if (markPut.attr) root.removeAttribute(markPut.attr); else root.classList.remove(markPut.cls); }
     markPut = null;
@@ -388,18 +390,29 @@
     }
     return out.filter((s) => !s.disabled);
   };
-  // Every transition ended where it's going, for a look just after the site switched its theme: one that fades its
-  // background over a moment would be read halfway, as the theme it's leaving (#134). Put in and taken out in the same
-  // go, so a fade that's under way just ends; nothing is drawn in between.
+  // On the page while Zigzag switches its own style (to look at the page, darken it or let go of it) and off again in the
+  // same go (`release`): a switch would set off the page's own fades, and a fading background reads as the color it's
+  // leaving. Fades already under way go on, or end at once when `settled`: the site just switched its theme (#134).
   const freeze = document.createElement('style');
   freeze.setAttribute('data-zigzag-dark', 'freeze');
-  freeze.textContent = '*, *::before, *::after { transition: none !important; }';
-  // True when the page draws itself dark, false when light. `settled`: with its transitions ended (`freeze`).
-  const isDarkOnItsOwn = (settled) => {
-    if (!settled) return looksDark();
+  const hold = (settled) => {
     const root = document.documentElement;
+    if (!root || freeze.isConnected) return;
+    // Reading a size brings the whole page's style up to date, so what the page changed before this still fades.
+    void root.offsetHeight;
+    freeze.textContent = '*, *::before, *::after { '
+      + (settled ? 'transition: none !important; }' : 'transition-duration: 0s !important; transition-delay: 0s !important; }');
     root.appendChild(freeze);
-    try { getComputedStyle(root).backgroundColor; return looksDark(); } finally { freeze.remove(); }
+  };
+  const release = () => {
+    if (!freeze.isConnected) return;
+    void document.documentElement.offsetHeight;
+    freeze.remove();
+  };
+  // True when the page draws itself dark, false when light. `settled`: with its transitions ended (`hold`).
+  const isDarkOnItsOwn = (settled) => {
+    if (settled) hold(true);
+    return looksDark();
   };
   // A site's own dark mark on the root or body: a `dark` attribute (YouTube), a theme attribute set to dark, or a dark
   // theme class (Tailwind's `dark`, Twitch's `tw-root--theme-dark`). A light mark on either means it isn't one (#712).
@@ -436,6 +449,7 @@
     // A dark mark the site set itself (not one Zigzag put there to start it on its own dark).
     if (!markPut && markedDark()) return true;
     const sheets = ownSheets();
+    if (sheets.length) hold();
     sheets.forEach((s) => { s.disabled = true; });
     try { return drawsDark(); } finally { sheets.forEach((s) => { s.disabled = false; }); }
   };
@@ -458,10 +472,11 @@
     return false;
   };
 
-  // `settled`: the site just switched its theme, so it's looked at as the theme ends up (`freeze`).
+  // `settled`: the site just switched its theme, so it's looked at as the theme ends up (`hold`).
   const check = (settled) => {
-    if (retired) return;
-    settled = settled === true;
+    try { if (!retired) decide(settled === true); } finally { release(); }
+  };
+  const decide = (settled) => {
     wanted = choice();
     // Not wanted, it's still looked at, for the bar above it: a page dark on its own gives it its dark (#134).
     // A dark app over an unpainted root and body is dark at both the top and middle; a light page with a dark top bar
@@ -628,7 +643,7 @@
 
   // No white page first: a page starts on a dark ground until it's looked at, its site's own dark if it was last
   // seen dark (with its own dark mark), else the dark Dark Reader draws white as. A forced one is darkened at once.
-  if (wanted && forced()) apply(true);
+  if (wanted && forced()) { apply(true); release(); }
   else { if (wanted) { putPrepaint(); if (native === true) putMark(); } send(); }
   requestAnimationFrame(beforeFrame);
   if (document.documentElement) themes.observe(document.documentElement, themeOptions);
