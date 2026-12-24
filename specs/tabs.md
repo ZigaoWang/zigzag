@@ -49,7 +49,9 @@
 - Close a window whose tabs close with it → each such page asks the same, one at a time, its tab brought to the front; Stay keeps the window open.
   Test: LeavePageTests.closingTheWindowAsksAndStayKeepsItOpen
 - Quit → each such page in any window asks the same; Stay calls the quit off, and after Leave the Quit key's own “Quit Zigzag?” isn't asked too, unless files are downloading. Never when the Mac logs out, restarts or shuts down, nor for an update's restart.
-  No test yet.
+  Test: LeavePageTests.leavingAPageToQuitIsTheAnswerToQuitting
+- Press the Quit key with Ask before quitting on and pages open that go without asking (a beforeunload handler on a page you haven't used) → “Quit Zigzag?” is asked.
+  Test: LeavePageTests.quittingPastAPageThatDoesntAskLeavesTheQuitKeyToAsk
 - Close a tab whose page doesn't ask, or one you haven't used → it closes at once.
   Test: LeavePageTests.aPageThatNeverAsksClosesAtOnce
   Test: LeavePageTests.aPageNotUsedYetClosesWithoutAsking

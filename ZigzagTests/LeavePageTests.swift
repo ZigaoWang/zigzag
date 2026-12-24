@@ -174,6 +174,41 @@ import WebKit
         }
     }
 
+    // MARK: Quitting (#1057)
+
+    /// A page that goes without asking hasn't answered for you: the Quit key still asks.
+    @Test func quittingPastAPageThatDoesntAskLeavesTheQuitKeyToAsk() async throws {
+        try await inWindow(["/draft"]) { controller, tabs in
+            var keyAsks: Bool?
+            let leftAtOnce = AppDelegate.pagesLeave(tabs, fromKey: true) { keyAsks = $0 }
+            #expect(!leftAtOnce)
+            #expect(await until { keyAsks != nil })
+            #expect(keyAsks == true)
+            #expect(!asking(controller))
+            #expect(!tabs[0].isClosed)
+        }
+    }
+
+    /// Stay calls the quit off; Leave is the answer to quitting, so the Quit key doesn't ask too.
+    @Test func leavingAPageToQuitIsTheAnswerToQuitting() async throws {
+        try await inWindow(["/draft"]) { controller, tabs in
+            try click(tabs[0], y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            var keyAsks: Bool?
+            _ = AppDelegate.pagesLeave(tabs, fromKey: true) { keyAsks = $0 }
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(keyAsks == nil)
+
+            _ = AppDelegate.pagesLeave(tabs, fromKey: true) { keyAsks = $0 }
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { keyAsks != nil })
+            #expect(keyAsks == false)
+        }
+    }
+
     // MARK: Windows of one page (#871)
 
     /// The test server's draft page, used, in a window `open` makes; `closing` asks that window to close.

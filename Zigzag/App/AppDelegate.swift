@@ -388,10 +388,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return codes[char]
     }
 
-    @objc func quitFromMenu(_ sender: Any?) {
-        Self.quittingFromKey = Self.isQuitKey(NSApp.currentEvent)
-        defer { Self.quittingFromKey = false }
-        NSApp.terminate(sender)
+    @objc func quitFromMenu(_ sender: Any?) { Self.quit(fromKey: Self.isQuitKey(NSApp.currentEvent)) }
+
+    private static func quit(fromKey: Bool) {
+        quittingFromKey = fromKey
+        defer { quittingFromKey = false }
+        NSApp.terminate(nil)
+    }
+
+    /// Whether these pages all go at once. Otherwise they're asked one after another, and `agreed` hears once they all
+    /// go, with whether the Quit key still asks: not when a page asked you, as Leave was the answer to quitting.
+    static func pagesLeave(_ pages: [any AsksToLeave], fromKey: Bool, agreed: @escaping (_ fromKey: Bool) -> Void) -> Bool {
+        // Already asking: the pages that said Leave aren't asked again.
+        guard !askingPagesToQuit else { return false }
+        let questions = PageDialogs.leaveQuestions
+        var answered: Bool?
+        Tab.askToLeave(pages) { leaves in
+            guard askingPagesToQuit else { answered = leaves; return }
+            askingPagesToQuit = false
+            if leaves { agreed(fromKey && PageDialogs.leaveQuestions == questions) }
+        }
+        askingPagesToQuit = answered == nil
+        return answered == true
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -402,23 +420,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Self.pagesAgreedToQuit {
             Self.pagesAgreedToQuit = false
         } else if !Self.quitConfirmed, !systemQuit {
-            // Already asking: the pages that said Leave aren't asked again.
-            guard !Self.askingPagesToQuit else { return .terminateCancel }
-            var answered: Bool?
-            var waiting = false
-            Tab.askToLeave(Self.openPages) { leaves in
-                guard waiting else { answered = leaves; return }
-                Self.askingPagesToQuit = false
-                guard leaves else { return }
-                // Leave was the answer to quitting: the Quit key doesn't ask again.
+            let leftAtOnce = Self.pagesLeave(Self.openPages, fromKey: Self.quittingFromKey) { fromKey in
                 Self.pagesAgreedToQuit = true
-                NSApp.terminate(nil)
+                Self.quit(fromKey: fromKey)
             }
-            if answered != true {
-                waiting = answered == nil
-                Self.askingPagesToQuit = waiting
-                return .terminateCancel
-            }
+            guard leftAtOnce else { return .terminateCancel }
         }
         let quitting = DownloadManager.shared.quittingDownloads
         let downloading = quitting.pausing + quitting.losing
