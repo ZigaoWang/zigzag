@@ -29655,85 +29655,85 @@
         }
       }
     },
-    "Its spaces, pinned tabs and favorites are added to yours. Nothing here is removed." : {
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed." : {
       "comment" : "Message of the question in the Import window when a Zigzag backup is opened from Finder.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seine Spaces, fixierten Tabs und Favoriten werden zu deinen hinzugefügt. Hier wird nichts entfernt."
+            "value" : "Seine Spaces, fixierten Tabs, Favoriten und Lesezeichen werden zu deinen hinzugefügt. Hier wird nichts entfernt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sus espacios, pestañas fijadas y favoritos se añaden a los tuyos. No se quita nada."
+            "value" : "Sus espacios, pestañas fijadas, favoritos y marcadores se añaden a los tuyos. No se quita nada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ses espaces, onglets épinglés et favoris sont ajoutés aux vôtres. Rien n’est supprimé ici."
+            "value" : "Ses espaces, onglets épinglés, favoris et signets sont ajoutés aux vôtres. Rien n’est supprimé ici."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I suoi spazi, i pannelli fissati e i preferiti vengono aggiunti ai tuoi. Non viene rimosso nulla."
+            "value" : "I suoi spazi, i pannelli fissati, i preferiti e i segnalibri vengono aggiunti ai tuoi. Non viene rimosso nulla."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このバックアップのスペース、固定タブ、お気に入りが今のものに追加されます。ここにあるものは何も削除されません。"
+            "value" : "このバックアップのスペース、固定タブ、お気に入り、ブックマークが今のものに追加されます。ここにあるものは何も削除されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "백업의 스페이스, 고정된 탭 및 즐겨찾기가 현재 항목에 추가됩니다. 여기에 있는 항목은 제거되지 않습니다."
+            "value" : "백업의 스페이스, 고정된 탭, 즐겨찾기 및 책갈피가 현재 항목에 추가됩니다. 여기에 있는 항목은 제거되지 않습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De spaces, vastgezette tabbladen en favorieten uit de reservekopie worden aan die van jou toegevoegd. Er wordt niets verwijderd."
+            "value" : "De spaces, vastgezette tabbladen, favorieten en bladwijzers uit de reservekopie worden aan die van jou toegevoegd. Er wordt niets verwijderd."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jego przestrzenie, przypięte karty i ulubione zostaną dodane do twoich. Nic tu nie zostanie usunięte."
+            "value" : "Jego przestrzenie, przypięte karty, ulubione i zakładki zostaną dodane do twoich. Nic tu nie zostanie usunięte."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os espaços, as abas fixadas e os favoritos dele são adicionados aos seus. Nada daqui é removido."
+            "value" : "Os espaços, as abas fixadas, os favoritos e os marcadores dele são adicionados aos seus. Nada daqui é removido."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Его пространства, закреплённые вкладки и избранное добавятся к вашим. Ничего не удаляется."
+            "value" : "Его пространства, закреплённые вкладки, избранное и закладки добавятся к вашим. Ничего не удаляется."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Space’leri, sabitlenmiş sekmeleri ve favorileri sizinkilere eklenir. Buradan hiçbir şey kaldırılmaz."
+            "value" : "Space’leri, sabitlenmiş sekmeleri, favorileri ve yer işaretleri sizinkilere eklenir. Buradan hiçbir şey kaldırılmaz."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它的空间、已固定标签页和收藏会加到你现有的里面，这里的内容不会被删除。"
+            "value" : "它的空间、已固定标签页、收藏和书签会加到你现有的里面，这里的内容不会被删除。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它的空間、已固定分頁和收藏會加到你現有的項目中，這裡的內容不會被刪除。"
+            "value" : "它的空間、已固定分頁、收藏和書籤會加到你現有的項目中，這裡的內容不會被刪除。"
           }
         }
       }
@@ -30236,85 +30236,85 @@
         }
       }
     },
-    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it." : {
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu." : {
       "comment" : "Under the Bookmarks file choice in the Export Your Data sheet.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Spaces als Ordner mit fixierten Tabs, zusammen mit deinen Favoriten. Jeder Browser kann die Datei importieren."
+            "value" : "Deine Spaces als Ordner mit fixierten Tabs, zusammen mit deinen Favoriten. Jeder Browser kann die Datei importieren. Lesezeichen exportierst du über das Menü „Lesezeichen“."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus espacios como carpetas de pestañas fijadas, con tus favoritos. Cualquier navegador puede importarlo."
+            "value" : "Tus espacios como carpetas de pestañas fijadas, con tus favoritos. Cualquier navegador puede importarlo. Los marcadores se exportan desde el menú Marcadores."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos espaces sous forme de dossiers d’onglets épinglés, avec vos favoris. N’importe quel navigateur peut l’importer."
+            "value" : "Vos espaces sous forme de dossiers d’onglets épinglés, avec vos favoris. N’importe quel navigateur peut l’importer. Les signets s’exportent depuis le menu Signets."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I tuoi spazi come cartelle di pannelli fissati, insieme ai preferiti. Qualsiasi browser può importarlo."
+            "value" : "I tuoi spazi come cartelle di pannelli fissati, insieme ai preferiti. Qualsiasi browser può importarlo. I segnalibri si esportano dal menu Segnalibri."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スペースを固定タブのフォルダとして、お気に入りと一緒に書き出します。どのブラウザでも読み込めます。"
+            "value" : "スペースを固定タブのフォルダとして、お気に入りと一緒に書き出します。どのブラウザでも読み込めます。ブックマークは「ブックマーク」メニューから書き出せます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스페이스를 고정된 탭 폴더로, 즐겨찾기와 함께 저장합니다. 모든 브라우저에서 가져올 수 있습니다."
+            "value" : "스페이스를 고정된 탭 폴더로, 즐겨찾기와 함께 저장합니다. 모든 브라우저에서 가져올 수 있습니다. 책갈피는 책갈피 메뉴에서 내보낼 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je spaces als mappen met vastgezette tabbladen, plus je favorieten. Elke browser kan het importeren."
+            "value" : "Je spaces als mappen met vastgezette tabbladen, plus je favorieten. Elke browser kan het importeren. Bladwijzers exporteer je via het menu Bladwijzers."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Twoje przestrzenie jako foldery przypiętych kart wraz z ulubionymi. Zaimportuje je każda przeglądarka."
+            "value" : "Twoje przestrzenie jako foldery przypiętych kart wraz z ulubionymi. Zaimportuje je każda przeglądarka. Zakładki wyeksportujesz z menu Zakładki."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seus espaços como pastas de abas fixadas, com seus favoritos. Qualquer navegador pode importar."
+            "value" : "Seus espaços como pastas de abas fixadas, com seus favoritos. Qualquer navegador pode importar. Os marcadores são exportados pelo menu Marcadores."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваши пространства в виде папок с закреплёнными вкладками и ваше избранное. Файл можно импортировать в любой браузер."
+            "value" : "Ваши пространства в виде папок с закреплёнными вкладками и ваше избранное. Файл можно импортировать в любой браузер. Закладки экспортируются из меню «Закладки»."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Space’leriniz, favorilerinizle birlikte sabitlenmiş sekme klasörleri olarak. Her tarayıcı içe aktarabilir."
+            "value" : "Space’leriniz, favorilerinizle birlikte sabitlenmiş sekme klasörleri olarak. Her tarayıcı içe aktarabilir. Yer işaretleri, Yer İşaretleri menüsünden dışa aktarılır."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的空间各是一个装着已固定标签页的文件夹，另有你的收藏。任何浏览器都能导入。"
+            "value" : "你的空间各是一个装着已固定标签页的文件夹，另有你的收藏。任何浏览器都能导入。书签请从“书签”菜单导出。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的空間各是一個裝著已固定分頁的資料夾，另有你的收藏。任何瀏覽器都能匯入。"
+            "value" : "你的空間各是一個裝著已固定分頁的資料夾，另有你的收藏。任何瀏覽器都能匯入。書籤請從「書籤」選單匯出。"
           }
         }
       }
@@ -30402,85 +30402,85 @@
         }
       }
     },
-    "Spaces, pinned tabs, favorites and settings. Restore it from the Import window." : {
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window." : {
       "comment" : "Under the Zigzag backup choice in the Export Your Data sheet. Choose File… is the Import window's button.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spaces, fixierte Tabs, Favoriten und Einstellungen. Stelle sie im Importfenster wieder her."
+            "value" : "Spaces, fixierte Tabs, Favoriten, Lesezeichen und Einstellungen. Stelle sie im Importfenster wieder her."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espacios, pestañas fijadas, favoritos y ajustes. Restáurala desde la ventana Importar."
+            "value" : "Espacios, pestañas fijadas, favoritos, marcadores y ajustes. Restáurala desde la ventana Importar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espaces, onglets épinglés, favoris et réglages. Restaurez-la depuis la fenêtre Importer."
+            "value" : "Espaces, onglets épinglés, favoris, signets et réglages. Restaurez-la depuis la fenêtre Importer."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spazi, pannelli fissati, preferiti e impostazioni. Ripristinalo dalla finestra Importa."
+            "value" : "Spazi, pannelli fissati, preferiti, segnalibri e impostazioni. Ripristinalo dalla finestra Importa."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スペース、固定タブ、お気に入り、設定。「読み込む」ウインドウから復元できます。"
+            "value" : "スペース、固定タブ、お気に入り、ブックマーク、設定。「読み込む」ウインドウから復元できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스페이스, 고정된 탭, 즐겨찾기 및 설정을 저장합니다. 가져오기 윈도우에서 복원할 수 있습니다."
+            "value" : "스페이스, 고정된 탭, 즐겨찾기, 책갈피 및 설정을 저장합니다. 가져오기 윈도우에서 복원할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spaces, vastgezette tabbladen, favorieten en instellingen. Herstel de reservekopie via het importvenster."
+            "value" : "Spaces, vastgezette tabbladen, favorieten, bladwijzers en instellingen. Herstel de reservekopie via het importvenster."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przestrzenie, przypięte karty, ulubione i ustawienia. Przywróć ją w oknie importu."
+            "value" : "Przestrzenie, przypięte karty, ulubione, zakładki i ustawienia. Przywróć ją w oknie importu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espaços, abas fixadas, favoritos e ajustes. Restaure pela janela Importar."
+            "value" : "Espaços, abas fixadas, favoritos, marcadores e ajustes. Restaure pela janela Importar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пространства, закреплённые вкладки, избранное и настройки. Восстановить можно в окне импорта."
+            "value" : "Пространства, закреплённые вкладки, избранное, закладки и настройки. Восстановить можно в окне импорта."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Space’ler, sabitlenmiş sekmeler, favoriler ve ayarlar. İçe Aktar penceresinden geri yükleyin."
+            "value" : "Space’ler, sabitlenmiş sekmeler, favoriler, yer işaretleri ve ayarlar. İçe Aktar penceresinden geri yükleyin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "空间、已固定标签页、收藏和设置。可以在导入窗口中恢复。"
+            "value" : "空间、已固定标签页、收藏、书签和设置。可以在导入窗口中恢复。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "空間、已固定分頁、收藏和設定。可以在匯入視窗中還原。"
+            "value" : "空間、已固定分頁、收藏、書籤和設定。可以在匯入視窗中還原。"
           }
         }
       }
@@ -32400,85 +32400,85 @@
         }
       }
     },
-    "Its spaces, pinned tabs and favorites are added to yours either way. Its settings and site settings can replace the ones here." : {
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here." : {
       "comment" : "Message of the question in the Import window before a Zigzag backup is restored.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seine Spaces, fixierten Tabs und Favoriten werden in jedem Fall zu deinen hinzugefügt. Seine Einstellungen und Website-Einstellungen können die hier vorhandenen ersetzen."
+            "value" : "Seine Spaces, fixierten Tabs, Favoriten und Lesezeichen werden in jedem Fall zu deinen hinzugefügt. Seine Einstellungen und Website-Einstellungen können die hier vorhandenen ersetzen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sus espacios, pestañas fijadas y favoritos se añaden a los tuyos en cualquier caso. Sus ajustes y los ajustes de sitios pueden sustituir a los de aquí."
+            "value" : "Sus espacios, pestañas fijadas, favoritos y marcadores se añaden a los tuyos en cualquier caso. Sus ajustes y los ajustes de sitios pueden sustituir a los de aquí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ses espaces, onglets épinglés et favoris sont ajoutés aux vôtres dans tous les cas. Ses réglages et ses réglages de site peuvent remplacer ceux d’ici."
+            "value" : "Ses espaces, onglets épinglés, favoris et signets sont ajoutés aux vôtres dans tous les cas. Ses réglages et ses réglages de site peuvent remplacer ceux d’ici."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I suoi spazi, i pannelli fissati e i preferiti vengono comunque aggiunti ai tuoi. Le sue impostazioni e quelle dei siti possono sostituire quelle presenti qui."
+            "value" : "I suoi spazi, i pannelli fissati, i preferiti e i segnalibri vengono comunque aggiunti ai tuoi. Le sue impostazioni e quelle dei siti possono sostituire quelle presenti qui."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "どちらを選んでも、バックアップのスペース、固定タブ、お気に入りは今のものに追加されます。設定とサイトの設定は、ここにあるものと置き換えることができます。"
+            "value" : "どちらを選んでも、バックアップのスペース、固定タブ、お気に入り、ブックマークは今のものに追加されます。設定とサイトの設定は、ここにあるものと置き換えることができます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "어느 쪽을 선택하든 백업의 스페이스, 고정된 탭 및 즐겨찾기는 현재 항목에 추가됩니다. 백업의 설정 및 사이트 설정으로 여기의 설정을 대치할 수 있습니다."
+            "value" : "어느 쪽을 선택하든 백업의 스페이스, 고정된 탭, 즐겨찾기 및 책갈피는 현재 항목에 추가됩니다. 백업의 설정 및 사이트 설정으로 여기의 설정을 대치할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De spaces, vastgezette tabbladen en favorieten worden hoe dan ook aan die van jou toegevoegd. De instellingen en website-instellingen uit de reservekopie kunnen die van jou vervangen."
+            "value" : "De spaces, vastgezette tabbladen, favorieten en bladwijzers worden hoe dan ook aan die van jou toegevoegd. De instellingen en website-instellingen uit de reservekopie kunnen die van jou vervangen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jej przestrzenie, przypięte karty i ulubione zostaną w każdym przypadku dodane do twoich. Jej ustawienia i ustawienia witryn mogą zastąpić obecne."
+            "value" : "Jej przestrzenie, przypięte karty, ulubione i zakładki zostaną w każdym przypadku dodane do twoich. Jej ustawienia i ustawienia witryn mogą zastąpić obecne."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os espaços, as abas fixadas e os favoritos dele são adicionados aos seus de qualquer forma. Os ajustes dele e os ajustes de sites podem substituir os daqui."
+            "value" : "Os espaços, as abas fixadas, os favoritos e os marcadores dele são adicionados aos seus de qualquer forma. Os ajustes dele e os ajustes de sites podem substituir os daqui."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пространства, закреплённые вкладки и избранное из копии в любом случае добавятся к вашим. Её настройки и настройки сайтов могут заменить текущие."
+            "value" : "Пространства, закреплённые вкладки, избранное и закладки из копии в любом случае добавятся к вашим. Её настройки и настройки сайтов могут заменить текущие."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Space’leri, sabitlenmiş sekmeleri ve favorileri her durumda sizinkilere eklenir. Ayarları ve site ayarları buradakilerin yerine geçebilir."
+            "value" : "Space’leri, sabitlenmiş sekmeleri, favorileri ve yer işaretleri her durumda sizinkilere eklenir. Ayarları ve site ayarları buradakilerin yerine geçebilir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无论如何，备份里的空间、已固定标签页和收藏都会加到你现有的里面。它的设置和网站设置可以替换这里的。"
+            "value" : "无论如何，备份里的空间、已固定标签页、收藏和书签都会加到你现有的里面。它的设置和网站设置可以替换这里的。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無論如何，備份中的空間、已固定分頁和收藏都會加到你現有的項目中。它的設定和網站設定可以取代這裡的設定。"
+            "value" : "無論如何，備份中的空間、已固定分頁、收藏和書籤都會加到你現有的項目中。它的設定和網站設定可以取代這裡的設定。"
           }
         }
       }

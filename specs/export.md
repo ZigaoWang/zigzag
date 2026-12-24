@@ -33,6 +33,8 @@
   No test yet.
 - A backup from a newer Zigzag, or a file that isn't one → not read; the Import window says why.
   Test: ExportTests.aNewerOrForeignFileIsNotRead
+- A backup → carries each profile's Bookmarks too: folders, names, addresses, dates and order. The bookmarks file doesn't; they export from the Bookmarks menu.
+  Test: ExportTests.aBackupCarriesEachProfilesBookmarks
 - Settings in a backup → preferences and site settings only, never passwords, keys, counters or what lets other apps in; a backup that names more only ever restores those.
   Test: ExportTests.settingsCarryPreferencesNeverSecretsOrCounters
 
@@ -52,6 +54,13 @@
   Test: ExportTests.aFolderNamedLikeALiveOneComesBackApart
 - Pinned pages or favorites whose addresses differ only after the # → both come back.
   Test: ExportTests.pinsThatDifferOnlyAfterTheHashAreBothRestored
+- Bookmarks in a backup → the missing ones are added to the same profile's, in the folders they were in; a folder you renamed or moved keeps its name and place, and nothing comes twice. A backup from before Bookmarks were in it still restores.
+  Test: ExportTests.restoringBringsBookmarksBackOnce
+  Test: ExportTests.aBackupsFolderGoesIntoTheOneOfItsName
+  Test: ExportTests.restoredBookmarksAreTakenBackByUndoIt
+  Test: ExportTests.aBackupWithoutSectionsIsNotReadButAMissingOneIsCounted
+- A bookmark in a backup that can't be read → left out and counted as skipped; the rest come.
+  Test: ExportTests.aDamagedBookmarkIsLeftOutOfABackup
 - A new Mac's first space, of the same name and with nothing pinned → takes the backup's look and pages, not a second copy.
   Test: ExportTests.aNewMacsFirstSpaceTakesTheBackupsLook
 - Profiles → come back with their spaces and favorites.

@@ -6048,10 +6048,22 @@
         "value": "Seine Spaces, fixierten Tabs und Favoriten werden in jedem Fall zu deinen hinzugefügt. Seine Einstellungen und Website-Einstellungen können die hier vorhandenen ersetzen."
       }
     },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Seine Spaces, fixierten Tabs, Favoriten und Lesezeichen werden in jedem Fall zu deinen hinzugefügt. Seine Einstellungen und Website-Einstellungen können die hier vorhandenen ersetzen."
+      }
+    },
     "Its spaces, pinned tabs and favorites are added to yours. Nothing here is removed.": {
       "stringUnit": {
         "state": "translated",
         "value": "Seine Spaces, fixierten Tabs und Favoriten werden zu deinen hinzugefügt. Hier wird nichts entfernt."
+      }
+    },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Seine Spaces, fixierten Tabs, Favoriten und Lesezeichen werden zu deinen hinzugefügt. Hier wird nichts entfernt."
       }
     },
     "Its tabs and pinned tabs close. This can’t be undone.": {
@@ -11092,6 +11104,12 @@
         "value": "Spaces, fixierte Tabs, Favoriten und Einstellungen. Stelle sie im Importfenster wieder her."
       }
     },
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Spaces, fixierte Tabs, Favoriten, Lesezeichen und Einstellungen. Stelle sie im Importfenster wieder her."
+      }
+    },
     "Speech": {
       "stringUnit": {
         "state": "translated",
@@ -13572,6 +13590,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Deine Spaces als Ordner mit fixierten Tabs, zusammen mit deinen Favoriten. Jeder Browser kann die Datei importieren."
+      }
+    },
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Deine Spaces als Ordner mit fixierten Tabs, zusammen mit deinen Favoriten. Jeder Browser kann die Datei importieren. Lesezeichen exportierst du über das Menü „Lesezeichen“."
       }
     },
     "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Logins and passwords aren’t affected.": {

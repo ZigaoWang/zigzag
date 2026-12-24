@@ -20,10 +20,10 @@ enum DataExport {
     static func show(in controller: BrowserWindowController) {
         let host = controller.root.overlay
         let bookmarks = ExportChoice(title: String(localized: "Bookmarks file (HTML)", comment: "Choice in the Export Your Data sheet."),
-                                     detail: String(localized: "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it.",
+                                     detail: String(localized: "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.",
                                                     comment: "Under the Bookmarks file choice in the Export Your Data sheet."), isOn: true)
         let backup = ExportChoice(title: String(localized: "Zigzag backup", comment: "Choice in the Export Your Data sheet."),
-                                  detail: String(localized: "Spaces, pinned tabs, favorites and settings. Restore it from the Import window.",
+                                  detail: String(localized: "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.",
                                                  comment: "Under the Zigzag backup choice in the Export Your Data sheet. Choose File… is the Import window's button."), isOn: true)
         let openTabs = ExportChoice(title: String(localized: "Open tabs", comment: "Choice in the Export Your Data sheet."),
                                     detail: String(localized: "The tabs open in each space, besides the pinned ones.", comment: "Under the Open tabs choice in the Export Your Data sheet."), isOn: false)
@@ -98,6 +98,8 @@ enum DataExport {
             made.bookmarks = Data(BookmarksExport.html(BookmarksExport.outline(pages)).utf8)
         }
         guard choice.backup else { return made }
+        // Bookmarks are read off the main thread as Zigzag opens: a backup made right then waits for them.
+        await withCheckedContinuation { done in BookmarkStore.shared.whenLoaded { done.resume() } }
         let draft = ZigzagBackup.draft(managers: managers, openTabs: choice.openTabs, history: choice.history)
         let histories = draft.profiles.map { Profiles.shared.profile($0).history }
         // Cancel reaches the work too: the detached task is cancelled with the export, so History stops between pages

@@ -6654,10 +6654,22 @@
         "value": "Пространства, закреплённые вкладки и избранное из копии в любом случае добавятся к вашим. Её настройки и настройки сайтов могут заменить текущие."
       }
     },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Пространства, закреплённые вкладки, избранное и закладки из копии в любом случае добавятся к вашим. Её настройки и настройки сайтов могут заменить текущие."
+      }
+    },
     "Its spaces, pinned tabs and favorites are added to yours. Nothing here is removed.": {
       "stringUnit": {
         "state": "translated",
         "value": "Его пространства, закреплённые вкладки и избранное добавятся к вашим. Ничего не удаляется."
+      }
+    },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Его пространства, закреплённые вкладки, избранное и закладки добавятся к вашим. Ничего не удаляется."
       }
     },
     "Its tabs and pinned tabs close. This can’t be undone.": {
@@ -11758,6 +11770,12 @@
         "value": "Пространства, закреплённые вкладки, избранное и настройки. Восстановить можно в окне импорта."
       }
     },
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Пространства, закреплённые вкладки, избранное, закладки и настройки. Восстановить можно в окне импорта."
+      }
+    },
     "Speech": {
       "stringUnit": {
         "state": "translated",
@@ -14316,6 +14334,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Ваши пространства в виде папок с закреплёнными вкладками и ваше избранное. Файл можно импортировать в любой браузер."
+      }
+    },
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ваши пространства в виде папок с закреплёнными вкладками и ваше избранное. Файл можно импортировать в любой браузер. Закладки экспортируются из меню «Закладки»."
       }
     },
     "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Logins and passwords aren’t affected.": {

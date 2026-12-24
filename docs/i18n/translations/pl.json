@@ -655,6 +655,12 @@
         "value": "Jego przestrzenie, przypięte karty i ulubione zostaną dodane do twoich. Nic tu nie zostanie usunięte."
       }
     },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Jego przestrzenie, przypięte karty, ulubione i zakładki zostaną dodane do twoich. Nic tu nie zostanie usunięte."
+      }
+    },
     "Export Your Data…": {
       "stringUnit": {
         "state": "translated",
@@ -703,6 +709,12 @@
         "value": "Twoje przestrzenie jako foldery przypiętych kart wraz z ulubionymi. Zaimportuje je każda przeglądarka."
       }
     },
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Twoje przestrzenie jako foldery przypiętych kart wraz z ulubionymi. Zaimportuje je każda przeglądarka. Zakładki wyeksportujesz z menu Zakładki."
+      }
+    },
     "Zigzag backup": {
       "stringUnit": {
         "state": "translated",
@@ -713,6 +725,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Przestrzenie, przypięte karty, ulubione i ustawienia. Przywróć ją w oknie importu."
+      }
+    },
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Przestrzenie, przypięte karty, ulubione, zakładki i ustawienia. Przywróć ją w oknie importu."
       }
     },
     "Open tabs": {
@@ -845,6 +863,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Jej przestrzenie, przypięte karty i ulubione zostaną w każdym przypadku dodane do twoich. Jej ustawienia i ustawienia witryn mogą zastąpić obecne."
+      }
+    },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Jej przestrzenie, przypięte karty, ulubione i zakładki zostaną w każdym przypadku dodane do twoich. Jej ustawienia i ustawienia witryn mogą zastąpić obecne."
       }
     },
     "Use Backup’s Settings": {

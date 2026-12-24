@@ -1,8 +1,8 @@
 import AppKit
 
 /// Restoring a backup: merged into what's here, as importing Arc again is. Spaces are matched by ID, then by name in
-/// the same profile; pages by address within their space, favorites within their profile. Nothing here is removed or
-/// renamed, and the same backup restored twice adds nothing the second time.
+/// the same profile; pages by address within their space, favorites within their profile, bookmarks within their folder.
+/// Nothing here is removed or renamed, and the same backup restored twice adds nothing the second time.
 extension ZigzagBackup {
     struct Merge {
         var contents: Library.Contents
@@ -284,7 +284,7 @@ extension ZigzagBackup {
 
     /// File › Import with a backup chosen: merges it in, opens its open tabs (they wait to load), adds its history and,
     /// with `settings`, puts in its settings. `undo`: the library and tabs it writes are recorded around the write and
-    /// the restored window's tabs; its history is recorded as it is added.
+    /// the restored window's tabs; its bookmarks and history are recorded as they are added.
     static func restore(_ url: URL, settings useSettings: Bool, undo: ImportUndo? = nil) async -> ImportCoordinator.Summary {
         var summary = ImportCoordinator.Summary(source: url.lastPathComponent)
         let backup: ZigzagBackup
@@ -329,9 +329,15 @@ extension ZigzagBackup {
         }
         // Right after the restored window is opened: the library write and the tabs it opened are this import's.
         undo?.record(since: mark)
-        // Held while their history is written, so none is removed meanwhile.
+        // Held while their bookmarks and history are written, so none is removed meanwhile.
         let held = Set(merge.profileIDs.values).filter { Profiles.shared.hold($0) }
         defer { for id in held { Profiles.shared.done(id) } }
+        for profile in backup.bookmarks ?? [] {
+            let here = merge.profileIDs[profile.profile] ?? Profile.defaultID
+            let added = await BookmarkExchange.restore(profile.tree, into: here)
+            summary.bookmarks += added.count
+            undo?.recordBookmarks(profile: here, added: added)
+        }
         for profile in backup.history ?? [] {
             let here = merge.profileIDs[profile.profile] ?? Profile.defaultID
             let entries = await Task.detached(priority: .userInitiated) {

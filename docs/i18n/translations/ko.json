@@ -619,6 +619,12 @@
         "value": "백업의 스페이스, 고정된 탭 및 즐겨찾기가 현재 항목에 추가됩니다. 여기에 있는 항목은 제거되지 않습니다."
       }
     },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "백업의 스페이스, 고정된 탭, 즐겨찾기 및 책갈피가 현재 항목에 추가됩니다. 여기에 있는 항목은 제거되지 않습니다."
+      }
+    },
     "Export Your Data…": {
       "stringUnit": {
         "state": "translated",
@@ -667,6 +673,12 @@
         "value": "스페이스를 고정된 탭 폴더로, 즐겨찾기와 함께 저장합니다. 모든 브라우저에서 가져올 수 있습니다."
       }
     },
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "스페이스를 고정된 탭 폴더로, 즐겨찾기와 함께 저장합니다. 모든 브라우저에서 가져올 수 있습니다. 책갈피는 책갈피 메뉴에서 내보낼 수 있습니다."
+      }
+    },
     "Zigzag backup": {
       "stringUnit": {
         "state": "translated",
@@ -677,6 +689,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "스페이스, 고정된 탭, 즐겨찾기 및 설정을 저장합니다. 가져오기 윈도우에서 복원할 수 있습니다."
+      }
+    },
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "스페이스, 고정된 탭, 즐겨찾기, 책갈피 및 설정을 저장합니다. 가져오기 윈도우에서 복원할 수 있습니다."
       }
     },
     "Open tabs": {
@@ -809,6 +827,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "어느 쪽을 선택하든 백업의 스페이스, 고정된 탭 및 즐겨찾기는 현재 항목에 추가됩니다. 백업의 설정 및 사이트 설정으로 여기의 설정을 대치할 수 있습니다."
+      }
+    },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "어느 쪽을 선택하든 백업의 스페이스, 고정된 탭, 즐겨찾기 및 책갈피는 현재 항목에 추가됩니다. 백업의 설정 및 사이트 설정으로 여기의 설정을 대치할 수 있습니다."
       }
     },
     "Use Backup’s Settings": {

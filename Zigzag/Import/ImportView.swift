@@ -805,7 +805,7 @@ final class ImportView: NSView {
             return
         }
         ConfirmSheet.show(in: host, title: String(localized: "Restore “\(url.deletingPathExtension().lastPathComponent)”?", comment: "Title of the question in the Import window when a Zigzag backup is opened from Finder. The placeholder is the file's name."),
-                          message: String(localized: "Its spaces, pinned tabs and favorites are added to yours. Nothing here is removed.", comment: "Message of the question in the Import window when a Zigzag backup is opened from Finder."),
+                          message: String(localized: "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.", comment: "Message of the question in the Import window when a Zigzag backup is opened from Finder."),
                           confirmTitle: String(localized: "Restore", comment: "Button in the Import window's question when a Zigzag backup is opened from Finder.")) { [weak self] restore in
             if restore { self?.importFile(url, data: everything) }
         }
@@ -831,7 +831,7 @@ final class ImportView: NSView {
     private func askAboutSettings(_ backup: ZigzagBackup, then go: @escaping (Bool) -> Void) {
         guard backup.settingsDiffer(from: .standard, searchEngine: Library.shared.searchEngine), let host = window?.contentView else { go(false); return }
         ConfirmSheet.choose(in: host, title: String(localized: "Use the backup’s settings?", comment: "Title of the question in the Import window before a Zigzag backup is restored."),
-                            message: String(localized: "Its spaces, pinned tabs and favorites are added to yours either way. Its settings and site settings can replace the ones here.",
+                            message: String(localized: "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.",
                                             comment: "Message of the question in the Import window before a Zigzag backup is restored."),
                             confirmTitle: String(localized: "Use Backup’s Settings", comment: "Button in the Import window's question before a Zigzag backup is restored."),
                             alternateTitle: String(localized: "Keep Mine", comment: "Button in the Import window's question before a Zigzag backup is restored: keep the settings here.")) { answer in

@@ -6270,10 +6270,22 @@
         "value": "Os espaços, as abas fixadas e os favoritos dele são adicionados aos seus de qualquer forma. Os ajustes dele e os ajustes de sites podem substituir os daqui."
       }
     },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Os espaços, as abas fixadas, os favoritos e os marcadores dele são adicionados aos seus de qualquer forma. Os ajustes dele e os ajustes de sites podem substituir os daqui."
+      }
+    },
     "Its spaces, pinned tabs and favorites are added to yours. Nothing here is removed.": {
       "stringUnit": {
         "state": "translated",
         "value": "Os espaços, as abas fixadas e os favoritos dele são adicionados aos seus. Nada daqui é removido."
+      }
+    },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Os espaços, as abas fixadas, os favoritos e os marcadores dele são adicionados aos seus. Nada daqui é removido."
       }
     },
     "Its tabs and pinned tabs close. This can’t be undone.": {
@@ -11338,6 +11350,12 @@
         "value": "Espaços, abas fixadas, favoritos e ajustes. Restaure pela janela Importar."
       }
     },
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Espaços, abas fixadas, favoritos, marcadores e ajustes. Restaure pela janela Importar."
+      }
+    },
     "Speech": {
       "stringUnit": {
         "state": "translated",
@@ -13854,6 +13872,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Seus espaços como pastas de abas fixadas, com seus favoritos. Qualquer navegador pode importar."
+      }
+    },
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Seus espaços como pastas de abas fixadas, com seus favoritos. Qualquer navegador pode importar. Os marcadores são exportados pelo menu Marcadores."
       }
     },
     "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Logins and passwords aren’t affected.": {

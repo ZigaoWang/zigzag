@@ -631,6 +631,12 @@
         "value": "Sus espacios, pestañas fijadas y favoritos se añaden a los tuyos. No se quita nada."
       }
     },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sus espacios, pestañas fijadas, favoritos y marcadores se añaden a los tuyos. No se quita nada."
+      }
+    },
     "Export Your Data…": {
       "stringUnit": {
         "state": "translated",
@@ -679,6 +685,12 @@
         "value": "Tus espacios como carpetas de pestañas fijadas, con tus favoritos. Cualquier navegador puede importarlo."
       }
     },
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Tus espacios como carpetas de pestañas fijadas, con tus favoritos. Cualquier navegador puede importarlo. Los marcadores se exportan desde el menú Marcadores."
+      }
+    },
     "Zigzag backup": {
       "stringUnit": {
         "state": "translated",
@@ -689,6 +701,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Espacios, pestañas fijadas, favoritos y ajustes. Restáurala desde la ventana Importar."
+      }
+    },
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Espacios, pestañas fijadas, favoritos, marcadores y ajustes. Restáurala desde la ventana Importar."
       }
     },
     "Open tabs": {
@@ -821,6 +839,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Sus espacios, pestañas fijadas y favoritos se añaden a los tuyos en cualquier caso. Sus ajustes y los ajustes de sitios pueden sustituir a los de aquí."
+      }
+    },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sus espacios, pestañas fijadas, favoritos y marcadores se añaden a los tuyos en cualquier caso. Sus ajustes y los ajustes de sitios pueden sustituir a los de aquí."
       }
     },
     "Use Backup’s Settings": {

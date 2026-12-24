@@ -631,6 +631,12 @@
         "value": "Space’leri, sabitlenmiş sekmeleri ve favorileri sizinkilere eklenir. Buradan hiçbir şey kaldırılmaz."
       }
     },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Space’leri, sabitlenmiş sekmeleri, favorileri ve yer işaretleri sizinkilere eklenir. Buradan hiçbir şey kaldırılmaz."
+      }
+    },
     "Export Your Data…": {
       "stringUnit": {
         "state": "translated",
@@ -679,6 +685,12 @@
         "value": "Space’leriniz, favorilerinizle birlikte sabitlenmiş sekme klasörleri olarak. Her tarayıcı içe aktarabilir."
       }
     },
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Space’leriniz, favorilerinizle birlikte sabitlenmiş sekme klasörleri olarak. Her tarayıcı içe aktarabilir. Yer işaretleri, Yer İşaretleri menüsünden dışa aktarılır."
+      }
+    },
     "Zigzag backup": {
       "stringUnit": {
         "state": "translated",
@@ -689,6 +701,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Space’ler, sabitlenmiş sekmeler, favoriler ve ayarlar. İçe Aktar penceresinden geri yükleyin."
+      }
+    },
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Space’ler, sabitlenmiş sekmeler, favoriler, yer işaretleri ve ayarlar. İçe Aktar penceresinden geri yükleyin."
       }
     },
     "Open tabs": {
@@ -821,6 +839,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Space’leri, sabitlenmiş sekmeleri ve favorileri her durumda sizinkilere eklenir. Ayarları ve site ayarları buradakilerin yerine geçebilir."
+      }
+    },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Space’leri, sabitlenmiş sekmeleri, favorileri ve yer işaretleri her durumda sizinkilere eklenir. Ayarları ve site ayarları buradakilerin yerine geçebilir."
       }
     },
     "Use Backup’s Settings": {

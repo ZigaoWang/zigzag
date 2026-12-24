@@ -631,6 +631,12 @@
         "value": "De spaces, vastgezette tabbladen en favorieten uit de reservekopie worden aan die van jou toegevoegd. Er wordt niets verwijderd."
       }
     },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "De spaces, vastgezette tabbladen, favorieten en bladwijzers uit de reservekopie worden aan die van jou toegevoegd. Er wordt niets verwijderd."
+      }
+    },
     "Export Your Data…": {
       "stringUnit": {
         "state": "translated",
@@ -679,6 +685,12 @@
         "value": "Je spaces als mappen met vastgezette tabbladen, plus je favorieten. Elke browser kan het importeren."
       }
     },
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Je spaces als mappen met vastgezette tabbladen, plus je favorieten. Elke browser kan het importeren. Bladwijzers exporteer je via het menu Bladwijzers."
+      }
+    },
     "Zigzag backup": {
       "stringUnit": {
         "state": "translated",
@@ -689,6 +701,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Spaces, vastgezette tabbladen, favorieten en instellingen. Herstel de reservekopie via het importvenster."
+      }
+    },
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Spaces, vastgezette tabbladen, favorieten, bladwijzers en instellingen. Herstel de reservekopie via het importvenster."
       }
     },
     "Open tabs": {
@@ -821,6 +839,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "De spaces, vastgezette tabbladen en favorieten worden hoe dan ook aan die van jou toegevoegd. De instellingen en website-instellingen uit de reservekopie kunnen die van jou vervangen."
+      }
+    },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "De spaces, vastgezette tabbladen, favorieten en bladwijzers worden hoe dan ook aan die van jou toegevoegd. De instellingen en website-instellingen uit de reservekopie kunnen die van jou vervangen."
       }
     },
     "Use Backup’s Settings": {

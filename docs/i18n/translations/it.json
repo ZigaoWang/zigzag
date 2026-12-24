@@ -631,6 +631,12 @@
         "value": "I suoi spazi, i pannelli fissati e i preferiti vengono aggiunti ai tuoi. Non viene rimosso nulla."
       }
     },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "I suoi spazi, i pannelli fissati, i preferiti e i segnalibri vengono aggiunti ai tuoi. Non viene rimosso nulla."
+      }
+    },
     "Export Your Data…": {
       "stringUnit": {
         "state": "translated",
@@ -679,6 +685,12 @@
         "value": "I tuoi spazi come cartelle di pannelli fissati, insieme ai preferiti. Qualsiasi browser può importarlo."
       }
     },
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "I tuoi spazi come cartelle di pannelli fissati, insieme ai preferiti. Qualsiasi browser può importarlo. I segnalibri si esportano dal menu Segnalibri."
+      }
+    },
     "Zigzag backup": {
       "stringUnit": {
         "state": "translated",
@@ -689,6 +701,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Spazi, pannelli fissati, preferiti e impostazioni. Ripristinalo dalla finestra Importa."
+      }
+    },
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Spazi, pannelli fissati, preferiti, segnalibri e impostazioni. Ripristinalo dalla finestra Importa."
       }
     },
     "Open tabs": {
@@ -821,6 +839,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "I suoi spazi, i pannelli fissati e i preferiti vengono comunque aggiunti ai tuoi. Le sue impostazioni e quelle dei siti possono sostituire quelle presenti qui."
+      }
+    },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "I suoi spazi, i pannelli fissati, i preferiti e i segnalibri vengono comunque aggiunti ai tuoi. Le sue impostazioni e quelle dei siti possono sostituire quelle presenti qui."
       }
     },
     "Use Backup’s Settings": {

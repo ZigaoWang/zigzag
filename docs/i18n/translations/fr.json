@@ -6048,10 +6048,22 @@
         "value": "Ses espaces, onglets épinglés et favoris sont ajoutés aux vôtres dans tous les cas. Ses réglages et ses réglages de site peuvent remplacer ceux d’ici."
       }
     },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours either way. Its settings and site settings can replace the ones here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ses espaces, onglets épinglés, favoris et signets sont ajoutés aux vôtres dans tous les cas. Ses réglages et ses réglages de site peuvent remplacer ceux d’ici."
+      }
+    },
     "Its spaces, pinned tabs and favorites are added to yours. Nothing here is removed.": {
       "stringUnit": {
         "state": "translated",
         "value": "Ses espaces, onglets épinglés et favoris sont ajoutés aux vôtres. Rien n’est supprimé ici."
+      }
+    },
+    "Its spaces, pinned tabs, favorites and bookmarks are added to yours. Nothing here is removed.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ses espaces, onglets épinglés, favoris et signets sont ajoutés aux vôtres. Rien n’est supprimé ici."
       }
     },
     "Its tabs and pinned tabs close. This can’t be undone.": {
@@ -11092,6 +11104,12 @@
         "value": "Espaces, onglets épinglés, favoris et réglages. Restaurez-la depuis la fenêtre Importer."
       }
     },
+    "Spaces, pinned tabs, favorites, bookmarks and settings. Restore it from the Import window.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Espaces, onglets épinglés, favoris, signets et réglages. Restaurez-la depuis la fenêtre Importer."
+      }
+    },
     "Speech": {
       "stringUnit": {
         "state": "translated",
@@ -13572,6 +13590,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Vos espaces sous forme de dossiers d’onglets épinglés, avec vos favoris. N’importe quel navigateur peut l’importer."
+      }
+    },
+    "Your spaces as folders of pinned tabs, with your favorites. Any browser can import it. Bookmarks export from the Bookmarks menu.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Vos espaces sous forme de dossiers d’onglets épinglés, avec vos favoris. N’importe quel navigateur peut l’importer. Les signets s’exportent depuis le menu Signets."
       }
     },
     "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Logins and passwords aren’t affected.": {
