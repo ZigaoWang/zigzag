@@ -15,7 +15,7 @@ final class PageDialogSheet: NSView {
     enum Result {
         case confirmed([String])
         case cancelled
-        /// Nobody answered: the page it was about went.
+        /// Nobody answered: the page it was about went, or the load it was about was stopped.
         case left
         /// Don't show this page's dialogs any more (until it loads something new).
         case blocked

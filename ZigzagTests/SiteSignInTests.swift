@@ -234,6 +234,17 @@ struct SiteSignInTests {
         Task { await AuthenticationPrompt.respond(to: challenge(), window: window, store: page.configuration.websiteDataStore, page: page).0 }
     }
 
+    @Test func stopTakesTheSignInAway() async throws {
+        try await sideBySide { window, tabs in
+            let page = try #require(tabs[0].webView)
+            let answer = signIn(on: page, in: window)
+            #expect(try await until { PageDialogSheet.isUp(on: page) })
+            tabs[0].stopLoading()
+            try #require(!PageDialogSheet.isUp(on: page), "still asking")
+            #expect(await answer.value == .cancelAuthenticationChallenge)
+        }
+    }
+
     /// Both ask for the same sign-in, on the first. That one goes elsewhere, and the other asks for itself.
     @Test func aPageStillWaitingAsksOnceTheOneThatAskedHasGone() async throws {
         try await sideBySide { window, tabs in

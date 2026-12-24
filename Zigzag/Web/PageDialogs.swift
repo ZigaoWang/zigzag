@@ -23,6 +23,13 @@ enum PageDialogs {
         PageDialogSheet.cancel(for: webView, as: .left)
     }
 
+    /// Stop was pressed: what the load waited for an answer to goes with it.
+    static func loadStopped(_ webView: WKWebView) {
+        endFormQuestion(webView, overtaken: false)
+        AuthenticationPrompt.end(on: webView)
+        PageDialogSheet.cancel(tag: ClientCertificates.tag(on: webView))
+    }
+
     /// Asks in Zigzag's own sheet, titled with `name`, or the frame's site without one. A page whose dialogs were
     /// blocked gets its quiet default at once, until it loads again.
     private static func ask(_ frame: WKFrameInfo, window: NSWindow?, name: String?, message: String, fields: [PageDialogSheet.Field] = [],
@@ -636,7 +643,7 @@ enum AuthenticationPrompt {
     @MainActor private final class SigningIn {
         /// The page it's asked on; none for a proxy's, which every page waits for.
         weak var page: WKWebView?
-        /// Its page went.
+        /// Its page went, or stopped loading.
         var ended = false
         var task: Task<(URLSession.AuthChallengeDisposition, URLCredential?), Never>?
         var sheetShown = false
@@ -646,7 +653,7 @@ enum AuthenticationPrompt {
 
     @MainActor private static var signingIn: [String: SigningIn] = [:]
 
-    /// Another page is in `page`'s place: the sign-in it asks for goes, also before its sheet shows.
+    /// `page` stopped loading, or another is in its place: the sign-in it asks for goes, also before its sheet shows.
     @MainActor static func end(on page: WKWebView) {
         for (key, attempt) in signingIn where attempt.page === page {
             attempt.ended = true

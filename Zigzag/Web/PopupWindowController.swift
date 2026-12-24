@@ -439,7 +439,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     @objc func reloadPageFromOrigin(_ sender: Any?) { webView.reloadFromOrigin() }
     @objc func stopLoading(_ sender: Any?) {
         webView.stopLoading()
-        PageDialogs.endFormQuestion(webView, overtaken: false)
+        PageDialogs.loadStopped(webView)
     }
 
     @objc func showFindBar(_ sender: Any?) { findBar.toggle() }

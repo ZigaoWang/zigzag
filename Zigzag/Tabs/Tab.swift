@@ -1879,7 +1879,7 @@ final class Tab: NSObject {
     func reloadFromOrigin() { webView?.reloadFromOrigin() }
     func stopLoading() {
         webView?.stopLoading()
-        if let webView { PageDialogs.endFormQuestion(webView, overtaken: false) }
+        if let webView { PageDialogs.loadStopped(webView) }
         // Nothing more is coming: the last picture of the page goes.
         awaitsReload = false
         pageHolder?.endStandIn()
