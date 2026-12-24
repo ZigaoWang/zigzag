@@ -1999,6 +1999,9 @@ final class SidebarView: NSView {
         updateFavoritesFade()
     }
 
+    /// Wider than the list by the sidebar's edge.
+    private static func fadeFrame(of scrollView: NSScrollView) -> NSRect { scrollView.bounds.insetBy(dx: -Tokens.Sidebar.edge, dy: 0) }
+
     /// Fade tabs at the bottom of a list only; the top has the pinned space name and its hairline.
     private static func fade(_ mask: CAGradientLayer, for scrollView: NSScrollView, list: NSView, top: CGFloat = 0, clearsTop: Bool = false) {
         let bounds = scrollView.bounds
@@ -2008,8 +2011,7 @@ final class SidebarView: NSView {
         let clear = NSColor.clear.cgColor, solid = NSColor.black.cgColor
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        // Wider than the list by the sidebar's edge.
-        mask.frame = bounds.insetBy(dx: -Tokens.Sidebar.edge, dy: 0)
+        mask.frame = fadeFrame(of: scrollView)
         // Drawn top to bottom in the list's own terms; the gradient's y runs the other way in an unflipped layer.
         let band = bounds.height > 0 ? Double(top / bounds.height) : 0
         mask.colors = [clearsTop ? clear : solid, clearsTop ? clear : solid, solid, solid, moreBelow ? clear : solid]
@@ -3492,6 +3494,10 @@ final class SidebarView: NSView {
     /// Mid-switch the lists slide over the window's own color as it blends from one space's to the next, one surface
     /// (#649), clipped by the sidebar, so a list going out slides off the window's edge or under the page.
     private func followLists() {
+        // A list whose place changed keeps its fade over all of it.
+        for pane in [main, panes.left, panes.right] where !pane.scroll.isHidden && pane.fade.frame != Self.fadeFrame(of: pane.scroll) {
+            Self.fade(pane.fade, for: pane.scroll, list: pane.list)
+        }
         inkChromeOverLists()
     }
 
