@@ -221,9 +221,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     /// An extension's own small window (`chrome.windows.create({ type: "popup" })`): a volume control, a recorder.
     /// `configuration` is the extension's, for a page of its own; nil shows a web address, signed in as `profile` is.
-    /// `frame` is where it asked for, in screen coordinates; any part it left out (NaN) is up to Zigzag.
+    /// `frame` is where it asked for, in screen coordinates; any part it left out (NaN) is up to Zigzag. `placement`:
+    /// behind the window in front, or in the Dock, it never takes the keyboard.
     @available(macOS 15.4, *)
-    static func openForExtension(url: URL, configuration: WKWebViewConfiguration?, profile: Profile, frame: CGRect, parent: NSWindow?) -> PopupWindowController {
+    static func openForExtension(url: URL, configuration: WKWebViewConfiguration?, profile: Profile, frame: CGRect, parent: NSWindow?,
+                                 placement: WindowManager.Placement = .front) -> PopupWindowController {
         // Chrome's size is the whole window's, its title bar included.
         let size = NSSize(width: frame.width.isFinite && frame.width > 0 ? frame.width : Tokens.Metric.popupDefaultSize.width,
                           height: frame.height.isFinite && frame.height > 0 ? frame.height - headerHeight : Tokens.Metric.popupDefaultSize.height)
@@ -232,8 +234,12 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                                                ownsScripts: configuration == nil, pageSize: size, origin: origin, parent: parent)
         Self.open.insert(controller)
         controller.webView.load(URLRequest(url: url))
-        controller.showWindow(nil)
-        ExtensionCenter.popupOpened(controller)
+        if placement == .front {
+            controller.showWindow(nil)
+        } else if let window = controller.window {
+            WindowManager.show(window, placement, front: WindowManager.windowInFront)
+        }
+        ExtensionCenter.popupOpened(controller, inFront: placement == .front)
         return controller
     }
 

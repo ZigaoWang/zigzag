@@ -1927,6 +1927,48 @@ struct ExtensionWindowTests {
         #expect(opened.isMiniaturized)
         #expect(!opened.isKeyWindow)
     }
+
+    /// `type: 'popup'` too: the small window goes where it was asked for, and is never in front first.
+    @Test(arguments: [WindowManager.Placement.behind, .minimized])
+    func aSmallWindowOpensWhereItWasAskedFor(_ placement: WindowManager.Placement) async throws {
+        let popup = PopupWindowController.openForExtension(url: URL(string: "about:blank")!, configuration: nil, profile: Profiles.shared.default,
+                                                           frame: CGRect(x: 0, y: 0, width: 400, height: 300), parent: nil, placement: placement)
+        defer { popup.close() }
+        let window = try #require(popup.window)
+        #expect(!window.isKeyWindow)
+        guard placement == .minimized else { return #expect(window.isVisible) }
+        for _ in 0..<50 where !window.isMiniaturized { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(window.isMiniaturized)
+    }
+
+    /// `windows.create({ tabId })`: the tab goes to the new window and ⌘Z there sends it back; one that can't go opens nothing.
+    @Test func anOpenTabMovesToTheWindowMadeForIt() throws {
+        let windows = WindowManager.shared, space = Library.shared.spaces[0].id
+        let from = windows.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        var made = [from]
+        defer {
+            made.forEach { $0.window?.close() }
+            windows.forgetClosedForTesting()
+        }
+        let tabs = ["stays", "goes"].map { Tab(url: URL(string: "about:blank#\($0)")!, title: $0, spaceID: space) }
+        from.tabManager.adopt(tabs, in: space)
+        let host = try #require(tabs[1].extensionHost)
+        let target = try #require(host.moveToNewWindow([tabs[1]], placement: .behind))
+        made.append(target)
+        #expect(target !== from && target.window?.isKeyWindow == false)
+        #expect(target.tabManager.currentTabs.map(\.id) == [tabs[1].id] && target.tabManager.selectedTab === tabs[1])
+        #expect(from.tabManager.currentTabs.map(\.id) == [tabs[0].id])
+
+        let count = windows.controllers.count
+        let elsewhere = Tab(url: URL(string: "about:blank#mini")!, title: "In no window", spaceID: space)
+        #expect(host.moveToNewWindow([elsewhere], placement: .behind) == nil)
+        let page = try #require(Library.shared.addBookmark(url: URL(string: "about:blank#pinned")!, title: "Pinned", to: space))
+        defer { Library.shared.removeBookmark(page.id) }
+        from.tabManager.openBookmark(page)
+        let pinned = try #require(from.tabManager.allTabs.first { $0.bookmarkID == page.id })
+        #expect(host.moveToNewWindow([pinned], placement: .behind) == nil)
+        #expect(windows.controllers.count == count)
+    }
 }
 
 /// uBlock Origin's Firefox build in real WebKit, with Zigzag's page prelude as ExtensionHost adds it (#629).

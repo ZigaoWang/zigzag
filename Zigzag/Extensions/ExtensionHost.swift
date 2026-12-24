@@ -1660,10 +1660,10 @@ final class ExtensionHost: NSObject {
     }
 
     // Sign-in popups: a window with one tab, opened, changed, focused and closed like any other.
-    func popupOpened(_ popup: PopupWindowController) {
+    func popupOpened(_ popup: PopupWindowController, inFront: Bool = true) {
         controller.didOpenWindow(popup)
         controller.didOpenTab(popup.tab)
-        controller.didFocusWindow(popup)
+        if inFront { controller.didFocusWindow(popup) }
         controller.didActivateTab(popup.tab, previousActiveTab: nil)
     }
     func popupChanged(_ popup: PopupWindowController, _ change: WKWebExtension.TabChangedProperties) {
@@ -1935,6 +1935,8 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
 
     /// What an extension hears when it asks for a tab or window and its profile has no space to open it in.
     private static let noSpace = NSError(domain: "app.zigzag.extensions", code: 1, userInfo: [NSLocalizedDescriptionKey: "This profile has no space to open a page in"])
+    /// What an extension hears when it asks for a window with a tab that can't go to another.
+    private static let notMovable = NSError(domain: "app.zigzag.extensions", code: 3, userInfo: [NSLocalizedDescriptionKey: "This tab can't be moved to a new window"])
     /// What an extension not allowed in private windows hears when it asks for one.
     private static let notInPrivate = NSError(domain: "app.zigzag.extensions", code: 2, userInfo: [NSLocalizedDescriptionKey: "This extension isn't allowed in private windows"])
 
@@ -1956,17 +1958,22 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
     func webExtensionController(_ controller: WKWebExtensionController, openNewWindowUsing configuration: WKWebExtension.WindowConfiguration,
                                 for extensionContext: WKWebExtensionContext, completionHandler: @escaping ((any WKWebExtensionWindow)?, (any Error)?) -> Void) {
         guard let profile else { completionHandler(nil, Self.noSpace); return }
+        let placement = Self.placement(minimized: configuration.windowState == .minimized, focused: configuration.shouldBeFocused)
+        if !configuration.tabs.isEmpty {
+            let window = configuration.shouldBePrivate ? nil : moveToNewWindow(configuration.tabs, placement: placement)
+            completionHandler(window, window == nil ? Self.notMovable : nil)
+            return
+        }
         // A small window of the extension's own page (a volume control), as Chrome opens it, not a whole browser window.
         if configuration.windowType == .popup, configuration.tabURLs.count <= 1, !configuration.shouldBePrivate {
             let url = configuration.tabURLs.first.map(Tab.extensionPageAddress) ?? extensionContext.baseURL
             let pageConfiguration = url.host() == extensionContext.baseURL.host() ? extensionContext.webViewConfiguration : nil
             let popup = PopupWindowController.openForExtension(url: url, configuration: pageConfiguration, profile: profile, frame: configuration.frame,
-                                                               parent: WindowManager.shared.keyController?.window)
+                                                               parent: WindowManager.shared.keyController?.window, placement: placement)
             // In Chrome the popup that asked closes as the window takes focus; the window is where it continues.
             // Its popup page often opens the window before Zigzag has shown the popup at all: then it isn't shown.
-            if configuration.shouldBeFocused == false {
-                ComingForward.asks("an extension's window")
-                WindowManager.shared.keyController?.window?.makeKeyAndOrderFront(nil)
+            if placement != .front {
+                // The window you're in keeps the keyboard, and the popup that asked stays.
             } else if isPopupShown(for: extensionContext.uniqueIdentifier) {
                 closePopups(for: extensionContext.uniqueIdentifier)
             } else if Date().timeIntervalSince(lastActionClick(extensionContext.uniqueIdentifier)) < 3 {
@@ -1993,10 +2000,25 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             completionHandler(nil, Self.noSpace)
             return
         }
-        let placement = Self.placement(minimized: configuration.windowState == .minimized, focused: configuration.shouldBeFocused)
         let window = WindowManager.shared.newWindow(url: configuration.tabURLs.first, spaceID: space, showCommandBar: false, placement: placement)
         for url in configuration.tabURLs.dropFirst() { window.tabManager.newTab(url: url, spaceID: space, select: false) }
         completionHandler(window, nil)
+    }
+
+    /// `windows.create` with a tab that's open: it leaves its window for a new one, pages and all, and ⌘Z there sends it
+    /// back. Nil, and nothing opens, when one can't go: a pinned page, a favorite, a Mini's page, a private tab or another
+    /// profile's.
+    func moveToNewWindow(_ pages: [any WKWebExtensionTab], placement: WindowManager.Placement) -> BrowserWindowController? {
+        let tabs = pages.compactMap { $0 as? Tab }
+        let homes = tabs.compactMap { tab in WindowManager.shared.controllers.first { $0.tabManager.tab(with: tab.id) === tab } }
+        guard let first = tabs.first, tabs.count == pages.count, homes.count == tabs.count,
+              tabs.allSatisfy({ $0.bookmarkID == nil && $0.extensionHost === self }), !homes.contains(where: \.tabManager.isPrivate) else { return nil }
+        let target = WindowManager.shared.newWindow(spaceID: first.spaceID, showCommandBar: false, placement: placement)
+        for home in WindowManager.shared.controllers {
+            let leaving = zip(tabs, homes).filter { $0.1 === home }.map { $0.0 }
+            if !leaving.isEmpty { home.move(leaving, to: target, at: target.tabManager.tabs(in: first.spaceID).count, alone: leaving.count == 1, placement: placement) }
+        }
+        return target
     }
 
     /// Where `windows.create` puts a window, as Chrome does: `state: 'minimized'` in the Dock, `focused: false` behind.

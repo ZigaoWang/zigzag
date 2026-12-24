@@ -5403,13 +5403,13 @@ extension BrowserWindowController: SidebarDelegate {
     /// Tabs into another window's list at `index` (#167), pages and all, as they are: the window they land in shows
     /// the first and comes forward, and one ⌘Z there sends them back to where they were. A window the move leaves
     /// with no tabs closes, as in Chrome (`closeIfEmptied`). `alone`: the tab leaves its split or group for it, and
-    /// that ⌘Z puts it back in.
-    func move(_ tabs: [Tab], to target: BrowserWindowController, at index: Int, alone: Bool = false) {
+    /// that ⌘Z puts it back in. `placement`: a window opened behind or in the Dock stays there.
+    func move(_ tabs: [Tab], to target: BrowserWindowController, at index: Int, alone: Bool = false, placement: WindowManager.Placement = .front) {
         let moving = tabs.filter { !$0.isClosed && $0.bookmarkID == nil && tabManager.tab(with: $0.id) === $0 }
         guard target !== self, let first = moving.first else { return }
         // Sharing windows (#162) already have them; show the first.
         if target.tabManager.store === tabManager.store {
-            hand(first, to: target)
+            hand(first, to: target, placement: placement)
             return
         }
         let places = moving.map { tab in (tab, tabManager.tabs(in: tab.spaceID).firstIndex { $0 === tab } ?? 0) }
@@ -5422,7 +5422,7 @@ extension BrowserWindowController: SidebarDelegate {
         transfer(moving.reversed().map { ($0, index) }, to: target, alone: alone)
         // The first is the one on screen there, whatever came in after it.
         if target.tabManager.selectedTab !== first { target.tabManager.select(first) }
-        target.window?.makeKeyAndOrderFront(nil)
+        if placement == .front { target.window?.makeKeyAndOrderFront(nil) }
         target.sidebarUndo.registerUndo(withTarget: target) { target in
             // One closed and brought back there since is another tab now.
             let back = places.compactMap { tab, index in target.tabManager.tabNow(tab.id).map { ($0, index) } }
@@ -5449,11 +5449,11 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     /// Shows `tab`'s page in `target`, a sharing window (#162), and brings it forward; this window selects another tab.
-    private func hand(_ tab: Tab, to target: BrowserWindowController) {
+    private func hand(_ tab: Tab, to target: BrowserWindowController, placement: WindowManager.Placement = .front) {
         guard target !== self, target.tabManager.store === tabManager.store, !tab.isClosed else { return }
         target.tabManager.select(tab)
         tabManager.moveOn(from: tab)
-        target.window?.makeKeyAndOrderFront(nil)
+        if placement == .front { target.window?.makeKeyAndOrderFront(nil) }
     }
 
     /// Tabs into another window's list, each at its place (`TabManager.take`); extensions hear them leave this window for

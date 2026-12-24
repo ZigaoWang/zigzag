@@ -393,6 +393,10 @@
   Test: ExtensionWindowTests.aMinimizedWindowGoesToTheDockWithoutFocus
 - One with `focused: false` → opens behind the window in front, which keeps focus.
   Test: ExtensionWindowTests.aWindowOpenedBehindNeverTakesFocusOrTheFront
+- A small window (`type: 'popup'`) asked for minimized or with `focused: false` → the same: never in front first, and a Zigzag Mini or another small window you type in keeps the keyboard.
+  Test: ExtensionWindowTests.aSmallWindowOpensWhereItWasAskedFor
+- `windows.create` with a `tabId` → that tab leaves its window for the new one, as in Chrome, and ⌘Z there sends it back; a pinned page, a favorite or a private tab stays, no window opens and the extension gets an error.
+  Test: ExtensionWindowTests.anOpenTabMovesToTheWindowMadeForIt
 - The window state and focus asked for → placed as Chrome places them; a minimized window stays minimized whatever `focused` says.
   Test: ExtensionWindowTests.aMinimizedOrUnfocusedWindowIsPlacedAsInChrome
 

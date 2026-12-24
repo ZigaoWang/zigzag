@@ -84,7 +84,7 @@ enum ExtensionCenter {
     static func toolbarAppearanceChanged() { Profiles.shared.all.compactMap(\.startedExtensions).forEach { $0.bridge.toolbarAppearance.refresh() } }
 
     // A sign-in popup is one page, so it belongs to one profile: the one its page was made in.
-    static func popupOpened(_ popup: PopupWindowController) { host(of: popup)?.popupOpened(popup) }
+    static func popupOpened(_ popup: PopupWindowController, inFront: Bool = true) { host(of: popup)?.popupOpened(popup, inFront: inFront) }
     static func popupChanged(_ popup: PopupWindowController, _ change: WKWebExtension.TabChangedProperties) { host(of: popup)?.popupChanged(popup, change) }
     static func popupFocused(_ popup: PopupWindowController) { host(of: popup)?.popupFocused(popup) }
     static func popupClosed(_ popup: PopupWindowController) { host(of: popup)?.popupClosed(popup) }

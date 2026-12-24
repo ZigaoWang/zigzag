@@ -386,7 +386,7 @@ final class WindowManager {
         if let shared, let front = (keyController.flatMap { $0.tabManager.store === shared ? $0 : nil }) ?? controllers.first(where: { $0.tabManager.store === shared }) {
             manager.startSelection(from: front.tabManager)
         }
-        let inFront = keyController?.window
+        let inFront = placement == .front ? nil : Self.windowInFront
         let controller = makeController(manager: manager, frame: keyController?.nextWindowFrame, sidebarVisible: keyController?.root.isSidebarShown ?? true,
                                         sidebarFolded: keyController?.root.showsFolded, sidebarWidth: keyController?.root.preferredSidebarWidth)
         let firstLaunch = url == nil && !isPrivate && Self.needsOnboarding && WelcomeWindowController.shared == nil
@@ -421,6 +421,13 @@ final class WindowManager {
     @discardableResult
     func newWindow(forLink url: URL) -> BrowserWindowController {
         newWindow(url: url, spaceID: Library.shared.routedSpace(for: url), showCommandBar: false)
+    }
+
+    /// The window you're typing in, whichever kind it is: a popover or panel counts as the window it's on.
+    static var windowInFront: NSWindow? {
+        var window = NSApp.keyWindow ?? shared.keyController?.window
+        while let parent = window?.parent ?? window?.sheetParent { window = parent }
+        return window
     }
 
     /// Puts a new window on screen without taking focus from the window in front, or into the Dock.
