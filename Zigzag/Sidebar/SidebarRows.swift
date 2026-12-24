@@ -448,6 +448,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     /// The page being renamed: in a row of several pages, the one whose part was double-clicked.
     private(set) var renamingPage: Tab?
+    /// The pinned page being renamed, kept from the start: the row's split can change while you type. Nil for a tab.
+    private(set) var renamingBookmarkID: UUID?
     /// Which part's name is being edited (`half(at:)`'s numbering).
     private(set) var renamingPart = 0
     /// The name the field opened with: left as it was, nothing is renamed.
@@ -461,7 +463,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let index = point.map(half(at:)) ?? part ?? page.flatMap { page in pages.firstIndex { $0 === page } } ?? 0
         renamingPart = partTitles.indices.contains(index) && (index == 0 || isSplit) ? index : 0
         let label = partTitles[renamingPart]
-        renamingPage = renamingPart == 0 ? tab : pages.indices.contains(renamingPart) ? pages[renamingPart] : nil
+        let other = parts.indices.contains(renamingPart - 1) ? parts[renamingPart - 1] : nil
+        renamingPage = renamingPart == 0 ? tab : other?.page
+        renamingBookmarkID = renamingPart == 0 ? pinnedBookmarkID : other?.bookmarkID
         let field = PlainTextField(font: label.font ?? Tokens.Font.body(), placeholder: String(localized: "Name", comment: "Placeholder of the field that renames a tab, in its sidebar row."))
         // Away from its page, the pin's own name, not the title of the page it's on.
         field.stringValue = renamingPart == 0 ? pinName ?? label.stringValue : label.stringValue
@@ -494,6 +498,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         refreshAccessories()
         if commit, name != nameBefore { onRename?(name) }
         renamingPage = nil
+        renamingBookmarkID = nil
         renamingPart = 0
         window?.makeFirstResponder(window?.contentView)
     }

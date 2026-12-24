@@ -4496,7 +4496,7 @@ extension BrowserWindowController: SidebarDelegate {
 
     func listRenameBookmark(_ id: UUID, to name: String) {
         // Pins and favorites are shared by every window: a private one leaves their names alone.
-        guard !tabManager.isPrivate else { return }
+        guard !tabManager.isPrivate, Library.shared.bookmark(id) != nil else { return }
         libraryChange(String(localized: "Rename Pinned Tab", comment: "Undo action name, shown in the Edit menu as Undo Rename Pinned Tab.")) { Library.shared.updateBookmark(id, title: name) }
     }
 

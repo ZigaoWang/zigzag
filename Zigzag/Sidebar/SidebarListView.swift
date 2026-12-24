@@ -1681,15 +1681,12 @@ final class SidebarListView: NSView {
                 row.beginRename(at: point)
             }
             row.onRename = { [weak self, weak row] name in
-                // The tab split beside the pinned page, riding in its row, keeps a name of its own.
-                if let page = row?.renamingPage, page.bookmarkID == nil {
-                    page.customTitle = name.isEmpty ? nil : name
-                    return
+                if let pin = row?.renamingBookmarkID {
+                    if !name.isEmpty { self?.delegate?.listRenameBookmark(pin, to: name) }
+                } else {
+                    // The tab split beside the pinned page, riding in its row, keeps a name of its own.
+                    row?.renamingPage?.customTitle = name.isEmpty ? nil : name
                 }
-                guard !name.isEmpty else { return }
-                let part = row?.renamingPart ?? 0
-                let page = Library.shared.pinnedSplit(containing: id).flatMap { $0.ids.indices.contains(part) ? $0.ids[part] : nil } ?? id
-                self?.delegate?.listRenameBookmark(page, to: name)
             }
             row.onClick = { [weak self, weak row] event in
                 guard let self, let row else { return }

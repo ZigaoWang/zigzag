@@ -497,6 +497,29 @@ import Testing
         }
     }
 
+    /// A name being typed for one page of a pinned split goes to that page even when the split ends or closes up meanwhile,
+    /// and to none if the page is gone.
+    @Test(arguments: [0, 1, 2]) func aNameGoesToThePageItWasBegunOnWhateverBecomesOfTheSplit(change: Int) throws {
+        try inWindow { controller, space in
+            let pages = try make(3, at: .pinned, named: "s", in: controller, space).map(\.id)
+            Library.shared.showAsTile(false, pages)
+            let list = laidOutList(controller, space)
+            #expect(list.beginRenaming(bookmark: pages[1]))
+            let row = try #require(list.row(forBookmark: pages[0]) as? TabRowView)
+            #expect(row.renamingPart == 1)
+            switch change {
+            case 0: Library.shared.removePinnedSplit(containing: pages[1])
+            case 1: Library.shared.removeFromPinnedSplit(pages[1])
+            default: Library.shared.removeBookmark(pages[1])
+            }
+            list.reload(animated: false)
+            controller.sidebarUndo.removeAllActions()
+            try finish(row, typing: "Mine")
+            #expect(pages.map { Library.shared.bookmark($0)?.title } == ["s0", change == 2 ? nil : "Mine", "s2"])
+            #expect(controller.sidebarUndo.canUndo == (change != 2))
+        }
+    }
+
     /// Remove from Split View takes out the page whose menu it is, in Pinned and in Favorites, and ⌘Z puts it back.
     @Test(arguments: [Place.pinned, .folder, .favorites], [0, 1, 2]) func removeFromSplitViewTakesOutThePageClicked(place: Place, part: Int) throws {
         try inWindow { controller, space in
