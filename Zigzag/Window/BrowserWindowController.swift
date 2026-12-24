@@ -4533,12 +4533,12 @@ extension BrowserWindowController: TabHost {
         if BookmarkPanel.isOpen(in: window) { BookmarkPanel.current?.close(keeping: true) }
     }
 
-    func closeFloatingPanels() {
+    func closeFloatingPanels(exceptBookmarkPanel: Bool = false) {
         if commandBar.isVisible { commandBar.dismiss(restoringFocus: false) }
         SitePanel.closeCurrent()
         DownloadsPanel.closeCurrent()
         MiniListPanel.closeCurrent()
-        closeBookmarkPanel()
+        if !exceptBookmarkPanel { closeBookmarkPanel() }
         ReaderOptions.closeCurrent()
         SpaceEditorPanel.current?.close()
         iconPicker?.close()

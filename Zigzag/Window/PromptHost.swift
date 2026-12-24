@@ -112,7 +112,8 @@ extension BrowserWindowController: PromptHost {
     }
     var promptPageViews: [NSView] { root.paneCards }
     func clearForPrompt() {
-        closeFloatingPanels()
+        // A question comes up by itself, and you may be typing in the bookmark panel.
+        closeFloatingPanels(exceptBookmarkPanel: true)
         Toast.hide(in: self)
         WhatsNewOffer.close(in: self)
     }

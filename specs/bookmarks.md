@@ -15,6 +15,8 @@ bookmarks and folders in your order.
 - The command bar or another panel opened over the panel, or its window closed → the panel closes, what's in it kept.
   Test: BookmarkEditorTests.thePanelAndTheCommandBarTakeEachOthersPlace
   Test: BookmarkEditorTests.closingTheWindowKeepsWhatsInThePanel
+- A site's permission question coming up while the panel is open → the panel stays, and the name you're typing goes on in it.
+  Test: BookmarkEditorTests.aSitesQuestionLeavesThePanelAsItIs
 - Bookmark Link… right after Pin Link in a page's right-click menu over a link → the link is bookmarked without opening it, named after its text, with the same panel.
   Test: PinLinkTests.bookmarkLinkIsNeverStoppedAsAPopUp
   Test: PinLinkTests.aLinkIsNamedAfterItsText

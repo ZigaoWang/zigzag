@@ -158,6 +158,33 @@ struct BookmarkEditorTests {
         #expect(BookmarkPanel.isOpen(in: controller.window) && !bar.isVisible)
     }
 
+    /// A site's question comes up by itself: the name you're typing goes on in the panel, and Return still ends it.
+    @Test func aSitesQuestionLeavesThePanelAsItIs() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, tab, done) = Self.window()
+        defer { done() }
+        let window = try #require(controller.window), profile = controller.bookmarkProfile
+        controller.bookmarkPage(nil)
+        let panel = try #require(BookmarkPanel.current)
+        let typing = try #require(window.firstResponder as? NSTextView), atCursor = NSRange(location: NSNotFound, length: 0)
+        #expect(typing.isDescendant(of: panel))
+        typing.insertText("Half a ", replacementRange: atCursor)
+        let question = QuestionCancellation()
+        defer { question.cancel() }
+        let asking = Task { await PermissionPrompt.ask(host: "127.0.0.1", what: "your camera", symbol: "video.fill", in: controller, tab: tab,
+                                                       title: "Use your camera", cancellation: question) }
+        let deadline = Date().addingTimeInterval(10)
+        while !PermissionPrompt.isShowing(in: controller), Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(PermissionPrompt.isShowing(in: controller))
+        #expect(BookmarkPanel.current === panel && window.firstResponder === typing)
+        typing.insertText("name", replacementRange: atCursor)
+        NSApp.sendEvent(try NSEvent.key(36, typed: "\r", in: window))
+        #expect(BookmarkPanel.current == nil && PermissionPrompt.isShowing(in: controller))
+        #expect(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).map(\.title) == ["Half a name"])
+        question.cancel()
+        _ = await asking.value
+    }
+
     @Test func closingTheWindowKeepsWhatsInThePanel() async throws {
         await BookmarkStoreTests.loaded()
         let (controller, _, done) = Self.window()
