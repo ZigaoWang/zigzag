@@ -295,6 +295,18 @@ struct FirefoxDecryptionTests {
         #expect(batch.problems.map(\.fix) == [.exportFromApplePasswords])
     }
 
+    /// Set in a newer Firefox: a 48-byte salt, hashed with SHA-384.
+    @Test func aPrimaryPasswordSetInANewerFirefoxOpensItsLogins() throws {
+        let root = try makeRoot(["firefox-primary-password"])
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(try read(root).problems.map(\.fix) == [.primaryPassword])
+        #expect(try read(root, primaryPassword: "not it").problems.map(\.fix) == [.primaryPassword])
+        let batch = try read(root, primaryPassword: "zigzag-primary")
+        #expect(batch.logins.map(\.username) == ["octocat"])
+        #expect(batch.logins.first?.password.matches(SecretString("zigzag-primary-test")) == true)
+        #expect(batch.problems.isEmpty)
+    }
+
     /// CCCrypt would read past the end of a short IV.
     @Test func aFieldWithAShortIVIsRefused() throws {
         // (key id, (3DES, a 4-byte IV), 8 bytes).

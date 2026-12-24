@@ -334,7 +334,7 @@ targets:
       - path: ZigzagTests
         # Read from the repository, never from the bundle, where their file names would clash with zigzag-0.9.5's and
         # firefox-profile's.
-        excludes: ["Fixtures/zigzag-0.10.4", "Fixtures/firefox-two-keys"]
+        excludes: ["Fixtures/zigzag-0.10.4", "Fixtures/firefox-two-keys", "Fixtures/firefox-primary-password"]
     dependencies:
       - target: Zigzag
     settings:

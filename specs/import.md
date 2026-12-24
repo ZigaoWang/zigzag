@@ -33,3 +33,5 @@
 - Some passwords won't open → the others come over, and the browser's row says how many didn't and to export a CSV file from its Passwords page. When none open, it says their format can't be read, once. Ones deleted there aren't counted.
   Test: FirefoxDecryptionTests.passwordsThatWontOpenAreCountedAcrossProfiles
   Test: FirefoxDecryptionTests.noPasswordOpeningIsSaidOnce
+- The primary password typed in the Import window → opens the passwords, also when a newer Firefox set it.
+  Test: FirefoxDecryptionTests.aPrimaryPasswordSetInANewerFirefoxOpensItsLogins
