@@ -136,6 +136,35 @@ struct TabSwitcherGridTests {
         #expect(median < 100, "warm open \(median) ms")
     }
 
+    /// Closed, the overview gives its pictures back when memory is short, and has them again on the next open; open, it
+    /// keeps them.
+    @Test func theOverviewsPicturesGoWhenMemoryIsShortWhileItsClosed() async throws {
+        let space = Library.shared.addSpace(name: "Short", color: .sky)
+        defer { Library.shared.removeSpace(space.id) }
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        let tabs = (0..<4).map { Tab(url: URL(string: "https://short-\($0).invalid/docs"), title: "Page \($0)", spaceID: space.id) }
+        manager.adopt(tabs, in: space.id)
+        manager.select(tabs[3])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let size = controller.root.cardFrame.size
+        for (i, tab) in tabs.enumerated() { tab.debugUseSnapshot(Self.page(size, hue: CGFloat(i) / 4)) }
+        func ready() -> Int { tabs.filter { $0.snapshot.map { ReadyPictures.isReady($0, for: .card) } == true }.count }
+        controller.desk.show()
+        #expect(await until { ready() == 4 })
+        controller.desk.letPicturesGo()
+        #expect(ready() == 4)
+        controller.desk.hide(openingTab: nil)
+        #expect(await until { controller.desk.debugIsPutAway })
+        controller.desk.letPicturesGo()
+        #expect(ready() == 0)
+        controller.desk.show()
+        #expect(await until { ready() == 4 && controller.desk.debugPictured == 4 })
+        controller.desk.hide(openingTab: nil)
+    }
+
     private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
         for _ in 0..<Int(seconds / 0.02) {
             if condition() { return true }

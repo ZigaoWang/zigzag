@@ -488,6 +488,27 @@ struct BookmarkFolderTests {
         #expect(tab.readySnapshot == nil && tab.snapshot === packed, "the compressed one kept, not made again")
     }
 
+    /// Packed after the tab overview showed it, a picture keeps the card's copy it had: none is drawn again for it.
+    @MainActor @Test func aPackedPictureKeepsItsCardsCopy() async throws {
+        let tab = Tab(url: nil, spaceID: UUID())
+        let picture = NSImage(cgImage: try screenful((1200, 800), seed: 5), size: NSSize(width: 600, height: 400))
+        tab.debugTakePicture(picture)
+        await withCheckedContinuation { done in ReadyPictures.prepare([picture], for: .card, in: nil) { done.resume() } }
+        let copy = try #require(ReadyPictures.copy(of: picture, for: .card))
+        tab.packPicture()
+        for _ in 0..<150 where tab.drawnPictureBytes > 0 { try await Task.sleep(for: .milliseconds(20)) }
+        let packed = try #require(tab.snapshot)
+        #expect(packed !== picture && ReadyPictures.copy(of: packed, for: .card) === copy)
+        // Let go when memory was short, it isn't made again by packing.
+        let next = NSImage(cgImage: try screenful((1200, 800), seed: 6), size: NSSize(width: 600, height: 400))
+        ReadyPictures.forget(packed)
+        tab.debugTakePicture(next)
+        tab.packPicture()
+        for _ in 0..<150 where tab.drawnPictureBytes > 0 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(tab.snapshot !== next)
+        #expect(tab.snapshot.map { !ReadyPictures.isReady($0, for: .card) } == true)
+    }
+
     /// Each space's chosen tab and the pages beside it keep their pictures drawn for a swipe; other tabs don't.
     @MainActor @Test func eachSpacesChosenTabKeepsItsPictureDrawn() {
         let a = UUID(), b = UUID()

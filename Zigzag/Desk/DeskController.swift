@@ -555,6 +555,23 @@ final class DeskController {
         ReadyPictures.prepare(cards.flatMap(\.pages).compactMap(\.snapshot), for: .card, in: controller?.window, completion: completion)
     }
 
+    /// Closed, and done fading out.
+    private var isPutAway: Bool { !isVisible && (backdrop.superview == nil || backdrop.isHidden) }
+
+    #if DEBUG
+    var debugIsPutAway: Bool { isPutAway }
+    /// How many cards hold a page's picture.
+    var debugPictured: Int { cards.values.filter(\.picture.holdsPictures).count }
+    #endif
+
+    /// Closed, it stays built, a drawn picture on every card. Memory running short, those go: the next open makes them
+    /// again off the main thread, as the first did.
+    func letPicturesGo() {
+        guard isPutAway else { return }
+        for card in cards.values { card.picture.clear() }
+        for tab in manager?.allTabs ?? [] { tab.snapshot.map(ReadyPictures.forget) }
+    }
+
     /// Cards whose pictures are ready show them.
     private func showPictures(of cards: [TabThumbnailView]) {
         for card in cards where card.waitsForReadyPictures {

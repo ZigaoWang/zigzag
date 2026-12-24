@@ -31,6 +31,16 @@ enum ReadyPictures {
     /// Whether `image` has a ready copy big enough for `size`.
     static func isReady(_ image: NSImage, for size: Size) -> Bool { copy(of: image, for: size) != nil }
 
+    /// Lets go of a picture's ready copy: it's made again when it's next needed.
+    static func forget(_ image: NSImage) { objc_setAssociatedObject(image, &key, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
+
+    /// `packed` is `image` compressed: a card's copy of the one is the other's too, with nothing drawn again. One as big
+    /// as the whole picture goes with it, or nothing would be saved.
+    static func carry(from image: NSImage?, to packed: NSImage) {
+        guard let image, let entry = entry(of: image), !entry.full else { return }
+        objc_setAssociatedObject(packed, &key, entry, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
     /// Makes ready copies of `images` for showing in `window`, off the main thread, all at once, then calls
     /// `completion` on the main thread. Their blankness is noted on the way, so asking it later costs nothing.
     static func prepare(_ images: [NSImage], for size: Size, in window: NSWindow?, qos: DispatchQoS.QoSClass = .userInitiated,

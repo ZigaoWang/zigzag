@@ -161,6 +161,9 @@
   Test: LeavePageTests.aPageNoFormLedToReloadsWithoutAsking
 - Tab pictures (for previews, the switcher and tabs asleep) kept in memory past each tab's own → under a budget of about twelve screenfuls, 48 to 192 MB, the latest kept; memory short, or Zigzag in the background for 10 minutes, lets them go, and each is read back from disk.
   Test: BookmarkFolderTests.tabPicturesInMemoryStayWithinTheirBudget
+- The tab overview's own copies of the tabs' pictures → kept for its next open; memory short, or Zigzag in the background for 10 minutes, lets them go while it's closed, and the next open makes them again. A picture kept compressed keeps the card's copy it had.
+  Test: TabSwitcherGridTests.theOverviewsPicturesGoWhenMemoryIsShortWhileItsClosed
+  Test: BookmarkFolderTests.aPackedPictureKeepsItsCardsCopy
 - Tabs' own pictures drawn ready (to stand in on a switch, a swipe or a preview) → under the same budget, the tabs pictured last kept; past it, the oldest out of sight keep theirs compressed, drawn again ahead of a swipe that shows it, and a switch to one shows the page's color first, as with no picture. The tab in sight, each space's chosen tab with the pages beside it, and the page that opened the tab in sight always keep theirs.
   Test: BookmarkFolderTests.tabsPicturedLastKeepTheirPictureDrawnWithinTheBudget
   Test: BookmarkFolderTests.eachSpacesChosenTabKeepsItsPictureDrawn

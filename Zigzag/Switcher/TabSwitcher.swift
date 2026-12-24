@@ -92,6 +92,10 @@ final class PagePicture {
         layout(size: layer.bounds.size)
     }
 
+    /// Holds no page's picture, until it's next shown one.
+    func clear() { Tokens.Motion.withoutAnimation { images.forEach { $0.contents = nil } } }
+    var holdsPictures: Bool { images.contains { $0.contents != nil } }
+
     /// Sizes the picture and places the pages in it.
     func layout(size: CGSize) {
         Tokens.Motion.withoutAnimation {

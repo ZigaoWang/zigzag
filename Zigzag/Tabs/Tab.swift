@@ -256,7 +256,8 @@ final class Tab: NSObject {
             pictureIsOfError = false
             sharpCopy = .none
             // Its card in the tab overview gets the new picture ready ahead of the next open.
-            ReadyPictures.renew(snapshot, replacing: oldValue, in: webView?.window)
+            // The same picture compressed (`packPicture`) isn't drawn again for it.
+            if snapshot !== packedSnapshot { ReadyPictures.renew(snapshot, replacing: oldValue, in: webView?.window) }
             TabPictures.note(self)
         }
     }
@@ -2643,6 +2644,7 @@ final class Tab: NSObject {
                     image.size = size
                     TabThumbnailView.remember(image, blank: blank)
                     let dark = self.snapshotIsDark, pictured = self.pictured, ofError = self.pictureIsOfError, sharp = self.sharpCopy
+                    ReadyPictures.carry(from: self.snapshot, to: image)
                     self.packedSnapshot = image
                     self.snapshot = image
                     self.snapshotIsDark = dark
