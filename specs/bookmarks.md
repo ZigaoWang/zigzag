@@ -43,6 +43,8 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.openingFollowsTheModifier
 - ↑ and ↓ → choose the next or previous row, ⇧ and ⇧-click add the rows between, ⌘A chooses every row shown, Esc lets go.
   Test: BookmarksPageTests.theKeyboardChoosesRows
+- After ⌘A, wherever the keyboard was → Delete, ⌘Return and Esc act on every row chosen.
+  Test: BookmarksPageTests.afterSelectAllTheKeysActOnEveryRow
 - Delete, or Delete in a row's menu → the chosen bookmarks and folders go, with what's in them, and a toast says how many with Undo; ⌘Z brings them back where they were.
   Test: BookmarksPageTests.deletingTakesTheChosenAndUndoPutsThemBack
 - After the Delete key → the next row is chosen and has the keyboard, so Delete again, Return, ↑ and ↓ carry on from it.

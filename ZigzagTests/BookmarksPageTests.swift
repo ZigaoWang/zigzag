@@ -305,6 +305,28 @@ struct BookmarksPageTests {
         withExtendedLifetime(window) {}
     }
 
+    /// ⌘A from the search field or a button: Esc, ⌘Return and Delete act on every row it chose (#1057).
+    @Test func afterSelectAllTheKeysActOnEveryRow() async throws {
+        await BookmarkStoreTests.loaded()
+        let (_, done) = Self.seed()
+        defer { done() }
+        let (webView, window, browser) = try await load()
+        for start in ["window.zigzagFocusSearch()", "document.getElementById('moreButton').focus()"] {
+            _ = try await run(webView, "\(start); window.zigzagSelectAll();")
+            #expect(try await rows(webView) == ["Docs*", "Work*", "Café news*"])
+            try await press(webView, "Escape")
+            #expect(try await rows(webView) == ["Docs", "Work", "Café news"])
+        }
+        _ = try await run(webView, "window.zigzagFocusSearch(); window.zigzagSelectAll();")
+        try await press(webView, "Enter", meta: true)
+        #expect((browser.asked("open").last?["ids"] as? [String])?.count == 2)
+        try await press(webView, "Backspace")
+        try await settle()
+        #expect((browser.asked("delete").last?["ids"] as? [String])?.count == 3)
+        #expect(try await rows(webView).isEmpty)
+        withExtendedLifetime(window) {}
+    }
+
     @Test func deletingTakesTheChosenAndUndoPutsThemBack() async throws {
         await BookmarkStoreTests.loaded()
         let (controller, done) = BookmarkStoreTests.window()

@@ -498,7 +498,8 @@ window.zigzagShowFolder = go;
 window.zigzagFocusSearch = () => { query.focus(); query.select(); };
 window.zigzagSelectAll = () => {
   if ((document.activeElement === query && query.value) || !rowsBox.querySelector('.row')) return false;
-  if (document.activeElement === query) query.blur();
+  // The keys are the list's from here, not the search field's or a button's.
+  if (!document.activeElement?.closest('#rows, .menu')) document.activeElement?.blur();
   draw(state.items.length);
   selected.clear(); for (const i of state.items) selected.add(i.id); paint();
   return true;
@@ -524,7 +525,8 @@ query.addEventListener('keydown', async (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.isComposing || e.keyCode === 229 || moreMenu.classList.contains('open')) return;
   const inQuery = document.activeElement === query;
-  const rows = rowsNow(), r = currentRow();
+  const rows = rowsNow();
+  let r = currentRow();
   const modified = e.metaKey || e.ctrlKey || e.altKey;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     if (modified) return;
@@ -538,6 +540,8 @@ document.addEventListener('keydown', (e) => {
     choose(next[Math.max(0, Math.min(next.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))], e.shiftKey);
     return;
   }
+  // After ⌘A no row has the keyboard: the first one chosen stands in for it.
+  if (!r && document.activeElement === document.body) r = rows.find((x) => selected.has(x.dataset.id));
   if (inQuery || !r) return;
   if (e.key === 'Enter') {
     e.preventDefault();
