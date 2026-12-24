@@ -488,7 +488,7 @@ body.none .clear { margin-right: 0; }
 .session-head { position: sticky; top: var(--header, 56px); z-index: 2; background: var(--bg); display: flex; align-items: baseline;
                 gap: var(--space-2); padding: var(--space-3) var(--row-inset) var(--space-1); color: var(--faint); font-size: var(--label); font-weight: 500; }
 .session-head h2 { font-size: inherit; font-weight: inherit; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.session-head .count { margin-left: auto; color: var(--faint); font-size: var(--small); white-space: nowrap; }
+.session-head .count { margin-left: auto; color: var(--muted); font-size: var(--small); white-space: nowrap; }
 /* A row's own small button, as the sidebar's: a 20px target with a thin drawn ×, the app's one line weight. */
 .remove { flex: none; width: 20px; height: 20px; padding: 0; display: grid; place-items: center; border-radius: var(--radius-small); color: var(--muted); }
 .remove svg { width: 10px; height: 10px; }
@@ -518,12 +518,12 @@ body.none .clear { margin-right: 0; }
 .row .dot { background: var(--muted); -webkit-mask: url(data:image/png;base64,%GLOBE%) center / 17px no-repeat; }
 /* One-color icons (GitHub, ChatGPT) come drawn in the page's own ink, so no icon needs a tile. */
 .row .title { grid-column: 3; font-size: var(--row-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .where { grid-column: 4; color: var(--faint); font-size: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row time { grid-column: 5; color: var(--faint); font-size: var(--small); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.row .where { grid-column: 4; color: var(--muted); font-size: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row time { grid-column: 5; color: var(--muted); font-size: var(--small); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .row .remove { grid-column: 6; }
 /* What a search found, in the words typed: set in the row's heavier weight, as the address bar marks it. */
 mark { background: none; color: inherit; font-weight: 600; }
-.row .where mark { color: var(--muted); }
+.row .where mark { color: var(--text); }
 /* Out of sight until the pointer or keyboard focus reaches the row, but still in the Tab order. */
 .row:not(:hover):not(:focus-within) .remove { opacity: 0; }
 @media (max-width: 640px) {

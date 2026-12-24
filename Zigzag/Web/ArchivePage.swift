@@ -177,8 +177,8 @@ main { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; }
 .row img, .row .dot { width: var(--favicon); height: var(--favicon); border-radius: var(--radius-small); }
 .row .dot { background: var(--muted); -webkit-mask: url(data:image/png;base64,%GLOBE%) center / 17px no-repeat; }
 .row .title { font-size: var(--row-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .site, .row .space { color: var(--faint); font-size: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row time { color: var(--faint); font-size: var(--small); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.row .site, .row .space { color: var(--muted); font-size: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row time { color: var(--muted); font-size: var(--small); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 @media (max-width: 640px) {
   .row { grid-template-columns: var(--favicon) minmax(0, 1fr) minmax(0, 28%) auto; }
   .row .site { display: none; }

@@ -233,9 +233,9 @@ nav { position: sticky; top: var(--header, 56px); max-height: calc(100vh - var(-
 .row .glyph { color: var(--icon); }
 .row .title { font-size: var(--row-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .title.nameless { color: var(--muted); }
-.row .where, .row .folder { color: var(--faint); font-size: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .where, .row .folder { color: var(--muted); font-size: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 mark { background: none; color: inherit; font-weight: 600; }
-.row .where mark { color: var(--muted); }
+.row .where mark { color: var(--text); }
 /* Where a carried row lands: a 2px accent line with round ends between rows. */
 #line { position: absolute; left: var(--row-inset); right: var(--row-inset); height: 2px; border-radius: 1px; background: var(--accent); pointer-events: none; }
 @media (max-width: 640px) {
