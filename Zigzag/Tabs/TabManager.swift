@@ -1042,6 +1042,22 @@ final class TabManager {
         return places
     }
 
+    /// Runs `change`, a move of `tab` in its window, and tells extensions which tabs it moved, as Chrome does. One that
+    /// went to another profile was told as it went.
+    private func tellingExtensions(of tab: Tab, _ change: () -> Void) {
+        guard let seer = tab.extensionHost, tab.toldTo === seer, let window = tab.host as? BrowserWindowController else { change(); return }
+        // Counted as extensions count them (`BrowserWindowController.tabs(for:)`).
+        let list = { window.tabManager.tabsForExtensions.filter { $0.extensionHost === seer && window.holds($0) } }
+        let moving = Set([tab.id] + TabTree.descendants(of: tab.id, in: treeNodes(in: tab.spaceID)) + panes(of: tab).map(\.id))
+        let before = list()
+        change()
+        window.tabManager.extensionLists.removeAll()
+        let now = Self.places(list())
+        for (index, tab) in before.enumerated() where moving.contains(tab.id) && tab.toldTo === seer {
+            if let place = now[ObjectIdentifier(tab)], place != index { ExtensionCenter.tabMoved(tab, from: index, in: window) }
+        }
+    }
+
     /// Turns a tab into a favorite at a tile's place. Its page stays open behind the tile.
     func favoriteTab(_ tab: Tab, at index: Int? = nil) {
         guard let url = address(of: tab) else { return }
@@ -2158,6 +2174,10 @@ final class TabManager {
     func move(_ tab: Tab, to index: Int, in spaceID: UUID? = nil, nesting: Nesting = .fit, grouping: Grouping = .fit) {
         // Closed or gone to another window since the move was asked for: there's no row to move.
         guard tab.bookmarkID == nil, self.tab(with: tab.id) === tab else { return }
+        tellingExtensions(of: tab) { place(tab, at: index, in: spaceID, nesting: nesting, grouping: grouping) }
+    }
+
+    private func place(_ tab: Tab, at index: Int, in spaceID: UUID?, nesting: Nesting, grouping: Grouping) {
         // Moving to another space leaves the group unless one is given.
         let joining: UUID? = if case .into(let group) = grouping { group } else { nil }
         let target = spaceID ?? tab.spaceID

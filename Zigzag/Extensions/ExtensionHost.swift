@@ -1624,6 +1624,8 @@ final class ExtensionHost: NSObject {
         }
     }
 
+    func tabPinned(_ tab: Tab) { if tells(tab) { holdChange([.pinned], of: tab, for: 0) } }
+
     private struct HeldChanges {
         weak var tab: Tab?
         var properties: WKWebExtension.TabChangedProperties

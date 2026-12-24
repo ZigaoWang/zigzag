@@ -67,6 +67,11 @@ enum ExtensionCenter {
         host.tabMoved(tab, from: index, in: window)
     }
     static func tabChanged(_ tab: Tab, _ change: Tab.Change) { tab.extensionHost?.tabChanged(tab, change) }
+    /// Pinned, made a favorite or back among the tabs: to the extensions that know of it.
+    static func tabPinned(_ tab: Tab) {
+        guard let host = tab.extensionHost, tab.toldTo === host else { return }
+        host.tabPinned(tab)
+    }
 
 
     // MARK: Windows

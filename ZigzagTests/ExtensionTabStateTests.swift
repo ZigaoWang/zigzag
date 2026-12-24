@@ -162,6 +162,42 @@ struct ExtensionTabStateTests {
         }
     }
 
+    /// Dragged to another place, with the tabs under it, or pinned: a tab manager's list keeps up (#1057).
+    @Test func anExtensionHearsTabsMoveAndArePinned() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium) { _, manager, tabs, context, _ in
+            let open = manager.newTab(url: context.baseURL.appendingPathComponent("page.html"), spaceID: manager.currentSpaceID, select: true)
+            #expect(await until { open.hasLoadedOnce && open.webView?.isLoading == false })
+            let page = try #require(open.webView)
+            _ = try await run("""
+                globalThis.names = Object.fromEntries((await browser.tabs.query({})).map((t) => [t.id, new URL(t.url).pathname]));
+                globalThis.heard = [];
+                browser.tabs.onMoved.addListener((id, { fromIndex, toIndex }) => heard.push([names[id], fromIndex, toIndex]));
+                browser.tabs.onUpdated.addListener((id, change) => { if (change.pinned !== undefined) heard.push([names[id], change.pinned]); });
+                """, in: page)
+            func heard(_ count: Int) async throws -> String {
+                var told = ""
+                for _ in 0..<100 {
+                    told = try await run("return heard.length >= \(count) ? heard.splice(0) : null", in: page)
+                    if told != "null" { break }
+                    try await Task.sleep(for: .milliseconds(30))
+                }
+                return told
+            }
+            let first = try #require(manager.tabsForExtensions.firstIndex { $0 === tabs[0] })
+            manager.move(tabs[0], to: first + 3)
+            let landed = try #require(manager.tabsForExtensions.firstIndex { $0 === tabs[0] })
+            #expect(landed != first)
+            #expect(try await heard(1) == #"[["/a",\#(first),\#(landed)]]"#)
+            // Put back where it is: nothing moved, nothing to hear.
+            manager.move(tabs[0], to: landed)
+            tabs[1].bookmarkID = UUID()
+            #expect(try await heard(1) == #"[["/b",true]]"#)
+            tabs[1].bookmarkID = nil
+            #expect(try await heard(1) == #"[["/b",false]]"#)
+        }
+    }
+
     /// A tab waiting for its extension to load shows the page once it has; one sent to a site meanwhile stays there (#1057).
     @Test func aTabWaitingForAnExtensionStaysWhereYouSendIt() async throws {
         guard #available(macOS 15.4, *) else { return }

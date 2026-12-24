@@ -103,6 +103,7 @@ final class Tab: NSObject {
             guard bookmarkID != oldValue else { return }
             if isFavorite { settleProfile() }
             refreshChosenIcon()
+            if (oldValue == nil) != (bookmarkID == nil) { ExtensionCenter.tabPinned(self) }
         }
     }
     /// The pin or favorite its page was open in when that left the library, with the split it was in then: if the pin
@@ -4666,7 +4667,6 @@ extension Tab: WKUIDelegate {
         leaving.ask(webView, show: { showQuestion() }, done: done)
     }
 
-    /// Its question comes to the front, a Mini over another tab asking first. `then(false)`: the Mini stays, so it does.
     /// Closed by an extension or a script: a page with changes it may lose asks first, as when you close it. `done` once
     /// it has closed or stays.
     func closeUnlessItStays(_ done: @escaping () -> Void = {}) {
@@ -4684,6 +4684,7 @@ extension Tab: WKUIDelegate {
         holder?.tabManager.close(self)
     }
 
+    /// Its question comes to the front, a Mini over another tab asking first. `then(false)`: the Mini stays, so it does.
     private func showQuestion(then: @escaping (Bool) -> Void = { _ in }) {
         guard let browser = host as? BrowserWindowController else {
             comeForwardToAsk()
