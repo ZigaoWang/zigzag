@@ -90,6 +90,30 @@ import Testing
         #expect(!isNever)
     }
 
+    // MARK: Searching
+
+    /// A search takes rows out and puts them back; only a login that changed gets a new one (#1057).
+    @Test func searchingKeepsTheRowsAlreadyMade() async throws {
+        try await save("a.test")
+        var changed = try await save("b.test")
+        try await save("c.test")
+        let (window, view) = open()
+        defer { window.close() }
+        await expect(["a.test, sam", "b.test, sam", "c.test, sam"], in: view)
+        let made = rows(view)
+        try #require(made.count == 3)
+        view.search(for: "b.t")
+        #expect(rows(view).elementsEqual([made[1]], by: ===))
+        view.search(for: "")
+        #expect(rows(view).elementsEqual(made, by: ===))
+        changed.username = "bob"
+        try await vault.update(changed)
+        await expect(["a.test, sam", "b.test, bob", "c.test, sam"], in: view)
+        let now = rows(view)
+        try #require(now.count == 3)
+        #expect(now[0] === made[0] && now[1] !== made[1] && now[2] === made[2])
+    }
+
     // MARK: Deleting
 
     /// The next login is chosen, and a press meant for the one before doesn't delete it (#1057).

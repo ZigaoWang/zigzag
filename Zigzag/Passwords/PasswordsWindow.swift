@@ -107,6 +107,8 @@ final class PasswordsView: NSView {
     private var selection: UUID?
     private var selectedNever: Origin?
     private var rows: [SiteRow] = []
+    /// Every row made so far, by what it says: a search takes rows out and puts them back rather than making them again.
+    private var made: [SiteRow.Content: SiteRow] = [:]
     private var changeObserver: Any?
     private var sleepObservers: [PasswordAuthentication.LockObserver] = []
     private var isLocked = true
@@ -279,6 +281,8 @@ final class PasswordsView: NSView {
             weak = checked.0
             reused = checked.1
             isLoadingVault = false
+            let current = Set(all.map(SiteRow.Content.init) + never.map(SiteRow.Content.init(never:)))
+            made = made.filter { current.contains($0.key) }
             refreshCounts()
             rebuildList(keepsPlace: true)
         }
@@ -332,29 +336,34 @@ final class PasswordsView: NSView {
     /// kind starts at the first.
     private func rebuildList(keepsPlace: Bool = false) {
         let place = keepsPlace ? rows.firstIndex(where: \.isSelected) : nil
-        rows.forEach { $0.removeFromSuperview() }
+        let contents: [SiteRow.Content]
         if category == .never {
-            rows = visibleNever.map { origin in
-                let row = SiteRow(title: origin.displayName, subtitle: origin.scheme == "https" ? String(localized: "Never offer to save", comment: "Under a site in the Passwords window's Never Saved list.") : origin.description, origin: origin)
-                row.onClick = { [weak self] _ in self?.selectNever(origin) }
-                return row
-            }
-            selectedNever = chosen(selectedNever, in: visibleNever, place: place)
+            let shown = visibleNever
+            contents = shown.map(SiteRow.Content.init(never:))
+            selectedNever = chosen(selectedNever, in: shown, place: place)
         } else {
             let shown = visibleCredentials
-            rows = shown.map { credential in
-                let row = SiteRow(title: credential.title.isEmpty ? credential.origin.displayName : credential.title,
-                                  subtitle: credential.shownUsername, origin: credential.origin)
-                row.credentialID = credential.id
-                row.onClick = { [weak self] _ in self?.select(credential.id) }
-                return row
-            }
+            contents = shown.map(SiteRow.Content.init)
             selection = chosen(selection, in: shown.map(\.id), place: place)
         }
-        rows.forEach { list.addSubview($0) }
+        // A site kept twice (once synced, once only here) has one row.
+        var listed = Set<SiteRow.Content>()
+        rows = contents.filter { listed.insert($0).inserted }.map(row(for:))
+        // In the list's order, which VoiceOver and Tab follow.
+        list.subviews = rows
         needsLayout = true
         updateSelection(animated: false)
         updateEmpty()
+    }
+
+    private func row(for content: SiteRow.Content) -> SiteRow {
+        if let row = made[content] { return row }
+        let row = SiteRow(content)
+        row.onClick = { [weak self] _ in
+            if let id = content.credentialID { self?.select(id) } else { self?.selectNever(content.origin) }
+        }
+        made[content] = row
+        return row
     }
 
     /// `id` while it's still shown, else the one now at `place`, else the first.
@@ -642,28 +651,51 @@ private final class PageEmptyView: NSView {
 
 /// A site in the list: its icon, its name over the username, the soft card when chosen.
 private final class SiteRow: InteractiveView {
+    /// What a row stands for and says.
+    nonisolated struct Content: Hashable {
+        let origin: Origin
+        let credentialID: UUID?
+        let title: String
+        let subtitle: String
+
+        init(_ credential: Credential) {
+            origin = credential.origin
+            credentialID = credential.id
+            title = credential.title.isEmpty ? credential.origin.displayName : credential.title
+            subtitle = credential.shownUsername
+        }
+
+        init(never origin: Origin) {
+            self.origin = origin
+            credentialID = nil
+            title = origin.displayName
+            subtitle = origin.scheme == "https" ? String(localized: "Never offer to save", comment: "Under a site in the Passwords window's Never Saved list.") : origin.description
+        }
+    }
+
     let origin: Origin
-    var credentialID: UUID?
+    let credentialID: UUID?
     private let icon = FaviconView()
     private let title: Label
     private let subtitle: Label
     private var animatesNext = false
 
-    init(title: String, subtitle: String, origin: Origin) {
-        self.origin = origin
+    init(_ content: Content) {
+        origin = content.origin
+        credentialID = content.credentialID
         // A list of places on a page: the row's title over its explanation, as Settings and History set them.
-        self.title = Label(title, font: Tokens.Font.row(), color: Tokens.Color.textPrimary)
-        self.subtitle = Label(subtitle, font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
+        title = Label(content.title, font: Tokens.Font.row(), color: Tokens.Color.textPrimary)
+        subtitle = Label(content.subtitle, font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
         super.init(frame: .zero)
         layer?.cornerRadius = Tokens.Radius.row
         layer?.cornerCurve = .continuous
         icon.image = SiteIcon.image(for: origin)
-        self.title.lineBreakMode = .byTruncatingTail
-        self.subtitle.lineBreakMode = .byTruncatingMiddle
-        [icon, self.title, self.subtitle].forEach { addSubview($0) }
+        title.lineBreakMode = .byTruncatingTail
+        subtitle.lineBreakMode = .byTruncatingMiddle
+        [icon, title, subtitle].forEach { addSubview($0) }
         if let url = origin.url, FaviconStore.shared.cachedIcon(for: url) == nil { FaviconStore.shared.prefetch(for: url) }
         setAccessibilityRole(.row)
-        setAccessibilityLabel(String(localized: "\(title), \(subtitle)", comment: "What VoiceOver says for a row in the Passwords window: the site, then the username."))
+        setAccessibilityLabel(String(localized: "\(content.title), \(content.subtitle)", comment: "What VoiceOver says for a row in the Passwords window: the site, then the username."))
         stateDidChange(animated: false)
     }
 
