@@ -114,7 +114,7 @@
   Test: MiniPDFTests.aPDFOnYourMacInZigzagMini
   Test: FileViewerShots.translatingAFileInZigzagMiniSpeaksUnderItsBar
   Test: MiniPDFTests.aMessageInAnInstalledAppMovesUnderAFilesBar
-- Open in Zigzag Mini in the right-click menu of a file's tab, or the tab let go outside the windows with ⌥ held → the file moves into Zigzag Mini, as a page or a PDF does.
+- Open in Zigzag Mini in the right-click menu of a file's tab or a folder's, from the web or on your Mac, or the tab let go outside the windows with ⌥ held → the file or the folder's list moves into Zigzag Mini, as a page or a PDF does.
   Test: TabToMiniTests.aFileInAViewerCanGo
 - A file's tab → the file's icon as Finder shows it, a PDF's too; a file from the web, its site's icon.
   Test: FileViewerShots.aFileTabWearsItsFilesIcon
