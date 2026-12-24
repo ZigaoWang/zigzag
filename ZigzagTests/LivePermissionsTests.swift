@@ -88,6 +88,31 @@ struct LivePermissionsTests {
         #expect(LivePermissions.isAllowedNow(.camera, origin: site, profile: Profile.defaultID) == nil)
     }
 
+    /// An embedded frame's kept Don't Allow is its own: the site's Allow still reaches its pages as an Allow.
+    @Test func anEmbeddedFramesNoLeavesTheSitesAllow() async throws {
+        let suite = "zigzag-live-permissions-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let was = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer {
+            SitePermissions.defaults = was
+            defaults.removePersistentDomain(forName: suite)
+        }
+        let profile = Profile.defaultID, frame = site + "|embed:https://maps.example.net"
+        for (permission, kind) in [(SitePermission.camera, "camera"), (.microphone, "microphone"), (.location, "location")] {
+            SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: true), subject: kind, origin: frame,
+                                           tab: nil, isPrivate: false, profile: profile)
+            #expect(LivePermissions.isAllowedNow(permission, origin: site, profile: profile) == nil)
+            SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: true), subject: kind, origin: site,
+                                           tab: nil, isPrivate: false, profile: profile)
+            #expect(LivePermissions.isAllowedNow(permission, origin: site, profile: profile) == true)
+            #expect(SitePermissions.action(kind, origin: frame, profile: profile) == "deny")
+            // Block in Site Controls is the site's own, and still cuts.
+            SitePermissions.setChoice(.block, for: permission, origin: site, profile: profile)
+            #expect(LivePermissions.isAllowedNow(permission, origin: site, profile: profile) == false)
+        }
+    }
+
     @Test func aBlockClosesTheCallsThatAreUp() async throws {
         guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }
         let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())

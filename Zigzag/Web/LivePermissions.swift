@@ -134,16 +134,12 @@ enum LivePermissions {
         }
     }
 
-    /// What the site is allowed now in `profile`, as the page would see it on its next use. Nil for Ask, which ends
-    /// nothing: the page keeps what it holds and is asked on its next request, as after Reset Permissions.
+    /// What the site is allowed now in `profile`, as the page would see it on its next use: its own kept answer, never
+    /// an embedded frame's, whose No ends nothing. Nil for Ask, which ends nothing either: the page keeps what it holds
+    /// and is asked on its next request, as after Reset Permissions.
     static func isAllowedNow(_ permission: SitePermission, origin: String, profile: UUID) -> Bool? {
-        let choice = permission == .webRTC ? WebRTCProtection.choice(origin: origin, in: nil, profile: profile)
-            : SitePermissions.choice(permission, origin: origin, profile: profile)
-        switch choice {
-        case .allow: return true
-        case .block: return false
-        case .ask: return nil
-        }
+        if permission == .webRTC { return WebRTCProtection.choice(origin: origin, in: nil, profile: profile).allowed }
+        return SitePermissions.action(permission.primaryKind, origin: origin, profile: profile).map { $0 != "deny" }
     }
 }
 
