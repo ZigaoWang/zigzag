@@ -622,6 +622,68 @@ import Testing
         }
     }
 
+    /// A favorite loaded only in another window: kept from now on in a space on another profile, that window's page
+    /// goes there too, so it asks first. Made a tab there, it leaves that page where it is, and nothing is asked.
+    @Test func aFavoriteLoadedOnlyInAnotherWindowAsksWhereItStaysKept() throws {
+        try base.inWindow { controller, space in
+            let home = Library.shared.profileID(ofSpace: space)
+            let other = Library.shared.addSpace(name: "Kept here", profile: Library.shared.addProfile(name: "Kept here").id).id
+            let there = WindowManager.shared.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+            defer {
+                there.window?.close()
+                WindowManager.shared.forgetClosedForTesting()
+            }
+            let across = TabManager(spaceID: other)
+            defer { across.invalidate() }
+            let target = BrowserWindowController(tabManager: across, frame: NSRect(x: 900, y: 0, width: 900, height: 700))
+            defer { target.window?.close() }
+            // As a tile carried over the space's dot leaves it.
+            controller.tabManager.showSpaceKeepingPage(other)
+            let address = try #require(URL(string: "http://127.0.0.1:9/kept"))
+            let row = try #require(Library.shared.addBookmark(url: address.appendingPathComponent("row"), title: "Row", to: other))
+            let tab = Tab(url: address.appendingPathComponent("tab"), title: "Tab", spaceID: other)
+            controller.tabManager.adopt([tab], in: other)
+            var seen: [ConfirmSheet] = []
+            @MainActor func sheet() -> ConfirmSheet? {
+                let new = [controller, target].flatMap { $0.root.overlay.subviews.compactMap { $0 as? ConfirmSheet } }.filter { shown in !seen.contains { $0 === shown } }
+                seen += new
+                return new.last
+            }
+            func gap(_ section: SidebarListView.Section) -> SidebarDrop {
+                SidebarDrop(section: section, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+            }
+            let ways: [(name: String, split: Bool, asks: Bool, move: (TabManager.RowPage) -> Void)] = [
+                ("beside a pinned page", false, true, { controller.dropOnMiddle($0, onto: .pinned(row.id), onRight: true) }),
+                ("beside a tab", false, false, { controller.dropOnMiddle($0, onto: .tab(tab.id), onRight: true) }),
+                ("out of its split, among the pinned", true, true, { controller.pullOut($0, toListAt: (section: .bookmarks, index: 0, folder: nil)) }),
+                ("out of its split, among the tabs", true, false, { controller.pullOut($0, toListAt: (section: .tabs, index: 0, folder: nil)) }),
+                ("among another window's pinned", false, true, { _ = target.take($0.id, from: controller, to: gap(.bookmarks), at: .zero) }),
+                ("among another window's tabs", false, false, { _ = target.take($0.id, from: controller, to: gap(.tabs), at: .zero) }),
+            ]
+            for (i, way) in ways.enumerated() {
+                let marks = (0..<(way.split ? 2 : 1)).map { j in Bookmark(url: address.appendingPathComponent("\(i)/\(j)"), title: "f\(i)\(j)") }
+                if way.split {
+                    Library.shared.addFavoriteSplit(marks, as: PinnedSplit(left: marks[0].id, right: marks[1].id), in: home)
+                } else {
+                    Library.shared.addFavorite(url: marks[0].url, title: marks[0].title, id: marks[0].id, in: home)
+                }
+                let page = there.tabManager.pageTab(for: marks[0])
+                let web = page.ensureWebView()
+                way.move(.pinned(marks[0].id))
+                let asked = sheet()
+                #expect((asked != nil) == way.asks, "\(way.name)")
+                if way.asks {
+                    #expect(page.webView === web && Library.shared.isFavorite(marks[0].id), "\(way.name): nothing moves before the answer")
+                    asked?.debugConfirm()
+                    #expect(page.spaceID == other && Library.shared.spaceID(ofBookmark: marks[0].id) == other, "\(way.name): there in every window")
+                } else {
+                    #expect(page.webView === web && page.spaceID == space && !page.isClosed, "\(way.name): the other window's page stays")
+                }
+                #expect(!Library.shared.isFavorite(marks[0].id), "\(way.name): it went")
+            }
+        }
+    }
+
     /// The page can close itself, go to another window or lose the space it was to go to while the sheet is up: Move
     /// and Reload then moves only what's still there.
     @Test func nothingGoneWhileTheSheetAskedIsMoved() throws {

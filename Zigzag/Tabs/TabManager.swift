@@ -2468,16 +2468,14 @@ final class TabManager {
             let tabs = !alone && pinsGroup(tab) ? tab.groupID.map(tabs(inGroup:)) ?? [tab] : [tab]
             return tabs.flatMap(panes(of:))
         case .pinned(let id):
-            let ids = Library.shared.pinnedSplit(containing: id)?.ids ?? [id]
-            // A favorite made a tab leaves the other windows' pages where they are.
-            return asTab && Library.shared.isFavorite(id) ? ids.compactMap { bookmarkTabs[$0] } : loadedInEveryWindow(ids)
+            return loadedKept(Library.shared.pinnedSplit(containing: id)?.ids ?? [id], asTab: asTab)
         }
     }
 
-    /// These kept pages' loaded ones, in this window and every other: a pinned page moved to another space goes there in
-    /// all of them.
-    func loadedInEveryWindow(_ ids: [UUID]) -> [Tab] {
-        let managers = [self] + WindowManager.shared.controllers.map(\.tabManager)
+    /// These kept pages' loaded ones that move with them, in this window and every other: a pinned page goes to another
+    /// space in all of them. A favorite made a tab (`asTab`) leaves the other windows' pages where they are.
+    func loadedKept(_ ids: [UUID], asTab: Bool = false) -> [Tab] {
+        let managers = asTab && ids.allSatisfy(Library.shared.isFavorite) ? [self] : [self] + WindowManager.shared.controllers.map(\.tabManager)
         var seen = Set<UUID>()
         return ids.flatMap { id in managers.compactMap { $0.bookmarkTab(for: id) } }.filter { $0.webView != nil && seen.insert($0.id).inserted }
     }

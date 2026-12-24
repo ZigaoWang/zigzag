@@ -172,16 +172,16 @@ extension BrowserWindowController {
     /// (`TabManager.middleDrop`): the two side by side, or the page joins the split there. One ⌘Z.
     func dropOnMiddle(_ page: TabManager.RowPage, onto target: TabManager.RowPage, at spot: TabManager.DropSpot, aside before: Bool = false) {
         guard tabManager.middleDrop(page, onto: target, at: spot) != nil else { return }
-        askCrossing(loadedAlone(page), to: tabManager.space(of: target)) { [weak self] in
+        askCrossing(loadedAlone(page, asTab: tabManager.resolved(target).isTab), to: tabManager.space(of: target)) { [weak self] in
             self?.pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) {
                 self?.tabManager.dropOnMiddle(page, onto: target, at: spot, aside: before)
             }
         }
     }
 
-    /// The page's loaded ones without the rest of its split: a pinned page's in every window.
-    private func loadedAlone(_ page: TabManager.RowPage) -> [Tab] {
-        if case .pinned(let id) = tabManager.resolved(page), !Library.shared.isFavorite(id) { return tabManager.loadedInEveryWindow([id]) }
+    /// The loaded pages that move with the page without the rest of its split (`TabManager.loadedKept`).
+    private func loadedAlone(_ page: TabManager.RowPage, asTab: Bool) -> [Tab] {
+        if case .pinned(let id) = tabManager.resolved(page) { return tabManager.loadedKept([id], asTab: asTab) }
         return tabManager.liveTab(of: page).map { [$0] } ?? []
     }
 
@@ -286,11 +286,12 @@ extension BrowserWindowController {
     }
 
     /// One page pulled out of its split or group: the rest close up as Remove from Split View leaves them, and
-    /// `land` puts the page, an item on its own now, where it was let go, in `space`. One ⌘Z.
-    func pullOut(_ page: TabManager.RowPage, to space: UUID?, then land: @escaping (TabManager.RowPage) -> Void) {
+    /// `land` puts the page, an item on its own now, where it was let go, in `space`. `asTab`: a favorite is a tab
+    /// there. One ⌘Z.
+    func pullOut(_ page: TabManager.RowPage, to space: UUID?, asTab: Bool = false, then land: @escaping (TabManager.RowPage) -> Void) {
         let page = tabManager.resolved(page)
         guard canPullOut(page) else { return }
-        askCrossing(loadedAlone(page), to: space) { [weak self] in
+        askCrossing(loadedAlone(page, asTab: asTab), to: space) { [weak self] in
             self?.pageChange(Self.moveTabName) {
                 guard let tabManager = self?.tabManager else { return }
                 // Pulled off the screen, the rest of its group stays there.
@@ -308,7 +309,7 @@ extension BrowserWindowController {
         let space = tabManager.currentSpaceID
         // The list counted a pinned page where it sat in its split; once out, the place after it is one less.
         let was: Int? = if case .pinned(let id) = tabManager.resolved(page) { Library.shared.bookmarks(in: space).firstIndex { $0.id == id } } else { nil }
-        pullOut(page, to: space) { [self] page in
+        pullOut(page, to: space, asTab: place.section == .tabs) { [self] page in
             switch place.section {
             case .bookmarks:
                 let index = was.map { place.index > $0 ? place.index - 1 : place.index } ?? place.index

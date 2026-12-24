@@ -648,6 +648,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         case gap(SidebarListView.Section, index: Int, folder: UUID?, space: UUID)
     }
 
+    /// Whether what lands there is a tab from then on.
+    private func isAmongTabs(_ landing: ListLanding) -> Bool {
+        switch landing {
+        case .middle(let target, _): tabManager.resolved(target).isTab
+        case .gap(let section, _, _, _): section == .tabs
+        }
+    }
+
     /// The row's middle that lit for the item, else where the line showed (in the folder the gap is in). `drop`: the
     /// target another window's line resolved.
     private func listLanding(of page: TabManager.RowPage, to drop: SidebarDrop?, at screenPoint: NSPoint) -> ListLanding {
@@ -684,7 +692,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let ids = Library.shared.pinnedSplit(containing: bookmarkID).map(\.ids) ?? [bookmarkID]
         window?.makeKeyAndOrderFront(nil)
         var landed: NSView?
-        askCrossing(loadedPages(of: page, from: source), to: space) { [weak self, weak source] in
+        askCrossing(loadedPages(of: page, from: source, asTab: isAmongTabs(landing)), to: space) { [weak self, weak source] in
             guard let self else { return }
             // Sharing windows have the same pages (#162): nothing to bring over.
             if let source, source.tabManager.store !== tabManager.store {
@@ -4889,7 +4897,7 @@ extension BrowserWindowController: SidebarDelegate {
             return tabManager.tabs(inGroup: id).flatMap(tabManager.panes(of:))
         }.flatMap { $0 }
         let open = tabs + groups
-            + tabManager.loadedInEveryWindow(markedPinPages(pins) + folders.flatMap { Library.shared.allBookmarkIDs(inFolder: $0) })
+            + tabManager.loadedKept(markedPinPages(pins) + folders.flatMap { Library.shared.allBookmarkIDs(inFolder: $0) })
         confirmProfileCrossing(open, to: spaceID) { [weak self] in
             self?.movePickedSidebarSetNow(all, to: spaceID, name: name)
         }
@@ -5089,13 +5097,13 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     /// The loaded pages that move with an item. Carried from another window (`source`), a kept page counts once for the
-    /// two, even loaded in both.
-    private func loadedPages(of page: TabManager.RowPage, from source: BrowserWindowController?) -> [Tab] {
-        guard let source, case .pinned(let id) = page else { return tabManager.loadedPages(of: page, alone: true) }
+    /// two, even loaded in both. `asTab`: it's to be a tab (`TabManager.loadedKept`).
+    private func loadedPages(of page: TabManager.RowPage, from source: BrowserWindowController?, asTab: Bool = false) -> [Tab] {
+        guard let source, case .pinned(let id) = page else { return tabManager.loadedPages(of: page, alone: true, asTab: asTab) }
         let ids = Library.shared.pinnedSplit(containing: id)?.ids ?? [id]
         let both = Set(openPages(ids, from: source).map(\.id))
         return ids.compactMap { id in openPages([id], from: source).first { $0.webView != nil } }
-            + tabManager.loadedInEveryWindow(ids).filter { !both.contains($0.id) }
+            + tabManager.loadedKept(ids, asTab: asTab).filter { !both.contains($0.id) }
     }
 
     /// The open pages behind a picked selection: its tabs, its pinned pages (a split's other half included) and every
@@ -5115,7 +5123,7 @@ extension BrowserWindowController: SidebarDelegate {
         }
         var found = openPages(ids, from: source)
         var seen = Set(found.map(\.id))
-        found += tabManager.loadedInEveryWindow(ids).filter { seen.insert($0.id).inserted }
+        found += tabManager.loadedKept(ids).filter { seen.insert($0.id).inserted }
         for item in items {
             guard case .tab(let id) = item else { continue }
             for manager in [source.tabManager, tabManager] {
@@ -6325,19 +6333,19 @@ extension BrowserWindowController {
     private func dropped(_ page: TabManager.RowPage, at point: NSPoint, pulled: Bool) -> (handled: Bool, landing: NSView?) {
         guard let window, pulled || !tabManager.isPrivate else { return (false, nil) }
         if !pulled, let other = otherWindowForFavorite(at: point) { return (true, other.take(page.id, from: self, at: point)) }
-        let change: (UUID?, @escaping () -> Void) -> Void = { [self] space, land in
-            if pulled { pullOut(page, to: space) { _ in land() } } else { land() }
+        func change(to space: UUID?, asTab: Bool, _ land: @escaping () -> Void) {
+            if pulled { pullOut(page, to: space, asTab: asTab) { _ in land() } } else { land() }
         }
         if let split = sidebar.list.externalSplitTarget {
-            change(tabManager.space(of: split.page)) { [self] in dropOnMiddle(page, onto: split.page, onRight: split.onRight) }
+            change(to: tabManager.space(of: split.page), asTab: tabManager.resolved(split.page).isTab) { [self] in dropOnMiddle(page, onto: split.page, onRight: split.onRight) }
             return (true, shownView(of: split.page))
         }
         if let target = takeGridTarget(single: true) {
-            change(tabManager.currentSpaceID) { [self] in drop([page], dragged: page, on: target) }
+            change(to: tabManager.currentSpaceID, asTab: false) { [self] in drop([page], dragged: page, on: target) }
             return (true, shownView(of: page))
         }
         if let dot = sidebar.spaceDot(at: window.convertPoint(fromScreen: point)) {
-            change(dot) { [self] in
+            change(to: dot, asTab: true) { [self] in
                 switch tabManager.place(of: page) {
                 // A favorite has no space: on a dot it's a tab there, at the top, as a tab is.
                 case .tabs, .favorites: move(page, to: .tabs, at: TabManager.ItemLanding(space: dot, index: 0))
