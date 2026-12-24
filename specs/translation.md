@@ -38,3 +38,9 @@
 ## While a page is translated
 - Another page arrives in the tab while the one before is still being read → it isn't taken as translated; it's translated or offered on its own.
   Test: PageTranslatorTests.aPageArrivingWhileOneIsReadIsntTakenAsTranslated
+- Another toast comes up meanwhile, like Undo → progress leaves it up, and "Translating…" shows again once it has gone. The translate button shows the page is still being translated. A translation you ask for shows at once.
+  Test: PageTranslatorTests.translatingLeavesAnotherToastUp
+- Go to another tab → the toast about the page you left goes with it, and any other toast stays.
+  Test: PageTranslatorTests.translatingLeavesAnotherToastUp
+- Text a translated page adds or changes → translated without a toast, also when you go to another tab and come back.
+  Test: PageTranslatorTests.catchingUpSaysNothingWhenYouComeBack

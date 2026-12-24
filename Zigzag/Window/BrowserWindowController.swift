@@ -2652,8 +2652,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// Tabs whose page is being read to work out what to translate, before their translation starts, and which
     /// document it is (`Tab.documentCommits`).
     private var planningTranslation: [ObjectIdentifier: Int] = [:]
-    /// The tab whose "Translating…" is showing.
-    private weak var translationToastTab: Tab?
     /// Sites already offered this session, so browsing a site in another language doesn't ask on every page.
     private var translationDeclined: Set<String> = []
     /// Sites translated this session and their source language; their other pages auto-translate when in that language.
@@ -2678,18 +2676,21 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         MiniWindowController.all.first { $0.tab === tab && $0.holdsPage }
     }
 
-    /// A translation toast over the page it's about: a Zigzag Mini's, or this window's.
+    /// A translation toast over the page it's about: a Zigzag Mini's, or this window's. The page's web view is its
+    /// owner, so it goes with that page and never takes another toast down with it.
     private func translationToast(_ tab: Tab, _ text: String, symbol: String, action: (title: String, run: () -> Void)? = nil,
                                   duration: TimeInterval, announces: Bool = true) {
         if let mini = translationMini(tab) {
-            Toast.show(text, symbol: symbol, action: action, duration: duration, over: mini.overlay, area: mini.overlay.bounds, announces: announces)
+            Toast.show(text, symbol: symbol, action: action, duration: duration, over: mini.overlay, area: mini.overlay.bounds, announces: announces, owner: tab.webView)
         } else {
-            Toast.show(text, symbol: symbol, action: action, duration: duration, announces: announces, in: self)
+            Toast.show(text, symbol: symbol, action: action, duration: duration, owner: tab.webView, announces: announces, in: self)
         }
     }
 
-    private func hideTranslationToast(_ tab: Tab) {
-        if let mini = translationMini(tab) { Toast.hide(over: mini.overlay) } else { Toast.hide(in: self) }
+    /// Takes down the translation toast about the page in `webView`, here or over its Zigzag Mini.
+    private func hideTranslationToast(for webView: WKWebView) {
+        Toast.hide(for: webView, in: self)
+        for mini in MiniWindowController.all { Toast.hide(for: webView, over: mini.overlay) }
     }
 
     /// The page the visible translation offer is for; removed when the tab or page changes.
@@ -2832,7 +2833,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if let running = translations.run(for: key), running.quiet { endTranslation(running, for: key) }
         // Already on its way: asked again, it just says so.
         if let running = translations.run(for: key) {
-            if translationInView(tab) { showTranslating(running) }
+            if translationInView(tab) { showTranslating(running, asked: asked) }
             return
         }
         guard !isPlanningTranslation(tab) else { return }
@@ -2843,7 +2844,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             tab.isTranslated = false
             if let site { translatedSites[site] = nil }
             updateTranslateButton()
-            if translationInView(tab) { hideTranslationToast(tab) }
+            hideTranslationToast(for: webView)
             return
         }
         let document = tab.documentCommits
@@ -2892,14 +2893,15 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 }
                 return
             }
-            self.startTranslating(tab, webView: webView, pieces: text.pieces, shown: Set(text.shown ?? []), groups: groups, into: target, site: site)
+            self.startTranslating(tab, webView: webView, pieces: text.pieces, shown: Set(text.shown ?? []), groups: groups, into: target, site: site, asked: asked)
         }
     }
 
-    private func showTranslating(_ run: PageTranslation, announces: Bool = true) {
-        guard let tab = run.tab else { return }
-        let inMini = translationMini(tab) != nil
-        if !inMini { translationToastTab = tab }
+    /// A translation just `asked` for takes the place of any toast; otherwise another one that's up, like Undo, stays
+    /// until it goes.
+    private func showTranslating(_ run: PageTranslation, asked: Bool = false, announces: Bool = true) {
+        guard let tab = run.tab, let webView = run.webView,
+              asked || !Toast.showsAnother(than: webView, over: translationMini(tab)?.overlay ?? root.overlay) else { return }
         let percent = PageTranslator.percent(run.fraction)
         let text = percent > 0
             ? String(localized: "Translating from \(run.name)… \(percent)%", comment: "Toast while a page is translated, with how much is done. The language is its name, like French; then a percent, like 40%.")
@@ -2907,20 +2909,18 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         translationToast(tab, text, symbol: "translate", duration: Self.translationTimeout + 5, announces: announces)
     }
 
-    /// Another page came into view (another tab chosen): the toast of a translation
-    /// running for the page that left goes, and the one for the page now in view, if it's translating, shows.
+    /// Another page came into view (another tab chosen): the translation toast about the page that left goes, and the
+    /// one for the page now in view, if it's translating, shows.
     func translationViewChanged() {
         withdrawStaleTranslationOffer()
-        if let shown = translationToastTab, !translationInView(shown) || translations.run(for: ObjectIdentifier(shown)) == nil {
-            translationToastTab = nil
-            Toast.hide(in: self)
-        }
-        if translationToastTab == nil, let inView = tabManager.selectedTab, let run = translations.run(for: ObjectIdentifier(inView)) { showTranslating(run) }
+        let tab = tabManager.selectedTab, page = Toast.owner(in: self) as? WKWebView
+        if let page, page !== tab?.webView { Toast.hide(for: page, in: self) }
+        if let tab, page !== tab.webView, let run = translations.run(for: ObjectIdentifier(tab)), !run.quiet { showTranslating(run) }
     }
 
     /// `quiet`: a round for text a translated page added or changed, from `source`, the page's language.
     private func startTranslating(_ tab: Tab, webView: WKWebView, pieces: [String], shown: Set<Int>, groups: [PageTranslator.Group],
-                                  into target: Locale.Language, site: String?, quiet: Bool = false, from source: Locale.Language? = nil) {
+                                  into target: Locale.Language, site: String?, asked: Bool = false, quiet: Bool = false, from source: Locale.Language? = nil) {
         var names: [String] = []
         for group in groups where !names.contains(PageTranslator.name(of: group.source)) { names.append(PageTranslator.name(of: group.source)) }
         let run = PageTranslation(tab: tab, webView: webView, name: Words.list(names), site: site, source: quiet ? source : groups.first?.source, quiet: quiet)
@@ -2934,7 +2934,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard let self, let run, change == .document || change == .webView || (change == .url && !run.onItsPage) else { return }
             self.endTranslation(run, for: key)
         }
-        if !quiet, translationInView(tab) { showTranslating(run) }
+        if !quiet, translationInView(tab) { showTranslating(run, asked: asked) }
         watchTranslation(run, for: key)
         run.host.translate(webView, pieces: pieces, shown: shown, groups: groups, into: target,
                            memory: tab.isPrivate ? TranslationMemory() : .shared, samePage: { [weak run] in run?.onItsPage ?? false },
@@ -2943,7 +2943,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             run.lastProgress = Date()
             run.fraction = fraction
             guard !run.quiet else { return }
-            if let tab = run.tab, self.translationToastTab === tab || self.translationMini(tab) != nil, self.translationInView(tab) { self.showTranslating(run, announces: false) }
+            if let tab = run.tab, self.translationInView(tab) { self.showTranslating(run, announces: false) }
         }, completion: { [weak self, weak run, weak tab] result in
             guard let self, let run, self.translations.isCurrent(run, for: key) else { return }
             self.endTranslation(run, for: key)
@@ -3027,11 +3027,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         run.host.view.removeFromSuperview()
         run.token = nil
         run.timeout?.cancel()
-        if let tab = run.tab, translationMini(tab) != nil { hideTranslationToast(tab) }
-        if let tab = run.tab, translationToastTab === tab {
-            translationToastTab = nil
-            Toast.hide(in: self)
-        }
+        if !run.quiet, let webView = run.webView { hideTranslationToast(for: webView) }
         // Failed, timed out or cancelled too: the button leaves the accent.
         updateTranslateButton()
     }

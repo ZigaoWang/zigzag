@@ -1197,10 +1197,20 @@ enum Toast {
     }
 
     /// Hides this window's toast only if it's still the one for `owner`.
-    static func hide(for owner: AnyObject, in controller: BrowserWindowController) {
-        let state = state(for: controller.root.overlay)
+    static func hide(for owner: AnyObject, in controller: BrowserWindowController) { hide(for: owner, over: controller.root.overlay) }
+
+    /// The same, over `host`.
+    static func hide(for owner: AnyObject, over host: NSView) {
+        let state = state(for: host)
         guard state.owner === owner, state.toast?.dismissing == false else { return }
-        hide(in: controller)
+        hide(over: host)
+    }
+
+    /// Whether a toast other than `owner`'s is up over `host`.
+    static func showsAnother(than owner: AnyObject, over host: NSView) -> Bool {
+        let state = state(for: host)
+        guard let toast = state.toast, toast.superview === host, !toast.dismissing else { return false }
+        return state.owner !== owner
     }
 
     /// The owner of this window's current toast, if any.
@@ -1217,8 +1227,7 @@ enum Toast {
                      duration: TimeInterval = 1.3, closes: Bool = false, owner: AnyObject? = nil, announces: Bool = true,
                      onClose: (() -> Void)? = nil, in controller: BrowserWindowController, busy: Bool = false) {
         show(text, symbol: symbol, action: action, actionMenu: actionMenu, options: options, duration: duration, closes: closes, over: controller.root.overlay, area: area(in: controller),
-             busy: busy, announces: announces, onClose: onClose)
-        state(for: controller.root.overlay).owner = owner
+             busy: busy, announces: announces, owner: owner, onClose: onClose)
     }
 
     /// Over the page, or with the desk open, over the desk, clear of its search field.
@@ -1284,7 +1293,7 @@ enum Toast {
     static func show(_ text: String, symbol: String? = nil, action: (title: String, run: () -> Void)? = nil,
                      actionMenu: (() -> NSMenu?)? = nil, options: (() -> [MenuPanel.Entry])? = nil,
                      duration: TimeInterval = 1.3, closes: Bool = false, over host: NSView, area: NSRect, busy: Bool = false,
-                     announces: Bool = true, onClose: (() -> Void)? = nil) {
+                     announces: Bool = true, owner: AnyObject? = nil, onClose: (() -> Void)? = nil) {
         let state = state(for: host)
         let toast: ToastView
         let isNew: Bool
@@ -1375,7 +1384,7 @@ enum Toast {
         }
         // A repeat that's still up (zoom 90% → 80%) only changes the number: it comes from a key, so nothing moves.
         state.toast = toast
-        state.owner = nil
+        state.owner = owner
         state.hideWork?.cancel()
         // Toasts with an action wait for the pointer to leave before going, however long it stays, so Undo never
         // slips away from under it.
