@@ -54,8 +54,10 @@
   Test: LeavePageTests.quittingPastAPageThatDoesntAskLeavesTheQuitKeyToAsk
 - Press the Quit key with the window in the Dock and Ask before quitting on → the window comes back out to ask.
   Test: QuitDownloadsTests.theWindowThatAsksComesOutOfTheDock
-- Press the Quit key with another of Zigzag's questions up (Clear history, Restore…) → that one closes unanswered, as with Esc, and “Quit Zigzag?” is asked. The Quit key again quits.
+- Press the Quit key with another of Zigzag's questions up (Clear history, Restore…) → that one closes unanswered, as with Esc, and “Quit Zigzag?” is asked.
   Test: QuitDownloadsTests.quittingOverAnotherQuestionCancelsItAndAsks
+- Press the Quit key again while “Quit Zigzag?” is up → Zigzag quits.
+  Test: QuitDownloadsTests.theQuitKeyAgainQuits
 - Close a tab whose page doesn't ask, or one you haven't used → it closes at once.
   Test: LeavePageTests.aPageThatNeverAsksClosesAtOnce
   Test: LeavePageTests.aPageNotUsedYetClosesWithoutAsking
