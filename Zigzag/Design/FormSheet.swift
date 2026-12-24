@@ -9,7 +9,7 @@ import AppKit
 /// keyboard: typing goes to its fields, and shortcuts like ⌘W don't reach the page or window behind it.
 final class FormSheet: NSView, NSTextFieldDelegate {
     /// One line of the form: a control with its label before it, or, with no label, something as wide as the form
-    /// (a field, a line of text).
+    /// (a field, a line of text). With an empty label, a control starts on the others' edge with nothing before it.
     struct Row {
         var label: String?
         var view: NSView

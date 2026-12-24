@@ -94,6 +94,32 @@ import Testing
         }
     }
 
+    /// The picker's name comes first, then the folder menu with a new folder's field right under it, all three the same
+    /// width; Add to Favorites takes away the folder, never the name.
+    @Test func thePickersFieldsLineUp() throws {
+        try scratch { space, _, _ in
+            let host = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 700))
+            let sheet = SavePlaceSheet.show(page: page(), spaceID: space, in: host) { _ in }
+            defer { sheet.close() }
+            let folder = try #require(sheet.selfAndDescendants(of: DropdownButton.self).first)
+            let fields = sheet.selfAndDescendants(of: FilledField.self)
+            try #require(fields.count == 2)
+            let name = fields[0], newFolder = fields[1]
+            #expect(name.stringValue == "A Page")
+            // New Folder…, the menu's last item.
+            try #require(folder.actions.last).run()
+            #expect(!newFolder.isHidden)
+            #expect(name.frame.maxY < folder.frame.minY && folder.frame.maxY < newFolder.frame.minY)
+            #expect(name.frame.minX > 0)
+            for control in [folder, newFolder] as [NSView] {
+                #expect(control.frame.minX == name.frame.minX && control.frame.width == name.frame.width)
+            }
+            let favorites = try #require(sheet.selfAndDescendants(of: Toggle.self).first)
+            favorites.onChange?(true)
+            #expect(folder.isHidden && newFolder.isHidden && !name.isHidden)
+        }
+    }
+
     /// A group pinned with the picker into a folder: its own folder goes inside that one, every page still in it, named
     /// as the picker said.
     @Test func aGroupPinnedIntoAFolderGoesWhole() throws {

@@ -26,8 +26,8 @@ enum SavePlaceSheet {
 
         /// The folders the folder menu offers, in its order: nil is the top of Pinned.
         var folderIDs: [UUID?] = []
-        /// The row the new folder's field sits in, shown only once New Folder… is chosen.
-        let newFolderRow = 2
+        /// The folder menu's row, and the new folder's field under it, shown only once New Folder… is chosen.
+        let folderRow = 1, newFolderRow = 2
         var form: FormSheet?
 
         func refreshFolders(_ folderID: UUID?) {
@@ -47,9 +47,9 @@ enum SavePlaceSheet {
         refreshFolders(last.folderID)
 
         var rows = [
-            FormSheet.Row(label: String(localized: "Folder", comment: "Label of the folder menu in the sheet that saves a page to a place."), view: folderChoice),
-            FormSheet.Row(label: nil, view: name),
-            FormSheet.Row(label: nil, view: newFolder, isHidden: true),
+            FormSheet.Row(label: String(localized: "Name", comment: "Label of the name field in the sheet that saves a page to a place: what the saved page is called."), view: name),
+            FormSheet.Row(label: String(localized: "Folder", comment: "Label of the folder menu in the sheet that saves a page to a place."), view: folderChoice, fills: true),
+            FormSheet.Row(label: "", view: newFolder, isHidden: true),
         ]
         // A group pins as a folder in the space; Favorites take pages and split views, not folders.
         if case .group = kind {} else { rows.append(FormSheet.Row(label: InEverySpace.title, view: everySpace)) }
@@ -83,7 +83,7 @@ enum SavePlaceSheet {
             form?.revalidate()
         }
         everySpace.onChange = { on in
-            form?.setHidden(on, forRow: 0)
+            form?.setHidden(on, forRow: folderRow)
             form?.setHidden(on, forRow: newFolderRow)
             form?.layoutSubtreeIfNeeded()
             form?.revalidate()
