@@ -84,7 +84,6 @@ final class WebStoreOffer: FloatingPanelView {
         tabToken = controller.tabManager.selectedTab?.changed.observe { [weak self] change in
             guard let self, change == .title || change == .loading else { return }
             self.refreshName()
-            self.place()
             // A new title is a new listing too (the store changes listings without loading a page).
             if self.controller?.tabManager.selectedTab?.isLoading == false { self.loadIcon() }
         }
@@ -232,12 +231,12 @@ final class WebStoreOffer: FloatingPanelView {
         return name.lineHeight + 2 + line.height(forWidth: width)
     }
 
-    /// At the top of the page, in the middle: as wide as the name and the line need to stay on one line, up to the
-    /// page's width, and as tall as the line once it wraps.
+    /// At the top of the page, in the middle: as wide as the line needs to stay on one line, up to the page's width,
+    /// and as tall as the line once it wraps. A long name is cut, so the bar doesn't change width with each step.
     private func place() {
         guard let card = controller?.root.cardFrame else { return }
         let fixed = textX + rightRoom
-        let width = max(0, CardOverThePage.width(measured: ceil(fixed + max(name.inkWidth, line.inkWidth)), in: card))
+        let width = max(0, CardOverThePage.width(measured: ceil(fixed + line.inkWidth), in: card))
         let height = Self.pad * 2 + max(Self.iconSide, block(for: labelWidth(in: width)))
         frame = NSRect(x: round(card.midX - width / 2), y: card.minY + Tokens.Space.x3, width: width, height: height)
         needsLayout = true

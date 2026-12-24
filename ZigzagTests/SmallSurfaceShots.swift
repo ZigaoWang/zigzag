@@ -9,11 +9,11 @@ import WebKit
 struct SmallSurfaceShots {
     private func pump(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 
-    private func window(dark: Bool) -> (BrowserWindowController, Tab, () -> Void) {
+    private func window(dark: Bool, title: String = "Example") -> (BrowserWindowController, Tab, () -> Void) {
         let library = Library.shared.snapshot
         let space = Library.shared.spaces[0].id
         let manager = TabManager(spaceID: space)
-        let tab = Tab(url: URL(string: "https://example.com/")!, title: "Example", spaceID: space)
+        let tab = Tab(url: URL(string: "https://example.com/")!, title: title, spaceID: space)
         manager.adopt([tab], in: space)
         manager.select(tab)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 680))
@@ -228,6 +228,23 @@ struct SmallSurfaceShots {
         #expect(offer.debugName.frame.minX + Label.inset == pad + side + Tokens.Space.x3)
         let close = try #require(parts.compactMap { $0 as? IconButton }.first)
         #expect(close.frame.maxX == offer.bounds.maxX - Tokens.Space.x2)
+    }
+
+    /// A long name is cut before the button, and the bar is as wide in each step.
+    @Test func webStoreOfferKeepsItsWidthWithALongName() throws {
+        let (controller, _, done) = window(dark: false, title: "Grammarly: AI Writing Assistant and Grammar Checker App - Chrome Web Store")
+        defer { WebStoreOffer.hide(); done() }
+        WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller)
+        let offer = try #require(WebStoreOffer.debugCurrent)
+        #expect(offer.frame.width == CardOverThePage.width, "open: \(offer.frame)")
+        let stages: [BrowserWindowController.InstallStage] = [.downloading, .adding, .cancelled]
+        for stage in stages {
+            WebStoreOffer.debugStage(stage)
+            #expect(offer.frame.width == CardOverThePage.width, "\(stage): \(offer.frame)")
+        }
+        offer.layoutSubtreeIfNeeded()
+        #expect(!offer.debugName.fitsOneLine(offer.debugName.frame.width))
+        #expect(offer.debugName.frame.maxX <= offer.debugButton.frame.minX)
     }
 
     /// The store bar offers Try Again only where the store or WebKit could answer differently the next time.
