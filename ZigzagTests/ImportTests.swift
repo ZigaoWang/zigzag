@@ -958,6 +958,27 @@ struct ImportStopTests {
         #expect(store.tree(work).allPages.map(\.title) == ["Mine"])
         #expect(report.stayed == ["A profile made for the import stays."])
     }
+
+    /// A pinned page, a favorite and two Bookmarks taken back are "4 bookmarks", never "2 bookmarks" twice.
+    @Test func pinsAndBookmarksTakenBackAreOneNumber() async {
+        await BookmarkStoreTests.loaded()
+        let before = Library.shared.snapshot, bookmarksBefore = BookmarkStore.shared.snapshot
+        defer {
+            Library.shared.restore(before)
+            BookmarkStore.shared.restore(bookmarksBefore)
+        }
+        let undo = ImportUndo(), profile = UUID()
+        let mark = undo.mark()
+        let space = Library.shared.addSpace(name: "Imported \(UUID().uuidString)")
+        Library.shared.addBookmark(url: URL(string: "https://example.com/pinned")!, title: "Pinned", to: space.id)
+        Library.shared.addFavorite(url: URL(string: "https://example.com/favorite-\(space.id)")!, title: "Favorite", in: Profile.defaultID)
+        undo.record(since: mark)
+        let pages = ["one", "two"].map { BookmarkExchange.Incoming(url: URL(string: "https://\($0).test/")!, title: $0, folders: []) }
+        undo.recordBookmarks(profile: profile, added: await BookmarkExchange.importPages(pages, into: profile, in: nil))
+        let report = await undo.undo()
+        #expect(report.takenBack.filter { $0.contains("bookmark") } == ["4 bookmarks"])
+        #expect(report.stayed.isEmpty)
+    }
 }
 
 /// The Import window laid out with no browser, with some, and going from one to the other: everything it shows has
