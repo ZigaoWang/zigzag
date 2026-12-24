@@ -2159,6 +2159,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var profileRows: [ProfileSettingsRow] = []
     /// Download rule boxes in order with their rule ids, for drag reordering.
     private var downloadRuleRows: [(id: UUID, row: FoldBox)] = []
+    /// The rules as last listed, file types too, and each one's switch.
+    private var listedDownloadRules: [DownloadRule] = []
+    private var downloadRuleToggles: [UUID: Toggle] = [:]
     /// The profiles whose answers about the rules, and whose trusted certificates, are listed.
     private var downloadRulesProfile: UUID?
     private var certificatesProfile: UUID?
@@ -2413,7 +2416,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             guard let self else { return }
             DownloadRuleSheet.show(in: self, kind: .saveToFolder)
         }
-        downloadRulesToken = DownloadRulesStore.shared.changed.observe { [weak self] in self?.reloadDownloadRules() }
+        downloadRulesToken = DownloadRulesStore.shared.changed.observe { [weak self] in self?.downloadRulesChanged() }
         refreshDownloadPlaceRules()
         downloadRuleTest.field.delegate = self
         let testRow = FormRow(title: String(localized: "Test an address", comment: "A setting in Settings › Downloads: a field to type an address and see which rule takes it."),
@@ -4835,6 +4838,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Shortcuts' boxes, one per menu, and Downloads' rule boxes.
     var debugShortcutBoxes: [FoldBox] { shortcutsGroup.rows.compactMap { $0 as? FoldBox } }
     var debugRuleBoxes: [FoldBox] { downloadRuleRows.map(\.row) }
+    /// A download rule's switch, or a file type's.
+    func debugRuleToggle(_ id: UUID) -> Toggle? { downloadRuleToggles[id] }
     var debugDeveloperSitesBox: FoldBox? { developmentSitesGroup.rows.first as? FoldBox }
     /// Search Includes' source rows and toggles.
     var debugSearchIncludeRows: [FormRow] { searchIncludesGroup.rows.compactMap { $0 as? FormRow } }
@@ -5538,9 +5543,32 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         String(localized: "Rules run from the top. Drag one to change its order.", comment: "Under the download rules in Settings › Downloads, when there are two or more: the first match wins, and dragging a rule changes the order.")
     }
 
+    /// A rule turned on or off flips its switch in place, so the keyboard stays on it; anything else lists them again.
+    private func downloadRulesChanged() {
+        let rules = DownloadRulesStore.shared.rules
+        func switchedOn(_ rules: [DownloadRule]) -> [DownloadRule] {
+            rules.map { rule in
+                var rule = rule
+                rule.isEnabled = true
+                return rule
+            }
+        }
+        guard switchedOn(rules) == switchedOn(listedDownloadRules) else { return reloadDownloadRules() }
+        listedDownloadRules = rules
+        for rule in rules { downloadRuleToggles[rule.id]?.isOn = rule.isEnabled }
+        updateDownloadRuleTest()
+    }
+
+    /// A listed rule as it is now: its switch may have been flipped since.
+    private static func current(_ rule: DownloadRule) -> DownloadRule {
+        DownloadRulesStore.shared.rules.first { $0.id == rule.id } ?? rule
+    }
+
     /// The rules, the file types and the test address, laid out once their rows are all there.
     private func reloadDownloadRules() {
         layingOutOnce {
+            listedDownloadRules = DownloadRulesStore.shared.rules
+            downloadRuleToggles = [:]
             listDownloadRules()
             reloadDownloadTypes()
             updateDownloadRuleTest()
@@ -5568,13 +5596,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         for rule in rules {
             let toggle = Toggle(isOn: rule.isEnabled)
             toggle.onChange = { isOn in DownloadRulesStore.shared.setEnabled(isOn, for: rule.id) }
+            downloadRuleToggles[rule.id] = toggle
             toggle.setAccessibilityLabel(String(localized: "Turn \(rule.name) on or off", comment: "A download rule's switch for VoiceOver. The placeholder is the rule's name."))
 
             let edit = IconButton(symbol: "slider.horizontal.3", size: .compact,
                                   toolTip: String(localized: "Change Rule", comment: "Tooltip of the button that changes a download rule."))
             edit.onClick = { [weak self] _ in
                 guard let self else { return }
-                DownloadRuleSheet.show(in: self, kind: rule.action.kind, rule: rule)
+                DownloadRuleSheet.show(in: self, kind: rule.action.kind, rule: Self.current(rule))
             }
             let remove = IconButton(symbol: "trash", size: .compact,
                                     toolTip: String(localized: "Delete Rule", comment: "Tooltip of the button that deletes a download rule."))
@@ -5615,7 +5644,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                     let forget = IconButton(symbol: "xmark", size: .compact,
                                             toolTip: String(localized: "Forget the Answer for Every Site", comment: "Tooltip of the button that forgets a download rule's standing answer about handing off, which it was given for every site."))
                     forget.onClick = { _ in
-                        var remembered = rule
+                        var remembered = Self.current(rule)
                         remembered.handoffAnswer = nil
                         DownloadRulesStore.shared.update(remembered)
                         reload()
@@ -5697,6 +5726,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             let types = DownloadRule.Match.extensions(in: rule.pattern).joined(separator: ", ")
             let toggle = Toggle(isOn: rule.isEnabled)
             toggle.onChange = { isOn in DownloadRulesStore.shared.setEnabled(isOn, for: rule.id) }
+            downloadRuleToggles[rule.id] = toggle
             toggle.setAccessibilityLabel(String(localized: "Turn \(types) on or off", comment: "A per-extension destination's switch for VoiceOver. The placeholder is the file extensions it names, like pdf, epub."))
 
             let previous = index > 0 ? rules[index - 1].id : nil
@@ -5714,7 +5744,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                   toolTip: String(localized: "Change File Type", comment: "Tooltip of the button that changes a per-extension destination."))
             edit.onClick = { [weak self] _ in
                 guard let self else { return }
-                DownloadRuleSheet.show(in: self, kind: rule.action.kind, rule: rule)
+                DownloadRuleSheet.show(in: self, kind: rule.action.kind, rule: Self.current(rule))
             }
             let remove = IconButton(symbol: "trash", size: .compact,
                                     toolTip: String(localized: "Delete File Type", comment: "Tooltip of the button that deletes a per-extension destination."))

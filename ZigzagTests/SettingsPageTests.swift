@@ -1329,6 +1329,34 @@ struct SettingsLazyBuildTests {
 
     private func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
 
+    /// A rule's switch stays the same one as it's flipped, there or elsewhere, so the keyboard stays on it and its knob
+    /// slides (#1057). What's done from its row afterwards keeps the switch as it is now.
+    @Test func aRulesSwitchStaysPutWhenFlipped() throws {
+        var rule = DownloadRule(name: "Handed", pattern: "handed.example", action: DownloadRuleAction(kind: .openURL))
+        rule.handoffAnswer = "handOff"
+        let type = DownloadRule(name: "", match: .fileType, pattern: "pdf", action: DownloadRuleAction(kind: .saveToFolder))
+        try withRules([rule, type]) {
+            let store = DownloadRulesStore.shared
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+            let settings = settings(.downloads)
+            window.contentView?.addSubview(settings)
+            settings.layoutSubtreeIfNeeded()
+            let toggles = try [rule, type].map { try #require(settings.debugRuleToggle($0.id)) }
+            for (index, toggle) in toggles.enumerated() {
+                #expect(toggle.accessibilityPerformPress())
+                #expect(!toggle.isOn && !store.rules[index].isEnabled)
+                #expect(toggle.window === window && settings.debugRuleToggle(store.rules[index].id) === toggle)
+            }
+            // Flipped elsewhere, the same switch follows.
+            store.setEnabled(true, for: type.id)
+            #expect(toggles[1].isOn && settings.debugRuleToggle(type.id) === toggles[1])
+            let row = try #require(settings.debugRuleBoxes.first?.rows.first)
+            #expect(try #require(all(row.control).compactMap { $0 as? IconButton }.first).accessibilityPerformPress())
+            #expect(store.rules[0].handoffAnswer == nil && !store.rules[0].isEnabled)
+            #expect(settings.debugRuleToggle(rule.id)?.isOn == false)
+        }
+    }
+
     /// Another profile chosen in the column: the rules list its answers, and × forgets the one it lists (#1057).
     @Test func theRulesListTheAnswersOfTheProfileChosen() throws {
         let rule = DownloadRule(name: "Shared", pattern: "shared.example", action: DownloadRuleAction(kind: .openURL))
