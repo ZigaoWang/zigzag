@@ -582,6 +582,7 @@
   Test: UnloadedTabTests.aWokenTabStaysSignedInAfterWebKitsNetworkProcessEnds
 - A page too busy to answer as its tab goes to sleep on its own → it sleeps once the page answers, with its sessionStorage, waiting up to 10 seconds when memory is short and 30 otherwise; shown again meanwhile, it stays awake.
   Test: UnloadedTabTests.aBusyPageSleepingForMemoryKeepsItsSessionStorage
+  Test: UnloadedTabTests.aTabGoneBackToAsItGoesToSleepStaysAwake
 - A page that never answers → it still sleeps for memory once the 10 seconds are up.
   Test: UnloadedTabTests.aPageThatNeverAnswersStillSleepsForMemory
 - WebKit's network process ends while a tab is open → reloaded, its page still has its session cookies.

@@ -1014,18 +1014,24 @@ final class Tab: NSObject {
         }
         // Let a loading page finish (a redirect after wake, #305); retry next time. Not one stuck in a loop.
         guard !webView.isLoading || chosen || reason == EnergyWatch.sleepReason else { return }
-        // Shown again while the page was asked: it stays.
-        if chosen || reason != EnergyWatch.sleepReason, !TabManager.mayStillSleep(self) { return }
+        guard mayGoOnToSleep(because: reason, chosen: chosen) else { return }
         // WebKit's copy of every origin's and frame's sessionStorage comes from its network process, so a page too busy
         // to answer still keeps it (#502).
         let sleep = { [weak self] (whole: Data?) in
             guard let self, self.webView === webView else { return }
             self.captureSnapshot { [weak self] in
-                guard let self, self.webView === webView else { return }
+                guard let self, self.webView === webView, self.mayGoOnToSleep(because: reason, chosen: chosen) else { return }
                 self.goToSleep(webView, state: state, whole: whole, because: reason, chosen: chosen)
             }
         }
         if hasLoadedOnce { WholeSession.fetch(webView, sleep) } else { sleep(nil) }
+    }
+
+    /// Not once it's shown again since it was to sleep (while its page was asked, or its last picture taken), unless its
+    /// page is stuck in a loop.
+    private func mayGoOnToSleep(because reason: String?, chosen: Bool) -> Bool {
+        if !chosen, reason == EnergyWatch.sleepReason { return true }
+        return TabManager.mayStillSleep(self)
     }
 
     private func goToSleep(_ webView: BrowserWebView, state: PageState?, whole: Data?, because reason: String?, chosen: Bool) {

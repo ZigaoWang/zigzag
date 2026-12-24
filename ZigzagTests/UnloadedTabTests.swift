@@ -333,6 +333,37 @@ import WebKit
         #expect(sleeper.webView?.title == "in v1")
     }
 
+    /// Gone back to as it goes to sleep, once its page has answered: it stays awake, its page as it was. The window is
+    /// one of `WindowManager`'s, which knows the tabs you see.
+    @Test func aTabGoneBackToAsItGoesToSleepStaysAwake() async throws {
+        // Earlier systems wait for nothing between the page's answer and its sleep.
+        guard #available(macOS 26.0, *) else { return }
+        let server = try VersionServer()
+        defer { server.stop() }
+        let page = try await server.start().appendingPathComponent("session")
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        let controller = windows.newWindow(url: page, spaceID: Library.shared.spaces[0].id, showCommandBar: false, placement: .behind)
+        defer { controller.window?.close() }
+        controller.window?.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        let manager = controller.tabManager
+        let sleeper = try #require(manager.selectedTab)
+        #expect(await until { sleeper.webView?.title == "v1" && sleeper.webView?.isLoading == false })
+        let awake = try #require(sleeper.webView)
+        manager.newTab(url: URL(string: "about:blank"), select: true)
+        sleeper.suspend(because: TabSleep.memoryReason)
+        // Answered right after what it's asked as it goes to sleep.
+        var went = false
+        sleeper.readPageState { _ in
+            went = !sleeper.isAsleep
+            manager.select(sleeper)
+        }
+        #expect(await until { manager.selectedTab === sleeper })
+        #expect(went, "asleep before it was gone back to")
+        try await Task.sleep(for: .seconds(1))
+        #expect(!sleeper.isAsleep && sleeper.webView === awake, "its page was taken away as you went back to it")
+    }
+
     /// A page too busy to answer in time as it goes to sleep for memory: it sleeps once it answers, keeping its
     /// sessionStorage, and woken it's still signed in (#502).
     @Test func aBusyPageSleepingForMemoryKeepsItsSessionStorage() async throws {
