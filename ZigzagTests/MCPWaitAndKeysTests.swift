@@ -151,6 +151,41 @@ struct MCPWaitAndKeysTests {
         #expect(MCPWait.count == 0)
     }
 
+    /// A page at once, with a picture that never comes: it shows but never finishes loading.
+    private final class SlowPicture: NSObject, WKURLSchemeHandler {
+        let html: String
+        init(_ html: String) { self.html = html }
+        func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+            guard task.request.url?.path != "/slow.png" else { return }
+            let body = Data((html + "<img src='/slow.png'>").utf8)
+            task.didReceive(URLResponse(url: task.request.url!, mimeType: "text/html", expectedContentLength: body.count, textEncodingName: "utf-8"))
+            task.didReceive(body)
+            task.didFinish()
+        }
+        func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
+    }
+
+    /// Text already on a page that a slow picture keeps loading is found at once; what's to go may not have come yet.
+    @Test func aPageStillLoadingIsLookedAt() async throws {
+        let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(SlowPicture("<p>Results: 12</p><b id='sum'>Sum</b>"), forURLScheme: "zz-slow")
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
+        webView.load(URLRequest(url: URL(string: "zz-slow://page/")!))
+        guard case .matched(let object, _) = await MCPWait(.text("results"), in: webView, timeout: 10).run() else { Issue.record("text didn't match"); return }
+        #expect(object["matched"] as? String == "text" && webView.isLoading)
+        guard case .matched = await MCPWait(.selector("#sum"), in: webView, timeout: 10).run() else { Issue.record("selector didn't match"); return }
+        guard case .failed(let gone) = await MCPWait(.textGone("Later"), in: webView, timeout: 0.6).run() else { Issue.record("text_gone matched"); return }
+        #expect(gone.contains("Timed out"))
+        guard case .failed(let invalid) = await MCPWait(.selector("[[["), in: webView, timeout: 5).run() else { Issue.record("matched"); return }
+        #expect(invalid.contains("Invalid CSS selector"))
+        // Left while it was still loading: the wait goes on, for the page that comes.
+        let wait = Task { await MCPWait(.text("Second page"), in: webView, timeout: 10).run() }
+        try await Task.sleep(nanoseconds: 600_000_000)
+        webView.loadHTMLString("<p>Second page</p>", baseURL: URL(string: "https://example.org/"))
+        guard case .matched = await wait.value else { Issue.record("the next page wasn't waited for"); return }
+        #expect(MCPWait.count == 0)
+    }
+
     /// Stop ends every wait at once, and a wait whose tab went (`ended`) ends with why.
     @Test func stopEndsEveryWait() async throws {
         let (webView, loading) = await page("<p>Page</p>")

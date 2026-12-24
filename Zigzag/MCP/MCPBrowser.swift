@@ -171,6 +171,7 @@ enum MCPBrowser {
                     if error.message == "password" { return .error("That's a password field. Zigzag never lets AI apps type passwords; ask the person to type it.") }
                     return .pageError(error.message)
                 case .success(let object):
+                    if let input = object["fileInput"] as? [String: Any] { return .error(MCPUploadText.fileInput(input["ref"] as? String)) }
                     if submit { await waitForLoad(tab, from: before, grace: 0.6) }
                     var result = json(object).object ?? [:]
                     noteRefused(in: tab, on: &result)
@@ -414,7 +415,7 @@ enum MCPBrowser {
         let shown = MCPSafety.isShown(url: tab.url, isPrivate: tab.isPrivate)
         var row: [String: JSON] = [
             "id": .int(Scripting.id(for: tab.id)),
-            "title": .string(shown ? tab.displayTitle : ""),
+            "title": .string(shown ? plain(tab.displayTitle, to: 500) : ""),
             "url": .string(shown ? tab.url?.absoluteString ?? "" : ""),
             "active": .bool(manager.selectedTab === tab),
             "window": .int(number),
@@ -583,7 +584,8 @@ enum MCPBrowser {
 
     private static func screenshot(_ webView: WKWebView, tab: Tab, in controller: BrowserWindowController) async -> MCPToolResult {
         guard webView.window != nil, controller.window?.isVisible == true, webView.bounds.width > 0, webView.bounds.height > 0 else {
-            return .error("That tab isn't on screen. Use activate_tab first, then take the screenshot.")
+            // With tabs you give them, no app can bring a tab to the front.
+            return .error(givenOnly ? MCPSafety.windowHidden : "That tab isn't on screen. Use activate_tab first, then take the screenshot.")
         }
         let configuration = WKSnapshotConfiguration()
         // At most 1600 pixels wide: plenty to read, small enough to send.
@@ -595,7 +597,7 @@ enum MCPBrowser {
         }
         let rep = NSBitmapImageRep(cgImage: cgImage)
         guard let png = rep.representation(using: .png, properties: [:]) else { return .error("Zigzag couldn't take a picture of the page.") }
-        let note: JSON = ["type": "text", "text": .string("\(tab.displayTitle) — \(webView.url?.absoluteString ?? "") (\(cgImage.width)×\(cgImage.height))")]
+        let note: JSON = ["type": "text", "text": .string("\(plain(tab.displayTitle, to: 500)) — \(webView.url?.absoluteString ?? "") (\(cgImage.width)×\(cgImage.height))")]
         return MCPToolResult(content: [["type": "image", "data": .string(png.base64EncodedString()), "mimeType": "image/png"], note])
     }
 

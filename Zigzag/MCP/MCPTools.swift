@@ -441,6 +441,7 @@ nonisolated enum MCPSafety {
     static let noWindowForTab = "The person has no Zigzag window open, and Zigzag won't open one in front of them. Ask them to open a window first."
     static let noGivenTab = "The person hasn't given you a tab. Ask them to give you one (Give to AI Apps, in the tab's menu in Zigzag's sidebar), or use open_tab."
     static let activateRefused = "The person's view is theirs while they give you tabs, so activate_tab isn't available. Use the tab by its id; screenshot works without switching to it."
+    static let windowHidden = "That tab's window is minimized or hidden, so there's no picture to take. read_page and snapshot still work, or ask the person to show the window."
     static let closeRefused = "This is the person's tab. Use release_tab to give it back."
     static let tooManyNewTabs = "You've opened \(MCPTools.opensPerMinute) tabs in the last minute. Wait a minute before opening more."
     static let tooManyTabs = "You have \(MCPTools.openedCap) tabs of your own open. Close one (close_tab) or give one back (release_tab) first."

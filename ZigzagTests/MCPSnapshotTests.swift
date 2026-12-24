@@ -124,6 +124,60 @@ struct MCPSnapshotTests {
         _ = loading
         let fields = try await fields(webView)
         #expect(field("#a", in: fields)?["label"] as? String == "Ship to")
+        // Nor in the page's text and title, where line breaks and tabs stay.
+        let (long, more) = await page("<title>Or\(hidden)ders</title><p>Pay \(hidden)now\u{1B}[31m</p><pre>a\tb</pre>")
+        _ = more
+        let read = try await MCPPageScript.run("read", ["maxChars": 5000], in: long).get()
+        #expect(read["title"] as? String == "Orders")
+        let text = try #require(read["text"] as? String)
+        #expect(text.contains("Pay now[31m\n") && text.contains("a\tb"), "\(text.debugDescription)")
+        #expect(read["length"] as? Int == text.count)
+        #expect(MCPBrowser.plain("Or\(hidden)ders") == "Orders")
+    }
+
+    /// A field's selector finds that field, however deep the page is; one inside a web component has only its ref.
+    @Test func aSelectorFindsItsOwnField() async throws {
+        let deep = { (n: Int) in String(repeating: "<div>", count: 12) + "<input value='v\(n)'>" + String(repeating: "</div>", count: 12) }
+        let (webView, loading) = await page((1...3).map(deep).joined()
+            + "<x-field></x-field><script>const root = document.querySelector('x-field').attachShadow({ mode: 'open' }); root.innerHTML = '<input id=\"in\">'; root.querySelector('input').focus();</script>")
+        _ = loading
+        let fields = try await fields(webView)
+        #expect(fields.count == 3 && Set(fields.compactMap { $0["selector"] as? String }).count == 3)
+        for field in fields {
+            let selector = try #require(field["selector"] as? String)
+            let found = try await webView.callAsyncJavaScript("return [...document.querySelectorAll(s)].map((e) => e.value).join()", arguments: ["s": selector], contentWorld: .page) as? String
+            #expect(found == field["value"] as? String, "\(selector)")
+        }
+        let inside = try await MCPPageScript.run("keyTarget", in: webView).get()["focused"] as? [String: Any]
+        #expect(inside?["ref"] != nil && inside?["selector"] == nil && inside?["tag"] as? String == "input")
+    }
+
+    /// Text a field wouldn't take is refused and says how to write it, and what the field had stays.
+    @Test func typingWhatAFieldWontTakeIsRefused() async throws {
+        let (webView, loading) = await page("""
+        <input id="day" type="date" value="2026-01-02"><input id="count" type="number" value="7"><input id="at" type="time">
+        <input id="agree" type="checkbox"><input id="go" type="submit" value="Go"><input id="file" type="file">
+        """)
+        _ = loading
+        func type(_ id: String, _ text: String) async -> Result<[String: Any], MCPArgumentError> {
+            await MCPPageScript.run("type", ["selector": "#\(id)", "text": text, "clear": true, "submit": false], in: webView)
+        }
+        func value(_ id: String) async throws -> String? { try await webView.evaluateJavaScript("document.getElementById('\(id)').value") as? String }
+        #expect(await type("day", "12/25/2026").failure?.message.contains("a date written like 2026-12-25") == true)
+        #expect(try await value("day") == "2026-01-02")
+        #expect(await type("count", "1,000").failure?.message.contains("a number written like") == true)
+        #expect(try await value("count") == "7")
+        #expect(await type("at", "2 pm").failure?.message.contains("14:30") == true)
+        #expect(await type("agree", "true").failure?.message.contains("Use click") == true)
+        #expect(await type("go", "Send").failure?.message.contains("Use click") == true)
+        #expect(try await value("agree") == "on" && (try await value("go")) == "Go")
+        #expect(try await type("file", "/x/a.pdf").get()["fileInput"] != nil)
+        #expect(try await webView.evaluateJavaScript("document.activeElement === document.body") as? Bool == true)
+        _ = try await type("day", "2026-12-25").get()
+        _ = try await type("count", "-1.5").get()
+        #expect(try await value("day") == "2026-12-25" && (try await value("count")) == "-1.5")
+        _ = try await type("day", "").get()
+        #expect(try await value("day") == "")
     }
 
     private static let passwordPage = "<input id='pw' type='password' name='pw'>"

@@ -522,7 +522,10 @@ enum MCPPageScript {
       return named;
     };
     const cssEscape = (s) => (window.CSS && CSS.escape) ? CSS.escape(s) : s.replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c);
+    // A selector that finds this element and no other. None inside a shadow root, where a page's selectors don't reach:
+    // its ref names it.
     const selectorFor = (el) => {
+      if (el.getRootNode() !== document) return null;
       if (el.id && document.querySelectorAll('#' + cssEscape(el.id)).length === 1) return '#' + cssEscape(el.id);
       const name = el.getAttribute('name');
       const tag = el.tagName.toLowerCase();
@@ -532,7 +535,7 @@ enum MCPPageScript {
       }
       const parts = [];
       let node = el;
-      while (node && node.nodeType === 1 && node !== document.documentElement && parts.length < 8) {
+      while (node && node.nodeType === 1 && node !== document.documentElement) {
         let part = node.tagName.toLowerCase();
         if (node.id && document.querySelectorAll('#' + cssEscape(node.id)).length === 1) { parts.unshift('#' + cssEscape(node.id)); break; }
         const parent = node.parentElement;
@@ -595,7 +598,10 @@ enum MCPPageScript {
       return ref;
     };
     // An element as tools report it: its ref, screen-reader role and name, and a selector.
-    const describe = (el) => ({ ref: refFor(el), role: roleOf(el) || el.localName, name: nameOf(el).name, tag: el.localName, selector: selectorFor(el) });
+    const describe = (el) => {
+      const selector = selectorFor(el);
+      return Object.assign({ ref: refFor(el), role: roleOf(el) || el.localName, name: nameOf(el).name, tag: el.localName }, selector ? { selector } : {});
+    };
     // The element a tool names: by ref (only while unchanged), CSS selector, or shown text (something clickable). Never
     // guessed from a ref's role or name. { el } or { error }.
     const clickable = 'a, button, input[type=button], input[type=submit], input[type=reset], [role=button], [role=link], [role=tab], '
@@ -737,14 +743,14 @@ enum MCPPageScript {
     switch (op) {
     case 'read': {
       const root = document.body || document.documentElement;
-      const all = root ? root.innerText || '' : '';
+      const all = (root ? root.innerText || '' : '').replace(unseen, '');
       const max = args.maxChars;
       const fields = [];
       for (const el of document.querySelectorAll('input, textarea, select')) {
         if (fields.length >= 100) break;
         const type = (el.type || el.tagName).toLowerCase();
         if (type === 'hidden' || !shown(el)) continue;
-        const field = { ref: refFor(el), selector: selectorFor(el), tag: el.tagName.toLowerCase(), type, label: nameOf(el).name, name: el.getAttribute('name') || '' };
+        const field = { ref: refFor(el), selector: selectorFor(el), tag: el.tagName.toLowerCase(), type, label: nameOf(el).name, name: (el.getAttribute('name') || '').replace(unseen, '') };
         if (type === 'checkbox' || type === 'radio') {
           field.checked = el.checked;
         } else {
@@ -759,7 +765,7 @@ enum MCPPageScript {
         }
         fields.push(field);
       }
-      return { title: document.title, url: location.href, text: all.length > max ? all.slice(0, max) : all, length: all.length,
+      return { title: document.title.replace(unseen, ''), url: location.href, text: all.length > max ? all.slice(0, max) : all, length: all.length,
                truncated: all.length > max, fields };
     }
     case 'links': {
@@ -812,6 +818,21 @@ enum MCPPageScript {
       const stop = blocked(el, who);
       if (stop) return stop;
       if (el.tagName !== 'SELECT' && isField(el) && el.readOnly) return { error: 'That field can’t be typed in.' };
+      const kind = el.localName === 'input' ? el.type : '';
+      if (kind === 'file') return { fileInput: describe(el) };
+      if (['checkbox', 'radio', 'button', 'submit', 'reset', 'image'].includes(kind)) {
+        return { error: who + ' isn’t typed in (it’s a ' + ({ checkbox: 'checkbox', radio: 'radio button' }[kind] || 'button') + '). Use click.' };
+      }
+      // A date, time or number field empties itself when what it's given isn't written its way: tried on a new field
+      // of the same kind first, so the page's own keeps what it has.
+      const written = { date: '2026-12-25', time: '14:30', month: '2026-12', week: '2026-W52', 'datetime-local': '2026-12-25T14:30', number: '1234.5' }[kind];
+      const wanted = args.clear ? args.text : (el.value ?? '') + args.text;
+      if (written && wanted !== '') {
+        const like = document.createElement('input');
+        like.type = kind;
+        like.value = wanted;
+        if (like.value === '') return { error: who + ' takes a ' + (kind === 'datetime-local' ? 'date and time' : kind) + ' written like ' + written + ', so nothing was typed.' };
+      }
       let option = null;
       if (el.tagName === 'SELECT') {
         const want = args.text.trim().toLowerCase();
@@ -831,7 +852,7 @@ enum MCPPageScript {
         return { typed: describe(el), value: option.text.trim() };
       }
       if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-        const value = args.clear ? args.text : el.value + args.text;
+        const value = wanted;
         // The whole value is the app's own when it replaced what was there, or added to its own text or to nothing.
         // Added to anything else, it no longer is.
         const allItsOwn = args.clear || el.value === '' || zz.typed.get(el) === el.value;
