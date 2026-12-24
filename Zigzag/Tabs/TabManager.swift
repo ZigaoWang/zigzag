@@ -3104,6 +3104,10 @@ final class TabManager {
                     leaveGroup(tab, notify: false)
                     if #available(macOS 15.4, *) { ExtensionCenter.tabClosed(tab) }
                     closeKeepingSelection(tab, split: pair)
+                    // One whose pin or favorite just left the library closes as its page, so ⌘Z opens it there again.
+                    if let pin = done.pinned.first(where: { $0.value == tab.id })?.key, closedTabs.last?.id == tab.id {
+                        closedTabs[closedTabs.count - 1].bookmarkID = pin
+                    }
                 }
             }
         }

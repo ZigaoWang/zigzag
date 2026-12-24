@@ -628,13 +628,15 @@ struct SidebarRowMenuTests {
         try step()
     }
 
-    enum SidebarStep: String, CaseIterable, Sendable { case move, nest, pin, favorite, group, split }
+    enum SidebarStep: String, CaseIterable, Sendable { case move, nest, pin, favorite, remove, group, split }
 
     /// ⌘Z brings a closed tab back, then takes back the step before it, whichever tab closed; ⇧⌘Z does both again.
     @Test(arguments: SidebarStep.allCases) func theStepBeforeAClosedTabStillUndoes(step: SidebarStep) throws {
         for closing in 0..<4 {
             try inWindow(["A", "B", "C", "D"], local: true) { controller, tabs, space in
                 let manager = controller.tabManager, undo = controller.sidebarUndo
+                let favorite = Library.shared.addFavorite(url: URL(string: "about:blank#favorite")!, title: "Favorite", in: manager.profile.id)
+                if step == .remove { manager.openBookmark(favorite) }
                 /// The tabs in order, each with what it's under, its group and the pages beside it, then what's kept and open.
                 @MainActor func state() -> [String] {
                     let list = manager.currentTabs.map { tab in
@@ -651,6 +653,7 @@ struct SidebarRowMenuTests {
                     case .nest: controller.listAsOne("Nest") { manager.nest(tabs[1], deeper: true) }
                     case .pin: controller.move(.tab(tabs[1].id), to: .pinned)
                     case .favorite: controller.move(.tab(tabs[1].id), to: .favorites)
+                    case .remove: controller.removeKept(.pinned(favorite.id))
                     case .group: controller.listAsOne("Group") { manager.makeGroup(with: [tabs[1], tabs[2]], name: "Group") }
                     case .split: controller.splitWithUndo(tabs[1], with: tabs[2])
                     }

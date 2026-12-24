@@ -140,7 +140,7 @@
   Test: TabCloseSelectionTests.closingASplitsHalfKeepsToTheClosedTabLimit
 - Tabs ⌘Z closes (after Open All in Tabs, Open in Split View) → closed tabs like any other: ⇧⌘T brings each back in its place, at the page it was on.
   Test: LinkListTests.theTabsUndoClosesReopen
-- ⌘Z again once it has brought a closed tab back → the step before that is taken back too, as if the tab had never closed: a move, a pin, a favorite, a group, a split and its layout, an icon, a tab moved from another window. ⇧⌘Z does each again.
+- ⌘Z again once it has brought a closed tab back → the step before that is taken back too, as if the tab had never closed: a move, a pin, a favorite added or removed, a group, a split and its layout, an icon, a tab moved from another window. ⇧⌘Z does each again.
   Test: SidebarRowMenuTests.theStepBeforeAClosedTabStillUndoes
   Test: SidebarRowMenuTests.aStepBeforeASplitCameBackStillUndoes
   Test: SidebarRowMenuTests.aSplitsLayoutAndATabsIconUndoAfterThePageCameBack
