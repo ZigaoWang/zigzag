@@ -61123,89 +61123,6 @@
         }
       }
     },
-    "Ads are blocked again everywhere, extensions run on every site, sites ask again for your camera, microphone, location, notifications and certificates, zoom, JavaScript, dark pages, full screen and cookie banners follow your settings again, every site’s tabs can sleep in the background, no site keeps its cookies when they’re cleared, and zapped elements, site styles and site icons are removed." : {
-      "comment" : "Message of the sheet that forgets the choices made for single sites.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Werbung wird wieder überall blockiert, Erweiterungen laufen auf allen Websites, Websites fragen wieder nach Kamera, Mikrofon, Standort, Mitteilungen und Zertifikaten, Zoom, JavaScript, dunkle Seiten, Vollbild und Cookie-Banner folgen wieder deinen Einstellungen, die Tabs aller Websites können im Hintergrund ruhen, keine Website behält beim Löschen ihre Cookies, und ausgeblendete Elemente, Website-Stile und Website-Symbole werden entfernt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los anuncios se vuelven a bloquear en todas partes, las extensiones funcionan en todos los sitios, los sitios vuelven a preguntar por tu cámara, micrófono, ubicación, notificaciones y certificados, el zoom, JavaScript, las páginas oscuras, la pantalla completa y los avisos de cookies vuelven a seguir tus ajustes, las pestañas de cualquier sitio pueden suspenderse en segundo plano, ningún sitio conserva sus cookies al borrarlas, y se quitan los elementos ocultos, los estilos de sitio y los iconos de sitio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les publicités sont de nouveau bloquées partout, les extensions s’exécutent sur tous les sites, les sites demandent à nouveau l’accès à votre caméra, votre micro, votre position, aux notifications et aux certificats, le zoom, JavaScript, les pages sombres, le plein écran et les bannières de cookies suivent à nouveau vos réglages, les onglets de tous les sites peuvent être mis en veille en arrière-plan, aucun site ne conserve ses cookies lorsqu’ils sont effacés, et les éléments masqués, les styles et les icônes de site sont supprimés."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La pubblicità viene bloccata di nuovo ovunque, le estensioni funzionano su ogni sito, i siti ti chiedono di nuovo fotocamera, microfono, posizione, notifiche e certificati, e zoom, JavaScript, pagine scure, schermo intero e banner dei cookie seguono di nuovo le tue impostazioni; i pannelli di ogni sito possono essere sospesi in background, nessun sito conserva i cookie quando vengono cancellati, e gli elementi nascosti, gli stili dei siti e le icone dei siti vengono rimossi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "広告は再びすべてのサイトでブロックされ、機能拡張はすべてのサイトで動作し、カメラ、マイク、位置情報、通知、証明書についてサイトが再び確認するようになります。拡大／縮小、JavaScript、ダークページ、フルスクリーン、Cookieバナーは設定どおりに戻り、すべてのサイトのタブがバックグラウンドでスリープできるようになり、Cookieを消去したときに保持されるサイトはなくなります。非表示にした要素、サイトのスタイル、サイトのアイコンは削除されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모든 곳에서 다시 광고가 차단되고, 확장 프로그램이 모든 사이트에서 실행되며, 사이트가 카메라, 마이크, 위치, 알림 및 인증서를 다시 요청합니다. 확대/축소, JavaScript, 다크 페이지, 전체 화면 및 쿠키 배너는 다시 설정을 따르고, 모든 사이트의 탭이 백그라운드에서 잠자기 상태로 전환될 수 있으며, 쿠키를 지울 때 쿠키를 유지하는 사이트가 없어집니다. 숨긴 요소, 사이트 스타일 및 사이트 아이콘도 제거됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advertenties worden overal weer geblokkeerd, extensies draaien op elke website, websites vragen opnieuw om je camera, microfoon, locatie, meldingen en certificaten, zoomen, JavaScript, donkere pagina’s, schermvullende weergave en cookiebanners volgen weer je instellingen, de tabbladen van elke website kunnen op de achtergrond in de slaapstand gaan, geen website bewaart zijn cookies wanneer ze worden gewist, en verborgen elementen, websitestijlen en websitepictogrammen worden verwijderd."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reklamy są znowu wszędzie blokowane, rozszerzenia działają w każdej witrynie, witryny ponownie pytają o kamerę, mikrofon, lokalizację, powiadomienia i certyfikaty, a ustawienia powiększenia, JavaScript, ciemnych stron, pełnego ekranu i banerów cookie znowu wynikają z twoich ustawień. Karty każdej witryny mogą zasypiać w tle, żadna witryna nie zachowuje plików cookie po ich wyczyszczeniu, a ukryte elementy, style witryn i ikony witryn zostają usunięte."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os anúncios voltam a ser bloqueados em todos os lugares, as extensões funcionam em todos os sites, os sites voltam a pedir câmera, microfone, localização, notificações e certificados, o zoom, o JavaScript, as páginas escuras, a tela cheia e os banners de cookies voltam a seguir seus ajustes, as abas de todos os sites podem ser suspensas em segundo plano, nenhum site mantém os cookies quando eles são limpos, e os elementos ocultados, os estilos e os ícones dos sites são removidos."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Реклама снова блокируется везде, расширения работают на всех сайтах, сайты снова спрашивают доступ к камере, микрофону, геопозиции, уведомлениям и сертификатам, масштаб, JavaScript, тёмные страницы, полноэкранный режим и баннеры cookie снова следуют вашим настройкам, вкладки любого сайта могут засыпать в фоновом режиме, ни один сайт не сохраняет cookie при их очистке, а скрытые элементы, стили сайтов и значки сайтов удаляются."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reklamlar her yerde yeniden engellenir, genişletmeler her sitede çalışır, siteler kamera, mikrofon, konum, bildirim ve sertifika izinlerini yeniden sorar; yakınlaştırma, JavaScript, koyu sayfalar, tam ekran ve çerez uyarıları yeniden ayarlarınıza uyar, her sitenin sekmeleri arka planda uykuya geçebilir, çerezler temizlendiğinde hiçbir site çerezlerini saklamaz ve gizlenen öğeler, site stilleri ve site simgeleri kaldırılır."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "广告会在所有网站上重新拦截，扩展会在每个网站上运行，网站会重新询问是否使用你的摄像头、麦克风、位置、通知和证书，缩放、JavaScript、深色网页、全屏幕和 Cookie 弹窗会重新跟随你的设置，所有网站的标签页也会在后台照常休眠，清除 Cookie 时也不再保留任何网站，隐藏的元素、网站样式和网站图标也会被移除。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有網站都會重新阻擋廣告，延伸功能會在每個網站上執行，網站會重新詢問是否使用你的相機、麥克風、位置、通知和憑證，縮放、JavaScript、深色網頁、全螢幕和 Cookie 彈出式視窗會重新跟隨你的設定，所有網站的分頁也會在背景照常休眠，清除 Cookie 時也不再保留任何網站，隱藏的元素、網站樣式和網站圖示也會被移除。"
-          }
-        }
-      }
-    },
     "Advanced" : {
       "comment" : "A heading in the column of Settings, over Extensions, Shortcuts, Automation and Developer.",
       "localizations" : {
@@ -262552,6 +262469,57 @@
           }
         }
       }
+    },
+    "Ads are blocked again everywhere, extensions run on every site, sites ask again for your camera, microphone, location, notifications and certificates, zoom, JavaScript, dark pages, full screen, cookie banners and third-party cookies follow your settings again, every site’s tabs can sleep in the background, no site keeps its cookies when they’re cleared, and zapped elements, site styles and site icons are removed." : {
+      "comment" : "Message of the sheet that forgets the choices made for single sites."
+    },
+    "All third-party cookies are blocked on this site." : {
+      "comment" : "Under Third-party cookies for one site in Settings › Privacy › Sites: every third-party cookie is blocked."
+    },
+    "Allow embedded sign-in" : {
+      "comment" : "Choice for Third-party cookies for one site in Site Controls and Settings › Privacy › Sites: embedded sign-in frames may use their cookies on this site."
+    },
+    "Allowed embedded sign-in. You can change this in Site Controls." : {
+      "comment" : "Toast after the user-triggered third-party cookies prompt chooses Allow embedded sign-in; names where to change it."
+    },
+    "Ask About Cookies…" : {
+      "comment" : "Action at the foot of the Third-party cookies menu in Site Controls: opens a question to choose the site's third-party cookie setting."
+    },
+    "Block all" : {
+      "comment" : "Choice for Third-party cookies for one site in Site Controls and Settings › Privacy › Sites: every third-party cookie is blocked on this site."
+    },
+    "Choose for %@. You can change this later in Site Controls." : {
+      "comment" : "Under the user-triggered third-party cookies prompt: the choice is kept for this site and can be changed in Site Controls. The placeholder is the site, like example.com."
+    },
+    "Embedded sign-in frames can use their cookies on this site." : {
+      "comment" : "Under Third-party cookies for one site in Settings › Privacy › Sites: embedded sign-in frames can use their cookies."
+    },
+    "Not now" : {
+      "comment" : "Button on the user-triggered third-party cookies prompt: closes it without changing the site's choice."
+    },
+    "site-cookies.default" : {
+      "comment" : "Choice for Third-party cookies for one site in Site Controls and Settings › Privacy › Sites: follows tracking prevention, blocking third-party cookies until the site has been used.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Default"
+          }
+        }
+      }
+    },
+    "Third-party cookies" : {
+      "comment" : "Row in the site panel's More for This Site group and in Settings › Privacy › Sites: third-party cookies on this site, including embedded sign-in frames."
+    },
+    "Third-party cookies are blocked until you've used this site; after that, known trackers are blocked." : {
+      "comment" : "Under Third-party cookies for one site in Settings › Privacy › Sites when it follows the default: third-party cookies are blocked until the site has been used, then tracking prevention's own list decides."
+    },
+    "Third-party cookies are blocked. You can change this in Site Controls." : {
+      "comment" : "Toast after the user-triggered third-party cookies prompt chooses Block all; names where to change it."
+    },
+    "Third-party cookies on this site" : {
+      "comment" : "Title of the user-triggered prompt for a site's third-party cookie choice."
     }
   },
   "version" : "1.0"
