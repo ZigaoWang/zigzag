@@ -159,6 +159,19 @@ enum PageDialogs {
     static var debugChooseFiles: ((NSWindow?) -> [URL]?)?
     #endif
 
+    /// The files a page's list lets you choose. Nil, any file: the list is empty, or has a type macOS doesn't know, whose
+    /// files would be grayed out though the page takes them.
+    static func acceptedTypes(mimeTypes: [String], extensions: [String]) -> [UTType]? {
+        let groups: [String: UTType] = ["image/*": .image, "video/*": .movie, "audio/*": .audio, "text/*": .text]
+        var types: [UTType] = []
+        for mime in mimeTypes.map({ $0.lowercased() }) {
+            guard let type = groups[mime] ?? UTType(mimeType: mime), !type.isDynamic else { return nil }
+            types.append(type)
+        }
+        types += extensions.compactMap { UTType(filenameExtension: $0.hasPrefix(".") ? String($0.dropFirst()) : $0) }
+        return types.isEmpty ? nil : types
+    }
+
     static func openPanel(parameters: WKOpenPanelParameters, window: NSWindow?) async -> [URL]? {
         #if DEBUG
         if let debugChooseFiles { return debugChooseFiles(window) }
@@ -169,17 +182,15 @@ enum PageDialogs {
         panel.canChooseDirectories = parameters.allowsDirectories
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
         panel.resolvesAliases = true
-        // What the page accepts ("image/*", ".pdf"), as Safari offers it: other files are greyed out. WebKit keeps the
-        // list on its parameters without a public name; when it isn't there, or names nothing we know, any file goes.
+        // What the page accepts ("image/*", ".pdf"), as Safari offers it: other files are grayed out. WebKit keeps the
+        // list on its parameters without a public name; when it isn't there, any file goes.
         if !parameters.allowsDirectories {
             func strings(_ key: String) -> [String] {
                 parameters.responds(to: NSSelectorFromString(key)) ? (parameters.value(forKey: key) as? [String]) ?? [] : []
             }
-            let types = strings("_acceptedMIMETypes").compactMap { mime -> UTType? in
-                mime.hasSuffix("/*") ? UTType(mime == "image/*" ? "public.image" : mime == "video/*" ? "public.movie" : mime == "audio/*" ? "public.audio" : "")
-                    : UTType(mimeType: mime)
-            } + strings("_acceptedFileExtensions").compactMap { UTType(filenameExtension: $0.hasPrefix(".") ? String($0.dropFirst()) : $0) }
-            if !types.isEmpty { panel.allowedContentTypes = types }
+            if let types = acceptedTypes(mimeTypes: strings("_acceptedMIMETypes"), extensions: strings("_acceptedFileExtensions")) {
+                panel.allowedContentTypes = types
+            }
         }
         let response: NSApplication.ModalResponse
         if let window {

@@ -102,6 +102,12 @@
   Test: PageDownloadsTests.aBlockForTheFramesSiteOrThePagesStopsAFramesFile
   Test: DownloadPolicyTests.aFramesFileAnswersToTheFramesOwnSites
 
+## Choosing files to upload
+- A page's upload field that lists what it takes → other files are grayed out in the file picker; a group such as images or text takes every kind of it. A list with a type macOS doesn't know → any file can be chosen.
+  Test: FilePickerTypesTests.aGroupOfTypesTakesEachOfThem
+  Test: FilePickerTypesTests.aTypeMacOSDoesNotKnowLetsAnyFileBeChosen
+  Test: FilePickerTypesTests.aListOfKnownTypesStillNarrows
+
 ## The downloads panel
 - The sidebar's download button → the downloads from the last hour and any under way or paused, newest at the top, at most five, or the newest alone when none is that recent; Show All Downloads at the bottom for the earlier ones, or Open Downloads Folder when there are none.
   Test: DownloadsPanelListTests.openedYourselfItListsTheRecentOnesNewestFirst
