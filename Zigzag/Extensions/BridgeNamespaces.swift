@@ -2273,6 +2273,7 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, NSW
             made.delegate = self
             if let parent = WindowManager.shared.keyController?.window {
                 made.setFrameOrigin(NSPoint(x: parent.frame.midX - 240, y: parent.frame.midY - 320))
+                made.joinSpace(of: parent)
             } else {
                 made.center()
             }

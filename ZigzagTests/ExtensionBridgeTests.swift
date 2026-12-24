@@ -1894,3 +1894,59 @@ struct FirefoxBuildPageTests {
         #expect(title == #"["",""]"#)
     }
 }
+
+/// The window an extension's sign-in opens in (`identity.launchWebAuthFlow`), as any site's own sign-in pop-up.
+@MainActor
+@Suite(.serialized)
+struct ExtensionSignInTests {
+    private static let id = "abcdefghijklmnopabcdefghijklmnop"
+
+    private func until(_ seconds: Double = 10, _ met: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds * 50) {
+            if met() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return met()
+    }
+
+    /// A sign-in up in its own window, over a browser window `prepare` has set up.
+    private func signIn(over prepare: (NSWindow) -> Void = { _ in },
+                        _ body: (BridgeIdentity, NSWindow, WKWebView) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title><p>\(path)</p>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        let profile = Profile(id: UUID())
+        let browser = WindowManager.shared.newWindow(spaceID: Library.shared.spaces[0].id, showCommandBar: false, placement: .behind)
+        WindowManager.shared.debugTarget = browser
+        defer {
+            WindowManager.shared.debugTarget = nil
+            browser.window?.close()
+            Library.shared.restore(before)
+            try? FileManager.default.removeItem(at: profile.folder)
+        }
+        while !profile.extensions.finishedLoading { await Task.yield() }
+        let parent = try #require(browser.window)
+        parent.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        prepare(parent)
+        let identity = BridgeIdentity(host: profile.extensions)
+        defer { identity.shutDown() }
+        let address = site.appendingPathComponent("sign-in").absoluteString
+        let details: [String: Any] = ["url": address, "interactive": true]
+        Task { _ = try? await identity.call("launchWebAuthFlow", args: [details], extensionID: Self.id) }
+        func window() -> NSWindow? { NSApp.windows.first { $0.delegate === identity } }
+        #expect(await until { (window()?.contentView as? WKWebView)?.title == "/sign-in" })
+        let opened = try #require(window())
+        try await body(identity, opened, try #require(opened.contentView as? WKWebView))
+    }
+
+    /// A window over a full-screen app stands for one in full screen, which would switch the Space.
+    @Test func itOpensOverAFullScreenWindowInItsSpace() async throws {
+        try await signIn(over: { $0.collectionBehavior = [.fullScreenAuxiliary] }) { _, window, _ in
+            #expect(window.collectionBehavior.contains(.fullScreenAuxiliary))
+        }
+        try await signIn(over: { $0.collectionBehavior = [] }) { _, window, _ in
+            #expect(!window.collectionBehavior.contains(.fullScreenAuxiliary))
+        }
+    }
+}

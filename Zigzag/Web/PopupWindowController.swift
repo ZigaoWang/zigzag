@@ -230,10 +230,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
-        // From a full-screen window, or Zigzag Mini over a full-screen app, it opens over it in the same Space.
-        if let parent, parent.styleMask.contains(.fullScreen) || parent.collectionBehavior.contains(.fullScreenAuxiliary) {
-            window.collectionBehavior.insert(.fullScreenAuxiliary)
-        }
+        if let parent { window.joinSpace(of: parent) }
         window.setFrameOrigin(origin)
         window.placeTrafficLights()
         super.init(window: window)

@@ -340,6 +340,10 @@
 - The window state and focus asked for → placed as Chrome places them; a minimized window stays minimized whatever `focused` says.
   Test: ExtensionWindowTests.aMinimizedOrUnfocusedWindowIsPlacedAsInChrome
 
+## Sign-in windows
+- An extension's sign-in window (`identity.launchWebAuthFlow`) from a window in full screen → opens over it in the same Space, as a site's own sign-in pop-up does.
+  Test: ExtensionSignInTests.itOpensOverAFullScreenWindowInItsSpace
+
 ## Keyboard shortcuts
 - An extension with commands → its own box under Extensions in Settings › Shortcuts, each command with its keys; the one that opens its button is called Open the extension. Its box in Settings › Extensions has Keyboard Shortcuts, whose Change… opens that box.
   Test: ExtensionShortcutsTests.settingsListsAnExtensionsCommandsUnderShortcuts

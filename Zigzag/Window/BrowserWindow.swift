@@ -903,6 +903,12 @@ extension NSWindow {
         backgroundColor = shadow ? Self.seeThroughBackground : .clear
     }
 
+    /// Opened from a full-screen window, or from Zigzag Mini over a full-screen app, it opens over it in the same Space.
+    func joinSpace(of parent: NSWindow) {
+        guard parent.styleMask.contains(.fullScreen) || parent.collectionBehavior.contains(.fullScreenAuxiliary) else { return }
+        collectionBehavior.insert(.fullScreenAuxiliary)
+    }
+
     /// Places the system buttons with the close button's top left at `origin` (window coordinates from the top left).
     /// `spacing` is measured once from AppKit's layout and kept by the caller: read mid-move it can be wrong. Moving
     /// can re-enter, so it's not inout.
