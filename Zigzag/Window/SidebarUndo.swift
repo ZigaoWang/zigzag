@@ -583,7 +583,7 @@ extension BrowserWindowController {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             // By id, so a tab reopened meanwhile with ⇧⌘T doesn't make this bring back an unrelated one.
             var reopened: [Tab] = []
-            var selected = selectedID.flatMap(controller.tabManager.tabNow)
+            var selected = selectedID.flatMap { controller.tabManager.tab(with: $0) }
             controller.tabManager.together {
                 for id in ids.reversed() {
                     guard let tab = controller.tabManager.reopenClosedTab(id, select: false) else { continue }
