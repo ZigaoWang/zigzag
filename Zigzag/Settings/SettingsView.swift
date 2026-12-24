@@ -1132,7 +1132,7 @@ enum ExtensionSiteAccessRows {
                                     changed: @escaping (String?) -> Void) -> [FormRow] {
         allowed.map { site in
             let remove = IconButton(symbol: "xmark", size: .compact,
-                                    toolTip: String(localized: "Remove \(site.name)", comment: "VoiceOver name of the Remove button on a row in Settings › Developer: a site, like localhost, or a page size, like iPhone."))
+                                    toolTip: String(localized: "Remove \(site.name)", comment: "Tooltip of the × on a row in Settings: takes a site, a language, a page size or a local server, by name, off its list."))
             remove.onClick = { _ in
                 installs.removeAllowedPatterns(id, site.patterns)
                 changed(site.name)
@@ -1166,7 +1166,7 @@ enum ExtensionSiteAccessRows {
                                  list: List, changed: @escaping (String?) -> Void) -> [FormRow] {
         sites.map { site in
             let remove = IconButton(symbol: "xmark", size: .compact,
-                                    toolTip: String(localized: "Remove \(site)", comment: "VoiceOver name of the Remove button on a row in Settings › Developer: a site, like localhost, or a page size, like iPhone."))
+                                    toolTip: String(localized: "Remove \(site)", comment: "Tooltip of the × on a row in Settings: takes a site, a language, a page size or a local server, by name, off its list."))
             remove.onClick = { _ in
                 if list == .excluded { installs.removeExcludedSite(id, site) } else { installs.removeAccessSite(id, site) }
                 changed(site)
@@ -1750,7 +1750,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var developerBarToggle = Toggle()
     private lazy var developerTrustToggle = Toggle()
     private lazy var localServersGroup = FormGroup()
-    /// Local servers whose certificate you chose to trust for good, with Remove for each.
+    /// Local servers whose certificate you chose to trust for good, each with its ×.
     private lazy var trustedCertificatesGroup = FormGroup()
     private lazy var trustedCertificatesAddSite = PillButton(title: String(localized: "Add Server…", comment: "Button beside Trusted Certificates in Settings › Developer: opens the sheet that opens a local server so its certificate can be trusted."))
     private lazy var addSiteButton = PillButton(title: String(localized: "Add Site…", comment: "Button beside Sites in Developer Mode in Settings › Developer: opens the sheet that turns Developer Mode on for a site."))
@@ -4566,8 +4566,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 title = site
                 icon = URL(string: "https://\(site)").flatMap { FaviconStore.shared.cachedIcon(for: $0) } ?? SettingsIcon.symbol("globe")
             }
-            let remove = PillButton(title: String(localized: "Remove", comment: "Button on a row in Settings › Developer: takes the site or the page size off its list."))
-            remove.setAccessibilityLabel(String(localized: "Remove \(title)", comment: "VoiceOver name of the Remove button on a row in Settings › Developer: a site, like localhost, or a page size, like iPhone."))
+            let remove = IconButton(symbol: "xmark", size: .compact,
+                                    toolTip: String(localized: "Remove \(title)", comment: "Tooltip of the × on a row in Settings: takes a site, a language, a page size or a local server, by name, off its list."))
             remove.onClick = { [weak self] _ in
                 choices.remove(entry)
                 self?.reloadTranslation()
@@ -6910,7 +6910,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// Settings › Developer's sizes: each with its width and height, and Remove.
+    /// Settings › Developer's sizes: each with its width and height, and its ×.
     private func reloadPageSizes() {
         pageSizesGroup.removeAllRows()
         let sizes = PageSizes.all
@@ -6920,8 +6920,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         list("developer sizes", in: pageSizesGroup, summary: String(localized: "\(sizes.count) sizes", comment: "Heads the folded list of page sizes in Settings › Developer, there when more than three are listed: how many."),
              words: sizes.map { "\($0.name) \($0.dimensions)" }) {
             sizes.map { size in
-                let remove = PillButton(title: String(localized: "Remove", comment: "Button on a row in Settings › Developer: takes the site or the page size off its list."))
-                remove.setAccessibilityLabel(String(localized: "Remove \(size.name)", comment: "VoiceOver name of the Remove button on a row in Settings › Developer: a site, like localhost, or a page size, like iPhone."))
+                let remove = IconButton(symbol: "xmark", size: .compact,
+                                        toolTip: String(localized: "Remove \(size.name)", comment: "Tooltip of the × on a row in Settings: takes a site, a language, a page size or a local server, by name, off its list."))
                 remove.onClick = { _ in PageSizes.remove(size) }
                 return FormRow(title: size.name, detail: size.dimensions, control: remove)
             }
@@ -6989,7 +6989,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if pane == .developer, !isSearching { layoutDocument() }
     }
 
-    /// Settings › Developer's list: each site you develop on, with Remove.
+    /// Settings › Developer's list: each site you develop on, with its ×.
     private func reloadDevelopmentSites() {
         developmentSitesGroup.removeAllRows()
         let sites = DevelopmentSites.sites
@@ -6999,8 +6999,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         list("developer sites", in: developmentSitesGroup, summary: String(localized: "\(sites.count) sites", comment: "Heads the folded list of sites in Developer Mode in Settings › Developer, there when more than three are listed: how many."),
              words: sites) {
             sites.map { site in
-                let remove = PillButton(title: String(localized: "Remove", comment: "Button on a row in Settings › Developer: takes the site or the page size off its list."))
-                remove.setAccessibilityLabel(String(localized: "Remove \(site)", comment: "VoiceOver name of the Remove button on a row in Settings › Developer: a site, like localhost, or a page size, like iPhone."))
+                let remove = IconButton(symbol: "xmark", size: .compact,
+                                        toolTip: String(localized: "Remove \(site)", comment: "Tooltip of the × on a row in Settings: takes a site, a language, a page size or a local server, by name, off its list."))
                 remove.onClick = { _ in DevelopmentSites.remove(site) }
                 let favicon = URL(string: "http://\(site)").flatMap { FaviconStore.shared.cachedIcon(for: $0) } ?? SettingsIcon.symbol("globe")
                 return FormRow(title: site, icon: favicon, control: remove)
@@ -7008,7 +7008,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// Settings › Developer's list of local servers whose certificate is trusted across launches, with Remove. The
+    /// Settings › Developer's list of local servers whose certificate is trusted across launches, each with its ×. The
     /// list is the profile's chosen in the column: a choice is never another profile's.
     private func reloadTrustedCertificates() {
         trustedCertificatesGroup.removeAllRows()
@@ -7021,8 +7021,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         list("developer certificates", in: trustedCertificatesGroup, summary: String(localized: "\(sites.count) servers", comment: "Heads the folded list of trusted certificates in Settings › Developer, there when more than three are listed: how many local servers."),
              words: sites.map(\.name)) {
             sites.map { site in
-                let remove = PillButton(title: String(localized: "Remove", comment: "Button on a row in Settings › Developer: takes the site or the page size off its list."))
-                remove.setAccessibilityLabel(String(localized: "Remove \(site.name)", comment: "VoiceOver name of the Remove button on a row in Settings › Developer: a local server whose certificate is trusted, like 10.0.0.10:8443."))
+                let remove = IconButton(symbol: "xmark", size: .compact,
+                                        toolTip: String(localized: "Remove \(site.name)", comment: "Tooltip of the × on a row in Settings: takes a site, a language, a page size or a local server, by name, off its list."))
                 remove.onClick = { _ in CertificateExceptions.forgetRemembered(site, of: profileID) }
                 return FormRow(title: site.name, icon: SettingsIcon.symbol("lock"), control: remove)
             }

@@ -1064,6 +1064,39 @@ struct SettingsEmptyListTests {
             #expect(lists >= SettingsPane.allCases.count && empties >= 3 && buttons >= 3)
         }
     }
+
+    /// Presses the × of the row named `name`, which says what it removes.
+    private func removeWithX(_ name: String, in settings: SettingsView) throws {
+        let row = try #require(all(settings).compactMap { $0 as? FormRow }.first { $0.debugTitle == name }, "no row for \(name)")
+        let remove = try #require(row.control as? IconButton, "\(name) has no ×")
+        #expect(remove.symbol == "xmark")
+        #expect(remove.toolTip == "Remove \(name)")
+        #expect(remove.accessibilityPerformPress())
+    }
+
+    /// An entry of each of Developer's lists comes off with a small ×, as a site does in Privacy and Extensions (#1057).
+    @Test func developersListsRemoveWithAnX() throws {
+        try withEmptyDeveloperLists {
+            DevelopmentSites.sites = ["localhost"]
+            PageSizes.all = [PageSizes.Size(name: "Phone", width: 393, height: 852)]
+            CertificateExceptions.defaults.set(["10.0.0.10|8443": Data([1]).base64EncodedString()], forKey: "TrustedCertificates")
+            let settings = settings(.developer)
+            for name in ["localhost", "Phone", "10.0.0.10:8443"] { try removeWithX(name, in: settings) }
+            #expect(DevelopmentSites.sites.isEmpty)
+            #expect(PageSizes.all.isEmpty)
+            #expect(CertificateExceptions.rememberedSites(in: Profile.defaultID).isEmpty)
+        }
+    }
+
+    /// So does a site never translated (#1057).
+    @Test func translationsListsRemoveWithAnX() throws {
+        let choices = PageTranslator.Choices()
+        let kept = choices.neverSites
+        defer { choices.neverSites = kept }
+        choices.neverSites = ["example.com"]
+        try removeWithX("example.com", in: settings(.translation))
+        #expect(choices.neverSites.isEmpty)
+    }
 }
 
 /// Settings › Search › Search Includes: every source is on by default, the group sits above Your Sites, each
