@@ -96,6 +96,63 @@ import WebKit
         #expect(archive.entries.isEmpty)
     }
 
+    /// The name and icon you gave a tab are its own again, also once its page has said its title.
+    @Test func aTabComesBackWithTheNameAndIconYouGaveIt() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.allTabs.forEach { $0.close() }; manager.invalidate() }
+        var renamed = entry("https://example.com/tax", nil, space: space, title: "Tax forms")
+        renamed.customTitle = "Tax forms"
+        renamed.customIcon = "doc.text"
+        // As kept on disk, and one from before names were kept.
+        let old = Data(#"{"id":"\#(UUID())","url":"https://example.com/old","title":"Old","spaceID":"\#(space)","archivedAt":0}"#.utf8)
+        #expect(try JSONDecoder().decode(ArchivedTab.self, from: old).customTitle == nil)
+        renamed = try JSONDecoder().decode(ArchivedTab.self, from: JSONEncoder().encode(renamed))
+        let restored = manager.restore(renamed, from: TabArchive(file: nil, entries: [renamed]))
+        #expect(restored.customTitle == "Tax forms")
+        #expect(restored.customIcon == "doc.text")
+        #expect(restored.displayTitle == "Tax forms")
+    }
+
+    /// The same page archived in two profiles is in both Archives: archiving, opening and putting back in one leaves
+    /// the other's.
+    @Test func eachProfileHasItsOwnArchive() {
+        let library = Library.shared
+        let mine = library.spaces[0].id, info = library.addProfile(name: "Archive test")
+        let theirs = library.addSpace(name: "Archive test", profile: info.id).id
+        defer {
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        let page = "https://example.com/both", url = URL(string: page)!
+        let archive = TabArchive(file: nil, entries: [])
+        archive.add(contentsOf: [entry(page, nil, space: mine), entry(page, nil, space: theirs)])
+        #expect(Set(archive.entries.map(\.spaceID)) == [mine, theirs])
+        // Archived again in one: still once there.
+        archive.add(entry(page, nil, space: theirs, title: "Newer"))
+        #expect(archive.entries.count == 2)
+        #expect(archive.remove(url: url, inProfileOf: theirs)?.title == "Newer")
+        #expect(archive.entries.map(\.spaceID) == [mine])
+        archive.putBack([entry(page, nil, space: theirs)])
+        #expect(Set(archive.entries.map(\.spaceID)) == [mine, theirs])
+        #expect(archive.remove(url: URL(string: "https://example.com/never")!, inProfileOf: mine) == nil)
+    }
+
+    /// A private window keeps nothing, so a page opened there from the Archive stays in it.
+    @Test func aPrivateWindowLeavesTheArchiveAlone() {
+        let manager = TabManager(isPrivate: true)
+        defer { manager.allTabs.forEach { $0.close() }; manager.invalidate() }
+        let tab = entry("https://example.com/private", nil, space: Library.shared.spaces[0].id)
+        let archive = TabArchive(file: nil, entries: [tab])
+        let restored = manager.restore(tab, from: archive)
+        #expect(restored.url == tab.url)
+        #expect(archive.entries.map(\.url) == [tab.url])
+        TabArchive.shared.add(tab)
+        defer { TabArchive.shared.remove(url: tab.url, inProfileOf: tab.spaceID) }
+        #expect(manager.takeFromArchive(tab.url) == nil)
+        #expect(TabArchive.shared.entries.contains { $0.url == tab.url })
+    }
+
     /// Stands in for the browser: answers the Archive page from `titles`, each one's ID its title, and keeps what it asked for.
     private final class Browser: NSObject, WKScriptMessageHandlerWithReply {
         let titles = ["News", "GitHub", "Recipes"]

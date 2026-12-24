@@ -150,7 +150,7 @@ struct CommandBarSourcesTests {
         defer {
             manager.allTabs.forEach { $0.close() }
             manager.invalidate()
-            TabArchive.shared.remove(url: archiveURL)
+            TabArchive.shared.remove(url: archiveURL, inProfileOf: space.id)
             bookmarkStore.restore(bookmarksBefore)
             _ = library.removeProfile(info.id)
             library.finishedRemovingProfile(info.id)

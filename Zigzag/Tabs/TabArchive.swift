@@ -9,6 +9,9 @@ nonisolated struct ArchivedTab: Codable, Equatable, Identifiable {
     let title: String
     let spaceID: UUID
     let archivedAt: Date
+    /// The name and icon you gave it, if any.
+    var customTitle: String? = nil
+    var customIcon: String? = nil
 }
 
 final class TabArchive {
@@ -67,6 +70,12 @@ final class TabArchive {
         prune()
     }
 
+    /// Each profile has its own Archive: the same page may be in two of them. A space that's gone counts for the first.
+    private static func isSame(_ a: ArchivedTab, _ b: ArchivedTab) -> Bool { a.url == b.url && sameProfile(a.spaceID, b.spaceID) }
+    private static func sameProfile(_ a: UUID, _ b: UUID) -> Bool {
+        a == b || Library.shared.profileID(ofSpace: a) == Library.shared.profileID(ofSpace: b)
+    }
+
     func entry(_ id: UUID) -> ArchivedTab? { entries.first { $0.id == id } }
 
     func add(_ entry: ArchivedTab) { add(contentsOf: [entry]) }
@@ -75,18 +84,23 @@ final class TabArchive {
     func add(contentsOf new: [ArchivedTab]) {
         guard !new.isEmpty else { return }
         for entry in new {
-            entries.removeAll { $0.url == entry.url }
+            entries.removeAll { Self.isSame($0, entry) }
             entries.insert(entry, at: 0)
         }
         prune()
         save()
     }
 
-    /// Taken out when it's opened again, so it never shows twice.
-    func remove(url: URL) {
-        let before = entries.count
-        entries.removeAll { TabManager.normalize($0.url) == TabManager.normalize(url) }
-        if entries.count != before { save() }
+    /// Taken out of the Archive of this space's profile when it's opened there again, so it never shows twice.
+    /// Handed back, for the name you gave it.
+    @discardableResult
+    func remove(url: URL, inProfileOf space: UUID) -> ArchivedTab? {
+        let key = TabManager.normalize(url)
+        let goes = { (entry: ArchivedTab) in TabManager.normalize(entry.url) == key && Self.sameProfile(entry.spaceID, space) }
+        guard let newest = entries.first(where: goes) else { return nil }
+        entries.removeAll(where: goes)
+        save()
+        return newest
     }
 
     /// Clearing history clears archived tabs too (the address bar suggests them): all of them, or those archived
@@ -115,8 +129,8 @@ final class TabArchive {
     /// Back as they were, in their places by when they were archived.
     func putBack(_ taken: [ArchivedTab]) {
         guard !taken.isEmpty else { return }
-        let urls = Set(taken.map(\.url))
-        entries = (entries.filter { !urls.contains($0.url) } + taken).sorted { $0.archivedAt > $1.archivedAt }
+        let byURL = Dictionary(grouping: taken, by: \.url)
+        entries = (entries.filter { entry in !(byURL[entry.url] ?? []).contains { Self.isSame($0, entry) } } + taken).sorted { $0.archivedAt > $1.archivedAt }
         prune()
         save()
     }
@@ -194,11 +208,19 @@ nonisolated enum ArchiveDays {
 }
 
 extension TabManager {
-    /// Restores an archived tab in front, in its original space (or the current one if that's gone or private), and
-    /// removes it from the archive. Selects it if already open there.
+    /// A page opened here again is a tab again, so it leaves this profile's Archive. A private window's pages aren't
+    /// kept, so the Archive keeps its own.
+    @discardableResult
+    func takeFromArchive(_ url: URL) -> ArchivedTab? {
+        isPrivate ? nil : TabArchive.shared.remove(url: url, inProfileOf: currentSpaceID)
+    }
+
+    /// Restores an archived tab in front, in its original space (or the current one if that's gone or private), with
+    /// the name and icon you gave it, and removes it from the archive. Selects it if already open there. A private
+    /// window leaves it in the archive.
     @discardableResult
     func restore(_ entry: ArchivedTab, from archive: TabArchive = .shared) -> Tab {
-        archive.remove(url: entry.url)
+        if !isPrivate { archive.remove(url: entry.url, inProfileOf: entry.spaceID) }
         let space = !isPrivate && Library.shared.space(entry.spaceID) != nil ? entry.spaceID : currentSpaceID
         switchToSpace(space)
         let key = Self.normalize(entry.url)
@@ -206,6 +228,9 @@ extension TabManager {
             select(open)
             return open
         }
-        return newTab(url: entry.url, spaceID: space, select: true, title: entry.title.isEmpty ? nil : entry.title, by: .you)
+        let tab = newTab(url: entry.url, spaceID: space, select: true, title: entry.title.isEmpty ? nil : entry.title, by: .you)
+        tab.customTitle = entry.customTitle
+        tab.customIcon = entry.customIcon
+        return tab
     }
 }

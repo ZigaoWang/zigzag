@@ -1641,7 +1641,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // ⌥↩ on Switch to Tab: a second copy of that page in a new tab instead.
         let forceNew = modifiers.contains(.option)
         let inCurrent = editing
-        func open(_ url: URL, search: Bool = false, httpFallback: Bool = false) {
+        func open(_ url: URL, search: Bool = false, httpFallback: Bool = false, archived: ArchivedTab? = nil) {
             if !inCurrent { Tutorial.complete("newTab") }
             // Routed sites open in their space (#286), never over the current page. Searches stay here.
             if !search, controller.openRouted(url, arrival: .typed, inBackground: inBackground && !inCurrent, by: .you,
@@ -1653,16 +1653,15 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             } else {
                 let tab = manager.newTab(url: url, select: !inBackground, by: .you, httpFallback: httpFallback)
                 tab.isSearchTab = search
+                tab.customTitle = archived?.customTitle
+                tab.customIcon = archived?.customIcon
             }
         }
         switch result.kind {
         case .open(let url, let httpFallback):
-            // Back from the archive: it's a tab again, so it leaves the archive.
-            TabArchive.shared.remove(url: url)
-            open(url, httpFallback: httpFallback)
+            open(url, httpFallback: httpFallback, archived: manager.takeFromArchive(url))
         case .history(let url):
-            TabArchive.shared.remove(url: url)
-            open(url)
+            open(url, archived: manager.takeFromArchive(url))
         case .savedBookmark(let url):
             open(url)
         case .search(let query), .suggestion(let query):
@@ -1710,10 +1709,10 @@ extension CommandBarController {
         }
         switch kind {
         case .open(let url, let httpFallback):
-            TabArchive.shared.remove(url: url)
+            manager.takeFromArchive(url)
             page(url, httpFallback: httpFallback)
         case .history(let url):
-            TabArchive.shared.remove(url: url)
+            manager.takeFromArchive(url)
             page(url)
         case .savedBookmark(let url):
             page(url)

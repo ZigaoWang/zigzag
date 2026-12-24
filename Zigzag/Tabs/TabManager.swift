@@ -3729,7 +3729,7 @@ final class TabManager {
     /// The tabs the Archive may take, by space: never a private window's or AI apps'.
     var archivableTabs: [[Tab]] {
         guard !isPrivate else { return [] }
-        return tabsBySpace.filter { Profiles.shared.profile(forSpace: $0.key).getsYourData }.map(\.value)
+        return tabsBySpace.filter { Profiles.shared.profile(forSpace: $0.key).getsYourData }.map { $0.value.filter { !$0.keepsToAIApps } }
     }
 
     /// Ordinary tabs unseen for longer than the setting move to the archive. Never pinned pages or favorites,
@@ -3749,7 +3749,8 @@ final class TabManager {
         defer { TabArchive.shared.add(contentsOf: archived) }
         for tab in stale {
             guard let url = tab.url, var list = tabsBySpace[tab.spaceID], let index = list.firstIndex(where: { $0 === tab }) else { continue }
-            archived.append(ArchivedTab(url: url, title: tab.displayTitle, spaceID: tab.spaceID, archivedAt: now))
+            archived.append(ArchivedTab(url: url, title: tab.displayTitle, spaceID: tab.spaceID, archivedAt: now,
+                                        customTitle: tab.customTitle, customIcon: tab.customIcon))
             if !isPrivate { TabStore.note(tab.id, at: now, in: &store.archived) }
             liftChildren(of: tab)
             list.remove(at: index)

@@ -912,15 +912,19 @@ struct NothingOfYoursTests {
                 stale.append(tab)
             }
             let mine = stale[0], notMine = stale[1]
+            // One an AI app opened in your own space.
+            let theirsInYours = window.newTab(url: URL(string: "https://stale.example/app")!, spaceID: yours.spaceID, select: false, keepsToAIApps: true)
+            theirsInYours.lastActivated = old
             #expect(window.archivableTabs.flatMap { $0 }.contains { $0 === mine })
+            #expect(!window.archivableTabs.flatMap { $0 }.contains { $0 === theirsInYours })
             #expect(!theirWindow.archivableTabs.flatMap { $0 }.contains { $0 === notMine })
             window.sleepIdleTabs()
             theirWindow.sleepIdleTabs()
-            #expect(mine.isClosed && !notMine.isClosed)
+            #expect(mine.isClosed && !notMine.isClosed && !theirsInYours.isClosed)
             let archived = TabArchive.shared.entries.map(\.url)
             let mineURL = try #require(mine.url), notMineURL = try #require(notMine.url)
             #expect(archived.contains(mineURL) && !archived.contains(notMineURL))
-            TabArchive.shared.remove(url: mineURL)
+            TabArchive.shared.remove(url: mineURL, inProfileOf: yours.spaceID)
         }
     }
 

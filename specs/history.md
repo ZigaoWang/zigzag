@@ -67,6 +67,10 @@
 - Return before the search has shown → it waits for the matches and opens the first; typed on meanwhile, it opens nothing.
   Test: HistoryPageTests.returnRightAfterTypingOpensTheMatch
   Test: HistoryPageTests.typingOnAfterReturnOpensNothing
+- Open a tab from the Archive, on its page or in the command bar → it's back with the name and icon you gave it, and leaves the Archive of the profile you opened it in; another profile's Archive keeps its own, and a private window takes nothing out.
+  Test: ArchiveTests.aTabComesBackWithTheNameAndIconYouGaveIt
+  Test: ArchiveTests.eachProfileHasItsOwnArchive
+  Test: ArchiveTests.aPrivateWindowLeavesTheArchiveAlone
 - Return in the Archive's search → the first tab found is restored, also when it's pressed before the search has shown.
   Test: ArchiveTests.returnRightAfterTypingRestoresTheMatch
 - A removal undone, or History changed elsewhere, during a search → the matches show again where the list was scrolled, with the chosen row still chosen.
