@@ -19,15 +19,15 @@ enum FolderPeek {
         let library = Library.shared
         guard let space = library.spaceID(ofFolder: folderID) else { return [] }
         let pins = library.pins(in: space, isPrivate: isPrivate)
-        // The right page of a pinned split rides in its left page's row.
-        let riders = Set(library.pinnedSplits(in: space).flatMap(\.riders))
+        // A pinned split's other pages ride in its first page's row; here each has a line, right under it.
+        let riders = Dictionary(library.pinnedSplits(in: space).map { ($0.left, Array($0.riders)) }, uniquingKeysWith: { a, _ in a })
         let folders = pins.folders.map { folder -> BookmarkFolder in
             var open = folder
             open.isOpen = true
             open.tucked = nil
             return open
         }
-        let pinned = PinnedRows.of(bookmarks: pins.pages.map(\.id).filter { !riders.contains($0) }, folders: folders,
+        let pinned = PinnedRows.of(bookmarks: pins.pages.map(\.id), folders: folders, riders: Set(riders.values.joined()),
                                    current: nil, isOpen: { _ in false })
         guard let start = pinned.rows.firstIndex(of: .folder(folderID)) else { return [] }
         let base = (pinned.depth[.folder(folderID)] ?? 0) + 1
@@ -37,7 +37,8 @@ enum FolderPeek {
             guard let depth = pinned.depth[row], depth >= base else { break }
             switch row {
             case .folder(let id): if let folder = byID[id] { result.append(.folder(folder, depth: depth - base)) }
-            case .bookmark(let id): if let bookmark = library.bookmark(id) { result.append(.page(bookmark, depth: depth - base)) }
+            case .bookmark(let id):
+                result += ([id] + (riders[id] ?? [])).compactMap(library.bookmark).map { .page($0, depth: depth - base) }
             default: break
             }
         }

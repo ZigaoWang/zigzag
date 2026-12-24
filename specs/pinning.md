@@ -125,8 +125,10 @@
   Test: ShutFolderClosedPinTests.aClosedPageGoesWhenItsFolderIsOpenedAndShutAgain
   Test: ShutFolderClosedPinTests.anotherFolderOpenedOrShutKeepsTheClosedPage
   Test: EverydayFlowsTests.aClosedPinnedTabStaysWhereItShows
-- Rest the pointer on a shut folder for a moment → a panel beside it lists the folder's pages in its order, each with its icon and name, the pages of a folder inside it set in under that folder's name; a folder with nothing in it shows none. Never while something is dragged, a menu is open, a mouse button is down, or after the click that shut it until the pointer leaves the row (#671). With a panel open, the pointer onto another shut folder → that folder's panel at once; crossing it on the way to the open panel, as a menu's item on the way to its submenu, only once it rests there. Never while the lists slide between spaces; an open one goes when its row moves (scrolled, slid, resized). In a window too narrow for it beside the sidebar it stays inside the window.
+- Rest the pointer on a shut folder for a moment → a panel beside it lists the folder's pages in its order, each with its icon and name, each page of a pinned split on a line of its own, the pages of a folder inside it set in under that folder's name; a folder with nothing in it shows none. Never while something is dragged, a menu is open, a mouse button is down, or after the click that shut it until the pointer leaves the row (#671). With a panel open, the pointer onto another shut folder → that folder's panel at once; crossing it on the way to the open panel, as a menu's item on the way to its submenu, only once it rests there. Never while the lists slide between spaces; an open one goes when its row moves (scrolled, slid, resized). In a window too narrow for it beside the sidebar it stays inside the window.
   Test: FolderPeekTests.restingOnAShutFolderListsItsPages
+  Test: FolderPeekTests.aPinnedSplitListsEveryPage
+  Test: FolderPeekTests.aFolderInsideKeepsItsPlaceBelowPinnedSplits
   Test: FolderPeekTests.anOpenOrEmptyFolderShowsNoPanel
   Test: FolderPeekTests.neverDuringADragAMenuOrAfterTheClickThatShutIt
   Test: FolderPeekTests.movingToAnotherShutFolderShowsItsPanel

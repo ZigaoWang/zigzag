@@ -114,6 +114,38 @@ struct FolderPeekTests {
         }
     }
 
+    /// A pinned split's row carries all its pages; here each has its line, to find and to pick.
+    @Test func aPinnedSplitListsEveryPage() async throws {
+        try await inWindow { controller, folder, pins in
+            Library.shared.addPinnedSplits([PinnedSplit(left: pins[0].id, right: pins[1].id)], in: space)
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            #expect(panel.entries == pins.map { FolderPeek.Entry.page($0, depth: 0) })
+            #expect(FolderPeek.matching(panel.entries, "peek/1").compactMap(\.page?.id) == [pins[1].id])
+            panel.onPick?(pins[1])
+            #expect(controller.tabManager.selectedTab?.bookmarkID == pins[1].id)
+        }
+    }
+
+    /// Splits pinned above the folder don't move a folder inside it: the panel's order is the sidebar's.
+    @Test func aFolderInsideKeepsItsPlaceBelowPinnedSplits() async throws {
+        try await inWindow { _, folder, pins in
+            let above = try (0..<4).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/peek/above/\(i)")!, title: "Above \(i)", to: space, at: i)).id
+            }
+            Library.shared.addPinnedSplits([PinnedSplit(left: above[0], right: above[1]), PinnedSplit(left: above[2], right: above[3])], in: space)
+            let inner = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/peek/inner")!, title: "Inside", to: space))
+            let nested = try #require(Library.shared.addFolder(named: "Inner", with: [inner.id], in: space, parent: .some(folder.id)))
+            // Dropped between the folder's first two pages.
+            let index = try #require(Library.shared.bookmarks(in: space).filter { $0.id != inner.id }.firstIndex { $0.id == pins[1].id })
+            let drop = SidebarDrop(section: .bookmarks, index: index, folder: folder.id,
+                                   place: .gap(above: .bookmark(pins[0].id), below: .bookmark(pins[1].id), depth: 1))
+            #expect(Library.shared.movePinned(.folder(nested.id), to: drop, in: space))
+            #expect(FolderPeek.entries(of: folder.id, isPrivate: false).compactMap(\.page?.id) == [pins[0].id, inner.id, pins[1].id, pins[2].id])
+        }
+    }
+
     @Test func leavingBeforeTheDelayShowsNothing() async throws {
         try await inWindow { controller, folder, _ in
             let peek = controller.folderPeek
