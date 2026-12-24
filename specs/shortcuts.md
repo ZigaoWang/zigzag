@@ -60,7 +60,7 @@
   Test: TopBarTests.commandLEditsTheAddressWhereItShows
   Test: PaneStripsTests.openLocationWithNoOtherAddressEditsThePanesStrip
   Test: EverydayFlowsTests.typingAnAddressAndReturnLoadsItInTheTab
-- Another tab comes forward while an address is open for editing → the command bar closes, and that tab keeps its page. The new tab bar stays open, with what you typed.
+- Another tab comes forward while an address is open for editing → the command bar closes, and that tab keeps its page. The new tab bar opened over a page stays when you go to another tab, with what you typed.
   Test: CommandBarArrivalTests.anotherTabClosesTheBarEditingAnAddress
   Test: CommandBarArrivalTests.aWindowsBarEditingAnAddressGoesWithItsTab
 - ↓ or ↑ onto a search suggestion in the command bar → its words in the field, caret at the end, to edit or send with Return; the top row again, or Esc once, gives back what you typed. Pages, tabs, bookmarks and commands leave the field as typed.
