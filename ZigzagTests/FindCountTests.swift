@@ -317,6 +317,27 @@ struct FindCountTests {
         #expect(panel.frame.minX == 100 + Tokens.Space.x3 && panel.frame.maxX == 360 - Tokens.Space.x3)
     }
 
+    /// The sidebar on the right sliding away or back: the bar goes along with the page's edge, and a plain layout puts
+    /// it in its place at once.
+    @Test func theBarRidesTheSidebarsSlide() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let (_, window, host) = try await longPage()
+        defer { window.close() }
+        let bar = FindBarController(window: host)
+        bar.show(focus: false, animated: false)
+        let panel = try #require(host.findBarOverlay.subviews.first { $0 is FloatingPanelView })
+        let from = panel.frame.minX, page = host.focusedPaneFrame
+        host.focusedPaneFrame = NSRect(x: page.minX, y: page.minY, width: page.width - 80, height: page.height)
+        bar.reposition(slide: 0.2)
+        #expect(panel.frame.minX == from - 80)
+        let ride = panel.layer?.animation(forKey: "follow") as? CABasicAnimation
+        #expect((ride?.fromValue as? NSValue)?.caTransform3DValue.m41 == 80 && ride?.duration == 0.2)
+        panel.layer?.removeAllAnimations()
+        host.focusedPaneFrame = page
+        bar.reposition()
+        #expect(panel.frame.minX == from && panel.layer?.animation(forKey: "follow") == nil)
+    }
+
     /// Past 1,000 the count is short, so the field keeps its room; pointing at it says it in full.
     @Test func overAThousandMatchesTheCountIsShort() async throws {
         let (_, window, host) = try await longPage("pear", times: 1100)

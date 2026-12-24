@@ -115,6 +115,8 @@
   Test: FindCountTests.backOnAPDFThePagesAndTheMatchStay
 - More than 1,000 matches → the count says 1,000+, in full on pointing.
   Test: FindCountTests.overAThousandMatchesTheCountIsShort
+- The sidebar slides out or in with the find bar open, on the right too → the bar goes along with the page's edge.
+  Test: FindCountTests.theBarRidesTheSidebarsSlide
   Test: EverydayFlowsTests.findInPageCountsWhatIsTyped
 - Esc with the find bar open → it closes and the page stays, the reading view included.
   Test: ReaderToggleTests.theFindBarTakesEscBeforeReader

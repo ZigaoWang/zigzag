@@ -318,9 +318,12 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
         }
     }
 
-    func reposition() {
+    /// `slide`: how long the sidebar or a strip takes to slide, on `timing`; the bar rides along with the page then.
+    func reposition(slide: TimeInterval? = nil, timing: CAMediaTimingFunction = Tokens.Motion.drawer) {
         guard isVisible else { return }
-        panel.frame = frame
+        let target = frame
+        guard let slide, slide > 0 else { panel.frame = target; return }
+        panel.rePlace(slide: slide, timing: timing) { panel.frame = target }
     }
 
     /// Another page came to the front. The other pane of a split: the bar moves over it and searches there. Another

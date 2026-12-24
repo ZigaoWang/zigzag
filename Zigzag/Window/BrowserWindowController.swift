@@ -164,7 +164,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 NoticeCard.reposition(in: self, slide: slide, timing: timing)
                 SignInCard.reposition(in: self, slide: slide, timing: timing)
                 Toast.reposition(in: self, slide: slide, timing: timing)
-                self.findBar.reposition()
+                self.findBar.reposition(slide: slide, timing: timing)
             }
         }
         root.onSlide = { [weak self] duration, timing in
@@ -175,6 +175,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             NoticeCard.reposition(in: self, slide: duration, timing: timing)
             SignInCard.reposition(in: self, slide: duration, timing: timing)
             Toast.reposition(in: self, slide: duration, timing: timing)
+            self.findBar.reposition(slide: duration, timing: timing)
             self.newTabNote.reposition()
             self.placeFloatingUpdate()
         }
