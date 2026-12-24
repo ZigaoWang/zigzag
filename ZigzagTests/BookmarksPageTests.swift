@@ -42,14 +42,14 @@ struct BookmarksPageTests {
         func asked(_ action: String) -> [[String: Any]] { asked.filter { $0["action"] as? String == action } }
     }
 
-    private func load() async throws -> (WKWebView, NSWindow, Browser) {
+    private func load(width: CGFloat = 900) async throws -> (WKWebView, NSWindow, Browser) {
         let browser = Browser()
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: BookmarksPage.Bridge.messageName)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 900, height: 700), configuration: configuration)
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: width, height: 700), configuration: configuration)
         window.contentView = webView
         webView.loadHTMLString(BookmarksPage.html(for: webView), baseURL: nil)
         for _ in 0..<100 where try await rows(webView).count < 3 { try await Task.sleep(for: .milliseconds(50)) }
@@ -100,6 +100,37 @@ struct BookmarksPageTests {
         let work = BookmarksPage.list(profile: Self.profile, folder: nil, query: "")
         #expect((work["folder"] as? String) == tree.bar.uuidString)
         withExtendedLifetime(window) {}
+    }
+
+    /// With no room for the column, the heading is a button: its menu has every folder, the one shown checked, and
+    /// the one chosen shows in the list.
+    @Test func aNarrowPageKeepsItsWayBetweenFolders() async throws {
+        await BookmarkStoreTests.loaded()
+        let (tree, done) = Self.seed()
+        defer { done() }
+        let drawn = "return [document.querySelector('nav'), document.getElementById('folderButton')].map((e) => e.getClientRects().length > 0)"
+        let (wide, wideWindow, _) = try await load()
+        #expect(try await run(wide, drawn) as? [Bool] == [true, false])
+        let (webView, window, browser) = try await load(width: Tokens.Page.narrowWidth)
+        #expect(try await run(webView, drawn) as? [Bool] == [false, true])
+        let named = "return document.getElementById('folderButton').textContent"
+        #expect(try await run(webView, named) as? String == BookmarkStore.barName)
+        _ = try await run(webView, "document.getElementById('folderButton').click();")
+        try await settle()
+        #expect(browser.asked("folders").last?["folder"] as? String == tree.bar.uuidString)
+        // What the browser's menu does with the folder chosen.
+        _ = try await run(webView, "window.zigzagShowFolder('\(tree.other.uuidString)');")
+        try await settle()
+        #expect(try await rows(webView) == ["Recipes"])
+        #expect(try await run(webView, named) as? String == BookmarkStore.otherName)
+        var chosen: UUID?
+        let items = BookmarksPage.folderMenu(profile: Self.profile, shown: tree.other) { chosen = $0 }
+            .compactMap { entry -> MenuPanel.Item? in if case .item(let item) = entry { item } else { nil } }
+        #expect(items.map(\.title) == BookmarkPanel.folderChoices(in: tree).map(\.title))
+        #expect(items.map(\.isChecked) == [false, false, true])
+        items.first?.action()
+        #expect(chosen == tree.bar)
+        withExtendedLifetime((window, wideWindow)) {}
     }
 
     /// The column's folders are set as `ListItem` is in Settings: a list row's height and text, a gap between, the

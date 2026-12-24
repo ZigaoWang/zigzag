@@ -206,11 +206,12 @@ struct BookmarksShots {
             }
             withExtendedLifetime(tab) {}
         }
-        // The page, drawn by WebKit, with a bookmark without a name.
+        // The page, drawn by WebKit, with a bookmark without a name; narrow, its heading in the column's place.
         let (_, done) = BookmarksPageTests.seed()
         defer { done() }
         BookmarkStore.shared.update(BookmarksPageTests.profile) { tree in tree.add(.page(URL(string: "https://www.nameless.example.com/page")!, title: ""), to: tree.bar, at: 1) }
-        for dark in [false, true] {
+        let looks: [(name: String, dark: Bool, width: CGFloat)] = [("light", false, 1000), ("dark", true, 1000), ("narrow-light", false, 600), ("narrow-dark", true, 600)]
+        for look in looks {
             let configuration = WKWebViewConfiguration()
             configuration.websiteDataStore = .nonPersistent()
             final class Answers: NSObject, WKScriptMessageHandlerWithReply {
@@ -221,11 +222,11 @@ struct BookmarksShots {
                 }
             }
             configuration.userContentController.addScriptMessageHandler(Answers(), contentWorld: .page, name: BookmarksPage.Bridge.messageName)
-            let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1000, height: 560), styleMask: [.titled], backing: .buffered, defer: false)
+            let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: look.width, height: 560), styleMask: [.titled], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
-            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            window.appearance = NSAppearance(named: look.dark ? .darkAqua : .aqua)
             defer { window.close() }
-            let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1000, height: 560), configuration: configuration)
+            let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: look.width, height: 560), configuration: configuration)
             webView.appearance = window.appearance
             window.contentView = webView
             webView.loadHTMLString(BookmarksPage.html(for: webView), baseURL: nil)
@@ -236,7 +237,7 @@ struct BookmarksShots {
             _ = try await webView.callAsyncJavaScript("document.querySelectorAll('#rows .row')[0].classList.add('selected')", contentWorld: .page)
             let image = try await webView.takeSnapshot(configuration: nil)
             let rep = try #require(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
-            try save(rep, "page-\(dark ? "dark" : "light")")
+            try save(rep, "page-\(look.name)")
             // The column and the list start on one line, under the header.
             let tops = try await webView.callAsyncJavaScript("return [document.querySelector('nav .place').getBoundingClientRect().top, document.querySelector('#head').getBoundingClientRect().top]", contentWorld: .page) as? [Double]
             #expect(tops?.count == 2)

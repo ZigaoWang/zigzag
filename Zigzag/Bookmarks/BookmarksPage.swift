@@ -59,6 +59,11 @@ enum BookmarksPage {
             let window = HistoryPage.controller(for: webView)
             func ids(_ key: String = "ids") -> [UUID] { ((body[key] as? [String]) ?? []).compactMap(UUID.init(uuidString:)) }
             func id(_ key: String) -> UUID? { (body[key] as? String).flatMap(UUID.init(uuidString:)) }
+            /// A point in the page's own pixels, in the window's points at any page zoom.
+            func point(in webView: WKWebView) -> NSPoint {
+                let zoom = Double(webView.pageZoom * webView.magnification)
+                return webView.convert(NSPoint(x: (body["x"] as? Double ?? 0) * zoom, y: (body["y"] as? Double ?? 0) * zoom), to: nil)
+            }
             switch action {
             case "list":
                 BookmarkStore.shared.whenLoaded {
@@ -71,9 +76,18 @@ enum BookmarksPage {
                 for url in urls { window?.openBookmark(url, how == "front" ? .foregroundTab : how == "behind" ? .backgroundTab : .currentTab) }
             case "menu":
                 if let window, let webView {
-                    let point = webView.convert(NSPoint(x: body["x"] as? Double ?? 0, y: body["y"] as? Double ?? 0), to: nil)
-                    MenuPanel.show(menu: window.bookmarkMenu(for: ids(), profile: profile), from: webView, placement: .at(point))
+                    MenuPanel.show(menu: window.bookmarkMenu(for: ids(), profile: profile), from: webView, placement: .at(point(in: webView)))
                 }
+            case "folders":
+                guard let webView else { break }
+                let menu = BookmarksPage.folderMenu(profile: profile, shown: id("folder")) { [weak webView] folder in
+                    webView?.evaluateJavaScript("window.zigzagShowFolder && window.zigzagShowFolder('\(folder.uuidString)')")
+                }
+                var corner = point(in: webView)
+                corner.y -= Tokens.Space.x1
+                // Answered once the menu is gone: the button looks open until then.
+                MenuPanel.show(menu, from: webView, placement: .at(corner)) { replyHandler(true, nil) }
+                return
             case "delete": window?.deleteBookmarks(ids())
             case "move":
                 if let folder = id("folder") { window?.moveBookmarks(ids(), to: folder, at: body["index"] as? Int ?? .max) }
@@ -132,6 +146,14 @@ enum BookmarksPage {
             "items": items,
             "any": tree.count > 0,
         ]
+    }
+
+    /// The menu under the list's heading where the page has no room for the column: every folder, named with the
+    /// folders it's in as in the panel's menu, the one shown checked.
+    static func folderMenu(profile: UUID, shown: UUID?, choose: @escaping (UUID) -> Void) -> [MenuPanel.Entry] {
+        BookmarkPanel.folderChoices(in: BookmarkStore.shared.tree(profile)).map { folder in
+            .item(MenuPanel.Item(title: folder.title, symbol: "folder", isChecked: folder.id == shown) { choose(folder.id) })
+        }
     }
 
     // MARK: The page
@@ -236,6 +258,7 @@ nav { position: sticky; top: var(--header, 56px); max-height: calc(100vh - var(-
 /* The chosen folder's rows: one grid down the list, so names and addresses line up at any width. */
 .head { position: sticky; top: var(--header, 56px); z-index: 2; background: var(--bg); padding: var(--space-3) var(--row-inset) var(--space-1);
         color: var(--faint); font-size: var(--label); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.head .button { display: none; }
 #rows { position: relative; }
 .row { display: grid; grid-template-columns: var(--favicon) minmax(0, 1fr) minmax(0, 38%); align-items: center; column-gap: 10px;
        min-height: var(--row); padding: 0 var(--row-inset); border-radius: var(--radius-row); color: inherit; text-decoration: none; width: 100%; text-align: left;
@@ -261,6 +284,12 @@ mark { background: none; color: inherit; font-weight: 600; }
 @media (max-width: 640px) {
   main { grid-template-columns: minmax(0, 1fr); }
   nav { display: none; }
+  /* In the column's place, the heading is a button that opens a menu of every folder. */
+  .head { display: flex; padding: var(--space-1) 0; overflow: visible; }
+  .head > .name { display: none; }
+  .head .button { display: inline-flex; gap: var(--space-1); max-width: 100%; padding: 0 var(--space-2) 1px var(--row-inset); }
+  .head .button .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .head .button svg { flex: none; width: 12px; height: 12px; color: var(--muted); transform: rotate(90deg); }
   .row, .searching .row { grid-template-columns: var(--favicon) minmax(0, 1fr) auto; }
   .row .where { display: none; }
 }
@@ -288,7 +317,7 @@ mark { background: none; color: inherit; font-weight: 600; }
 <main>
   <nav id="places" aria-label="%PAGETITLE%"></nav>
   <section>
-    <div class="head" id="head"></div>
+    <div class="head" id="head" hidden><span class="name"></span><button class="button quiet" id="folderButton" aria-haspopup="menu" aria-expanded="false"><span class="name"></span></button></div>
     <div id="rows" role="listbox" aria-multiselectable="true"></div>
     <div class="empty" id="empty" hidden>%MARK%<div id="emptyText"></div><button class="button" id="importButton" hidden></button></div>
     <div id="more"></div>
@@ -307,6 +336,7 @@ const query = document.getElementById('query');
 const bar = document.getElementById('bar');
 const moreButton = document.getElementById('moreButton');
 const moreMenu = document.getElementById('moreMenu');
+const folderButton = document.getElementById('folderButton');
 const importButton = document.getElementById('importButton');
 importButton.textContent = words.importButton;
 const svg = (path, cls) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); s.innerHTML = path; return s; };
@@ -425,7 +455,7 @@ function drawMore() {
 
 function render() {
   document.body.classList.toggle('searching', !!searching);
-  head.textContent = searching ? '' : state.name;
+  for (const name of head.querySelectorAll('.name')) name.textContent = state.name;
   head.hidden = !!searching;
   rowsBox.textContent = '';
   drawn = 0;
@@ -454,6 +484,7 @@ async function load() {
 function go(id) { folder = id; searching = ''; query.value = ''; selected.clear(); anchor = null; scrollTo(0, 0); load(); }
 // The browser asks after a change anywhere: shown again where it was, the search kept.
 window.zigzagRefresh = load;
+window.zigzagShowFolder = go;
 window.zigzagFocusSearch = () => { query.focus(); query.select(); };
 window.zigzagSelectAll = () => {
   if ((document.activeElement === query && query.value) || !rowsBox.querySelector('.row')) return false;
@@ -534,7 +565,7 @@ rowsBox.addEventListener('focusin', (e) => { const r = e.target.closest('.row');
 document.addEventListener('mousedown', (e) => {
   const r = e.target.closest?.('.row');
   if (r && e.button === 0 && !e.shiftKey && !e.metaKey && !selected.has(r.dataset.id)) { selected.clear(); selected.add(r.dataset.id); anchor = r.dataset.id; paint(); }
-  else if (!r && !e.target.closest?.('.menu, .more, .search, nav')) clearSelection();
+  else if (!r && !e.target.closest?.('.menu, .more, .search, .head .button, nav')) clearSelection();
 });
 // A right-click: the row's menu, for every chosen row if it's one of them.
 rowsBox.addEventListener('contextmenu', (e) => {
@@ -608,6 +639,14 @@ places.addEventListener('drop', (e) => {
   e.preventDefault();
   ask({ action: 'move', ids: carried, folder: p.dataset.id, index: 1e6 });
 });
+
+// The folders' menu is the browser's own, as a row's is: it scrolls however many there are.
+folderButton.append(svg(chevronPath, 'chevron'));
+folderButton.onclick = () => {
+  const box = folderButton.getBoundingClientRect();
+  folderButton.setAttribute('aria-expanded', 'true');
+  ask({ action: 'folders', folder: state.folder, x: box.left, y: box.bottom }).finally(() => folderButton.setAttribute('aria-expanded', 'false'));
+};
 
 document.getElementById('newFolder').onclick = async () => {
   if (searching) { searching = ''; query.value = ''; }

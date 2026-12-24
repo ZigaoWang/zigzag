@@ -31,6 +31,8 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.showBookmarksReusesTheSpacesTab
 - The page → the folders in a column on the left (Bookmarks Bar, Other Bookmarks, the folders in them, inside ones indented), and the chosen folder's folders and bookmarks on the right, in their order, each with its icon, name and address.
   Test: BookmarksPageTests.theListIsTheChosenFolderInItsOrder
+- The page too narrow for the column (640pt or less: half a split, a small window) → the name over the list is a button; its menu lists every folder, each named with the folders it's in, the one shown checked, and choosing one shows it in the list.
+  Test: BookmarksPageTests.aNarrowPageKeepsItsWayBetweenFolders
 - Words typed in its search → bookmarks from every folder with every word in the name or address, in any order, ignoring case, accents and full-width letters, each saying the folder it's in.
   Test: BookmarksPageTests.searchFindsEveryWordInEveryFolder
 - A click on a bookmark → it opens in this tab; ⌘-click, a middle-click or ⌘Return → in tabs behind; a click on a folder shows it in the list.
