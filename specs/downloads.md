@@ -285,7 +285,9 @@
 
 ## Private windows
 - A private window's downloads → listed only in private windows, gone from the list when the last one closes; the files stay.
-  No test yet.
+  Test: QuitDownloadsTests.closingTheLastPrivateWindowTakesItsParts
+- A private download paused, canceled or failed when the last private window closes → the part it left goes too.
+  Test: QuitDownloadsTests.closingTheLastPrivateWindowTakesItsParts
 - A download rule → runs in private windows only when allowed there.
   Test: DownloadRuleTests.privateWindowsRunOnlyTheRulesLetIn
 - Allow with Remember on a private window's download question → holds for that page; nothing is kept for the site.
@@ -302,6 +304,8 @@
 - A download that can't be kept (a file the page made itself, one still waiting for its place, or a private window's) → the quit sheet says it will be cancelled instead of promising it resumes, and AI apps' downloads are never counted.
   Test: QuitDownloadsTests.theQuitSheetCountsOnlyDownloadsThatComeBack
   Test: QuitDownloadsTests.theQuitSheetSaysWhatWillBeLost
+- Quit → the part of a canceled download, of one the quit sheet says it cancels, and of a private one that isn't done goes; a paused or failed download's part and every whole file stay.
+  Test: QuitDownloadsTests.quittingTakesThePartsOfDownloadsItGivesUp
 - Quit from another app, with Zigzag hidden or with its windows in the Dock, while files download → Zigzag comes to the front and a window back out of the Dock, to ask there. With no browser window in sight, a Zigzag Mini, an installed app's window or a pop-up in sight asks, but never a Mini over a page or beside the edge sidebar. With no window at all it quits.
   Test: QuitDownloadsTests.theQuitSheetFindsAWindowYouCanSee
   Test: QuitDownloadsTests.theWindowThatAsksComesOutOfTheDock

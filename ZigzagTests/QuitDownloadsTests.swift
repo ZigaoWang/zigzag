@@ -139,6 +139,72 @@ struct QuitDownloadsTests {
         #expect(saved.state == .finished)
     }
 
+    /// A download that isn't done, its part on disk under the temporary name.
+    private func stopped(_ name: String, _ state: DownloadItem.State, in folder: URL, scheme: String = "https", isPrivate: Bool = false) throws -> DownloadItem {
+        let item = item(name, in: folder, scheme: scheme, isPrivate: isPrivate, placed: false)
+        let part = folder.appendingPathComponent(name + ".download")
+        try Data("part".utf8).write(to: part)
+        DownloadManager.shared.debugSetDestination(folder.appendingPathComponent(name), of: item)
+        DownloadManager.shared.debugSetPartial(part, of: item)
+        DownloadManager.shared.debugSetProgress(10, of: 100, on: item)
+        DownloadManager.shared.debugSetState(state, of: item)
+        return item
+    }
+
+    private func names(in folder: URL) throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() }
+
+    /// Quitting takes the parts of downloads it gives up: canceled, private, or made by the page. One that failed or is
+    /// kept keeps its part, and a file that came in whole stays, whatever its row says.
+    @Test func quittingTakesThePartsOfDownloadsItGivesUp() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        let whole = item("whole.zip", in: folder), privateWhole = item("private-whole.zip", in: folder, isPrivate: true)
+        manager.debugSetState(.cancelled, of: whole)
+        manager.debugSetState(.finished, of: privateWhole)
+        manager.debugReplaceItems(with: [
+            whole, privateWhole,
+            try stopped("canceled.zip", .cancelled, in: folder),
+            try stopped("page.bin", .downloading, in: folder, scheme: "blob"),
+            try stopped("private-coming.zip", .downloading, in: folder, isPrivate: true),
+            try stopped("private-paused.zip", .paused, in: folder, isPrivate: true),
+            try stopped("private-failed.zip", .failed, in: folder, isPrivate: true),
+            try stopped("paused.zip", .paused, in: folder),
+            try stopped("failed.zip", .failed, in: folder),
+            try stopped("coming.zip", .downloading, in: folder),
+        ])
+
+        manager.finishWriting()
+        #expect(try names(in: folder) == ["coming.zip.download", "failed.zip.download", "paused.zip.download", "private-whole.zip", "whole.zip"])
+    }
+
+    /// The last private window closing takes the parts of its downloads that stopped; whole files, and other windows'
+    /// parts, stay.
+    @Test func closingTheLastPrivateWindowTakesItsParts() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        let whole = item("whole.zip", in: folder, isPrivate: true), late = item("late.zip", in: folder, isPrivate: true)
+        manager.debugSetState(.finished, of: whole)
+        // Canceled as its last bytes came: its file is whole.
+        manager.debugSetState(.cancelled, of: late)
+        let yours = try stopped("yours.zip", .cancelled, in: folder)
+        manager.debugReplaceItems(with: [
+            whole, late, yours,
+            try stopped("paused.zip", .paused, in: folder, isPrivate: true),
+            try stopped("canceled.zip", .cancelled, in: folder, isPrivate: true),
+            try stopped("failed.zip", .failed, in: folder, isPrivate: true),
+        ])
+
+        manager.forgetPrivate()
+        #expect(manager.items.map(\.id) == [yours.id])
+        #expect(try names(in: folder) == ["late.zip", "whole.zip", "yours.zip.download"])
+    }
+
     /// A write that fails is tried once more, so a disk that was busy for a moment doesn't lose the list.
     @Test func aFailedWriteIsTriedOnceMore() {
         // Another test's write still on its way would count too.

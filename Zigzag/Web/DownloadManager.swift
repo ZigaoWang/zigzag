@@ -40,6 +40,9 @@ final class DownloadItem {
     /// Where the file comes in under a temporary name ("report.pdf.download") until it's done, when it then takes
     /// `destination`'s name; nil once done, and for a download that replaces a file.
     fileprivate(set) var partial: URL?
+    /// What a download that isn't done has on disk: its file under the temporary name, or the hidden one beside the file
+    /// it replaces. Nil once the file is whole.
+    fileprivate var part: URL? { partial ?? (replaces == nil ? nil : destination) }
     /// Set by a rule's Open or a click on the row: open the finished file in its default app. Not saved.
     fileprivate(set) var opensWhenFinished = false
     /// A File handoff waiting for this download; nil for a URL handoff. Not saved with the item.
@@ -287,9 +290,21 @@ final class DownloadManager: NSObject {
         }
     }
 
-    /// Writes the list now and waits for it: when Zigzag quits.
+    /// Writes the list now and waits for it: when Zigzag quits. The parts of downloads quitting gives up go.
     func finishWriting() {
+        for item in items where item.part != nil && isLostAtQuit(item) { discardPartial(item) }
         save(waiting: true)
+    }
+
+    /// Whether quitting gives this download up: one canceled, one the quit sheet said it cancels, or a private one that
+    /// isn't done. A failed one's part stays, as it may be all there is of the file.
+    private func isLostAtQuit(_ item: DownloadItem) -> Bool {
+        switch item.state {
+        case .cancelled: true
+        case .paused, .failed: item.isPrivate
+        case .downloading: !item.isForAIApps && !pausesForQuit(item)
+        case .finished, .handedOff: false
+        }
     }
 
     var activeCount: Int { items.filter { $0.state == .downloading }.count }
@@ -310,10 +325,14 @@ final class DownloadManager: NSObject {
     /// What a window lists: a private window its own downloads, a normal window everything else but AI apps'.
     func items(isPrivate: Bool) -> [DownloadItem] { items.filter { $0.isPrivate == isPrivate && !$0.isForAIApps && !$0.waitsForSheet } }
 
-    /// The last private window closed: its finished downloads leave the list (the files stay in Downloads).
+    /// The last private window closed: its downloads leave the list. Finished files stay in Downloads; the parts of
+    /// ones that stopped go.
     func forgetPrivate() {
         let before = items.count
-        items.filter { $0.isPrivate && $0.state == .paused }.forEach(discardPartial)
+        for item in items where item.isPrivate && item.state != .downloading {
+            if item.part != nil { discardPartial(item) }
+            helpers[item.id] = nil
+        }
         items.removeAll { $0.isPrivate && $0.state != .downloading }
         if items.count != before { changed.send(nil) }
     }
