@@ -4804,7 +4804,7 @@ extension BrowserWindowController: SidebarDelegate {
                 }
             }
             self.pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")) {
-                Library.shared.together { self.tabManager.leaveTogether(change) }
+                self.tabManager.leaveTogether { Library.shared.together(change) }
             }
         }
     }
@@ -4929,7 +4929,7 @@ extension BrowserWindowController: SidebarDelegate {
                 }
             }
         }
-        pageChange(undoName) { [tabManager] in Library.shared.together { tabManager.leaveTogether(change) } }
+        pageChange(undoName) { [tabManager] in tabManager.leaveTogether { Library.shared.together(change) } }
         Toast.show(String(localized: "Moved \(items.count) to \(name)", comment: "Toast after moving several picked sidebar rows to another space"),
                    symbol: "arrow.right.square", action: (String(localized: "Undo", comment: "Toast button"), { [weak self] in
             guard let undo = self?.sidebarUndo, undo.canUndo, undo.undoActionName == String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.") else { return }

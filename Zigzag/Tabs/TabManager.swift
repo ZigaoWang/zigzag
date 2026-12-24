@@ -1366,6 +1366,8 @@ final class TabManager {
         if store.isShared { settleSelection(here: selectedTab == nil) }
         if reselected { selectionChanged() }
         structureChanged()
+        // Leaving with others (`leaveTogether`): what shows next is chosen once they've all gone.
+        guard nextChoice == nil else { return }
         // The pinned page you're on moved to another space: on to the tab it was beside, else where closing it would go.
         if let moved = selectedTab, !moved.isFavorite, moved.spaceID != currentSpaceID {
             if let beside, !beside.isClosed, beside.spaceID == currentSpaceID {
@@ -2205,13 +2207,17 @@ final class TabManager {
         guard keepsTo(spaceID) else { return }
         // Either half of a split moving together counts: the page you were on leaves with it.
         let wasSelected = panes(of: tab).contains { selectedTab === $0 }
-        // A kept page beside it stays, and stays on screen.
+        // A kept page beside it stays, and stays on screen, unless it leaves in the same change.
         let staying = partner(of: tab).flatMap { $0.bookmarkID == nil ? nil : $0 }
         let list = tabs(in: tab.spaceID)
         move(tab, to: index, in: spaceID, grouping: grouping)
         guard wasSelected, tab.spaceID == spaceID else { return }
         chooseNext(at: list.firstIndex { $0 === tab } ?? 0, in: list) { [self] index in
-            if let staying { selectQuietly(staying) } else { selectAfterClosing(Tab(url: nil, spaceID: currentSpaceID), index: index) }
+            if let staying, staying.isFavorite || staying.spaceID == currentSpaceID {
+                selectQuietly(staying)
+            } else {
+                selectAfterClosing(Tab(url: nil, spaceID: currentSpaceID), index: index)
+            }
         }
     }
 

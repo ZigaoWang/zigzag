@@ -106,12 +106,25 @@ struct SidebarPostTestFixTests {
 
 
     /// How a picked set goes to another space.
-    enum WayThere: String, CaseIterable { case dot, menu, menuWithMore }
+    enum WayThere: String, CaseIterable {
+        case dot, menu, menuWithMore
 
-    /// tabs.md: many picked tabs sent to another space with the one you're on. The window goes straight on to the next
-    /// tab that stays, and none of the others loads, there or back with ⌘Z.
-    @Test(arguments: WayThere.allCases, [true, false])
-    func pickedTabsGoToAnotherSpaceWithoutOpeningOnTheWay(way: WayThere, staysBelow: Bool) throws {
+        @MainActor func send(_ items: [SidebarItem], to space: UUID, in controller: BrowserWindowController) {
+            switch self {
+            case .dot: controller.listMovePickedToSpace(items, spaceID: space)
+            case .menu: controller.moveMarked(items, to: space)
+            case .menuWithMore: controller.movePickedSidebarSet(items, to: space)
+            }
+        }
+    }
+
+    /// Where the tabs that aren't picked are.
+    enum Staying: String, CaseIterable { case below, above, nowhere }
+
+    /// tabs.md: many picked tabs sent to another space with the one you're on, and an unloaded pinned page. The window
+    /// goes straight on to the next tab that stays, or to none, and none of the others loads, there or back with ⌘Z.
+    @Test(arguments: WayThere.allCases, Staying.allCases)
+    func pickedTabsGoToAnotherSpaceWithoutOpeningOnTheWay(way: WayThere, staying: Staying) throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let space = Library.shared.spaces[0].id
@@ -122,30 +135,58 @@ struct SidebarPostTestFixTests {
         defer { controller.window?.close() }
         let tabs = try (0..<24).map { i in Tab(url: try #require(URL(string: "http://127.0.0.1:9/sent/\(i)")), title: "Sent \(i)", spaceID: space) }
         manager.adopt(tabs, in: space)
+        let mark = try #require(Library.shared.addBookmark(url: try #require(URL(string: "http://127.0.0.1:9/sent/pinned")), title: "Pinned", to: space))
+        let pinned = Tab(url: mark.url, title: mark.title, spaceID: space)
+        manager.adoptBookmarkTab(pinned, bookmarkID: mark.id)
         manager.select(tabs[12])
-        // Up to the last, or with some left below.
-        let picked = Array(staysBelow ? tabs[4..<20] : tabs[4...])
-        let next = staysBelow ? tabs[20] : tabs[3]
+        let picked: [Tab], next: Tab?
+        switch staying {
+        case .below: (picked, next) = (Array(tabs[4..<20]), tabs[20])
+        case .above: (picked, next) = (Array(tabs[4...]), tabs[3])
+        case .nowhere: (picked, next) = (tabs, nil)
+        }
         let undo = controller.sidebarUndo
         undo.groupsByEvent = false
         undo.beginUndoGrouping()
-        let items = picked.map { SidebarItem.tab($0.id) }
-        switch way {
-        case .dot: controller.listMovePickedToSpace(items, spaceID: other)
-        case .menu: controller.moveMarked(items, to: other)
-        case .menuWithMore: controller.movePickedSidebarSet(items, to: other)
-        }
+        way.send([.bookmark(mark.id)] + picked.map { .tab($0.id) }, to: other, in: controller)
         undo.endUndoGrouping()
 
         #expect(manager.tabs(in: other).map(\.id) == picked.map(\.id), "all there, in order")
         #expect(manager.tabs(in: space).map(\.id) == tabs.filter { !picked.contains($0) }.map(\.id))
+        #expect(pinned.spaceID == other)
         #expect(manager.currentSpaceID == space && manager.selectedTab === next)
-        func loaded() -> [String] { tabs.filter { $0.webView != nil }.map(\.title) }
-        #expect(Set(loaded()) == [tabs[12].title, next.title], "only the one you were on and the one you're on now")
+        func loaded() -> Set<UUID> { Set((tabs + [pinned]).filter { $0.webView != nil }.map(\.id)) }
+        let shown = Set([tabs[12], next].compactMap { $0?.id })
+        #expect(loaded() == shown, "only the one you were on and the one you're on now")
         undo.undo()
         #expect(manager.tabs(in: space).map(\.id) == tabs.map(\.id))
-        #expect(manager.selectedTab === tabs[12])
-        #expect(Set(loaded()) == [tabs[12].title, next.title])
+        #expect(manager.selectedTab === tabs[12] && pinned.spaceID == space)
+        #expect(loaded() == shown)
+    }
+
+    /// A tab and the pinned page beside it, both picked: both go, and the window stays in its space, on the next tab.
+    @Test(arguments: WayThere.allCases, [true, false])
+    func aTabAndThePinnedPageBesideItGoTogether(way: WayThere, onThePinnedPage: Bool) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let other = Library.shared.addSpace(name: "Sent beside").id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        let address = try #require(URL(string: "http://127.0.0.1:9/beside"))
+        let tabs = (0..<4).map { i in Tab(url: address.appendingPathComponent("\(i)"), title: "Beside \(i)", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        let mark = try #require(Library.shared.addBookmark(url: address.appendingPathComponent("pinned"), title: "Pinned", to: space))
+        let pinned = manager.pageTab(for: mark)
+        manager.makeSplit(tabs[1], with: pinned)
+        manager.select(onThePinnedPage ? pinned : tabs[1])
+        #expect(manager.split(for: tabs[1])?.contains(pinned.id) == true)
+        way.send([.bookmark(mark.id), .tab(tabs[1].id)], to: other, in: controller)
+        #expect(tabs[1].spaceID == other && pinned.spaceID == other)
+        #expect(manager.currentSpaceID == space && manager.selectedTab === tabs[2])
+        #expect(tabs[0].webView == nil && tabs[3].webView == nil)
     }
 
     /// A picked set let go on another space's dot moves every folder there as one undoable change.
