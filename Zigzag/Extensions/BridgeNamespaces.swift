@@ -277,6 +277,18 @@ final class BridgeSessions: BridgeNamespace {
 
 // MARK: - notifications
 
+/// What an extension's notification says. Chrome's other fields (progress, icon, buttons) aren't shown.
+struct ExtensionNotificationText: Equatable {
+    var title = ""
+    var message = ""
+    var context: String?
+
+    /// As it reads after an update, which changes only the fields it names.
+    func updated(with options: [String: Any]) -> Self {
+        Self(title: options.string("title") ?? title, message: options.string("message") ?? message, context: options.string("contextMessage") ?? context)
+    }
+}
+
 /// `chrome.notifications`, shown by macOS under Zigzag, titled with the extension's name. A click opens nothing on
 /// its own; it tells the extension, which decides (most open a tab).
 @available(macOS 15.4, *)
@@ -291,19 +303,41 @@ final class BridgeNotifications: BridgeNamespace {
     init(host: ExtensionHost) { self.host = host; profileID = host.profileID }
     static let prefix = ExtensionNotificationKey.prefix
 
+    /// What each notification says and when it was made, by its key, for the updates to come. The newest are kept.
+    private var shown: [String: (text: ExtensionNotificationText, made: Date)] = [:]
+    private static let mostKept = 200
+
+    /// How one is shown, `quietly` when it only changes; tests stand in for macOS.
+    lazy var post: (_ key: String, _ extensionID: String, _ text: ExtensionNotificationText, _ silent: Bool, _ quietly: Bool) async -> Bool = { [weak self] key, id, text, silent, quietly in
+        guard let host = self?.host else { return false }
+        return await WebNotifications.shared.showForExtension(key: key, extensionID: id, name: host.displayName(for: id), title: text.title, message: text.message,
+                                                              context: text.context, silent: silent, quietly: quietly)
+    }
+
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
-        let host = try liveHost()
+        _ = try liveHost()
         switch fn {
-        case "create", "update":
-            // create(id?, options) or create(options); update(id, options).
-            let id = args.string(0) ?? UUID().uuidString
+        case "create":
+            // create(id?, options) or create(options).
+            let id = args.string(0) ?? UUID().uuidString, mine = key(extensionID, id)
             let options = args.first is String ? args.object(1) : args.object(0)
-            let shown = await WebNotifications.shared.showForExtension(key: key(extensionID, id), extensionID: extensionID, name: host.displayName(for: extensionID),
-                                                                       title: options.string("title") ?? "", message: options.string("message") ?? "",
-                                                                       context: options.string("contextMessage"), silent: options["silent"] as? Bool == true)
-            return fn == "create" ? id : shown
+            let text = ExtensionNotificationText().updated(with: options)
+            // Before it's up: an update can come right behind it.
+            shown[mine] = (text, Date())
+            if shown.count > Self.mostKept, let oldest = shown.min(by: { $0.value.made < $1.value.made })?.key { shown[oldest] = nil }
+            if await !post(mine, extensionID, text, options["silent"] as? Bool == true, false) { shown[mine] = nil }
+            return id
+        case "update":
+            guard let id = args.string(0) else { return false }
+            let mine = key(extensionID, id)
+            guard let before = shown[mine]?.text else { return false }
+            let text = before.updated(with: args.object(1))
+            guard text != before else { return true }
+            shown[mine]?.text = text
+            return await post(mine, extensionID, text, false, true)
         case "clear":
             guard let id = args.string(0) else { return false }
+            shown[key(extensionID, id)] = nil
             WebNotifications.shared.clearForExtension(keys: [key(extensionID, id)])
             return true
         case "getAll":
@@ -325,15 +359,18 @@ final class BridgeNotifications: BridgeNamespace {
     static func answered(key: String, dismissed: Bool) {
         guard let key = ExtensionNotificationKey(key),
               let profile = Profiles.shared.all.first(where: { $0.id == key.profile ?? Profile.defaultID }) else { return }
+        let bridge = profile.extensions.bridge
         if dismissed {
-            profile.extensions.bridge.emit("notifications.onClosed", [key.id, true], to: key.extensionID)
+            bridge.notifications.shown[key.string] = nil
+            bridge.emit("notifications.onClosed", [key.id, true], to: key.extensionID)
         } else {
-            profile.extensions.bridge.emit("notifications.onClicked", [key.id], to: key.extensionID)
+            bridge.emit("notifications.onClicked", [key.id], to: key.extensionID)
         }
     }
 
     func release(_ extensionID: String) {
         let mine = key(extensionID, "")
+        shown = shown.filter { !$0.key.hasPrefix(mine) }
         Task { @MainActor in
             let delivered = await UNUserNotificationCenter.current().deliveredNotifications().map(\.request.identifier).filter { $0.hasPrefix(mine) }
             WebNotifications.shared.clearForExtension(keys: delivered)

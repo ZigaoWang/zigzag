@@ -183,8 +183,9 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     // MARK: Extensions
 
     /// An extension's notification (`chrome.notifications`), titled with its name. Unlike a site's, it shows even
-    /// with Zigzag in front: the extension isn't a tab you're looking at.
-    func showForExtension(key: String, extensionID: String, name: String, title: String, message: String, context: String?, silent: Bool) async -> Bool {
+    /// with Zigzag in front: the extension isn't a tab you're looking at. One that only changes does it `quietly`, in the
+    /// list, with no banner or sound of its own.
+    func showForExtension(key: String, extensionID: String, name: String, title: String, message: String, context: String?, silent: Bool, quietly: Bool) async -> Bool {
         guard !AppDelegate.isHostingTests, await authorize() else { return false }
         let content = UNMutableNotificationContent()
         content.title = String(title.prefix(200))
@@ -192,7 +193,8 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         content.body = String(([message] + [context].compactMap { $0 }).joined(separator: "\n").prefix(1000))
         content.threadIdentifier = "extension:\(extensionID)"
         content.categoryIdentifier = Self.category
-        content.sound = silent ? nil : .default
+        content.sound = silent || quietly ? nil : .default
+        if quietly { content.interruptionLevel = .passive }
         do {
             try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
             return true
@@ -307,7 +309,12 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     // MARK: Answers from macOS
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        Self.presentation(notification.request.content.interruptionLevel)
+    }
+
+    /// One that only changed goes to the list alone.
+    nonisolated static func presentation(_ level: UNNotificationInterruptionLevel) -> UNNotificationPresentationOptions {
+        level == .passive ? [.list] : [.banner, .list, .sound]
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {

@@ -39,6 +39,8 @@ final class ExtensionBridge {
     let contentScripts: BridgeContentScripts
     /// Address bar keywords, which the command bar hands what's typed after them.
     let omnibox: BridgeOmnibox
+    /// What extensions' notifications say, dropped as macOS reports one dismissed.
+    let notifications: BridgeNotifications
     /// The browser's password saving, as password managers set it.
     let passwordSaving: BridgePasswordSaving
     /// Whether the bar its buttons sit in is dark, which the windows report as it changes.
@@ -81,10 +83,11 @@ final class ExtensionBridge {
         userScripts = BridgeUserScripts(host: host)
         contentScripts = BridgeContentScripts(host: host)
         omnibox = BridgeOmnibox(host: host)
+        notifications = BridgeNotifications(host: host)
         passwordSaving = BridgePasswordSaving(host: host)
         toolbarAppearance = BridgeToolbarAppearance(host: host)
         actionClicks = BridgeActionClicks(host: host)
-        let direct: [any BridgeNamespace] = [offscreen, sidePanel, tabCapture, proxy, webRequest, userScripts, contentScripts, omnibox, passwordSaving,
+        let direct: [any BridgeNamespace] = [offscreen, sidePanel, tabCapture, proxy, webRequest, userScripts, contentScripts, omnibox, notifications, passwordSaving,
                                              toolbarAppearance, actionClicks]
         let directNames = Set(direct.map { type(of: $0).name })
         let others = Self.handlerTypes.filter { !directNames.contains($0.name) }.map { $0.init(host: host) }

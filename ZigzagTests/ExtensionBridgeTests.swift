@@ -1178,6 +1178,67 @@ struct ExtensionNotificationKeyTests {
     }
 }
 
+/// What extensions' notifications say as they're made and changed (`chrome.notifications`), with a stand-in for macOS.
+@MainActor
+struct ExtensionNotificationTests {
+    private struct Posted: Equatable {
+        let key: String, title: String, message: String, context: String?, silent: Bool, quietly: Bool
+    }
+    private final class Mac { var posted: [Posted] = []; var shows = true }
+
+    @available(macOS 15.4, *)
+    private func notifications() -> (BridgeNotifications, Mac) {
+        let notifications = BridgeNotifications(host: Profiles.shared.default.extensions), mac = Mac()
+        notifications.post = { key, _, text, silent, quietly in
+            mac.posted.append(Posted(key: key, title: text.title, message: text.message, context: text.context, silent: silent, quietly: quietly))
+            return mac.shows
+        }
+        return (notifications, mac)
+    }
+
+    private func key(_ id: String) -> String { ExtensionNotificationKey(profile: nil, extensionID: "one", id: id).string }
+
+    @Test func anUpdateChangesOnlyWhatItNamesAndQuietly() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let (notifications, mac) = notifications()
+        func update(_ id: String, _ options: [String: Any]) async throws -> Bool? {
+            try await notifications.call("update", args: [id, options], extensionID: "one") as? Bool
+        }
+        let id = try await notifications.call("create", args: ["movie", ["title": "Downloading", "message": "movie.mp4", "silent": true]], extensionID: "one")
+        #expect(id as? String == "movie")
+        #expect(mac.posted == [Posted(key: key("movie"), title: "Downloading", message: "movie.mp4", context: nil, silent: true, quietly: false)])
+        // Its progress isn't shown, so nothing is shown again.
+        #expect(try await update("movie", ["progress": 40]) == true)
+        #expect(try await update("movie", ["title": "Downloading"]) == true)
+        #expect(mac.posted.count == 1)
+        #expect(try await update("movie", ["title": "Downloaded", "contextMessage": "2 GB"]) == true)
+        #expect(try await update("movie", ["message": "Done"]) == true)
+        #expect(mac.posted.dropFirst() == [Posted(key: key("movie"), title: "Downloaded", message: "movie.mp4", context: "2 GB", silent: false, quietly: true),
+                                           Posted(key: key("movie"), title: "Downloaded", message: "Done", context: "2 GB", silent: false, quietly: true)])
+        #expect(WebNotifications.presentation(.passive) == [.list])
+        #expect(WebNotifications.presentation(.active) == [.banner, .list, .sound])
+    }
+
+    @Test func anUpdateToOneThatIsntThereSaysSo() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let (notifications, mac) = notifications()
+        func create(_ id: String) async throws { _ = try await notifications.call("create", args: [id, ["title": "Mail"]], extensionID: "one") }
+        func updates(_ id: String, title: String, of extensionID: String = "one") async throws -> Bool? {
+            try await notifications.call("update", args: [id, ["title": title]], extensionID: extensionID) as? Bool
+        }
+        #expect(try await updates("mail", title: "New") == false)
+        try await create("mail")
+        #expect(try await updates("mail", title: "Another's", of: "two") == false)
+        notifications.release("one")
+        #expect(try await updates("mail", title: "New") == false)
+        // macOS didn't show it.
+        mac.shows = false
+        try await create("mail")
+        #expect(try await updates("mail", title: "New") == false)
+        #expect(mac.posted.map(\.title) == ["Mail", "Mail"])
+    }
+}
+
 /// The bridge's extensionFetch for a test extension page: host access as BridgeExtensionFetch checks it, then the
 /// same routing, with a store of the test's own.
 @MainActor

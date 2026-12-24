@@ -360,6 +360,11 @@
   Test: FirefoxSurfaceTests.aBackgroundsRegistrationsAreItsOwn
   Test: UserScriptsTests.registeringChecksAsFirefoxDoes
 
+## Notifications
+- An extension updates its notification (`chrome.notifications.update`) → only the title, message or context message it gives changes, in place, with no new banner or sound; one that changes none of them shows nothing, and one for a notification that isn't there answers false.
+  Test: ExtensionNotificationTests.anUpdateChangesOnlyWhatItNamesAndQuietly
+  Test: ExtensionNotificationTests.anUpdateToOneThatIsntThereSaysSo
+
 ## Windows
 - An extension's `windows.create` with `state: 'minimized'` → the window goes straight to the Dock, never shown in front or focused, as in Chrome.
   Test: ExtensionWindowTests.aMinimizedWindowGoesToTheDockWithoutFocus
