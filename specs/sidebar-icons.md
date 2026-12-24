@@ -171,6 +171,7 @@ the update card, the tab numbers) treats the column as without it.
   its ×; a click on a line goes to that page (owner decision, #1010).
   Test: SidebarIconsTests.aWidenedSplitHasALineAPage
   Test: SidebarIconsTests.aSplitMadeWhileWidenedHasALineAPage
+  Test: SidebarIconsTests.aGroupFoldedFromTheOpenSidebarHasARowsClose
 - The pointer on the widened list, with tabs to clear → Clear at the end of the hairline above the tabs, working as in
   the open sidebar; the hairline stops short of it and no row moves. On the right the rows are mirrored, so it's at
   their left end (owner decision, #1010). It is as high as the gap it's in and all of it shows, under pinned pages,

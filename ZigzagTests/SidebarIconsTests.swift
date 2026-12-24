@@ -1072,6 +1072,38 @@ struct SidebarIconsTests {
         }
     }
 
+    /// A group of four folded from the open sidebar, where its narrow parts have the small ×, has a row's × on each line
+    /// once widened (#1057).
+    @Test func aGroupFoldedFromTheOpenSidebarHasARowsClose() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                let manager = controller.tabManager
+                let pages = ["Maps", "Notes", "Music", "Photos"].map { manager.newTab(url: URL(string: "about:blank"), spaceID: tabs[0].spaceID, title: $0) }
+                manager.makeGroup(pages, shape: TileShape(regions: [.topLeft, .topRight, .bottomLeft, .bottomRight], column: 0.5, row: 0.5))
+                manager.select(tabs[2])
+                settle(controller)
+                let root = controller.root, sidebar = controller.sidebar
+                let group = try #require(sidebar.list.row(for: pages[0]) as? TabRowView)
+                try #require(group.pages.count == 4)
+                group.touchReveal(at: NSPoint(x: 10, y: group.bounds.midY))
+                group.layoutSubtreeIfNeeded()
+                try #require(group.closeButton.frame.width == Tokens.Sidebar.favoriteClose, "the small × while open")
+                fold(controller)
+                rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+                try #require(sidebar.isWidened && sidebar.list.row(for: pages[0]) === group)
+                settle(controller)
+                let icon = try #require(group.subviews.compactMap { $0 as? FaviconView }.filter { !$0.isHidden }.map(\.frame).min { $0.minY < $1.minY })
+                group.touchReveal(at: NSPoint(x: icon.midX, y: icon.midY))
+                group.layoutSubtreeIfNeeded()
+                let close = group.closeButton
+                #expect(!close.isHidden && close.frame.size == NSSize(width: Tokens.Sidebar.rowButton, height: Tokens.Sidebar.rowButton))
+                #expect(close.frame.maxX == group.bounds.width - TabRowView.buttonEdge && abs(close.frame.midY - icon.midY) <= 0.5, "\(close.frame) \(icon)")
+                #expect(!close.showsFillAtRest && close.layer?.borderWidth == 0)
+                root.debugEdgePointer(nil)
+            }
+        }
+    }
+
     /// A row that becomes a split while widened, or is made for one, stacks a line a page as any split does (#1028).
     @Test func aSplitMadeWhileWidenedHasALineAPage() throws {
         try with(["addressBarPlace": "off"]) {

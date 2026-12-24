@@ -671,6 +671,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     static func iconOnlyHeight(side: CGFloat, pages: Int) -> CGFloat { side * CGFloat(max(1, pages)) + Tokens.Sidebar.foldedGap * CGFloat(max(0, pages - 1)) }
 
     private func layoutIconOnly() {
+        // The open sidebar gives a narrow part of a group the small chip.
+        styleClose(chip: false)
         let side = Tokens.Sidebar.foldedTile, size = Tokens.Sidebar.favicon
         let scale = window?.backingScaleFactor ?? 2
         func pixel(_ v: CGFloat) -> CGFloat { (v * scale).rounded() / scale }
