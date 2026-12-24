@@ -299,6 +299,12 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         entries[key] = entry
     }
 
+    /// The page's process ended: its frames never say they're gone.
+    func forget(_ webView: WKWebView) {
+        guard entries.removeValue(forKey: ObjectIdentifier(webView)) != nil else { return }
+        reported.send(webView)
+    }
+
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == Self.messageName, let webView = message.webView, let body = message.body as? [String: Any],
               let id = body["id"] as? String else { return }

@@ -4351,6 +4351,7 @@ extension Tab: WKNavigationDelegate {
     }
 
     private func pageStopped(_ webView: WKWebView, reason: Int?) {
+        PageVideos.shared.forget(webView)
         // Its process ended while asked: the close is called off, and the page loads again as after any crash.
         leaving.callOff()
         // What else it asked goes with it, so a question about loading it again isn't left waiting behind.

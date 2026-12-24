@@ -1836,6 +1836,29 @@ struct MiniPlayerDockTests {
         }
     }
 
+    /// The pages listed for a web view: one, unless one that's gone is still there.
+    private func mainFrames(in webView: WKWebView) -> [PageVideos.Frame] {
+        PageVideos.shared.frames(in: webView).filter(\.isMain)
+    }
+
+    /// The page's process ends while its video is in the card and the page loads again: the card lets go of the video
+    /// that's gone, and only the new page's videos are listed (#1057).
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aPageThatStoppedLeavesNoVideoBehind() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let webView = session.webView
+            let stopped = Set(mainFrames(in: webView).map(\.id))
+            #expect(stopped.count == 1)
+            webView.perform(NSSelectorFromString("_killWebContentProcessAndResetState"))
+            try await wait("the page is loaded again", seconds: 15) {
+                mainFrames(in: webView).contains { !stopped.contains($0.id) && !$0.videos.isEmpty }
+            }
+            let now = mainFrames(in: webView)
+            #expect(now.count == 1 && stopped.isDisjoint(with: now.map(\.id)))
+            try await wait("the card goes with the video it showed", seconds: 8) { !player.isShowing }
+        }
+    }
+
     // MARK: Before the docked card shows
 
     /// Docked straight in as you leave, held before it shows.

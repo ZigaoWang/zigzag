@@ -1003,6 +1003,8 @@
   Test: MiniPlayerTests.aFrameAmongSameSizedPlayersIsFoundByItsAddress
 - A video the card can't show (protected, or in a frame it can't find on the page) → the site's name on a dark card instead of a black picture; its controls still play, pause and go back to the tab.
   Test: MiniPlayerTests.aPictureTheCardCantShowIsKnown
+- A page's process ends while its video plays, and the page loads again → the old page's video is gone with it: the mini player never holds on to it, and its row has no Show Video for it.
+  Test: MiniPlayerDockTests.aPageThatStoppedLeavesNoVideoBehind
 - Going to another tab and back over and over while a video plays → the card takes it and gives it back each time, leaving nothing running or marked in the page.
   Test: LongVideoSessionTests.miniPlayerComingAndGoingLeavesNothingBehind
 
