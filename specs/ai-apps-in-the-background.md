@@ -70,6 +70,7 @@ then work in an unseen window of their own, on the AI Apps profile.
   Test: AIAppsUseTests.eachChoiceListsItsTools
 - An app asks → Zigzag's own card in your front window names the app and the site, says what's copied and from which of your profiles (a menu when more than one has it), and quotes the app's reason on a line of its own; with no window of yours, or Zigzag not in front, a notification only brings up the card.
   Test: SignInGrantTests.allowWaitsASecond
+  Test: SignInGrantTests.oneProfileHasNoFromRow
 - Allow → never the default: Return does nothing, Escape is Don't Allow, and Allow takes no click for its first second.
   Test: SignInGrantTests.allowWaitsASecond
 - Allow → only that site's cookies, with its subdomains', are copied from the chosen profile into the AI Apps profile, as they are; never passwords, passkeys, certificates, storage or other sites.

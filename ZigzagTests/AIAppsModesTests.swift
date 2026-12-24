@@ -680,6 +680,31 @@ struct SignInGrantTests {
         #expect(card.debugBody.contains("github.com") && card.debugQuote == nil)
     }
 
+    /// One profile has the sign-in: the text names it, and no row under it asks which. The icon is on the question's line.
+    @Test func oneProfileHasNoFromRow() throws {
+        func card(profiles: Int) -> SignInCard {
+            let card = SignInCard(frame: .zero)
+            let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Test"), site: "github.com", reason: nil,
+                                                 sources: Array(repeating: (profile: Profiles.shared.default, cookies: 2), count: profiles))
+            card.fill(request, profile: 0)
+            card.frame = NSRect(x: 0, y: 0, width: 460, height: card.height(for: 460))
+            card.layoutSubtreeIfNeeded()
+            return card
+        }
+        func words(_ card: SignInCard) -> [Label] { card.subviews.compactMap { $0 as? Label }.filter { !$0.isHidden } }
+        func hasMenu(_ card: SignInCard) -> Bool { card.subviews.contains { $0 is DropdownButton && !$0.isHidden } }
+        let one = card(profiles: 1), two = card(profiles: 2)
+        #expect(!hasMenu(one) && hasMenu(two))
+        #expect(words(one).map(\.stringValue) == [one.debugQuestion, one.debugBody])
+        #expect(words(two).count == 3)
+        #expect(two.frame.height - one.frame.height == Tokens.Space.x3 + Tokens.Page.controlHeight)
+        let name = try #require(Library.shared.directory.profile(Profiles.shared.default.id)?.displayName)
+        #expect(one.debugBody.contains(name) && one.debugBody == two.debugBody)
+        let picture = try #require(one.subviews.compactMap { $0 as? NSImageView }.first), question = try #require(words(one).first)
+        let caps = question.capsSpan
+        #expect(abs(picture.frame.midY - (question.frame.minY + (caps.top + caps.bottom) / 2)) <= 0.5)
+    }
+
     /// Up in a window that isn't in front: the click that brings it forward can't be Allow, and its second starts
     /// over once it's in front.
     @Test func allowOnlyInFront() throws {

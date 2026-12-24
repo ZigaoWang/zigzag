@@ -13,7 +13,6 @@ final class SignInCard: FloatingPanelView {
     private let fromLabel = Label(String(localized: "From", comment: "Beside the profile menu on the card where an AI app asks for your sign-in to a site: which of your profiles the sign-in is copied from."),
                                   font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
     private let fromMenu = DropdownButton()
-    private let fromName = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
     private let denyButton = PillButton(title: String(localized: "Don’t Allow", comment: "Button on a site's permission question."))
     private let allowButton = PillButton(title: String(localized: "Allow", comment: "Button on a site's permission question."))
 
@@ -113,18 +112,15 @@ final class SignInCard: FloatingPanelView {
         let names = request.sources.map { Library.shared.directory.profile($0.profile.id)?.displayName ?? "" }
         fromMenu.options = names.map { DropdownButton.Option(title: $0) }
         fromMenu.selectedIndex = min(max(0, index), max(0, names.count - 1))
+        // With one profile there's nothing to choose: the text names it.
         fromMenu.isHidden = names.count < 2
-        fromName.stringValue = names.first ?? ""
-        fromName.isHidden = names.count >= 2
+        fromLabel.isHidden = fromMenu.isHidden
         refreshBody()
         setAccessibilityLabel(questionLabel.stringValue)
     }
 
     private var chosenIndex: Int { fromMenu.isHidden ? 0 : fromMenu.selectedIndex }
-    private var chosenName: String {
-        guard !fromMenu.isHidden else { return fromName.stringValue }
-        return fromMenu.options.indices.contains(chosenIndex) ? fromMenu.options[chosenIndex].title : ""
-    }
+    private var chosenName: String { fromMenu.options.indices.contains(chosenIndex) ? fromMenu.options[chosenIndex].title : "" }
 
     private func refreshBody() {
         guard let request else { return }
@@ -154,7 +150,7 @@ final class SignInCard: FloatingPanelView {
         denyButton.onClick = { [weak self] _ in self?.answer(allow: false) }
         allowButton.onClick = { [weak self] _ in self?.answer(allow: true) }
         allowButton.isEnabled = false
-        [picture, questionLabel, bodyLabel, warningLabel, quoteLabel, fromLabel, fromMenu, fromName, denyButton, allowButton].forEach { addSubview($0) }
+        [picture, questionLabel, bodyLabel, warningLabel, quoteLabel, fromLabel, fromMenu, denyButton, allowButton].forEach { addSubview($0) }
         onLayout = { [weak self] in self?.layoutContent() }
     }
 
@@ -260,7 +256,7 @@ final class SignInCard: FloatingPanelView {
         let text = textWidth(width)
         var y = Self.pad
         for (label, gap) in lines where !label.isHidden { y += gap + wrapped(label, text) }
-        y += Tokens.Space.x3 + Tokens.Page.controlHeight
+        if !fromMenu.isHidden { y += Tokens.Space.x3 + Tokens.Page.controlHeight }
         y += Tokens.Space.x4 + Tokens.Page.controlHeight + Self.pad
         return ceil(y)
     }
@@ -285,18 +281,17 @@ final class SignInCard: FloatingPanelView {
             label.frame = NSRect(x: textX - Label.inset, y: y, width: text + Label.inset * 2, height: h)
             y += h
         }
-        y += Tokens.Space.x3
         let control = Tokens.Page.controlHeight
-        let fromWidth = ceil(fromLabel.inkWidth) + Label.inset * 2
-        fromLabel.frame = NSRect(x: textX - Label.inset, y: y + fromLabel.centeredY(in: control), width: fromWidth, height: fromLabel.lineHeight)
-        let pickX = textX + ceil(fromLabel.inkWidth) + Tokens.Space.x2
-        if fromMenu.isHidden {
-            fromName.frame = NSRect(x: pickX - Label.inset, y: y + fromName.centeredY(in: control), width: bounds.width - pickX - Self.pad + Label.inset * 2, height: fromName.lineHeight)
-        } else {
+        if !fromMenu.isHidden {
+            y += Tokens.Space.x3
+            let fromWidth = ceil(fromLabel.inkWidth) + Label.inset * 2
+            fromLabel.frame = NSRect(x: textX - Label.inset, y: y + fromLabel.centeredY(in: control), width: fromWidth, height: fromLabel.lineHeight)
+            let pickX = textX + ceil(fromLabel.inkWidth) + Tokens.Space.x2
             let width = min(fromMenu.intrinsicContentSize.width, bounds.width - pickX - Self.pad)
             fromMenu.frame = NSRect(x: pickX, y: y, width: width, height: control)
+            y += control
         }
-        y += control + Tokens.Space.x4
+        y += Tokens.Space.x4
         let allowWidth = max(allowButton.fittingWidth, Tokens.Dialog.minButtonWidth)
         let denyWidth = max(denyButton.fittingWidth, Tokens.Dialog.minButtonWidth)
         allowButton.frame = NSRect(x: bounds.width - Self.pad - allowWidth, y: y, width: allowWidth, height: control)
