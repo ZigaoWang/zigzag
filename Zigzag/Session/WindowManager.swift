@@ -736,7 +736,8 @@ final class WindowManager {
         let allIDs = restoreWindows(state.windows, store: shares ? sharedStore ?? TabStore() : nil)
         // Open again: not offered as closed once its tabs close.
         closedWindows.removeAll { Self.isBack($0.state, open: allIDs) }
-        SnapshotStore.prune(keeping: allIDs)
+        // Windows still closed can be reopened, with their tabs' pictures.
+        SnapshotStore.prune(keeping: allIDs.union(Self.tabIDs(of: SessionState(windows: closedWindows.map(\.state)))))
         // Open tabs sync (#595): these count from when the session was saved.
         SyncTabsHost.shared.noteRestored(allIDs, saved: savedAt ?? Date())
         if found.isEarlier { tellEarlierSessionOpened() }

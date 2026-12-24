@@ -244,6 +244,36 @@ import Testing
         #expect(everyday(windows).count == 1)
     }
 
+    /// tabs.md: "Another window closed before that one → its tabs keep their pictures, for when it's reopened".
+    @Test func aWindowStillClosedKeepsItsTabsPictures() async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try await closeLeftoverWindows(windows)
+        windows.forgetClosedForTesting()
+        try #require(!windows.freshStartUnused && !windows.sessionWaiting)
+        let first = makeWindow("first"), last = makeWindow("last")
+        let firstID = try #require(first.tabManager.selectedTab?.id), lastID = try #require(last.tabManager.selectedTab?.id)
+        first.window?.close()
+        last.window?.close()
+        await settle()
+        try #require(everyday(windows).isEmpty)
+        let gone = UUID()
+        defer { [firstID, lastID, gone].forEach(SnapshotStore.remove) }
+        let picture = NSImage(size: NSSize(width: 8, height: 8), flipped: false) { rect in
+            NSColor.systemBlue.setFill()
+            rect.fill()
+            return true
+        }
+        for id in [firstID, lastID, gone] { SnapshotStore.save(picture, for: id) }
+        windows.reopen()
+        defer { everyday(windows).forEach { $0.window?.close() } }
+        SnapshotStore.finishWriting()
+        func isKept(_ id: UUID) -> Bool { FileManager.default.fileExists(atPath: SnapshotStore.file(id).path) }
+        #expect(isKept(firstID) && isKept(lastID))
+        #expect(!isKept(gone))
+        #expect(windows.canReopenClosedWindow)
+    }
+
     /// tabs.md: "With a private window in front, a link from another app that opens in a tab ... → the browser window you
     /// used last that isn't private".
     @Test func withAPrivateWindowInFrontLinksGoToTheWindowUsedLast() async throws {
