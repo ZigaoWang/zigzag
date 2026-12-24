@@ -540,16 +540,16 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
         switch result {
         case nil: text = ""
         case let result? where result.count == 0: text = Self.noMatches
-        case let result? where result.isOverMax: text = Self.moreThanMax
+        case let result? where result.isOverMax: text = String(localized: "\(PageFind.maxCount)+", comment: "Find bar count when the page has more matches than are counted, short so the field keeps its room. The number is 1,000.")
         case let result? where result.count == 1: text = Self.matches(1)
         case let result?: text = result.index.map { Self.place($0 + 1, of: result.count) } ?? Self.matches(result.count)
         }
-        showCount(text)
+        showCount(text, inFull: result?.isOverMax == true ? Self.moreThanMax : nil)
         countLabel.textColor = result?.count == 0 ? Tokens.Color.textTertiary : Tokens.Color.textSecondary
         layoutPanel()
     }
 
-    /// Past what's counted: "More than 1,000 matches".
+    /// Past what's counted, in full: "More than 1,000 matches". The bar itself says "1,000+".
     private static var moreThanMax: String {
         String(localized: "More than \(PageFind.maxCount) matches", comment: "Find bar count when the page has more matches than are counted. The number is 1,000.")
     }
@@ -564,10 +564,12 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
         String(localized: "\(place) of \(count)", comment: "Find bar count: the match you're on, and how many there are, like 3 of 12.")
     }
 
-    /// Shows the match count, and has VoiceOver say it when it changes.
-    private func showCount(_ text: String) {
-        if text != countLabel.stringValue { Announcement.post(text) }
+    /// Shows the match count, and has VoiceOver say it when it changes. `inFull`: said instead, and shown on pointing.
+    private func showCount(_ text: String, inFull: String? = nil) {
+        if text != countLabel.stringValue { Announcement.post(inFull ?? text) }
         countLabel.stringValue = text
+        countLabel.toolTip = inFull
+        countLabel.setAccessibilityValue(inFull ?? text)
     }
 
     private func clearHighlights() {
