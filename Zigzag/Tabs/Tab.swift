@@ -4808,6 +4808,13 @@ extension Tab: WKUIDelegate {
         Task { decisionHandler(await SitePermissions.requestLocation(origin: origin, window: promptWindow, isPrivate: isPrivate, tab: self, profile: profile.id)) }
     }
 
+    /// A page checking whether it's allowed something before it asks; without an answer WebKit says you'd be asked.
+    @objc(_webView:queryPermission:forOrigin:completionHandler:)
+    private func webView(_ webView: WKWebView, queryPermission name: String, for origin: WKSecurityOrigin,
+                         completionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
+        completionHandler(SitePermissions.state(of: name, origin: SiteOrigin.of(origin), page: SiteOrigin.of(webView.url), tab: self, profile: profile.id))
+    }
+
     // The completion-handler form: its Swift async name differs between SDKs, and a near miss is never called.
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
                  type: WKMediaCaptureType, decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {

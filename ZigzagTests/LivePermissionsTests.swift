@@ -336,6 +336,43 @@ struct LiveBlockTests {
         }
     }
 
+    /// A page that checks with `navigator.permissions` before it asks hears the answer kept for its site.
+    @Test func aPageThatChecksFirstHearsTheKeptAnswer() async throws {
+        try await scratch {
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID()), profile = tab.profile.id
+            let webView = try await load("", in: tab)
+            func asked(_ name: String) async throws -> String {
+                let answer = try await webView.callAsyncJavaScript("return (await navigator.permissions.query({ name })).state", arguments: ["name": name], contentWorld: .page)
+                return answer as? String ?? ""
+            }
+            for name in ["geolocation", "camera", "microphone"] { #expect(try await asked(name) == "prompt", "\(name)") }
+            for permission in [SitePermission.location, .camera, .microphone] { SitePermissions.setChoice(.allow, for: permission, origin: site, profile: profile) }
+            for name in ["geolocation", "camera", "microphone"] { #expect(try await asked(name) == "granted", "\(name)") }
+            #expect(!SitePermissions.hasAsked(.location, origin: site, profile: profile), "checking isn't asking")
+        }
+    }
+
+    /// The answer a check gets is the one a request would, and only for the page's own site.
+    @Test func aCheckIsAnsweredAsARequestWouldBe() throws {
+        let defaults = try #require(UserDefaults(suiteName: "zigzag-permission-check-\(UUID().uuidString)")), was = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer { SitePermissions.defaults = was }
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID()), profile = tab.profile.id
+        func state(_ name: String, page: String? = nil, tab: Tab?) -> WKPermissionDecision {
+            SitePermissions.state(of: name, origin: site, page: page ?? site, tab: tab, profile: profile)
+        }
+        for name in ["camera", "microphone", "geolocation", "notifications"] { #expect(state(name, tab: tab) == .prompt, "\(name)") }
+        SitePermissions.setChoice(.block, for: .camera, origin: site, profile: profile)
+        SitePermissions.setChoice(.allow, for: .notifications, origin: site, profile: profile)
+        #expect(state("camera", tab: tab) == .deny && state("camera", tab: nil) == .deny)
+        #expect(state("notifications", tab: tab) == .grant && state("notifications", tab: nil) == .prompt)
+        // An answer for this page alone counts on this page.
+        tab.permissionAnswers.note(true, key: site, kind: "location")
+        #expect(state("geolocation", tab: tab) == .grant && state("geolocation", tab: nil) == .prompt)
+        #expect(state("camera", page: "https://other.example.com", tab: tab) == .prompt)
+        #expect(state("screen-wake-lock", tab: tab) == .prompt)
+    }
+
     /// A restored backup's answers reach the open pages as a choice made in Settings does; one that's the same as here
     /// says nothing.
     @Test func aRestoredBlockReachesTheOpenPage() async throws {

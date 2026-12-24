@@ -77,6 +77,9 @@
   Test: SiteControlsPermissionTests.aQuestionsAnswerHoldsForThePageOnly
 - Answer with Remember → Allow or Don't Allow is kept for the site.
   Test: SitePermissionsPolicyTests.alwaysStoresADenyToo
+- A page that checks a permission before asking for it (`navigator.permissions`) → camera, microphone, location and notifications answer as a request would, without a question: allowed, or that you'd be asked. A page has to have asked before WebKit tells it of a Block.
+  Test: LiveBlockTests.aPageThatChecksFirstHearsTheKeptAnswer
+  Test: LiveBlockTests.aCheckIsAnsweredAsARequestWouldBe
 - A site is its scheme, host and port → http and https, or localhost:3000 and :3001, keep their own answers.
   Test: SiteOriginPermissionTests.anAnswerStaysWithItsOrigin
 - A frame from another site → asks as itself on that page; the page's Block holds it back, the page's Allow never lets it in.

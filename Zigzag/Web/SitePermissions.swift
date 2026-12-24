@@ -765,6 +765,21 @@ enum SitePermissions {
             ?? tab?.permissionAnswers.answer(key: key, kind: kind(type))
     }
 
+    /// What a page that checks before it asks (`navigator.permissions.query`) is told: the answer it would get, or that
+    /// you'd be asked. It asks nothing, and doesn't count as asking. WebKit says which page asks, not which frame.
+    static func state(of name: String, origin: String?, page: String?, tab: Tab?, profile: UUID) -> WKPermissionDecision {
+        guard let origin, origin == page else { return .prompt }
+        let known: Bool? = switch name {
+        case "camera": decision(key: origin, type: .camera, tab: tab, profile: profile)
+        case "microphone": decision(key: origin, type: .microphone, tab: tab, profile: profile)
+        case "geolocation": location(key: origin, tab: tab, profile: profile)
+        // As `Notification.permission` says on the same page; a pop-up's shows none.
+        case "notifications": tab.flatMap { WebNotifications.alwaysDenies($0) ? false : notifications(origin: origin, tab: $0, profile: profile) }
+        default: nil
+        }
+        return known.map { $0 ? .grant : .deny } ?? .prompt
+    }
+
     /// Location, asked the same way as the camera. A page with no origin to keep it under (file:) is asked every time.
     /// `pageSite`: the page's site when it has no tab (a pop-up's own page).
     static func requestLocation(origin securityOrigin: WKSecurityOrigin, window: NSWindow?, isPrivate: Bool, tab: Tab? = nil,

@@ -652,6 +652,12 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         }
     }
 
+    @objc(_webView:queryPermission:forOrigin:completionHandler:)
+    private func webView(_ webView: WKWebView, queryPermission name: String, for origin: WKSecurityOrigin,
+                         completionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
+        completionHandler(SitePermissions.state(of: name, origin: SiteOrigin.of(origin), page: pageSite, tab: nil, profile: answerProfile))
+    }
+
     @objc(_webView:requestDisplayCapturePermissionForOrigin:initiatedByFrame:withSystemAudio:decisionHandler:)
     func webView(_ webView: WKWebView, requestDisplayCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
                  withSystemAudio: Bool, decisionHandler: @escaping (Int) -> Void) {
