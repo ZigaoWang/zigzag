@@ -444,6 +444,21 @@
 - 在書籤頁面選取幾個書籤並在新分頁中開啟後，現在按一次 ⌘Z 就能把它們全部關閉。以前按 ⌘Z，它們還是開著。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 刪除沒有名稱的書籤時，提示現在會說明是哪個網站的。以前提示裡的名稱是空的。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 連結的網址只在 # 後面和已固定分頁不同時（例如網頁 App 的另一個檢視，或文章的某一節），選「固定連結」現在也會把它固定下來。以前會顯示「已固定」，其實什麼也沒加入。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 Zigzag 的設定裡開啟「減少動態效果」後，滑鼠滾輪捲動不再有滑行效果。以前只有 Mac 自己的設定才有用。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在邊輸入邊改變網址的頁面上（例如即時搜尋）用拼音輸入時按 Return，字母現在也會不帶空格地輸入。以前會變成「ni hao」。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 指令列現在尋找瀏覽記錄裡的頁面時，任何語言都不分大小寫，例如輸入「москва」能找到標題為「Москва」的頁面。以前只有英文字母不分。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在頁面上上傳檔案時，現在可以選擇頁面接受的所有類型的檔案。以前其中有些會顯示為灰色，不能選。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網站的彈出式視窗無法載入頁面時，現在會說明原因，並提供「再試一次」。以前視窗會一直是白的。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網站的伺服器沒有回應就斷開時，錯誤頁面現在會說連線已中斷。以前會說你已離線。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 有些網站在詢問之前會先檢查能否使用攝影機、麥克風、位置或傳送通知，現在它們會知道你已經允許了。以前它們可能一直提示你去開啟。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 登入後跳到另一個網站時（例如從登入頁面進入應用程式本身），「要儲存密碼嗎？」現在會留在那裡。以前還來不及回答它就消失了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 清除最近一小時或一天的瀏覽記錄後，仍然開啟著、已固定、已加書籤或還在瀏覽記錄其他地方的網站，現在會保留圖像。以前要再次造訪，圖像才會回來。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 按 Esc 現在作用於最前面的內容：Zigzag 結束前的詢問，或者指令列。以前閱讀器或填滿視窗的頁面可能會搶走這個按鍵，在下面關閉。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 從 Firefox 附加元件加入延伸功能後，Zigzag 現在會提示已加入，和從 Chrome 線上應用程式商店加入時一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 瀏覽記錄、封存和書籤頁面開啟時，現在會隨視窗一起變化：視窗變深或變淺時圖像會跟著變，空間的顏色改變時頁面的顏色也會變。以前像 GitHub 這樣的黑色圖像在深色背景上仍是黑色。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 瀏覽記錄和書籤裡的頁面數和書籤數，現在在俄文、波蘭文等有多種複數形式的語言裡也顯示正確。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在開發者模式中，在頁面上方輸入的尺寸現在只用於它自己的分頁，按 Return 前切換到別的分頁也一樣。以前只要點一下尺寸，就可能改變下一個分頁的大小。按 Return 或 Esc 後，鍵盤輸入會回到頁面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 關閉開發者模式後，已經開啟的頁面重新載入後會恢復正常。以前改過的功能旗標會在所有開啟的分頁裡繼續生效。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

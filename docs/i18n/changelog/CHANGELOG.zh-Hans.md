@@ -447,6 +447,21 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在书签页面选中几个书签并在新标签页中打开后，现在按一次 ⌘Z 就能把它们全部关闭。以前按 ⌘Z，它们还是开着。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 删除没有名字的书签时，提示现在会说明是哪个网站的。以前提示里的名称是空的。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 链接的网址只在 # 后面和已固定标签页不同时（比如网页 App 的另一个视图，或文章的某一节），选“固定链接”现在也会把它固定下来。以前会显示“已固定”，其实什么也没添加。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在 Zigzag 的设置里打开“减弱动态效果”后，鼠标滚轮滚动不再有滑行效果。以前只有 Mac 自己的设置才管用。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在边输入边改变地址的页面上（比如实时搜索）用拼音输入时按回车，字母现在也会不带空格地上屏。以前会变成“ni hao”。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 命令栏现在查找历史记录里的页面时，任何语言都不区分大小写，比如输入“москва”能找到标题为“Москва”的页面。以前只有英文字母不区分。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在页面上上传文件时，现在可以选择页面接受的所有类型的文件。以前其中有些会显示为灰色，不能选。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网站的弹出式窗口无法载入页面时，现在会说明原因，并提供“再试一次”。以前窗口会一直是白的。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网站的服务器没有回应就断开时，错误页面现在会说连接已中断。以前会说你已离线。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 有些网站在询问之前会先检查能否使用摄像头、麦克风、位置或发送通知，现在它们会知道你已经允许了。以前它们可能一直提示你去打开。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 登录后跳转到另一个网站时（比如从登录页面进入应用本身），“要存储密码吗？”现在会留在那里。以前还没来得及回答它就消失了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 清除最近一小时或一天的历史记录后，仍然打开着、已固定、已加书签或还在历史记录其他地方的网站，现在会保留图标。以前要再次访问，图标才会回来。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 按 Esc 现在作用于最前面的内容：Zigzag 退出前的询问，或者命令栏。以前阅读器或铺满窗口的页面可能会抢走这个按键，在下面关闭。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 从 Firefox 附加组件添加扩展后，Zigzag 现在会提示已添加，和从 Chrome 网上应用店添加时一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 历史记录、归档和书签页面打开时，现在会随窗口一起变化：窗口变深或变浅时图标会跟着变，空间的颜色改变时页面的颜色也会变。以前像 GitHub 这样的黑色图标在深色背景上仍是黑色。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 历史记录和书签里的页面数和书签数，现在在俄语、波兰语等有多种复数形式的语言里也显示正确。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在开发者模式中，在页面上方输入的尺寸现在只用于它自己的标签页，按回车前切换到别的标签页也一样。以前只要点按一下尺寸，就可能改变下一个标签页的大小。按回车或 Esc 后，键盘输入会回到页面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 关闭开发者模式后，已经打开的页面重新载入后会恢复正常。以前改过的功能标志会在所有打开的标签页里继续生效。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

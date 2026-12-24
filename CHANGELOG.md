@@ -440,6 +440,21 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Choose several bookmarks on the Bookmarks page and open them in new tabs, and one ⌘Z now closes them all again. Before, ⌘Z left them open. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - When you delete a bookmark without a name, the message now says which site it was. Before, the name in it was empty. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Pin Link on a link whose address differs from a pinned tab's only after the #, such as another view of a web app or a section of an article, now pins it too. Before, it said Pinned but added nothing. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- With Reduce motion on in Zigzag's settings, a mouse wheel no longer glides. Before, only the Mac's own setting stopped it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Press Return while typing Pinyin on a page that changes its own address as you type, like a live search, and the letters go in without spaces there too. Before, you got “ni hao”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- The command bar now finds pages in your history by words in any language, capital letters or not, like “москва” for a page titled “Москва”. Before, only plain English letters matched either way. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A page's upload button now lets you choose every kind of file the page takes. Before, some of them could be grayed out. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A site's pop-up window that can't load its page now says why, with Try Again. Before, it stayed white. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- When a site's server hangs up without an answer, the error page now says the connection dropped. Before, it said you were offline. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A site that checks whether it may use your camera, microphone or location, or send notifications, before it asks now hears that you already allowed it. Before, it could keep telling you to turn them on. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Save password?” now stays when signing in takes you on to another site, like from a sign-in page to the app itself. Before, it went away before you could answer. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Clearing the last hour or a day of history now keeps the icons of sites you still have open, pinned, bookmarked or elsewhere in History. Before, they lost their icons until you visited them again. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Esc now answers what's in front: Zigzag asking before it quits, or the command bar. Before, Reader or a page that fills the window could take the key and close under it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Add an extension from Firefox Add-ons, and Zigzag now says it's added, as it does for the Chrome Web Store. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- History, the Archive and Bookmarks now change with the window while they're open: their icons when it turns dark or light, and their color when the space's does. Before, a black icon like GitHub's stayed black on dark. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Counts of pages and bookmarks in History and Bookmarks now read right in languages with several plural forms, like Russian and Polish. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In Developer Mode, a page size you type above the page stays with its own tab, also when you go to another tab before pressing Return. Before, just clicking the size could resize the next tab. After Return or Esc, the page has the keyboard again. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Turn Developer Mode off, and pages already open go back to normal when you reload them. Before, feature flags you had changed stayed on in every open tab. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
