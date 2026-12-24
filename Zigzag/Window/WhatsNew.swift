@@ -650,7 +650,9 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
     }
 
     private let iconSize: CGFloat = 52
-    private var headerHeight: CGFloat { pad + iconSize + Tokens.Space.x5 }
+    /// The icon's art fills 824 of its 1024 points; the rest is a clear margin around it.
+    private var iconMargin: CGFloat { round(iconSize * 100 / 1024) }
+    private var headerHeight: CGFloat { pad - iconMargin + iconSize + Tokens.Space.x5 }
     private var footerHeight: CGFloat { Tokens.Dialog.gap + buttons.height(for: width - pad * 2) + pad }
 
     /// Lays the notes out in their scrolling column; returns how tall they are.
@@ -702,12 +704,11 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
 
     private func layoutPanel() {
         let inner = width - pad * 2
-        // The icon's art fills 824 of its 1024 points: set out by that margin, its edge meets the headings' and bullets'.
-        let margin = round(iconSize * 100 / 1024)
-        icon.frame = NSRect(x: pad - margin, y: pad, width: iconSize, height: iconSize)
-        let textX = icon.frame.maxX - margin + Tokens.Space.x3
+        // Set out by its clear margin: the art's edge meets the headings' and bullets', as far down as it is in.
+        icon.frame = NSRect(x: pad - iconMargin, y: pad - iconMargin, width: iconSize, height: iconSize)
+        let textX = icon.frame.maxX - iconMargin + Tokens.Space.x3
         let block = titleLabel.lineHeight + Tokens.Space.x1 + versionLabel.lineHeight
-        titleLabel.frame = NSRect(x: textX, y: pad + (iconSize - block) / 2, width: inner - iconSize - Tokens.Space.x3, height: titleLabel.lineHeight)
+        titleLabel.frame = NSRect(x: textX, y: icon.frame.minY + (iconSize - block) / 2, width: inner - iconSize - Tokens.Space.x3, height: titleLabel.lineHeight)
         versionLabel.frame = NSRect(x: textX, y: titleLabel.frame.maxY + Tokens.Space.x1, width: titleLabel.frame.width, height: versionLabel.lineHeight)
         let contentHeight = notesHeight(layingOut: true)
         let scrollHeight = panel.bounds.height - headerHeight - footerHeight
@@ -751,7 +752,7 @@ final class WhatsNewOffer: FloatingPanelView {
         self.controller = controller
         super.init(frame: NSRect(x: 0, y: 0, width: Tokens.Dialog.width, height: 0))
         radius = Tokens.Radius.panel
-        header.setImage(NSApp.applicationIconImage)
+        header.setAppIcon(NSApp.applicationIconImage)
         header.subtitle.lineBreakMode = .byTruncatingTail
         open.tint = controller.promptAccent
         [header, buttons].forEach { addSubview($0) }

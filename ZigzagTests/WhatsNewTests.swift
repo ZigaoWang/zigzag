@@ -264,6 +264,36 @@ struct WhatsNewTests {
         return labels.map(\.stringValue)
     }
 
+    /// The app icon's art, not its clear margin, sits as far down as it is in: on What's New's padding, and in the
+    /// update note where the other cards at the top of the page have their picture.
+    @Test func theAppIconsArtKeepsTheMargins() throws {
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { WhatsNewSheet.makeRoom(in: controller.window); WhatsNewOffer.close(in: controller); done() }
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 720)
+        let content = try #require(controller.window?.contentView)
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        /// The first picture's art in `view`, in `panel`'s coordinates.
+        func art(in view: NSView, on panel: NSView) throws -> NSRect {
+            let picture = try #require(all(view).compactMap { $0 as? NSImageView }.first)
+            let ink = ConfirmSheet.inkShare(of: try #require(picture.image)), frame = panel.convert(picture.bounds, from: picture)
+            return NSRect(x: frame.minX + ink.minX * frame.width, y: frame.minY + ink.minY * frame.height,
+                          width: ink.width * frame.width, height: ink.height * frame.height)
+        }
+        WhatsNewOffer.show(in: controller)
+        content.layoutSubtreeIfNeeded()
+        let note = try #require(all(content).first { $0 is WhatsNewOffer })
+        let header = try #require(note.subviews.first { $0 is DialogHeader })
+        let noteArt = try art(in: header, on: header)
+        #expect(abs(noteArt.minX) < 0.5 && abs(noteArt.midY - header.bounds.midY) < 0.75, "\(noteArt) in \(header.bounds)")
+        #expect(abs(noteArt.height - Tokens.Dialog.iconSide) < 0.5, "\(noteArt)")
+        WhatsNewSheet.present(in: controller)
+        content.layoutSubtreeIfNeeded()
+        let sheet = try #require(content.subviews.first { $0 is WhatsNewSheet })
+        let panel = try #require(sheet.subviews.first)
+        let sheetArt = try art(in: panel, on: panel)
+        #expect(abs(sheetArt.minX - Tokens.Space.x6) < 1 && abs(sheetArt.minY - sheetArt.minX) < 0.5, "\(sheetArt)")
+    }
+
     /// The translated notes when they have the version, the English ones when they don't.
     @Test func translatedNotesFallBackToEnglish() {
         let english = """

@@ -747,6 +747,9 @@ enum PanelMaterial {
 /// the accent), the question in the heading's weight, and a quiet line under it (the site, the version).
 final class DialogHeader: NSView {
     private let picture = NSImageView()
+    /// The part of the picture that fills its place, as shares of its side: all of it, or an app icon's art.
+    private var pictureInk = DialogHeader.wholePicture
+    private static let wholePicture = NSRect(x: 0, y: 0, width: 1, height: 1)
     private let circle = ColorView(color: .clear)
     let title: NSTextField
     let subtitle = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
@@ -786,12 +789,19 @@ final class DialogHeader: NSView {
     /// A picture of its own: a favicon, an app's or an extension's icon.
     func setImage(_ image: NSImage?) {
         picture.image = image
+        pictureInk = Self.wholePicture
         picture.imageScaling = .scaleProportionallyUpOrDown
         picture.contentTintColor = nil
         picture.isHidden = image == nil
         circle.isHidden = true
         syncButton()
         needsLayout = true
+    }
+
+    /// An app's icon, drawn larger by its own clear margin so its art fills the picture's place.
+    func setAppIcon(_ image: NSImage) {
+        setImage(image)
+        pictureInk = ConfirmSheet.inkShare(of: image)
     }
 
     /// The picture as a button, as the space editor's icon is: a hover wash on its circle, `toolTip`, and `action`.
@@ -835,6 +845,7 @@ final class DialogHeader: NSView {
     /// A one-color picture drawn as a symbol is: in `tint` on a soft circle of it.
     func setTemplate(_ image: NSImage, tint: NSColor) {
         picture.image = image
+        pictureInk = Self.wholePicture
         picture.imageScaling = .scaleNone
         picture.contentTintColor = tint
         picture.isHidden = false
@@ -877,7 +888,8 @@ final class DialogHeader: NSView {
         let text = textHeight(bounds.width)
         let total = height(for: bounds.width)
         circle.frame = NSRect(x: 0, y: round((total - side) / 2), width: side, height: side)
-        picture.frame = circle.frame
+        let drawn = side / pictureInk.height
+        picture.frame = NSRect(x: circle.frame.minX - pictureInk.minX * drawn, y: circle.frame.minY - pictureInk.minY * drawn, width: drawn, height: drawn)
         pictureButton?.frame = circle.frame
         let width = max(0, bounds.width - textX - trailingRoom)
         // The title draws its text Label.inset in from its edges, as the subtitle does: both are set that much wider, so
