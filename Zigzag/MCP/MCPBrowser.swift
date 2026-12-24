@@ -56,15 +56,14 @@ enum MCPBrowser {
         } else if case .releaseTab = command {
             return .error(MCPSafety.releaseOnlyGiven)
         }
-        let needsPage: Bool, actsOnPage: Bool
+        let actsOnPage: Bool
         switch command {
-        case .activate, .close, .goBack, .goForward, .reload, .releaseTab: (needsPage, actsOnPage) = (false, false)
-        case .navigate: (needsPage, actsOnPage) = (false, true)
-        default: (needsPage, actsOnPage) = (true, true)
+        case .activate, .close, .navigate, .goBack, .goForward, .reload, .releaseTab: actsOnPage = false
+        default: actsOnPage = true
         }
         if let refusal = MCPSafety.refusal(url: tab.url, isPrivate: tab.isPrivate, stopped: AgentControl.shared.isStopped(tab.id),
                                            errorPage: actsOnPage && tab.showsErrorPage, outsideHeadless: outsideHeadless(tab),
-                                           notGiven: notGiven(tab), needsPage: needsPage) {
+                                           notGiven: notGiven(tab), needsPage: actsOnPage) {
             return .error(MCPSafety.message(refusal))
         }
         // The strip on the tab says what the tool does while it runs.

@@ -667,6 +667,27 @@ struct GivenTabsTests {
         }
     }
 
+    /// A tab on Zigzag's error page: nothing on it can be used, and it can be sent to another address, as the refusal says.
+    @Test func anErrorPageCanBeLeftForAnotherAddress() async throws {
+        let server = try LocalPageServer { _, _ in .html("<title>Works</title>") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let closed = try NWListenerPort.free()
+        try await withWindow { controller, manager in
+            let tab = manager.newTab(url: URL(string: "http://127.0.0.1:\(closed)/"), select: false)
+            AgentControl.shared.give(tab, isPrivate: false)
+            let page = tab.ensureWebView()
+            try #require(await until { tab.showsErrorPage && !page.isLoading })
+            for command: MCPCommand in [.click(id(tab), .text("Try Again")), .read(id(tab), maxChars: 500)] {
+                let refused = await MCPBrowser.run(command, client: app)
+                #expect(refused.content.first?["text"]?.string == MCPSafety.message(.errorPage), "\(command)")
+            }
+            let gone = await MCPBrowser.run(.navigate(id(tab), base), client: app)
+            #expect(!gone.isError && !tab.showsErrorPage)
+            #expect(await until { page.title == "Works" })
+        }
+    }
+
     /// Take Back is for that tab only: a tool waiting in another one goes on.
     @Test func takingOneTabBackLeavesTheOthers() async throws {
         let server = try LocalPageServer { _, _ in .html("<title>Page</title><p>Not yet</p>") }

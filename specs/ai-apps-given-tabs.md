@@ -73,6 +73,8 @@ then reach only tabs you give them and the tabs they open.
 ## In every choice
 - list_tabs and every tool's answer → only websites and empty tabs; never a file, a viewer showing one or Zigzag's own pages, nor their titles or addresses.
   Test: ListedTabsTests.onlyWebPagesAreListed
+- A tab on Zigzag's error or certificate warning page → no tool uses what's on it; navigate, go_back, go_forward and reload still take the tab on.
+  Test: GivenTabsTests.anErrorPageCanBeLeftForAnotherAddress
 - A tool that takes longer than a minute → given up, the app told, and nothing is done in the page after.
   Test: GivenTabsTests.aToolGivenUpNeverActsLater
 
