@@ -273,8 +273,8 @@ struct SettingsPageTests {
     }
 
     /// An address typed for a custom search engine is kept when its field is left, as with Return; one Zigzag can't use
-    /// is marked and not kept. One changed in another window's Settings shows here, and an unedited field left puts
-    /// nothing back over it (#1057).
+    /// is marked and not kept. Emptied, it's cleared with Return alone. One changed in another window's Settings shows
+    /// here, and an unedited field left puts nothing back over it (#1057).
     @Test func aCustomSearchAddressIsKeptWhenItsFieldIsLeft() throws {
         let library = Library.shared
         let engine = library.searchEngine, template = UserDefaults.standard.object(forKey: "CustomSearchTemplate")
@@ -303,6 +303,13 @@ struct SettingsPageTests {
         try enter("no words here")
         #expect(window.makeFirstResponder(nil))
         #expect(SearchEngine.customTemplate == first && field.isInvalid && field.stringValue == "no words here")
+        try enter("")
+        #expect(window.makeFirstResponder(nil))
+        #expect(SearchEngine.customTemplate == first && !field.isInvalid && field.stringValue == first)
+        try enter("")
+        try #require(field.field.currentEditor() as? NSTextView).insertNewline(nil)
+        #expect(window.makeFirstResponder(nil))
+        #expect(SearchEngine.customTemplate.isEmpty && field.stringValue.isEmpty)
 
         SearchEngine.customTemplate = second
         NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)

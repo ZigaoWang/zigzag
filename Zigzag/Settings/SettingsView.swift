@@ -2912,7 +2912,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         showCustomSearch()
         customSearch.field.target = self
         customSearch.field.action = #selector(customSearchChanged)
-        customSearch.field.cell?.sendsActionOnEndEditing = true
+        NotificationCenter.default.addObserver(self, selector: #selector(customSearchLeft), name: NSControl.textDidEndEditingNotification, object: customSearch.field)
         searchGroup.add(FormRow(title: String(localized: "Search engine", comment: "A setting in Settings › Search."),
                                 control: engine))
         searchGroup.add(customSearchRow)
@@ -6060,7 +6060,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         customSearch.isInvalid = false
     }
 
-    /// Return, or the field left: an address Zigzag can't use is marked and not kept, as the proxy's are.
+    /// The field left without Return: its address is kept too, but an emptied field shows the one kept again.
+    @objc private func customSearchLeft(_ notification: Notification) {
+        guard notification.userInfo?[NSText.movementUserInfoKey] as? Int != NSTextMovement.return.rawValue else { return }
+        if customSearch.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { showCustomSearch() } else { customSearchChanged() }
+    }
+
+    /// Return: an address Zigzag can't use is marked and not kept, as the proxy's are.
     @objc private func customSearchChanged() {
         let text = customSearch.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         // As it was: what another window's Settings kept meanwhile stands.

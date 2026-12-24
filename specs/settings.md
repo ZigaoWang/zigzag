@@ -39,7 +39,7 @@
   Test: SettingsListDragTests.rulesGoneWhileOneIsCarriedStayGone
 
 ## Search
-- Search engine set to Custom → the address typed is kept on Return or as soon as its field is left; one Zigzag can't use is marked and not kept, and the last good one stays in use.
+- Search engine set to Custom → the address typed is kept on Return or as soon as its field is left; one Zigzag can't use is marked and not kept, and the last good one stays in use. The field emptied → cleared with Return; left without it, the address kept shows again.
   Test: SettingsPageTests.aCustomSearchAddressIsKeptWhenItsFieldIsLeft
 - Settings › Search → under Your Sites the sites you added, under Learned from Your Searches the sites you searched on, under Built In Zigzag's own in one box headed by how many, folded, and a Restore Zigzag’s sites row once any is deleted or changed, saying how many of each. An empty list says in a line how it fills.
   Test: SiteSearchTests.settingsListsYourSitesThenZigzagsOwn
