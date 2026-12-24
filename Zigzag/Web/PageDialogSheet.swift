@@ -114,7 +114,7 @@ final class PageDialogSheet: NSView {
                 row.onClick = { [weak self] _ in self?.chosen = index }
                 row.onDoubleClick = { [weak self] in
                     self?.chosen = index
-                    self?.finishChoosing()
+                    self?.accept()
                 }
                 choiceList.addSubview(row)
                 choiceRows.append(row)
@@ -138,7 +138,7 @@ final class PageDialogSheet: NSView {
             buttons.leading = [saved]
             saved.onClick = { [weak self] _ in self?.toggleSavedMenu() }
         }
-        confirm.onClick = { [weak self] _ in self?.finishChoosing() }
+        confirm.onClick = { [weak self] _ in self?.accept() }
         cancel.onClick = { [weak self] _ in self?.finish(.cancelled) }
         block.onClick = { [weak self] _ in self?.finish(.blocked) }
         panel.onLayout = { [weak self] in self?.layoutPanel() }
@@ -148,6 +148,13 @@ final class PageDialogSheet: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
+
+    /// Return, the main button or a double-click on a choice. A choice takes none in its first half second on screen:
+    /// one meant for the page would send a certificate unread.
+    private func accept() {
+        guard choiceRows.isEmpty || Toast.acceptsAction(shownAt: shownAt) else { return }
+        finishChoosing()
+    }
 
     /// The selected choice if there's a list, else the fields' contents.
     private func finishChoosing() {
@@ -245,34 +252,42 @@ final class PageDialogSheet: NSView {
                 }
             }
             sheet.layer?.backgroundColor = sheet.cgColor(Tokens.Color.scrim)
-            // Return answers (the page asked, and is waiting); Escape cancels. Only while it's on screen, and only when
-            // the keyboard is on its page: typing in the sidebar's address, or another pane, stays there.
             sheet.monitor = EventMonitors.add(matching: .keyDown) { [weak sheet] event in
-                guard let sheet, let window = sheet.window, event.window === window, sheet.ownsKeyboard else { return event }
-                // Return that commits a word being composed (Chinese, Japanese) belongs to the field.
-                if (window.firstResponder as? NSTextView)?.hasMarkedText() == true { return event }
-                // While the saved passwords are listed, the keys choose among them.
-                if let menu = sheet.savedMenu {
-                    switch event.keyCode {
-                    case 125: menu.move(1); return nil
-                    case 126: menu.move(-1); return nil
-                    case 36, 76: if case .login(let login)? = menu.selected { sheet.pickSaved(login) }; return nil
-                    case 53: sheet.closeSavedMenu(); return nil
-                    default: break
-                    }
-                }
-                switch event.keyCode {
-                case 36, 76: sheet.finishChoosing(); return nil
-                case 125 where !sheet.choiceRows.isEmpty: sheet.moveChoice(1); return nil
-                case 126 where !sheet.choiceRows.isEmpty: sheet.moveChoice(-1); return nil
-                case 53: sheet.finish(sheet.cancel.superview == nil ? .confirmed([]) : .cancelled); return nil
-                default: return event
-                }
+                guard let sheet, let window = sheet.window, event.window === window else { return event }
+                return sheet.handle(event, in: window)
             }
             // A background tab's sheet waits until the tab is in front (`viewDidMoveToWindow` shows it). In front,
             // What's New makes way for it.
             WhatsNewSheet.makeRoom(in: host.window)
             sheet.place(over: host)
+        }
+    }
+
+    /// Every key while it's on screen. Return answers (the page asked, and is waiting); Escape cancels. Only when the
+    /// keyboard is on its page: typing in the sidebar's address, or another pane, stays there.
+    func handle(_ event: NSEvent, in window: NSWindow) -> NSEvent? {
+        guard ownsKeyboard else { return event }
+        // Return that commits a word being composed (Chinese, Japanese) belongs to the field.
+        if (window.firstResponder as? NSTextView)?.hasMarkedText() == true { return event }
+        // While the saved passwords are listed, the keys choose among them.
+        if let menu = savedMenu {
+            switch event.keyCode {
+            case 125: menu.move(1); return nil
+            case 126: menu.move(-1); return nil
+            case 36, 76: if case .login(let login)? = menu.selected { pickSaved(login) }; return nil
+            case 53: closeSavedMenu(); return nil
+            default: break
+            }
+        }
+        switch event.keyCode {
+        case 36, 76:
+            // Held down since the page had it, Return never makes a choice.
+            if choiceRows.isEmpty || !event.isARepeat { accept() }
+            return nil
+        case 125 where !choiceRows.isEmpty: moveChoice(1); return nil
+        case 126 where !choiceRows.isEmpty: moveChoice(-1); return nil
+        case 53: finish(cancel.superview == nil ? .confirmed([]) : .cancelled); return nil
+        default: return event
         }
     }
 
@@ -463,6 +478,8 @@ final class PageDialogSheet: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { isLeaving ? nil : super.hitTest(point) }
     /// Reappears without animation when its tab comes back.
     private var hasShown = false
+    /// When it last came on screen.
+    var shownAt = Date.distantFuture
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -473,6 +490,7 @@ final class PageDialogSheet: NSView {
             if page == nil { finish(.cancelled) }
             return
         }
+        shownAt = Date()
         needsLayout = true
         layoutSubtreeIfNeeded()
         // In the window only to be pictured: it arrives, and takes the keyboard, once its tab is shown.

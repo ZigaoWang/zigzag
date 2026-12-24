@@ -173,6 +173,51 @@ struct DialogPasswordFixesTests {
         #expect(!PageDialogSheet.isUp(on: page))
     }
 
+    private final class Said { var answer: PageDialogSheet.Result? }
+
+    /// A page's dialog up over its page, the keyboard still on the page.
+    private func withDialog(message: String = "Hello", fields: [PageDialogSheet.Field] = [], offersBlock: Bool = false,
+                            choices: [PageDialogSheet.Choice] = [], remember: String? = nil,
+                            _ body: (NSWindow, PageDialogSheet, Said) async throws -> Void) async throws {
+        let window = testWindow(), page = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600)), said = Said()
+        defer { window.close() }
+        window.contentView?.addSubview(page)
+        let asking = Task { said.answer = await PageDialogSheet.ask(in: window, title: "example.com says", message: message, fields: fields, showsCancel: true,
+                                                                    offersBlock: offersBlock, page: page, choices: choices, remember: remember) }
+        try await until { PageDialogSheet.isUp(on: page) }
+        let sheet = try #require(page.subviews.first { $0 is PageDialogSheet } as? PageDialogSheet)
+        // The sheet gives its first field the keyboard a moment after it comes up.
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(window.makeFirstResponder(page))
+        try await body(window, sheet, said)
+        PageDialogSheet.cancel(for: page)
+        await asking.value
+    }
+
+    /// Return, Continue or a double-click meant for the page sends no certificate: none counts in the question's first
+    /// half second, and a held Return never does.
+    @Test func aReturnMeantForThePageSendsNoCertificate() async throws {
+        try await withDialog(choices: [.init(title: "Work ID", detail: ""), .init(title: "Home ID", detail: "")], remember: "Always") { window, sheet, said in
+            let enter = try NSEvent.key(36, typed: "\r", in: window)
+            let held = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                                     characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: true, keyCode: 36))
+            let rows = sheet.selfAndDescendants(of: InteractiveView.self).filter { $0.accessibilityRole() == .radioButton }
+            let go = try #require(sheet.selfAndDescendants(of: DialogButtons.self).first?.trailing.last)
+            sheet.shownAt = Date()
+            #expect(sheet.handle(enter, in: window) == nil)
+            try #require(rows.last).onDoubleClick?()
+            _ = go.accessibilityPerformPress()
+            sheet.shownAt = Date(timeIntervalSinceNow: -1)
+            #expect(sheet.handle(held, in: window) == nil)
+            try await Task.sleep(for: .milliseconds(50))
+            try #require(said.answer == nil, "sent unread")
+            #expect(sheet.handle(enter, in: window) == nil)
+            try await until { said.answer != nil }
+            guard case .chose(let index, _)? = said.answer else { Issue.record("no certificate sent"); return }
+            #expect(index == 1)
+        }
+    }
+
     /// A site's sign-in has its fields as tall as every other form's.
     @Test func pageSignInFieldsAreAsTallAsEveryForms() async throws {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: true)

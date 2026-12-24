@@ -239,6 +239,8 @@
 - Two tabs want the same certificate, one out of the other's sight → each asks for itself, and the one you choose goes for both. Closing the tab that asks isn't a no: one beside it then asks for itself.
   Test: ClientCertificatesTests.aTabLeftInFrontAsksForItself
   Test: ClientCertificatesTests.closingTheTabThatAsksLeavesTheOtherToAsk
+- The question which certificate to use has just come up → Return, Continue and a double-click on a certificate do nothing in its first half second, and a Return held down never answers it. Cancel and Esc answer at once.
+  Test: DialogPasswordFixesTests.aReturnMeantForThePageSendsNoCertificate
 
 ## User agent
 - Nothing chosen for a site → its pages get Zigzag's own user agent, as before.
