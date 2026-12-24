@@ -512,6 +512,28 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// A favorite open here and removed in another window or on another Mac stays as a tab of its space like any other:
+    /// picked from another space it takes you back to its own, and ⌘W closes it.
+    @Test func aFavoriteRemovedElsewhereIsATabLikeAnyOther() throws {
+        try inWindow(["A"]) { controller, tabs in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            let favorite = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/removed/favorite")!, title: "Favorite",
+                                                      in: Library.shared.profileID(ofSpace: space))
+            manager.openBookmark(favorite)
+            let page = try #require(manager.bookmarkTab(for: favorite.id))
+            Library.shared.removeBookmark(favorite.id)
+            #expect(manager.tabs(in: space).contains { $0 === page })
+            #expect(page.bookmarkID == nil && !page.isFavorite)
+            manager.switchToSpace(other)
+            manager.select(page)
+            #expect(manager.currentSpaceID == space && page.spaceID == space)
+            controller.closeTab(nil)
+            #expect(page.isClosed)
+            #expect(manager.tabs(in: space).map(\.id) == [tabs[0].id])
+        }
+    }
+
     /// Move to Space on the pinned page you're on: the window stays in the space and goes on as when the page closes, to
     /// the tab beside it, else the page you were on before. One ⌘Z brings it back in front.
     @Test(arguments: [true, false]) func movingThePinnedPageYouAreOnToAnotherSpaceGoesOnAsClosingItDoes(besideATab: Bool) throws {

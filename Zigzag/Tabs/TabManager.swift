@@ -1214,6 +1214,7 @@ final class TabManager {
         for (id, tab) in bookmarkTabs where !bookmarkIDs.contains(id) {
             bookmarkTabs[id] = nil
             tab.bookmarkID = nil
+            tab.isFavorite = false
             tab.parentID = nil
             if spaceIDs.contains(tab.spaceID) {
                 if tabsBySpace[tab.spaceID]?.contains(where: { $0 === tab }) != true { tabsBySpace[tab.spaceID, default: []].insert(tab, at: 0) }

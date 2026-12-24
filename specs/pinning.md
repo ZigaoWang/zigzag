@@ -182,6 +182,8 @@
   Test: PageItemTests.aKeptPageGoesBetweenPinnedAndFavoritesAndBackFromItsMenu
 - Move to Tabs on a favorite → it becomes a tab of the space you're in; Remove from Favorites → it's gone and its page closes.
   No test yet.
+- A favorite open here and removed in another window or on another Mac → its page stays, a tab of its space like any other; ⌘W closes it.
+  Test: TabCloseSelectionTests.aFavoriteRemovedElsewhereIsATabLikeAnyOther
 
 ## Pinned tabs
 - ⌘W on a pinned tab → it unloads and stays pinned.
