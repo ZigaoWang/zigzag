@@ -7,7 +7,7 @@
   Test: SessionSafetyTests.aNewWindowInFrontOfTheWelcomeIsShown
 
 ## What the ring marks
-- Open a new tab → the ring is around New Tab in the sidebar, scrolled into sight if it's out of view; with that row off in Settings › Sidebar, nothing is ringed.
+- Open a new tab → the ring is around New Tab in the sidebar, scrolled into sight if it's out of view; while that row isn't shown (off in Settings › Sidebar, with tabs in the space), nothing is ringed.
   Test: TutorialTests.theFirstStepRingsNewTab
 
 ## Skip

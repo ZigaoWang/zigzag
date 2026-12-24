@@ -2414,7 +2414,7 @@ final class SidebarListView: NSView {
     /// The folder's row, if visible.
     func row(forFolder id: UUID) -> NSView? { madeRow(.folder(id)) }
 
-    /// The New Tab row; nil while it's off in Settings.
+    /// The New Tab row; nil while the list doesn't show it.
     var newTabRow: NSView? { madeRow(.newTab) }
 
     private func observeHover(_ row: TabRowView, _ item: SidebarItem) {
