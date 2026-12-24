@@ -242,6 +242,8 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
                                                    for: #selector(BrowserWindowController.findPreviousMatch(_:)))
         nextButton.toolTip = Shortcuts.tooltip(String(localized: "Next", comment: "Tooltip of the find bar's button that goes to the next match."),
                                                for: #selector(BrowserWindowController.findNextMatch(_:)))
+        // Back in the bar for the search it already shows: the page stays where it is.
+        let shown = isVisible && newQuery == nil && searched != nil && searched === window.findableWebView && searchedPDF === window.findablePDF
         if !isVisible {
             isVisible = true
             panel.frame = frame
@@ -256,7 +258,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
             window.window?.makeFirstResponder(field)
             field.currentEditor()?.selectAll(nil)
         }
-        if searches, !query.isEmpty { search(backwards: false, fromStart: !focus) }
+        if searches, !shown, !query.isEmpty { search(backwards: false, fromStart: !focus) }
     }
 
     /// Esc closes the bar from the page too, not only from its field, so you never need the mouse for it.
