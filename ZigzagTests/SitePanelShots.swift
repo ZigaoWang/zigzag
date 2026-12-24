@@ -162,6 +162,51 @@ struct SitePanelShots {
         try data.write(to: Self.shots.appendingPathComponent("sitepanel-cases.json"))
     }
 
+    /// Zapped Elements with three on it, and with eight, when the page scrolls: Restore All stands apart from the list, its
+    /// words in view.
+    @Test func zappedElements() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        let suite = "zigzag-site-panel-zaps-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let before = SiteBoosts.defaults
+        SiteBoosts.defaults = defaults
+        defer {
+            SiteBoosts.defaults = before
+            defaults.removeScratchSuite(suite)
+        }
+        // Its web view has loaded nothing, so the site is the one the tab says it shows.
+        let tab = Tab(url: nil, title: "GitHub", spaceID: space)
+        tab.ensureWebView()
+        tab.debugShow(try #require(URL(string: "https://github.com/")))
+        let zaps = ["#signup-banner", "aside.sponsors", "div.footer-promo", "#cookie-note", "nav.breadcrumbs", "section.trending", "div.survey", "main > a.back-to-top"]
+        for count in [3, 8] {
+            SiteBoosts.set(SiteBoost(zaps: Array(zaps.prefix(count))), forSite: "github.com")
+            for dark in [false, true] {
+                let window = host(dark)
+                defer { window.close() }
+                let panel = try #require(SitePanel.forTesting(tab: tab, controller: controller))
+                defer { panel.close() }
+                window.contentView?.addSubview(panel)
+                panel.frame.origin = NSPoint(x: 40, y: 20)
+                panel.debugPage("zapped")
+                panel.layoutSubtreeIfNeeded()
+                pump()
+                try save(panel, "sitepanel-zapped-\(count)-\(dark ? "dark" : "light")")
+                let shown = PanelPolishShots.all(panel).filter { !$0.isHiddenOrHasHiddenAncestor }
+                let rows = shown.compactMap { $0 as? PanelRow }
+                try #require(rows.count == count)
+                let restore = try #require(shown.compactMap { $0 as? PanelLinkRow }.first { $0.debugTitle == SitePanel.restoreAllTitle })
+                let action = restore.convert(restore.bounds, to: panel), last = rows[count - 1].convert(rows[count - 1].bounds, to: panel)
+                #expect(close(action.minY - last.maxY, SitePanelSizing.actionGap), "\(count): \(action), \(last)")
+                #expect(action.maxY - restore.bottomSlack <= panel.bounds.maxY, "\(count): Restore All \(action) in \(panel.bounds)")
+            }
+        }
+    }
+
     /// More for This Site on Slack with an older Safari: User agent says the newest Safari, with its line under the name (#715).
     @Test func userAgentOnSlack() throws {
         let suite = "zigzag-site-panel-ua-shots-\(UUID().uuidString)"

@@ -1657,8 +1657,6 @@ final class SitePanel: FloatingPanelView {
             place(group, NSRect(x: pad, y: y, width: inner, height: height))
             y += height
         }
-        // An action on every row of a list (Reset Permissions, Restore All) stands apart from them, not as one more row.
-        let actionGap = Tokens.Space.x6
 
         switch page {
         case .permissions:
@@ -1673,7 +1671,7 @@ final class SitePanel: FloatingPanelView {
             group(permissionsGroup)
             if !permissionsGroup.rows.isEmpty { end(0, slack: permissionsGroup.bottomSlack) }
             if let resetPermissions, !resetPermissions.isHidden {
-                y += actionGap
+                y += SitePanelSizing.actionGap
                 link(resetPermissions)
                 end(0, slack: resetPermissions.bottomSlack)
             }
@@ -1682,7 +1680,7 @@ final class SitePanel: FloatingPanelView {
             group(zapsGroup)
             if !zapsGroup.rows.isEmpty { end(0, slack: zapsGroup.bottomSlack) }
             if let restoreAllRow {
-                y += actionGap
+                y += SitePanelSizing.actionGap
                 link(restoreAllRow)
                 end(0, slack: restoreAllRow.bottomSlack)
             }
@@ -2915,8 +2913,11 @@ enum SitePanelSizing {
         max(PanelLinkRow.height * 4, overlayHeight - top - Tokens.Metric.cardInset)
     }
 
+    /// Over an action on every row of a list (Reset Permissions, Restore All): it stands apart, not as one more row.
+    static let actionGap = Tokens.Space.x6
+
     /// The most a list of zapped elements shows before it scrolls: seven rows and half of the next.
-    static var zapListHeight: CGFloat { PanelRow.height * 7.5 + Tokens.Space.x2 + PanelLinkRow.height + Tokens.Space.x4 }
+    static var zapListHeight: CGFloat { PanelRow.height * 7.5 + actionGap + PanelLinkRow.height + Tokens.Space.x4 }
 
     /// The top a page's header keeps: its back button in the corner (`Metric.panelButtonInset`), the header, and the
     /// room under it.
