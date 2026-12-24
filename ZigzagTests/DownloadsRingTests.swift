@@ -62,6 +62,61 @@ import Testing
         #expect(track.lineWidth == DownloadGlyph.line)
     }
 
+    /// A window's sidebar with nothing listed but one download, 40% in.
+    private func withDownload(_ body: (SidebarView, DownloadItem) throws -> Void) throws {
+        let downloads = DownloadManager.shared
+        let listed = downloads.debugReplaceItems(with: [])
+        defer { downloads.debugReplaceItems(with: listed) }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        let item = DownloadItem(filename: "ring.zip", sourceURL: nil, isPrivate: false)
+        downloads.debugSetProgress(40, of: 100, on: item)
+        downloads.debugAdd(item)
+        #expect(controller.sidebar.downloadsRing.strokeEnd == 0.4 && controller.sidebar.downloadsRing.opacity == 1)
+        try body(controller.sidebar, item)
+    }
+
+    /// Canceled, paused or failed, no file came: no full ring and no check, only the ring fading where it stood.
+    @Test func onlyAFileThatArrivedShowsTheCheck() throws {
+        let downloads = DownloadManager.shared
+        for end in [DownloadItem.State.cancelled, .paused, .failed] {
+            try withDownload { sidebar, item in
+                downloads.debugSetState(end, of: item)
+                // Pausing says so twice.
+                for _ in 0..<2 {
+                    downloads.debugChanged(item)
+                    #expect(sidebar.shownMark == .arrow, "\(end)")
+                    #expect(sidebar.downloadsRing.strokeEnd == 0.4 && sidebar.downloadsRing.opacity == 0, "\(end)")
+                }
+            }
+        }
+        try withDownload { sidebar, item in
+            downloads.debugSetState(.finished, of: item)
+            downloads.debugChanged(item)
+            #expect(sidebar.shownMark == .check)
+            #expect(sidebar.downloadsRing.strokeEnd == 1 && sidebar.downloadsRing.opacity == 0)
+        }
+    }
+
+    /// The last ring ended full: the next one still fills from empty, never back from there.
+    @Test func theNextRingStartsFromEmpty() throws {
+        let downloads = DownloadManager.shared
+        try withDownload { sidebar, item in
+            downloads.debugSetState(.finished, of: item)
+            downloads.debugChanged(item)
+            let next = DownloadItem(filename: "next.zip", sourceURL: nil, isPrivate: false)
+            downloads.debugSetProgress(10, of: 100, on: next)
+            downloads.debugAdd(next)
+            let ring = sidebar.downloadsRing
+            let fill = try #require(ring.animation(forKey: "progress") as? CABasicAnimation)
+            #expect((fill.fromValue as? NSNumber)?.doubleValue == 0)
+            #expect(ring.strokeEnd == 0.1 && ring.opacity == 1)
+        }
+    }
+
     /// The progress stands out from every curated frame, by day and at night: 3:1, the least a graphic needs.
     @Test func theProgressReadsOnEverySpaceColor() {
         for color in SpaceColor.allCases {

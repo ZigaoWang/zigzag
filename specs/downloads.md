@@ -92,6 +92,9 @@
   Test: DownloadsRingTests.theRingAndItsTrackLieOnTheIconsCircle
   Test: DownloadsRingTests.theProgressReadsOnEverySpaceColor
   Test: DownloadsRingTests.theTrackShowsAndTheProgressStandsApartFromIt
+- The last download under way canceled, paused or failed → its ring fades where it stands and the arrow stays: the full ring and the check are for a file that has arrived. The next download's ring starts from empty.
+  Test: DownloadsRingTests.onlyAFileThatArrivedShowsTheCheck
+  Test: DownloadsRingTests.theNextRingStartsFromEmpty
 - A download starting → as it lands in the Downloads button, the panel opens on just that one with its progress, and Show All Downloads for the rest, in the window it was clicked in, key yet or not; it closes six seconds after the file is done unless you're using it. Over the command bar or another panel it doesn't open, and a panel left open in another window or on its way out gives way to it.
   Test: DownloadStartTests.aLandingDownloadOpensThePanelOnIt
   Test: DownloadStartTests.aLandingOpensThePanelInItsOwnWindow

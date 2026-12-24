@@ -3369,12 +3369,17 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         bothSidebars { $0.miniCount = count }
     }
 
+    /// The downloads under way when the sidebars last heard: the check is only for one that has finished since.
+    private var underWay: [DownloadItem] = []
+
     private func downloadsChanged() {
         let manager = DownloadManager.shared
         let mine = manager.items(isPrivate: tabManager.isPrivate)
         let active = mine.filter { $0.state == .downloading }
         let progress = active.isEmpty ? 1 : active.map(\.fractionCompleted).reduce(0, +) / Double(active.count)
-        bothSidebars { $0.updateDownloads(active: active.count, hasAny: !mine.isEmpty, progress: progress) }
+        let completed = underWay.contains { $0.state == .finished }
+        underWay = active
+        bothSidebars { $0.updateDownloads(active: active.count, hasAny: !mine.isEmpty, progress: progress, completed: completed) }
     }
 
     /// A download done in this window: the panel comes out of the Downloads button on just that file, newest first,

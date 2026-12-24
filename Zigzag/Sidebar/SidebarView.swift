@@ -2927,7 +2927,7 @@ final class SidebarView: NSView {
         return layer
     }()
     private var wasDownloading = false
-    private var shownMark = DownloadGlyph.Mark.arrow
+    private(set) var shownMark = DownloadGlyph.Mark.arrow
     private var themeToken: SignalToken?
     /// The newest handoff pulse, so an older one's reset doesn't cut a newer one short.
     private var pulseGeneration = 0
@@ -2959,23 +2959,25 @@ final class SidebarView: NSView {
         }
     }
 
-    func updateDownloads(active: Int, hasAny: Bool, progress: Double = 1) {
+    /// `completed`: with none left under way, whether the last ended with its file.
+    func updateDownloads(active: Int, hasAny: Bool, progress: Double = 1, completed: Bool = true) {
         // Always there, in the same place, so the space dots never shift; with nothing downloaded, its panel says so.
         downloadsButton.isHidden = false
         let downloading = active > 0
+        let starts = downloading && !wasDownloading, arrived = wasDownloading && !downloading && completed
         placeDownloadsRing()
         // A download starting ends a handoff's pulse, so the ring shows its progress.
         if downloading { downloadsRing.removeAnimation(forKey: "handoffPulse") }
         // Colors are set as they are: animating them on every progress tick restarted a fade a few times a second,
         // which is what made the ring jump.
         Tokens.Motion.withoutAnimation { tintDownloadsRing() }
-        // The fill only moves forward while a download runs, easing from wherever it is on screen to the new amount.
-        let target = downloading ? CGFloat(max(0.04, min(progress, 1))) : (wasDownloading ? 1 : 0)
-        let shown = downloadsRing.presentation()?.strokeEnd ?? downloadsRing.strokeEnd
-        let to = downloading && wasDownloading ? max(target, downloadsRing.strokeEnd) : target
-        if to != downloadsRing.strokeEnd {
+        // The fill only moves forward while a download runs, from empty as it starts, then easing from wherever it is on
+        // screen to the new amount. One that ends without its file leaves it where it stands, to fade.
+        let filled = downloadsRing.strokeEnd, amount = CGFloat(max(0.04, min(progress, 1)))
+        let to = starts ? amount : downloading ? max(amount, filled) : arrived ? 1 : filled
+        if starts || to != filled {
             let ease = CABasicAnimation(keyPath: "strokeEnd")
-            ease.fromValue = shown
+            ease.fromValue = starts ? CGFloat(0) : downloadsRing.presentation()?.strokeEnd ?? filled
             ease.toValue = to
             ease.duration = downloading ? 0.35 : 0.2
             ease.timingFunction = CAMediaTimingFunction(name: downloading ? .linear : .easeOut)
@@ -3006,12 +3008,12 @@ final class SidebarView: NSView {
                 layer.add(change, forKey: change.keyPath)
             }
         }
-        let mark: DownloadGlyph.Mark = wasDownloading && !downloading ? .check : .arrow
+        let mark: DownloadGlyph.Mark = arrived ? .check : .arrow
         if shownMark != mark {
             shownMark = mark
             downloadsButton.glyph = DownloadGlyph.image(mark)
         }
-        if wasDownloading, !downloading {
+        if arrived {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
                 guard let self, !self.wasDownloading else { return }
                 self.shownMark = .arrow
