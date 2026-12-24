@@ -135,7 +135,7 @@ final class ExtensionSheet: FloatingPanelView {
         addSubview(buttons)
         buttons.trailing = [cancelButton, confirmButton]
         buttons.stacksWhenNarrow = true
-        confirmButton.onClick = { [weak self] _ in self?.finish(confirmed: true) }
+        confirmButton.onClick = { [weak self] _ in self?.confirm() }
         cancelButton.onClick = { [weak self] _ in self?.finish(confirmed: false) }
         frame.size = NSSize(width: width, height: layoutContent(dryRun: true))
     }
@@ -173,6 +173,7 @@ final class ExtensionSheet: FloatingPanelView {
         host.addSubview(sheet)
         sheet.needsLayout = true
         sheet.present()
+        sheet.shownAt = Date()
         current = sheet
         sheet.monitor = EventMonitors.add(matching: .keyDown) { [weak sheet] event in
             guard let sheet, let window = sheet.window, event.window === window else { return event }
@@ -192,7 +193,7 @@ final class ExtensionSheet: FloatingPanelView {
         switch event.keyCode {
         case 36 where !typing, 76 where !typing:   // Return, Enter
             guard returnConfirms else { return nil }
-            finish(confirmed: true); return nil
+            confirm(); return nil
         case 53:   // Escape
             // The command bar over it, or a word being composed, has its own.
             if (window.windowController as? PromptHost)?.promptIsCovered == true
@@ -207,6 +208,15 @@ final class ExtensionSheet: FloatingPanelView {
     static func debugConfirm() { current?.finish(confirmed: true) }
     static func debugChoose(destination index: Int) { current?.destinationButton.selectedIndex = index }
     #endif
+
+    /// When it came up. An extension's page chooses the moment it asks, so for the first half second a double-click or
+    /// Return meant for the page doesn't allow anything.
+    var shownAt = Date.distantPast
+
+    private func confirm() {
+        guard Toast.acceptsAction(shownAt: shownAt) else { return }
+        finish(confirmed: true)
+    }
 
     private func finish(confirmed: Bool) {
         if let monitor { EventMonitors.remove(monitor) }

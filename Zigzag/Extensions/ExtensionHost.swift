@@ -1147,11 +1147,7 @@ final class ExtensionHost: NSObject {
             if !answer { ExtensionLog.write("\(context.webExtension.displayName ?? id) asked for native messaging; not granted") }
             return answer
         }
-        guard !ExtensionSheet.isShowing,
-              let window = WindowManager.shared.keyController.flatMap({ $0.tabManager.isPrivate ? nil : $0 }) ?? openWindows.first else {
-            ExtensionLog.write("\(context.webExtension.displayName ?? id) asked for native messaging with no window to ask in; not granted")
-            return false
-        }
+        guard let window = windowToAsk(for: context, about: "native messaging") else { return false }
         return await withCheckedContinuation { continuation in
             var answered = false
             let answer = { (allowed: Bool) in
@@ -1701,6 +1697,23 @@ final class ExtensionHost: NSObject {
     /// Everyday windows, where an extension's questions are asked.
     private var openWindows: [BrowserWindowController] { WindowManager.shared.controllers.filter { !$0.tabManager.isPrivate } }
 
+    /// Where this extension asks for more access: the window you're in when it may see it, private ones too, else an
+    /// everyday one. Nil when it can't ask now, noted with why.
+    private func windowToAsk(for context: WKWebExtensionContext, about what: String) -> BrowserWindowController? {
+        let window = Self.windowToAsk(front: WindowManager.shared.keyController, all: WindowManager.shared.controllers,
+                                      isPrivate: \.tabManager.isPrivate, allowed: context.hasAccessToPrivateData)
+        let refused: String? = !hasRecentGesture(context.uniqueIdentifier) ? "without a click"
+            : ExtensionSheet.isShowing ? "with another question up" : window == nil ? "with no window to ask in" : nil
+        guard let refused else { return window }
+        ExtensionLog.write("\(context.webExtension.displayName ?? "extension") asked for \(what) \(refused); not granted")
+        return nil
+    }
+
+    static func windowToAsk<Window>(front: Window?, all: [Window], isPrivate: (Window) -> Bool, allowed: Bool) -> Window? {
+        if let front, PrivateAccess.sees(isPrivate: isPrivate(front), allowed: allowed) { return front }
+        return all.first { !isPrivate($0) } ?? all.first { PrivateAccess.sees(isPrivate: isPrivate($0), allowed: allowed) }
+    }
+
     /// Where a page an extension opens goes: the everyday window in front, else the one used last.
     static var windowForPages: BrowserWindowController? {
         let windows = WindowManager.shared
@@ -2012,9 +2025,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             DispatchQueue.main.async { self.saveGrants(of: extensionContext, approving: approved ? Set(granted.map(\.rawValue)) : []) }
         }
         guard !asked.isEmpty else { finish(permissions, false); return }
-        guard hasRecentGesture(extensionContext.uniqueIdentifier), !ExtensionSheet.isShowing,
-              let window = WindowManager.shared.keyController.flatMap({ $0.tabManager.isPrivate ? nil : $0 }) ?? openWindows.first else {
-            ExtensionLog.write("\(extensionContext.webExtension.displayName ?? "extension") asked for \(asked.map(\.rawValue).sorted()) without a click; not granted")
+        guard let window = windowToAsk(for: extensionContext, about: "\(asked.map(\.rawValue).sorted())") else {
             finish(quiet, false)
             return
         }
@@ -2069,9 +2080,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
                                        denied: denied)
         guard !asked.isEmpty else { completionHandler(within, nil); return }
         let id = extensionContext.uniqueIdentifier
-        guard hasRecentGesture(id), !ExtensionSheet.isShowing,
-              let window = WindowManager.shared.keyController.flatMap({ $0.tabManager.isPrivate ? nil : $0 }) ?? openWindows.first else {
-            ExtensionLog.write("\(ext.displayName ?? "extension") asked for \(asked.map(\.string).sorted()) without a click; not granted")
+        guard let window = windowToAsk(for: extensionContext, about: "\(asked.map(\.string).sorted())") else {
             completionHandler(within, nil)
             return
         }

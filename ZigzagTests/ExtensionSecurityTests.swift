@@ -782,6 +782,48 @@ struct ExtensionPermissionRequestTests {
         #expect(ExtensionReport(requesting: ["history"], patterns: ["https://example.com/*"], id: id).abilities.count == 2)
     }
 
+    /// The question comes up in the window you're in, a private one only where the extension is allowed there.
+    @Test func itAsksInTheWindowYoureIn() {
+        func asked(front: String?, _ all: [String], allowed: Bool) -> String? {
+            ExtensionHost.windowToAsk(front: front, all: all, isPrivate: { $0.hasPrefix("private") }, allowed: allowed)
+        }
+        #expect(asked(front: "b", ["a", "b"], allowed: false) == "b")
+        #expect(asked(front: "private", ["a", "private"], allowed: true) == "private")
+        #expect(asked(front: "private", ["a", "private"], allowed: false) == "a")
+        #expect(asked(front: "private", ["private"], allowed: true) == "private")
+        #expect(asked(front: nil, ["private"], allowed: true) == "private")
+        #expect(asked(front: "private", ["private"], allowed: false) == nil)
+        #expect(asked(front: nil, ["private", "a"], allowed: true) == "a")
+    }
+
+    /// A page of the extension's can ask just as you double-click: for the first half second neither Allow nor Return
+    /// answers it. Esc does at once.
+    @Test func aClickMeantForThePageDoesntAllow() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 500), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let host = try #require(window.contentView)
+        let content = ExtensionSheet.Content(icon: nil, title: "Probe wants more access", subtitle: "1.0", heading: "It would also be able to",
+                                             report: ExtensionReport(requesting: ["history"], patterns: [], id: id), confirm: "Allow", cancel: "Don’t Allow")
+        var answers: [Bool] = []
+        func ask() -> ExtensionSheet { ExtensionSheet.present(content, over: host, onConfirm: { answers.append(true) }, onCancel: { answers.append(false) }) }
+        func press(_ title: String, in sheet: ExtensionSheet) throws {
+            try #require(sheet.selfAndDescendants(of: PillButton.self).first { $0.title == title }).onClick?(NSEvent())
+        }
+        let enter = try NSEvent.key(36, typed: "\r", in: window), esc = try NSEvent.key(53, typed: "\u{1b}", in: window)
+
+        let first = ask()
+        try press("Allow", in: first)
+        #expect(first.handle(enter, in: window) == nil)
+        #expect(answers.isEmpty)
+        first.shownAt = .distantPast
+        try press("Allow", in: first)
+        #expect(answers == [true])
+
+        #expect(ask().handle(esc, in: window) == nil)
+        try press("Don’t Allow", in: ask())
+        #expect(answers == [true, false, false])
+    }
+
     @Test func theSheetsSubtitleWrapsInsteadOfTruncating() {
         let header = DialogHeader(title: "Site Request Probe wants more access", subtitle: "Allow it only if it needs this for what you just asked it to do.")
         let oneLine = header.height(for: 280)

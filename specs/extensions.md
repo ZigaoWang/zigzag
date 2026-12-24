@@ -164,6 +164,9 @@
   Test: PageBrowserGlobalTests.onlyAListedSiteGetsChromesMessagingAndContentScriptsKeepTheirs
 - An extension asking for a site its site access doesn't cover (`permissions.request`) right after you used it → the more-access sheet asks; Allow grants it, Don't Allow or no recent use answers false.
   Test: ExtensionPermissionRequestTests.sitesOutsideAccessAreAskedAbout
+- That question → comes up in the window you're in, a private one where the extension is allowed there; Allow and Return do nothing for its first half second, so a double-click on the extension's page can't answer it.
+  Test: ExtensionPermissionRequestTests.itAsksInTheWindowYoureIn
+  Test: ExtensionPermissionRequestTests.aClickMeantForThePageDoesntAllow
 - A site you allowed it → kept under any site access, until the extension removes it or you choose another site access; a site where extensions are off stays off.
   Test: ExtensionPermissionRequestTests.allowedSitesAreGrantedUnderAnySiteAccess
 - An extension that lists native messaging as optional, as Bitwarden does → it doesn't hold it until it asks (`permissions.request`) right after you used it and you Allow it in the more-access sheet; then it can reach its app on your Mac.
