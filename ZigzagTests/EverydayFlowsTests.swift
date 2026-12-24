@@ -1367,6 +1367,8 @@ import WebKit
         try await inWindow(["A", "B"]) { controller, tabs in
             let root = controller.root
             root.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+            // Over the page as it hides: with the Mac's own pointer level with the window, the edge would wait for it to leave.
+            root.debugEdgePointer(NSPoint(x: 450, y: 300))
             root.setSidebarVisible(false, animated: false)
             root.layoutSubtreeIfNeeded()
             defer { root.debugEdgePointer(nil); MenuPanel.current?.close(animated: false) }
