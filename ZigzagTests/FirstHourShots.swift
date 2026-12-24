@@ -316,7 +316,12 @@ struct FirstHourShots {
             _ = await until { mini.tab.webView?.isLoading == false && mini.tab.webView?.url != nil }
             Self.pump(0.6)
             let content = try #require(window.contentView)
-            try save(content, "mini-\(name.replacingOccurrences(of: "left-", with: ""))")
+            let look = name.replacingOccurrences(of: "left-", with: "")
+            try save(content, "mini-\(look)")
+            // Wide enough for the site once Open in's shortcut gives way.
+            window.setFrame(NSRect(x: -6000, y: 1200, width: 580, height: 420), display: false)
+            Self.pump(0.2)
+            try save(content, "mini-580-\(look)")
         }
     }
 }
