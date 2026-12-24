@@ -372,6 +372,10 @@
 - What it registered → lasts while the page that registered it does; the background starting again or the extension turned off removes it; options Firefox refuses are refused.
   Test: FirefoxSurfaceTests.aBackgroundsRegistrationsAreItsOwn
   Test: UserScriptsTests.registeringChecksAsFirefoxDoes
+- Keep one tab open all day with Tampermonkey or another script manager on → what the manager sends the tab reaches its scripts on every page there, one you went Back to too; pages the tab has left take no room.
+  Test: UserScriptsTests.pagesATabHasLeftMakeRoom
+  Test: UserScriptsTests.aPageComeBackToSaysAgainThatItListens
+- `userScripts.execute` with several scripts, one ending in a promise → all of them run, in order; only the last one's value is the answer.
 
 ## Notifications
 - An extension updates its notification (`chrome.notifications.update`) → only what it gives changes and the rest of its text stays, as in Chrome; one that changes no text (its progress, its icon) brings up no banner or sound, and one for a notification that isn't there answers false.

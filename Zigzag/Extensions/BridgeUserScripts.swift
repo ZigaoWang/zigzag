@@ -630,20 +630,87 @@ final class BridgeUserScripts: BridgeNamespace {
         var tabID: Int?
         var frameID: Int?
         var documentID: String?
+        /// Which time it said it listens: a page kept for Back says so again when it's shown.
+        let told = UUID()
     }
     private var frames: [String: Frame] = [:]
     /// Max listening worlds per page and in total, so a page re-registering under new names is capped.
     static let maxListenersPerPage = 256
     static let maxListeners = 2_000
 
-    /// Whether one more may listen: an existing key always may; closed pages are released first.
-    private static func mayListen(key: String, in webView: WKWebView, frames: inout [String: Frame]) -> Bool {
-        if frames[key] != nil { return true }
-        if frames.count >= maxListeners { frames = frames.filter { $0.value.webView != nil } }
-        return fits(listeners: frames.values.lazy.filter { $0.webView === webView }.count, all: frames.count)
+    /// Whether one more may listen: an existing key always may. When it's full, the worlds of closed tabs and of pages
+    /// a tab has left are let go of first: nothing tells Zigzag when a frame's page goes.
+    private func mayListen(key: String, in webView: WKWebView) async -> Bool {
+        func fits() -> Bool {
+            frames[key] != nil || Self.fits(listeners: frames.values.lazy.filter { $0.webView === webView }.count, all: frames.count)
+        }
+        if fits() { return true }
+        frames = frames.filter { $0.value.webView != nil }
+        if fits() { return true }
+        await letGoOfLeftPages(in: frames.count >= Self.maxListeners ? nil : webView)
+        return fits()
+    }
+
+    /// A world listens from now on; false when there's no room for one more.
+    func listen(_ key: String, in webView: WKWebView, frame: WKFrameInfo, extensionID: String, world: String) async -> Bool {
+        guard await mayListen(key: key, in: webView) else { return false }
+        // Said again by a page come back to: it's in the same tab and frame.
+        let before = frames[key]
+        frames[key] = Frame(webView: webView, info: frame, extensionID: extensionID, world: world,
+                            tabID: before?.tabID, frameID: before?.frameID, documentID: before?.documentID)
+        return true
     }
 
     static func fits(listeners inPage: Int, all: Int) -> Bool { inPage < maxListenersPerPage && all < maxListeners }
+
+    /// The last time each web view's worlds were asked whether they're still there; nil for all of them.
+    private var asked: [ObjectIdentifier?: (work: Task<Void, Never>, at: Date)] = [:]
+
+    /// Asks each world that listens, in one web view or in all, whether it's still there, and forgets those that
+    /// aren't. One that gives no answer in a second is busy, not gone. At most every two seconds: a page with that
+    /// many frames of its own asks for each.
+    private func letGoOfLeftPages(in webView: WKWebView?) async {
+        let page = webView.map(ObjectIdentifier.init)
+        asked = asked.filter { Date().timeIntervalSince($0.value.at) < 2 }
+        if let recent = asked[page] { return await recent.work.value }
+        let listening = frames.filter { webView == nil || $0.value.webView === webView }
+        let work = Task { @MainActor in
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                guard !listening.isEmpty else { return continuation.resume() }
+                let answers = Answers(listening.count, then: continuation)
+                for (key, frame) in listening {
+                    Task { @MainActor in
+                        let packet: [String: Any] = ["kind": "there", "key": key]
+                        let answer = try? await frame.webView?.callAsyncJavaScript(Self.receiveCall, arguments: ["packet": packet], in: frame.info,
+                                                                                   contentWorld: WKContentWorld.world(name: frame.world))
+                        if (answer as? [String: Any])?["there"] == nil, frames[key]?.told == frame.told { frames[key] = nil }
+                        answers.left -= 1
+                        if answers.left == 0 { answers.finish() }
+                    }
+                }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(1))
+                    answers.finish()
+                }
+            }
+        }
+        asked[page] = (work, Date())
+        await work.value
+    }
+
+    private final class Answers {
+        var left: Int
+        private var waiting: CheckedContinuation<Void, Never>?
+        init(_ left: Int, then waiting: CheckedContinuation<Void, Never>) { (self.left, self.waiting) = (left, waiting) }
+        func finish() {
+            waiting?.resume()
+            waiting = nil
+        }
+    }
+
+    #if DEBUG
+    var debugListeners: Int { frames.count }
+    #endif
 
     /// A message from a user-script world (`world`) or from the extension's content-script world in that frame.
     fileprivate func receive(_ message: WKScriptMessage) async -> (Any?, String?) {
@@ -688,8 +755,9 @@ final class BridgeUserScripts: BridgeNamespace {
         case "post": op["port"] = body["port"] ?? 0; op["message"] = body["message"] ?? NSNull()
         case "disconnect": op["port"] = body["port"] ?? 0
         case "listen":
-            guard Self.mayListen(key: key, in: webView, frames: &frames) else { return (nil, "Too many listeners in this page.") }
-            frames[key] = Frame(webView: webView, info: frame, extensionID: world.extensionID, world: worldName)
+            guard await listen(key, in: webView, frame: frame, extensionID: world.extensionID, world: worldName) else {
+                return (nil, "Too many listeners in this page.")
+            }
             op["kind"] = "hello"
         default: return (nil, "Unknown message")
         }
@@ -782,7 +850,11 @@ final class BridgeUserScripts: BridgeNamespace {
                 _ = try await webView.evaluateJavaScript(Self.prelude(settings, extensionID: extensionID) + "\n;undefined", in: frame, contentWorld: world)
             }
             var value: Any?
-            for code in execution.codes { value = try await webView.evaluateJavaScript(code, in: frame, contentWorld: world) }
+            for code in execution.codes {
+                // One that ends in a promise, a function or an element has run; it only has no value to give.
+                do { value = try await webView.evaluateJavaScript(code, in: frame, contentWorld: world) }
+                catch WKError.javaScriptResultTypeIsUnsupported { value = nil }
+            }
             if let plain = ExtensionBridge.plain(value) { result["value"] = plain }
         } catch {
             result["error"] = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription
@@ -914,6 +986,8 @@ final class BridgeUserScripts: BridgeNamespace {
       };
       const onMessage = event(), onConnect = event();
       onMessage.onAdd = () => { if (!onMessage.told) { onMessage.told = true; post({ kind: 'listen', key }).catch(() => {}); } };
+      // Kept for Back and shown again: Zigzag may have let go of it while the tab was on another page.
+      addEventListener('pageshow', (e) => { if (e.isTrusted && e.persisted && onMessage.told) post({ kind: 'listen', key }).catch(() => {}); });
       // The listener lists stay Zigzag's: the events show only Chrome's methods.
       const messageListeners = onMessage.listeners;
       delete onMessage.listeners;
@@ -925,6 +999,7 @@ final class BridgeUserScripts: BridgeNamespace {
       // What Zigzag hands this world from the extension: a port's message or end, a message to its tab.
       Object.defineProperty(globalThis, '__zigzagUserScriptReceive', { value: (packet) => {
         if (!packet || packet.key !== key) return { none: true };
+        if (packet.kind === 'there') return { there: true };
         if (packet.kind === 'port-message' || packet.kind === 'port-disconnect') {
           const port = ports.get(packet.port);
           if (port) { if (packet.kind === 'port-message') port.message(packet.message); else port.disconnected(packet.error); }

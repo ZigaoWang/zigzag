@@ -147,10 +147,12 @@ struct UserScriptsTests {
     /// Stands in for Zigzag where a world's messages go: answers what it's sent, and keeps it.
     private final class Echo: NSObject, WKScriptMessageHandlerWithReply {
         var heard: [[String: Any]] = []
+        var frame: WKFrameInfo?
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
                                    replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
             let body = message.body as? [String: Any] ?? [:]
             heard.append(body)
+            frame = message.frameInfo
             replyHandler(["value": ["echo": body["message"] ?? NSNull()]], nil)
         }
     }
@@ -232,6 +234,63 @@ struct UserScriptsTests {
         let other = try await webView.callAsyncJavaScript(receive, arguments: ["packet": ["kind": "tab-message", "key": "someone else", "message": ["n": 2]]],
                                                           in: nil, contentWorld: Self.world) as? String
         #expect(other == #"{"none":true}"#)
+    }
+
+    /// A tab used all day: the pages it has left make room for the one it's on, which goes on being heard.
+    @Test @available(macOS 15.4, *) func pagesATabHasLeftMakeRoom() async throws {
+        let echo = Echo()
+        let webView = await page(.init(messaging: true), echo: echo)
+        _ = try await run("chrome.runtime.onMessage.addListener(() => {})", in: webView)
+        for _ in 0..<100 where echo.heard.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        let key = try #require(echo.heard.first?["key"] as? String), frame = try #require(echo.frame)
+        let host = ExtensionHost(profile: Profiles.shared.default), scripts = BridgeUserScripts(host: host)
+        @MainActor func listen(_ key: String) async -> Bool {
+            await scripts.listen(key, in: webView, frame: frame, extensionID: "testextensionaaaaaaaaaaaaaaaaaaa", world: Self.world.name ?? "")
+        }
+        #expect(await listen(key))
+        for index in 1..<BridgeUserScripts.maxListenersPerPage { #expect(await listen("left \(index)")) }
+        #expect(scripts.debugListeners == BridgeUserScripts.maxListenersPerPage)
+        #expect(await listen("one more"))
+        #expect(scripts.debugListeners == 2)
+        // The page still here was asked and stayed.
+        #expect(await listen(key))
+        #expect(scripts.debugListeners == 2)
+        withExtendedLifetime(host) {}
+    }
+
+    /// Zigzag asks a world whether it's still there before letting go of it. A page kept for Back, let go of while the
+    /// tab was elsewhere, says again that it listens, under the same key.
+    @Test func aPageComeBackToSaysAgainThatItListens() async throws {
+        let echo = Echo()
+        let server = try LocalPageServer { _, path in .init(body: Data("<!doctype html><title>\(path)</title>page".utf8)) }
+        defer { server.stop() }
+        let base = try await server.start()
+        let webView = await page(.init(messaging: true), echo: echo)
+        func shows(_ path: String) async throws {
+            for _ in 0..<500 where webView.title != path || webView.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(webView.title == path)
+        }
+        webView.load(URLRequest(url: base.appendingPathComponent("first")))
+        try await shows("/first")
+        _ = try await run("globalThis.kept = true; chrome.runtime.onMessage.addListener(() => {})", in: webView)
+        for _ in 0..<100 where echo.heard.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        let key = try #require(echo.heard.first?["key"] as? String)
+        func there() async throws -> Bool {
+            let answer = try await webView.callAsyncJavaScript("return await globalThis.__zigzagUserScriptReceive(packet)", arguments: ["packet": ["kind": "there", "key": key]],
+                                                               in: nil, contentWorld: Self.world)
+            return (answer as? [String: Any])?["there"] as? Bool == true
+        }
+        #expect(try await there())
+        webView.load(URLRequest(url: base.appendingPathComponent("second")))
+        try await shows("/second")
+        #expect(try await !there())
+        webView.goBack()
+        try await shows("/first")
+        // Only a page WebKit kept has anything to say again; one it loaded anew is a new document.
+        guard try await run("return globalThis.kept === true", in: webView) as? Bool == true else { return }
+        for _ in 0..<100 where echo.heard.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(echo.heard.map { $0["kind"] as? String } == ["listen", "listen"] && echo.heard.last?["key"] as? String == key)
+        #expect(try await there())
     }
 
     @Test func aPortCarriesBothWays() async throws {
