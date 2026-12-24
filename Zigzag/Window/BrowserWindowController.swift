@@ -4519,11 +4519,17 @@ extension BrowserWindowController: TabHost {
     }
 
     func tab(_ tab: Tab, hoveringLink url: URL?) {
-        guard tab === tabManager.selectedTab else { return }
         // Nothing about the page while a panel is over it.
+        let url = hasFloatingPanel ? nil : url
+        // Either page of a split, each in its own corner.
+        if root.tiles != nil, let pane = pageFrame(showing: tab) {
+            linkStatus.show(url, in: pane, corner: root.card.currentCornerRadius, for: tab)
+            return
+        }
+        guard tab === tabManager.selectedTab else { return }
         // Edge to edge, the page's corner is the window's own.
         let corner = root.isEdgeToEdge ? PageCardView.attachedRadius(in: window) : root.card.currentCornerRadius
-        linkStatus.show(hasFloatingPanel ? nil : url, in: root.cardFrame, corner: corner)
+        linkStatus.show(url, in: root.cardFrame, corner: corner, for: tab)
     }
 
     /// One floating thing at a time: the command bar, site panel, downloads and space editor each close the

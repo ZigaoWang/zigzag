@@ -152,6 +152,8 @@
   Test: LinkStatusHitTests.thePillStepsAsideWhileThePointerIsOverIt
   Test: LinkStatusHitTests.aStepAsideHoldsWhileThePointerStaysOnIt
   Test: LinkStatusHitTests.aPillPutAwayComesBackWhole
+- Pointing at a link on either page of a split → its address is in that page's own corner, whichever page you're in.
+  Test: SplitCloseTests.aLinksAddressIsOnItsOwnPage
 - Show link address on hover off → nothing shows in that corner while pointing at a link; the choice is kept.
   Test: AppearanceSwitchesTests.offNoLinkAddressShowsAndTheChoiceIsKept
 - Shorter floating sidebar, off by default → the sidebar that comes out over the page while hidden runs the window's height, a frame's inset from its edges.

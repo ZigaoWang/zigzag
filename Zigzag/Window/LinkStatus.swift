@@ -9,6 +9,8 @@ final class LinkStatusController {
     private var visible = false
     /// Whether the pointer is over the pill, as its tracking area last said.
     private(set) var pointerOver = false
+    /// The tab whose link it's showing: in a split, leaving a link on one page never hides the other's.
+    private(set) weak var owner: Tab?
     /// From the capsule's ends to the text: about half its height, so the round ends never crowd a letter.
     private static let padding = Tokens.Metric.linkStatusHeight / 2 - 2
 
@@ -41,6 +43,10 @@ final class LinkStatusController {
     /// Whether the pill is up now.
     var isShowing: Bool { visible }
 
+    #if DEBUG
+    var debugFrame: NSRect? { visible ? pill.frame : nil }
+    #endif
+
     /// How far the pill sits from the area's left and bottom edges: in a corner rounded more than the pill's ends,
     /// the corner's radius less the pill's, so its curve runs with the corner's; `Space.x2` otherwise.
     static func inset(corner: CGFloat) -> CGFloat {
@@ -49,7 +55,9 @@ final class LinkStatusController {
     }
 
     /// `corner`: the radius of the area's bottom-left corner.
-    func show(_ url: URL?, in area: NSRect, corner: CGFloat = 0) {
+    func show(_ url: URL?, in area: NSRect, corner: CGFloat = 0, for tab: Tab? = nil) {
+        if url == nil, let tab, let owner, owner !== tab { return }
+        owner = url == nil ? nil : tab
         guard let url, Self.showsOnHover, let overlay else {
             hideDebouncer.call { [weak self] in self?.hide() }
             return

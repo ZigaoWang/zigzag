@@ -483,6 +483,30 @@ import Testing
         }
     }
 
+    /// A link's address is in the corner of the page it's on, the one you're in or not, and leaving a link on one page
+    /// never hides the other's.
+    @Test func aLinksAddressIsOnItsOwnPage() throws {
+        let shows = LinkStatusController.showsOnHover
+        LinkStatusController.showsOnHover = true
+        defer { LinkStatusController.showsOnHover = shows }
+        try inWindow(["A", "B"]) { controller, tabs in
+            let manager = controller.tabManager, link = URL(string: "https://example.com/a/link"), status = controller.linkStatus
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[0])
+            for tab in tabs {
+                let pane = try #require(controller.pageFrame(showing: tab))
+                controller.tab(tab, hoveringLink: link)
+                let pill = try #require(status.debugFrame)
+                #expect(pane.contains(pill) && pill.minX - pane.minX <= Tokens.Space.x2 && pane.maxY - pill.maxY <= Tokens.Space.x2, "\(pill) in \(pane)")
+                #expect(status.owner === tab)
+            }
+            controller.tab(tabs[0], hoveringLink: nil)
+            #expect(status.owner === tabs[1])
+            controller.tab(tabs[1], hoveringLink: nil)
+            #expect(status.owner == nil)
+        }
+    }
+
     /// ⌘Z takes a swap back, and then the resize and the turn before it.
     @Test func undoTakesASwapBackAndWhatCameBeforeIt() throws {
         try inWindow(["A", "B"]) { controller, tabs in
