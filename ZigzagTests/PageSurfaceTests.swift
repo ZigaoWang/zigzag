@@ -660,25 +660,31 @@ struct PageSurfaceTests {
         }
     }
 
-    /// Copy says Copied for a moment, then Copy again; pressed twice, one moment from the second press.
+    /// Copy copies what the system said and says Copied for a moment, then Copy again; pressed twice, one moment from
+    /// the second press. What's beside it stays put.
     @Test func copySaysCopiedForAMoment() async throws {
         try await errorPage(NSSize(width: 860, height: 720)) { page, _ in
             // Nothing reaches the Mac's clipboard, and the timers run by hand.
-            let said = try await page.evaluateJavaScript("""
+            let result = try await page.evaluateJavaScript("""
             (() => {
+              document.getElementById('toggle').click();
               const button = document.getElementById('copy'), timers = new Map(), said = [button.textContent];
-              let last = 0;
-              document.execCommand = () => true;
+              const beside = () => document.querySelector('.anyway').getBoundingClientRect().x, place = beside();
+              let last = 0, copied = '';
+              document.execCommand = what => { copied = what + ' ' + getSelection(); return true; };
               window.setTimeout = run => { timers.set(++last, run); return last; };
               window.clearTimeout = id => { timers.delete(id); };
               for (let i = 0; i < 2; i++) { button.click(); said.push(button.textContent); }
-              said.push(timers.size);
+              said.push(timers.size, Math.abs(beside() - place) < 0.5 ? 'still' : 'moved');
               timers.forEach(run => run());
               said.push(button.textContent);
-              return said.join(' ');
+              return [said.join(' '), copied];
             })()
-            """) as? String
-            #expect(said == "Copy Copied Copied 1 Copy")
+            """) as? [String]
+            let got = try #require(result)
+            try #require(got.count == 2)
+            #expect(got[0] == "Copy Copied Copied 1 still Copy")
+            #expect(got[1].hasPrefix("copy ") && got[1].contains("NSURLErrorDomain -1202") && got[1].contains("https://example.com/some/page"), "\(got[1])")
         }
     }
 

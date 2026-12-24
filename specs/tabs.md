@@ -547,7 +547,7 @@
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
 - Details on the error page → the reason, the system's own words, Copy and, where it's offered, Visit this site anyway open under the actions; nothing above them moves or widens, and a second press closes them. From the keyboard and VoiceOver too, which says whether they're open.
   Test: PageSurfaceTests.detailsOpenWithoutMovingThePage
-- Copy under Details → the system's own words are on the clipboard, and the button says Copied for a moment.
+- Copy under Details → the system's own words are on the clipboard, and the button says Copied for a moment; nothing beside it moves.
   Test: PageSurfaceTests.copySaysCopiedForAMoment
 - The error page in a narrow or short page (a split, Zigzag Mini), with long words or a long host name → stays inside the page and scrolls down when it's taller; a long host name stays on one line and loses its start, never the domain it's registered under.
   Test: PageSurfaceTests.theErrorPageFitsItsPlace

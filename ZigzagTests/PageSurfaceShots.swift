@@ -173,7 +173,7 @@ struct PageSurfaceShots {
                     if let strings {
                         html = html.replacingOccurrences(of: #"<html lang="en">"#, with: #"<html lang="\#(language)">"#)
                         let (title, message) = ErrorPage.describe(error, url: url, proxy: proxy)
-                        for word in [title, message, "Go Back", "Try Again", "Details", "Copy", "Visit this site anyway", "The site’s certificate can’t be trusted."] {
+                        for word in [title, message, "Go Back", "Try Again", "Details", "Copy", "Copied", "Visit this site anyway", "The site’s certificate can’t be trusted."] {
                             var said = strings.localizedString(forKey: word, value: word, table: nil)
                             if word == message, let proxy, case .secureDNS(let server) = proxy {
                                 let key = message.replacingOccurrences(of: server, with: "%@")

@@ -583,7 +583,7 @@ enum ErrorPage {
         <div class="actions\(actions.isEmpty ? " plain" : "")">\(buttons)<button class="button quiet" id="toggle" aria-expanded="false" aria-controls="details">\(escape(details))</button></div>
         <section id="details" hidden>\(reason)
         <div class="technical" id="technical">\(escape(technical(error, url: url)))</div>
-        <div class="actions plain"><button class="button quiet" id="copy" data-done="\(escape(copied))">\(escape(copy))</button>\(anyway)</div>
+        <div class="actions plain"><span class="copy" data-done="\(escape(copied))"><button class="button quiet" id="copy">\(escape(copy))</button></span>\(anyway)</div>
         </section>
         </main>
         <script nonce="\(escape(nonce))">\(script)</script>
@@ -713,6 +713,10 @@ enum ErrorPage {
     .why { margin: 0 0 12px; text-wrap: pretty; overflow-wrap: anywhere; }
     .technical { font: var(--label)/17px ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; cursor: text; }
     #details .actions { margin-top: 10px; }
+    /* Copy's place is as wide as the longer of its two words, so what's beside it stays put while it says Copied. */
+    .copy { display: grid; justify-items: start; }
+    .copy .button, .copy::after { grid-area: 1 / 1; }
+    .copy::after { content: attr(data-done); visibility: hidden; padding: 0 10px; white-space: nowrap; }
     /* No room in the margin for the shield: over the headline. */
     @media (max-width: 500px) { .shield { position: static; display: block; margin: 0 0 var(--space-2) -2px; } }
     """
@@ -756,7 +760,7 @@ enum ErrorPage {
       selection.removeAllRanges(); selection.addRange(range);
       document.execCommand('copy');
       selection.removeAllRanges();
-      copy.textContent = copy.dataset.done;
+      copy.textContent = copy.parentElement.dataset.done;
       clearTimeout(copyTimer);
       copyTimer = setTimeout(() => { copy.textContent = copyWord; }, 1600);
     });
