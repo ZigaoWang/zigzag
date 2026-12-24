@@ -281,7 +281,42 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
     private static func isComposing(_ responder: NSResponder?) -> Bool { (responder as? NSTextInputClient)?.hasMarkedText() == true }
 
     /// What you were finding in each tab: switching away puts the bar away, and coming back brings it back.
-    private let remembered = NSMapTable<WKWebView, NSString>.weakToStrongObjects()
+    private let remembered = NSMapTable<WKWebView, Search>.weakToStrongObjects()
+
+    private final class Search {
+        let query: String
+        /// The match you were on, from 0, on the page it was on.
+        let place: Int?
+        let url: URL?
+        init(query: String, place: Int?, url: URL?) { self.query = query; self.place = place; self.url = url }
+    }
+
+    /// Back on a tab you were finding in: the bar, the marks and the match you were on, as you left them. The page stays
+    /// where it is, and Return goes on from that match.
+    private func comeBack(to webView: WKWebView) {
+        guard let saved = remembered.object(forKey: webView) else { return }
+        show(query: saved.query, focus: false, animated: false, searches: false)
+        let query = saved.query, place = saved.url == webView.url ? saved.place : nil
+        if let pdf = window?.findablePDF {
+            guard pdf.document != nil else { search(backwards: false, fromStart: true); return }
+            searched = webView
+            searchedPDF = pdf
+            Task { @MainActor [weak self, weak pdf] in
+                guard let pdf, let found = await pdf.findAgain(query, at: place ?? 0), let self, self.query == query, self.searchedPDF === pdf else { return }
+                self.show(found)
+            }
+            return
+        }
+        // Without marks, WebKit's find starts from the top again: no place to say.
+        guard PageFind.isAvailable, FindMarks.isAvailable else { search(backwards: false, fromStart: true); return }
+        watch(webView)
+        Task { @MainActor [weak self, weak webView] in
+            guard let webView, let count = await PageFind.count(query, in: webView) else { return }
+            guard let self, self.isVisible, self.query == query, self.searched === webView, !self.countsInPDF else { return }
+            self.show(PageFind.Result(count: count, index: place.flatMap { $0 < count ? $0 : nil }))
+            await self.refreshMarks(in: webView, found: count, at: self.place)
+        }
+    }
 
     func reposition() {
         guard isVisible else { return }
@@ -293,16 +328,18 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
     func pageChanged() {
         let current = window?.findableWebView
         guard isVisible else {
-            if let current, let saved = remembered.object(forKey: current) as String? { show(query: saved, focus: false, animated: false) }
+            if let current { comeBack(to: current) }
             return
         }
         guard current !== searched else { return }
         // Still on screen (the other half of a split): follow over to the pane you're in. Otherwise it was another tab.
         let stillShown = searched.map { $0.window != nil && !$0.isHiddenOrHasHiddenAncestor } ?? false
         if !stillShown {
-            if let searched, !query.isEmpty { remembered.setObject(query as NSString, forKey: searched) }
+            if let searched, !query.isEmpty {
+                remembered.setObject(Search(query: query, place: searchedPDF.map(\.findPlace) ?? place, url: searched.url), forKey: searched)
+            }
             hide(keepingMemory: true, focusPage: false, animated: false)
-            if let current, let saved = remembered.object(forKey: current) as String? { show(query: saved, focus: false, animated: false) }
+            if let current { comeBack(to: current) }
             return
         }
         clearHighlights()
@@ -377,11 +414,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
                 Task { @MainActor [weak self, weak pdf] in
                     guard let pdf, let found = await pdf.find(query, backwards: backwards, fromStart: fromStart),
                           let self, self.query == query, self.searchedPDF === pdf else { return }
-                    self.showCount(query.isEmpty ? "" : found.count == 0 ? Self.noMatches
-                        : found.count == 1 ? Self.matches(found.count) : Self.place(found.place, of: found.count))
-                    self.countLabel.textColor = found.count > 0 ? Tokens.Color.textSecondary : Tokens.Color.textTertiary
-                    self.nothingFound = found.count == 0
-                    self.layoutPanel()
+                    self.show(found)
                 }
             }
             pdfSearch = work
@@ -424,19 +457,23 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
         }
     }
 
-    /// Marks all matches and adds edge ticks. `found`: WebKit's count; zero means nothing is marked.
-    private func refreshMarks(in webView: WKWebView, found: Int) async {
+    /// Marks all matches and adds edge ticks. `found`: WebKit's count; zero means nothing is marked. `at`: the match to be
+    /// on, back on a page where nothing is selected.
+    private func refreshMarks(in webView: WKWebView, found: Int, at: Int? = nil) async {
         guard found > 0 else { clearMarks(in: webView); return }
         let asked = query
         // Refresh requested while another window is key (a page finished loading): wait until it's key again.
         let away = window?.window?.isKeyWindow == false
-        guard let snapshot = await FindMarks.mark(asked, in: webView, paused: away), isVisible, query == asked, searched === webView else { return }
+        guard let snapshot = await FindMarks.mark(asked, in: webView, paused: away, at: at, of: found), isVisible, query == asked, searched === webView else { return }
         ticks.attach(to: webView)
         ticks.snapshot = snapshot
         // WebKit counts from its last found match, so after a tick or page click its index can be wrong. When both
         // counts agree, use the marks' index.
         if let current = snapshot.current, snapshot.count == found, found <= PageFind.maxCount, current != place {
             show(PageFind.Result(count: found, index: current))
+        } else if at != nil, snapshot.current == nil {
+            // The page has other matches now: Return starts from the top, so no match is said to be the current one.
+            show(PageFind.Result(count: found))
         }
         FindMarks.listen(to: webView) { [weak self, weak webView] snapshot in
             guard let self, let webView, self.isVisible, self.searched === webView, self.query == asked else { return }
@@ -484,6 +521,15 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
             self.show(PageFind.Result(count: count, index: place))
             if marking, FindMarks.isAvailable { await self.refreshMarks(in: webView, found: count) }
         }
+    }
+
+    /// The count for what was found in a PDF, where you are counted from 1.
+    private func show(_ found: (place: Int, count: Int)) {
+        showCount(query.isEmpty ? "" : found.count == 0 ? Self.noMatches
+            : found.count == 1 ? Self.matches(found.count) : Self.place(found.place, of: found.count))
+        countLabel.textColor = found.count > 0 ? Tokens.Color.textSecondary : Tokens.Color.textTertiary
+        nothingFound = found.count == 0
+        layoutPanel()
     }
 
     /// The count for what was found: "3 of 12", "1 match", "No matches". Nil: found, how many unknown.

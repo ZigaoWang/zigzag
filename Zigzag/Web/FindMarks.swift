@@ -145,11 +145,13 @@ enum FindMarks {
     }
 
     /// Marks every match of `query`, and the one WebKit's find just selected as the one you're on. `paused`: you're
-    /// in another window, so the page's changes aren't followed yet (`pause`).
-    static func mark(_ query: String, in webView: WKWebView, paused: Bool = false) async -> Snapshot? {
+    /// in another window, so the page's changes aren't followed yet (`pause`). `at`: the match to be on when nothing is
+    /// selected, if the page still has `of` matches.
+    static func mark(_ query: String, in webView: WKWebView, paused: Bool = false, at: Int? = nil, of count: Int = 0) async -> Snapshot? {
         install(in: webView)
         let colors = ["all": colors.all, "current": colors.current, "allDark": colors.allDark, "currentDark": colors.currentDark]
-        return Snapshot(await run("mark(query, names, colors, paused)", ["query": query, "names": namesArgument, "colors": colors, "paused": paused], in: webView))
+        return Snapshot(await run("mark(query, names, colors, paused, at, of)", ["query": query, "names": namesArgument, "colors": colors, "paused": paused,
+                                                                                 "at": at ?? -1, "of": count], in: webView))
     }
 
     /// Before going to the next match: the find starts from the match you're on, either way.
@@ -216,15 +218,15 @@ enum FindMarks {
     /// Runs in Zigzag's world, defined once per page: what it keeps (the matches, the one you're on) lasts between
     /// calls and goes with the page.
     static let script = #"""
-    if (!globalThis.__zigzagFind || globalThis.__zigzagFind.version !== 2) {
+    if (!globalThis.__zigzagFind || globalThis.__zigzagFind.version !== 3) {
       const MAX = 1000;
       // Never searched: not text on screen, or only fallback content.
       const SKIP = new Set(['head', 'script', 'style', 'noscript', 'template', 'textarea', 'select', 'option', 'datalist',
         'canvas', 'video', 'audio', 'object', 'embed', 'img', 'picture', 'input']);
       const F = {
-        version: 2, query: '', index: null, ranges: [], count: 0, current: null, docs: [], names: null, colors: null,
+        version: 3, query: '', index: null, ranges: [], count: 0, current: null, docs: [], names: null, colors: null,
         caret: null, observers: [], timer: 0, firstWait: 0, rebuild: false, said: '', lastLook: 0, gap: 1000, paused: false,
-        looks: 0, builds: 0, layers: new Map(), placing: 0, gone: 0, soon: false,
+        looks: 0, builds: 0, layers: new Map(), placing: 0, gone: 0, soon: false, back: null,
       };
       const isSpace = (code) => code === 32 || code === 9 || code === 10 || code === 13 || code === 12 || code === 160;
       // Lowercased one character at a time, so every place in the text still stands for one character of the page.
@@ -639,7 +641,18 @@ enum FindMarks {
         return null;
       };
 
-      F.mark = (query, names, colors, paused) => {
+      // Where the selection is in each document, to tell whether the page was clicked since.
+      const carets = () => F.docs.map((doc) => {
+        const s = doc.getSelection && doc.getSelection();
+        return s && s.rangeCount ? [s.focusNode, s.focusOffset] : [null, 0];
+      });
+      const untouched = () => {
+        const now = carets();
+        return !!F.back && now.length === F.back.length && now.every((c, i) => c[0] === F.back[i][0] && c[1] === F.back[i][1]);
+      };
+
+      // `at`: the match to be on when nothing is selected, back on a page with `of` matches. The page isn't touched.
+      F.mark = (query, names, colors, paused, at, of) => {
         F.names = names;
         F.colors = colors;
         F.paused = !!paused;
@@ -656,6 +669,8 @@ enum FindMarks {
         let i = found ? indexOf(found.range) : -1;
         // Nothing newly selected (the page finished loading): still the one you were on, if it's there.
         if (!found && i < 0) i = indexOf(was);
+        if (found) F.back = null;
+        if (i < 0 && !found && at >= 0 && at < F.ranges.length && of === F.count) { i = at; F.back = carets(); }
         if (i >= 0) {
           F.current = i;
           if (found) {
@@ -684,6 +699,7 @@ enum FindMarks {
       F.prepare = () => {
         const range = F.current !== null ? F.ranges[F.current] : null;
         const c = F.caret;
+        if (range && untouched()) { F.back = null; select(range); return true; }
         if (!range || !c || !c.selection.isCollapsed || c.selection.focusNode !== c.node || c.selection.focusOffset !== c.offset) return false;
         select(range);
         return true;
@@ -697,6 +713,7 @@ enum FindMarks {
         else if (F.count <= MAX) select(F.ranges[F.ranges.length - 1]);
         else for (const doc of F.docs) doc.getSelection().removeAllRanges();
         F.caret = null;
+        F.back = null;
         return true;
       };
 
@@ -706,7 +723,7 @@ enum FindMarks {
         for (const doc of [...F.layers.keys()]) unbox(doc);
         cancelAnimationFrame(F.placing);
         F.placing = 0;
-        F.query = ''; F.index = null; F.ranges = []; F.count = 0; F.current = null; F.docs = []; F.caret = null; F.said = '';
+        F.query = ''; F.index = null; F.ranges = []; F.count = 0; F.current = null; F.docs = []; F.caret = null; F.back = null; F.said = '';
         return true;
       };
 

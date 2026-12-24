@@ -587,6 +587,22 @@ final class PDFViewerView: NSView {
         return (matchIndex + 1, matches.count)
     }
 
+    /// The match you're on, from 0.
+    var findPlace: Int? { matches.indices.contains(matchIndex) ? matchIndex : nil }
+
+    /// Marks what `find` found before, back on this tab: `at` is the match you were on, and the pages stay where they are.
+    func findAgain(_ query: String, at index: Int) async -> (place: Int, count: Int)? {
+        finding += 1
+        let search = finding
+        let found = await pdfView.matches(of: query)
+        guard search == finding else { return nil }
+        matches = found
+        matchedQuery = query
+        matchIndex = found.indices.contains(index) ? index : 0
+        pdfView.showMatches(found, current: findPlace, reveals: false)
+        return findPlace.map { ($0 + 1, found.count) } ?? (0, 0)
+    }
+
     func clearFind() {
         finding += 1
         matches = []

@@ -1419,10 +1419,11 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         return Task.isCancelled ? [] : found
     }
 
-    func showMatches(_ matches: [(page: Int, range: NSRange)], current: Int?) {
+    /// `reveals` off: marked where they are, without moving to the current one.
+    func showMatches(_ matches: [(page: Int, range: NSRange)], current: Int?, reveals: Bool = true) {
         findMatches = matches
         currentMatch = current
-        pendingFind = current.flatMap { matches.indices.contains($0) ? matches[$0] : nil }
+        pendingFind = reveals ? current.flatMap { matches.indices.contains($0) ? matches[$0] : nil } : nil
         if let pendingFind {
             // Its page first, so its text (and where the match is on it) can come.
             if texts[pendingFind.page] == nil { go(toPage: pendingFind.page, y: nil, animated: false) }
