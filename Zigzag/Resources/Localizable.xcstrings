@@ -2071,6 +2071,89 @@
         }
       }
     },
+    "A click opens the preview as a tab, or works as on any page. Each preview style remembers its own choice." : {
+      "comment" : "Explanation under “Clicking a preview” in Settings › Zigzag Mini.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Klick öffnet die Vorschau als Tab oder funktioniert wie auf jeder Seite. Jede Art der Vorschau merkt sich ihre eigene Auswahl."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un clic abre la vista previa como pestaña o funciona como en cualquier página. Cada tipo de vista previa recuerda su propia opción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un clic ouvre l’aperçu dans un onglet, ou agit comme sur n’importe quelle page. Chaque type d’aperçu garde son propre choix."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un clic apre l’anteprima come pannello, oppure funziona come in qualsiasi pagina. Ogni tipo di anteprima ricorda la propria scelta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックでプレビューをタブとして開くか、通常のページと同じように操作できます。選択はプレビューの種類ごとに記憶されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클릭하면 미리보기가 탭으로 열리거나, 여느 페이지처럼 작동합니다. 미리보기 방식마다 선택을 따로 기억합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een klik opent de voorvertoning als tabblad, of werkt zoals op elke pagina. Elk soort voorvertoning onthoudt de eigen keuze."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknięcie otwiera podgląd jako kartę albo działa jak na każdej stronie. Każdy rodzaj podglądu pamięta własny wybór."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um clique abre a pré-visualização como aba ou funciona como em qualquer página. Cada tipo de pré-visualização lembra a própria escolha."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щелчок открывает предпросмотр во вкладке или работает как на любой странице. Каждый вид предпросмотра помнит свой выбор."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tıklama, önizlemeyi sekme olarak açar veya herhangi bir sayfadaki gibi çalışır. Her önizleme biçimi kendi seçimini hatırlar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按会把预览作为标签页打开，或者像在普通网页上一样操作。每种预览方式分别记住自己的选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下會將預覽以分頁開啟，或像在一般網頁上一樣操作。每種預覽方式會分別記住自己的選擇。"
+          }
+        }
+      }
+    },
     "A screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way." : {
       "comment" : "Last line of the Report a Problem sheet.",
       "localizations" : {
@@ -2902,8 +2985,74 @@
       }
     },
     "Beside the Link" : {
-      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
+      "comment" : "A choice for “Link preview” in Settings › Zigzag Mini: a small page beside the link.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neben dem Link"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Junto al enlace"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À côté du lien"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accanto al link"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクの横"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "링크 옆"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naast de link"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obok linku"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao lado do link"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рядом со ссылкой"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantının Yanında"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2997,23 +3146,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "書籤 固定 儲存 按鈕 隱藏 網址列 bookmark pin save button hide address bar"
-          }
-        }
-      }
-    },
-    "Choose how links appear when you use the Look Up gesture on a webpage." : {
-      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择在网页链接上使用“查询”手势时的预览方式。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇在網頁連結上使用「查詢」手勢時的預覽方式。"
           }
         }
       }
@@ -3434,18 +3566,84 @@
       }
     },
     "Clicking a preview" : {
-      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
+      "comment" : "A setting in Settings › Zigzag Mini: what a click on a link preview does.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klick auf eine Vorschau"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al hacer clic en una vista previa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clic sur un aperçu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clic su un’anteprima"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレビューをクリックしたとき"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미리보기를 클릭하면"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klikken op een voorvertoning"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknięcie podglądu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao clicar em uma pré-visualização"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щелчок по предпросмотру"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önizlemeyi tıklayınca"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点按预览内容"
+            "value" : "点按预览时"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點按預覽內容"
+            "value" : "按一下預覽時"
           }
         }
       }
@@ -4612,6 +4810,89 @@
         }
       }
     },
+    "Force click a link, or tap it with three fingers, to preview its page. Your Mac’s trackpad settings choose which." : {
+      "comment" : "Explanation under “Link preview” in Settings › Zigzag Mini.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke kräftig auf einen Link oder tippe mit drei Fingern darauf, um eine Vorschau der Seite zu sehen. Welche Geste gilt, legst du in den Trackpad-Einstellungen deines Mac fest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz un clic fuerte en un enlace, o tócalo con tres dedos, para ver una vista previa de su página. Los ajustes del trackpad de tu Mac eligen el gesto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez de façon forcée sur un lien, ou touchez-le avec trois doigts, pour voir un aperçu de sa page. Le geste se choisit dans les réglages du trackpad de votre Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai un clic deciso su un link, o toccalo con tre dita, per vedere un’anteprima della sua pagina. Il gesto si sceglie nelle impostazioni del trackpad del Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクを強めにクリックするか3本指でタップすると、ページをプレビューできます。どちらを使うかはMacのトラックパッド設定で選びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "링크를 세게 클릭하거나 세 손가락으로 탭하면 페이지를 미리 봅니다. 어느 동작을 쓸지는 Mac의 트랙패드 설정에서 정합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik hard op een link, of tik erop met drie vingers, om een voorvertoning van de pagina te zien. Je kiest het gebaar in de trackpadinstellingen van je Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknij link mocno lub stuknij go trzema palcami, aby zobaczyć podgląd strony. Gest wybierasz w ustawieniach gładzika Maca."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique com força em um link, ou toque nele com três dedos, para pré-visualizar a página. O gesto é escolhido nos ajustes do trackpad do seu Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щёлкните ссылку с усилием или коснитесь её тремя пальцами, чтобы просмотреть страницу. Жест выбирается в настройках трекпада на вашем Mac."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfasını önizlemek için bir bağlantıyı kuvvetlice tıklayın veya ona üç parmakla dokunun. Hangisinin kullanılacağını Mac’inizin izleme dörtgeni ayarları belirler."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用力点按链接，或用三指轻点链接，即可预览它的网页。使用哪种手势由 Mac 的触控板设置决定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用力按一下連結，或用三指點一下連結，即可預覽它的網頁。使用哪種手勢由 Mac 的觸控式軌跡板設定決定。"
+          }
+        }
+      }
+    },
     "Full address" : {
       "comment" : "A choice for “Address shows” in Settings › Appearance: the website and the rest of the page's address.",
       "localizations" : {
@@ -4779,8 +5060,74 @@
       }
     },
     "In-Page Mini" : {
-      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
+      "comment" : "A choice for “Link preview” in Settings › Zigzag Mini: a Mini over the page. Also the tooltip of the button that turns a preview beside a link into one.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini in der Seite"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini en la página"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini dans la page"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini nella pagina"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページ内のMini"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지 안의 Mini"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini op de pagina"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini na stronie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini na página"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini на странице"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfa İçinde Mini"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4962,8 +5309,74 @@
       }
     },
     "Interact with Page" : {
-      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
+      "comment" : "A choice for “Clicking a preview” in Settings › Zigzag Mini: clicks go to the page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit der Seite interagieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interactuar con la página"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interagir avec la page"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interagisci con la pagina"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページを操作"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지와 상호작용"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De pagina gebruiken"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korzystaj ze strony"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interagir com a página"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работать со страницей"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfayla Etkileşim"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4979,8 +5392,74 @@
       }
     },
     "Link preview" : {
-      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
+      "comment" : "A setting in Settings › Zigzag Mini: where the page of a link you use Look Up on shows.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linkvorschau"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa de enlaces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu des liens"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima dei link"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクのプレビュー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "링크 미리보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linkvoorvertoning"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podgląd linków"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pré-visualização de links"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предпросмотр ссылок"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı önizlemesi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5079,8 +5558,74 @@
       }
     },
     "Mini Window" : {
-      "comment" : "Presentation setting for Look Up previews in Settings > Zigzag Mini.",
+      "comment" : "A choice for “Link preview” in Settings › Zigzag Mini: a Mini in a window of its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini-Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventana Mini"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtre Mini"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finestra Mini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miniウインドウ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini 윈도우"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini-venster"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okno Mini"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Janela Mini"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окно Mini"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini Penceresi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5941,23 +6486,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟新的終端機視窗，執行 %@ help。如果找不到它，請把 ~/.local/bin 加入你的 PATH。"
-          }
-        }
-      }
-    },
-    "Open the preview in a new tab or click through the page normally. Each preview style remembers its own setting." : {
-      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将预览移入新标签页，或正常操作网页。每种预览方式分别记住此设置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將預覽移入新標籤頁，或正常操作網頁。每種預覽方式分別記住此設定。"
           }
         }
       }
@@ -7811,23 +8339,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "側邊欄 新增分頁 按鈕 加號 加入 隱藏 sidebar new tab button plus add hide"
-          }
-        }
-      }
-    },
-    "Single Click" : {
-      "comment" : "Interaction setting for Look Up previews in Settings > Zigzag Mini.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "单击打开"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按一下開啟"
           }
         }
       }
@@ -146199,7 +146710,7 @@
       }
     },
     "Open in New Tab" : {
-      "comment" : "Button in the toast when Zigzag blocks a page's pop-up: opens it as a tab instead.\nItem in a page's right-click menu over selected text that's a web address, not a link: opens it in a new tab.",
+      "comment" : "Button in the toast when Zigzag blocks a page's pop-up: opens it as a tab instead.\nItem in a page's right-click menu over selected text that's a web address, not a link: opens it in a new tab.\nA choice for “Clicking a preview” in Settings › Zigzag Mini: a click opens the preview as a tab.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

@@ -2968,9 +2968,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
         previewStyle.options = LinkPreviewPresentation.allCases.map { mode in
             let title = switch mode {
-            case .popover: String(localized: "Beside the Link", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini.")
-            case .inPageMini: String(localized: "In-Page Mini", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini.")
-            case .standaloneMini: String(localized: "Mini Window", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini.")
+            case .popover: String(localized: "Beside the Link", comment: "A choice for “Link preview” in Settings › Zigzag Mini: a small page beside the link.")
+            case .inPageMini: String(localized: "In-Page Mini", comment: "A choice for “Link preview” in Settings › Zigzag Mini: a Mini over the page. Also the tooltip of the button that turns a preview beside a link into one.")
+            case .standaloneMini: String(localized: "Mini Window", comment: "A choice for “Link preview” in Settings › Zigzag Mini: a Mini in a window of its own.")
             }
             return DropdownButton.Option(title: title)
         }
@@ -2978,21 +2978,21 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             LinkPreviewPresentation.allCases[index].select()
             self?.refreshPreviewSettings()
         }
-        miniGroup.add(FormRow(title: String(localized: "Link preview", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini."),
-                              detail: String(localized: "Choose how links appear when you use the Look Up gesture on a webpage.", comment: "Presentation setting for Look Up previews in Settings > Zigzag Mini."),
+        miniGroup.add(FormRow(title: String(localized: "Link preview", comment: "A setting in Settings › Zigzag Mini: where the page of a link you use Look Up on shows."),
+                              detail: String(localized: "Force click a link, or tap it with three fingers, to preview its page. Your Mac’s trackpad settings choose which.", comment: "Explanation under “Link preview” in Settings › Zigzag Mini."),
                               control: previewStyle))
         previewClick.options = LinkPreviewActivation.allCases.map { behavior in
             let title = switch behavior {
-            case .singleClick: String(localized: "Single Click", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini.")
-            case .interactive: String(localized: "Interact with Page", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini.")
+            case .singleClick: String(localized: "Open in New Tab", comment: "A choice for “Clicking a preview” in Settings › Zigzag Mini: a click opens the preview as a tab.")
+            case .interactive: String(localized: "Interact with Page", comment: "A choice for “Clicking a preview” in Settings › Zigzag Mini: clicks go to the page.")
             }
             return DropdownButton.Option(title: title)
         }
         previewClick.onSelect = { index in
             LinkPreviewPresentation.selected().setActivation(LinkPreviewActivation.allCases[index])
         }
-        miniGroup.add(FormRow(title: String(localized: "Clicking a preview", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini."),
-                              detail: String(localized: "Open the preview in a new tab or click through the page normally. Each preview style remembers its own setting.", comment: "Interaction setting for Look Up previews in Settings > Zigzag Mini."),
+        miniGroup.add(FormRow(title: String(localized: "Clicking a preview", comment: "A setting in Settings › Zigzag Mini: what a click on a link preview does."),
+                              detail: String(localized: "A click opens the preview as a tab, or works as on any page. Each preview style remembers its own choice.", comment: "Explanation under “Clicking a preview” in Settings › Zigzag Mini."),
                               control: previewClick))
         refreshPreviewSettings()
     }
