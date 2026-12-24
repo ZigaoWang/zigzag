@@ -60,7 +60,7 @@ import WebKit
             configuration.proxyConfigurations = proxies
             let session = URLSession(configuration: configuration, delegate: self, delegateQueue: .main)
             self.session = session
-            let task = session.webSocketTask(with: request)
+            let task = Self.task(with: request, in: session)
             self.task = task
             ExtensionLog.write("socket for an extension opening to \(host)")
             task.resume()
@@ -80,6 +80,13 @@ import WebKit
         default:
             break
         }
+    }
+
+    /// A connection that takes messages as large as one extension request carries; URLSession's own limit is 1 MB.
+    static func task(with request: URLRequest, in session: URLSession) -> URLSessionWebSocketTask {
+        let task = session.webSocketTask(with: request)
+        task.maximumMessageSize = ExtensionFetchRequests.responseLimit
+        return task
     }
 
     /// Whether an open may start a connection: only the first on a port that hasn't closed.

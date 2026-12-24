@@ -1807,12 +1807,18 @@ final class BridgeExtensionFetch: BridgeNamespace {
 }
 
 /// `keepsSameSiteCookies` per host, kept until the profile's cookies change, so a burst of fetches reads them once.
+/// Where changes can't be heard, answers last only `unheardLife`.
 @available(macOS 15.4, *)
 @MainActor
 final class SameSiteCookieCheck: NSObject, WKHTTPCookieStoreObserver {
     private var known: [String: Bool] = [:]
     private var changes = 0
     private weak var watched: WKHTTPCookieStore?
+    /// The network process whose cookie changes are heard: WebKit reports none of one started after it.
+    private var heard = 0
+    /// When the answers kept without hearing changes began, in system uptime.
+    private var unheardSince = -TimeInterval.infinity
+    static let unheardLife: TimeInterval = 2
 
     // The store doesn't retain its observers.
     isolated deinit { watched?.remove(self) }
@@ -1823,12 +1829,20 @@ final class SameSiteCookieCheck: NSObject, WKHTTPCookieStoreObserver {
             watched?.remove(self)
             cookieStore.add(self)
             watched = cookieStore
+            heard = SessionCookies.watchedProcess(of: store) ?? NetworkProcessCookies.process(of: store)
             known = [:]
+        }
+        let running = NetworkProcessCookies.process(of: store), now = ProcessInfo.processInfo.systemUptime
+        if running == 0 || running != heard, now - unheardSince > Self.unheardLife {
+            known = [:]
+            unheardSince = now
         }
         let host = url.host()?.lowercased() ?? ""
         if let answer = known[host] { return answer }
         let before = changes
         let answer = await BridgeExtensionFetch.keepsSameSiteCookies(url, in: store)
+        // The process was still starting when this was added to it.
+        if heard == 0, watched === cookieStore, SessionCookies.watchedProcess(of: store) == nil { heard = NetworkProcessCookies.process(of: store) }
         // Not kept if the cookies changed while they were read.
         if changes == before, watched === cookieStore, known.count < 512 { known[host] = answer }
         return answer
@@ -1843,6 +1857,11 @@ final class SameSiteCookieCheck: NSObject, WKHTTPCookieStoreObserver {
 
     /// Hosts answered and not yet cleared.
     var count: Int { known.count }
+
+    #if DEBUG
+    /// As after the network process watched has ended.
+    func debugStopHearing() { heard = -1 }
+    #endif
 }
 
 /// One profile's in-flight requests. Kept apart from the host so transport tests use temporary stores without
@@ -1911,19 +1930,13 @@ final class ExtensionFetchRequests {
     }
 
     /// A request to a site the extension may reach, by its credentials. Omit: sent here with no cookies, as WebKit's own
-    /// fetch can still hold it to the site's CORS answer, which Chrome never asks for (#478); a read too big to carry
-    /// is safe to send again and goes to WebKit. Default: sent here when WebKit would leave SameSite cookies out.
-    /// Include: always here, with every cookie.
+    /// fetch can still hold it to the site's CORS answer, which Chrome never asks for (#478). Default: sent here when
+    /// WebKit would leave SameSite cookies out. Include: always here, with every cookie.
     func withHostAccess(_ options: [String: Any], url: URL, extensionID: String, store: WKWebsiteDataStore, requestID: UUID = UUID(),
                         keepsSameSiteCookies: @MainActor () async -> Bool, authorize: @escaping @MainActor @Sendable (URL) -> Bool) async throws -> Any? {
         switch options["credentials"] as? String {
         case "omit":
-            do {
-                return try await direct(options, url: url, extensionID: extensionID, store: store, requestID: requestID, authorize: authorize)
-            } catch let error as BridgeError where error.message == ExtensionWriteTransfer.tooLarge
-                        && ["GET", "HEAD"].contains((options["method"] as? String ?? "GET").uppercased()) {
-                return ["fallback": true]
-            }
+            return try await direct(options, url: url, extensionID: extensionID, store: store, requestID: requestID, authorize: authorize)
         case "same-origin":
             guard await keepsSameSiteCookies() else { return ["fallback": true] }
             return try await direct(options, url: url, extensionID: extensionID, store: store, requestID: requestID, authorize: authorize)
@@ -1952,7 +1965,7 @@ final class ExtensionFetchRequests {
         else { return ["fallback": true] }
         var request = try Self.writeRequest(options, body: body, url: url, extensionID: extensionID, methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
         request.sendsCookies = options["credentials"] as? String != "omit"
-        return try await send(request, key: key, store: store, followsOtherOrigins: true, authorize: authorize)
+        return try await sendOrFallBack(request, key: key, store: store, authorize: authorize)
     }
 
     /// A request to a site the extension has no access to, as Chrome sends one: from chrome-extension://<id>, with a
@@ -1978,7 +1991,18 @@ final class ExtensionFetchRequests {
         var request = try Self.writeRequest(options, body: body, url: url, extensionID: extensionID, methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
         request.sendsCookies = options["credentials"] as? String == "include"
         request.cors = true
-        return try await send(request, key: key, store: store, followsOtherOrigins: true, authorize: authorize)
+        return try await sendOrFallBack(request, key: key, store: store, authorize: authorize)
+    }
+
+    /// `send`, following redirects to other origins. A read too big to carry is safe to send again and goes to WebKit's
+    /// own fetch, which streams; a write fails, so nothing is sent twice.
+    private func sendOrFallBack(_ request: ExtensionWrite.Request, key: RequestKey, store: WKWebsiteDataStore,
+                                authorize: @escaping @MainActor @Sendable (URL) -> Bool) async throws -> Any? {
+        do {
+            return try await send(request, key: key, store: store, followsOtherOrigins: true, authorize: authorize)
+        } catch let error as BridgeError where error.message == ExtensionWriteTransfer.tooLarge && ["GET", "HEAD"].contains(request.method) {
+            return ["fallback": true]
+        }
     }
 
     /// Sends natively with the profile's cookies; only WebKit's cookie store stays on the main thread.
@@ -2272,8 +2296,12 @@ nonisolated enum ExtensionWrite {
                 guard input.redirect != "error", otherOrigins != nil || SiteOrigin.of(next) == SiteOrigin.of(url),
                       next.scheme == "https" || ExtensionFetchRequests.isLoopback(next), next.user == nil, next.password == nil
                 else { throw BridgeError("Extension request redirect is not allowed.") }
-                // As the Fetch standard has it: once another origin has answered, the request's origin is opaque.
-                if SiteOrigin.of(next) != SiteOrigin.of(hop) { request.setValue("null", forHTTPHeaderField: "Origin") }
+                // As the Fetch standard has it: once another origin has answered, the request's origin is opaque, and
+                // a sign-in token stays with the origin it was sent to.
+                if SiteOrigin.of(next) != SiteOrigin.of(hop) {
+                    request.setValue("null", forHTTPHeaderField: "Origin")
+                    request.setValue(nil, forHTTPHeaderField: "Authorization")
+                }
                 if status == 303 || ([301, 302].contains(status) && request.httpMethod == "POST") {
                     request.httpMethod = "GET"
                     request.httpBody = nil

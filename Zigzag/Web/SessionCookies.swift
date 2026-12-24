@@ -304,6 +304,13 @@ enum SessionCookies {
         watchedIn[profile.id] = NetworkProcessCookies.process(of: store)
     }
 
+    /// The network process a store's watcher was added in (0 when none was known), nil for a store without a watcher.
+    /// WebKit reports the cookie changes of that one only, to every observer of the store.
+    static func watchedProcess(of store: WKWebsiteDataStore) -> Int? {
+        guard let profile = Profiles.shared.opened.first(where: { $0.storeIfMade === store }) else { return nil }
+        return watchedIn[profile.id]
+    }
+
     /// Whether the periodic save writes a profile: one with an unread change, or one whose changes may go unheard (its
     /// network process ended since its watcher was added, or WebKit doesn't say which one it is).
     nonisolated static func periodicSave(unsaved: Bool, watchedIn: Int, now: Int) -> Bool {

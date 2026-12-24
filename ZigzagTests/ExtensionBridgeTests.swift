@@ -669,6 +669,28 @@ extension ExtensionBridgeTests {
         #expect(local.requests.withLock { $0 } == 1)
     }
 
+    /// A sign-in token stays with the origin it was sent to: a redirect to another doesn't carry it, one within does.
+    @Test(arguments: ["omit", "same-origin"])
+    func aRedirectToAnotherSiteLeavesTheTokenBehind(credentials: String) async throws {
+        let target = try SessionTestServer()
+        let targetURL = try await target.start()
+        defer { target.listener.cancel() }
+        let away = try SessionTestServer(redirectTarget: targetURL.appendingPathComponent("headers").absoluteString)
+        let awayURL = try await away.start()
+        defer { away.listener.cancel() }
+        let within = try SessionTestServer(redirectTarget: "/headers")
+        let withinURL = try await within.start()
+        defer { within.listener.cancel() }
+        for (url, carries) in [(awayURL, false), (withinURL, true)] {
+            let response = try #require(try await ExtensionFetchRequests().direct(
+                ["credentials": credentials, "headers": [["authorization", "Bearer synthetic"], ["x-client", "test"]]],
+                url: url.appendingPathComponent("redirect"), extensionID: "test", store: .nonPersistent()) { _ in true } as? [String: Any])
+            let sent = String(decoding: Data(base64Encoded: try #require(response["body"] as? String)) ?? Data(), as: UTF8.self).lowercased()
+            #expect(sent.contains("x-client: test"))
+            #expect(sent.contains("authorization: bearer synthetic") == carries)
+        }
+    }
+
     /// What default credentials can't carry here goes to WebKit's fetch before anything is sent.
     @Test func defaultCredentialFetchDecidesBeforeSending() async throws {
         let server = try SessionTestServer()
@@ -703,6 +725,22 @@ extension ExtensionBridgeTests {
         for _ in 0..<200 where check.count > 0 { try await Task.sleep(for: .milliseconds(10)) }
         #expect(check.count == 0)
         #expect(await check.has(url, in: store))
+    }
+
+    /// Once the network process whose changes are heard has ended, an answer lasts only a moment.
+    @Test func sameSiteAnswersDontOutliveWhatCantBeHeard() async throws {
+        let store = WKWebsiteDataStore.nonPersistent()
+        let first = try #require(URL(string: "https://account.example/api/me")), second = try #require(URL(string: "https://other.example/"))
+        let check = SameSiteCookieCheck()
+        _ = await check.has(first, in: store)
+        #expect(check.count == 1)
+        check.debugStopHearing()
+        // The one kept while changes were heard goes at once.
+        _ = await check.has(second, in: store)
+        #expect(check.count == 1)
+        try await Task.sleep(for: .seconds(SameSiteCookieCheck.unheardLife + 0.2))
+        _ = await check.has(first, in: store)
+        #expect(check.count == 1)
     }
 
     /// An extension asking for sites only as optional (Raindrop) reaches a server without CORS headers once "On All
@@ -845,6 +883,25 @@ extension ExtensionBridgeTests {
         let before = server.requests.withLock { $0 }
         #expect(try await send(["credentials": "same-origin", "method": "GET"], "me")["fallback"] as? Bool == true)
         #expect(server.requests.withLock { $0 } == before)
+    }
+
+    /// A read too big to carry whole is WebKit's to stream, whatever its credentials; a write that large fails, so it
+    /// isn't sent twice.
+    @Test func aReadTooBigToCarryGoesToWebKit() async throws {
+        let server = try SessionTestServer()
+        let url = try await server.start().appendingPathComponent("huge")
+        defer { server.listener.cancel() }
+        let requests = ExtensionFetchRequests()
+        func send(_ method: String, _ credentials: String) async throws -> Any? {
+            try await requests.withHostAccess(["credentials": credentials, "method": method], url: url, extensionID: "test", store: .nonPersistent(),
+                                              keepsSameSiteCookies: { true }, authorize: { _ in true })
+        }
+        for credentials in ["omit", "same-origin"] {
+            #expect((try await send("GET", credentials) as? [String: Any])?["fallback"] as? Bool == true)
+            await #expect(throws: BridgeError.self) { try await send("POST", credentials) }
+        }
+        let away = try await requests.crossOrigin(["method": "GET"], url: url, extensionID: "test", store: .nonPersistent()) { _ in true }
+        #expect((away as? [String: Any])?["fallback"] as? Bool == true)
     }
 
     /// A body goes out with the Content-Type the extension's request had, or none: never URLSession's own form type,
@@ -1433,6 +1490,14 @@ extension ExtensionBridgeTests {
                      "ws://localhost.evil.test/", "ws://127.0.0.1.evil.test/", "ws://user:pw@localhost/", "http://localhost/"] {
             #expect(!WebSocketBridge.allows(URL(string: text)!, context: context), "\(text) is refused")
         }
+    }
+
+    /// Past URLSession's own 1 MB, where the socket would drop.
+    @Test func aBackgroundSocketTakesLargeMessages() throws {
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let task = WebSocketBridge.task(with: URLRequest(url: try #require(URL(string: "ws://127.0.0.1:9/"))), in: session)
+        #expect(task.maximumMessageSize == ExtensionFetchRequests.responseLimit)
     }
 
     /// A port's socket opens once: a second open, or one after it closed, starts nothing.
