@@ -160,6 +160,8 @@
   Test: ReopenLastClosedTests.aTabOfAClosedWindowComesBackOnItsOwn
 - The last window closed and brought back by a click on the Dock icon → it's no longer among the closed windows, so ⇧⌘T and Recently Closed never open a second copy of it.
   Test: SessionSafetyTests.aWindowTheDockBroughtBackIsntReopenedAgain
+- The same for one History › Reopen Last Session brings back; one that had more tabs when it closed stays among them, so none is lost.
+  Test: SessionSafetyTests.aWindowReopenLastSessionBroughtBackIsntReopenedAgain
 - Another window closed before that one → its tabs keep their pictures, for when it's reopened.
   Test: SessionSafetyTests.aWindowStillClosedKeepsItsTabsPictures
 - ⇧⌘T after ⌘W on a pinned page or favorite → it loads again in its own row, at the page and history it had; opened from its row in between, it's back already and ⇧⌘T passes it over.

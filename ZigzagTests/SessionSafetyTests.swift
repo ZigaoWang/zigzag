@@ -244,6 +244,41 @@ import Testing
         #expect(everyday(windows).count == 1)
     }
 
+    /// tabs.md: "The same for one History › Reopen Last Session brings back; one that had more tabs when it closed stays
+    /// among them, so none is lost".
+    @Test func aWindowReopenLastSessionBroughtBackIsntReopenedAgain() async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try await closeLeftoverWindows(windows)
+        windows.forgetClosedForTesting()
+        try #require(!windows.freshStartUnused && !windows.sessionWaiting)
+        let files = Files(dir: try folder())
+        defer { try? FileManager.default.removeItem(at: files.dir) }
+        // Two windows of the session a fresh start passed over, brought back once already, beside the fresh one.
+        let fresh = makeWindow("fresh"), kept = makeWindow("kept"), grown = makeWindow("grown")
+        defer { everyday(windows).forEach { $0.window?.close() } }
+        let old = try [kept, grown].map { try #require($0.tabManager.selectedTab?.id) }
+        windows.saveNow(synchronously: true)
+        var passedOver = try #require(JSONStore.load(SessionState.self, from: Paths.session))
+        passedOver.windows.removeAll { WindowManager.tabIDs(of: SessionState(windows: [$0])).isDisjoint(with: old) }
+        try #require(passedOver.windows.count == 2 && JSONStore.save(passedOver, to: files.session))
+        // Closed again, one with a tab opened since.
+        grown.tabManager.newTab(url: URL(string: "http://127.0.0.1:9/session/since")!)
+        kept.window?.close()
+        grown.window?.close()
+        await settle()
+        try #require(windows.recentlyClosedWindows.count == 2 && everyday(windows).count == 1)
+        windows.reopenLastSession(kept: files.session, keptTabStates: files.dir.appendingPathComponent("Kept", isDirectory: true), tabStates: files.tabStates)
+        let back = everyday(windows).filter { $0 !== fresh }
+        try #require(back.count == 2)
+        // Their old tabs close while the windows stay open on others.
+        for (window, id) in zip(back, old) {
+            window.tabManager.newTab(url: URL(string: "http://127.0.0.1:9/session/other")!)
+            window.tabManager.close(try #require(window.tabManager.tab(with: id)))
+        }
+        #expect(windows.recentlyClosedWindows.map(\.tabCount) == [2])
+    }
+
     /// tabs.md: "Another window closed before that one → its tabs keep their pictures, for when it's reopened".
     @Test func aWindowStillClosedKeepsItsTabsPictures() async throws {
         let windows = WindowManager.shared

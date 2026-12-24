@@ -734,8 +734,6 @@ final class WindowManager {
         let shares = TabStore.windowsShareTabs
         let state = shares ? saved : saved.givingWindowsTheirOwnTabs()
         let allIDs = restoreWindows(state.windows, store: shares ? sharedStore ?? TabStore() : nil)
-        // Open again: not offered as closed once its tabs close.
-        closedWindows.removeAll { Self.isBack($0.state, open: allIDs) }
         // Windows still closed can be reopened, with their tabs' pictures.
         SnapshotStore.prune(keeping: allIDs.union(Self.tabIDs(of: SessionState(windows: closedWindows.map(\.state)))))
         // Open tabs sync (#595): these count from when the session was saved.
@@ -1019,6 +1017,9 @@ final class WindowManager {
             // A link waiting at launch opens in it, before macOS has made any window key.
             noteUsed(front)
         }
+        // Back whole, it isn't offered as closed once its tabs close; one that had more tabs when it closed still is.
+        let back = Self.tabIDs(of: SessionState(windows: windows))
+        closedWindows.removeAll { Self.tabIDs(of: SessionState(windows: [$0.state])).isSubset(of: back) }
         return allIDs
     }
 
