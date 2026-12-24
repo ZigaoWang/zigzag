@@ -23,6 +23,7 @@ final class Updater {
             UserDefaults.standard.set(newValue, forKey: betaKey)
             // Look again at once, on the feed just chosen. Turned off, the check drops a beta waiting to install (`found`).
             shared.fetchesAfterCycle = true
+            shared.feedChanged = true
             shared.whenSparkleIsFree({ shared.fetchAgain() }, tries: .max)
         }
     }
@@ -98,8 +99,9 @@ final class Updater {
     private weak var workingToast: BrowserWindowController?
     /// Another background check once Sparkle's done: the staged update was dropped, or the feed changed meanwhile.
     private var fetchesAfterCycle = false
-    /// Puts back the version Sparkle skipped before it dropped a beta.
-    private var restoreSkip: (() -> Void)?
+    /// That check follows a change of Beta updates: a version dropped before it may be wanted again.
+    private var feedChanged = false
+    private var skipRecord = SkipRecord()
     /// The update this check found, staged once ready.
     private var found: UpdateReadiness.Staged?
     private var clock: Timer?
@@ -267,13 +269,14 @@ final class Updater {
             take(update, state: state, reply: reply)
             return
         }
-        if UpdateReadiness.isUnwanted(update, getsBetas: Self.getsBetas) { dropBeta(reply); return }
+        if UpdateReadiness.isUnwanted(update, getsBetas: Self.getsBetas) { dropBeta(update, reply: reply); return }
         newestOnFeed { [weak self] newest in
             guard let self else { return }
             if let newest, UpdateReadiness.isNewer(newest.build, than: update.build) {
                 // Outdated: Sparkle drops it, then downloads the newer one.
                 self.readiness.clear()
                 self.fetchesAfterCycle = true
+                self.skipRecord.dropping(update.build)
                 reply(.skip)
             } else {
                 self.take(update, state: state, reply: reply)
@@ -282,11 +285,12 @@ final class Updater {
     }
 
     /// Betas were turned off: this one goes, and the stable feed is read next.
-    private func dropBeta(_ reply: (SPUUserUpdateChoice) -> Void) {
+    private func dropBeta(_ beta: UpdateReadiness.Staged, reply: (SPUUserUpdateChoice) -> Void) {
         readiness.clear()
         offer.clear()
         fetchesAfterCycle = true
-        restoreSkip = PreviousApp.skipKeeper()
+        feedChanged = true
+        skipRecord.dropping(beta.build)
         reply(.skip)
     }
 
@@ -366,8 +370,6 @@ final class Updater {
         // Download ended without an update.
         activity = nil
         found = nil
-        restoreSkip?()
-        restoreSkip = nil
         whenSparkleIsFree { [weak self] in self?.fetchAgain() }
     }
 
@@ -375,6 +377,8 @@ final class Updater {
     private func fetchAgain() {
         guard fetchesAfterCycle else { return }
         fetchesAfterCycle = false
+        if feedChanged { skipRecord.putBack() }
+        feedChanged = false
         updater?.checkForUpdatesInBackground()
     }
 
@@ -1117,19 +1121,10 @@ nonisolated enum PreviousApp {
         if !moved { try? manager.trashItem(at: outgoing, resultingItemURL: nil) }
     }
 
-    /// Sparkle's own record of the version to skip.
-    private static let skippedKey = "SUSkippedVersion"
-
     /// Background checks pass over `build` and older, as Skip This Version does; a newer version still installs.
     static func skip(build: String, defaults: UserDefaults = .standard) {
-        if let skipped = defaults.string(forKey: skippedKey), !UpdateReadiness.isNewer(build, than: skipped) { return }
-        defaults.set(build, forKey: skippedKey)
-    }
-
-    /// Puts back what's skipped now. Sparkle skips a beta it drops, and with it every older stable version.
-    static func skipKeeper(defaults: UserDefaults = .standard) -> () -> Void {
-        let skipped = defaults.string(forKey: skippedKey)
-        return { defaults.set(skipped, forKey: skippedKey) }
+        if let skipped = defaults.string(forKey: SkipRecord.key), !UpdateReadiness.isNewer(build, than: skipped) { return }
+        defaults.set(build, forKey: SkipRecord.key)
     }
 
     /// Room left over after going back.

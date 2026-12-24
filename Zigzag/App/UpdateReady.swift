@@ -152,6 +152,32 @@ nonisolated struct UpdateOffer: Equatable, Sendable {
     }
 }
 
+/// Sparkle skips an update Zigzag drops, and every older version with it. Keeps what was skipped before, to put back.
+nonisolated struct SkipRecord {
+    /// Sparkle's own setting: background checks pass over this build and older ones.
+    static let key = "SUSkippedVersion"
+
+    /// The build Zigzag dropped last.
+    private var dropped: String?
+    /// What was skipped before the first drop, if anything.
+    private var before: String?
+
+    /// Called before Sparkle is told to skip `build`.
+    mutating func dropping(_ build: String, defaults: UserDefaults = .standard) {
+        let skipped = defaults.string(forKey: Self.key)
+        // After an earlier drop, the record is Zigzag's own.
+        if skipped != dropped { before = skipped }
+        dropped = build
+    }
+
+    /// Does nothing if you've skipped another version, or checked for updates yourself, since the drop.
+    mutating func putBack(defaults: UserDefaults = .standard) {
+        if let dropped, defaults.string(forKey: Self.key) == dropped { defaults.set(before, forKey: Self.key) }
+        dropped = nil
+        before = nil
+    }
+}
+
 /// Display version: 0.9.2-beta.1 reads "0.9.2 beta 1". Reports and logs keep the raw version.
 nonisolated enum VersionName {
     /// Raw version, e.g. 0.9.2-beta.1.

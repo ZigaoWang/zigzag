@@ -1779,19 +1779,44 @@ struct PreviousAppTests {
     }
 
     /// Sparkle skips a beta it drops; what was skipped before, or nothing, is put back.
-    @Test func aDroppedBetaIsntLeftSkipped() throws {
+    @Test(arguments: [nil, "195"] as [String?]) func aDroppedBetaIsntLeftSkipped(skipped: String?) throws {
         let suite = "zigzag-previous-test-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removeScratchSuite(suite) }
-        let clear = PreviousApp.skipKeeper(defaults: defaults)
+        defaults.set(skipped, forKey: "SUSkippedVersion")
+        var record = SkipRecord()
+        record.dropping("230", defaults: defaults)
         defaults.set("230", forKey: "SUSkippedVersion")
-        clear()
-        #expect(defaults.string(forKey: "SUSkippedVersion") == nil)
-        PreviousApp.skip(build: "195", defaults: defaults)
-        let restore = PreviousApp.skipKeeper(defaults: defaults)
-        defaults.set("230", forKey: "SUSkippedVersion")
-        restore()
-        #expect(defaults.string(forKey: "SUSkippedVersion") == "195")
+        record.putBack(defaults: defaults)
+        #expect(defaults.string(forKey: "SUSkippedVersion") == skipped)
+    }
+
+    /// A stable version dropped for a beta, then the beta dropped too: neither stays skipped.
+    @Test(arguments: [nil, "195"] as [String?]) func aStableVersionDroppedForABetaIsOfferedAgain(skipped: String?) throws {
+        let suite = "zigzag-previous-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removeScratchSuite(suite) }
+        defaults.set(skipped, forKey: "SUSkippedVersion")
+        var record = SkipRecord()
+        for build in ["240", "241"] {
+            record.dropping(build, defaults: defaults)
+            defaults.set(build, forKey: "SUSkippedVersion")
+        }
+        record.putBack(defaults: defaults)
+        #expect(defaults.string(forKey: "SUSkippedVersion") == skipped)
+    }
+
+    /// Skip on the card, or a check you asked for (which clears the record), counts over what was there before.
+    @Test(arguments: [nil, "250"] as [String?]) func whatYouSkippedSinceTheDropStays(since: String?) throws {
+        let suite = "zigzag-previous-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removeScratchSuite(suite) }
+        defaults.set("195", forKey: "SUSkippedVersion")
+        var record = SkipRecord()
+        record.dropping("240", defaults: defaults)
+        defaults.set(since, forKey: "SUSkippedVersion")
+        record.putBack(defaults: defaults)
+        #expect(defaults.string(forKey: "SUSkippedVersion") == since)
     }
 }
 

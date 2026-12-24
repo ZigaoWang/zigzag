@@ -196,9 +196,11 @@
 ## Updates
 - An update downloaded on its own that macOS won't install without an administrator's password (a standard account, or a Zigzag.app that isn't yours to change) → the update card offers it with Update and Skip, and the password is asked for only after Update or Check for Updates….
   Test: UpdateReadyTests.anUpdateThatNeedsAPasswordWaitsForAClick
-- Beta updates turned off with a beta downloaded or waiting to install → the beta and its card go, and quitting doesn't install it; a stable version that's waiting stays. A version skipped before stays skipped, and the beta comes back if betas are turned on again.
+- Beta updates turned off with a beta downloaded or waiting to install → the beta and its card go, and quitting doesn't install it; a stable version that's waiting stays, and one that gave way to a beta is offered again. A version skipped before stays skipped, and the beta comes back if betas are turned on again.
   Test: UpdateReadyTests.aBetaIsDroppedOnlyWhileBetasAreOff
   Test: PreviousAppTests.aDroppedBetaIsntLeftSkipped
+  Test: PreviousAppTests.aStableVersionDroppedForABetaIsOfferedAgain
+  Test: PreviousAppTests.whatYouSkippedSinceTheDropStays
 - Check for Updates… with no window open → a window opens with your tabs, and the answer shows in it.
   Test: SessionSafetyTests.checkForUpdatesWithNoWindowOpenAnswersInOne
 - An update you asked for is found, but its download or install fails → "Couldn’t update Zigzag. Try again later."; "Couldn’t check for updates" is only for a check that fails.
