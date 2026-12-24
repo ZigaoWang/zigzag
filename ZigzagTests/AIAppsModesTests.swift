@@ -360,6 +360,7 @@ struct GivenTabsTests {
             AgentControl.shared.give(given, isPrivate: false)
             let other = Library.shared.addSpace().id
             Library.shared.saveRoute(SiteRoutes.Route(site: "routed.example", spaceID: other))
+            controller.commandBar.show(mode: .newTab)
             AgentControl.shared.began(.clicking(nil), on: given, by: app)
             defer { AgentControl.shared.ended(on: given.id) }
             let routed = try #require(URL(string: "https://routed.example/"))
@@ -369,6 +370,11 @@ struct GivenTabsTests {
             let count = manager.tabs(in: here).count
             controller.tab(given, openURL: try #require(URL(string: "https://elsewhere.example/")), disposition: .foregroundTab)
             #expect(manager.tabs(in: here).count == count + 1 && manager.selectedTab === front)
+            // What you were typing in the command bar stays; a link you open behind closes it, as always.
+            #expect(controller.commandBar.isVisible)
+            PageInput.notePress(in: try #require(given.webView))
+            #expect(controller.tab(given, routesLink: routed.appendingPathComponent("two"), arrival: .linkNewTab, inBackground: true))
+            #expect(!controller.commandBar.isVisible)
         }
     }
 

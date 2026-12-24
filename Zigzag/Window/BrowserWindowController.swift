@@ -4260,7 +4260,8 @@ extension BrowserWindowController: TabHost {
     }
 
     func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool) -> Bool {
-        openRouted(url, arrival: arrival, from: tab, inBackground: inBackground || AgentControl.shared.opensBehind(tab), by: .page)
+        let byApp = AgentControl.shared.opensBehind(tab)
+        return openRouted(url, arrival: arrival, from: tab, inBackground: inBackground || byApp, keepsCommandBar: byApp, by: .page)
     }
 
     @discardableResult
@@ -4307,7 +4308,7 @@ extension BrowserWindowController: TabHost {
             if pending == .foregroundTab || pending == .backgroundTab || clicked {
                 let flags = action.modifierFlags
                 let background = byApp || pending == .backgroundTab || (clicked && flags.contains(.command) && !flags.contains(.shift))
-                if openRouted(url, arrival: .linkNewTab, from: tab, inBackground: background, by: .page) {
+                if openRouted(url, arrival: .linkNewTab, from: tab, inBackground: background, keepsCommandBar: byApp, by: .page) {
                     _ = BrowserWebView.takePendingDisposition(for: tab.webView)
                     return nil
                 }

@@ -351,12 +351,12 @@ extension BrowserWindowController {
     }
 
     /// Opens the page as a new tab in its routed space (or switches to an existing tab there) and shows a toast. False
-    /// when no route applies.
+    /// when no route applies. `keepsCommandBar`: an AI app's doing, so the bar you may be typing in stays.
     @discardableResult
-    func openRouted(_ url: URL, arrival: SiteRoutes.Arrival, from tab: Tab? = nil, inBackground: Bool = false,
+    func openRouted(_ url: URL, arrival: SiteRoutes.Arrival, from tab: Tab? = nil, inBackground: Bool = false, keepsCommandBar: Bool = false,
                     by sender: Tab.LoadSender, httpFallback: Bool = false) -> Bool {
         guard let space = routedSpace(for: url, arrival: arrival, from: tab) else { return false }
-        if commandBar.isVisible { commandBar.dismiss(restoringFocus: false) }
+        if commandBar.isVisible, !keepsCommandBar { commandBar.dismiss(restoringFocus: false) }
         let key = TabManager.normalize(url)
         if !inBackground, let open = tabManager.tabs(in: space).first(where: { $0.url.map(TabManager.normalize) == key }) {
             tabManager.select(open)
