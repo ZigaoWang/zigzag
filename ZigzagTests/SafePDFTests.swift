@@ -1028,14 +1028,30 @@ import WebKit
     }
 
     /// The viewer showing `data` as the PDF at `address`, in a window out of sight.
-    @MainActor private func viewer(_ address: String, _ data: Data) async throws -> (PDFViewerView, NSWindow) {
-        let viewer = PDFViewerView(url: try #require(URL(string: address)), isPrivate: false)
+    @MainActor private func viewer(_ address: String, _ data: Data, isPrivate: Bool = false) async throws -> (PDFViewerView, NSWindow) {
+        let viewer = PDFViewerView(url: try #require(URL(string: address)), isPrivate: isPrivate)
         let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = viewer
         let (document, info) = try #require(await PDFViewerView.open(data))
         viewer.show(document, info: info)
         return (viewer, window)
+    }
+
+    /// The sidebar opens with the page you're on in sight, and so does Pages when you come back from Contents.
+    @Test @MainActor func theSidebarOpensAtThePageYoureOn() async throws {
+        let (shown, window) = try await viewer("https://example.com/long.pdf", Self.pdf(pages: 40), isPrivate: true)
+        defer { window.close() }
+        window.layoutIfNeeded()
+        let pages = shown.pdfView
+        pages.go(toPage: 29, y: nil, animated: false)
+        shown.debug("sidebar")
+        #expect(pages.thumbnailsWanted.contains(29) && !pages.thumbnailsWanted.contains(0), "\(pages.thumbnailsWanted)")
+        let choice = try #require(shown.subviews.flatMap(\.subviews).compactMap { $0 as? SlidingSwitch }.first)
+        choice.onChange?(1)
+        pages.go(toPage: 9, y: nil, animated: false)
+        choice.onChange?(0)
+        #expect(pages.thumbnailsWanted.contains(9) && !pages.thumbnailsWanted.contains(29), "\(pages.thumbnailsWanted)")
     }
 
     /// The saved places in PDFs, put back as they were after `body`.

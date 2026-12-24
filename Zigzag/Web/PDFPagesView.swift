@@ -1383,14 +1383,16 @@ final class PDFThumbnailsView: NSView {
     func markCurrent(_ page: Int) {
         guard list.current != page else { return }
         list.current = page
-        // The page you're on stays in sight in the sidebar.
-        if let frame = list.cellFrame(page), !isHiddenOrHasHiddenAncestor {
-            let shown = scroll.contentView.bounds
-            if frame.minY < shown.minY || frame.maxY > shown.maxY {
-                scroll.contentView.scroll(to: CGPoint(x: 0, y: max(0, min(frame.midY - shown.height / 2, list.frame.height - shown.height))))
-                scroll.reflectScrolledClipView(scroll.contentView)
-            }
-        }
+        if !isHiddenOrHasHiddenAncestor { showCurrent() }
+    }
+
+    /// The page you're on, in sight as you turn pages and when the sidebar opens.
+    func showCurrent() {
+        guard let frame = list.cellFrame(list.current) else { return }
+        let shown = scroll.contentView.bounds
+        guard frame.minY < shown.minY || frame.maxY > shown.maxY else { return }
+        scroll.contentView.scroll(to: CGPoint(x: 0, y: max(0, min(frame.midY - shown.height / 2, list.frame.height - shown.height))))
+        scroll.reflectScrolledClipView(scroll.contentView)
     }
 }
 

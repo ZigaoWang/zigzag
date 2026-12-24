@@ -131,6 +131,7 @@ final class PDFViewerView: NSView {
             self.pdfView.go(toPage: page, y: item.y, animated: true)
         }
         sidebarSwitch.onChange = { [weak self] index in
+            if index == 0 { self?.thumbnails.showCurrent() }
             self?.thumbnails.isHidden = index != 0
             self?.contents.isHidden = index != 1
         }
@@ -325,7 +326,11 @@ final class PDFViewerView: NSView {
     private func toggleSidebar() {
         showsSidebar.toggle()
         sidebarButton.showsFillAtRest = showsSidebar
-        if showsSidebar { sidebar.isHidden = false; sidebarEdge.isHidden = false }
+        if showsSidebar {
+            thumbnails.showCurrent()
+            sidebar.isHidden = false
+            sidebarEdge.isHidden = false
+        }
         Tokens.Motion.animate(Tokens.Motion.snappy, evenFromKeyboard: true, moves: true, {
             let side = self.showsSidebar ? Self.sidebarWidth : 0
             self.sidebar.animator().frame.origin.x = side - Self.sidebarWidth
