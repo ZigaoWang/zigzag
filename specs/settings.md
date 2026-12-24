@@ -76,6 +76,9 @@
 - Edit on one of Zigzag's own sites or a site you searched on → the sheet opens with its name, keyword and address; Save changes it where it is, in its own list. One of Zigzag's own with a new keyword is known by that keyword in place of its own short forms; Reset to Default puts it back as it came.
   Test: SiteSearchLearningTests.editingABuiltInChangesItInPlace
   Test: SiteSearchLearningTests.editingALearnedSiteChangesItInPlace
+- A shortcut with capitals, on a site in any list → shown as typed, and typing it in any case finds the site.
+  Test: SiteSearchTests.aSiteYouAddIsSearchedWithItsKeyword
+  Test: SiteSearchLearningTests.editingALearnedSiteChangesItInPlace
 - Delete on one of Zigzag's own → it's no longer listed or offered for Tab; Restore under Built In brings back every deleted one and undoes every change. Nothing about Zigzag's own changes until you edit or delete one. Ones hidden in 1.0 beta 9 count as deleted.
   Test: SiteSearchLearningTests.deletingABuiltInAndRestoringThem
   Test: SiteSearchLearningTests.deletedBuiltInsSavedByBeta9StayDeleted

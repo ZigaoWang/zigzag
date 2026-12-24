@@ -1084,6 +1084,10 @@ import WebKit
             // Searching there again keeps your changes.
             #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s", at: Date().addingTimeInterval(3 * 24 * 60 * 60)))
             #expect(SiteSearches.learned.first?.name == "淘宝" && SiteSearches.learned.first?.keyword == "tb")
+            // Capitals in a shortcut are shown as typed and match any case.
+            #expect(SiteSearches.editLearned("taobao.com", name: "淘宝", keyword: "TB", template: "https://s.taobao.com/search?q=%s", isEnabled: true))
+            #expect(SiteSearches.learned.first?.keyword == "TB")
+            #expect(SiteSearch.exact("tb")?.isLearned == true && SiteSearch.match("TB")?.isLearned == true)
             // A shortcut another site has is refused.
             #expect(!SiteSearches.editLearned("taobao.com", name: "淘宝", keyword: "yt", template: "https://s.taobao.com/search?q=%s", isEnabled: true))
         }

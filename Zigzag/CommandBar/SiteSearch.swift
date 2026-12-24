@@ -204,7 +204,7 @@ struct LearnedSiteSearch: Codable, Equatable, Identifiable {
     /// As the command bar uses it: known by its keyword, its domain, its address and its name.
     var site: SiteSearch {
         var keys: [String] = []
-        for key in [keyword, domain, (home.host() ?? "").lowercased().withoutWWW, name.lowercased()] where !key.isEmpty && !keys.contains(key) {
+        for key in [keyword.lowercased(), domain, (home.host() ?? "").lowercased().withoutWWW, name.lowercased()] where !key.isEmpty && !keys.contains(key) {
             keys.append(key)
         }
         return SiteSearch(id: Self.idPrefix + domain, name: name, keys: keys, template: template, home: home, color: Tokens.Color.textPrimary)
