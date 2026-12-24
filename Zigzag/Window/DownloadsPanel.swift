@@ -59,7 +59,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     private var fileMissing = false
     private var isFresh: Bool {
         guard isNewest, let item, item.state == .finished, !fileMissing else { return false }
-        return Date().timeIntervalSince(item.started) < 5 * 60
+        return Date().timeIntervalSince(item.arrived) < 5 * 60
     }
 
     override init(frame: NSRect) {
@@ -104,7 +104,8 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     }
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
-        context == .outsideApplication ? [.copy, .link, .generic] : []
+        // Onto a page in Zigzag too, as a file from Finder goes.
+        context == .outsideApplication ? [.copy, .link, .generic] : .copy
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -440,6 +441,8 @@ enum DownloadsPanel {
     static var isOpen: Bool { current?.superview != nil }
     static func isOpen(in window: NSWindow?) -> Bool { isOpen && current?.window === window }
     static func closeCurrent() { current?.close() }
+    /// Keeps the one open in `window` above its button as the window is laid out again.
+    static func reposition(in window: NSWindow?) { if isOpen(in: window) { current?.followLayout() } }
     /// Closes it if the button it hangs from is one of `view`'s.
     static func closeCurrent(hangingFrom view: NSView) { if let current, current.hangs(from: view) { current.close() } }
 
@@ -516,6 +519,11 @@ final class DownloadsPanelView: FloatingPanelView {
     /// How long a download counts as recent: opened yourself, the panel lists these and the ones under way.
     static let recentAge: TimeInterval = 60 * 60
 
+    /// The one that just came in, however long it took: the last to be done, not the last begun.
+    static func newest(of all: [DownloadItem]) -> DownloadItem? {
+        all.filter { $0.state == .finished }.reduce(nil) { best, item in best.map { $0.arrived >= item.arrived } == true ? best : item }
+    }
+
     /// What the panel lists, newest first, and whether Show All Downloads offers more (#586). Opened on a download:
     /// that one and any still coming in. Opened yourself: the recent ones and any under way or paused, at most
     /// `recentCount`, or the newest alone when none is recent. Show All Downloads: the newest `room`.
@@ -527,7 +535,7 @@ final class DownloadsPanelView: FloatingPanelView {
         } else if let focused {
             items = all.filter { $0 === focused || $0.state == .downloading || $0.state == .paused }
         } else {
-            let recent = all.filter { [.downloading, .paused].contains($0.state) || now.timeIntervalSince($0.started) < recentAge }
+            let recent = all.filter { [.downloading, .paused].contains($0.state) || now.timeIntervalSince($0.arrived) < recentAge }
             items = recent.isEmpty ? Array(all.prefix(1)) : Array(recent.prefix(recentCount))
         }
         return (items, all.count > items.count)
@@ -720,8 +728,13 @@ final class DownloadsPanelView: FloatingPanelView {
     private weak var watched: DownloadItem?
     /// Clicked inside: it's being used, so it stays until you click away.
     private var touched = false
+    /// The close that's counting down: the shown download's alone, never an earlier one's.
+    private var closing: DispatchWorkItem?
+    /// How long it stays once its download is done.
+    static var staysFor: TimeInterval = 6
 
     fileprivate func closeWhenDone(_ item: DownloadItem) {
+        closing?.cancel()
         watched = item
         checkWatched()
     }
@@ -742,10 +755,13 @@ final class DownloadsPanelView: FloatingPanelView {
 
     /// Six seconds after the download is done, if nobody has reached for it; with the pointer on it, it waits.
     private func closeLater() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+        closing?.cancel()
+        let work = DispatchWorkItem { [weak self] in
             guard let self, self.superview != nil, !self.touched else { return }
             if self.isPointerInside { self.closeLater() } else { self.close() }
         }
+        closing = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.staysFor, execute: work)
     }
 
     private var isPointerInside: Bool {
@@ -753,7 +769,15 @@ final class DownloadsPanelView: FloatingPanelView {
         return bounds.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil))
     }
 
+    /// The window changed size: it stays above its button, there at once.
+    fileprivate func followLayout() {
+        guard superview != nil, !dismissing, host == nil, let place = placement(), place != frame else { return }
+        frame = place
+        needsLayout = true
+    }
+
     func close() {
+        closing?.cancel()
         if let monitor { TouchPress.removeMonitor(monitor) }
         monitor = nil
         if let activationObserver { NotificationCenter.default.removeObserver(activationObserver) }
@@ -788,7 +812,7 @@ final class DownloadsPanelView: FloatingPanelView {
         rows = items.map { item in kept.first { $0.item === item } ?? makeRow() }
         let arriving = rows.filter { row in !kept.contains { $0 === row } }
         let leaving = kept.filter { row in !rows.contains { $0 === row } }
-        let newest = all.first { $0.state == .finished }
+        let newest = Self.newest(of: all)
         for (row, item) in zip(rows, items) {
             row.isNewest = item === newest
             row.configure(item)

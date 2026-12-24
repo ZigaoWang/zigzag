@@ -296,6 +296,70 @@ import Testing
         #expect(clip.bounds.contains(top.convert(top.bounds, to: clip)))
     }
 
+    /// Made taller or shorter with Downloads open, the window keeps it above its button.
+    @Test func thePanelStaysAboveItsButtonAsTheWindowIsResized() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 600))
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1000, height: 600)
+        controller.root.layoutSubtreeIfNeeded()
+        let button = controller.sidebar.downloadsAnchor
+        DownloadsPanel.show(from: button, in: controller)
+        let panel = try #require(controller.root.overlay.subviews.compactMap { $0 as? DownloadsPanelView }.last)
+        defer { panel.close(); controller.window?.close(); manager.invalidate() }
+        func gap() -> CGFloat { button.convert(button.bounds, to: controller.root.overlay).minY - panel.frame.maxY }
+        #expect(gap() == Tokens.Space.x2)
+        let was = panel.frame.maxY
+        for height in [CGFloat(820), 480] {
+            controller.root.frame.size.height = height
+            controller.root.layoutSubtreeIfNeeded()
+            #expect(gap() == Tokens.Space.x2, "\(height)")
+            #expect(panel.frame.maxY != was, "\(height)")
+        }
+    }
+
+    /// With the sidebar hidden, the button standing in for Downloads turns round if it's wanted again on its way out, and
+    /// a layout meanwhile doesn't keep it.
+    @Test func theStandInButtonComesBackOnItsWayOut() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 600))
+        defer { controller.window?.close(); manager.invalidate() }
+        controller.root.setSidebarForm(.hidden, animated: false)
+        controller.root.layoutSubtreeIfNeeded()
+        controller.showFloatingDownloads()
+        let button = try #require(controller.floatingDownloadsButton.superview as? FloatingPanelView)
+        #expect(button.superview != nil && !button.dismissing)
+        controller.hideFloatingDownloads()
+        try #require(button.dismissing)
+        controller.root.needsLayout = true
+        controller.root.layoutSubtreeIfNeeded()
+        #expect(button.dismissing)
+        controller.showFloatingDownloads()
+        #expect(button.superview != nil && !button.dismissing)
+    }
+
+    /// Two done close together: the panel, on the second now, keeps to the second's time, not the first's.
+    @Test func theLatestDownloadsTimeIsTheOneThatCounts() async throws {
+        let others = DownloadManager.shared.debugReplaceItems(with: []), stays = DownloadsPanelView.staysFor
+        DownloadsPanelView.staysFor = 0.8
+        defer { DownloadManager.shared.debugReplaceItems(with: others); DownloadsPanelView.staysFor = stays }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 600))
+        controller.root.layoutSubtreeIfNeeded()
+        defer { DownloadsPanel.closeCurrent(); controller.window?.close(); manager.invalidate() }
+        let first = coming("first.zip"), second = coming("second.zip")
+        DownloadManager.shared.debugReplaceItems(with: [second, first])
+        DownloadManager.shared.debugFinish(first)
+        DownloadsPanel.reveal(from: controller.sidebar.downloadsAnchor, in: controller, closingAfter: first)
+        try await Task.sleep(for: .milliseconds(300))
+        // Still coming in, it isn't counting down at all.
+        DownloadsPanel.reveal(from: controller.sidebar.downloadsAnchor, in: controller, closingAfter: second)
+        try await Task.sleep(for: .milliseconds(900))
+        #expect(DownloadsPanel.isOpen(in: controller.window) && !controller.root.overlay.subviews.contains { ($0 as? DownloadsPanelView)?.dismissing == true })
+        DownloadManager.shared.debugFinish(second)
+        for _ in 0..<100 where DownloadsPanel.isOpen(in: controller.window) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(!DownloadsPanel.isOpen(in: controller.window))
+    }
+
     /// Settings sets the menu of where downloads go each time its window comes forward: the folder's name and icon
     /// are asked of Launch Services once, not each time.
     @Test func theDownloadsFolderIsLookedUpOnce() {
@@ -421,6 +485,20 @@ import Testing
         // At most five recent ones.
         let many = (0..<8).map { item("\($0)", .finished, minutesAgo: Double($0)) }
         #expect(DownloadsPanelView.shown(many, focused: nil, showingAll: false, now: now).items.count == DownloadsPanelView.recentCount)
+    }
+
+    /// A download counts from when it was done: one that took over an hour is listed and is the newest, whatever began
+    /// after it.
+    @Test func aLongDownloadCountsFromItsEnd() {
+        let quick = item("quick.pdf", .finished, minutesAgo: 20), long = item("long.iso", .finished, minutesAgo: 90)
+        quick.finishedAt = now.addingTimeInterval(-19 * 60)
+        long.finishedAt = now.addingTimeInterval(-60)
+        #expect(DownloadsPanelView.shown([quick, long], focused: nil, showingAll: false, now: now).items.map(\.filename) == ["quick.pdf", "long.iso"])
+        #expect(DownloadsPanelView.newest(of: [quick, long]) === long)
+        // From a list saved before the end was kept: from when it began.
+        long.finishedAt = nil
+        #expect(DownloadsPanelView.newest(of: [quick, long]) === quick)
+        #expect(DownloadsPanelView.shown([quick, long], focused: nil, showingAll: false, now: now).items.map(\.filename) == ["quick.pdf"])
     }
 
     @Test func showAllListsAsManyAsFitNewestFirst() {

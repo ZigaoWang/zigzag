@@ -59,6 +59,8 @@ enum MiniListPanel {
     static var isOpen: Bool { current?.superview != nil }
     static func isOpen(in window: NSWindow?) -> Bool { isOpen && current?.window === window }
     static func closeCurrent() { current?.close() }
+    /// Keeps the one open in `window` above its button as the window is laid out again.
+    static func reposition(in window: NSWindow?) { if isOpen(in: window) { current?.followLayout() } }
     /// Closes it if the button it hangs from is one of `view`'s.
     static func closeCurrent(hangingFrom view: NSView) { if let current, current.hangs(from: view) { current.close() } }
     #if DEBUG
@@ -204,6 +206,13 @@ final class MiniListPanelView: FloatingPanelView {
         monitor = nil
         token = nil
         dismiss()
+    }
+
+    /// The window changed size: it stays above its button, there at once.
+    fileprivate func followLayout() {
+        guard superview != nil, !dismissing, host == nil, let place = placement(), place != frame else { return }
+        frame = place
+        needsLayout = true
     }
 
     /// The Minis it lists: the window's own, as its sidebar's button counts them.

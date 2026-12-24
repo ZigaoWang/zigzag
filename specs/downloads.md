@@ -109,7 +109,7 @@
   Test: FilePickerTypesTests.aListOfKnownTypesStillNarrows
 
 ## The downloads panel
-- The sidebar's download button → the downloads from the last hour and any under way or paused, newest at the top, at most five, or the newest alone when none is that recent; Show All Downloads at the bottom for the earlier ones, or Open Downloads Folder when there are none.
+- The sidebar's download button → the downloads that came in within the last hour, counted from when each was done, and any under way or paused, newest at the top, at most five, or the newest alone when none is that recent; Show All Downloads at the bottom for the earlier ones, or Open Downloads Folder when there are none.
   Test: DownloadsPanelListTests.openedYourselfItListsTheRecentOnesNewestFirst
 - Show All Downloads → every download, newest at the top, as many as fit above the button (five at least, twelve at most), and Open Downloads Folder at the bottom.
   Test: DownloadsPanelListTests.showAllListsAsManyAsFitNewestFirst
@@ -151,6 +151,15 @@
   Test: DownloadStartTests.aWindowClosedUnderItsSaveSheetCancelsTheDownload
 - A download finishing in the window you're using → the panel opens again on just that file, marked Just downloaded, with any still coming in and Show All Downloads for the rest; it closes six seconds later unless you're using it. Over the command bar or another panel it doesn't open.
   Test: DownloadsPanelListTests.aFinishedDownloadIsShownAloneWithTheRestBehindShowAll
+- A second download done while the panel is still up for the first → it's the one marked Just downloaded, though it may have begun earlier, and the six seconds are its own.
+  Test: DownloadsPanelLayoutTests.theLatestDownloadsTimeIsTheOneThatCounts
+  Test: DownloadsPanelListTests.aLongDownloadCountsFromItsEnd
+- The window made taller or shorter with Downloads or the Minis open → the panel stays just above its button.
+  Test: DownloadsPanelLayoutTests.thePanelStaysAboveItsButtonAsTheWindowIsResized
+- With the sidebar hidden, a download started as the button standing in for Downloads is leaving → the button stays, the file lands in it, and an update's card moves above it.
+  Test: DownloadsPanelLayoutTests.theStandInButtonComesBackOnItsWayOut
+- Drag a finished download out of the panel → it goes as a file from Finder does, to another app or onto a page in Zigzag.
+  No test yet.
 - The panel's width → wide enough for every label, at the narrowest sidebar, in English and Chinese.
   Test: DownloadsPanelLayoutTests.everyLabelFitsAtTheNarrowestSidebar
 - The panel's size with downloads in it → one width whatever its rows say, a long name shortened in the middle and a long status wrapped onto up to three lines, its row taller for it; taller with each row until no more fit above the button, then the rows scroll inside it (#740).

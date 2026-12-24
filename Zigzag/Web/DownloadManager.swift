@@ -22,6 +22,10 @@ final class DownloadItem {
     fileprivate(set) var totalBytes: Int64 = 0
     fileprivate(set) var completedBytes: Int64 = 0
     var started = Date()
+    /// When it was done; nil until then, and in lists saved before this was kept.
+    var finishedAt: Date?
+    /// When it came: done, or begun for one that isn't.
+    var arrived: Date { finishedAt ?? started }
     /// The window it came from, where it's shown once it's done.
     fileprivate(set) weak var window: NSWindow?
     fileprivate weak var download: WKDownload?
@@ -165,6 +169,8 @@ final class DownloadManager: NSObject {
         var handoffLine: String?
         /// A URL handoff's record: no file, and kept though there is none. Missing in lists saved before it existed.
         var handedOff: Bool?
+        /// When it was done. Missing in lists saved before it was kept.
+        var finishedAt: Date?
     }
 
     nonisolated private struct Stored: Codable, Sendable, VersionedStoreFile {
@@ -246,6 +252,7 @@ final class DownloadManager: NSObject {
                 item.fractionCompleted = entry.totalBytes > 0 ? Double(item.completedBytes) / Double(entry.totalBytes) : 0
             } else {
                 item.state = .finished
+                item.finishedAt = entry.finishedAt
                 item.fractionCompleted = 1
                 item.completedBytes = entry.totalBytes
             }
@@ -284,7 +291,7 @@ final class DownloadManager: NSObject {
                       replaces: item.state == .paused ? item.replaces : nil,
                       partial: item.state == .paused ? item.partial : nil,
                       profile: profile,
-                      handoffLine: item.handoffLine, handedOff: nil)
+                      handoffLine: item.handoffLine, handedOff: nil, finishedAt: item.state == .finished ? item.finishedAt : nil)
             }
         }
         let stored = Stored(downloads: kept), url = file
@@ -540,6 +547,7 @@ final class DownloadManager: NSObject {
     /// The last step of `downloadDidFinish`, for a test: the item is finished, and opens if it was promised to.
     func debugFinish(_ item: DownloadItem) {
         item.state = .finished
+        item.finishedAt = Date()
         item.fractionCompleted = 1
         changed.send(item)
         openAndHandOff(item)
@@ -1464,6 +1472,7 @@ extension DownloadManager: WKDownloadDelegate {
         let item = DownloadItem(filename: destination.lastPathComponent, sourceURL: source, isPrivate: isPrivate, profile: profile)
         item.destination = destination
         item.state = .finished
+        item.finishedAt = Date()
         item.fractionCompleted = 1
         item.totalBytes = Int64(data.count)
         item.completedBytes = item.totalBytes
@@ -1588,6 +1597,7 @@ extension DownloadManager: WKDownloadDelegate {
         }
         item.part = nil
         item.state = .finished
+        item.finishedAt = Date()
         item.fractionCompleted = 1
         item.progressObservation = nil
         // The file's real size: a download that had to start over after a pause counts its first bytes twice.

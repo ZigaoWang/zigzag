@@ -123,10 +123,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             SignInCard.reposition(in: self)
             Toast.reposition(in: self)
             self.newTabNote.reposition()
-            if self.floatingDownloads.superview != nil {
+            // One on its way out is left to go.
+            if self.floatingDownloads.superview != nil, !self.floatingDownloads.dismissing {
                 if self.root.chromeSidebarShown { self.hideFloatingDownloads() } else { self.showFloatingDownloads() }
             }
             self.placeFloatingUpdate()
+            if DownloadsPanel.isOpen(in: self.window) || MiniListPanel.isOpen(in: self.window) {
+                self.root.sidebarContainer.layoutSubtreeIfNeeded()
+                DownloadsPanel.reposition(in: self.window)
+                MiniListPanel.reposition(in: self.window)
+            }
         }
         root.onInPageMiniLayout = { [weak self] _ in self?.inPageMini.browserLayoutChanged() }
         root.inPageMiniFrame = { [weak self] in
@@ -2143,16 +2149,22 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // With its shortcut, as the sidebar's Downloads button says it.
         (floatingDownloadsButton as? IconButton)?.toolTip = Shortcuts.tooltip(String(localized: "Downloads", comment: "Tooltip of the floating downloads button, shown while the sidebar is hidden."),
                                                                              for: #selector(showDownloads(_:)))
-        guard floatingDownloads.superview == nil else { return }
-        root.overlay.addSubview(floatingDownloads)
+        guard floatingDownloads.superview == nil || floatingDownloads.dismissing else { return }
+        // Wanted again on its way out, it turns round.
+        if floatingDownloads.superview == nil { root.overlay.addSubview(floatingDownloads) }
         floatingDownloads.growsFrom = CGPoint(x: 0.5, y: 0.5)
         floatingDownloads.present(arrival: .pop)
+        placeFloatingUpdate()
     }
 
     /// The panel closed, or the sidebar came back: the stand-in steps away.
     func hideFloatingDownloads() {
-        guard floatingDownloads.superview != nil, !DownloadsPanel.isOpen(in: window) else { return }
+        guard floatingDownloads.superview != nil, !floatingDownloads.dismissing, !DownloadsPanel.isOpen(in: window) else { return }
+        // A file on its way lands on it, and its landing opens the panel or sends the button off.
+        let sidebarShown = root.chromeSidebarShown || root.isSidebarFloatingVisible
+        guard sidebarShown || (flyingDownloads.isEmpty && flyingHandoffs.isEmpty) else { return }
         floatingDownloads.dismiss()
+        placeFloatingUpdate()
     }
 
     // MARK: The update card with the sidebar hidden
@@ -2194,7 +2206,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let width = root.sidebarWidth - Tokens.Sidebar.edge * 2
         let height = UpdateCard.height(for: state)
         var bottom = root.overlay.bounds.height - pad
-        if floatingDownloads.superview != nil { bottom = floatingDownloads.frame.minY - Tokens.Space.x2 }
+        if floatingDownloads.superview != nil, !floatingDownloads.dismissing { bottom = floatingDownloads.frame.minY - Tokens.Space.x2 }
         // Beside the folded column (#737), on the page.
         let column = root.isFolded ? root.dockedWidth : 0
         let x = root.sidebarOnRight ? root.overlay.bounds.width - column - width - pad : column + pad
