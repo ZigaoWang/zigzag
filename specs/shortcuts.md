@@ -123,6 +123,8 @@
   Test: WebAppWindowTests.actualSizeUndoesAPinch
 - ⌘P → print; a PDF prints as itself.
   No test yet.
+- ⌘P, or File › Print…, in an installed app's window → prints its page.
+  Test: WebAppWindowTests.theAppsMenuBarPrintsItsPage
 - ⌘S → Save Page As: a web archive, or the file itself for a PDF, image or text.
   No test yet.
 - ⌘O → pick a file; it opens in a new tab.

@@ -334,6 +334,8 @@ enum MainMenu {
             item(String(localized: "Show in Finder", comment: "File menu item of an installed app's window: shows the app itself, selected in its folder in Finder."), #selector(W.showAppInFinder(_:)), ""),
             .separator(),
             item(String(localized: "Close Window", comment: "File menu item."), #selector(NSWindow.performClose(_:)), "w"),
+            .separator(),
+            item(String(localized: "Print…", comment: "File menu item."), #selector(W.printPage(_:)), "p"),
         ]))
         main.addItem(submenu(String(localized: "Edit", comment: "A menu in the menu bar."), editItems(browser: false)))
         main.addItem(submenu(String(localized: "View", comment: "A menu in the menu bar."), [

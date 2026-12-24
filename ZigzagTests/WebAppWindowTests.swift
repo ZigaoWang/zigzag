@@ -298,6 +298,15 @@ struct WebAppWindowTests {
         #expect(built.menu.items.contains { $0.submenu === built.windows })
     }
 
+    @Test func theAppsMenuBarPrintsItsPage() throws {
+        let print = try #require(items(MainMenu.buildWebApp(name: "Wikipedia").menu).first { $0.keyEquivalent == "p" && $0.keyEquivalentModifierMask == [.command] })
+        #expect(print.title == "Print…")
+        #expect(print.action == #selector(WebAppWindowController.printPage(_:)))
+        let app = try openApp()
+        defer { app.window?.close() }
+        #expect(app.validateMenuItem(print))
+    }
+
     @Test func menuBarFollowsTheWindowInFront() {
         let browser = WebAppMenuBar.Bar(menu: NSMenu(title: "Zigzag"))
         var installed: [String] = []
