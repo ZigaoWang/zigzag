@@ -396,6 +396,15 @@ struct SettingsSearchTests {
         #expect(settings.debugFound.contains("How it works"))
     }
 
+    /// The Mac's languages arriving during a search bring back no row it doesn't match (#1057).
+    @Test func languagesArrivingDuringASearchKeepToIt() {
+        let settings = SettingsView(pane: .general)
+        settings.debugFind("pages into")
+        settings.debugShowLanguages([("de", "German"), ("fr", "French")])
+        #expect(settings.debugFound.contains("Translate pages into"))
+        #expect(!settings.debugFound.contains("Offer to translate"))
+    }
+
     /// Globe key shortcuts (Enter Full Screen) show the Globe first.
     @Test func globeKeyShowsInAShortcut() {
         let fullScreen = Shortcuts.Combo(key: "f", modifiers: NSEvent.ModifierFlags.function.rawValue)

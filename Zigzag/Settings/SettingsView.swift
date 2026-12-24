@@ -3125,16 +3125,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             PageTranslator.chosenLanguage = index == 0 ? nil : self.languages[index - 1].id
         }
         reloadTranslation()
-        Task { @MainActor in
-            languages = await PageTranslator.targetLanguages()
-            reloadTranslation()
-        }
+        Task { @MainActor in showLanguages(await PageTranslator.targetLanguages()) }
         // Always or Never chosen from a page's translate menu, here or in another window: the lists follow.
         translationToken = PageTranslator.choicesChanged.observe { [weak self] in
             guard let self else { return }
             self.reloadTranslation()
             if self.pane == .translation || self.isSearching { self.layoutDocument() }
         }
+    }
+
+    /// The languages this Mac translates into, once it has said which.
+    private func showLanguages(_ found: [(id: String, name: String)]) {
+        languages = found
+        reloadTranslation()
+        if pane == .translation || isSearching { layoutDocument() }
     }
 
     /// Extensions: the buttons over the list, which is read later.
@@ -5005,6 +5009,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Settings › Profiles listing this data from profiles in no list, as if just read from disk.
     func debugShowUnlisted(_ ids: [UUID]) { showUnlisted(ids) }
     var debugUnlistedRows: [NSView] { unlistedGroup.rows }
+    /// Settings › Translation as the Mac's languages arrive.
+    func debugShowLanguages(_ found: [(id: String, name: String)]) { showLanguages(found) }
     /// Settings › Profiles' rows, the first profile's first.
     var debugProfileRows: [ProfileSettingsRow] { profileRows }
     var debugSpaceRows: [SpaceSettingsRow] { spaceRows }
