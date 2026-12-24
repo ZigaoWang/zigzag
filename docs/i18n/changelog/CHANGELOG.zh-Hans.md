@@ -462,6 +462,13 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 历史记录和书签里的页面数和书签数，现在在俄语、波兰语等有多种复数形式的语言里也显示正确。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在开发者模式中，在页面上方输入的尺寸现在只用于它自己的标签页，按回车前切换到别的标签页也一样。以前只要点按一下尺寸，就可能改变下一个标签页的大小。按回车或 Esc 后，键盘输入会回到页面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 关闭开发者模式后，已经打开的页面重新载入后会恢复正常。以前改过的功能标志会在所有打开的标签页里继续生效。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用 Firefox 文件（.xpi）添加扩展时，表单现在会说明这是 Firefox 扩展，不再提到 Chrome 网上应用店。解压较大的文件时，Zigzag 也不会再卡住。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网页同时弹出对话框时，zigzag 命令现在只输出一次网页的回答；同一秒内截的多张图也会各存一个文件。以前回答会输出两次，后一张截图会覆盖前一张。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 网页因为某张图片很慢而还在载入时，AI 应用现在也能找到上面的文字；日期或数字的写法不对时，会告诉它该怎么写，而不是把输入框清空。没有指明标签页时，也会告诉它在哪个标签页里操作。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 列出最近关闭窗口的扩展，现在只能看到自己所在个人资料的标签页。以前，如果窗口里有两个个人资料的空间，它两边都能看到。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 扩展读取几千个书签或很长的历史记录时，Zigzag 不会再停顿一下；等你离开电脑才动作的扩展，现在各自按自己要求的时间来。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- AI 应用请求使用你的登录状态时，按 Esc 现在会先关掉前面的命令栏或菜单。以前会直接拒绝应用。边栏展开或折叠时，这张卡片也会留在网页中间。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 显示 AI 应用正在操作的那一条上，“停止”按钮现在会在显示完成时继续留着，点按仍会结束它们的访问。以前按钮会比那一条早一点消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

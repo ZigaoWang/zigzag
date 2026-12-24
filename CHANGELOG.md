@@ -455,6 +455,13 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Counts of pages and bookmarks in History and Bookmarks now read right in languages with several plural forms, like Russian and Polish. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In Developer Mode, a page size you type above the page stays with its own tab, also when you go to another tab before pressing Return. Before, just clicking the size could resize the next tab. After Return or Esc, the page has the keyboard again. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Turn Developer Mode off, and pages already open go back to normal when you reload them. Before, feature flags you had changed stayed on in every open tab. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Add an extension from a Firefox file (.xpi), and the sheet now calls it a Firefox extension and no longer mentions the Chrome Web Store. A large one no longer holds Zigzag up while it unpacks. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- The zigzag command now prints a page's answer once when the page also showed a dialog, and pictures it takes within the same second are saved as a file each. Before, the answer came twice, and each picture replaced the one before. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- AI apps now find text on a page that a slow picture keeps loading, and get told how a date or number has to be written instead of emptying the field. They're also told which tab they work in when they don't name one. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- An extension that lists your recently closed windows now sees only the tabs of its own profile. Before, a window with spaces from two profiles showed it both. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- An extension that reads thousands of bookmarks or a long history no longer makes Zigzag stop for a moment, and extensions that wait for you to be away each go by the time they asked for. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- While an AI app asks to use your sign-in, Esc now closes the command bar or a menu in front first. Before, it refused the app. The card also stays in the middle of the page when the sidebar opens or folds. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Stop, on the strip that shows AI apps at work, now stays while the strip says Done, and still ends their access. Before, the button went away a moment before the strip did. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

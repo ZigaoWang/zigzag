@@ -454,6 +454,13 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Liczba stron i zakładek w Historii i Zakładkach jest teraz podawana w poprawnej formie, na przykład „3 strony” i „2 zakładki”. Wcześniej było „3 stron”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - W Trybie programisty rozmiar strony wpisany nad stroną zostaje przy swojej karcie, także gdy przed naciśnięciem Return przejdziesz do innej. Wcześniej samo kliknięcie rozmiaru mogło zmienić następną kartę. Po Return lub Esc klawiatura wraca do strony. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Po wyłączeniu Trybu programisty otwarte już strony wracają do normy, gdy je odświeżysz. Wcześniej zmienione flagi funkcji pozostawały włączone we wszystkich otwartych kartach. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy dodajesz rozszerzenie z pliku Firefoksa (.xpi), arkusz mówi teraz, że to rozszerzenie Firefoksa, i nie wspomina już o Chrome Web Store. Duży plik nie zatrzymuje już Zigzaga podczas rozpakowywania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Polecenie zigzag wypisuje teraz odpowiedź strony raz, gdy strona pokazała też okno dialogowe, a zrzuty zrobione w tej samej sekundzie zapisuje w osobnych plikach. Wcześniej odpowiedź pojawiała się dwa razy, a każdy zrzut zastępował poprzedni. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Aplikacje AI znajdują teraz tekst na stronie, którą wciąż ładuje wolny obrazek, i dowiadują się, jak zapisać datę lub liczbę, zamiast czyścić pole. Wiedzą też, w której karcie pracują, gdy żadnej nie podadzą. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Rozszerzenie, które pokazuje ostatnio zamknięte okna, widzi teraz tylko karty swojego profilu. Wcześniej w oknie z przestrzeniami dwóch profili widziało karty obu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Rozszerzenie, które czyta tysiące zakładek albo długą historię, nie zatrzymuje już Zigzaga na chwilę, a rozszerzenia czekające, aż odejdziesz od Maca, kierują się każde swoim czasem. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy aplikacja AI prosi o użycie twojego logowania, Esc zamyka teraz najpierw pasek poleceń lub menu z przodu. Wcześniej odrzucał prośbę aplikacji. Karta zostaje też na środku strony, gdy pasek boczny się otwiera lub zwija. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Przycisk „Zatrzymaj” na pasku pokazującym pracę aplikacji AI zostaje teraz, dopóki pasek mówi, że skończyły, i nadal odcina im dostęp. Wcześniej znikał chwilę przed paskiem. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

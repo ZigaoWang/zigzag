@@ -459,6 +459,13 @@
 - 瀏覽記錄和書籤裡的頁面數和書籤數，現在在俄文、波蘭文等有多種複數形式的語言裡也顯示正確。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在開發者模式中，在頁面上方輸入的尺寸現在只用於它自己的分頁，按 Return 前切換到別的分頁也一樣。以前只要點一下尺寸，就可能改變下一個分頁的大小。按 Return 或 Esc 後，鍵盤輸入會回到頁面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 關閉開發者模式後，已經開啟的頁面重新載入後會恢復正常。以前改過的功能旗標會在所有開啟的分頁裡繼續生效。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用 Firefox 檔案（.xpi）加入延伸功能時，表單現在會說明這是 Firefox 延伸功能，不再提到 Chrome 線上應用程式商店。解壓縮較大的檔案時，Zigzag 也不會再卡住。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網頁同時跳出對話框時，zigzag 指令現在只輸出一次網頁的回答；同一秒內擷取的多張圖也會各存一個檔案。以前回答會輸出兩次，後一張截圖會取代前一張。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 網頁因為某張圖片很慢而還在載入時，AI App 現在也能找到上面的文字；日期或數字的寫法不對時，會告訴它該怎麼寫，而不是把欄位清空。沒有指明分頁時，也會告訴它在哪個分頁裡操作。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 列出最近關閉視窗的延伸功能，現在只能看到自己所在個人資料的分頁。以前，如果視窗裡有兩個個人資料的空間，它兩邊都能看到。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 延伸功能讀取幾千個書籤或很長的瀏覽記錄時，Zigzag 不會再停頓一下；等你離開電腦才動作的延伸功能，現在各自依自己要求的時間來。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- AI App 要求使用你的登入狀態時，按 Esc 現在會先關掉前面的指令列或選單。以前會直接拒絕 App。側邊欄展開或收合時，這張卡片也會留在網頁中間。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 顯示 AI App 正在操作的那一條上，「停止」按鈕現在會在顯示完成時繼續留著，按一下仍會結束它們的取用權限。以前按鈕會比那一條早一點消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
