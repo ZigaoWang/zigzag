@@ -4164,6 +4164,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if SitePanel.isOpen(in: window) { SitePanel.closeCurrent() }
         if DownloadsPanel.isOpen(in: window) { DownloadsPanel.closeCurrent() }
         if MiniListPanel.isOpen(in: window) { MiniListPanel.closeCurrent() }
+        closeBookmarkPanel()
         if let editor = SpaceEditorPanel.current, editor.window === window { editor.close() }
         // Nor the zoomed pane's Esc, or Autohide's pointer reveal.
         if let monitor = zoomEscMonitor { EventMonitors.remove(monitor) }
@@ -4518,7 +4519,7 @@ extension BrowserWindowController: TabHost {
     /// others when they open, and previews and the link bubble stay away while any of them is up.
     var hasFloatingPanel: Bool {
         switcher.isActive || commandBar.isVisible || SitePanel.isOpen(in: window) || DownloadsPanel.isOpen(in: window) || ReaderOptions.isOpen(in: window)
-            || MiniListPanel.isOpen(in: window)
+            || MiniListPanel.isOpen(in: window) || BookmarkPanel.isOpen(in: window)
             || SpaceEditorPanel.current?.controller === self || desk.isVisible || iconPicker != nil
     }
 
@@ -4527,11 +4528,17 @@ extension BrowserWindowController: TabHost {
         IconPickerPanel.current.flatMap { $0.window === window ? $0 : nil }
     }
 
+    /// The panel Bookmark Page… opened in this window, what's in it kept.
+    private func closeBookmarkPanel() {
+        if BookmarkPanel.isOpen(in: window) { BookmarkPanel.current?.close(keeping: true) }
+    }
+
     func closeFloatingPanels() {
         if commandBar.isVisible { commandBar.dismiss(restoringFocus: false) }
         SitePanel.closeCurrent()
         DownloadsPanel.closeCurrent()
         MiniListPanel.closeCurrent()
+        closeBookmarkPanel()
         ReaderOptions.closeCurrent()
         SpaceEditorPanel.current?.close()
         iconPicker?.close()
@@ -6197,6 +6204,7 @@ extension BrowserWindowController: CommandBarHost {
         SitePanel.closeCurrent()
         DownloadsPanel.closeCurrent()
         MiniListPanel.closeCurrent()
+        closeBookmarkPanel()
         ReaderOptions.closeCurrent()
         SpaceEditorPanel.current?.close()
         previews.hide()

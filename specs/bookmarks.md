@@ -10,6 +10,11 @@ bookmarks and folders in your order.
 - Bookmarks › Bookmark Page…, Bookmark Page… right after Pin in a tab's or a pinned tab's right-click menu, in the bookmarks bar's right-click menu, or in the command bar → the page is bookmarked at once, and a panel at the top of the page shows its name and folder to change; Done, Return or Esc closes it, Remove takes the bookmark out again.
   Test: BookmarkEditorTests.bookmarkPageBookmarksAtOnceAndThePanelEditsIt
   Test: BookmarkEditorTests.theRowMenusOfferBookmarkPageAfterPin
+- Return or Esc typed in another field while the panel is up (Find's) → that field's, and the panel stays.
+  Test: BookmarkEditorTests.keysTypedInFindAreNotThePanels
+- The command bar or another panel opened over the panel, or its window closed → the panel closes, what's in it kept.
+  Test: BookmarkEditorTests.thePanelAndTheCommandBarTakeEachOthersPlace
+  Test: BookmarkEditorTests.closingTheWindowKeepsWhatsInThePanel
 - Bookmark Link… right after Pin Link in a page's right-click menu over a link → the link is bookmarked without opening it, named after its text, with the same panel.
   Test: PinLinkTests.bookmarkLinkIsNeverStoppedAsAPopUp
   Test: PinLinkTests.aLinkIsNamedAfterItsText

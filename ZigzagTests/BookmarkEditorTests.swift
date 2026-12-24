@@ -80,6 +80,64 @@ struct BookmarkEditorTests {
         #expect(BookmarkStore.shared.tree(profile)[made.id]?.title == "")
     }
 
+    /// Return and Esc typed in Find are Find's: the panel stays, and takes them again once you're back in it.
+    @Test func keysTypedInFindAreNotThePanels() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, _, done) = Self.window()
+        defer { done() }
+        let window = try #require(controller.window)
+        controller.bookmarkPage(nil)
+        let panel = try #require(BookmarkPanel.current)
+        controller.findBar.show()
+        defer { controller.findBar.hide() }
+        let typing = try #require(window.firstResponder as? NSText)
+        #expect(!typing.isDescendant(of: panel))
+        NSApp.sendEvent(try NSEvent.key(36, typed: "\r", in: window))
+        #expect(BookmarkPanel.current === panel && controller.findBar.isVisible)
+        NSApp.sendEvent(try NSEvent.key(53, typed: "\u{1b}", in: window))
+        #expect(BookmarkPanel.current === panel && !controller.findBar.isVisible)
+        window.makeFirstResponder(panel.name.field)
+        NSApp.sendEvent(try NSEvent.key(36, typed: "\r", in: window))
+        #expect(BookmarkPanel.current == nil)
+    }
+
+    /// One floating thing at a time: the command bar takes the panel's place, what was typed in the panel kept, and
+    /// the panel takes the command bar's. Another window's panels leave it be.
+    @Test func thePanelAndTheCommandBarTakeEachOthersPlace() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, _, done) = Self.window()
+        defer { done() }
+        let (other, doneOther) = BookmarkStoreTests.window()
+        defer { doneOther() }
+        let profile = controller.bookmarkProfile, bar = controller.commandBar
+        controller.bookmarkPage(nil)
+        let panel = try #require(BookmarkPanel.current)
+        #expect(controller.hasFloatingPanel && !BookmarkPanel.isOpen(in: other.window))
+        other.closeFloatingPanels()
+        #expect(BookmarkPanel.current === panel)
+        panel.name.stringValue = "Typed"
+        bar.show(mode: .newTab)
+        defer { bar.dismiss() }
+        #expect(BookmarkPanel.current == nil && bar.debugFieldHasKeys)
+        #expect(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).map(\.title) == ["Typed"])
+        controller.bookmarkPage(nil)
+        #expect(BookmarkPanel.isOpen(in: controller.window) && !bar.isVisible)
+    }
+
+    @Test func closingTheWindowKeepsWhatsInThePanel() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, _, done) = Self.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        let monitors = EventMonitors.counts["BookmarkPanel", default: 0]
+        controller.bookmarkPage(nil)
+        try #require(BookmarkPanel.current).name.stringValue = "Typed"
+        controller.window?.close()
+        #expect(BookmarkPanel.current == nil)
+        #expect(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).map(\.title) == ["Typed"])
+        #expect(EventMonitors.counts["BookmarkPanel", default: 0] == monitors)
+    }
+
     @Test func bookmarkingAgainEditsTheSameBookmark() async throws {
         await BookmarkStoreTests.loaded()
         let (controller, _, done) = Self.window()

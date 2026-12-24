@@ -4,6 +4,7 @@ import AppKit
 /// change. Done, Return, Esc or a click elsewhere keep what's in it; Remove takes the bookmark out.
 final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
     private(set) static weak var current: BookmarkPanel?
+    static func isOpen(in window: NSWindow?) -> Bool { current?.superview != nil && current?.window === window }
 
     private let header = DialogHeader(title: "")
     private let nameLabel = Label(String(localized: "Name", comment: "Label of the name field in the panel Bookmark Page… opens over a bookmarked page."), font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
@@ -119,6 +120,7 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
     /// Shows the panel for bookmark `id` at the top of the window's page.
     static func show(_ id: UUID, profile: UUID, isNew: Bool, in controller: BrowserWindowController) {
         current?.close(keeping: true)
+        controller.closeFloatingPanels()
         let editor = BookmarkPanel(bookmark: id, profile: profile, isNew: isNew, controller: controller)
         editor.slidesFromTop = true
         controller.root.overlay.addSubview(editor)
@@ -141,7 +143,9 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
     private func watch() {
         guard let window = controller?.window else { return }
         monitors.append(EventMonitors.add(matching: .keyDown) { [weak self] event in
-            guard let self, event.window === window, !self.isClosing else { return event }
+            guard let self, event.window === window, !self.isClosing, !ConfirmSheet.isUp(over: self) else { return event }
+            // Another field you're typing in, as Find's, keeps its keys.
+            if let text = window.firstResponder as? NSText, !text.isDescendant(of: self) { return event }
             // A word still being composed (Chinese, Japanese) keeps its Return.
             if (window.firstResponder as? NSTextView)?.hasMarkedText() == true { return event }
             switch event.keyCode {
