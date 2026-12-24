@@ -337,8 +337,8 @@ final class WindowManager {
         return true
     }
 
-    /// Tabs saved, or pins and favorites made: read once, from what's on disk.
-    private static let hasBeenUsed: Bool = {
+    /// Tabs saved, or pins and favorites made: read once, from what's on disk. Tests set their own.
+    static var hasBeenUsed: Bool = {
         let tabs = SavedSession.load()?.state.windows
             .contains { window in window.spaces.contains { !$0.tabs.isEmpty } || !window.bookmarkTabs.isEmpty } ?? false
         return tabs || !Library.shared.allBookmarkIDs.isEmpty
@@ -356,6 +356,12 @@ final class WindowManager {
             restored.window?.makeKeyAndOrderFront(nil)
             return restored
         }
+        // The welcome is up: the browser window waiting behind it opens when it's done, and a second one never would.
+        if url == nil, !isPrivate, Self.needsOnboarding, let welcome = WelcomeWindowController.shared,
+           let waiting = controllers.last(where: { !$0.tabManager.isPrivate && $0.window?.isVisible == false && $0.window?.isMiniaturized == false }) {
+            welcome.window?.makeKeyAndOrderFront(nil)
+            return waiting
+        }
         // With shared tabs (#162), everyday windows share; private ones have their own.
         let shared = isPrivate ? nil : sharedStore
         let manager = TabManager(spaceID: spaceID ?? keyController?.tabManager.currentSpaceID, isPrivate: isPrivate, store: shared)
@@ -371,7 +377,7 @@ final class WindowManager {
         }
         let controller = makeController(manager: manager, frame: frame, sidebarVisible: keyController?.root.isSidebarShown ?? true,
                                         sidebarFolded: keyController?.root.showsFolded, sidebarWidth: keyController?.root.preferredSidebarWidth)
-        let firstLaunch = url == nil && !isPrivate && Self.needsOnboarding
+        let firstLaunch = url == nil && !isPrivate && Self.needsOnboarding && WelcomeWindowController.shared == nil
         if firstLaunch {
             // First launch is its own moment: the welcome window, then the browser.
             WelcomeWindowController.show { [weak controller] in

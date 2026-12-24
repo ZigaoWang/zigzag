@@ -103,6 +103,68 @@ import Testing
         #expect(shown.url == nil)
     }
 
+    // MARK: The welcome
+
+    /// A first launch: the welcome up and its browser window waiting behind it, unseen. The welcome is an empty window
+    /// here, as the real one loads pictures from the web.
+    private func withTheWelcomeUp(_ body: (_ waiting: BrowserWindowController, _ welcome: NSWindow) throws -> Void) async throws {
+        let windows = WindowManager.shared, defaults = UserDefaults.standard, key = "ImportOfferDismissed"
+        defer { windows.forgetClosedForTesting() }
+        try await closeLeftoverWindows(windows)
+        let dismissed = defaults.bool(forKey: key), used = WindowManager.hasBeenUsed
+        defer {
+            defaults.set(dismissed, forKey: key)
+            WindowManager.hasBeenUsed = used
+        }
+        defaults.set(true, forKey: key)
+        let waiting = windows.newWindow(showCommandBar: false, placement: .behind)
+        defer { everyday(windows).forEach { $0.window?.close() } }
+        waiting.window?.orderOut(nil)
+        let welcome = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: true)
+        welcome.isReleasedWhenClosed = false
+        WelcomeWindowController.shared = WelcomeWindowController(window: welcome)
+        defer {
+            WelcomeWindowController.shared = nil
+            welcome.close()
+        }
+        WindowManager.hasBeenUsed = false
+        defaults.removeObject(forKey: key)
+        try #require(WindowManager.needsOnboarding)
+        try body(waiting, welcome)
+    }
+
+    /// getting-started.md: "⌘N, New Window in the Dock icon's menu or a click on the Dock icon, with the welcome up →
+    /// the welcome comes forward and no other window is made".
+    @Test func askingForAWindowDuringTheWelcomeMakesNone() async throws {
+        try await withTheWelcomeUp { waiting, welcome in
+            let app = try #require(NSApp.delegate as? AppDelegate)
+            let asks: [(name: String, ask: () -> Void)] = [
+                ("⌘N", { app.newWindow(nil) }),
+                ("the Dock icon", { _ = app.applicationShouldHandleReopen(NSApp, hasVisibleWindows: true) }),
+            ]
+            for (name, ask) in asks {
+                welcome.orderOut(nil)
+                ask()
+                let open = everyday(WindowManager.shared)
+                #expect(open.count == 1 && open.first === waiting, "\(name) made another window")
+                #expect(welcome.isVisible, "\(name) left the welcome where it was")
+                #expect(waiting.window?.isVisible == false, "\(name) showed the window early")
+            }
+        }
+    }
+
+    /// getting-started.md: "⌘N from a browser window open in front of the welcome → a new window, as usual".
+    @Test func aNewWindowInFrontOfTheWelcomeIsShown() async throws {
+        try await withTheWelcomeUp { first, _ in
+            first.window?.orderFront(nil)
+            let made = WindowManager.shared.newWindow(showCommandBar: false)
+            #expect(made !== first)
+            #expect(made.window?.isVisible == true)
+            // You're browsing now: the next launch brings both back rather than the welcome.
+            #expect(!WindowManager.needsOnboarding)
+        }
+    }
+
     // MARK: Files that can't be read
 
     /// A folder of its own, removed afterwards.

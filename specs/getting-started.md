@@ -1,5 +1,11 @@
 # Getting Started
 
+## The welcome
+- ⌘N, New Window in the Dock icon's menu or a click on the Dock icon, with the welcome up → the welcome comes forward and no other window is made; the browser window waiting behind it opens once the welcome is done.
+  Test: SessionSafetyTests.askingForAWindowDuringTheWelcomeMakesNone
+- ⌘N from a browser window open in front of the welcome → a new window, as usual.
+  Test: SessionSafetyTests.aNewWindowInFrontOfTheWelcomeIsShown
+
 ## Skip
 - Skip on a step → the next step's own card, at once, with no word that the skipped one was done; the ring moves to what the next step points at, or goes away if it points at nothing.
   Test: TutorialTests.skipGoesStraightToTheNextStep
