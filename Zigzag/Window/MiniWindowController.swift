@@ -3774,6 +3774,7 @@ final class MiniStripView: TitlebarStrip {
         let fieldX = min(max(fieldLeft, round(bounds.midX - fieldWidth / 2)), fieldRight - fieldWidth)
         anchor.frame = NSRect(x: fieldX, y: y, width: fieldWidth, height: h)
     }
+                || (!popupClose.isHidden && (view === siteButton || view === copyButton))
 
     #if DEBUG
     /// minihover <name>|off: shows one of the strip's controls as under the pointer, for screenshots.
