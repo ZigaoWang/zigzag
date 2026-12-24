@@ -309,8 +309,9 @@ struct FileViewerTests {
             tab.reload()
             for _ in 0..<200 where asked.withLock({ $0 }) < 5 || tab.quickLookViewer?.showsMessage != true { try await Task.sleep(for: .milliseconds(50)) }
             try await Task.sleep(for: .milliseconds(500))
-            #expect(tab.quickLookViewer?.showsMessage == true && tab.shownURL == picky, "\(byPage)")
-            #expect(asked.withLock({ $0 }) == 5, "\(byPage)")
+            let state = "\(byPage): \(tab.shownURL?.path ?? "-"), page \(page.url?.path ?? "-") \(page.title ?? "-") loading \(page.isLoading), viewer \(tab.quickLookViewer != nil) \(tab.quickLookViewer?.file?.lastPathComponent ?? "-")"
+            #expect(tab.quickLookViewer?.showsMessage == true && tab.shownURL == picky, "\(state)")
+            #expect(asked.withLock({ $0 }) == 5, "\(state)")
         }
     }
 

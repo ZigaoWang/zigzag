@@ -524,6 +524,7 @@ struct PageComesForwardTests {
         defer { controller.window?.close() }
         let window = try #require(controller.window as? BrowserWindow)
         window.debugActsKey = true
+        window.orderBack(nil)
         _ = tab.load(site)
         let page = tab.ensureWebView()
         #expect(await until { !page.isLoading && page.title == "/" && page.window === window && !page.bounds.isEmpty })
@@ -535,12 +536,12 @@ struct PageComesForwardTests {
         try await body(controller, tab, page)
     }
 
-    /// The page has the keys and its own process knows: only then does WebKit pass on what it asks.
+    /// The page is seen with the keys and its own process knows: only then does WebKit pass on what it asks.
     private func hasKeys(_ page: WKWebView) async -> Bool {
         let isFocused = await until { page.window?.makeFirstResponder(page) == true }
         guard isFocused else { return false }
         for _ in 0..<250 {
-            if (try? await page.evaluateJavaScript("document.hasFocus()")) as? Bool == true { return true }
+            if (try? await page.evaluateJavaScript("document.hasFocus() && document.visibilityState == 'visible'")) as? Bool == true { return true }
             try? await Task.sleep(for: .milliseconds(20))
         }
         return false

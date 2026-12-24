@@ -2223,7 +2223,7 @@ struct MiniPlayerDockTests {
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func aQuickOutAndBackLeavesNoCardAndAnUntouchedPage() async throws {
-        var floatingPlaces = Set<String>()
+        var floatingPlaces = Set<String>(), floatingHeights = [CGFloat]()
         for docked in [false, true] {
             try await autoplaying { controller, manager, tab, other in
                 let player = controller.miniPlayer, sidebar = controller.sidebar
@@ -2243,11 +2243,12 @@ struct MiniPlayerDockTests {
                 player.debugTaken = { taken += 1 }
                 defer { player.debugTaken = nil }
                 let list = try #require(sidebar.list.enclosingScrollView)
-                var slotOpened = false, places = Set<String>()
+                var slotOpened = false, places = Set<String>(), heights = [CGFloat]()
                 // Looked at every frame: whether room was ever made for the video, and where the list and rows lie.
                 @MainActor func look() {
                     if sidebar.dockOpen { slotOpened = true }
-                    places.insert("list \(NSStringFromRect(list.frame))")
+                    places.insert("list \(NSStringFromPoint(list.frame.origin)) \(list.frame.width)")
+                    heights.append(list.frame.height)
                     for (i, row) in sidebar.nowPlayingCards.enumerated() where !row.isLeaving { places.insert("row \(i) \(NSStringFromRect(row.frame))") }
                 }
                 for round in 0..<5 {
@@ -2277,7 +2278,16 @@ struct MiniPlayerDockTests {
                 #expect(taken == 0, "\(docked): the page was taken \(taken) times")
                 // No room was ever made in the sidebar, and docked, nothing lay anywhere it doesn't lie floating.
                 #expect(!slotOpened, "\(docked): the sidebar made room for the video")
-                if docked { #expect(places.isSubset(of: floatingPlaces), "\(docked): moved to \(places.subtracting(floatingPlaces).sorted())") } else { floatingPlaces = places }
+                // The list glides as the row below it comes and goes: only how far counts.
+                let least = try #require(heights.min()), most = try #require(heights.max())
+                if docked {
+                    #expect(places.isSubset(of: floatingPlaces), "\(docked): moved to \(places.subtracting(floatingPlaces).sorted())")
+                    let floating = (try #require(floatingHeights.first), try #require(floatingHeights.last))
+                    #expect(least >= floating.0 && most <= floating.1, "\(docked): \(least) to \(most), floating \(floating)")
+                } else {
+                    floatingPlaces = places
+                    floatingHeights = [least, most]
+                }
                 let after = try await page()
                 #expect(after == before && after.count == 10 && after[8] == 0 && after[9] == 0, "\(docked): \(before) → \(after)")
                 // Away for good, it follows, and its page goes into the card once you've stayed away.
