@@ -139,6 +139,14 @@ struct ErrorPageTests {
         #expect(ErrorPage.phrased("此连接不是私密连接", language: "zh-Hans") == "此连接不是私密连接")
     }
 
+    /// The path to a setting is never broken at its ›.
+    @Test func thePathToASettingHoldsTogether() {
+        let mark = "\u{a0}›\u{a0}"
+        #expect(ErrorPage.phrased("another server in Settings › Network, then", language: "en") == "another server in Settings\(mark)Network, then")
+        let phrases = ErrorPage.phrased("接続を確認するか、設定 › ネットワークで別のサーバを選んでから", language: "ja").components(separatedBy: "<wbr>")
+        #expect(phrases.contains { $0.hasPrefix("設定\(mark)ネット") }, "\(phrases)")
+    }
+
     @Test func nothingGetsOutOfItsText() {
         #expect(ErrorPage.escape(#"<script>"a" & 'b'</script>"#) == "&lt;script&gt;&quot;a&quot; &amp; &#39;b&#39;&lt;/script&gt;")
         let hostile = URL(string: "https://example.com/%3Cscript%3Ealert(1)%3C/script%3E?q=%22%3E%3Cimg")!

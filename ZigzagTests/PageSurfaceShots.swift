@@ -179,7 +179,7 @@ struct PageSurfaceShots {
                                 let key = message.replacingOccurrences(of: server, with: "%@")
                                 said = strings.localizedString(forKey: key, value: message, table: nil).replacingOccurrences(of: "%@", with: server)
                             }
-                            html = html.replacingOccurrences(of: ErrorPage.escape(word), with: ErrorPage.phrased(said, language: language))
+                            html = html.replacingOccurrences(of: ErrorPage.phrased(word, language: "en"), with: ErrorPage.phrased(said, language: language))
                         }
                     }
                     let page = WKWebView(frame: NSRect(origin: .zero, size: size))

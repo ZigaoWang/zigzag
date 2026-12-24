@@ -765,7 +765,9 @@ enum ErrorPage {
 
     /// `text`, escaped, with the places Japanese may break marked: before a word that starts a phrase, not before the
     /// particles and endings that belong to the word they follow. WebKit breaks it between any two letters otherwise.
+    /// In every language the path to a setting ("Settings › Network") holds together at its ›.
     static func phrased(_ text: String, language: String) -> String {
+        let text = text.replacingOccurrences(of: " › ", with: "\u{a0}›\u{a0}")
         guard language.hasPrefix("ja") else { return escape(text) }
         let words = NLTokenizer(unit: .word)
         words.setLanguage(.japanese)
@@ -778,8 +780,8 @@ enum ErrorPage {
             let opening = between.last.map { "「『（(〈《“".contains($0) } == true
             let starts = end > text.startIndex && !(text[range].first.map(isKana) ?? true)
             out += escape(String(opening ? between.dropLast() : between))
-            // After a mark any word may start a line.
-            if starts || (!between.isEmpty && end > text.startIndex) { out += "<wbr>" }
+            // After a mark any word may start a line, but not after a path's ›.
+            if !between.contains("›"), starts || (!between.isEmpty && end > text.startIndex) { out += "<wbr>" }
             if opening, let bracket = between.last { out += escape(String(bracket)) }
             out += escape(String(text[range]))
             end = range.upperBound
