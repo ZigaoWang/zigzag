@@ -121,6 +121,8 @@
   Test: PopupWindowTests.aPrivatePopUpKeepsYourZoomWhileOnTheSite
 - ⌘0 on a page you've pinched in on → its usual size, in an installed app's window as in a tab.
   Test: WebAppWindowTests.actualSizeUndoesAPinch
+- Page zoom changed in Settings › Appearance → open pages at the old one take the new one at once, in tabs, installed apps' windows and Minis; a site with its own zoom, and a Mini's section, keep theirs.
+  Test: ZoomStepperTests.pageZoomReachesInstalledAppsAndMinis
 - ⌘P → print; a PDF prints as itself.
   No test yet.
 - ⌘P, or File › Print…, in an installed app's window → prints its page.

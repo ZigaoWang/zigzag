@@ -1222,11 +1222,14 @@ enum ZoomLevels {
         return steps.contains { abs($0 - zoom) < 0.001 } ? CGFloat(zoom) : 1
     }
 
-    /// Open pages at the old default switch now to the new one. Manually zoomed pages keep their zoom.
+    /// Open pages at the old default switch now to the new one, in installed apps' windows and Minis too. Manually
+    /// zoomed pages keep their zoom, and so does a Mini's section, whose zoom is its layout's.
     static func defaultZoomChanged(from old: CGFloat) {
         let new = defaultZoom
         guard abs(new - old) >= 0.001 else { return }
-        for tab in WindowManager.shared.everyOpenTab {
+        let tabs = WindowManager.shared.everyOpenTab + WebAppWindowController.all.map(\.tab)
+            + MiniWindowController.all.filter { $0.section == nil }.map(\.tab)
+        for tab in tabs {
             guard let webView = tab.webView, let url = tab.url, !hasOwnZoom(url),
                   abs(webView.pageZoom - old) < 0.001 else { continue }
             webView.pageZoom = new
