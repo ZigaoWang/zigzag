@@ -176,6 +176,7 @@ enum BookmarksPage {
             "WORDS": words,
             "STYLE": PageStyle.css(theme: HistoryPage.theme(for: webView)),
             "ICON": PageStyle.iconScript,
+            "COUNTED": PageCount.script,
             "TITLE": PageStyle.title(pageTitle),
             "SEARCH": PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search bookmarks", comment: "Placeholder of the search field on the Bookmarks page."))),
             "MARK": WordmarkView.svg(class: "mark", label: nil),
@@ -203,15 +204,9 @@ enum BookmarksPage {
 
     /// What the page's script says, in Zigzag's language; {n} and {query} stand for what it fills in.
     private static var words: String {
-        let many = 1_000_000_007
-        func counted(_ text: (Int) -> String) -> String {
-            text(many).replacingOccurrences(of: String.localizedStringWithFormat("%lld", many), with: "{n}")
-                .replacingOccurrences(of: String(many), with: "{n}")
-        }
         func bookmarks(_ n: Int) -> String { String(localized: "\(n) bookmarks", comment: "Item in a list of what a browser holds or what came over, in the Import window.") }
-        let words: [String: String] = [
-            "one": bookmarks(1).replacingOccurrences(of: "1", with: "{n}"),
-            "many": counted(bookmarks),
+        let words: [String: Any] = [
+            "bookmarks": PageCount.forms(bookmarks),
             "noMatch": String(localized: "No bookmarks match “\("{query}")”.", comment: "On the Bookmarks page when a search finds nothing. The placeholder is what was typed."),
             "empty": String(localized: "Pages you bookmark show up here.", comment: "On the Bookmarks page while there are no bookmarks at all, above a button that imports them."),
             "emptyFolder": String(localized: "Nothing in this folder yet.", comment: "On the Bookmarks page in a folder with nothing in it."),
@@ -327,7 +322,7 @@ mark { background: none; color: inherit; font-weight: 600; }
 const ask = (body) => window.webkit.messageHandlers.%HANDLER%.postMessage(body);
 const words = %WORDS%;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
-const counted = (n) => fill(n === 1 ? words.one : words.many, { n });
+%COUNTED%
 const places = document.getElementById('places');
 const rowsBox = document.getElementById('rows');
 const head = document.getElementById('head');
@@ -402,7 +397,7 @@ function row(item) {
   r.dataset.id = item.id;
   r.draggable = true;
   if (item.folder) {
-    r.append(el('span', 'glyph folder-icon'), el('span', 'title', item.title), el('span', 'where', counted(item.count)));
+    r.append(el('span', 'glyph folder-icon'), el('span', 'title', item.title), el('span', 'where', counted(words.bookmarks, item.count)));
     r.onclick = (e) => { if (!e.shiftKey) go(item.id); };
   } else {
     r.href = item.url; r.title = item.url;

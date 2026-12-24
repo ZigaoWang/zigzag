@@ -471,6 +471,7 @@ enum HistoryPage {
             "WORDS": words,
             "STYLE": PageStyle.css(theme: theme(for: webView)),
             "ICON": PageStyle.iconScript,
+            "COUNTED": PageCount.script,
             "TITLE": PageStyle.title(heading),
             "SEARCH": PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search history", comment: "Placeholder of the search field on the History page."))),
             "MARK": WordmarkView.svg(class: "mark", label: nil),
@@ -480,7 +481,7 @@ enum HistoryPage {
     }
 
     /// What the page's script says, in Zigzag's language: {n}, {from}, {to} and {query} stand for what it fills in.
-    /// Counts come as the singular and the rest, since the script counts again as pages are removed.
+    /// The pages of a stack or a session come in each plural form, since the script counts again as pages are removed.
     private static var words: String {
         // A number no translation holds, to find where the count goes.
         let many = 1_000_000_007
@@ -490,12 +491,11 @@ enum HistoryPage {
                 .replacingOccurrences(of: String(many), with: "{n}")
         }
         func pages(_ n: Int) -> String { String(localized: "\(n) pages", comment: "Count of pages in a session, or under a site, on the History page.") }
-        let words: [String: String] = [
+        let words: [String: Any] = [
             // The locale the page writes times in, like "en-US" ("2:10 PM") or "zh-Hans" ("14:10").
             "locale": Words.dates.identifier(.bcp47),
             "span": String(localized: "\("{from}") to \("{to}")", comment: "The time a session or a site's pages span on the History page, like “2:10 to 4:45 PM”."),
-            "page": pages(1).replacingOccurrences(of: "1", with: "{n}"),
-            "pages": counted(pages),
+            "pages": PageCount.forms(pages),
             "removePages": counted { n in String(localized: "Remove \(n) Pages from History", comment: "Tooltip of the × on a site's group of pages on the History page. Always two or more.") },
             "showMore": counted { n in String(localized: "Show \(n) More", comment: "Button under a site's first hundred pages on the History page.") },
             "removePage": String(localized: "Remove from History", comment: "Tooltip of the × on a page on the History page."),
@@ -620,7 +620,8 @@ const ask = (body) => window.webkit.messageHandlers.%HANDLER%.postMessage(body);
 // Zigzag's words, in its language; fill() puts in what {n}, {from}, {to} or {query} stand for.
 const words = %WORDS%;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
-const pages = (n) => fill(n === 1 ? words.page : words.pages, { n });
+%COUNTED%
+const pages = (n) => counted(words.pages, n);
 const list = document.getElementById('list');
 const empty = document.getElementById('empty');
 const query = document.getElementById('query');

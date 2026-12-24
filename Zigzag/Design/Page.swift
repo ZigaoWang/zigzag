@@ -273,6 +273,25 @@ nonisolated enum HTMLEscape {
     static func attribute(_ text: String) -> String { escape(text, in: .attribute) }
 }
 
+/// A count's words for a page whose script counts for itself: a text for each plural form a language can have, `{n}`
+/// where the number goes. The script picks among them as the catalog would ("3 страницы", "21 страница").
+nonisolated enum PageCount {
+    static func forms(_ text: (Int) -> String) -> [String: String] {
+        // 1, 3 and 5 take the three forms Russian and Polish have; the last is a number no translation holds.
+        ["one": 1, "few": 3, "many": 5, "other": 1_000_000_007].mapValues { number in
+            // As written in the sentence, with the language's digit grouping ("1,000,000,007"), or plain where it has none.
+            text(number).replacingOccurrences(of: String.localizedStringWithFormat("%lld", number), with: "{n}")
+                .replacingOccurrences(of: String(number), with: "{n}")
+        }
+    }
+
+    /// `counted(forms, n)`, with the page's `fill`.
+    static let script = """
+    const plural = new Intl.PluralRules(document.documentElement.lang);
+    const counted = (forms, n) => fill(forms[plural.select(n)] ?? forms.other, { n });
+    """
+}
+
 /// Fills the `%TOKEN%` placeholders of a page template in one pass. Tokens are read only from the template, never from
 /// a value already put in, so a name that contains `%TITLE%` stays text instead of becoming markup.
 nonisolated enum PageTemplate {

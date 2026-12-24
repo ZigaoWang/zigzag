@@ -1,4 +1,5 @@
 import Foundation
+import JavaScriptCore
 import Testing
 @testable import Zigzag
 
@@ -187,6 +188,32 @@ struct LocalizationTests {
         #expect(Words.lowercasedForList("Cookie 分区详情") == "Cookie 分区详情")
         #expect(Words.lowercasedForList("Détails des cookies") == "Détails des cookies")
         #expect(Words.lowercasedForList("") == "")
+    }
+
+    /// History and the Bookmarks page count by themselves: each number takes its language's own form, "3 страницы" and
+    /// "21 страница" in Russian, "3 zakładki" and "21 zakładek" in Polish (#1057).
+    @Test(arguments: [("ru", "%lld pages", ["1 страница", "3 страницы", "5 страниц", "21 страница", "22 страницы"]),
+                      ("pl", "%lld bookmarks", ["1 zakładka", "3 zakładki", "5 zakładek", "21 zakładek", "22 zakładki"]),
+                      ("fr", "%lld pages", ["1 page", "3 pages", "5 pages", "21 pages", "22 pages"]),
+                      ("ja", "%lld pages", ["1ページ", "3ページ", "5ページ", "21ページ", "22ページ"])])
+    func aPagesOwnCountsTakeTheLanguagesForms(_ language: String, _ key: String, _ expected: [String]) throws {
+        let entry = try #require(try Self.catalog()[key] as? [String: Any])
+        let locale = try #require((entry["localizations"] as? [String: [String: Any]])?[language])
+        let plural = try #require((locale["variations"] as? [String: [String: Any]])?["plural"] as? [String: [String: [String: String]]])
+        // The catalog's text for the numbers asked for here, by the language's rule for them.
+        func text(_ number: Int) -> String {
+            let form = [1: "one", 3: "few", 5: "many"][number] ?? "other"
+            return (plural[form] ?? plural["other"])?["stringUnit"]?["value"]?.replacingOccurrences(of: "%lld", with: String(number)) ?? ""
+        }
+        let context = try #require(JSContext())
+        context.setObject(PageCount.forms(text), forKeyedSubscript: "forms" as NSString)
+        context.evaluateScript("""
+        const document = { documentElement: { lang: '\(language)' } };
+        const fill = (text, values) => text.replace(/\\{(\\w+)\\}/g, (m, k) => (k in values ? String(values[k]) : m));
+        \(PageCount.script)
+        """)
+        #expect(context.exception == nil, "\(String(describing: context.exception))")
+        #expect(context.evaluateScript("[1, 3, 5, 21, 22].map((n) => counted(forms, n))")?.toArray() as? [String] == expected)
     }
 
     // MARK: Chinese localizations

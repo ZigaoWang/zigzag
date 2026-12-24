@@ -101,6 +101,8 @@
   Test: HistoryPageTests.iconsFollowThePagesLook
 - The space's color changes, or Increase Contrast turns on, with one of these pages, a folder or a file open → the page takes it at once, one in a space you've left too.
   Test: InternalPageTests.anOpenPageTakesItsSpacesNewColor
+- A count on History or the Bookmarks page (3 pages, 21 bookmarks) → in the language's own form for that number, as everywhere else in Zigzag.
+  Test: LocalizationTests.aPagesOwnCountsTakeTheLanguagesForms
 - A search that matches nothing, however long → says so in lines no wider than the other pages' empty line, a long address broken where it must be.
   Test: HistoryPageTests.aLongSearchWithNoMatchStaysInItsColumn
 
