@@ -218,6 +218,8 @@
   Test: EverydayFlowsTests.aPinsRowFollowsItsPageInTheBackground
 - A site that sends a pinned page on as it loads (calendar.google.com) → that's its page too: its row never says it wandered.
   Test: EverydayFlowsTests.aPinSentOnAsItLoadsHasntWandered
+- Double-click Back to Pinned Page → the page goes back and stays loaded; a click on the × after that unloads it.
+  Test: EverydayFlowsTests.aDoubleClickOnBackToPinnedPageOnlyGoesBack
 - A pinned tab wanders off its address, or gets back to it, while you're on another tab → its row and its × say so at once.
   Test: EverydayFlowsTests.aPinsRowFollowsItsPageInTheBackground
   Test: EverydayFlowsTests.aPinnedSplitsRowFollowsItsPagesInTheBackground

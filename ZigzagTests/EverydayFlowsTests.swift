@@ -852,6 +852,33 @@ import WebKit
         }
     }
 
+    /// pinning.md: "Double-click Back to Pinned Page → the page goes back and stays loaded"; a click on the × after that
+    /// unloads it.
+    @Test func aDoubleClickOnBackToPinnedPageOnlyGoesBack() async throws {
+        try await inWindow(["A", "B"], addressed: [1]) { controller, tabs in
+            let manager = controller.tabManager
+            manager.bookmarkTab(tabs[1], in: space)
+            let pin = try #require(tabs[1].bookmarkID)
+            tabs[1].load(URL(string: "http://127.0.0.1:9/elsewhere")!)
+            await settle()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let row = try #require(controller.sidebar.list.row(forBookmark: pin) as? TabRowView)
+            row.isHovered = true
+            row.layoutSubtreeIfNeeded()
+            #expect(!row.closeButton.isHidden && row.closeButton.toolTip == "Back to Pinned Page")
+            let start = ProcessInfo.processInfo.systemUptime
+            try click(row.closeButton, over: row.closeButton, count: 1, at: start)
+            try click(row.closeButton, over: row.closeButton, count: 2, at: start + 0.1)
+            #expect(manager.bookmarkTab(for: pin) === tabs[1] && tabs[1].isLoaded)
+            await settle()
+            #expect(!row.isAway && row.closeButton.toolTip == "Unload Page")
+            try await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+            try click(row.closeButton, over: row.closeButton, count: 1, at: start + 60)
+            let unloaded = await until { manager.bookmarkTab(for: pin) == nil }
+            #expect(unloaded)
+        }
+    }
+
     /// tabs.md: "Double-click the × of the last tab in the list → only that tab closes"; a double-click that begins on
     /// the empty space still opens a new tab.
     @Test func aDoubleClickOnTheLastTabsCloseButtonOnlyClosesIt() async throws {

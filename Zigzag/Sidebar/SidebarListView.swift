@@ -1714,10 +1714,15 @@ final class SidebarListView: NSView {
                 if let bookmark = Library.shared.bookmark(opening) { self.delegate?.listOpenBookmark(bookmark) }
             }
             // Away from its page, the button says "Back to Pinned Page", and does that. Otherwise the × unloads the page,
-            // in a split the part's alone, as a middle-click there does.
+            // in a split the part's alone, as a middle-click there does. The second click of a double-click on it lands on
+            // the × it has become, and leaves the page loaded.
+            var wentBack: (pin: UUID, at: TimeInterval)?
             row.onClose = { [weak self, weak row] in
                 guard let self, let row, let page = row.closingPage else { return }
+                let now = ProcessInfo.processInfo.systemUptime
+                if let wentBack, wentBack.pin == page.bookmarkID, now - wentBack.at < NSEvent.doubleClickInterval { return }
                 guard row.closingAway, let pin = page.bookmarkID else { self.delegate?.listClose(page); return }
+                wentBack = (pin, now)
                 self.manager?.resetBookmarkTab(pin)
             }
             // Away from its pinned page or back on it, in front or not, the row shows it: a turn later, as a page that has
