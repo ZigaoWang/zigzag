@@ -1902,8 +1902,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     // MARK: The page
 
     private func showPage() {
-        asleepCard?.removeFromSuperview()
-        asleepCard = nil
+        root.asleepCard = nil
         if let section {
             // A section's page starts with its fixed CSS layout viewport in place and a capped render frame from the
             // first byte of the first load. The frame and pageZoom keep the CSS layout fixed; magnification restores
@@ -1933,17 +1932,14 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     // MARK: A page that isn't running
 
     /// The card over the preview's room while the row's page isn't running.
-    private var asleepCard: EdgeAsleepPageView?
+    private var asleepCard: EdgeAsleepPageView? { root.asleepCard }
 
     /// Puts the card over the previewed page; the page is never loaded for it. `onClick`: a click on the card.
     func showAsleepCard(onClick: (() -> Void)? = nil) {
-        let card = asleepCard ?? EdgeAsleepPageView(frame: root.overlay.bounds)
-        card.autoresizingMask = [.width, .height]
-        card.frame = root.overlay.bounds
+        let card = asleepCard ?? EdgeAsleepPageView(frame: root.card.frame)
         card.onClick = onClick
         card.show(tab: tab)
-        if card.superview !== root.overlay { root.overlay.addSubview(card) }
-        asleepCard = card
+        root.asleepCard = card
     }
 
     /// Test seam: the card's title while it is out.
@@ -3509,6 +3505,15 @@ final class MiniRootView: SpaceFrameView {
     let bar = PageBarView()
     let strip = MiniStripView()
     let card = PageCardView()
+    /// In the page's place while it isn't running: over it, and under the strip as the page is.
+    var asleepCard: EdgeAsleepPageView? {
+        didSet {
+            guard asleepCard !== oldValue else { return }
+            oldValue?.removeFromSuperview()
+            placeAsleepCard()
+            needsLayout = true
+        }
+    }
     /// Over the page: the link under the pointer, a site's question, a toast.
     let overlay = PassthroughView()
     /// Over the whole window: the command bar.
@@ -3607,6 +3612,11 @@ final class MiniRootView: SpaceFrameView {
             addSubview(bar, positioned: .below, relativeTo: card)
             addSubview(strip, positioned: .below, relativeTo: card)
         }
+        placeAsleepCard()
+    }
+
+    private func placeAsleepCard() {
+        if let asleepCard { addSubview(asleepCard, positioned: .above, relativeTo: card) }
     }
 
     var cardFrame: NSRect {
@@ -3755,6 +3765,7 @@ final class MiniRootView: SpaceFrameView {
         bar.frame = chromeFrame
         strip.frame = chromeFrame
         card.frame = cardFrame
+        asleepCard?.frame = card.frame
         overlay.frame = card.frame
         attentionEdge.frame = AttentionEdge.frame(forPage: card.frame, sidebarOnRight: BrowserRootView.sidebarOnRight)
         let waiting = attentionWaiting?() ?? 0

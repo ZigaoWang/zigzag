@@ -785,6 +785,47 @@ struct EdgeSidebarTests {
         #expect(manager.selectedTab === selectedBefore)
     }
 
+    /// What a press at the middle of `view` in the preview's window lands on.
+    private func pressed(at view: NSView, in mini: MiniWindowController) throws -> NSView? {
+        let content = try #require(mini.window?.contentView)
+        return content.hitTest(view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil))
+    }
+
+    /// The card is the page's place, under the preview's toolbar like the page: the toolbar comes down over it and its
+    /// buttons can be pressed; elsewhere, and once the toolbar is up, the card has the press (#1057).
+    @Test func theToolbarComesDownOverAnAsleepCard() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/second"])
+        defer { done() }
+        tabs[1].ensureWebView()
+        tabs[1].suspend(because: "test", chosen: true)
+        #expect(await until { tabs[1].isAsleep && !tabs[1].isLoaded })
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        let strip = mini.root.strip
+        mini.window?.layoutIfNeeded()
+        let card = try #require(mini.root.asleepCard)
+        #expect(card.frame == mini.root.card.frame)
+        #expect(try pressed(at: strip.openButton, in: mini) !== strip.openButton)
+
+        mini.root.pointerMoved(to: NSPoint(x: 4, y: 1))
+        mini.window?.layoutIfNeeded()
+        #expect(mini.root.chromeRevealed)
+        let buttons: [InteractiveView] = [strip.openButton, strip.expandButton, strip.reloadButton, strip.siteButton, strip.copyButton]
+        for button in buttons {
+            #expect(!button.isHidden)
+            #expect(try pressed(at: button, in: mini) === button)
+        }
+        #expect(try pressed(at: mini.root, in: mini) === card)
+        // A press beside its buttons is the toolbar's, not a click on the card.
+        strip.mouseDown(with: try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: NSPoint(x: 4, y: 4), modifierFlags: [], timestamp: 0,
+                                                              windowNumber: mini.window?.windowNumber ?? 0, context: nil, eventNumber: 0,
+                                                              clickCount: 1, pressure: 1)))
+        #expect(mini.asleepCardTitle != nil && !tabs[1].isLoaded)
+
+        mini.root.setChromeRevealed(false, animated: false)
+        #expect(mini.root.hitTest(NSPoint(x: mini.root.frame.midX, y: mini.root.frame.maxY - 4)) === card)
+    }
+
     /// A previewed page that asks to be shown by itself (a video's Return, a close prompt) never brings Zigzag forward
     /// while nobody has clicked into the preview (#1015).
     @Test func aPreviewedPageNeverBringsTheBrowserForwardByItself() async throws {
