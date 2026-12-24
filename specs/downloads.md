@@ -227,6 +227,9 @@
   Test: PageDownloadsTests.anUnnamedResponseIsHandedOffAsAGuess
   Test: PageDownloadsTests.aClickedDownloadLinkIsHandedOffAsAGuess
   Test: PageDownloadsTests.aDownloadStartedDirectlyIsHandedOffUnderWebKitsName
+- A handoff's `{mime}` → the type the server sent, for every download that has an answer from it: one the page starts itself, Download Linked File, or a File handoff answered at the click.
+  Test: PageDownloadsTests.aDownloadStartedDirectlyIsHandedOffWithItsType
+  Test: PageDownloadsTests.aClickedDownloadLinkHandsOffItsFileWithItsType
 - A JSON-RPC or XML-RPC rule's parameter that is only `{filename}`, when the name is a guess → left out, the member with its key or the item from its list, so the service names the file itself (aria2's `out`); a known name is sent.
   Test: DownloadRuleTests.aKnownNameIsSentAndAGuessedOneIsLeftToTheService
 - A guessed name inside a longer value, in a script's arguments or `ZIGZAG_FILENAME`, an Open URL template or a folder → used as it is; a call's own parameters, the outermost list, are read by place, so none is left out.

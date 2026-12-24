@@ -502,7 +502,9 @@ final class DownloadManager: NSObject {
             pendingFileHandoffs[key] = waiting.isEmpty ? nil : waiting
             return nil
         }
-        let pending = waiting.remove(at: index)
+        var pending = waiting.remove(at: index)
+        // Answered at the click, before the server said what the file is.
+        if pending.request.mime.isEmpty { pending.request.mime = (response.mimeType ?? "").lowercased() }
         pendingFileHandoffs[key] = waiting.isEmpty ? nil : waiting
         return pending
     }
@@ -1153,6 +1155,7 @@ extension DownloadManager: WKDownloadDelegate {
             var handoff = DownloadHandoff.Request(url: url, referrer: download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) },
                                                   pageOrigin: startedAt ?? SiteOrigin.of(owner.url ?? download.webView?.url),
                                                   filename: handoffName.filename, filenameIsKnown: handoffName.isKnown,
+                                                  mime: (response.mimeType ?? "").lowercased(),
                                                   space: Library.shared.space(owner.spaceID)?.name ?? "",
                                                   dataStore: download.webView?.configuration.websiteDataStore,
                                                   isPrivate: Self.isPrivate(download),

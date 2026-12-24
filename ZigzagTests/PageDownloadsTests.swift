@@ -278,12 +278,13 @@ struct PageDownloadsTests {
 
     /// A rule that takes this test's unnamed files and nothing else, already answered Hand Off; `body` gets what each
     /// handoff carried. The rule runs `/usr/bin/true`, so nothing leaves the test.
-    private func handingOffUnnamedFiles(_ body: (Setup, _ handedOff: @escaping () -> [DownloadHandoff.Request]) async throws -> Void) async throws {
+    private func handingOffUnnamedFiles(_ type: DownloadRule.HandoffType = .url,
+                                        _ body: (Setup, _ handedOff: @escaping () -> [DownloadHandoff.Request]) async throws -> Void) async throws {
         let setup = try await Setup()
         var action = DownloadRuleAction(kind: .runScript)
         action.scriptPath = "/usr/bin/true"
         var rule = DownloadRule(name: "Unnamed \(UUID().uuidString)", applies: .downloads, match: .contains,
-                                pattern: "127.0.0.1:\(setup.site.port ?? 0)/unnamed/", action: action)
+                                pattern: "127.0.0.1:\(setup.site.port ?? 0)/unnamed/", action: action, handoffType: type)
         rule.handoffAnswer = "handOff"
         let store = DownloadRulesStore.shared
         store.replace(store.rules + [rule])
@@ -367,6 +368,31 @@ struct PageDownloadsTests {
             #expect(request?.filenameIsKnown == true)
             #expect(recordName(for: request) == "report.pdf")
             #expect(setup.savedNames.isEmpty)
+        }
+    }
+
+    /// A download the navigation never saw hands off the type the server sent with it, as its URL or as a file.
+    @Test func aDownloadStartedDirectlyIsHandedOffWithItsType() async throws {
+        for type in [DownloadRule.HandoffType.url, .file] {
+            try await handingOffUnnamedFiles(type) { setup, handedOff in
+                let page = try await setup.tab().ensureWebView()
+                let address = URL(string: setup.site.absoluteString + "/unnamed/said/368736fb-8b86-480b-a671-043adefc80b0")!
+                page.startDownload(using: URLRequest(url: address)) { DownloadManager.shared.track($0, window: nil) }
+                let request = try await theHandoff(handedOff)
+                #expect(request?.mime == "application/pdf", "\(type)")
+            }
+        }
+    }
+
+    /// A File handoff answered at the click, before any response, has the type once the server has sent it.
+    @Test func aClickedDownloadLinkHandsOffItsFileWithItsType() async throws {
+        try await handingOffUnnamedFiles(.file) { setup, handedOff in
+            let tab = try await setup.tab()
+            _ = try await tab.ensureWebView().callAsyncJavaScript(
+                "const a = anchor('/unnamed/said/report.pdf', ''); document.body.append(a); a.click();", contentWorld: .page)
+            let request = try await theHandoff(handedOff)
+            #expect(request?.mime == "application/pdf")
+            #expect(setup.savedNames == ["report.pdf"])
         }
     }
 }
