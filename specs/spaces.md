@@ -81,6 +81,8 @@
   Test: SpaceIconSizeTests.manySpacesScrollBeforeIconsShrink
 - Scroll that row → it stays where you put it while pages load or play; going to another space, moving the one you're in or changing the row's width brings the one you're in back into sight.
   Test: SpaceSwitchLookTests.aScrolledRowOfSpacesStaysPut
+- Drop a tab where a key has scrolled out of sight, on + or Downloads → that space doesn't take it.
+  Test: SpaceSwitchLookTests.aSpaceScrolledOutOfSightTakesNoDrop
 - Drag a space's key along the bar → the space moves where the bar showed.
   Test: SpaceReorderTests.aDropMovesTheSpaceWhereTheBarShowed
 - Hover or press a space key → the same washes as the toolbar's buttons; a press shrinks it in place.

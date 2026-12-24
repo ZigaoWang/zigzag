@@ -342,6 +342,23 @@ struct SpaceSwitchLookTests {
         #expect(row.frame.minX < 0, "at another width the space you're in comes into sight")
     }
 
+    /// Something carried over + or Downloads never goes to a space whose key has scrolled under them (#1057).
+    @Test func aSpaceScrolledOutOfSightTakesNoDrop() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (sidebar, spaces, row, strip) = try crowdedRow()
+        let window = NSWindow(contentRect: sidebar.frame, styleMask: [.titled], backing: .buffered, defer: true)
+        window.contentView = sidebar
+        sidebar.layoutSubtreeIfNeeded()
+        try #require(row.frame.minX == 0)
+        func middle(_ view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil) }
+        let keys = spaces.compactMap { sidebar.dot(for: $0.id) as? SpaceDotView }
+        let end = strip.convert(strip.bounds, to: nil).maxX
+        let first = try #require(keys.first), past = try #require(keys.first { middle($0).x > end })
+        #expect(sidebar.spaceDot(at: middle(first)) == first.spaceID && first.isDropTarget)
+        #expect(sidebar.spaceDot(at: middle(past)) == nil && !past.isDropTarget && !first.isDropTarget)
+    }
+
     /// OKLab lightness of an opaque color.
     private func lightness(_ c: [CGFloat]) -> Double {
         OKLab.lab(r: OKLab.decode(c[0]), g: OKLab.decode(c[1]), b: OKLab.decode(c[2])).l

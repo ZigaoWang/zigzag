@@ -3050,11 +3050,17 @@ final class SidebarView: NSView {
     func spaceDot(at windowPoint: NSPoint) -> UUID? {
         var found: UUID?
         for dot in dots where !dot.isHidden {
-            let inside = dot.bounds.contains(dot.convert(windowPoint, from: nil))
+            let inside = isDot(dot, at: windowPoint)
             dot.isDropTarget = inside
             if inside { found = dot.spaceID }
         }
         return found
+    }
+
+    /// Whether a space's dot is in sight under a window point: never while folded, nor scrolled past the row's ends.
+    func isDot(_ dot: SpaceDotView, at windowPoint: NSPoint) -> Bool {
+        !dot.isHidden && !dotStrip.isHidden && dotStrip.bounds.contains(dotStrip.convert(windowPoint, from: nil))
+            && dot.bounds.contains(dot.convert(windowPoint, from: nil))
     }
 
     func clearDropTargets() { dots.forEach { $0.isDropTarget = false } }

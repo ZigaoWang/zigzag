@@ -2333,6 +2333,31 @@ struct SidebarIconsTests {
         #expect(manager.currentTabs.contains { $0.displayTitle == "Mail" }, "\(manager.currentTabs.map(\.displayTitle))")
     }
 
+    /// Folded, the open sidebar's space keys take nothing: a tab held and let go over the foot where they'd be stays in
+    /// its space (#1057).
+    @Test func aTabLetGoOverTheFootStaysInItsSpace() async throws {
+        let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C"])
+        defer { close() }
+        let home = tabs[0].spaceID, work = Library.shared.addSpace(name: "Work").id
+        // Open first, so the keys have had their places.
+        controller.root.setSidebarForm(.full, animated: false)
+        settle(controller)
+        controller.root.setSidebarForm(.folded, animated: false)
+        settle(controller)
+        let sidebar = controller.sidebar
+        let start = try grab({ sidebar.list.row(for: tabs[0]) }, out: true, in: controller)
+        let key = middle(try #require(sidebar.dot(for: work))), foot = try #require(sidebar.downloadsButton.superview)
+        try #require(foot.convert(foot.bounds, to: nil).contains(key), "over the foot")
+        #expect(sidebar.spaceDot(at: key) == nil)
+        try await carry(from: start, to: key, in: controller) {
+            // Longer than a key held over takes to open its space.
+            try? await Task.sleep(for: .milliseconds(600))
+            #expect(manager.currentSpaceID == home)
+        }
+        #expect(manager.currentSpaceID == home && tabs[0].spaceID == home)
+        #expect(manager.tabs(in: home).contains { $0 === tabs[0] })
+    }
+
     /// The sidebar out over the column is the whole sidebar: its row's ×, middle-click and click are the row's.
     @Test func theSlideOutsRowIsTheRowCloseMiddleClickAndClick() throws {
         try with(["addressBarPlace": "off"]) {

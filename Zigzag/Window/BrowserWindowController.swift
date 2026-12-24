@@ -4671,8 +4671,8 @@ extension BrowserWindowController: SidebarDelegate {
     func listDragHoverSpace(at windowPoint: NSPoint) -> UUID? {
         // The same dot holds still: only a move onto another one, or off them, changes what is lit. Read from the dot as
         // it is now, so dots that moved or were made again mid-drag are never answered from where they were.
-        if let dragDot, let dot = sidebar.dot(for: dragDot) as? SpaceDotView, !dot.isHidden, dot.isDropTarget,
-           dot.bounds.contains(dot.convert(windowPoint, from: nil)) { return dragDot }
+        if let dragDot, let dot = sidebar.dot(for: dragDot) as? SpaceDotView, dot.isDropTarget,
+           sidebar.isDot(dot, at: windowPoint) { return dragDot }
         dragDot = sidebar.spaceDot(at: windowPoint)
         return dragDot
     }
