@@ -247,7 +247,7 @@ nonisolated final class LiveFetcher: Sendable {
             let (continuation, result) = lock.withLock { () -> (CheckedContinuation<Result<(HTTPURLResponse, Data), Failure>, Never>?, Result<(HTTPURLResponse, Data), Failure>) in
                 defer { done = nil }
                 if tooBig { return (done, .failure(.tooBig)) }
-                if let error = error as? URLError, [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(error.code) { return (done, .failure(.offline)) }
+                if let error = error as? URLError, [.notConnectedToInternet, .dataNotAllowed].contains(error.code) { return (done, .failure(.offline)) }
                 if (error as? URLError)?.code == .appTransportSecurityRequiresSecureConnection { return (done, .failure(.insecure)) }
                 guard error == nil, let response else { return (done, .failure(.unreachable)) }
                 return (done, .success((response, body)))
@@ -372,6 +372,8 @@ final class LiveFolders {
     var now: () -> Date = Date.init
     var isLowPower: () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }
     private(set) var isOnline = true
+    /// Folders whose last fetch found the Mac offline. Not in `State`: an older Zigzag couldn't read the file.
+    private var offline: Set<UUID> = []
     private var running: Set<UUID> = []
     private var timer: Timer?
     private var monitor: NWPathMonitor?
@@ -395,11 +397,7 @@ final class LiveFolders {
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
-            DispatchQueue.main.async {
-                guard let self, self.isOnline != online else { return }
-                self.isOnline = online
-                if online { self.refreshDue() }
-            }
+            DispatchQueue.main.async { self?.networkChanged(online: online) }
         }
         monitor.start(queue: DispatchQueue(label: "app.zigzag.live-folders", qos: .utility))
         self.monitor = monitor
@@ -420,6 +418,12 @@ final class LiveFolders {
         guard let state = states[folderID] else { return State() }
         guard let source = state.source, let now = library.folder(folderID)?.live?.source, !now.isSame(as: source) else { return state }
         return State()
+    }
+
+    /// Why the folder's last fetch failed, for its menu; nil when it didn't.
+    func failure(_ folderID: UUID) -> String? {
+        if offline.contains(folderID) { return String(localized: "You’re offline.", comment: "Why a live folder couldn't refresh, in its menu in the sidebar.") }
+        return state(folderID).problem?.message
     }
 
     // MARK: Unread
@@ -465,6 +469,15 @@ final class LiveFolders {
         Task { for folder in due { await refresh(folder.id) } }
     }
 
+    /// Back online, the folders that couldn't be fetched for want of a connection are due.
+    func networkChanged(online: Bool) {
+        guard isOnline != online else { return }
+        isOnline = online
+        guard online else { return }
+        for id in offline { states[id]?.next = nil }
+        refreshDue()
+    }
+
     func refreshNow(_ folderID: UUID) { Task { await refresh(folderID) } }
 
     /// A fetch of the folder is under way.
@@ -503,6 +516,7 @@ final class LiveFolders {
         state.source = live.source
         // Lowered since, the folder has let go of pages: set back, it needs them all again.
         if state.count != live.limit { state.count = nil }
+        offline.remove(folderID)
         let now = now()
         switch outcome {
         case .unchanged:
@@ -527,6 +541,7 @@ final class LiveFolders {
             state.next = LiveSchedule.next(after: now, failures: state.failures, lowPower: isLowPower(), retryAfter: wait)
         case .offline:
             // Not the source's fault: tried again when the Mac is back online, or in a few minutes.
+            offline.insert(folderID)
             state.next = now.addingTimeInterval(LiveSchedule.firstRetry)
         }
         states[folderID] = state

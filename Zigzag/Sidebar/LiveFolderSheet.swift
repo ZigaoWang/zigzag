@@ -360,9 +360,9 @@ extension SidebarMenus {
             updated.append(Item(updatedTitle(checked, now: live.now()), symbol: "clock", enabled: false) {})
         }
         var problem: [NSMenuItem] = []
-        if let reason = live.state(folder.id).problem {
+        if let reason = live.failure(folder.id) {
             problem.append(.sectionHeader(title: String(localized: "Couldn’t Refresh", comment: "Heading in a live folder's menu in the sidebar, over why its feed couldn't be fetched.")))
-            problem.append(Item(reason.message, symbol: "exclamationmark.triangle", enabled: false) {})
+            problem.append(Item(reason, symbol: "exclamationmark.triangle", enabled: false) {})
             problem.append(Item(String(localized: "Try Again", comment: "Item in a live folder's menu in the sidebar, after it couldn't refresh."), symbol: Symbol.reload) { live.refreshNow(folder.id) })
         }
         var open: [NSMenuItem] = []

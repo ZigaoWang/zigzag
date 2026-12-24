@@ -13921,6 +13921,12 @@
         "value": "Sin conexión"
       }
     },
+    "You’re offline.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "No hay conexión a internet."
+      }
+    },
     "You’re signed in to your sites here too. You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",

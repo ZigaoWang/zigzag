@@ -1352,6 +1352,8 @@ struct SidebarRowMenuTests {
             let failed = titles(SidebarMenus.folderMenu(for: shown, controller: controller))
             #expect(Array(failed.prefix(5)) == ["Updated Just Now", "-", "Couldn’t Refresh", LiveProblem.status(500).message, "Try Again"])
             #expect(!failed.contains("Refresh Now"))
+            LiveFolders.shared.apply(.offline, to: folder.id)
+            #expect(Array(titles(SidebarMenus.folderMenu(for: shown, controller: controller)).prefix(5)) == ["Updated Just Now", "-", "Couldn’t Refresh", "You’re offline.", "Try Again"])
             // Deleted with its pages, and back with ⌘Z.
             controller.deleteLiveFolderWithUndo(folder.id)
             #expect(Library.shared.folder(folder.id) == nil)

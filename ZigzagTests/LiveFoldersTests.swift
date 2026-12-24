@@ -372,7 +372,7 @@ struct LiveFoldersTests {
         }
     }
 
-    /// Offline isn't the feed's fault: no failure counted, tried again soon.
+    /// Offline isn't the feed's fault: no failure counted, its menu says why, and it's tried again soon.
     @Test func offlineCountsNoFailure() {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
@@ -387,6 +387,36 @@ struct LiveFoldersTests {
         #expect(live.state(folder.id).failures == 0)
         #expect(live.state(folder.id).problem == nil)
         #expect(live.state(folder.id).next == clock.addingTimeInterval(LiveSchedule.firstRetry))
+        #expect(live.failure(folder.id) == "You’re offline.")
+        live.apply(.failed(.notAFeed, retryAfter: nil), to: folder.id)
+        #expect(live.failure(folder.id) == LiveProblem.notAFeed.message)
+        live.apply(.unchanged, to: folder.id)
+        #expect(live.failure(folder.id) == nil)
+    }
+
+    /// What a fetch without a connection left is fetched as the network returns. A server that drops the connection
+    /// has failed as any other does.
+    @Test func whatOfflineHeldUpIsFetchedOnceBackOnline() async throws {
+        let feed = URL(string: "https://example.com/offline.xml")!
+        try await withFolder(.feed(feed, found: feed)) { live, folder, _ in
+            let clock = Date(timeIntervalSince1970: 6_000_000)
+            live.now = { clock }
+            Server.answer(feed.absoluteString, .init(error: .notConnectedToInternet))
+            await live.refresh(folder.id)
+            #expect(live.state(folder.id).failures == 0 && live.failure(folder.id) != nil)
+            live.networkChanged(online: false)
+            Server.answer(feed.absoluteString, .init(body: Self.rss([("1", "One")])))
+            live.networkChanged(online: true)
+            for _ in 0..<500 where titles(folder.id).isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(titles(folder.id) == ["One"])
+            #expect(live.failure(folder.id) == nil)
+
+            Server.answer(feed.absoluteString, .init(error: .networkConnectionLost))
+            await live.refresh(folder.id)
+            await live.refresh(folder.id)
+            #expect(live.state(folder.id).problem == .unreachable)
+            #expect(live.state(folder.id).next == clock.addingTimeInterval(2 * LiveSchedule.firstRetry))
+        }
     }
 
     // MARK: The folder's pages

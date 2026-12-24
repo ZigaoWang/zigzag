@@ -296,6 +296,8 @@
   Test: LiveFoldersTests.fetchesAgainOnlyForWhatChanged
 - A fetch that fails → no alert; the folder's menu says Couldn’t Refresh with the reason and Try Again.
   Test: SidebarRowMenuTests.aLiveFoldersMenuReadsRefreshesEditsAndDeletes
+- A fetch while the Mac is offline → its menu says so the same way, no failure counts against the feed, and it's fetched as soon as the network is back.
+  Test: LiveFoldersTests.whatOfflineHeldUpIsFetchedOnceBackOnline
 - Dragging a page out of a live folder → it's pinned where it's dropped, and the folder keeps its own; nothing can be dropped into one.
   Test: LiveFoldersTests.itsPagesAreItsFeedsAlone
 - Delete Live Folder → the folder and its pages go; ⌘Z brings them back.

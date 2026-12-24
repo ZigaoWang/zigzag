@@ -14450,6 +14450,12 @@
         "value": "Вы не в сети"
       }
     },
+    "You’re offline.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Вы не в сети."
+      }
+    },
     "You’re signed in to your sites here too. You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",

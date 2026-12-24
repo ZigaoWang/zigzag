@@ -13357,6 +13357,12 @@
         "value": "오프라인 상태임"
       }
     },
+    "You’re offline.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "오프라인 상태입니다."
+      }
+    },
     "You’re signed in to your sites here too. You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
