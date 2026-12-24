@@ -449,10 +449,11 @@ final class ConfirmSheet: NSView {
 
 extension NSView {
     /// Whether this sheet has the window's keys. Over a page of a browser window (Settings), it leaves them to whatever
-    /// has the keyboard outside that page: the new tab bar, the sidebar, the page beside it.
+    /// has the keyboard outside that page: the new tab bar, the sidebar, the page beside it. A view around the page has
+    /// it when nothing does, as after a rename in the sidebar.
     var sheetHasKeyboard: Bool {
         guard let page = sequence(first: self, next: { $0.superview }).first(where: { $0 is PageCardView }),
               let responder = window?.firstResponder as? NSView else { return true }
-        return responder.isDescendant(of: page)
+        return responder.isDescendant(of: page) || page.isDescendant(of: responder)
     }
 }

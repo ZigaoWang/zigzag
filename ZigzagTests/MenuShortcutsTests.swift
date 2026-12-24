@@ -345,6 +345,35 @@ import Testing
         }
     }
 
+    /// A rename in the sidebar gives the keyboard to the window's content, around the page: a form or a question over
+    /// Settings has it then, ⌘W too.
+    @Test func sheetsOverSettingsHaveTheKeysAfterARename() async throws {
+        try await inWindow([nil]) { controller, _ in
+            SettingsPage.open(in: controller)
+            #expect(await until { controller.tabManager.selectedTab?.settingsView?.window != nil })
+            let settings = try #require(controller.tabManager.selectedTab?.settingsView), window = try #require(controller.window)
+            let enter = try NSEvent.key(36, typed: "\r", in: window), esc = try NSEvent.key(53, typed: "\u{1b}", in: window)
+            let close = try NSEvent.key(13, .command, typed: "w", in: window), content = try #require(window.contentView)
+            var answers: [Bool] = []
+
+            for (key, answer) in [(enter, true), (esc, false)] {
+                let form = FormSheet.show(in: settings, title: "Add a Site", rows: [.init(label: nil, view: FilledField(placeholder: "Name"))], confirmTitle: "Add") { answers.append($0) }
+                #expect(window.makeFirstResponder(content) && window.firstResponder === content)
+                #expect(form.handle(close, in: window) == nil)
+                #expect(form.handle(key, in: window) == nil)
+                #expect(answers.last == answer)
+
+                ConfirmSheet.show(in: settings, title: "Clear the cache?", message: "Pages load again.", confirmTitle: "Clear") { answers.append($0) }
+                let question = try #require(settings.subviews.last as? ConfirmSheet)
+                #expect(window.makeFirstResponder(content) && window.firstResponder === content)
+                #expect(question.handle(close, in: window) == nil)
+                #expect(question.handle(key, in: window) == nil)
+                #expect(answers.last == answer)
+            }
+            #expect(answers.count == 4)
+        }
+    }
+
     /// ⌃⇧= is New Split View, as in Arc (#931): it opens the command bar, and again closes it. Where it isn't offered,
     /// the item is off and the keys do nothing, as with the other items.
     @Test func controlShiftEqualsOpensNewSplitView() async throws {
