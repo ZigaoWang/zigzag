@@ -615,10 +615,16 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
         }
     }
 
-    /// Requires a scheme: `URL(string:)` also accepts `bing.com` or a bare word, which can't be requested.
+    /// Requires http or https and a host: `URL(string:)` also accepts `bing.com`, and reads `localhost:6800/jsonrpc` as
+    /// the scheme `localhost`.
     var endpointIsUsable: Bool {
-        guard let url = URL(string: rpcEndpoint), let scheme = url.scheme, !scheme.isEmpty else { return false }
-        return true
+        guard let url = URL(string: rpcEndpoint), let scheme = url.scheme?.lowercased(), let host = url.host() else { return false }
+        return ["http", "https"].contains(scheme) && !host.isEmpty
+    }
+
+    /// A service takes a JSON array, checked before its tokens are filled in, as the handoff reads it.
+    var parametersAreUsable: Bool {
+        (try? JSONSerialization.jsonObject(with: Data(rpcParameters.utf8))) is [Any]
     }
 
     var isComplete: Bool {
@@ -632,7 +638,7 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
         case .runScript:
             return !scriptPath.isEmpty
         case .jsonRPC:
-            return endpointIsUsable && !rpcMethod.isEmpty
+            return endpointIsUsable && !rpcMethod.isEmpty && parametersAreUsable
         case .saveToFolder:
             return !folderPath.isEmpty
         case .openFile:

@@ -246,6 +246,9 @@
   Test: DownloadRuleTests.switchingHandOffShowsWhereHandoffsAreSaved
 - A rule's sheet → says what File does right under Hand off, and what a service's parameters take right under Parameters.
   Test: DownloadRuleTests.theSheetsNotesSitUnderWhatTheyExplain
+- A service rule whose Endpoint has no `http://` or `https://`, or whose Parameters aren't a JSON array → Add and Save stay greyed, following the typing, and their tooltip and the marked field's say what's needed; a rule already saved keeps running as it is until it's edited.
+  Test: DownloadRuleTests.aServiceRuleThatCouldNeverWorkIsHeldBack
+  Test: DownloadRuleTests.theParametersAreCheckedAsTheyAreTyped
 - A rule's sheet taller than its window → its fields scroll, with a line over the buttons while there's more below and one under the heading while there's more above.
   Test: FormSheetTests.aTallFormShowsThereIsMoreToScroll
 - A File handoff under Default → its file is saved where Save downloads to puts downloads, as before; under Temporary Files it waits in the temporary folder, which macOS clears, so there is no copy in Downloads to clean up afterwards. A handoff that fails or is declined moves its file to the downloads folder.

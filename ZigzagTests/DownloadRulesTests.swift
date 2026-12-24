@@ -1754,6 +1754,60 @@ struct DownloadRuleTests {
         #expect(DownloadRuleSheet.actionHoldUp(rpc) == nil)
     }
 
+    /// A service's address needs http or https and a host, and its parameters are a JSON array; the presets are fine.
+    @Test func aServiceRuleThatCouldNeverWorkIsHeldBack() {
+        var rpc = DownloadRuleAction(kind: .jsonRPC)
+        rpc.rpcMethod = "aria2.addUri"
+        for endpoint in ["localhost:6800/jsonrpc", "127.0.0.1:6800/jsonrpc", "ftp://127.0.0.1/jsonrpc", "http:///jsonrpc", "http:"] {
+            rpc.rpcEndpoint = endpoint
+            #expect(DownloadRuleSheet.actionHoldUp(rpc)?.field == .endpoint, "\(endpoint)")
+            #expect(!rpc.isComplete, "\(endpoint)")
+        }
+        for endpoint in ["http://localhost:6800/jsonrpc", "HTTPS://seedbox.example/RPC2", "http://[::1]:6800/jsonrpc", "http://me:secret@127.0.0.1:5000"] {
+            rpc.rpcEndpoint = endpoint
+            #expect(DownloadRuleSheet.actionHoldUp(rpc) == nil, "\(endpoint)")
+        }
+        for parameters in ["", "{link}", #"["{link}""#, #"["{link}"] ok"#, #"{"url": "{link}"}"#, #""{link}""#] {
+            rpc.rpcParameters = parameters
+            #expect(DownloadRuleSheet.actionHoldUp(rpc)?.field == .parameters, "\(parameters)")
+            #expect(!rpc.isComplete, "\(parameters)")
+        }
+        for parameters in ["[]", #"["token:{secret}", ["{link}"], {"out": "{filename}"}]"#, "\n[ \"{file_raw}\" ]\n"] {
+            rpc.rpcParameters = parameters
+            #expect(DownloadRuleSheet.actionHoldUp(rpc) == nil, "\(parameters)")
+        }
+        for preset in DownloadPreset.allCases {
+            #expect(DownloadRuleSheet.actionHoldUp(preset.rule.action) == nil, "\(preset)")
+        }
+    }
+
+    /// Typing in Parameters greys Add and marks the field while it isn't a JSON array, and clears both once it is.
+    @MainActor @Test func theParametersAreCheckedAsTheyAreTyped() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        DownloadRuleSheet.show(in: host, kind: .jsonRPC, preset: .aria2)
+        let sheet = try #require(host.subviews.compactMap { $0 as? FormSheet }.last)
+        defer { sheet.close() }
+        let addTitle = String(localized: "Add", comment: "Button of the sheet that makes a download rule.")
+        let add = try #require(sheet.selfAndDescendants(of: PillButton.self).first { $0.title == addTitle })
+        let parameters = try #require(sheet.selfAndDescendants(of: MultilineField.self).first)
+        let editor = try #require(parameters.selfAndDescendants(of: NSTextView.self).first)
+        func type(_ text: String) {
+            editor.insertText(text, replacementRange: NSRange(location: 0, length: (editor.string as NSString).length))
+        }
+        #expect(add.isEnabled && !parameters.isInvalid)
+
+        type(#"[["{link}"],"#)
+        #expect(!add.isEnabled && parameters.isInvalid)
+        #expect(parameters.toolTip != nil && add.toolTip == parameters.toolTip)
+
+        type(#"[["{link}"]]"#)
+        #expect(add.isEnabled && !parameters.isInvalid)
+        #expect(parameters.toolTip == nil && add.toolTip == nil)
+    }
+
     /// A service's place leads and its method follows in brackets (#367), without a dot between them.
     @MainActor @Test func aServiceReadsAsItsPlaceThenItsMethod() {
         var send = DownloadRuleAction(kind: .jsonRPC)

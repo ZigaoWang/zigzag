@@ -231,6 +231,7 @@ enum DownloadRuleSheet {
             stylePicker = style
             actionRows.append(FormSheet.Row(label: String(localized: "Protocol", comment: "Label of the protocol choice in a JSON-RPC download rule's sheet."), view: style))
             let parameters = MultilineField(text: action.rpcParameters)
+            parameters.onChange = { _ in sheetRef?.revalidate() }
             parametersView = parameters
             actionRows.append(FormSheet.Row(label: String(localized: "Parameters", comment: "Label of the parameters field in a JSON-RPC download rule's sheet."),
                                             view: parameters, height: 110))
@@ -441,6 +442,9 @@ enum DownloadRuleSheet {
                 field?.isInvalid = note != nil
                 field?.toolTip = note
             }
+            let parametersNote = notes[.action(.parameters)]
+            parametersView?.isInvalid = parametersNote != nil
+            parametersView?.toolTip = parametersNote
             if customFolderMissing() {
                 folderField?.isInvalid = true
                 folderField?.toolTip = customFolderNote
@@ -651,7 +655,7 @@ enum DownloadRuleSheet {
     }
 
     /// An action field that blocks Add.
-    enum ActionField: Hashable { case app, url, script, endpoint, method, folder }
+    enum ActionField: Hashable { case app, url, script, endpoint, method, parameters, folder }
 
     /// The action field still missing input and its note; nil when runnable. Outside the sheet so `isComplete` is
     /// tested for every kind, and a disabled Add always names the field. A scheme-less address (`bing.com`) has its own
@@ -676,9 +680,11 @@ enum DownloadRuleSheet {
             if !action.endpointIsUsable {
                 return (.endpoint, String(localized: "Type the address of the JSON-RPC service, like http://127.0.0.1:6800/jsonrpc.", comment: "Tooltip on the endpoint field of a JSON-RPC download rule that has none, or one that has a scheme missing or no address at all, so its Add button is greyed."))
             }
-            return action.rpcMethod.isEmpty
-                ? (.method, String(localized: "Name the method to call on the service.", comment: "Tooltip on the method field of a JSON-RPC download rule that names no method, so its Add button is greyed."))
-                : nil
+            if action.rpcMethod.isEmpty {
+                return (.method, String(localized: "Name the method to call on the service.", comment: "Tooltip on the method field of a JSON-RPC download rule that names no method, so its Add button is greyed."))
+            }
+            return action.parametersAreUsable ? nil
+                : (.parameters, String(localized: "Type the parameters as a JSON array, like [\"{link}\"].", comment: "Tooltip on the parameters field of a JSON-RPC download rule whose parameters aren't a JSON array, so its Add button is greyed. Keep the brackets and {link} as they are."))
         case .saveToFolder:
             if action.folderPath.isEmpty {
                 return (.folder, String(localized: "Choose the folder this type is saved into.", comment: "Tooltip on the folder field of a per-extension destination that saves files with no folder chosen, so its Add button is greyed."))

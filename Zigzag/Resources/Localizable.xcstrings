@@ -202978,6 +202978,89 @@
         }
       }
     },
+    "Type the parameters as a JSON array, like [\"{link}\"]." : {
+      "comment" : "Tooltip on the parameters field of a JSON-RPC download rule whose parameters aren't a JSON array, so its Add button is greyed. Keep the brackets and {link} as they are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib die Parameter als JSON-Array ein, z. B. [\"{link}\"]."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe los parámetros como un array JSON, por ejemplo [\"{link}\"]."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez les paramètres sous la forme d’un tableau JSON, comme [\"{link}\"]."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digita i parametri come array JSON, ad esempio [\"{link}\"]."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パラメータをJSON配列で入力してください（例：[\"{link}\"]）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[\"{link}\"]와 같이 매개변수를 JSON 배열로 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typ de parameters als een JSON-array, zoals [\"{link}\"]."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpisz parametry jako tablicę JSON, na przykład [\"{link}\"]."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite os parâmetros como um array JSON, como [\"{link}\"]."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите параметры в виде массива JSON, например [\"{link}\"]."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parametreleri bir JSON dizisi olarak yazın, örneğin [\"{link}\"]."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 JSON 数组的形式填写参数，例如 [\"{link}\"]。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請以 JSON 陣列的形式輸入引數，例如 [\"{link}\"]。"
+          }
+        }
+      }
+    },
     "Type what this rule catches." : {
       "comment" : "Tooltip on the address field of a download rule with no pattern yet, so its Add button can't be pressed.",
       "localizations" : {
