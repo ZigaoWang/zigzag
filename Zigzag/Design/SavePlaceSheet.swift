@@ -48,7 +48,7 @@ enum SavePlaceSheet {
 
         var rows = [
             FormSheet.Row(label: String(localized: "Name", comment: "Label of the name field in the sheet that saves a page to a place: what the saved page is called."), view: name),
-            FormSheet.Row(label: String(localized: "Folder", comment: "Label of the folder menu in the sheet that saves a page to a place."), view: folderChoice, fills: true),
+            FormSheet.Row(label: String(localized: "Folder", comment: "Label of the folder menu in the sheet that saves a page to a place."), view: folderChoice),
             FormSheet.Row(label: "", view: newFolder, isHidden: true),
         ]
         // A group pins as a folder in the space; Favorites take pages and split views, not folders.
