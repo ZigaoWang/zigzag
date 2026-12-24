@@ -387,14 +387,18 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         let lines = statusLineCount(width)
         wrapStatus(lines)
         let nameH = name.lineHeight, statusH = status.lineHeight * CGFloat(lines)
-        let top = (bounds.height - nameH - statusH - 2) / 2
+        var top = (bounds.height - nameH - statusH - 2) / 2
+        if !bar.isHidden {
+            // As on the update card: as much room over the name's capitals as under the bar.
+            top = round(top - (Tokens.Space.x1 + Self.barHeight + name.capsSpan.top) / 2)
+        }
         name.frame = NSRect(x: x, y: top, width: width, height: nameH)
         status.frame = NSRect(x: x, y: name.frame.maxY + 2, width: width, height: statusH)
         // Tooltip with the full name when truncated.
         toolTip = name.inkWidth > width - Label.inset * 2 ? name.stringValue : nil
         if !bar.isHidden {
             // Under the text, lined up with it, as long as the name may run.
-            bar.frame = NSRect(x: x + Label.inset, y: bounds.height - Tokens.Space.x2 + 1, width: max(0, width - Label.inset * 2), height: Self.barHeight)
+            bar.frame = NSRect(x: x + Label.inset, y: status.frame.maxY + Tokens.Space.x1, width: max(0, width - Label.inset * 2), height: Self.barHeight)
             fill.frame = NSRect(x: 0, y: 0, width: bar.bounds.width * CGFloat(item?.fractionCompleted ?? 0), height: Self.barHeight)
         }
     }

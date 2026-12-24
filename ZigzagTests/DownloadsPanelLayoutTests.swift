@@ -160,6 +160,22 @@ import Testing
         try PanelPolishShots.save(panel, "downloads-failed-\(language)", dark: false)
     }
 
+    /// A row under way has as much room over its name's capitals as under its bar, as thick as the update card's.
+    @Test func aRowUnderWayHasEvenRoomAboveAndBelow() throws {
+        let row = DownloadRowView(frame: NSRect(x: 0, y: 0, width: 316, height: DownloadRowView.height))
+        let window = NSWindow(contentRect: row.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = row
+        defer { window.close() }
+        row.configure(coming("Installer.dmg"))
+        row.layoutSubtreeIfNeeded()
+        let name = try #require(row.subviews.compactMap { $0 as? Label }.first { $0.stringValue == "Installer.dmg" })
+        let bar = try #require(row.subviews.first { $0 is ColorView })
+        #expect(!bar.isHidden && bar.frame.height == UpdateBar.height)
+        let above = name.frame.minY + name.capsSpan.top, below = row.bounds.height - bar.frame.maxY
+        #expect(abs(above - below) <= 1, "\(above) above, \(below) below")
+    }
+
     /// Clear finished: rows going away fade where they were, the list keeping their height until they're gone (#740).
     @Test func leavingRowsFadeWhereTheyWere() async throws {
         let others = DownloadManager.shared.debugReplaceItems(with: [])
