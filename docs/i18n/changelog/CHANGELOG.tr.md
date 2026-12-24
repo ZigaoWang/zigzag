@@ -5,10 +5,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Yeni Özellikler
-- Bir web bağlantısında Araştır’ı kullanın (Mac’inizin izleme dörtgeni ayarlarına göre kuvvetli tıklama veya üç parmakla dokunma); sayfasının önizlemesi bağlantının yanında açılır. Sekmede açmak için önizlemeyi tıklayın. Ayarlar › Zigzag Mini’deki “Bağlantı önizlemesi” onu sayfanın üzerindeki bir Mini’de veya bir Mini penceresinde gösterebilir, “Önizlemeyi tıklayınca” ise sayfayı orada kullanmanızı sağlar. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Bir web bağlantısında Araştır’ı kullanın (Mac’inizin izleme dörtgeni ayarlarına göre kuvvetli tıklama veya üç parmakla dokunma); sayfasının önizlemesi bağlantının yanında açılır. Sekmede açmak için önizlemeyi tıklayın. Ayarlar › Zigzag Mini’deki “Bağlantı önizlemesi” onu sayfanın üzerindeki bir Mini’de veya bir Mini penceresinde gösterebilir, “Önizlemeyi tıklayınca” ise sayfayı orada kullanmanızı sağlar. Mac’in kendi önizlemesini korumak için orada “Kapalı”yı seçin. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Değişiklikler
-- Sayfanın üzerinde bir Mini açıkken geçmişinin başında Geri artık onu kapatıyor; düğmeyle, kestirmeyle veya kaydırarak. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Sayfa içindeki bir Mini’nin geçmişinin başında Geri artık Mini’yi kapatıyor; bir bağlantıyı ⇧ ile tıklayarak açtığınız Mini’yi de. Geri düğmesi, kestirmesi ve kaydırma aynı işi yapıyor. Önceden Geri orada hiçbir şey yapmıyordu. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

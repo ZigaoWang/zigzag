@@ -5,10 +5,10 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
-- 웹 링크에서 찾아보기를 사용하면(Mac의 트랙패드 설정에 따라 세게 클릭하거나 세 손가락으로 탭) 링크 옆에 페이지 미리보기가 나타납니다. 미리보기를 클릭하면 탭에서 열립니다. 설정 › Zigzag Mini의 ‘링크 미리보기’에서 페이지 위의 Mini나 Mini 윈도우에 표시할 수도 있고, ‘미리보기를 클릭하면’에서 그 자리에서 페이지를 사용하도록 할 수 있습니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 웹 링크에서 찾아보기를 사용하면(Mac의 트랙패드 설정에 따라 세게 클릭하거나 세 손가락으로 탭) 링크 옆에 페이지 미리보기가 나타납니다. 미리보기를 클릭하면 탭에서 열립니다. 설정 › Zigzag Mini의 ‘링크 미리보기’에서 페이지 위의 Mini나 Mini 윈도우에 표시할 수도 있고, ‘미리보기를 클릭하면’에서 그 자리에서 페이지를 사용하도록 할 수 있습니다. ‘끔’을 선택하면 Mac의 기본 미리보기를 그대로 씁니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### 변경 사항
-- 페이지 위에 Mini가 열려 있을 때 방문 기록의 처음에서 뒤로 가면 이제 Mini가 닫힙니다. 버튼, 단축키, 쓸어넘기기 모두 같습니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 페이지 안 Mini의 방문 기록 처음에서 뒤로 가면 이제 Mini가 닫힙니다. 링크를 ⇧-클릭해 연 Mini도 마찬가지입니다. 뒤로 버튼, 단축키, 쓸어넘기기 모두 됩니다. 전에는 아무 일도 일어나지 않았습니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

@@ -5,10 +5,10 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
-- Webのリンクで「調べる」（Macのトラックパッド設定に応じて、強めのクリックか3本指のタップ）を使うと、リンクの横にページのプレビューが表示されます。プレビューをクリックするとタブで開きます。「設定」›「Zigzag Mini」の「リンクのプレビュー」で、ページの上のMiniやMiniウインドウに表示することもでき、「プレビューをクリックしたとき」で、その場でページを操作できるようになります。[ghostflyby](https://github.com/ghostflyby) さんに感謝します。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Webのリンクで「調べる」（Macのトラックパッド設定に応じて、強めのクリックか3本指のタップ）を使うと、リンクの横にページのプレビューが表示されます。プレビューをクリックするとタブで開きます。「設定」›「Zigzag Mini」の「リンクのプレビュー」で、ページの上のMiniやMiniウインドウに表示することもでき、「プレビューをクリックしたとき」で、その場でページを操作できるようになります。「オフ」を選ぶと、Mac標準のプレビューのままになります。[ghostflyby](https://github.com/ghostflyby) さんに感謝します。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### 変更
-- ページの上にMiniが開いているとき、履歴の最初で「戻る」を使うとMiniが閉じるようになりました。ボタン、ショートカット、スワイプのどれでも同じです。[ghostflyby](https://github.com/ghostflyby) さんに感謝します。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- ページ内Miniの履歴の最初で「戻る」を使うと、Miniが閉じるようになりました。リンクを⇧クリックして開いたMiniも同じです。「戻る」ボタン、そのショートカット、スワイプのどれでも閉じます。これまでは何も起こりませんでした。[ghostflyby](https://github.com/ghostflyby) さんに感謝します。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

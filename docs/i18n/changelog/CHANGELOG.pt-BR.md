@@ -5,10 +5,10 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Novo
-- Use Buscar em um link da web, com um clique forte ou um toque com três dedos conforme os ajustes do trackpad do seu Mac, para pré-visualizar a página ao lado do link. Clique na pré-visualização para abri-la em uma aba. Em Ajustes › Zigzag Mini, “Pré-visualização de links” pode mostrá-la em um Mini sobre a página ou em uma janela Mini, e “Ao clicar em uma pré-visualização” permite usar a página ali mesmo. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Use Buscar em um link da web, com um clique forte ou um toque com três dedos conforme os ajustes do trackpad do seu Mac, para pré-visualizar a página ao lado do link. Clique na pré-visualização para abri-la em uma aba. Em Ajustes › Zigzag Mini, “Pré-visualização de links” pode mostrá-la em um Mini sobre a página ou em uma janela Mini, e “Ao clicar em uma pré-visualização” permite usar a página ali mesmo. Escolha “Desativado” ali para manter a pré-visualização do próprio Mac. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Alterado
-- Com um Mini aberto sobre a página, Voltar no início do histórico dele agora o fecha, pelo botão, pelo atalho ou deslizando. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Voltar no início do histórico de um Mini na página agora fecha o Mini, inclusive um que você abriu com ⇧-clique em um link. O botão Voltar, o atalho dele e deslizar fazem isso. Antes, Voltar não fazia nada ali. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

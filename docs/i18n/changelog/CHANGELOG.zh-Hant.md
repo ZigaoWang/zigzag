@@ -10,10 +10,10 @@
 ## [Unreleased]
 
 ### 新功能
-- 在網頁連結上使用「查詢」（依 Mac 觸控式軌跡板設定，用力按一下或三指點一下），連結旁邊就會出現它的網頁預覽。按一下預覽即可在分頁中開啟。在「設定 › Zigzag Mini」中，「連結預覽」可以改為在頁面上的 Mini 或 Mini 視窗中顯示，「按一下預覽時」可以讓你直接在預覽裡操作網頁。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 在網頁連結上使用「查詢」（依 Mac 觸控式軌跡板設定，用力按一下或三指點一下），連結旁邊就會出現它的網頁預覽。按一下預覽即可在分頁中開啟。在「設定 › Zigzag Mini」中，「連結預覽」可以改為在頁面上的 Mini 或 Mini 視窗中顯示，「按一下預覽時」可以讓你直接在預覽裡操作網頁。選擇「關閉」則保留 Mac 內建的預覽。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### 變更
-- 頁面上開著 Mini 時，在它的瀏覽記錄開頭回上一頁，現在會關閉它，用按鈕、快速鍵或輕掃都一樣。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 在頁面內 Mini 的瀏覽記錄開頭回上一頁，現在會關閉這個 Mini，按住 ⇧ 按連結打開的 Mini 也一樣。上一頁按鈕、它的快速鍵和輕掃都可以。以前在這裡回上一頁沒有任何反應。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

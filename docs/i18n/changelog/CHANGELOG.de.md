@@ -5,10 +5,10 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Neu
-- Mit „Nachschlagen“ auf einem Weblink, per kräftigem Klick oder Tippen mit drei Fingern, je nach Trackpad-Einstellungen deines Mac, siehst du eine Vorschau der Seite neben dem Link. Ein Klick auf die Vorschau öffnet sie in einem Tab. In Einstellungen › Zigzag Mini kann „Linkvorschau“ sie stattdessen in einem Mini über der Seite oder in einem Mini-Fenster zeigen, und mit „Klick auf eine Vorschau“ kannst du die Seite direkt dort benutzen. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Mit „Nachschlagen“ auf einem Weblink, per kräftigem Klick oder Tippen mit drei Fingern, je nach Trackpad-Einstellungen deines Mac, siehst du eine Vorschau der Seite neben dem Link. Ein Klick auf die Vorschau öffnet sie in einem Tab. In Einstellungen › Zigzag Mini kann „Linkvorschau“ sie stattdessen in einem Mini über der Seite oder in einem Mini-Fenster zeigen, und mit „Klick auf eine Vorschau“ kannst du die Seite direkt dort benutzen. „Aus“ behält dort die Vorschau deines Mac bei. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Geändert
-- Ist ein Mini über der Seite geöffnet, schließt „Zurück“ am Anfang seines Verlaufs es jetzt, per Taste, Kurzbefehl oder Streichen. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- „Zurück“ am Anfang des Verlaufs eines Mini in der Seite schließt das Mini jetzt, auch wenn du es mit ⇧-Klick auf einen Link geöffnet hast. Das geht mit der Taste „Zurück“, ihrem Kurzbefehl und durch Streichen. Bisher tat „Zurück“ dort nichts. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

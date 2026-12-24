@@ -5,10 +5,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Novità
-- Usa Cerca su un link web, con un clic deciso o un tocco con tre dita secondo le impostazioni del trackpad del Mac, per vedere un’anteprima della sua pagina accanto al link. Fai clic sull’anteprima per aprirla in un pannello. In Impostazioni › Zigzag Mini, “Anteprima dei link” può mostrarla in un Mini sopra la pagina o in una finestra Mini, e “Clic su un’anteprima” ti permette di usare la pagina lì. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Usa Cerca su un link web, con un clic deciso o un tocco con tre dita secondo le impostazioni del trackpad del Mac, per vedere un’anteprima della sua pagina accanto al link. Fai clic sull’anteprima per aprirla in un pannello. In Impostazioni › Zigzag Mini, “Anteprima dei link” può mostrarla in un Mini sopra la pagina o in una finestra Mini, e “Clic su un’anteprima” ti permette di usare la pagina lì. Scegli “No” per tenere l’anteprima del Mac. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Modifiche
-- Con un Mini aperto sopra la pagina, Indietro all’inizio della sua cronologia ora lo chiude, con il pulsante, l’abbreviazione o uno scorrimento. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Indietro all’inizio della cronologia di un Mini nella pagina ora chiude il Mini, anche uno aperto con ⇧-clic su un link. Lo fanno il pulsante Indietro, la sua abbreviazione e uno scorrimento. Prima, lì Indietro non faceva nulla. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

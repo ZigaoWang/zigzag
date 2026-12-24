@@ -5,10 +5,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Nowe
-- Użyj funkcji Sprawdź na linku, mocnym kliknięciem lub stuknięciem trzema palcami, zależnie od ustawień gładzika Maca, aby zobaczyć podgląd strony obok linku. Kliknij podgląd, aby otworzyć go w karcie. W Ustawieniach › Zigzag Mini „Podgląd linków” może pokazywać go w Mini nad stroną lub w oknie Mini, a „Kliknięcie podglądu” pozwala korzystać ze strony od razu w podglądzie. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Użyj funkcji Sprawdź na linku, mocnym kliknięciem lub stuknięciem trzema palcami, zależnie od ustawień gładzika Maca, aby zobaczyć podgląd strony obok linku. Kliknij podgląd, aby otworzyć go w karcie. W Ustawieniach › Zigzag Mini „Podgląd linków” może pokazywać go w Mini nad stroną lub w oknie Mini, a „Kliknięcie podglądu” pozwala korzystać ze strony od razu w podglądzie. Wybierz tam „Wyłączone”, aby zostawić podgląd samego Maca. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Zmieniono
-- Gdy Mini jest otwarte nad stroną, Wstecz na początku jego historii teraz je zamyka: przyciskiem, skrótem lub przesunięciem. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Wstecz na początku historii Mini na stronie teraz zamyka to Mini, także otwarte przez ⇧-kliknięcie linku. Działa tak przycisk Wstecz, jego skrót i przesunięcie. Wcześniej Wstecz nic tam nie robiło. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

@@ -6,10 +6,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### New
-- Use Look Up on a web link, with a force click or a three-finger tap as your Mac’s trackpad settings have it, to preview its page beside the link. Click the preview to open it in a tab. In Settings › Zigzag Mini, Link preview can show it in a Mini over the page or in a Mini window instead, and Clicking a preview can let you use the page right there. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Use Look Up on a web link, with a force click or a three-finger tap as your Mac’s trackpad settings have it, to preview its page beside the link. Click the preview to open it in a tab. In Settings › Zigzag Mini, Link preview can show it in a Mini over the page or in a Mini window instead, and Clicking a preview can let you use the page right there. Choose Off there to keep the Mac’s own preview. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Changed
-- With a Mini open over the page, Back at the start of its history now closes it, by button, shortcut or swipe. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Back at the start of an in-page Mini’s history now closes the Mini, also one you opened by ⇧-clicking a link. The Back button, its shortcut and a swipe all do it. Before, Back did nothing there. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

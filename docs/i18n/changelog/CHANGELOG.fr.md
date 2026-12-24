@@ -5,10 +5,10 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Nouveautés
-- Utilisez Rechercher sur un lien web, avec un clic forcé ou un toucher à trois doigts selon les réglages du trackpad de votre Mac, pour voir un aperçu de sa page à côté du lien. Cliquez sur l’aperçu pour l’ouvrir dans un onglet. Dans Réglages › Zigzag Mini, « Aperçu des liens » peut l’afficher dans un Mini au-dessus de la page ou dans une fenêtre Mini, et « Clic sur un aperçu » permet d’utiliser la page sur place. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Utilisez Rechercher sur un lien web, avec un clic forcé ou un toucher à trois doigts selon les réglages du trackpad de votre Mac, pour voir un aperçu de sa page à côté du lien. Cliquez sur l’aperçu pour l’ouvrir dans un onglet. Dans Réglages › Zigzag Mini, « Aperçu des liens » peut l’afficher dans un Mini au-dessus de la page ou dans une fenêtre Mini, et « Clic sur un aperçu » permet d’utiliser la page sur place. Choisissez-y « Désactivé » pour conserver l’aperçu propre au Mac. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Modifications
-- Quand un Mini est ouvert au-dessus de la page, Précédent au début de son historique le ferme désormais, avec le bouton, le raccourci ou un balayage. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Précédent au début de l’historique d’un Mini dans la page ferme désormais le Mini, y compris s’il a été ouvert par ⇧-clic sur un lien. Le bouton Précédent, son raccourci et un balayage le font tous. Avant, Précédent n’y faisait rien. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

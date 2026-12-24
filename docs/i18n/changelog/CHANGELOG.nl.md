@@ -5,10 +5,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Nieuw
-- Gebruik Zoek op bij een weblink, met een harde klik of een tik met drie vingers volgens de trackpadinstellingen van je Mac, om naast de link een voorvertoning van de pagina te zien. Klik op de voorvertoning om die in een tabblad te openen. In Instellingen › Zigzag Mini kan ‘Linkvoorvertoning’ die ook in een Mini over de pagina of in een Mini-venster tonen, en met ‘Klikken op een voorvertoning’ gebruik je de pagina daar meteen. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Gebruik Zoek op bij een weblink, met een harde klik of een tik met drie vingers volgens de trackpadinstellingen van je Mac, om naast de link een voorvertoning van de pagina te zien. Klik op de voorvertoning om die in een tabblad te openen. In Instellingen › Zigzag Mini kan ‘Linkvoorvertoning’ die ook in een Mini over de pagina of in een Mini-venster tonen, en met ‘Klikken op een voorvertoning’ gebruik je de pagina daar meteen. Kies daar ‘Uit’ om de voorvertoning van je Mac zelf te houden. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Gewijzigd
-- Met een Mini open over de pagina sluit Terug aan het begin van de geschiedenis ervan nu de Mini, met de knop, de toetscombinatie of een veeg. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Terug aan het begin van de geschiedenis van een Mini in de pagina sluit nu de Mini, ook een die je met ⇧-klik op een link hebt geopend. De knop Terug, de toetscombinatie ervan en een veeg doen dat allemaal. Eerder deed Terug daar niets. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 
