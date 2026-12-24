@@ -30,7 +30,7 @@ final class MultilineField: NSView, NSTextViewDelegate {
         let container = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
         container.widthTracksTextView = true
         layout.addTextContainer(container)
-        textView = NSTextView(frame: .zero, textContainer: container)
+        textView = IMETextView(frame: .zero, textContainer: container)
         super.init(frame: .zero)
         textView.string = text
         textView.font = font

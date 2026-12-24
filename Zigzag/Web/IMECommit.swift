@@ -54,37 +54,9 @@ nonisolated enum IMECommit {
     }
 }
 
-/// The field editor of Zigzag's own text fields, which commits pinyin letters as `IMECommit` says.
-final class IMEFieldEditor: NSTextView {
+/// A text view of Zigzag's own, which commits pinyin letters as `IMECommit` says.
+class IMETextView: NSTextView {
     private var composingSource: IMECommit.Source?
-
-    /// Set up as the window's own field editor is.
-    static func make() -> IMEFieldEditor {
-        let editor = IMEFieldEditor()
-        editor.isFieldEditor = true
-        // ⌘Z in a field undoes typing, as the window's own field editor does.
-        editor.allowsUndo = true
-        editor.textContainer?.widthTracksTextView = false
-        editor.textContainer?.containerSize = NSSize(width: 9_000_000, height: 9_000_000)
-        editor.textContainer?.lineFragmentPadding = 2
-        return editor
-    }
-
-    override func paste(_ sender: Any?) {
-        tellOfPaste()
-        super.paste(sender)
-    }
-
-    /// Edit › Paste and Match Style.
-    override func pasteAsPlainText(_ sender: Any?) {
-        tellOfPaste()
-        super.pasteAsPlainText(sender)
-    }
-
-    private func tellOfPaste() {
-        guard let onPaste = (delegate as? PlainTextField)?.onPaste, let text = NSPasteboard.general.string(forType: .string) else { return }
-        onPaste(text)
-    }
 
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
         if !hasMarkedText() { composingSource = IMECommit.currentSource() }
@@ -111,5 +83,36 @@ final class IMEFieldEditor: NSTextView {
         let text = IMECommit.cleaned(marked, composing: true, source: composingSource ?? IMECommit.currentSource())
         guard text != marked else { composingSource = nil; super.unmarkText(); return }
         insertText(text, replacementRange: range)
+    }
+}
+
+/// The field editor of Zigzag's own one-line fields.
+final class IMEFieldEditor: IMETextView {
+    /// Set up as the window's own field editor is.
+    static func make() -> IMEFieldEditor {
+        let editor = IMEFieldEditor()
+        editor.isFieldEditor = true
+        // ⌘Z in a field undoes typing, as the window's own field editor does.
+        editor.allowsUndo = true
+        editor.textContainer?.widthTracksTextView = false
+        editor.textContainer?.containerSize = NSSize(width: 9_000_000, height: 9_000_000)
+        editor.textContainer?.lineFragmentPadding = 2
+        return editor
+    }
+
+    override func paste(_ sender: Any?) {
+        tellOfPaste()
+        super.paste(sender)
+    }
+
+    /// Edit › Paste and Match Style.
+    override func pasteAsPlainText(_ sender: Any?) {
+        tellOfPaste()
+        super.pasteAsPlainText(sender)
+    }
+
+    private func tellOfPaste() {
+        guard let onPaste = (delegate as? PlainTextField)?.onPaste, let text = NSPasteboard.general.string(forType: .string) else { return }
+        onPaste(text)
     }
 }

@@ -254,6 +254,23 @@ import WebKit
         window.close()
     }
 
+    /// A field of several lines (a site's custom style) takes the letters without the spaces too.
+    @Test func aMultilineFieldTakesTheLettersTyped() async throws {
+        let field = MultilineField(text: "")
+        field.frame = NSRect(x: 0, y: 0, width: 300, height: 80)
+        let window = NSWindow(contentRect: field.frame, styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView?.addSubview(field)
+        field.focus()
+        let editor = try #require(window.firstResponder as? NSTextView)
+        await using(Self.pinyin) {
+            editor.setMarkedText("ni hao", selectedRange: NSRange(location: 6, length: 0), replacementRange: Self.none)
+            editor.unmarkText()
+        }
+        #expect(field.text == "nihao")
+        window.close()
+    }
+
     /// Both of the Edit menu's pastes tell the field what's coming. Neither is run here: they'd read your clipboard.
     @Test func bothPastesAreTheFieldEditorsOwn() {
         for paste in [#selector(NSText.paste(_:)), #selector(NSTextView.pasteAsPlainText(_:))] {
