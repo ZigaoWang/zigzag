@@ -28,8 +28,8 @@ enum ExternalLinks {
         /// Asked and put off (closed, or the tab moved on): not again from that site for a minute, so a page can't
         /// keep putting the question back up.
         var putOff: [String: Date] = [:]
-        /// When a page's "this time" answer last opened an app, by site and scheme, so it covers one launch rather
-        /// than a repeating link.
+        /// When an app last opened, by site and scheme, so a "this time" answer covers one launch rather than a
+        /// repeating link.
         var lastOpened: [String: Date] = [:]
         /// Same gap as for questions.
         static let repeatGap: TimeInterval = 10
@@ -38,9 +38,14 @@ enum ExternalLinks {
         /// open every time.
         mutating func mayOpenAgain(_ key: String, now: Date = Date()) -> Bool {
             if let last = lastOpened[key], now.timeIntervalSince(last) < Self.repeatGap { return false }
+            noteOpened(key, now: now)
+            return true
+        }
+
+        /// An app opened for `key`: the gap runs from here, a launch you answered or clicked for included.
+        mutating func noteOpened(_ key: String, now: Date = Date()) {
             lastOpened[key] = now
             if lastOpened.count > 200 { lastOpened = lastOpened.filter { now.timeIntervalSince($0.value) < 60 } }
-            return true
         }
 
         /// Whether `key` may ask now. A page re-asking on its own after you put it off or chose Don't Open waits. A
@@ -71,6 +76,8 @@ enum ExternalLinks {
         static let unaskedGap: TimeInterval = 10
     }
     private static var asked = Asked()
+    /// Opens the link's app. Tests set their own.
+    static var launch: (URL) -> Void = { _ = NSWorkspace.shared.open($0) }
 
     static func isExternal(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased() else { return false }
@@ -140,13 +147,14 @@ enum ExternalLinks {
         let clickedHere = isClick && isMainFrame && webView.window != nil
         let everydayClick = isEverydayClick(clickedHere: clickedHere, linkClick: linkClick ?? isClick, sourceIsMainFrame: sourceIsMainFrame, fromPDF: fromPDF)
         func openApp() {
-            NSWorkspace.shared.open(url)
+            launch(url)
+            asked.noteOpened(key)
             // A sign-in in Zigzag Mini returning to the app that asked closes that window (#246).
             MiniWindowController.pageOpenedApp(webView, isMainFrame: isMainFrame, linkClick: linkClick ?? isClick)
         }
         let kept = stored()
         // A "this time" answer covers one launch: script repeats are throttled like questions. Clicks always open.
-        if kept?.remember == false, !clickedHere, !asked.mayOpenAgain(key) { return }
+        if kept?.remember == false, !isClick, !asked.mayOpenAgain(key) { return }
         switch verdict(byYou: byYou, clickedHere: everydayClick, scheme: scheme, stored: kept?.action) {
         case .block:
             Diagnostics.note("Blocked opening an app", site: host, "\(scheme):", isPrivate: !webView.configuration.websiteDataStore.isPersistent)

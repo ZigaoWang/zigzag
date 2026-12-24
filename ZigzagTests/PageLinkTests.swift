@@ -398,6 +398,30 @@ struct AppLinkQuestionTests {
             #expect(await until { PermissionPrompt.questionsWaiting(in: controller) == 0 })
         }
     }
+
+    /// Open for this time is one launch: the page firing its link again right after doesn't open the app twice, and a
+    /// click, in a frame of the page too, still does.
+    @Test func openForThisTimeOpensTheAppOnce() async throws {
+        let launch = ExternalLinks.launch
+        var opened = 0
+        ExternalLinks.launch = { _ in opened += 1 }
+        defer { ExternalLinks.launch = launch }
+        try await inWindow { controller, tabs in
+            let page = try #require(tabs[0].webView)
+            ExternalLinks.open(link, isMainFrame: true, isClick: false, from: page)
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            // Open takes nothing in the card's first half second.
+            #expect(await until {
+                PermissionPrompt.debugAnswer(PermissionAnswer(action: "allow", remember: false), in: controller)
+                return opened > 0
+            })
+            #expect(opened == 1)
+            ExternalLinks.open(link, isMainFrame: true, isClick: false, from: page)
+            #expect(opened == 1)
+            ExternalLinks.open(link, isMainFrame: false, isClick: true, linkClick: false, from: page)
+            #expect(opened == 2)
+        }
+    }
 }
 
 /// A tab host that records the configuration its in-page Mini was offered.

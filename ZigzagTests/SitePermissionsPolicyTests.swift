@@ -793,6 +793,10 @@ import WebKit
         // Other sites aren't throttled by this one.
         let elsewhere = asked.mayOpenAgain("https://meet.example|zoommtg", now: now.addingTimeInterval(1))
         #expect(elsewhere)
+        // The launch the answer itself made counts as the first.
+        asked.noteOpened("https://join.example|zoommtg", now: now)
+        let afterTheAnswer = asked.mayOpenAgain("https://join.example|zoommtg", now: now.addingTimeInterval(1))
+        #expect(!afterTheAnswer)
     }
 
     /// Popup questions use the same throttle: no second card right after one, and a dismissed one isn't shown again immediately.

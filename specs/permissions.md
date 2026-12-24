@@ -21,6 +21,9 @@
 - A question to open an app waiting in a tab behind → an app link you click in another tab still asks, on the same site too, and so does another site's page that opens its app by itself; the one waiting comes up when you go to its tab.
   Test: ExternalLinkAskingTests.aQuestionInOneTabHoldsUpNoOther
   Test: AppLinkQuestionTests.aQuestionHeldInATabBehindLetsThePageInFrontAsk
+- Open without Always allow → opens the app once; the page's own repeats of the link wait ten seconds from there, a click opens it at once.
+  Test: AppLinkQuestionTests.openForThisTimeOpensTheAppOnce
+  Test: SitePermissionsPolicyTests.aPagesAppAnswerSpeedsNoRunOfLaunches
 - A link you click or type that no app on the Mac opens (wemeet: without Tencent Meeting) → a notice over the page naming the kind of link, in a tab, Zigzag Mini or an installed app; a page's own redirect to one → nothing.
   Test: PageLinkTests.aLinkNoAppOpensSaysSoOnlyWhenYouAskedForIt
 - A pop-up the page opens without a click → asks where: this tab, a new tab or Zigzag Mini, or not at all; a clicked one opens at once.
