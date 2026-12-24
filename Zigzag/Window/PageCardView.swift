@@ -1490,6 +1490,9 @@ final class PageCardView: NSView {
         guard overlay == nil, let bar = (webView as? BrowserWebView)?.owner?.fileBarHeight, bar > 0 else { return 0 }
         return (headerOnCard ? PaneHeaderView.height : 0) + bar
     }
+    /// The room taken at the page's top by its split strip, a file's bar and an AI app's strip: what floats over the page
+    /// starts under it.
+    var topRoom: CGFloat { aiStripRoom + max(headerOnCard ? PaneHeaderView.height : 0, fileBarRoom) }
     private var toldFileBarRoom: CGFloat = 0
     /// Told when the strip's or a file bar's room changes, with the slide it changes over (nil: at once), for what
     /// sits under them.

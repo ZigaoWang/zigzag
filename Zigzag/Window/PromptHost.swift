@@ -124,7 +124,7 @@ extension BrowserWindowController: PromptHost {
     func promptTopRoom(for tab: Tab?) -> CGFloat {
         let card = tab.flatMap { tab in root.paneCards.first { ($0.webView as? BrowserWebView)?.owner === tab } }
             ?? root.paneCards.first { $0.isFocusedPane } ?? root.card
-        return card.aiStripRoom + card.fileBarRoom
+        return card.topRoom
     }
 }
 

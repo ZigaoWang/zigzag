@@ -124,11 +124,7 @@ extension FindBarHost {
 }
 
 extension BrowserWindowController: FindBarHost {
-    var findBarHeaderHeight: CGFloat {
-        // A file's bar counts the pane's strip in.
-        let overFile = (root.paneCards.first { $0.isFocusedPane } ?? root.card).fileBarRoom > 0
-        return (root.card.showsHeader && !overFile ? PaneHeaderView.height : 0) + promptTopRoom(for: nil)
-    }
+    var findBarHeaderHeight: CGFloat { promptTopRoom(for: nil) }
     var findBarOverlay: NSView { root.overlay }
     var findBarIsCovered: Bool { hasFloatingPanel || MenuPanel.isOpen(in: window) }
     var findablePDF: PDFViewerView? { selectedTab?.pdfViewer }
