@@ -114,6 +114,8 @@
   Test: MiniPDFTests.aPDFOnYourMacInZigzagMini
   Test: FileViewerShots.translatingAFileInZigzagMiniSpeaksUnderItsBar
   Test: MiniPDFTests.aMessageInAnInstalledAppMovesUnderAFilesBar
+- Open in Zigzag Mini in the right-click menu of a file's tab, or the tab let go outside the windows with ⌥ held → the file moves into Zigzag Mini, as a page or a PDF does.
+  Test: TabToMiniTests.aFileInAViewerCanGo
 - A file's tab → the file's icon as Finder shows it, a PDF's too; a file from the web, its site's icon.
   Test: FileViewerShots.aFileTabWearsItsFilesIcon
 - Pinch, ⌘+ or ⌘− on a Markdown, text, code, JSON or CSV file → it zooms as a page does, in the same steps, kept for the viewer as a site's zoom is; ⌘0 → back to the default page zoom.

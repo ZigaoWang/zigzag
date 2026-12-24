@@ -193,6 +193,37 @@ struct BookmarkEditorTests {
         for action in ["bookmarkPage:", "showBookmarks:", "toggleBookmarksBar:"] { #expect(!BrowserWindow.browserActions.contains(action)) }
     }
 
+    /// A web file one of Zigzag's viewers shows is bookmarked at its own address, everywhere a page is.
+    @Test func aWebFileInAViewerIsBookmarkedAtItsOwnAddress() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, tab, done) = Self.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        let notes = URL(string: "http://127.0.0.1:9/bookmarks/notes.md")!, letter = URL(string: "http://127.0.0.1:9/bookmarks/letter.docx")!
+        func row() -> NSMenuItem? {
+            SidebarMenus.itemMenu(for: .tab(tab.id), controller: controller).items.first { $0.title == BrowserWindowController.bookmarkPageTitle }
+        }
+        for (page, file) in [(FilePage.address(for: notes, kind: .markdown), notes), (QuickLookPage.address(for: letter), letter)] {
+            tab.debugShow(page)
+            #expect(controller.canBookmarkPage)
+            #expect(CommandRanker.context(for: controller.tabManager).canBookmark)
+            #expect(controller.bookmarkable(.tab(tab.id))?.url == file)
+            // From the tab's menu, then the menu bar: one bookmark, at the file's address.
+            let item = try #require(row())
+            _ = item.target?.perform(try #require(item.action), with: item)
+            BookmarkPanel.current?.close(keeping: true)
+            controller.bookmarkPage(nil)
+            BookmarkPanel.current?.close(keeping: true)
+            #expect(BookmarkStore.shared.bookmarks(of: file, in: profile).map(\.url) == [file])
+        }
+        // A file on this Mac in a viewer, and Zigzag's own pages: still off.
+        for page in [FilePage.address(for: URL(fileURLWithPath: "/tmp/notes.md"), kind: .markdown), SettingsPage.url] {
+            tab.debugShow(page)
+            #expect(!controller.canBookmarkPage && controller.bookmarkable(.tab(tab.id)) == nil && row() == nil, "\(page)")
+            #expect(!CommandRanker.context(for: controller.tabManager).canBookmark, "\(page)")
+        }
+    }
+
     @Test func zigzagsOwnPagesAreNeverBookmarked() {
         for url in [HistoryPage.url, BookmarksPage.url, SettingsPage.url(for: .general), URL(string: "file:///tmp/a.pdf")!] as [URL?] {
             #expect(!BookmarkAddress.canBookmark(url), "\(String(describing: url))")

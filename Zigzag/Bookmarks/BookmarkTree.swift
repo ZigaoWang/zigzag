@@ -278,4 +278,10 @@ nonisolated enum BookmarkAddress {
         guard let scheme = url?.scheme?.lowercased(), scheme == "http" || scheme == "https", url?.host()?.isEmpty == false else { return false }
         return true
     }
+
+    /// The address a page is bookmarked at: a web file's own, not its viewer's. Nil for a page that can't be bookmarked.
+    static func bookmarked(_ page: URL?) -> URL? {
+        let url = FilePages.source(of: page) ?? page
+        return canBookmark(url) ? url : nil
+    }
 }

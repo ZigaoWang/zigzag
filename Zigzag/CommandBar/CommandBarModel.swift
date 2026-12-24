@@ -582,7 +582,7 @@ enum CommandRanker {
         c.isGivenToAIApps = AIAppsSetting.isGivenOnly && AgentControl.shared.isGiven(tab.id)
         c.canGiveToAIApps = AIAppsSetting.isGivenOnly && !c.isGivenToAIApps && AgentControl.canGive(tab, isPrivate: manager.isPrivate)
         c.hasPage = tab.url != nil
-        c.canBookmark = !manager.isPrivate && BookmarkAddress.canBookmark(tab.url)
+        c.canBookmark = !manager.isPrivate && BookmarkAddress.bookmarked(tab.url) != nil
         c.isWebPage = BrowserWindowController.isWebPage(tab.url)
         c.canCapture = WindowManager.shared.controllers.first { $0.tabManager === manager }?.capture.canBegin ?? false
         c.developerTools = DeveloperTool.allCases.filter {

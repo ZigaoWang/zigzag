@@ -2445,7 +2445,7 @@ final class TabManager {
     /// Whether a tab's page can go into Zigzag Mini: Open in Zigzag Mini in its menu, and a tab ⌥-dragged out of the
     /// windows.
     func canOpenInMini(_ tab: Tab) -> Bool {
-        !tab.isClosed && MiniWindowController.canTake(tab.url, isPinned: tab.bookmarkID != nil, isPrivate: isPrivate)
+        !tab.isClosed && MiniWindowController.canTake(tab.shownURL, isPinned: tab.bookmarkID != nil, isPrivate: isPrivate)
     }
 
     /// What the page can do where it is, the same wherever that is (`picked`: the rows picked with it). What differs
@@ -2491,7 +2491,7 @@ final class TabManager {
             if canOpenInMini(live) { can.insert(.openInMini) }
         }
         if url != nil { can.insert(.copyLink) }
-        if let url, !isPrivate, BookmarkAddress.canBookmark(url) { can.insert(.bookmark) }
+        if !isPrivate, BookmarkAddress.bookmarked(url) != nil { can.insert(.bookmark) }
         if changes { can.formUnion([.rename, .changeIcon]) }
         if !splitPages(of: page).isEmpty { can.insert(.closeAll) }
 

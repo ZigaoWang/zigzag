@@ -419,8 +419,8 @@ enum SidebarMenus {
                 return [keyed(item, to == words.across ? #selector(C.toggleBookmark(_:)) : to == .favorites ? #selector(C.addToFavorites(_:)) : nil)]
             case .bookmark:
                 // Bookmarks: the library, apart from the sidebar, keeps its own copy (#630).
-                guard let address = manager.address(of: page) else { return [] }
-                return [keyed(Item(C.bookmarkPageTitle, symbol: Symbol.bookmark) { controller.bookmark(address.url, title: address.title) }, #selector(C.bookmarkPage(_:)))]
+                guard let address = manager.address(of: page), let url = BookmarkAddress.bookmarked(address.url) else { return [] }
+                return [keyed(Item(C.bookmarkPageTitle, symbol: Symbol.bookmark) { controller.bookmark(url, title: address.title) }, #selector(C.bookmarkPage(_:)))]
             case .group:
                 return live.map { groupItems(for: $0, controller: controller) } ?? []
             case .pickedToTabs:

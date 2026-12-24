@@ -26,6 +26,8 @@ bookmarks and folders in your order.
   Test: BookmarkStoreTests.aNewBookmarkGoesWhereTheLastOneWent
 - The panel's folder menu → Bookmarks Bar, Other Bookmarks and every folder in them, each named with the folders it's in ("Bookmarks Bar › Work"), then New Folder… to name one in the folder chosen.
   Test: BookmarkEditorTests.theFolderMenuListsEveryFolder
+- Bookmark Page… on a Markdown, text, JSON or CSV file or an Office document from the web, which Zigzag shows in its own viewer → bookmarks the file's own web address; the same for its tab carried onto the bookmarks bar.
+  Test: BookmarkEditorTests.aWebFileInAViewerIsBookmarkedAtItsOwnAddress
 - Bookmark Page… on Zigzag's own pages (Settings, History, Bookmarks) or a new tab with no page → off.
   Test: BookmarkEditorTests.zigzagsOwnPagesAreNeverBookmarked
 

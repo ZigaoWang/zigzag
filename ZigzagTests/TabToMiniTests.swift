@@ -33,6 +33,20 @@ import Testing
         #expect(!MiniWindowController.canTake(URL(string: "about:blank")!, isPinned: false, isPrivate: false))
     }
 
+    /// A file one of Zigzag's viewers shows can go as a web page or a PDF does.
+    @Test func aFileInAViewerCanGo() {
+        window { a in
+            let tab = a.newTab(url: nil, spaceID: space, select: false)
+            let web = URL(string: "https://example.com/README.md")!, local = URL(fileURLWithPath: "/tmp/notes.txt")
+            for page in [FilePage.address(for: web, kind: .markdown), FilePage.address(for: local, kind: .text), QuickLookPage.address(for: web)] {
+                tab.debugShow(page)
+                #expect(a.canOpenInMini(tab), "\(page)")
+            }
+            tab.debugShow(SettingsPage.url)
+            #expect(!a.canOpenInMini(tab))
+        }
+    }
+
     // MARK: Leaving the list
 
     @Test func theTabLeavesTheWindowWithoutClosing() {

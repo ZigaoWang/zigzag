@@ -6,13 +6,13 @@ extension BrowserWindowController {
     var bookmarkProfile: UUID { Library.shared.profileID(ofSpace: tabManager.currentSpaceID) }
 
     /// Whether the page you're on can be bookmarked: a web page, in a window that keeps things.
-    var canBookmarkPage: Bool { !tabManager.isPrivate && BookmarkAddress.canBookmark(selectedTab?.url) }
+    var canBookmarkPage: Bool { !tabManager.isPrivate && BookmarkAddress.bookmarked(selectedTab?.url) != nil }
 
     // MARK: Menu bar
 
     /// Bookmarks › Bookmark Page… (no keys of its own; Settings › Shortcuts can give it some): the page you're on.
     @objc func bookmarkPage(_ sender: Any?) {
-        guard canBookmarkPage, let tab = selectedTab, let url = tab.url else { return }
+        guard !tabManager.isPrivate, let tab = selectedTab, let url = BookmarkAddress.bookmarked(tab.url) else { return }
         bookmark(url, title: tab.displayTitle)
     }
 
@@ -142,7 +142,7 @@ extension BrowserWindowController {
         case .bookmark(let id): Library.shared.bookmark(id).map { ($0.url, $0.title) }
         default: nil
         }
-        guard let page, let url = page.0, BookmarkAddress.canBookmark(url) else { return nil }
+        guard let page, let url = BookmarkAddress.bookmarked(page.0) else { return nil }
         return (url, page.1)
     }
 
