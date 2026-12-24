@@ -598,6 +598,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         BookmarkStore.shared.finishWriting()
         DownloadManager.shared.finishWriting()
         ICloudSync.shared.saveNow()
+        ExportWriter.finishWriting()
         // Undo ends with Zigzag, and the icons clearing history set aside for it go now (or at the next start).
         try? FileManager.default.removeItem(at: Paths.setAsideIcons)
         // Tabs stay open as Zigzag quits, so the web documents they show still have their copies.

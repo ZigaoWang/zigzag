@@ -44,6 +44,10 @@
   Test: ExportTests.anExportThatFailsPartwayLeavesNoFilesBehind
 - A failure that can't take a file back out → the message names the files left in the folder.
   Test: ExportTests.anExportNamesFilesItCouldntTakeBack
+- Saving to a slow disk or a server → written off the main thread, so the windows keep answering; a notice says it's being written once it takes a moment.
+  Test: ExportTests.theWindowAnswersWhileAnExportIsWritten
+- Quitting while an export is being written → Zigzag finishes it first.
+  Test: ExportTests.anExportBeingWrittenIsWaitedForWhenQuitting
 
 ## Restoring
 - Choose File… in the Import window with a backup → its spaces, pinned tabs, folders, splits and favorites are added; restoring it again adds nothing.

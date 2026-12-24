@@ -159,7 +159,7 @@ enum DataExport {
             panel.beginSheetModal(for: window) { [weak controller] response in
                 guard response == .OK, let folder = panel.url, let controller else { return }
                 let urls = [(bookmarksName(), bookmarks), (backupName(), backup)].map { (unusedFile(named: $0.0, in: folder), $0.1) }
-                write(urls, in: controller)
+                Task { await write(urls, in: controller) }
             }
         } else if let one = made.bookmarks.map({ (bookmarksName(), $0, UTType.html) }) ?? made.backup.map({ (backupName(), $0, ZigzagBackup.contentType) }) {
             let (name, data, type) = one
@@ -169,7 +169,7 @@ enum DataExport {
             panel.canCreateDirectories = true
             panel.beginSheetModal(for: window) { [weak controller] response in
                 guard response == .OK, let url = panel.url, let controller else { return }
-                write([(url, data)], in: controller)
+                Task { await write([(url, data)], in: controller) }
             }
         }
     }
@@ -184,8 +184,18 @@ enum DataExport {
         return folder.appendingPathComponent("\(base) \(n).\(ext)")
     }
 
-    private static func write(_ files: [(URL, Data)], in controller: BrowserWindowController) {
-        if let failure = ExportWriter.write(files.map { (url: $0.0, data: $0.1) }) {
+    /// A USB stick or a server can take a while: the files are written off the main thread, with a notice once it does.
+    static func write(_ files: [(URL, Data)], in controller: BrowserWindowController) async {
+        let notice = DispatchWorkItem { [weak controller] in
+            MainActor.assumeIsolated {
+                guard let controller else { return }
+                Toast.working(String(localized: "Writing your backup…", comment: "Notice while Zigzag writes the backup file for Export Your Data."), in: controller)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: notice)
+        let failure = await ExportWriter.writeInBackground(files.map { (url: $0.0, data: $0.1) })
+        notice.cancel()
+        if let failure {
             failed(failure, in: controller)
             return
         }
@@ -287,6 +297,16 @@ nonisolated enum ExportWriter {
             try FileManager.default.moveItem(at: staged, to: url)
         }
     }
+
+    private static let queue = DispatchQueue(label: "app.zigzag.export", qos: .userInitiated)
+
+    /// `write`, one export after another, without the caller's thread waiting.
+    static func writeInBackground(_ files: [(url: URL, data: Data)]) async -> Failure? {
+        await withCheckedContinuation { done in queue.async { done.resume(returning: write(files)) } }
+    }
+
+    /// Waits for an export still being written.
+    static func finishWriting() { queue.sync {} }
 
     /// Writes every file or none. `place`, `remove` and `exists` are the file system's, given for tests.
     static func write(_ files: [(url: URL, data: Data)],

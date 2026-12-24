@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Testing
+import os
 @testable import Zigzag
 
 /// File › Export Your Data…: the bookmarks file other browsers import, and the backup File › Import restores.
@@ -1206,6 +1207,35 @@ import Testing
         #expect(backupText == "backup")
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
         #expect(names == ["Backup.zigzagbackup", "Bookmarks.html"])
+    }
+
+    /// What's waiting on the main thread runs before the files are written, and the window says so when they are.
+    @Test func theWindowAnswersWhileAnExportIsWritten() async throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let file = folder.appendingPathComponent("Backup.zigzagbackup")
+        let answered = OSAllocatedUnfairLock(initialState: false)
+        DispatchQueue.main.async { answered.withLock { $0 = true } }
+        await DataExport.write([(file, Data("backup".utf8))], in: controller)
+        #expect(answered.withLock { $0 })
+        #expect(try String(contentsOf: file, encoding: .utf8) == "backup")
+        let toast = controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing }
+        #expect(toast?.label.stringValue == "Your data is exported")
+    }
+
+    /// Quitting waits for an export that's still being written.
+    @Test func anExportBeingWrittenIsWaitedForWhenQuitting() async throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = (0..<3).map { (url: folder.appendingPathComponent("\($0).zigzagbackup"), data: Data(count: 8 << 20)) }
+        async let written = ExportWriter.writeInBackground(files)
+        while (try FileManager.default.contentsOfDirectory(atPath: folder.path)).isEmpty { await Task.yield() }
+        ExportWriter.finishWriting()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == files.map(\.url.lastPathComponent))
+        let failure = await written
+        #expect(failure == nil)
     }
 
     // MARK: Large backups (#830)
