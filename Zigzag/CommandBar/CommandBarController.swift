@@ -17,6 +17,7 @@ enum CommandBarTiming {
 #endif
 
 /// One result row: an icon, the title, quiet detail after it, and on the chosen row what Return does, with its key.
+/// An open tab among other results says it chosen or not (`namesAction`), so it's told apart from a page to open.
 /// The chosen row is a soft wash of the space's accent, so you always see where Return goes.
 final class CommandRowView: InteractiveView {
     private let icon = FaviconView()
@@ -35,6 +36,7 @@ final class CommandRowView: InteractiveView {
     }
     private let action = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     private let returnKey = KeyCap(symbol: "return")
+    private var namesAction = false
     private var titleRuns: [OmniboxText.Run] = []
 
     private var themeToken: SignalToken?
@@ -53,7 +55,8 @@ final class CommandRowView: InteractiveView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func configure(_ result: CommandResult) {
+    func configure(_ result: CommandResult, namesAction: Bool = false) {
+        self.namesAction = namesAction
         titleRuns = result.titleRuns
         title.stringValue = result.title
         styleTitle(ink: title.textColor ?? Tokens.Color.textPrimary)
@@ -89,8 +92,8 @@ final class CommandRowView: InteractiveView {
         icon.frame = NSRect(x: inset, y: (bounds.height - side) / 2, width: side, height: side)
         symbolView.frame = icon.frame
         let hasAction = !action.stringValue.isEmpty
-        action.isHidden = !(isSelected && hasAction)
-        returnKey.isHidden = action.isHidden
+        action.isHidden = !(hasAction && (isSelected || namesAction))
+        returnKey.isHidden = !(hasAction && isSelected)
         var right = bounds.width - inset
         // Every row with an action reserves its width, so titles don't shrink as the selection moves.
         if hasAction {
@@ -117,6 +120,7 @@ final class CommandRowView: InteractiveView {
         let fill: NSColor? = isSelected ? theme.accent.withAlphaComponent(alpha) : nil
         layer?.set(backgroundColor: fill.map { cgColor($0) }, animated: false)
         styleTitle(ink: isSelected ? theme.rowInk : Tokens.Color.textPrimary)
+        action.textColor = isSelected ? Tokens.Color.textSecondary : Tokens.Color.textTertiary
         needsLayout = true
     }
 
@@ -912,7 +916,9 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             panel.addSubview(row)
         }
         while rows.count > results.count { rows.removeLast().removeFromSuperview() }
-        for (row, result) in zip(rows, results) { row.isCompact = isAnchored; row.configure(result) }
+        // Before anything's typed they're all open tabs: saying so on each would tell nothing apart.
+        let mixed = results.contains { !$0.isOpenPage }
+        for (row, result) in zip(rows, results) { row.isCompact = isAnchored; row.configure(result, namesAction: mixed && result.isOpenPage) }
         selectedIndex = min(selectedIndex, max(0, results.count - 1))
         if !results.isEmpty { selectedIndex = 0 }
         updateSelection()

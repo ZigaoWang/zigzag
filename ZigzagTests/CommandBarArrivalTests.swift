@@ -4,17 +4,19 @@ import Testing
 @testable import Zigzag
 
 /// The empty-window bar closes when a page arrives another way (Open in from Mini); a bar opened over a page stays.
+/// Opened, how it stands on an address and what its rows say.
 @MainActor struct CommandBarArrivalTests {
     private final class Host: CommandBarHost {
         let window: NSWindow? = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: true)
         let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         var tab: Tab?
+        var tabs: TabManager?
         init() { window?.isReleasedWhenClosed = false; window?.contentView = overlay }
         var commandBarOverlay: NSView { overlay }
         var commandBarPageFrame: NSRect { overlay.bounds }
         func commandBarAnchor(asked: NSView?) -> NSView? { asked }
-        var commandBarTabs: TabManager? { nil }
-        var commandBarProfile: Profile { Profiles.shared.default }
+        var commandBarTabs: TabManager? { tabs }
+        var commandBarProfile: Profile { tabs?.profile ?? Profiles.shared.default }
         var commandBarTab: Tab? { tab }
         var commandBarSpace: SpaceInfo? { nil }
         var commandBarIsPrivate: Bool { false }
@@ -69,5 +71,34 @@ import Testing
         #expect(panel.frame.minX >= strip.addressRoom.lowerBound && panel.frame.maxX <= strip.addressRoom.upperBound)
         #expect(panel.effectiveAppearance.isDark)
         bar.dismiss(restoringFocus: false)
+    }
+
+    /// Among other results an open tab says Switch to Tab without being chosen, so it's told apart from a page to
+    /// open; the key is the chosen row's alone. With nothing typed they're all open tabs, and only the chosen one
+    /// says it (#1057).
+    @Test func anOpenTabSaysSoAmongOtherResults() {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tabs = (0..<3).map { Tab(url: URL(string: "https://example.com/planning/\($0)")!, title: "Planning \($0)", spaceID: space) }
+        defer { tabs.forEach { $0.close() }; manager.invalidate() }
+        manager.adopt(tabs, in: space)
+        let host = Host()
+        host.tabs = manager
+        let bar = CommandBarController(host: host)
+        bar.debugFetcher.debugAnswer = { _ in [] }
+        defer { bar.dismiss(restoringFocus: false) }
+        let action = CommandResult(kind: .switchTo(UUID()), title: "", detail: "").actionLabel
+        func rows() -> [CommandRowView] {
+            bar.panelView.layoutSubtreeIfNeeded()
+            return bar.panelView.subviews.compactMap { $0 as? CommandRowView }
+        }
+        func saysSo() -> [Bool] { rows().map { $0.subviews.contains { ($0 as? Label)?.stringValue == action && !$0.isHidden } } }
+        func showsKey() -> [Bool] { rows().map { $0.subviews.contains { $0 is KeyCap && !$0.isHidden } } }
+        bar.show(mode: .newTab)
+        #expect(saysSo() == [true, false, false] && showsKey() == [true, false, false])
+        bar.debugType("planning")
+        #expect(saysSo() == [false, true, true, true] && showsKey() == [true, false, false, false])
+        bar.step(1)
+        #expect(saysSo() == [false, true, true, true] && showsKey() == [false, true, false, false])
     }
 }

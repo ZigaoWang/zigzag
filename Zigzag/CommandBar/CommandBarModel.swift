@@ -53,6 +53,14 @@ struct CommandResult: Equatable {
 
     var isActionable: Bool { kind != .note }
 
+    /// An open tab or Zigzag Mini: Return goes to it rather than opening anything.
+    var isOpenPage: Bool {
+        switch kind {
+        case .switchTo, .switchToMini: true
+        default: false
+        }
+    }
+
     /// The plain text a search suggestion puts in the field when the arrows reach it; nil for pages and commands.
     var fillText: String? {
         switch kind {
