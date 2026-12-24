@@ -4829,7 +4829,10 @@ extension Tab {
                                         place: source.isFileURL ? .finder : .none, opens: source.isFileURL, wraps: kind == .text,
                                         views: (labels.preview, kind == .markdown ? labels.source : labels.raw))
             header.onWrap = { [weak self] on in self?.showFilePage(fragment: on ? nil : FilePage.noWrapAnchor) }
-            header.onRaw = { [weak self] raw in self?.showFilePage(fragment: raw ? FilePage.sourceAnchor : nil) }
+            header.onRaw = { [weak self, weak header] raw in
+                // Preview comes back with Wrap as you left it.
+                self?.showFilePage(fragment: raw ? FilePage.sourceAnchor : header?.wrapBox?.isOn == false ? FilePage.noWrapAnchor : nil)
+            }
             fileHeaderKind = kind
             setFileHeader(header)
         }

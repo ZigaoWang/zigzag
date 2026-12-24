@@ -1004,6 +1004,45 @@ struct FileViewerTests {
         #expect(page.title == "main.swift")
     }
 
+    @Test func wrapStaysAsYouLeftItThroughRawAndPreview() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("server.log")
+        try Data((String(repeating: "word ", count: 120) + "\n").utf8).write(to: file)
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(file)
+        let page = try await shown(in: tab, kind: .text, title: "server.log")
+        let header = try #require(tab.fileHeader)
+        let wrapping = "getComputedStyle(document.querySelector('.lines .l')).whiteSpace"
+        func goes(to fragment: String) async throws {
+            for _ in 0..<100 where (tab.url?.fragment ?? "") != fragment { try await Task.sleep(for: .milliseconds(50)) }
+            #expect((tab.url?.fragment ?? "") == fragment)
+        }
+        // Wrap off, Raw, Preview: still off, and Back goes through each.
+        header.onWrap?(false)
+        try await goes(to: FilePage.noWrapAnchor)
+        header.onRaw?(true)
+        try await goes(to: FilePage.sourceAnchor)
+        header.onRaw?(false)
+        try await goes(to: FilePage.noWrapAnchor)
+        #expect(header.wrapBox?.isOn == false && header.viewSwitch?.selectedIndex == 0)
+        #expect(try await ask(page, wrapping) as? String == "pre")
+        tab.goBack()
+        try await goes(to: FilePage.sourceAnchor)
+        tab.goBack()
+        try await goes(to: FilePage.noWrapAnchor)
+        // Wrap on: still on.
+        header.onWrap?(true)
+        try await goes(to: "")
+        header.onRaw?(true)
+        try await goes(to: FilePage.sourceAnchor)
+        header.onRaw?(false)
+        try await goes(to: "")
+        #expect(header.wrapBox?.isOn == true)
+        #expect(try await ask(page, wrapping) as? String == "pre-wrap")
+    }
+
     @Test func jsonAndCSVFromALocalServerOpenInTheirViewers() async throws {
         let json = #"{"name": "Zigzag", "tags": ["browser", "mac"], "site": "https://zigzagbrowser.com", "n": 1.0}"#
         let server = try LocalPageServer { _, path in

@@ -46,6 +46,8 @@
   Test: FileViewerTests.aCodeFileOpensWithNumbersWrapAndRaw
 - Wrap at the top, on at first → long lines wrap to the window; off, they run on and the page scrolls sideways. Each tab keeps its own choice through a reload, and Back undoes it.
   Test: FileViewerTests.aCodeFileOpensWithNumbersWrapAndRaw
+- Wrap off, then Raw, then Preview → Wrap is still off.
+  Test: FileViewerTests.wrapStaysAsYouLeftItThroughRawAndPreview
 - A local file the viewer doesn't know by name but macOS calls plain text → shows the same way; a local HTML or XML file → shown by WebKit as before.
   Test: FileViewerTests.whichResponsesOpenInAViewer
 - A local file that isn't text after all (a .ts video, a binary .log) → opens as it would without the viewer.
