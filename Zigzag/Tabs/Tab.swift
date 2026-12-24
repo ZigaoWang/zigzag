@@ -1467,7 +1467,7 @@ final class Tab: NSObject {
         // A folder or an Office or Apple document on your Mac goes to Zigzag's list or Quick Look (#566).
         let viewer = FilePages.viewer(forLocal: url)
         let url = viewer ?? Self.extensionPageAddress(url)
-        let sender: LoadSender = viewer != nil && sender == .page ? .zigzag : sender
+        let sender: LoadSender = viewer != nil && sender.isPage ? .zigzag : sender
         // Typed again, a file the viewer couldn't show tries the viewer again (#748).
         if sender == .you { fileViewerFailures.remove(url.withoutFragment) }
         // A tab with no page yet: its new web view loads the viewer once, as Zigzag's own load. Loaded twice, the
@@ -1493,7 +1493,7 @@ final class Tab: NSObject {
         }
         // The page that opened this tab can still write into the one showing: the address waits for the new page.
         // So does one a page asked for: it shows once it arrives, as any page's own navigation does.
-        pendingLoadWaits = webView != nil && (openedByPage || sender == .page)
+        pendingLoadWaits = webView != nil && (openedByPage || sender.isPage)
         if !pendingLoadWaits {
             self.url = url
             changed.send(.url)
@@ -1511,15 +1511,25 @@ final class Tab: NSObject {
 
     /// Who sent a tab to an address. Only you can let a link open another app without asking, and only Zigzag (you
     /// included) can take a tab to one of its own pages or show the address before the page arrives.
-    enum LoadSender {
+    enum LoadSender: Equatable {
         /// Typed in the address bar or chosen from the command bar.
         case you
         /// Zigzag itself: a bookmark, a restored tab, an extension or an agent asking through Zigzag.
         case zigzag
         /// A page: its window.open(), a link it opened in a new tab or a card, a link in its article or PDF.
         case page
+        /// The same, for a link this download rule was already asked about and didn't take: the file it turns out to be
+        /// isn't asked about again.
+        case pagePast(rule: UUID)
         /// A download rule opening its action's address. Rules never catch this load, or it would loop.
         case rule
+
+        var isPage: Bool {
+            switch self {
+            case .page, .pagePast: true
+            case .you, .zigzag, .rule: false
+            }
+        }
     }
 
     /// Where a page may navigate a tab on its own: only the web. App links go to ExternalLinks (which asks); local
@@ -1620,6 +1630,8 @@ final class Tab: NSObject {
     private var ruleDeclinedURL: URL?
     /// The handoff question was declined; the download manager must not ask again for WebKit's download.
     private var declinedRuleDownload = false
+    /// The rule already asked about the link on its way here (`LoadSender.pagePast`). Cleared with `openedByRule`.
+    private var askedRule: UUID?
     /// Handoffs being asked about or sent, so a second click isn't handed off again.
     private let handoffsUnderWay = HandoffsUnderWay()
     struct OwnLoad: Equatable {
@@ -1715,10 +1727,11 @@ final class Tab: NSObject {
         // A file the tab was allowed to go to, shown in Zigzag's own viewer: a load of Zigzag's.
         let viewer = FilePages.viewer(forLocal: url)
         let url = viewer ?? url
-        let sender: LoadSender = viewer != nil && sender == .page ? .zigzag : sender
+        let sender: LoadSender = viewer != nil && sender.isPage ? .zigzag : sender
         startsQuietly = false
         extensionWait = nil
-        ownLoadPending = sender == .page ? nil : OwnLoad(sender: sender, url: url)
+        ownLoadPending = sender.isPage ? nil : OwnLoad(sender: sender, url: url)
+        askedRule = if case .pagePast(let rule) = sender { rule } else { nil }
         if httpFallback {
             pendingHTTPFallback = Self.overHTTP(url).map { HTTPFallback(secure: url, plain: $0, sender: sender) }
         } else if let pending = pendingHTTPFallback, !Self.sameAddress(pending.secure, url) {
@@ -3193,6 +3206,7 @@ extension Tab: WKNavigationDelegate {
                 ruleOpenedURL = navigationAction.request.url
             } else if [.linkActivated, .formSubmitted, .backForward, .reload].contains(navigationAction.navigationType) {
                 openedByRule = false
+                askedRule = nil
             }
             // A new click re-asks even for a just-declined address.
             if userInitiated, navigationAction.navigationType == .linkActivated { ruleDeclinedURL = nil }
@@ -3833,6 +3847,10 @@ extension Tab: WKNavigationDelegate {
         let handoffName = appliesToLinks ? "" : name.filename
         guard let rule = DownloadHandoff.firstMatch(url, appliesToLinks: appliesToLinks, filename: handoffName,
                                                     isPrivate: isPrivate, in: profile) else { return false }
+        if rule.id == askedRule {
+            declinedRuleDownload = true
+            return false
+        }
         let referrer = request.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) } ?? self.url
         var handoff = DownloadHandoff.Request(url: url, referrer: referrer, pageOrigin: pageOrigin ?? SiteOrigin.of(webView.url ?? self.url),
                                               filename: name.filename, filenameIsKnown: name.isKnown,
@@ -3900,6 +3918,7 @@ extension Tab: WKNavigationDelegate {
         let byRule = openedByRule || wasOpenedByRule(download.originalRequest?.url)
         let declined = declinedRuleDownload || wasDeclined(download.originalRequest?.url)
         openedByRule = false
+        askedRule = nil
         declinedRuleDownload = false
         DownloadManager.shared.track(download, window: host?.hostWindow, openedByRule: byRule, rulesAlreadyDeclined: declined)
         closeIfOnlyADownload(webView, download)
@@ -3909,6 +3928,7 @@ extension Tab: WKNavigationDelegate {
         let byRule = openedByRule || wasOpenedByRule(download.originalRequest?.url)
         let declined = declinedRuleDownload || wasDeclined(download.originalRequest?.url)
         openedByRule = false
+        askedRule = nil
         declinedRuleDownload = false
         let store = addonsInstall.flatMap { $0.click.covers(download.originalRequest?.url) ? $0.file : nil }
         addonsInstall = nil
@@ -4028,6 +4048,7 @@ extension Tab: WKNavigationDelegate {
         pendingHTTPFallback = nil
         // The rule-opened page arrived, so its links and downloads are normal again.
         openedByRule = false
+        askedRule = nil
         ruleOpenedURL = nil
         ruleDeclinedURL = nil
         declinedRuleDownload = false
@@ -4277,6 +4298,7 @@ extension Tab: WKNavigationDelegate {
         endAddressWait(by: navigation)
         // Failed load: clear rule-opened and declined state.
         openedByRule = false
+        askedRule = nil
         declinedRuleDownload = false
         // Retrying over http; the address stays until that load shows.
         if fallBackToHTTP(after: error as NSError, in: webView) { return }
@@ -4560,23 +4582,27 @@ extension Tab: WKUIDelegate {
                                            dataStore: webView.configuration.websiteDataStore, isPrivate: isPrivate,
                                            window: host?.hostWindow, tab: self, wasClicked: wasClicked)
         Task { @MainActor in
-            var handoff = base
-            let decision = await DownloadHandoff.decide(rule, request: handoff, tab: self, profile: profile.id)
-            handoff.place = decision.place
-            switch decision.gate {
-            case .handOff:
-                let outcome = await DownloadHandoff.perform(rule, request: handoff)
-                if case .failed = outcome { DownloadHandoff.report(outcome, rule: rule, request: handoff) }
-                if outcome == .handedOff {
-                    DownloadManager.shared.recordHandoff(rule, request: handoff, profile: self.profile.id)
+            // Clicked again while it's still asked or sent, it's one handoff, as for a link that opens here.
+            _ = await handoffsUnderWay.once(url, asLink: true) {
+                var handoff = base
+                let decision = await DownloadHandoff.decide(rule, request: handoff, tab: self, profile: self.profile.id)
+                handoff.place = decision.place
+                switch decision.gate {
+                case .handOff:
+                    let outcome = await DownloadHandoff.perform(rule, request: handoff)
+                    if case .failed = outcome { DownloadHandoff.report(outcome, rule: rule, request: handoff) }
+                    if outcome == .handedOff {
+                        DownloadManager.shared.recordHandoff(rule, request: handoff, profile: self.profile.id)
+                    }
+                    // Declined or nowhere to open: open the tab it would have opened, since the window was already refused.
+                    if case .noMatch = outcome { self.host?.tab(self, openURL: url, disposition: .foregroundTab, by: .pagePast(rule: rule.id)) }
+                case .browser:
+                    // The window was refused, so open the link in a tab.
+                    self.host?.tab(self, openURL: url, disposition: .foregroundTab, by: .pagePast(rule: rule.id))
+                case .cancel:
+                    break
                 }
-                // Declined or nowhere to open: open the tab it would have opened, since the window was already refused.
-                if case .noMatch = outcome { self.host?.tab(self, openURL: url, disposition: .foregroundTab) }
-            case .browser:
-                // The window was refused, so open the link in a tab.
-                self.host?.tab(self, openURL: url, disposition: .foregroundTab)
-            case .cancel:
-                break
+                return true
             }
         }
     }

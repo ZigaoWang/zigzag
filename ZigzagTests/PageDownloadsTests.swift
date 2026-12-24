@@ -72,6 +72,11 @@ struct PageDownloadsTests {
         a.href = '/to?' + origin + '/attachment/redirected.docx';
         document.body.append(a); a.click();
       },
+      newWindowLink() {
+        const a = document.createElement('a');
+        a.href = '/attachment/window.docx'; a.target = '_blank';
+        document.body.append(a); a.click();
+      },
       goesToAttachment(origin) {
         location.href = origin + '/attachment/sent.docx';
       },
@@ -100,6 +105,9 @@ struct PageDownloadsTests {
             return LocalPageServer.Reply(status: "302 Found", headers: ["Location": String(path.dropFirst("/to?".count))])
         }
         switch path {
+        // A service that takes its time.
+        case "/rpc":
+            return LocalPageServer.Reply(headers: ["Content-Type": "application/json"], body: Data(#"{"jsonrpc":"2.0","id":"zigzag","result":"ok"}"#.utf8), delay: 1)
         case "/bytes": return LocalPageServer.Reply(headers: ["Content-Type": docx], body: Data("fetched".utf8))
         case "/plain": return LocalPageServer.Reply(headers: ["Content-Type": "text/plain"], body: Data("plain".utf8))
         default: return .html(page)
@@ -462,25 +470,25 @@ struct PageDownloadsTests {
     }
 
     /// A rule for this test's `/attachment/` files, already answered Hand Off.
-    private func attachmentRule(_ setup: Setup, script: String = "/usr/bin/true") -> DownloadRule {
+    private func attachmentRule(_ setup: Setup, applies: DownloadRule.Applies = .downloads, script: String = "/usr/bin/true") -> DownloadRule {
         var action = DownloadRuleAction(kind: .runScript)
         action.scriptPath = script
-        var rule = DownloadRule(name: "Attachments \(UUID().uuidString)", applies: .downloads, match: .contains,
+        var rule = DownloadRule(name: "Attachments \(UUID().uuidString)", applies: applies, match: .contains,
                                 pattern: ":\(setup.site.port ?? 0)/attachment/", action: action)
         rule.handoffAnswer = "handOff"
         return rule
     }
 
-    /// Puts `rule` on the list while `body` runs, which gets what each handoff to this test's server carried.
-    private func with(_ rule: DownloadRule, in setup: Setup,
+    /// Puts `rules` on the list while `body` runs, which gets what each handoff to this test's server carried.
+    private func with(_ rules: DownloadRule..., in setup: Setup,
                       _ body: (_ handedOff: @escaping () -> [DownloadHandoff.Request]) async throws -> Void) async throws {
         let store = DownloadRulesStore.shared
-        store.replace(store.rules + [rule])
+        store.replace(store.rules + rules)
         let seen = Handoffs()
         DownloadHandoff.debugPerformed = { if $0.url.port == setup.site.port { seen.requests.append($0) } }
         defer {
             DownloadHandoff.debugPerformed = nil
-            store.replace(store.rules.filter { $0.id != rule.id })
+            store.replace(store.rules.filter { !rules.map(\.id).contains($0.id) })
             for record in DownloadManager.shared.items where record.sourceURL?.port == setup.site.port { DownloadManager.shared.remove(record) }
         }
         try await body { seen.requests }
@@ -572,6 +580,54 @@ struct PageDownloadsTests {
             #expect(handedOff().isEmpty)
         }
     }
+
+    /// Open in Browser answered for a link that opens a new tab: the file it turns out to be is saved, not offered to
+    /// the same rule again. Another rule may still take it.
+    @Test func aNewTabLinkLeftInTheBrowserIsNotAskedAboutAgain() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        let page = try #require(SiteOrigin.of(setup.site))
+        let asked = attachmentRule(setup, applies: .linksAndDownloads)
+        try await with(asked, in: setup) { handedOff in
+            let tab = try await setup.tab()
+            tab.permissionAnswers.note("browser", key: page, kind: DownloadHandoff.handoffKind(asked))
+            try await setup.click("newWindowLink", in: tab)
+            #expect(try await setup.saved("window.docx") == "attachment window.docx")
+            #expect(setup.host.tabs.count == 2)
+            #expect(handedOff().isEmpty)
+        }
+        try await with(attachmentRule(setup), asked, in: setup) { handedOff in
+            let tab = try await setup.tab()
+            tab.permissionAnswers.note("browser", key: page, kind: DownloadHandoff.handoffKind(asked))
+            try await setup.click("newWindowLink", in: tab)
+            #expect(try await theHandoff(handedOff)?.filename == "window.docx")
+        }
+    }
+
+    /// Clicked again while the service is still taking it, a link that opens a new tab is handed off once, as one that
+    /// opens in its own tab is.
+    @Test func aNewTabLinkClickedTwiceIsHandedOffOnce() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        var rule = attachmentRule(setup, applies: .linksAndDownloads)
+        rule.action = DownloadRuleAction(kind: .jsonRPC)
+        rule.action.rpcEndpoint = setup.site.absoluteString + "/rpc"
+        rule.action.rpcMethod = "add"
+        try await with(rule, in: setup) { handedOff in
+            let tab = try await setup.tab()
+            try await setup.click("newWindowLink", in: tab)
+            try await setup.click("newWindowLink", in: tab)
+            let request = try await theHandoff(handedOff)
+            for _ in 0..<100 where recordName(for: request) == nil { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(recordName(for: request) == "window.docx")
+            #expect(handedOff().count == 1)
+            #expect(setup.host.tabs.count == 1)
+            // Taken: a click hands it off again.
+            try await setup.click("newWindowLink", in: tab)
+            for _ in 0..<100 where handedOff().count < 2 { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(handedOff().count == 2)
+        }
+    }
 }
 
 /// What the handoffs of one test carried.
@@ -584,7 +640,13 @@ struct PageDownloadsTests {
 final class WindowlessHost: TabHost {
     var tabs: [Tab] = []
     var hostWindow: NSWindow? { nil }
-    func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender) {}
+    func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender) {
+        let made = Tab(url: url, spaceID: tab.spaceID)
+        made.firstLoad.sender = sender
+        made.host = self
+        tabs.append(made)
+        made.ensureWebView()
+    }
     func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction,
              features: WKWindowFeatures) -> WKWebView? {
         let made = Tab(url: nil, spaceID: tab.spaceID, configuration: configuration)
