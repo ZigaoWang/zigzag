@@ -717,7 +717,7 @@ enum ErrorPage {
 
     /// Return presses the primary button, unless something else has the keyboard (Details, another button). Details
     /// opens and closes the section under the actions. A host too long for its line loses whole labels from its
-    /// start, as `HostText` does: a cut word reads like another.
+    /// start, as `HostText` does: a cut word reads like another. Copy says Copied as long as `PillButton.flash`.
     private static let script = """
     const go = { 'try-again': () => location.reload(), 'reload': () => location.reload(), 'go-back': () => history.back() };
     document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => go[b.dataset.action]()));
@@ -746,7 +746,8 @@ enum ErrorPage {
       details.hidden = !details.hidden;
       toggle.setAttribute('aria-expanded', String(!details.hidden));
     });
-    const copy = document.getElementById('copy');
+    const copy = document.getElementById('copy'), copyWord = copy.textContent;
+    let copyTimer;
     copy.addEventListener('click', () => {
       const range = document.createRange(), selection = getSelection();
       range.selectNodeContents(document.getElementById('technical'));
@@ -754,6 +755,8 @@ enum ErrorPage {
       document.execCommand('copy');
       selection.removeAllRanges();
       copy.textContent = copy.dataset.done;
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { copy.textContent = copyWord; }, 1600);
     });
     """
 

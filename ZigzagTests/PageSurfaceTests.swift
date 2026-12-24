@@ -660,6 +660,28 @@ struct PageSurfaceTests {
         }
     }
 
+    /// Copy says Copied for a moment, then Copy again; pressed twice, one moment from the second press.
+    @Test func copySaysCopiedForAMoment() async throws {
+        try await errorPage(NSSize(width: 860, height: 720)) { page, _ in
+            // Nothing reaches the Mac's clipboard, and the timers run by hand.
+            let said = try await page.evaluateJavaScript("""
+            (() => {
+              const button = document.getElementById('copy'), timers = new Map(), said = [button.textContent];
+              let last = 0;
+              document.execCommand = () => true;
+              window.setTimeout = run => { timers.set(++last, run); return last; };
+              window.clearTimeout = id => { timers.delete(id); };
+              for (let i = 0; i < 2; i++) { button.click(); said.push(button.textContent); }
+              said.push(timers.size);
+              timers.forEach(run => run());
+              said.push(button.textContent);
+              return said.join(' ');
+            })()
+            """) as? String
+            #expect(said == "Copy Copied Copied 1 Copy")
+        }
+    }
+
     /// What Details say wraps inside a narrow page: a reason with nowhere marked to break, a long host in one, and the
     /// system's words, whose bracket stays with the word after it.
     @Test func theReasonStaysInsideANarrowPage() async throws {
