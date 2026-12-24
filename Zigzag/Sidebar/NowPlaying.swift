@@ -218,7 +218,8 @@ struct NowPlayingChoice {
         let page: String
         /// Playing sound, paused from the card, or in the mini player.
         let sounding: Bool
-        let isSelected: Bool
+        /// On screen now: the page you're in, or one beside it in its split.
+        let isInView: Bool
     }
 
     /// Whether a tab gets a card: playing sound, paused from the card, or in the mini player (until it releases it).
@@ -268,7 +269,7 @@ struct NowPlayingChoice {
             order.append(candidate.id)
         }
         // Hidden earlier, the docked one shows while it's docked, and is hidden again once it isn't.
-        let shown = order.filter { byID[$0]?.isSelected == false && (hidden[$0] == nil || $0 == docked) }
+        let shown = order.filter { byID[$0]?.isInView == false && (hidden[$0] == nil || $0 == docked) }
         var picked = Array(shown.suffix(Self.limit))
         // Older than the newest three: it takes the oldest one's place.
         if let docked, shown.contains(docked), !picked.contains(docked) { picked[0] = docked }

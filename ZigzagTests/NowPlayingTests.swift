@@ -9,7 +9,7 @@ struct NowPlayingTests {
     let a = UUID(), b = UUID(), c = UUID(), d = UUID(), e = UUID()
 
     private func tab(_ id: UUID, _ page: String = "https://video.example/watch?v=1", sounding: Bool = true, selected: Bool = false) -> NowPlayingChoice.Candidate {
-        .init(id: id, page: page, sounding: sounding, isSelected: selected)
+        .init(id: id, page: page, sounding: sounding, isInView: selected)
     }
 
     @Test func showsTheSoundingTabsYouAreNotOn() {

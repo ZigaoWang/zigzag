@@ -915,6 +915,8 @@
   Test: ReopenLastClosedTests.aMutedTabComesBackMuted
 - Pause the video or audio a tab's sound came from → its speaker goes away after a moment, even if WebKit still says it plays.
   Test: MiniPlayerPageTests.aSoundFromAVideoEndsOnceItStops
+- Sound playing in the page beside yours in a split → no Now Playing row for it, as you can see it; behind an enlarged page it has one.
+  Test: SplitCloseTests.bothPagesOfASplitAreInView
 - Pause a tab from its Now Playing card, then go to the tab and leave again → it stays paused, a call too, and its card is back with a Play that plays it.
   Test: NowPlayingTests.passingThroughATabPausedFromItsCardKeepsTheCard
 - A tab paused from its Now Playing card falls asleep, on its own or with Suspend Page → its card goes, as there's no page left to play.

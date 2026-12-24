@@ -2008,7 +2008,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         defer {
             refreshZoomEsc()
-            sidebar.list.zoomedTabID = paneZoom.tabID
+            if sidebar.list.zoomedTabID != paneZoom.tabID {
+                sidebar.list.zoomedTabID = paneZoom.tabID
+                updateNowPlaying()
+            }
             // An AI app's strip belongs to the page in each pane.
             AgentControl.shared.refresh(self)
         }
@@ -2298,16 +2301,22 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return ids[index] == current ? nil : ids[index]
     }
 
+    /// The pages you can see: the one you're in and those beside it in its split, or only the enlarged one.
+    var tabsInView: [Tab] {
+        guard let selected = tabManager.selectedTab else { return [] }
+        return paneZoom.isZoomed ? [selected] : tabManager.panes(of: selected)
+    }
+
     /// A card per tab playing audio (or paused from its card) that isn't on screen, unless hidden for that media
     /// (`NowPlayingChoice`). `hiding`: the tab whose card was just hidden.
     private func updateNowPlaying(hiding: UUID? = nil) {
-        let selected = tabManager.selectedTab
+        let inView = Set(tabsInView.map(\.id))
         // With shared tabs (#162), only this window's tabs; a tab shown elsewhere has its card there.
         let tabs = tabManager.recentTabs.filter { holds($0) && !tabManager.isShownElsewhere($0) }
         let candidates = tabs.map {
             NowPlayingChoice.Candidate(id: $0.id, page: NowPlayingChoice.page(of: $0.url),
                                        sounding: NowPlayingChoice.isSounding(playing: $0.soundsForNowPlaying, pausedFromCard: $0.isPlaybackPaused, inMiniPlayer: miniPlayer.holds($0)),
-                                       isSelected: $0 === selected)
+                                       isInView: inView.contains($0.id))
         }
         let byID = Dictionary(tabs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // The docked video's card always shows, with its dock button; the edge's sidebar has no dock.

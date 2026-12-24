@@ -507,6 +507,22 @@ import Testing
         }
     }
 
+    /// Both pages of a split are in view, so neither has a Now Playing row; behind an enlarged one, a page isn't.
+    @Test func bothPagesOfASplitAreInView() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs in
+            let manager = controller.tabManager
+            #expect(controller.tabsInView.map(\.id) == [tabs[0].id])
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[1])
+            #expect(controller.tabsInView.map(\.id) == [tabs[0].id, tabs[1].id])
+            controller.toggleZoom(tabs[1])
+            #expect(controller.tabsInView.map(\.id) == [tabs[1].id])
+            controller.toggleZoom(tabs[1])
+            manager.select(tabs[2])
+            #expect(controller.tabsInView.map(\.id) == [tabs[2].id])
+        }
+    }
+
     /// ⌘Z takes a swap back, and then the resize and the turn before it.
     @Test func undoTakesASwapBackAndWhatCameBeforeIt() throws {
         try inWindow(["A", "B"]) { controller, tabs in

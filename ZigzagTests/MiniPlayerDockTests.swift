@@ -431,7 +431,7 @@ struct MiniPlayerDockTests {
     @Test func theDockedVideosRowAlwaysShows() throws {
         let ids = (0..<5).map { _ in UUID() }
         func tab(_ id: UUID, selected: Bool = false) -> NowPlayingChoice.Candidate {
-            .init(id: id, page: "https://video.example/watch", sounding: !selected, isSelected: selected)
+            .init(id: id, page: "https://video.example/watch", sounding: !selected, isInView: selected)
         }
         var choice = NowPlayingChoice()
         let all = [tab(ids[4], selected: true)] + ids.prefix(4).reversed().map { tab($0) }
