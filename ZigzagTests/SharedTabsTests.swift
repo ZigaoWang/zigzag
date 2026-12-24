@@ -335,6 +335,34 @@ import Testing
         #expect(store.splits.count == 1)
     }
 
+    /// shortcuts.md: "Tabs that order leaves out (used only in another window sharing the tabs, or saved by an older
+    /// version) → they follow, the last used first".
+    @Test(arguments: [true, false])
+    func tabsWithNoSavedOrderComeBackByWhenTheyWereLastUsed(savesOrder: Bool) {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let other = Library.shared.addSpace(name: "Other").id
+        // Last used: recipes, docs, news, mail.
+        var tabs = ["mail", "docs", "news", "recipes"].map(tabState)
+        for (i, minutes) in [1.0, 3, 2, 4].enumerated() { tabs[i].lastActivated += minutes * 60 }
+        let (mail, docs, news, recipes) = (tabs[0].id, tabs[1].id, tabs[2].id, tabs[3].id)
+        var first = window([tabs[0], tabs[1]], selected: mail), second = window([], selected: docs)
+        first.spaces.append(SessionState.SpaceTabs(spaceID: other, tabs: [tabs[2], tabs[3]], selectedTabID: nil))
+        if savesOrder {
+            first.recentTabIDs = [mail]
+            second.recentTabIDs = [docs, news]
+        }
+        let store = TabStore()
+        let (a, _) = WindowManager.shared.restoredTabs(first, store: store)
+        let (b, _) = WindowManager.shared.restoredTabs(second, store: store)
+        defer {
+            b.invalidate()
+            a.invalidate()
+        }
+        #expect(a.recentTabs.map(\.id) == [mail, recipes, docs, news])
+        #expect(b.recentTabs.map(\.id) == (savesOrder ? [docs, news, recipes, mail] : [docs, recipes, news, mail]))
+    }
+
     @Test func withSharingOffASharedSessionStillGivesEveryWindowItsTab() {
         let tabs = ["mail", "docs", "news"].map(tabState)
         let state = SessionState(windows: [window(tabs, selected: tabs[0].id), window([], selected: tabs[2].id)])

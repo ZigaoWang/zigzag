@@ -814,10 +814,12 @@ final class TabManager {
         watch(tab)
     }
 
-    /// The order this window's tabs were last used in, as saved; a tab it doesn't name stays after them.
+    /// The order this window's tabs were last used in, as saved. The ones it doesn't name (used only in another window
+    /// sharing them, or all of them in an older session) follow, the last used first.
     func restoreRecents(_ order: [UUID]) {
         let first = order.filter { tab(with: $0) != nil }, named = Set(first)
-        recentTabIDs = first + recentTabIDs.filter { !named.contains($0) }
+        let others = recentTabIDs.filter { !named.contains($0) }.compactMap { tab(with: $0) }
+        recentTabIDs = first + others.sorted { $0.lastActivated > $1.lastActivated }.map(\.id)
     }
 
     func restoreSelection(_ selection: [UUID: UUID], currentSpaceID: UUID) {

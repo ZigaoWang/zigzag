@@ -41,6 +41,8 @@
   Test: TabNavigationTests.controlTabInThisSpaceSkipsOtherSpaces
 - Quit and open again → ⌃Tab goes through the tabs in the order you used them, whatever space they're in, pinned pages and favorites included.
   Test: SessionSafetyTests.recentTabsComeBackInTheOrderTheyWereUsed
+- Tabs that order leaves out (used only in another window sharing the tabs, or saved by an older version) → they follow, the last used first.
+  Test: SharedTabsTests.tabsWithNoSavedOrderComeBackByWhenTheyWereLastUsed
 - ⌘1–⌘8 → that row of the sidebar; ⌘9, or a number past the end → the last row.
   Test: NumberHintsTests.numbersGoToTheirPlaceAndNineToTheLast
 - ⌃1–⌃9 → that space; ⌃9 is the ninth, and a number with no space does nothing.
