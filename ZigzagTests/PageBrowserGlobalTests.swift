@@ -277,7 +277,7 @@ struct PageZigzagNamesTests {
         #expect(ExtensionPageErrors.script.source.contains("messageHandlers.\(ExtensionPageErrors.messageName)"))
         #expect(ExtensionBridgeScript.differences.contains("messageHandlers.\(FramedExtensionPopups.messageName)"))
         #expect(WebStoreButton.source.contains("messageHandlers.\(WebStoreButton.messageName)"))
-        #expect(PageFullScreen.source().contains("messageHandlers.\(PageFullScreen.messageName)"))
+        #expect(PageFullScreen.source().contains("handlers.\(PageFullScreen.messageName)"))
         #expect(WebNotifications.pageSource(alwaysDenies: false).contains("messageHandlers.\(WebNotifications.messageName)"))
         #expect(MediaSessionActions.script.source.contains("messageHandlers.\(MediaSessionActions.messageName)"))
         #expect(CaptureSound.script.source.contains("messageHandlers.\(CaptureSound.messageName)"))

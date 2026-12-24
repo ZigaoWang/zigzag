@@ -131,7 +131,8 @@
 - A PDF's Pages and Contents sidebar → opens with the page you're on in sight, and so does Pages when you come back from Contents.
   Test: SafePDFTests.theSidebarOpensAtThePageYoureOn
 - With VoiceOver, a PDF → every page is there by its number, read as you reach it, on screen or not; its links open with a press, and the pages in the sidebar are buttons, the one you're on selected.
-  Test: SafePDFTests.voiceOverReadsEveryPageAndItsLinks, SafePDFTests.voiceOverPressesThePagesInTheSidebar
+  Test: SafePDFTests.voiceOverReadsEveryPageAndItsLinks
+  Test: SafePDFTests.voiceOverPressesThePagesInTheSidebar
 - A PDF with thousands of headings → opens without a pause, and Contents scrolls through all of them.
   Test: SafePDFTests.aLongContentsMakesOnlyTheRowsInView
 - Find or Select All in a long PDF → pages you scroll to are drawn while the rest is still being read.

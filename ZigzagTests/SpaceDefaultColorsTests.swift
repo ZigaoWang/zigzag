@@ -52,14 +52,16 @@ struct SpaceDefaultColorsTests {
         let before = library.snapshot
         defer { library.restore(before) }
         let space = library.addSpace(name: "Work", color: .slate)
-        var look = space
-        try #require(SpaceColor.red.look).apply(to: &look)
-        library.setLook(look)
         let used = library.profiles.map { library.color(of: $0) }
-        let red = ProfileDirectory.ownColor(for: .red, used: used)
-        try #require(red != ProfileDirectory.ownColor(for: .slate, used: used))
+        let next = ProfileDirectory.ownColor(for: .slate, used: used)
+        // A color no profile has yet, whatever profiles there are.
+        let shown = try #require(SpaceColor.palette.first { $0.look != nil && ![next, .slate].contains(ProfileDirectory.ownColor(for: $0, used: used)) })
+        var look = space
+        try #require(shown.look).apply(to: &look)
+        library.setLook(look)
+        let own = ProfileDirectory.ownColor(for: shown, used: used)
         let made = try #require(library.addProfile(forSpace: space.id))
-        #expect(made.color == red)
+        #expect(made.color == own)
         #expect(library.removeProfile(made.id))
         library.finishedRemovingProfile(made.id)
     }
@@ -623,7 +625,7 @@ struct SpaceEditorPlacementTests {
         defer { panel.close() }
         panel.layoutSubtreeIfNeeded()
         #expect(panel.frame.minY >= SpaceEditorPanel.topMargin && panel.frame.maxY <= height - SpaceEditorPanel.bottomMargin + 0.5)
-        let profile = try #require(panel.subviews.compactMap { $0 as? DropdownButton }.first)
+        let profile = try #require(panel.selfAndDescendants(of: DropdownButton.self).first)
         #expect(abs(panel.bounds.maxY - profile.frame.maxY - Tokens.Space.x3) < 0.5)
         let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
         #expect(scroll.frame.maxY < profile.frame.minY)
@@ -824,7 +826,7 @@ struct SpaceEditorTests {
         try await inWindow { controller, space in
             let library = Library.shared
             var editor = try open(space, in: controller)
-            let field = try #require(editor.subviews.compactMap { $0 as? PlainTextField }.first)
+            let field = try #require(editor.selfAndDescendants(of: PlainTextField.self).first)
             library.renameSpace(space, to: "Studio")
             #expect(field.stringValue == "Studio")
             editor.close()
@@ -835,7 +837,7 @@ struct SpaceEditorTests {
             editor = try open(space, in: controller)
             editor.debugType("")
             library.renameSpace(space, to: "Loft")
-            #expect(editor.subviews.compactMap { $0 as? PlainTextField }.first?.stringValue == "")
+            #expect(editor.selfAndDescendants(of: PlainTextField.self).first?.stringValue == "")
             editor.close()
             #expect(library.space(space)?.name == "Loft" && !controller.sidebarUndo.canUndo)
 
@@ -887,7 +889,7 @@ struct SpaceEditorTests {
             library.restore(before)
         }
         func menu(_ space: UUID) throws -> DropdownButton {
-            try #require(SpaceEditorPanel(spaceID: space, controller: nil).subviews.compactMap { $0 as? DropdownButton }.first)
+            try #require(SpaceEditorPanel(spaceID: space, controller: nil).selfAndDescendants(of: DropdownButton.self).first)
         }
         let locked = try menu(theirs)
         #expect(!locked.isEnabled && locked.options[locked.selectedIndex].title == profile.displayName)

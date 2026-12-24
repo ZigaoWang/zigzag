@@ -19,7 +19,7 @@
 - The arrow keys in it → VoiceOver says the row they reach.
   Test: PasswordMenuTests.theArrowKeysSayWhichRowTheyreOn
 - A field for your own name on a sign-up form (first, last or full name) → offers My Card, not your logins, and has no key icon.
-  Test: SecurityFixesTests.yourNameOnASignUpFormIsntASignInField
+  Test: PasswordSafetyTests.yourNameOnASignUpFormIsntASignInField
 - A new-password field → Use Strong Password first, then your logins; in a private window a note takes its place.
   Test: PasswordMenuTests.aNewPasswordFieldOffersAStrongOneAndYourLogins
 - Start scrolling over the page or the menu → it goes at once; the glide of an earlier scroll leaves it, and so does a box on the page that scrolls by itself.
@@ -40,8 +40,8 @@
 - Pick a login → the username and password go into the fields you can see, under any placeholder; a field covered by something else stays empty.
   Test: PasswordMenuTests.aPasswordFillsUnderItsPlaceholder
 - Pick Fill from My Card → fills the fields of that form your card has something for; a username, nickname or middle name is left to you, and a Chinese, Japanese or Korean name goes in family name first.
-  Test: SecurityFixesTests.myCardLeavesUsernamesToYou
-  Test: SecurityFixesTests.yourNameIsInItsLanguagesOrder
+  Test: PasswordSafetyTests.myCardLeavesUsernamesToYou
+  Test: PasswordSafetyTests.yourNameIsInItsLanguagesOrder
 - The page went to another site before the fill → nothing is filled, and a note says the page changed.
   Test: PasswordMenuTests.aPageThatMovedOnSaysSo
 - A fill that didn't happen, a strong password saved or not → a note over the page, in a browser window, Zigzag Mini, an installed app or a pop-up.

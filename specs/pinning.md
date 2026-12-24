@@ -27,7 +27,7 @@
 - While that sheet is up the page closes, goes to another window, or the space is deleted → Move and Reload moves only what's still there; a closed tab never comes back as a row. The toast counts what went, and none comes up when nothing did.
   Test: ItemConsistencyTests.nothingGoneWhileTheSheetAskedIsMoved
 - A pinned page or favorite dragged to another window's list, by its row or its tile → it lands where it's let go and its open page goes along, still loaded. With that window on another profile, the sheet comes up there first, and Cancel leaves the page open in the window it came from.
-  Test: FolderSelectionTests.aPinnedPageDraggedDownFromElsewhereLandsOnTheLine
+  Test: FolderRowClickTests.aPinnedPageDraggedDownFromElsewhereLandsOnTheLine
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile
 - A pinned row let go on another window's favorites or pinned tiles → it becomes a tile there, or joins the tile whose middle it's on. With that window on another profile and its page loaded, the sheet comes up there first, and Cancel leaves the page as it was.
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile

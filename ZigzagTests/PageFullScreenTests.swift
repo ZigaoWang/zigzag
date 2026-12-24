@@ -698,7 +698,7 @@ struct PageFullScreenTests {
         let read = try await page("""
         const read = [];
         const spy = new Proxy({}, { get: (_, name) => { read.push(String(name)); return { postMessage: () => {} }; } });
-        Object.defineProperty(window, 'webkit', { value: { messageHandlers: spy }, configurable: true });
+        Reflect.defineProperty(window, 'webkit', { value: { messageHandlers: spy }, configurable: true });
         const handler = window.UserMessageHandler && UserMessageHandler.prototype;
         if (handler) handler.postMessage = function () { read.push('postMessage'); };
         await document.getElementById('player').requestFullscreen();

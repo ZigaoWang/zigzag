@@ -209,7 +209,9 @@ struct SidebarSlideTests {
         // No window of Zigzag's casts a shadow around a wholly clear background, and one without a shadow stays clear.
         let blank = EdgeBlankPage()
         defer { blank.window.close() }
-        for shown in NSApp.windows + [window, panel, blank.window] where !shown.isOpaque && shown.hasShadow {
+        // AppKit's own (a tooltip's, a popover's left by another test) aren't Zigzag's.
+        for shown in NSApp.windows + [window, panel, blank.window]
+        where !shown.isOpaque && shown.hasShadow && !"\(type(of: shown))".hasPrefix("_NS") {
             #expect(shown.backgroundColor.alphaComponent > 0, "\(type(of: shown))")
         }
         panel.setSeeThrough(shadow: false)

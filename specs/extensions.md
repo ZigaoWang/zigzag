@@ -176,7 +176,9 @@
 - An extension that lists native messaging as optional, as Bitwarden does → it doesn't hold it until it asks (`permissions.request`) right after you used it and you Allow it in the more-access sheet; then it can reach its app on your Mac.
   Test: ExtensionScriptTests.optionalNativeMessagingIsHeldOnlyAsThePersonAllowedIt
 - An extension that lists another permission Zigzag answers for as optional, like downloads, bookmarks, history or notifications → it's asked for the same way, with everything else of the same request in one sheet, kept over relaunches, and events it listened to before you allowed it start coming at once.
-  Test: ExtensionScriptTests.permissionsZigzagAnswersForAreAskedInOneQuestion, SecurityFixesTests.optionalPermissionsAreAskedForOnlyAfterAUse, ExtensionUpdateGrantsTests.anOptionalPermissionZigzagAnswersForIsKeptOnceAllowed
+  Test: ExtensionScriptTests.permissionsZigzagAnswersForAreAskedInOneQuestion
+  Test: SecurityFixesTests.optionalPermissionsAreAskedForOnlyAfterAUse
+  Test: ExtensionUpdateGrantsTests.anOptionalPermissionZigzagAnswersForIsKeptOnceAllowed
 - An extension's app on your Mac → found from its setup file in Chrome's, Edge's, Brave's, Vivaldi's or Arc's folder, the first one that names the extension and a program that's there.
   Test: SecurityFixesTests.aStaleManifestInOneFolderGivesWayToAWorkingOne
 - That app's helper → started as Chrome starts one: in its own folder, with the extension's origin as its one argument, speaking Chrome's length-prefixed messages.
@@ -299,7 +301,8 @@
 - An extension with the tabs permission ("See the sites you visit") asks for tabs, or for windows with their tabs → each web page's address and title come with it on every site, as in Chrome, whatever sites it can reach; not on a site where extensions are off. Without that permission, only on sites it can reach.
   Test: ExtensionTabStateTests.theTabsPermissionTellsAddressesAndNothingElseDoes
 - An installed app's window, or a Zigzag Mini → to its profile's extensions a small window with one tab, the tab in front while you're in it, so an extension at work in the page finds its tab.
-  Test: WebAppWindowTests.extensionsSeeAnAppAsAWindowWithOneActiveTab, MiniWindowTests.extensionsSeeTheMiniAsAWindowWithOneActiveTab
+  Test: WebAppWindowTests.extensionsSeeAnAppAsAWindowWithOneActiveTab
+  Test: MiniWindowTests.extensionsSeeTheMiniAsAWindowWithOneActiveTab
 - Drag a tab to another place in its space, or pin or unpin it → extensions hear that it moved, with the tabs under it, or that it's pinned or not.
   Test: ExtensionTabStateTests.anExtensionHearsTabsMoveAndArePinned
 - An extension puts a tab to sleep → its own listeners for tab changes hear so, and hear when the tab loads again. Tabs Zigzag puts to sleep itself aren't announced.
