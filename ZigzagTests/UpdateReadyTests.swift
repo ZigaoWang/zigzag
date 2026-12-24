@@ -247,6 +247,21 @@ struct UpdateReadyTests {
         #expect(SettingsVersionRow.detail(ready: "0.9.5", available: "0.9.5") == SettingsVersionRow.detail(ready: "0.9.5"))
     }
 
+    /// Once it's downloading, the button in Settings brings up its progress rather than offer it again.
+    @MainActor @Test func settingsStopsOfferingAnUpdateOnItsWay() async throws {
+        #if DEBUG
+        let updater = Updater.shared
+        updater.debugOffer("0.9.5")
+        defer { updater.debugOffer(nil) }
+        #expect(SettingsVersionRow.offered?.version == "0.9.5")
+        updater.debugSimulate("0.9.5", holdAt: "0.1")
+        for _ in 0..<300 where updater.activity == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(updater.activity != nil && updater.offer.available != nil)
+        #expect(SettingsVersionRow.offered == nil)
+        updater.debugStage(nil)
+        #endif
+    }
+
     @MainActor @Test func anOfferedUpdateShowsOnTheCardUntilSkipped() {
         #if DEBUG
         let updater = Updater.shared

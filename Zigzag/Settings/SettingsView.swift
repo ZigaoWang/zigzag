@@ -908,15 +908,14 @@ enum SettingsVersionRow {
     static func make() -> FormRow {
         let update = PillButton(title: checkTitle)
         update.onClick = { _ in
-            let updater = Updater.shared
-            if updater.readiness.staged == nil, updater.offer.available != nil { updater.getUpdate() } else { updater.checkForUpdates() }
+            if offered != nil { Updater.shared.getUpdate() } else { Updater.shared.checkForUpdates() }
         }
         let row = FormRow(title: "Zigzag", detail: "", control: update)
         row.keywords = String(localized: "check for updates", comment: "Words that find the version row with Find a setting in Settings. Not shown.")
         let refresh = { [weak row, weak update] in
             guard let row, let update else { return }
             let ready = Updater.shared.readiness.staged?.version
-            let available = ready == nil ? Updater.shared.offer.available?.version : nil
+            let available = offered?.version
             row.detailText = detail(ready: ready, coming: Updater.shared.activity, available: available)
             update.title = ready != nil ? String(localized: "Restart", comment: "Button that restarts Zigzag into an update that's ready: on the sidebar's update card, in a toast and in Settings › General.")
                 : available != nil ? String(localized: "Update", comment: "Button on the sidebar's update card and in Settings › General for an update that waits for your click: downloads it, then restarts Zigzag into it.")
@@ -926,6 +925,12 @@ enum SettingsVersionRow {
         // Lives as long as the row.
         objc_setAssociatedObject(row, &watchKey, Updater.changed.observe { refresh() }, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         return row
+    }
+
+    /// The update that waits for your click. Once it's on its way, the button brings up its progress instead.
+    static var offered: UpdateReadiness.Staged? {
+        let updater = Updater.shared
+        return updater.readiness.staged == nil && updater.activity == nil ? updater.offer.available : nil
     }
 
     /// The version, plus the ready, downloading or available one, as the update card says.
@@ -984,7 +989,7 @@ enum SettingsVersionRow {
         let saved = formatter.string(from: date)
         var detail = String(localized: "Saved \(saved)", comment: "Under “Restore from before the last update” in Settings › General: when the backup was made.")
         if let name = UpdateBackup.latest?.lastPathComponent, let space = name.firstIndex(of: " ") {
-            let version = String(name[name.index(after: space)...])
+            let version = VersionName.display(String(name[name.index(after: space)...]))
             detail = String(localized: "Saved \(saved), before updating from \(version)",
                             comment: "Under “Restore from before the last update” in Settings › General: when the backup was made, and the version updated from.")
         }
