@@ -291,6 +291,18 @@ struct ExtensionOverlayTests {
             .write(to: fixture.package.appendingPathComponent("manifest.json"))
         #expect(changed())
         #expect(!changed())
+        // What Git and Finder write is no change, and a submodule's .git file hides none of the files after it.
+        for folder in [".git/objects", "sub"] {
+            try FileManager.default.createDirectory(at: fixture.package.appendingPathComponent(folder), withIntermediateDirectories: true)
+        }
+        for name in [".git/index", ".git/objects/one", ".DS_Store", "js/.DS_Store", "sub/.git"] {
+            try name.write(to: fixture.package.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        }
+        #expect(!changed())
+        for name in ["sub/a.js", "sub/z.js"] {
+            try name.write(to: fixture.package.appendingPathComponent(name), atomically: true, encoding: .utf8)
+            #expect(changed())
+        }
         // A store package's files stay as they came, so its copy isn't checked file by file.
         #expect(signature(filesChange: false) == stores)
     }

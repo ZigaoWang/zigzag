@@ -96,7 +96,7 @@
 - A folder extension or a rebuilt .crx or .xpi that asks for more under the version it had → no relaunch needed: Reload from Its Folder asks about it, and a file gets what its sheet showed.
   Test: ExtensionReadCacheTests.whatAnExtensionAsksForIsReadAgainUnderTheSameVersion
   Test: ExtensionUpdateGrantsTests.aRebuiltFileOfTheSameVersionIsAllowedWhatItAsksForNow
-- Reload from Its Folder → runs the folder as it is now, under the same version too: its manifest, and files edited, replaced, added or removed. A rebuilt .crx or .xpi of the version installed → runs its own files once added.
+- Reload from Its Folder → runs the folder as it is now, under the same version too: its manifest, and files edited, replaced, added or removed. What Git and Finder write there (.git, .DS_Store) is no change. A rebuilt .crx or .xpi of the version installed → runs its own files once added.
   Test: ExtensionFolderTests.reloadRunsTheFolderAsItIsNow
   Test: ExtensionOverlayTests.anyFileThatChangedMakesANewCopy
   Test: ExtensionUpdateGrantsTests.aRebuiltFileOfTheSameVersionRunsItsNewFiles

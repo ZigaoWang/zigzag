@@ -2323,6 +2323,14 @@ extension ExtensionStore {
         guard let walk = FileManager.default.enumerator(atPath: root) else { return "no files" }
         var files: [String] = []
         for case let path as String in walk {
+            // Git and Finder write these without the extension changing.
+            let name = (path as NSString).lastPathComponent
+            if name == ".git" {
+                // A submodule's is a file, and skipping from a file skips the ones after it.
+                if walk.fileAttributes?[.type] as? FileAttributeType == .typeDirectory { walk.skipDescendants() }
+                continue
+            }
+            guard name != ".DS_Store" else { continue }
             var info = stat()
             guard stat(root + "/" + path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { continue }
             files.append("\(path)\u{0}\(info.st_size) \(info.st_mtimespec.tv_sec).\(info.st_mtimespec.tv_nsec) \(info.st_ino)")
