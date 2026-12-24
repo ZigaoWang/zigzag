@@ -413,8 +413,9 @@ final class HistoryStore {
         // later one taking an older ticket would be dropped as superseded with no answer.
         let ticket = reader.claim(asker)
         // What was recorded just before is in by then.
-        await database.written()
-        return await reader.search(Self.words(query), limit: limit, asker: asker, ticket: ticket, then: then)
+        let words = Self.words(query)
+        guard await database.written() else { return await database.read { then(Self.runSearch(words, limit: limit, in: $0)) } }
+        return await reader.search(words, limit: limit, asker: asker, ticket: ticket, then: then)
     }
 
     /// The History page's search (`HistorySearch`), off the main thread. Nil when a newer one from `asker` took over.
@@ -422,7 +423,7 @@ final class HistoryStore {
         let words = HistorySearch.words(query)
         guard let reader else { return then(database.sync { HistorySearch.find(words, in: HistorySearch.rows(in: $0)) }) }
         let ticket = reader.claim(asker)
-        await database.written()
+        guard await database.written() else { return await database.read { then(HistorySearch.find(words, in: HistorySearch.rows(in: $0))) } }
         return await reader.pageSearch(words, asker: asker, ticket: ticket, then: then)
     }
 
@@ -452,7 +453,7 @@ final class HistoryStore {
         }
         guard let reader else { return database.sync { lookup($0) } }
         let ticket = reader.claim(asker)
-        await database.written()
+        guard await database.written() else { return await database.read(lookup) }
         return await reader.read(asker: asker, ticket: ticket, lookup) { $0 }
     }
 
@@ -708,9 +709,10 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
         await withCheckedContinuation { (done: CheckedContinuation<T, Never>) in queue.async { done.resume(returning: work(self.db)) } }
     }
 
-    /// Once everything sent before has been done.
-    func written() async {
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in queue.async { done.resume() } }
+    /// Once everything sent before has been done. False while the file still has pages taken out of History: only the
+    /// connection in memory answers without them.
+    func written() async -> Bool {
+        await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in queue.async { done.resume(returning: !self.hasRemovalsWaiting) } }
     }
 
     /// Waits for everything sent so far. For quitting: a file that still has pages taken out of History is tried once more.

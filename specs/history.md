@@ -17,6 +17,8 @@
   Test: HistoryStoreTests.eachRemovalWhileTheFileIsBusyTakesItsPagesFromTheFile
   Test: HistoryStoreTests.historyPutBackWhileTheFileIsBusyIsAllThere
   Test: HistoryStoreTests.historyClearedWhileTheFileIsBusyIsClearedAtQuit
+- A search while the busy file still has pages taken out of History → doesn't find them.
+  Test: HistoryStoreTests.searchNeverFindsClearedPagesStillInTheFile
 - An import while History's file is only in memory → says it failed rather than counting pages that would be dropped when the file opens.
   Test: HistoryStoreTests.anImportWhileTheFileIsBusySaysItFailed
 - A history import with a page that can't be saved → nothing is imported and nothing is reported as new; one over 100,000 pages imports the first 100,000 and says how many were left out.

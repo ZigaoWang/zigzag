@@ -434,6 +434,19 @@ struct HistoryStoreTests {
         #expect(try held.saved().isEmpty)
     }
 
+    /// Until a busy file is tried again, a search doesn't find in it what was taken out.
+    @Test func searchNeverFindsClearedPagesStillInTheFile() async throws {
+        let held = try HeldHistory()
+        defer { held.close() }
+        held.letGo()
+        #expect(await held.store.search("kept", limit: 10, asker: 1) { $0.count } == 1)
+        _ = held.store.remove([URL(string: "https://kept.example/")!])
+        held.visit("https://new.example/")
+        #expect(await held.store.search("example", limit: 10, asker: 1) { $0.map(\.url.absoluteString) } == ["https://new.example/"])
+        #expect(await held.store.pageSearch("example", asker: 1) { $0.map(\.url.absoluteString) } == ["https://new.example/"])
+        #expect(await held.store.completionSites(for: "kept", asker: 1)?.isEmpty == true)
+    }
+
     /// A file still busy after its first background retry is tried again, and says once that pages are only in memory.
     @Test func whenTheFileStaysBusyTheAppIsToldOnce() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
