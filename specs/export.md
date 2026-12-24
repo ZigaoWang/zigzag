@@ -60,8 +60,9 @@
   Test: ExportTests.aBackupsFolderGoesIntoTheOneOfItsName
   Test: ExportTests.restoredBookmarksAreTakenBackByUndoIt
   Test: ExportTests.aBackupWithoutSectionsIsNotReadButAMissingOneIsCounted
-- A bookmark in a backup that can't be read → left out and counted as skipped; the rest come.
+- A bookmark in a backup that can't be read, or whose address is neither a web page nor a file → left out and counted as skipped; the rest come.
   Test: ExportTests.aDamagedBookmarkIsLeftOutOfABackup
+  Test: ExportTests.aBackupsBookmarksAreWebPagesAndFiles
 - A new Mac's first space, of the same name and with nothing pinned → takes the backup's look and pages, not a second copy.
   Test: ExportTests.aNewMacsFirstSpaceTakesTheBackupsLook
 - Profiles → come back with their spaces and favorites.

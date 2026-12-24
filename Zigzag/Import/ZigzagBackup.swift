@@ -137,16 +137,16 @@ struct ZigzagBackup {
         return before - pageIcons.count - backgrounds.count
     }
 
-    /// Whether a pinned page, favorite or bookmark can have this address: a web page, or what else a tab shows
+    /// Whether a pinned page or favorite can have this address: a web page, or what else a tab shows
     /// (Zigzag's own pages, an empty tab, a file), never a relative address or a script.
     nonisolated private static func canPin(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased() else { return false }
         return BookmarkAddress.canBookmark(url) || !["http", "https", "javascript"].contains(scheme)
     }
 
-    /// A `URL` decodes from any string, relative ones included. Pinned pages, favorites and bookmarks keep what `canPin`
-    /// allows, open tabs and History web pages, as `BookmarkAddress.canBookmark` has it; the rest is left out and
-    /// counted (#838).
+    /// A `URL` decodes from any string, relative ones included. Pinned pages and favorites keep what `canPin` allows,
+    /// open tabs and History web pages, as `BookmarkAddress.canBookmark` has it, and bookmarks those and the files an
+    /// extension can bookmark; the rest is left out and counted (#838).
     nonisolated private mutating func removeUnusableAddresses() -> Int {
         var dropped = 0
         for index in spaces.indices {
@@ -158,7 +158,9 @@ struct ZigzagBackup {
         favorites.removeAll { !Self.canPin($0.url) }
         dropped += favoritesBefore - favorites.count
         for index in (bookmarks ?? []).indices {
-            let unusable = (bookmarks?[index].tree.allPages ?? []).filter { !($0.url.map(Self.canPin) ?? true) }.map(\.id)
+            let unusable = (bookmarks?[index].tree.allPages ?? []).filter { page in
+                page.url.map { !BookmarkAddress.canBookmark($0) && !$0.isFileURL } ?? false
+            }.map(\.id)
             bookmarks?[index].tree.remove(unusable)
             dropped += unusable.count
         }

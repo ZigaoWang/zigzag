@@ -951,6 +951,19 @@ import Testing
         #expect(read.skippedEntries == 2)
     }
 
+    /// A backup's bookmarks are what a bookmark here can be: a web page, or a file an extension bookmarked.
+    @Test func aBackupsBookmarksAreWebPagesAndFiles() throws {
+        var tree = bookmarks()
+        for address in ["zigzag://settings", "data:text/html,hi", "about:blank", "file:///tmp/notes.pdf"] {
+            tree.add(BookmarkItem(title: address, url: try #require(URL(string: address))), to: tree.other)
+        }
+        var backup = ZigzagBackup()
+        backup.bookmarks = [BookmarkStore.Stored.Profile(profile: Profile.defaultID, tree: tree)]
+        let read = try ZigzagBackup.decodeReporting(try backup.encoded()).get()
+        #expect(read.backup.bookmarks?.first?.tree.allPages.compactMap { $0.url?.scheme } == ["https", "https", "https", "https", "file"])
+        #expect(read.skippedEntries == 3)
+    }
+
     @Test func restoringBringsBookmarksBackOnce() async throws {
         let (file, profile, tree, done) = try await bookmarksBackup()
         defer { done() }
