@@ -78,7 +78,9 @@
   Test: PasswordSafetyTests.aPageCantOfferItsOwnPasswordForSaving
 - Never → that site isn't asked again.
   Test: PasswordStoreTests.remembersNeverSaveForASite
-- A private window, its pop-ups included → nothing is offered for saving, and a filled login isn't marked as used.
+- A private window → nothing is offered for saving, and a filled login isn't marked as used.
+  No test yet.
+- A private window's pop-up → nothing is offered for saving.
   Test: PasswordMenuTests.aPrivateWindowsPopUpOffersNothingToSave
 - Use Strong Password → filled and saved at once as a pending login; the account's old password is replaced only after you say Update.
   Test: StrongPasswordTests.aStrongPasswordAsksBeforeReplacingTheOldOne
