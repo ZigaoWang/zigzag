@@ -312,7 +312,7 @@ struct SmallSurfaceShots {
                     ReportChannelRow(symbol: "envelope", title: word("Email Report"), detail: word("Opens your mail app with the report attached."), trailing: "arrow.up.right"),
                     ReportChannelRow(symbol: "at", title: word("Copy Address"), detail: Feedback.address, trailing: "doc.on.doc"),
                     ReportChannelRow(symbol: "exclamationmark.bubble", title: word("Report on GitHub"), detail: word("Opens a new public issue in a tab."), trailing: "arrow.up.right"),
-                    ReportChannelRow(symbol: "doc.text", title: word("Show Report in Finder"), detail: word("Read the report first, or drag it in from Finder."), trailing: "arrow.up.right"),
+                    ReportChannelRow(symbol: "doc.text", title: word("Show Report in Finder"), detail: word("Read it first, or drag it into an email or a GitHub issue."), trailing: "arrow.up.right"),
                 ]
                 #expect(word("Show Report in Finder") != "Show Report in Finder", "\(language) not translated")
                 let list = ReportChannelList(rows)

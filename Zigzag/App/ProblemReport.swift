@@ -31,10 +31,10 @@ enum ProblemReport {
                                       trailing: "arrow.up.right")
         let file = ReportChannelRow(symbol: "doc.text",
                                     title: String(localized: "Show Report in Finder", comment: "Row of the Report a Problem sheet: shows the report file in Finder, to read it or drag it into an email."),
-                                    detail: String(localized: "Read the report first, or drag it in from Finder.",
+                                    detail: String(localized: "Read it first, or drag it into an email or a GitHub issue.",
                                                    comment: "A row of the Report a Problem sheet, beside the Show Report button."),
                                     trailing: "arrow.up.right")
-        let note = FormSheet.Row.note(String(localized: "A screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way.",
+        let note = FormSheet.Row.note(String(localized: "You can drag the report, a screenshot or a video (.mov or .mp4) into the email or the GitHub page.",
                                              comment: "Last line of the Report a Problem sheet."))
         email.onClick = { _ in
             withReport(in: controller, input: input) { report in

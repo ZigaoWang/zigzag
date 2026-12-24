@@ -2154,85 +2154,85 @@
         }
       }
     },
-    "A screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way." : {
+    "You can drag the report, a screenshot or a video (.mov or .mp4) into the email or the GitHub page." : {
       "comment" : "Last line of the Report a Problem sheet.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Bildschirmfoto oder Video (.mov oder .mp4) kannst du in die E-Mail oder die GitHub-Seite ziehen, den Bericht ebenso."
+            "value" : "Du kannst den Bericht, ein Bildschirmfoto oder ein Video (.mov oder .mp4) in die E-Mail oder auf die GitHub-Seite ziehen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puedes arrastrar una captura de pantalla o un vídeo (.mov o .mp4) al correo o a la página de GitHub, y el informe igual."
+            "value" : "Puedes arrastrar el informe, una captura de pantalla o un vídeo (.mov o .mp4) al correo o a la página de GitHub."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une capture d’écran ou une vidéo (.mov ou .mp4) peut être glissée dans l’e-mail ou la page GitHub, tout comme le rapport."
+            "value" : "Vous pouvez faire glisser le rapport, une capture d’écran ou une vidéo (.mov ou .mp4) dans l’e-mail ou la page GitHub."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puoi trascinare uno screenshot o un video (.mov o .mp4) nell’email o nella pagina di GitHub, e il rapporto allo stesso modo."
+            "value" : "Puoi trascinare il rapporto, uno screenshot o un video (.mov o .mp4) nell’email o nella pagina di GitHub."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スクリーンショットやビデオ（.mov、.mp4）は、メールやGitHubのページにドラッグできます。レポートも同じです。"
+            "value" : "レポート、スクリーンショット、ビデオ（.mov、.mp4）は、メールやGitHubのページにドラッグできます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스크린샷이나 비디오(.mov 또는 .mp4)는 이메일이나 GitHub 페이지로 끌어다 놓을 수 있으며, 보고서도 마찬가지입니다."
+            "value" : "보고서, 스크린샷, 비디오(.mov 또는 .mp4)를 이메일이나 GitHub 페이지로 끌어다 놓을 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een schermafbeelding of video (.mov of .mp4) kun je in de e-mail of de GitHub-pagina slepen, en het rapport ook."
+            "value" : "Je kunt het rapport, een schermafbeelding of een video (.mov of .mp4) in de e-mail of de GitHub-pagina slepen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zrzut ekranu lub wideo (.mov albo .mp4) można przeciągnąć do wiadomości e-mail lub na stronę GitHub, tak samo raport."
+            "value" : "Możesz przeciągnąć raport, zrzut ekranu lub wideo (.mov albo .mp4) do wiadomości e-mail lub na stronę GitHub."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma captura de tela ou um vídeo (.mov ou .mp4) pode ser arrastado para o e-mail ou a página do GitHub, e o relatório também."
+            "value" : "Você pode arrastar o relatório, uma captura de tela ou um vídeo (.mov ou .mp4) para o e-mail ou a página do GitHub."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Снимок экрана или видео (.mov или .mp4) можно перетащить в письмо или на страницу GitHub, как и отчёт."
+            "value" : "Отчёт, снимок экрана или видео (.mov или .mp4) можно перетащить в письмо или на страницу GitHub."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir ekran görüntüsü veya video (.mov ya da .mp4) e-postaya veya GitHub sayfasına sürüklenebilir, rapor da aynı şekilde."
+            "value" : "Raporu, bir ekran görüntüsünü veya videoyu (.mov ya da .mp4) e-postaya veya GitHub sayfasına sürükleyebilirsiniz."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "截屏或视频（.mov 或 .mp4）可以拖进电子邮件或 GitHub 页面，报告也一样。"
+            "value" : "可以把报告、截屏或视频（.mov 或 .mp4）拖进电子邮件或 GitHub 页面。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "截圖或影片（.mov 或 .mp4）可以拖進電子郵件或 GitHub 頁面，報告也一樣。"
+            "value" : "可以把報告、截圖或影片（.mov 或 .mp4）拖進電子郵件或 GitHub 頁面。"
           }
         }
       }
@@ -19432,85 +19432,85 @@
         }
       }
     },
-    "Read the report first, or drag it in from Finder." : {
+    "Read it first, or drag it into an email or a GitHub issue." : {
       "comment" : "A row of the Report a Problem sheet, beside the Show Report button.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lies den Bericht zuerst oder zieh ihn aus dem Finder hinein."
+            "value" : "Lies ihn zuerst oder zieh ihn in eine E-Mail oder ein GitHub-Issue."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lee el informe antes o arrástralo desde el Finder."
+            "value" : "Léelo antes o arrástralo a un correo o a una incidencia de GitHub."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lisez d’abord le rapport, ou faites-le glisser depuis le Finder."
+            "value" : "Lisez-le d’abord, ou faites-le glisser dans un e-mail ou un ticket GitHub."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leggi prima il rapporto, o trascinalo dal Finder."
+            "value" : "Leggilo prima, o trascinalo in un’email o in una issue di GitHub."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "レポートを先に読むか、Finderからドラッグします。"
+            "value" : "先に読むか、メールやGitHubのIssueにドラッグします。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "보고서를 먼저 읽거나 Finder에서 끌어다 놓으세요."
+            "value" : "먼저 읽어 보거나 이메일 또는 GitHub 이슈로 끌어다 놓으세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lees het rapport eerst, of sleep het vanuit de Finder."
+            "value" : "Lees het eerst, of sleep het in een e-mail of GitHub-issue."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przeczytaj najpierw raport albo przeciągnij go z Findera."
+            "value" : "Najpierw go przeczytaj albo przeciągnij do wiadomości e-mail lub zgłoszenia w serwisie GitHub."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leia o relatório antes ou arraste-o do Finder."
+            "value" : "Leia antes ou arraste para um e-mail ou uma issue do GitHub."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала прочитайте отчёт или перетащите его из Finder."
+            "value" : "Сначала прочитайте его или перетащите в письмо или в issue на GitHub."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Önce raporu okuyun ya da Finder’dan sürükleyin."
+            "value" : "Önce okuyun ya da bir e-postaya veya GitHub issue’suna sürükleyin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先读一读报告，或从“访达”拖进去。"
+            "value" : "先读一读，或拖进电子邮件或 GitHub Issue。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先查看報告，或從 Finder 拖進去。"
+            "value" : "先查看報告，或拖進電子郵件或 GitHub 議題。"
           }
         }
       }
