@@ -187,7 +187,7 @@ final class Updater {
         }
     }
 
-    /// Update on the card while automatic installs are off: downloads it, then restarts into it.
+    /// Update on the card: downloads what's on offer, then restarts into it.
     func getUpdate() {
         #if DEBUG
         if offeredForDebug, let offered = offer.available {

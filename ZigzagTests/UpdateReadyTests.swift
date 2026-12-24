@@ -242,7 +242,7 @@ struct UpdateReadyTests {
         let running = VersionName.display(VersionName.running)
         #expect(SettingsVersionRow.detail(ready: nil, available: "0.9.5-beta.2")
                 == String(localized: "Version \(VersionName.display("0.9.5-beta.2")) is available. You have \(running).",
-                          comment: "Under Zigzag's name in Settings › General while automatic installs are off and an update was found, beside Update. The placeholders are the new version and the one running."))
+                          comment: "Under Zigzag's name in Settings › General for an update that waits for your click, beside Update. The placeholders are the new version and the one running."))
         // A ready update wins.
         #expect(SettingsVersionRow.detail(ready: "0.9.5", available: "0.9.5") == SettingsVersionRow.detail(ready: "0.9.5"))
     }

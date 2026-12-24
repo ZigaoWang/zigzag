@@ -205355,7 +205355,7 @@
       }
     },
     "Update available" : {
-      "comment" : "Title of the sidebar's update card for an update found while automatic installs are off: Update downloads it and restarts.",
+      "comment" : "Title of the sidebar's update card for an update that waits for your click: Update downloads it and restarts.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -205438,7 +205438,7 @@
       }
     },
     "Version %@ is available. You have %@." : {
-      "comment" : "Under Zigzag's name in Settings › General while automatic installs are off and an update was found, beside Update. The placeholders are the new version and the one running.",
+      "comment" : "Under Zigzag's name in Settings › General for an update that waits for your click, beside Update. The placeholders are the new version and the one running.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -205610,7 +205610,7 @@
       }
     },
     "Zigzag %@ is available. Update downloads it and restarts Zigzag." : {
-      "comment" : "VoiceOver label of the sidebar's update card while automatic installs are off. The placeholder is the version.",
+      "comment" : "VoiceOver label of the sidebar's update card for an update that waits for your click. The placeholder is the version.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

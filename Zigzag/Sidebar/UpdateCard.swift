@@ -3,7 +3,7 @@ import AppKit
 /// Update progress at the bottom of the sidebar. A requested update shows "Downloading update" with version, amount
 /// and a bar, then "Preparing update" while Sparkle unpacks and verifies, then "Update ready" with Restart and a close
 /// button (hides it until relaunch; it still installs on quit). States change in place. While ready, clicking anywhere
-/// restarts. With automatic installs off, a found update shows "Update available" with Update and Skip.
+/// restarts. An update that waits for your click shows "Update available" with Update and Skip.
 final class UpdateCard: InteractiveView {
     private let icon = NSImageView()
     private let title = Label("", font: Tokens.Font.sidebarRow(), color: Tokens.Color.textPrimary)
@@ -18,8 +18,8 @@ final class UpdateCard: InteractiveView {
     /// Last, where a tab row's close is.
     let hideButton = TabRowView.rowButton("xmark", toolTip: String(localized: "Not Now", comment: "Tooltip and VoiceOver action of the close button on the sidebar's update card: puts the card away; the update installs when Zigzag quits."))
     /// Available only: downloads, then restarts.
-    let updateButton = RestartPill(title: String(localized: "Update", comment: "Button on the sidebar's update card and in Settings › General while automatic installs are off: downloads the update, then restarts Zigzag into it."))
-    let skipButton = RestartPill(title: String(localized: "Skip", comment: "Button on the sidebar's update card while automatic installs are off: skips this version."), quiet: true)
+    let updateButton = RestartPill(title: String(localized: "Update", comment: "Button on the sidebar's update card and in Settings › General for an update that waits for your click: downloads it, then restarts Zigzag into it."))
+    let skipButton = RestartPill(title: String(localized: "Skip", comment: "Button on the sidebar's update card for an update that waits for your click: skips this version."), quiet: true)
     var onRestart: (() -> Void)?
     var onHide: (() -> Void)?
     var onUpdate: (() -> Void)?
@@ -96,9 +96,9 @@ final class UpdateCard: InteractiveView {
             title.stringValue = String(localized: "Update ready", comment: "The sidebar's card for an update that's downloaded and ready: Restart installs it.")
             sentence = String(localized: "Zigzag \(text) is ready. Restart to update.", comment: "Tooltip and VoiceOver label of the sidebar's update card. The placeholder is the version.")
         case .available:
-            title.stringValue = String(localized: "Update available", comment: "Title of the sidebar's update card for an update found while automatic installs are off: Update downloads it and restarts.")
+            title.stringValue = String(localized: "Update available", comment: "Title of the sidebar's update card for an update that waits for your click: Update downloads it and restarts.")
             sentence = String(localized: "Zigzag \(text) is available. Update downloads it and restarts Zigzag.",
-                              comment: "VoiceOver label of the sidebar's update card while automatic installs are off. The placeholder is the version.")
+                              comment: "VoiceOver label of the sidebar's update card for an update that waits for your click. The placeholder is the version.")
         }
         let ready = state.isReady
         let available: Bool = if case .available = state { true } else { false }

@@ -67,8 +67,8 @@ nonisolated struct UpdateReadiness: Equatable, Sendable {
     }
 }
 
-/// The update card's state for a manual update: downloading, preparing, then ready. `available` is one found with
-/// automatic installs off.
+/// The update card's state for a manual update: downloading, preparing, then ready. `available` is one that
+/// waits for your click.
 nonisolated enum UpdateCardState: Equatable, Sendable {
     /// `total` is 0 until the size is known.
     case downloading(version: String, received: UInt64, total: UInt64)

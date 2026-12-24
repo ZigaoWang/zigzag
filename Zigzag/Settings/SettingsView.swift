@@ -900,7 +900,7 @@ enum SettingsVersionRow {
             let available = ready == nil ? Updater.shared.offer.available?.version : nil
             row.detailText = detail(ready: ready, coming: Updater.shared.activity, available: available)
             update.title = ready != nil ? String(localized: "Restart", comment: "Button that restarts Zigzag into an update that's ready: on the sidebar's update card, in a toast and in Settings › General.")
-                : available != nil ? String(localized: "Update", comment: "Button on the sidebar's update card and in Settings › General while automatic installs are off: downloads the update, then restarts Zigzag into it.")
+                : available != nil ? String(localized: "Update", comment: "Button on the sidebar's update card and in Settings › General for an update that waits for your click: downloads it, then restarts Zigzag into it.")
                 : checkTitle
         }
         refresh()
@@ -923,7 +923,7 @@ enum SettingsVersionRow {
         }
         if ready == nil, let available = available.map(VersionName.display) {
             return String(localized: "Version \(available) is available. You have \(version).",
-                          comment: "Under Zigzag's name in Settings › General while automatic installs are off and an update was found, beside Update. The placeholders are the new version and the one running.")
+                          comment: "Under Zigzag's name in Settings › General for an update that waits for your click, beside Update. The placeholders are the new version and the one running.")
         }
         guard let ready = ready.map(VersionName.display) else { return String(localized: "Version \(version)", comment: "Zigzag's version, in Settings › General.") }
         return String(localized: "Version \(ready) is ready to install. You have \(version).",
