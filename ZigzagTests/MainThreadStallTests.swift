@@ -279,6 +279,8 @@ struct DarkPagesReinstallTests {
         // Its own site joined, or left, the list.
         #expect(DarkPages.siteChanged("other.test", given: given, now: ["dark.test", "other.test"]))
         #expect(DarkPages.siteChanged("dark.test", given: given, now: []))
+        // Or the site it's part of did.
+        #expect(DarkPages.siteChanged("docs.other.test", given: given, now: ["dark.test", "other.test"]))
         #expect(!DarkPages.siteChanged("dark.test", given: given, now: given))
         // A page with no site (a blank page) reads none of it.
         #expect(!DarkPages.siteChanged(nil, given: given, now: []))

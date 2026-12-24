@@ -335,6 +335,33 @@ struct DarkPagesSeenTests {
         }
     }
 
+    /// A site seen dark in one tab leaves the scripts of a tab on another site as they are: that tab gets new ones only
+    /// as it goes to the site (#1057).
+    @Test func aSiteSeenDarkLeavesOtherTabsScriptsAlone() async throws {
+        try await withDefaults { () async throws in
+            DarkReaderFixes.loadNow()
+            let here = site(), learned = site()
+            defer { DarkSeen.forget(scope: "default", site: learned) }
+            let light = "<html><body style='background:#fff;color:#111'><p>Light.</p></body></html>"
+            let dark = "<html><body style='background:#0d1117;color:#eee'><p>Dark.</p></body></html>"
+            let other = await page(light, at: "https://" + here)
+            let teacher = await page(light, at: "https://" + site())
+            // The setting `page` makes reaches every page before the scripts are looked at.
+            try await Task.sleep(for: .milliseconds(500))
+            func scripts() -> [String] { other.configuration.userContentController.userScripts.filter { DarkPages.isOurs($0) }.map { $0.source } }
+            let before = scripts()
+            #expect(before.count == 3)
+            await load(dark, at: "https://" + learned, in: teacher)
+            let known = await until { DarkPages.nativeSites(in: "default").contains(learned) }
+            #expect(known)
+            await load(light, at: "https://\(here)/next", in: other)
+            let same = scripts() == before
+            #expect(same)
+            await load(dark, at: "https://" + learned, in: other)
+            #expect(scripts().contains { $0.contains(learned) })
+        }
+    }
+
     /// A darkened page that turns dark on its own (an app drawn after a light loading screen) is let go of: Dark
     /// Reader's theme comes off and the page keeps its own dark.
     @Test func aPageTurningDarkIsLetGoOf() async throws {

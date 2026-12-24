@@ -428,7 +428,7 @@ enum DarkPages {
     /// kilobytes each, as each next changed its address (#89); the list is only read for the page's own site.
     static func siteChanged(_ site: String?, given: Set<String>, now: Set<String>) -> Bool {
         guard let site else { return false }
-        return given.contains(site) != now.contains(site)
+        return covers(given, site) != covers(now, site)
     }
 
     private static func installIfStale(in webView: WKWebView) {
@@ -764,7 +764,6 @@ enum DarkPages {
         // Not from a page whose look was chosen for it, or that the developer tools changed some other way: what it
         // shows then says nothing of the site as you'd find it.
         if wanted, !standsBack(for: webView), isUntouched(webView), learn(state, in: nativeScope(of: webView.configuration.websiteDataStore)) {
-            generation += 1
             install(in: webView)
         }
         // Left alone: record its own look for the next load (#250).
