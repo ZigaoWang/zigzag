@@ -334,10 +334,13 @@ final class ImportUndo {
 
     /// Profiles an import made for Arc's own, once nothing it brought is left in them.
     private func takeBackProfiles(_ report: inout Report) async {
+        await withCheckedContinuation { done in BookmarkStore.shared.whenLoaded { done.resume() } }
         for id in addedProfiles {
             guard Library.shared.spaces(in: id).isEmpty, Library.shared.favorites(in: id).isEmpty, BookmarkStore.shared.tree(id).count == 0 else { continue }
             guard Profiles.shared.listed(id) != nil else { continue }
-            if !(await Profiles.shared.remove(id)) {
+            // Bookmarks still in it aren't the import's, and they'd be deleted with it.
+            let removed = BookmarkStore.shared.tree(id).count == 0 ? await Profiles.shared.remove(id) : false
+            if !removed {
                 report.stayed.append(String(localized: "A profile made for the import stays.",
                                             comment: "Import window after Undo It on a stopped import: a profile the import made couldn't be removed."))
             }

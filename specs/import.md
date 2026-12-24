@@ -20,6 +20,8 @@
   Test: ImportStopTests.bookmarksUndoLeavesChangedMovedLaterAndDeletedAlone
 - Undo It after bookmarks came from another of your profiles → they are taken back the same way, and that profile keeps its own.
   Test: ImportStopTests.anotherProfilesBookmarksComeBackOut
+- Undo It, with a profile the import made → the profile goes too, once its spaces and favorites are out of it. One with bookmarks the import didn't bring stays with them, and the summary says so.
+  Test: ImportStopTests.aProfileWithABookmarkOfYoursStays
 - A page visited again since the import, or a password changed since → it stays as it is now, not as the import left it.
   Test: ImportStopTests.historyUndoLeavesAPageVisitedAgain
 - Undo It with nothing come over yet → says so, and the window can still be closed with Done.

@@ -3,6 +3,7 @@ import Foundation
 import Testing
 import SQLite3
 import os
+import WebKit
 @testable import Zigzag
 
 /// Known answers made outside Zigzag (Python's PBKDF2 and openssl), so these check Chromium's real scheme,
@@ -916,6 +917,30 @@ struct ImportStopTests {
         _ = pinned
         #expect(report.takenBack.contains { $0.contains("space") })
         #expect(report.takenBack.contains { $0.contains("bookmark") })
+    }
+
+    /// A profile the import made goes too, but not with a bookmark the import didn't bring (#1057).
+    @Test func aProfileWithABookmarkOfYoursStays() async throws {
+        await BookmarkStoreTests.loaded()
+        let library = Library.shared, store = BookmarkStore.shared, before = store.snapshot
+        let undo = ImportUndo(), mark = undo.mark()
+        let empty = library.addProfile(name: "Imported Home").id, work = library.addProfile(name: "Imported Work").id
+        undo.record(since: mark)
+        defer {
+            store.restore(before)
+            for id in [empty, work] {
+                library.removeProfile(id)
+                library.finishedRemovingProfile(id)
+            }
+        }
+        store.update(work) { tree in tree.add(.page(URL(string: "https://mine.test/")!, title: "Mine"), to: tree.bar) }
+        // Removing a store before WebKit has started crashes in WebKit.
+        _ = WKWebsiteDataStore.nonPersistent()
+        let report = await undo.undo()
+        #expect(library.directory.profile(empty) == nil)
+        #expect(library.directory.profile(work) != nil)
+        #expect(store.tree(work).allPages.map(\.title) == ["Mine"])
+        #expect(report.stayed == ["A profile made for the import stays."])
     }
 }
 
