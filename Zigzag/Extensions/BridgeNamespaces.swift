@@ -2305,6 +2305,7 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, WKU
     private func start(_ url: URL, interactive: Bool, extensionID: String, finish: @escaping (Result<URL, BridgeError>) -> Void) {
         guard let host, let profile = host.profile else { finish(.failure(BridgeError.gone)); return }
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 480, height: 640), configuration: WebKitSetup.makeConfiguration(for: profile))
+        PageHandlers.use(webView, owned: true)
         webView.navigationDelegate = self
         var window: NSWindow?
         if interactive {
@@ -2341,6 +2342,7 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, WKU
         webView.stopLoading()
         flow.window?.delegate = nil
         flow.window?.close()
+        PageRetirement.retire(webView)
         flow.finish(result)
     }
 

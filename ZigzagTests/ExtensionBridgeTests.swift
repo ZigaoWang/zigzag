@@ -1962,13 +1962,17 @@ struct ExtensionSignInTests {
         }
     }
 
-    /// Zigzag's own scripts count as a click to WebKit.
+    /// The pop-up the sign-in opens at a click: Zigzag's own scripts count as one to WebKit.
+    private func popUp(from page: WKWebView, in window: NSWindow) async throws -> PopupWindowController {
+        _ = try await page.evaluateJavaScript("window.open('/google', '', 'width=400,height=300'); 1")
+        func opened() -> PopupWindowController? { PopupWindowController.all.first { $0.parentWindow === window } }
+        #expect(await until { opened()?.webView.title == "/google" })
+        return try #require(opened())
+    }
+
     @Test func aClickedPopUpOpensWithThePageAsItsOpener() async throws {
         try await signIn { _, window, page in
-            _ = try await page.evaluateJavaScript("window.open('/google', '', 'width=400,height=300'); 1")
-            func popup() -> PopupWindowController? { PopupWindowController.all.first { $0.parentWindow === window } }
-            #expect(await until { popup()?.webView.title == "/google" })
-            let opened = try #require(popup())
+            let opened = try await popUp(from: page, in: window)
             defer { opened.window?.close() }
             #expect(try await opened.webView.evaluateJavaScript("window.opener !== null") as? Bool == true)
         }
@@ -1979,6 +1983,34 @@ struct ExtensionSignInTests {
             page.load(URLRequest(url: try #require(URL(string: "/unasked", relativeTo: page.url)?.absoluteURL)))
             #expect(await until { page.title == "opened null" })
             #expect(!PopupWindowController.all.contains { $0.parentWindow === window })
+        }
+    }
+
+    /// Whether Zigzag's message handlers, which hold `scripts` in memory, are still there: WebKit refuses a second one
+    /// of the same name.
+    private func hasHandlers(_ scripts: WKUserContentController) -> Bool {
+        catchingException { scripts.add(PageMessages.shared, contentWorld: .defaultClient, name: "zigzagHover") } != nil
+    }
+
+    @Test func aFinishedSignInLetsGoOfItsScripts() async throws {
+        try await signIn { identity, _, page in
+            let scripts = page.configuration.userContentController
+            #expect(hasHandlers(scripts))
+            identity.release(Self.id)
+            #expect(await until { !hasHandlers(scripts) })
+        }
+    }
+
+    @Test func itsPopUpKeepsTheScriptsUntilItCloses() async throws {
+        try await signIn { identity, window, page in
+            let scripts = page.configuration.userContentController
+            let opened = try await popUp(from: page, in: window)
+            #expect(opened.webView.configuration.userContentController === scripts)
+            identity.release(Self.id)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(hasHandlers(scripts))
+            opened.window?.close()
+            #expect(await until { !hasHandlers(scripts) })
         }
     }
 }

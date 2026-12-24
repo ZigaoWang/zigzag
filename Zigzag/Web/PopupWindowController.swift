@@ -149,6 +149,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         onClose = nil
         close()
         // A never-shown window may not report closing, so release it here.
+        PageHandlers.letGo(webView)
         Self.open.remove(self)
     }
 
@@ -215,6 +216,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         // Own preferences, since WebRTC is set per page.
         WebKitSetup.separatePreferences(of: configuration)
         webView = WKWebView(frame: .zero, configuration: configuration)
+        // The scripts it shares with its opener stay until it closes too.
+        PageHandlers.use(webView, owned: false)
         webView.bouncesSidewaysOnlyWhenWide()
         self.opener = opener
         openerWebRTCChoices = opener?.webRTCHere ?? [:]
@@ -528,6 +531,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         noteClosed()
         observations.forEach { $0.invalidate() }
         webView.stopLoading()
+        PageHandlers.letGo(webView)
         if let parentObserver { NotificationCenter.default.removeObserver(parentObserver) }
         parentObserver = nil
         keepOnTopToken.map(NotificationCenter.default.removeObserver)

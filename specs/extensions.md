@@ -358,6 +358,9 @@
 - A window that page opens at your click, as “Continue with Google” does → a pop-up window that can answer the page; without a click, nothing opens.
   Test: ExtensionSignInTests.aClickedPopUpOpensWithThePageAsItsOpener
   Test: ExtensionSignInTests.aPopUpWithoutAClickOpensNothing
+- The sign-in finishes, or its window closes → its page goes whole, its scripts with it; a pop-up it opened keeps them until it closes too.
+  Test: ExtensionSignInTests.aFinishedSignInLetsGoOfItsScripts
+  Test: ExtensionSignInTests.itsPopUpKeepsTheScriptsUntilItCloses
 
 ## Keyboard shortcuts
 - An extension with commands → its own box under Extensions in Settings › Shortcuts, each command with its keys; the one that opens its button is called Open the extension. Its box in Settings › Extensions has Keyboard Shortcuts, whose Change… opens that box.
