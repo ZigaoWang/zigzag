@@ -372,6 +372,44 @@ struct PageCaptureOnPageTests {
             #expect(await until { !controller.capture.isActive })
         }
     }
+
+    /// Where Full Page's scrolls put a page and its boxes, as each is asked for. Heard in the script world they run in.
+    private final class Scrolls: NSObject, WKScriptMessageHandler {
+        static let name = "zigzagTestScrolls"
+        static let script = """
+        const tell = (y) => webkit.messageHandlers.\(name).postMessage(y);
+        const page = window.scrollTo, box = Element.prototype.scrollTo;
+        window.scrollTo = function (...to) { page.apply(window, to); tell(scrollY); };
+        Element.prototype.scrollTo = function (...to) { box.apply(this, to); tell(this.scrollTop); };
+        """
+        private(set) var places: [Double] = []
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if let y = message.body as? Double { places.append(y) }
+        }
+    }
+
+    private func hearScrolls(of webView: WKWebView) async throws -> Scrolls {
+        let scrolls = Scrolls()
+        webView.configuration.userContentController.add(scrolls, contentWorld: .defaultClient, name: Scrolls.name)
+        _ = try await webView.callAsyncJavaScript(Scrolls.script, contentWorld: .defaultClient)
+        return scrolls
+    }
+
+    /// With smooth scrolling in its style (Bootstrap's default) each scroll still lands at once: at the top for the
+    /// picture, and back where you were.
+    @Test func fullPageScrollsAtOnceOnASmoothPage() async throws {
+        try await page("<style>html { scroll-behavior: smooth }</style><div style='height:3000px'>Long</div>") { _, _, webView in
+            _ = try await webView.evaluateJavaScript("scrollTo({ top: 900, behavior: 'instant' }); 0")
+            let scrolls = try await hearScrolls(of: webView)
+            #expect(await PageScreenshot.capture(webView).0 != nil)
+            #expect(await until { scrolls.places.last == 900 }, "\(scrolls.places)")
+            // Down the page a step at a time, then the top, then back.
+            let down = Array(scrolls.places.dropLast(2))
+            #expect(down == down.sorted() && (down.last ?? 0) > 900, "\(scrolls.places)")
+            #expect(scrolls.places.dropLast().last == 0, "\(scrolls.places)")
+        }
+    }
 }
 
 /// What dragging a capture out carries: a real file under its name, written once, kept a day, a private window's

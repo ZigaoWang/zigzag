@@ -72,20 +72,22 @@ enum PageScreenshot {
         let script = """
         const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
         const root = document.scrollingElement || document.documentElement;
+        // At once, also on a page with smooth scrolling.
+        const go = (y) => window.scrollTo({ left: 0, top: y, behavior: 'instant' });
         const start = { x: window.scrollX, y: window.scrollY };
         const limit = window.innerHeight * \(maxViewports);
         document.querySelectorAll('img[loading="lazy"], iframe[loading="lazy"]').forEach((el) => { el.loading = 'eager'; });
         const step = Math.max(200, window.innerHeight * 0.85);
         for (let y = 0; y < Math.min(root.scrollHeight, limit); y += step) {
-          window.scrollTo(0, y);
+          go(y);
           await sleep(80);
         }
-        window.scrollTo(0, Math.min(root.scrollHeight, limit));
+        go(Math.min(root.scrollHeight, limit));
         await sleep(250);
         const pending = Array.from(document.images).filter((img) => !img.complete);
         await Promise.race([Promise.all(pending.map((img) => img.decode().catch(() => {}))), sleep(3000)]);
         if (document.fonts) { await Promise.race([document.fonts.ready, sleep(1000)]); }
-        window.scrollTo(0, 0);
+        go(0);
         await sleep(150);
         return { height: Math.min(root.scrollHeight, limit), x: start.x, y: start.y,
                  inside: root.scrollHeight <= window.innerHeight + 2 };
@@ -149,7 +151,7 @@ enum PageScreenshot {
     /// Back where you were reading.
     private static func restore(_ webView: WKWebView, page: Page?) {
         guard let page else { return }
-        webView.evaluateJavaScript("window.scrollTo(\(page.x), \(page.y))", in: nil, in: .defaultClient, completionHandler: nil)
+        webView.evaluateJavaScript("window.scrollTo({ left: \(page.x), top: \(page.y), behavior: 'instant' })", in: nil, in: .defaultClient, completionHandler: nil)
     }
 
     // MARK: Pages that scroll inside

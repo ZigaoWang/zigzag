@@ -144,6 +144,8 @@
   Test: PageCaptureGeometryTests.gripsResizeAndTurnOver
 - In Capture's Element mode, a click → the element whole: as shown, scrolled into view and back, or drawn in one piece when it's taller than the window.
   Test: PageCaptureGeometryTests.anElementIsTakenWholeEvenOffScreen
+- In Capture, Full Page → the whole page, taken from its top with the page scrolled at once, also where a site scrolls smoothly; then it's back where you were.
+  Test: PageCaptureOnPageTests.fullPageScrollsAtOnceOnASmoothPage
 - Capture… in the command bar → offered on a page that can be captured, found by "capture" or "screenshot".
   Test: CommandActionTests.captureIsOfferedWhereThePageCanBeTaken
 
