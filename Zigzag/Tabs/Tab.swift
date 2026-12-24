@@ -319,6 +319,7 @@ final class Tab: NSObject {
         if url != self.url {
             pendingInteractionState = nil
             self.url = url
+            followHistory(of: nil)
             changed.send(.url)
         }
         if title != self.title {
@@ -949,8 +950,18 @@ final class Tab: NSObject {
         refreshSettingsPage()
         refreshQuickLook()
         refreshFileHeader()
+        followHistory(of: webView)
         changed.send(.webView)
         return webView
+    }
+
+    /// Takes Back and Forward from the history there is now: a new web view that has none doesn't report it.
+    private func followHistory(of webView: WKWebView?) {
+        let back = webView?.canGoBack ?? false, forward = webView?.canGoForward ?? false
+        guard back != canGoBack || forward != canGoForward else { return }
+        canGoBack = back
+        canGoForward = forward
+        changed.send(.navigation)
     }
 
     /// What keeps its page awake when you'd put it to sleep (Suspend Page), as it keeps it from sleeping on its own.

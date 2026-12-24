@@ -182,6 +182,46 @@ import WebKit
         #expect(await until { sleeper.webView?.url == second && sleeper.canGoBack })
     }
 
+    /// Back and Forward go by the history the tab has now: none once an extension's page takes the place of a website's,
+    /// or once another Mac moved it while it slept. Opened by a link, its Back is the page that opened it again.
+    @Test(arguments: [false, true]) func aTabThatLostItsHistoryOffersNoBack(moved: Bool) async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pages = ["first", "second", "third"].map { folder.appendingPathComponent("\($0).html") }
+        for page in pages { try "<title>Page</title><p>page".write(to: page, atomically: true, encoding: .utf8) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let opener = Tab(url: nil, title: "Opener", spaceID: space), tab = Tab(url: pages[0], title: "Page", spaceID: space)
+        manager.adopt([opener, tab], in: space)
+        tab.ensureWebView()
+        func shows(_ page: URL) async -> Bool { await until { tab.webView?.url == page && tab.webView?.isLoading == false } }
+        try #require(await shows(pages[0]))
+        for page in pages.dropFirst() {
+            tab.load(page)
+            try #require(await shows(page))
+        }
+        tab.goBack()
+        try #require(await shows(pages[1]))
+        try #require(await until { tab.canGoBack && tab.canGoForward })
+        tab.opener = opener
+        #expect(tab.backAction == .history)
+        var heard = 0
+        let token = tab.changed.observe { if $0 == .navigation { heard += 1 } }
+        if moved {
+            tab.debugSleepNow()
+            #expect(tab.canGoBack && tab.canGoForward, "asleep, it keeps its history")
+            tab.moveUnloaded(to: pages[0], title: "Page")
+        } else {
+            tab.load(try #require(URL(string: "webkit-extension://\(UUID().uuidString)/page.html")))
+        }
+        #expect(!tab.canGoBack && !tab.canGoForward)
+        #expect(tab.backAction == .returnToOpener)
+        #expect(heard > 0, "the buttons hear of it")
+        _ = token
+    }
+
     /// Click a sleeping tab, then ⌘T or ⌘L at once: the field keeps the keyboard while the page loads again (#739).
     @Test(arguments: [false, true]) func aFieldOpenedAsASleepingTabWakesKeepsTheKeyboard(address: Bool) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("asleep-\(UUID().uuidString)", isDirectory: true)

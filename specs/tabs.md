@@ -1333,6 +1333,8 @@
   Test: BackHoldEventTests.pressDragAndReleaseOnTheTopBarsBackGoesThere
 - Back or Forward dimmed, with no pages that way → holding it opens nothing.
   Test: SidebarRowMenuTests.aDisabledBackOpensNothing
+- A tab left with no history (an extension's page in place of a website's, or the other way round, or a sleeping tab another Mac moved) → Back and Forward are dimmed; in a tab a link opened, Back goes to the page that opened it.
+  Test: UnloadedTabTests.aTabThatLostItsHistoryOffersNoBack
 - A finger held on Back or Forward → the same list; slide onto a page and lift to go there.
   Test: SidebarRowMenuTests.aFingerHeldOnBackOpensTheSameList
 - Right-press Back or Forward, the sidebar's in the title bar's strip too → the same list at once; slide onto a page and let go to go there.
