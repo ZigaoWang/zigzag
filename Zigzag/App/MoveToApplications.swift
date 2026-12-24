@@ -60,32 +60,34 @@ enum MoveToApplications {
         return SecStaticCodeCheckValidity(copyCode, flags, requirement) == errSecSuccess
     }
 
-    /// Copies `source` to `destination`. The copy is made apart on the same disk and verified there, so a move that fails
-    /// leaves the Zigzag already in place as it was. Then that one goes to the Trash, and comes back if the copy can't
-    /// take its place.
+    /// Copies `source` to `destination`. The copy is made and verified apart on the same disk, then the Zigzag already in
+    /// place is set aside there for it, and goes to the Trash last. A move that fails puts that one back.
     nonisolated static func place(_ source: URL, at destination: URL, verify: (URL) -> Bool,
-                                  trash: (URL) throws -> URL? = moveToTrash) throws {
+                                  trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) throws {
         let manager = FileManager.default
-        let folder = try manager.url(for: .itemReplacementDirectory, in: .userDomainMask,
-                                     appropriateFor: destination.deletingLastPathComponent(), create: true)
+        func newFolder() throws -> URL {
+            try manager.url(for: .itemReplacementDirectory, in: .userDomainMask,
+                            appropriateFor: destination.deletingLastPathComponent(), create: true)
+        }
+        let folder = try newFolder()
         defer { try? manager.removeItem(at: folder) }
         let copy = folder.appendingPathComponent(destination.lastPathComponent, isDirectory: true)
         try manager.copyItem(at: source, to: copy)
         guard verify(copy) else { throw PreviousApp.Failure.notSigned }
-        let replaced = try manager.fileExists(atPath: destination.path) ? trash(destination) : nil
+        guard manager.fileExists(atPath: destination.path) else { return try manager.moveItem(at: copy, to: destination) }
+        // rmdir takes only an empty folder, so the old app is never deleted with it.
+        let aside = try newFolder()
+        defer { rmdir(aside.path) }
+        let old = aside.appendingPathComponent(destination.lastPathComponent, isDirectory: true)
+        try manager.moveItem(at: destination, to: old)
         do {
             try manager.moveItem(at: copy, to: destination)
+            try trash(old)
         } catch {
-            if let replaced { try? manager.moveItem(at: replaced, to: destination) }
+            try? manager.moveItem(at: destination, to: copy)
+            try? manager.moveItem(at: old, to: destination)
             throw error
         }
-    }
-
-    /// Where the app went in the Trash, from where it can still be taken back.
-    nonisolated private static func moveToTrash(_ app: URL) throws -> URL? {
-        var trashed: NSURL?
-        try FileManager.default.trashItem(at: app, resultingItemURL: &trashed)
-        return trashed as URL?
     }
 
     private static func move(from source: URL, in controller: BrowserWindowController) {

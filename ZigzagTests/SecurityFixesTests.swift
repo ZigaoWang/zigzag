@@ -56,10 +56,7 @@ struct MoveToApplicationsTests {
         func inApplications() throws -> [String] {
             try FileManager.default.contentsOfDirectory(atPath: installed.deletingLastPathComponent().path)
         }
-        func trash(_ app: URL) throws -> URL? {
-            try FileManager.default.moveItem(at: app, to: trashed)
-            return trashed
-        }
+        func trash(_ app: URL) throws { try FileManager.default.moveItem(at: app, to: trashed) }
         func remove() { try? FileManager.default.removeItem(at: root) }
     }
 
@@ -68,7 +65,10 @@ struct MoveToApplicationsTests {
         defer { places.remove() }
         try MoveToApplications.place(places.new, at: places.installed, verify: { copy in
             places.version(copy) == "new" && places.version(places.installed) == "old"
-        }, trash: places.trash)
+        }, trash: { old in
+            #expect(places.version(places.installed) == "new")
+            try places.trash(old)
+        })
         #expect(places.version(places.installed) == "new")
         #expect(places.version(places.trashed) == "old")
         #expect(try places.inApplications() == ["Zigzag.app"])
@@ -96,16 +96,22 @@ struct MoveToApplicationsTests {
     @Test func aMoveThatCantFinishPutsTheInstalledZigzagBack() throws {
         let places = try Places()
         defer { places.remove() }
-        var copy: URL?
+        // The copy is gone by the time it should take its place: the old one never gets to the Trash.
+        var trashes = 0
         #expect(throws: (any Error).self) {
-            try MoveToApplications.place(places.new, at: places.installed, verify: { copy = $0; return true }, trash: { app in
-                // The copy is gone by the time it should take its place.
-                if let copy { try FileManager.default.removeItem(at: copy) }
-                return try places.trash(app)
-            })
+            try MoveToApplications.place(places.new, at: places.installed, verify: { copy in
+                try? FileManager.default.removeItem(at: copy)
+                return true
+            }, trash: { _ in trashes += 1 })
+        }
+        #expect(trashes == 0)
+        #expect(places.version(places.installed) == "old")
+        // The Trash can't take the old one.
+        #expect(throws: (any Error).self) {
+            try MoveToApplications.place(places.new, at: places.installed, verify: { _ in true }, trash: { _ in throw CocoaError(.fileWriteNoPermission) })
         }
         #expect(places.version(places.installed) == "old")
-        #expect(places.version(places.trashed) == nil)
+        #expect(try places.inApplications() == ["Zigzag.app"])
     }
 }
 

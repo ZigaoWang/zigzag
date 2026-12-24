@@ -232,7 +232,7 @@
   Test: UpdateReadyTests.aBackgroundCheckEndingLeavesYoursWaiting
 - An update you asked for is found, but its download or install fails → "Couldn’t update Zigzag. Try again later."; "Couldn’t check for updates" is only for a check that fails.
   Test: UpdateReadyTests.aFailedDownloadIsntCalledAFailedCheck
-- Opened from the disk image or a download, then Move to Applications → the new copy is made and its signature checked before the Zigzag already in Applications goes to the Trash. If the copy or the check fails (a full disk, the disk image ejected), that Zigzag stays as it was and a toast says the move didn't happen.
+- Opened from the disk image or a download, then Move to Applications → the new copy is made and its signature checked, it takes the place of the Zigzag already in Applications, and that one goes to the Trash last. If any of it fails (a full disk, the disk image ejected), that Zigzag stays as it was and a toast says the move didn't happen.
   Test: MoveToApplicationsTests.aMoveReplacesTheZigzagInApplicationsOnceItsCopyIsVerified
   Test: MoveToApplicationsTests.aMoveWhoseCopyOrCheckFailsLeavesTheInstalledZigzag
   Test: MoveToApplicationsTests.aMoveThatCantFinishPutsTheInstalledZigzagBack
