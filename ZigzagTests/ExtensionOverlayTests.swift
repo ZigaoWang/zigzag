@@ -386,6 +386,50 @@ struct ExtensionFolderTests {
         #expect(text("mark.txt") == "mark")
     }
 
+    @Test func addingTheFolderAgainKeepsItsChoicesAndRunsItsFiles() async throws {
+        let first: [String: Any] = ["permissions": ["storage"], "optional_permissions": ["nativeMessaging"], "host_permissions": ["https://a.example/*"]]
+        let work = try Workspace(first, files: ["content.js": "old();"])
+        defer { work.cleanUp() }
+        let profile = await work.addProfile(), installs = profile.installs
+        #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) != nil)
+        // Chosen since: a site excluded, native messaging allowed.
+        installs.addExcludedSite(work.id, "bank.example")
+        installs.update(work.id) { $0.grantedPermissions = (($0.grantedPermissions ?? []) + ["nativeMessaging"]).sorted() }
+
+        // A folder that can't be read changes nothing.
+        try Data("broken".utf8).write(to: work.package.appendingPathComponent("manifest.json"))
+        #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) == nil)
+        #expect(profile.extensions.context(for: work.id) != nil)
+        #expect(installs.excludedSites(work.id) == ["bank.example"])
+
+        try work.write(first.merging(["version": "2.0", "permissions": ["storage", "history"],
+                                      "host_permissions": ["https://a.example/*", "https://b.example/*"]]) { $1 }, files: ["content.js": "new();"])
+        installs.setEnabled(work.id, false)
+        #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) == "Folder")
+        #expect(profile.extensions.context(for: work.id)?.webExtension.version == "2.0")
+        let copy = try #require(installs.overlayDirectory(for: work.id))
+        #expect(try String(contentsOf: copy.appendingPathComponent("content.js"), encoding: .utf8) == "new();")
+        let state = try #require(installs.state(work.id))
+        #expect(state.enabled)
+        #expect(state.excludedSites == ["bank.example"])
+        #expect(state.grantedPermissions == ["history", "nativeMessaging", "storage"])
+        #expect(state.grantedMatchPatterns == ["https://a.example/*", "https://b.example/*"])
+    }
+
+    @Test func addingTheFolderAgainReachesEveryProfileRunningIt() async throws {
+        let work = try Workspace()
+        defer { work.cleanUp() }
+        let profile = await work.addProfile(), other = await work.addProfile(), off = await work.addProfile()
+        for each in [profile, other, off] { #expect(await ExtensionStore.loadUnpacked(work.package, in: each) != nil) }
+        off.installs.setEnabled(work.id, false)
+        try work.write(["version": "2.0"])
+        #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) != nil)
+        #expect(profile.extensions.context(for: work.id)?.webExtension.version == "2.0")
+        #expect(other.extensions.context(for: work.id)?.webExtension.version == "2.0")
+        #expect(off.extensions.context(for: work.id) == nil)
+        #expect(!off.installs.isEnabled(work.id))
+    }
+
     @Test func reloadKeepsItsProxyOn() async throws {
         let work = try Workspace(["permissions": ["proxy"]])
         defer { work.cleanUp() }

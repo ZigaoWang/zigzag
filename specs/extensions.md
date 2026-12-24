@@ -100,6 +100,9 @@
   Test: ExtensionFolderTests.reloadRunsTheFolderAsItIsNow
   Test: ExtensionOverlayTests.anyFileThatChangedMakesANewCopy
   Test: ExtensionUpdateGrantsTests.aRebuiltFileOfTheSameVersionRunsItsNewFiles
+- Install from File… on a folder already added → keeps its site choices and what you allowed it later, allows what the sheet showed, turns it on, and runs the folder as it is now in every profile running it; a folder Zigzag can't read changes nothing, and a notice says so.
+  Test: ExtensionFolderTests.addingTheFolderAgainKeepsItsChoicesAndRunsItsFiles
+  Test: ExtensionFolderTests.addingTheFolderAgainReachesEveryProfileRunningIt
 
 ## Site Access
 - Site access in Settings › Extensions → On All Sites, On Click or On Specific Sites.

@@ -926,19 +926,36 @@ enum ExtensionStore {
 
     /// Loads an unpacked extension (Install from Folder, or bundled in an app) in place, never modified. Settings reviews
     /// its permissions first (`reviewUnpacked`). An .appex stays a bundle: it is handed to WebKit as one, never copied.
+    /// Loaded before, it keeps your choices, as a package installed again does, and starts again on its files as they are.
     static func loadUnpacked(_ url: URL, in profile: Profile) async -> String? {
         guard #available(macOS 15.4, *),
               FileManager.default.fileExists(atPath: ExtensionLoader.manifestFolder(for: url).appendingPathComponent("manifest.json").path) else { return nil }
-        let id = unpackedID(for: url)
-        if !profile.installs.hasRecord(id) { profile.installs.newlyInstalled.insert(id) }
+        let id = unpackedID(for: url), installs = profile.installs
+        var asked: (permissions: Set<String>, patterns: Set<String>)?
+        if installs.hasRecord(id) {
+            // Files WebKit can't read leave the one that's here as it is.
+            guard let manifest = manifest(in: url), let ext = try? await ExtensionLoader.load(url) else { return nil }
+            asked = askedGrants(of: ext, manifest: manifest)
+        } else {
+            installs.newlyInstalled.insert(id)
+        }
         var record = unpackedPackage(for: url)
         // Loaded before, it stays at the address it was at; new, a Chrome folder is at Chrome's.
         record.pageScheme = package(id).map(\.pageScheme) ?? ExtensionOrigin.scheme(forNew: ExtensionKind(rawValue: record.kind) ?? .chromium)
         save(record, for: id)
-        // Loaded again from its folder, it starts as a new install would: on, with what it asks for approved afresh.
-        profile.installs.save(ExtensionInstalls.State(), for: id)
+        var state = installs.state(id) ?? ExtensionInstalls.State()
+        state.enabled = true
+        // Approved just now, from what the sheet showed.
+        if let asked { state.approve(asked) }
+        installs.save(state, for: id)
         removedIDs.remove(id)
-        let context = await profile.extensions.load(id)
+        profile.extensions.unload(id, startingAgain: true)
+        let context = await profile.extensions.loadAgain(id)
+        // The folder is every profile's: each other one running it starts again on it.
+        for other in profiles(with: id) where other !== profile && other.installs.isEnabled(id) {
+            other.startedExtensions?.unload(id, startingAgain: true)
+            await other.startedExtensions?.loadAgain(id)
+        }
         return context?.webExtension.displayName
     }
 
