@@ -460,13 +460,16 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
     }
     private var loadingWatch: NSKeyValueObservation?
 
+    /// The bar is finding in the PDF viewer here, whose count it shows, not the count of the page under it.
+    private var countsInPDF: Bool { searchedPDF != nil && searchedPDF === window?.findablePDF }
+
     /// `marking`: re-mark the matches too, as after a load.
     private func recount(in webView: WKWebView, marking: Bool = true) {
-        guard isVisible, searched === webView, !query.isEmpty, PageFind.isAvailable else { return }
+        guard isVisible, searched === webView, !countsInPDF, !query.isEmpty, PageFind.isAvailable else { return }
         let asked = query
         Task { @MainActor [weak self, weak webView] in
             guard let webView, let count = await PageFind.count(asked, in: webView) else { return }
-            guard let self, self.query == asked, self.searched === webView else { return }
+            guard let self, self.query == asked, self.searched === webView, !self.countsInPDF else { return }
             let place = self.place.flatMap { $0 < count ? $0 : nil }
             self.show(PageFind.Result(count: count, index: place))
             if marking, FindMarks.isAvailable { await self.refreshMarks(in: webView, found: count) }

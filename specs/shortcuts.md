@@ -97,6 +97,7 @@
   Test: FindCountTests.findNextWithTheBarClosedStepsOnce
 - Finding in a PDF that's still loading → no count yet; once it's here, the bar finds in it by itself.
   Test: FindCountTests.findingInAPDFStillLoadingWaitsForIt
+  Test: FindCountTests.thePageUnderAPDFIsntCounted
 - ⌘D → Pin Tab: pins the page to the end of the space's pinned pages without asking.
   Test: MenuShortcutsTests.commandDPinsAtTheEndOfPinnedWithoutAsking
 - ⇧⌘D → Pin Tab to Folder: always asks which folder of the space and what name.

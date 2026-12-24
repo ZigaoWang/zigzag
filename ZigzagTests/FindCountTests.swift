@@ -137,4 +137,26 @@ struct FindCountTests {
         for _ in 0..<100 where bar.debugCount.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
         #expect(bar.debugCount.contains("1") && bar.debugCount.contains("3"), "\(bar.debugCount)")
     }
+
+    /// The bar was used on a page, and a PDF comes there: once you find in the PDF, the page under its viewer no longer
+    /// writes a count when it finishes loading.
+    @Test func thePageUnderAPDFIsntCounted() async throws {
+        let (webView, window) = try await page()
+        defer { window.close() }
+        let host = Host(window: window, webView: webView)
+        let bar = FindBarController(window: host)
+        bar.show(query: "apple", focus: false, animated: false)
+        for _ in 0..<40 where bar.place != 0 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(bar.debugCount.contains("3"), "\(bar.debugCount)")
+        host.findablePDF = PDFViewerView(url: try #require(URL(string: "https://example.com/paper.pdf")), isPrivate: true)
+        // Nothing found in the PDF yet: the last page's count doesn't stay.
+        webView.loadHTMLString("<p>apple and apple</p>", baseURL: nil)
+        for _ in 0..<100 where bar.debugCount.contains("3") { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(!bar.debugCount.contains("3"), "\(bar.debugCount)")
+        bar.show(query: "pear", focus: false, animated: false)
+        webView.loadHTMLString("<p>pear and pear</p>", baseURL: nil)
+        for _ in 0..<100 where webView.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(bar.debugCount.isEmpty && bar.debugArrowsEnabled, "\(bar.debugCount)")
+    }
 }
