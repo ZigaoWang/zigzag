@@ -403,6 +403,9 @@
   Test: LeavePageTests.leavingWhileAMiniAsksForAnotherTabGoesBackOnStay
 - A page asks “Leave this page?” as it closes, with a Mini over it → the Mini closes, asking first if its own page has changes it may lose, and the question shows.
   Test: LeavePageTests.aPageThatAsksUnderAMiniShowsItsQuestion
+- Esc in a standalone Zigzag Mini whose page is using the camera or microphone → the page's own, never ending the call; ⌘W and the close button close it. Esc with ⇧, ⌥ or ⌃ is the page's in every Mini.
+  Test: InPageMiniHostTests.escDoesNotEndACallInItsOwnWindow
+  Test: InPageMiniHostTests.escWithAModifierIsThePages
 - Esc closes the Mini only while the page has the keys: rows picked in the sidebar, its fields and the command bar keep Esc for themselves.
   Test: InPageMiniHostTests.theDockedMiniTakesEscFromThePageButNotFromPickedRows
 - ⌘T from the Mini over a page → the browser's new tab bar opens, with the Mini out of its way.

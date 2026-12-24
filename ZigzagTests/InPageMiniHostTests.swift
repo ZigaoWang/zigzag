@@ -1397,6 +1397,41 @@ struct InPageMiniHostTests {
         }
     }
 
+    private func esc(_ flags: NSEvent.ModifierFlags = [], at time: TimeInterval = 0) throws -> NSEvent {
+        try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: time, windowNumber: 0, context: nil,
+                                      characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
+    }
+
+    /// Esc with ⇧, ⌥ or ⌃ is the page's.
+    @Test func escWithAModifierIsThePages() throws {
+        let mini = MiniWindowController.open(url: try #require(URL(string: "about:blank")))
+        defer { mini.window?.close() }
+        mini.window?.makeFirstResponder(mini.tab.webView)
+        for (i, flags) in [NSEvent.ModifierFlags.shift, .option, .control].enumerated() {
+            #expect(!mini.noteEscape(try esc(flags, at: 100 + Double(i) * 0.1)))
+        }
+        #expect(!mini.tab.isClosed)
+        #expect(mini.noteEscape(try esc(at: 200)))
+    }
+
+    /// In a call, Esc once or twice goes to the page and never ends it; without one it closes the Mini as before.
+    @Test func escDoesNotEndACallInItsOwnWindow() async throws {
+        let mini = MiniWindowController.open(url: try #require(URL(string: "about:blank")))
+        defer { mini.window?.close() }
+        try #require(mini.window).alphaValue = 0
+        mini.window?.makeFirstResponder(mini.tab.webView)
+        mini.tab.debugShowCapture(microphone: .active)
+        #expect(!mini.noteEscape(try esc(at: 100)))
+        #expect(!mini.noteEscape(try esc(at: 100.2)))
+        // The page left it alone.
+        mini.cancelOperation(nil)
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(!mini.tab.isClosed)
+        mini.tab.debugShowCapture()
+        #expect(mini.noteEscape(try esc(at: 200)))
+        #expect(await until { mini.tab.isClosed })
+    }
+
     @Test func escClosesTheDockedMini() async throws {
         try await inWindowAsync { browser, tab in
             let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,

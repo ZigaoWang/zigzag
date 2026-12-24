@@ -4106,6 +4106,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         guard inPageMiniEscMonitor == nil else { return }
         inPageMiniEscMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard let self, event.keyCode == 53, !event.isARepeat,
+                  event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
                   self.window?.isKeyWindow == true, self.inPageMini.record != nil,
                   self.inPageMiniPageHasKeyboard, !self.escIsForWhatsInFront else { return event }
             return self.inPageMini.escapePressed(event) ? nil : event

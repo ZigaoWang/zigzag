@@ -2142,7 +2142,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     /// `window.close()`, find and the command bar have to see.
     private var presentationWindow: NSWindow? { window }
 
+    /// A call in its own window, a link from Calendar or Slack: Esc is the page's, and only ⌘W or the close button end it.
+    private var holdsCall: Bool { tab.holdsCapture && !isDockedInPage && !isBorrowingPage }
+
     private func closeFromEscape() {
+        guard !holdsCall else { return }
         if isDockedInPage { closeInPage(asking: true) } else { window?.performClose(nil) }
     }
 
@@ -2200,7 +2204,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     /// Called as Esc comes in, before the page gets it: WebKit runs this script ahead of the key, so the note says
     /// what the page looked like before its own Esc handler ran.
     func noteEscape(_ event: NSEvent) -> Bool {
-        guard event.type == .keyDown, event.keyCode == 53, !event.isARepeat else { return false }
+        guard event.type == .keyDown, event.keyCode == 53, !event.isARepeat,
+              event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty, !holdsCall else { return false }
         // Esc twice in a row always closes it, whatever the page did with the first (some take it for themselves).
         let now = event.timestamp
         defer { lastEscape = now }
