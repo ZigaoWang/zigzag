@@ -1354,6 +1354,21 @@ struct SidebarIconsTests {
         }
     }
 
+    /// A press on a foot row's name is on the button it stands for, so the panel that button opened is left to the release.
+    @Test func aPressOnAFootRowsNameIsOnItsButton() async throws {
+        try await withFolded { controller, tabs in
+            let sidebar = controller.sidebar
+            defer { releasePointer(in: controller) }
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+            settle(controller)
+            let row = try #require(sidebar.debugControlRows.first { $0.button === sidebar.downloadsButton && !$0.isHidden })
+            #expect(FoldedControlRow.presses(sidebar.downloadsButton, at: middle(row.title)))
+            #expect(FoldedControlRow.presses(sidebar.downloadsButton, at: middle(sidebar.downloadsButton)))
+            #expect(!FoldedControlRow.presses(sidebar.miniButton, at: middle(row.title)))
+            #expect(!FoldedControlRow.presses(sidebar.downloadsButton, at: middle(try #require(sidebar.list.row(for: tabs[2])))))
+        }
+    }
+
     /// A row scrolled out of sight isn't hovered by a pointer over what covers it, and one carried off isn't kept
     /// hovered by the button that carries it.
     @Test func whatIsOutOfSightOrCarriedIsNotHovered() throws {

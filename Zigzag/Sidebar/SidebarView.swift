@@ -4886,6 +4886,20 @@ final class FoldedControlRow: InteractiveView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Whether a press at `point` (window terms) is on `anchor` or on its row: the release closes the panel it opened,
+    /// so the press leaves it be.
+    static func presses(_ anchor: NSView?, at point: NSPoint) -> Bool {
+        guard let anchor else { return false }
+        if anchor.bounds.contains(anchor.convert(point, from: nil)) { return true }
+        guard let content = anchor.window?.contentView else { return false }
+        var view = content.hitTest(content.superview?.convert(point, from: nil) ?? point)
+        while let current = view {
+            if let row = current as? FoldedControlRow { return row.button === anchor }
+            view = current.superview
+        }
+        return false
+    }
+
     override var isFlipped: Bool { true }
 
     override func stateDidChange(animated: Bool) {

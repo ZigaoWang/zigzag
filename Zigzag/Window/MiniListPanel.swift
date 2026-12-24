@@ -161,7 +161,7 @@ final class MiniListPanelView: FloatingPanelView {
             guard let self, event.window === self.window, MenuPanel.current == nil else { return event }
             if event.type == .keyDown { return self.key(event) ? nil : event }
             let point = self.convert(event.locationInWindow, from: nil)
-            let onAnchor = self.anchor.map { $0.bounds.contains($0.convert(event.locationInWindow, from: nil)) } ?? false
+            let onAnchor = FoldedControlRow.presses(self.anchor, at: event.locationInWindow)
             if !self.bounds.contains(point) && !onAnchor { self.close() }
             return event
         }

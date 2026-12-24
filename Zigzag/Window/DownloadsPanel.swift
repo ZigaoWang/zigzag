@@ -694,7 +694,7 @@ final class DownloadsPanelView: FloatingPanelView {
             }
             let point = self.convert(event.locationInWindow, from: nil)
             if self.bounds.contains(point) { self.touched = true }
-            let onAnchor = self.anchor.map { $0.bounds.contains($0.convert(event.locationInWindow, from: nil)) } ?? false
+            let onAnchor = FoldedControlRow.presses(self.anchor, at: event.locationInWindow)
             if !self.bounds.contains(point) && !onAnchor { self.close() }
             return event
         }
