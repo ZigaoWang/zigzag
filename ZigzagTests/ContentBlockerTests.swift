@@ -199,13 +199,17 @@ struct ContentBlockerTests {
         return tab
     }
 
-    @Test func aTabAPageOpensLeavesThePagesOwnBlocking() async throws {
+    /// `blockingAtFirst`: whether ad blocking is on as the page loads, or turned on in Settings after it has.
+    @Test(arguments: [true, false])
+    func aTabAPageOpensLeavesThePagesOwnBlocking(blockingAtFirst: Bool) async throws {
         let server = try Self.pages()
         let site = try await server.start(), allowed = try Self.localhost(site)
         defer { server.stop() }
         try await TestLists.using(allowed: ["localhost"]) {
+            ContentBlocker.isEnabled = blockingAtFirst
             let app = try await Self.tab(at: allowed.appending(path: "app"))
             defer { app.close() }
+            ContentBlocker.isEnabled = true
             #expect(try await TestLists.loadsAds(in: app.ensureWebView()))
             let opened = try await Self.tab(at: site.appending(path: "opened"), openedBy: app)
             defer { opened.close() }

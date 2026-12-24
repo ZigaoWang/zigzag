@@ -41,10 +41,11 @@ enum ContentBlocker {
         return allowed.contains { site == $0 || site.hasSuffix("." + $0) }
     }
 
-    /// Whether a page is blocked: blocking on, the site not allowed, and not in compatibility mode (#497).
-    static func blocks(on url: URL?) -> Bool {
-        isEnabled && !isAllowed(on: url) && !SiteCompatibility.isOn(for: url)
-    }
+    /// Whether a site goes without ad blocking, on for the others or not: it's allowed, or in compatibility mode (#497).
+    static func isOff(for url: URL?) -> Bool { isAllowed(on: url) || SiteCompatibility.isOn(for: url) }
+
+    /// Whether a page is blocked.
+    static func blocks(on url: URL?) -> Bool { isEnabled && !isOff(for: url) }
 
     static func setAllowed(_ allowed: Bool, on url: URL?) {
         guard let site = site(of: url) else { return }
@@ -214,14 +215,13 @@ enum ContentBlocker {
     /// for that page alone if its site is allowed. The page it's on, which may stay (a download), and other tabs with
     /// the same lists (a page's new window has its opener's) keep what they have.
     static func prepare(_ webView: WKWebView, for url: URL, preferences: WKWebpagePreferences) {
-        guard isEnabled, WebKitPrivateAPI.canLeaveOutRuleLists else { return apply(to: webView, for: url) }
-        let blocked = blocks(on: url)
-        if blocked {
-            put(activeLists, on: webView)
-        } else {
-            leaveOut(of: preferences)
-        }
-        applyScripts(to: webView, for: url, lists: blocked && !activeLists.isEmpty)
+        guard WebKitPrivateAPI.canLeaveOutRuleLists else { return apply(to: webView, for: url) }
+        // With blocking off for everything too: it may be turned on while the page is open.
+        let leavesOut = isOff(for: url)
+        if leavesOut { leaveOut(of: preferences) }
+        guard isEnabled else { return apply(to: webView, for: url) }
+        if !leavesOut { put(activeLists, on: webView) }
+        applyScripts(to: webView, for: url, lists: !leavesOut && !activeLists.isEmpty)
     }
 
     /// Loads one page without the lists its web view has; extensions' rules stay.
