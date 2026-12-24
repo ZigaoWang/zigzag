@@ -422,7 +422,7 @@ struct PinnedSpaceNameTests {
         _ = tab
     }
 
-    /// Folded to icons and back, or widened, the row has its slash again.
+    /// Folded to icons and out again, the row has its slash back.
     @Test func aMovedOnPinnedRowHasItsSlashAgainAfterFolding() throws {
         let (row, tab) = row(pinned: true, away: true)
         let names = frames(row), mark = try #require(slash(row)), place = mark.frame
@@ -431,6 +431,19 @@ struct PinnedSpaceNameTests {
         row.iconOnly = false
         #expect(frames(row) == names && !mark.isHidden && mark.frame == place)
         _ = tab
+    }
+
+    /// A folder's or group's name too long for its row fades out at its own end, before the chevron, as a tab's title
+    /// does; one that fits is whole.
+    @Test func aLongFolderNameFadesBeforeItsChevron() throws {
+        let row = FolderRowView(frame: NSRect(x: 0, y: 0, width: 220, height: Tokens.Sidebar.rowHeight))
+        row.configure(name: "Recipes to try when everyone is over for the weekend", open: true, count: 3)
+        row.layout()
+        let fade = try #require(row.title.layer?.mask as? CAGradientLayer)
+        #expect(fade.frame.width == row.title.frame.width, "\(fade.frame) \(row.title.frame)")
+        row.configure(name: "Recipes", open: true, count: 3)
+        row.layout()
+        #expect(row.title.layer?.mask == nil)
     }
 
     @Test func theTabYouAreOnKeepsRoomForItsCloseButton() {

@@ -47,7 +47,8 @@ class SidebarRowView: InteractiveView {
     /// Space reserved at the trailing edge for accessory buttons.
     var trailingAccessoryWidth: CGFloat { 0 }
 
-    /// Whether `layout` fades the title; false when a subclass places and fades it later (tabs, under the close button).
+    /// Whether `layout` fades the title; false when a subclass places and fades it later (tabs, under the close button,
+    /// and folders, before the chevron).
     var fadesTitleInLayout: Bool { true }
 
     /// From the row's edge to its icon.
@@ -2003,6 +2004,7 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
     required init?(coder: NSCoder) { fatalError() }
 
     override var canBeReused: Bool { super.canBeReused && renameField == nil }
+    override var fadesTitleInLayout: Bool { false }
 
     override func resetForReuse() {
         super.resetForReuse()
@@ -2159,6 +2161,7 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
             end = dot.frame.minX
         }
         title.frame.size.width = max(0, end - Tokens.Space.x1 - title.frame.minX)
+        title.fadeTail()
         if let field = renameField {
             let height = ceil(field.intrinsicContentSize.height)
             // On the title's line, so the name doesn't move as editing starts.
