@@ -4399,16 +4399,18 @@ extension BrowserWindowController: TabHost {
         endReaderRead()
     }
 
-    /// Back with nothing earlier in the tab: it closes, asking first as ⌘W does, and the tab that opened it shows. The
-    /// tabs opened from it stay.
+    /// Back with nothing earlier in the tab: it closes, asking first as ⌘W does, and the tab that opened it shows, unless
+    /// you've gone to another meanwhile. The tabs opened from it stay.
     func tabWantsToReturnToOpener(_ tab: Tab) {
-        tab.askToLeave { [weak self, weak tab] leaves in
+        let front = tabManager.selectedTab
+        tab.askToLeave { [weak self, weak tab, weak front] leaves in
             guard leaves, let self, let tab, !tab.isClosed else { return }
             // The opener may have closed while the page asked.
             let opener = tab.opener.flatMap { $0.isClosed ? nil : $0 }
+            let isHere = tabManager.selectedTab === tab || tabManager.selectedTab === front
             if let opener { tabManager.returnPane(of: tab, to: opener) }
             closeWithUndo(tab, alone: true, asking: false)
-            if let opener { tabManager.select(opener) }
+            if let opener, isHere { tabManager.select(opener) }
         }
     }
 

@@ -554,8 +554,11 @@ extension BrowserWindowController {
     /// never once you stay on one. A page that asks comes to the front, so you're back where you were before `proceed`.
     func askToLeave(_ pages: [Tab], then proceed: @escaping () -> Void) {
         let space = tabManager.currentSpaceID, page = tabManager.selectedTab, wasKey = window?.isKeyWindow == true
+        let questions = PageDialogs.leaveQuestions
         Tab.askToLeave(pages) { [weak self] leaves in
             guard leaves, let self, !self.windowClosed else { return }
+            // None asked, so none came to the front: if you're elsewhere by now, you went there.
+            guard PageDialogs.leaveQuestions != questions else { proceed(); return }
             // A page another window shows (#162) asked there, and that window came forward for it.
             if wasKey, window?.isKeyWindow != true, pages.contains(where: { $0.host !== self }) { window?.makeKeyAndOrderFront(nil) }
             tabManager.switchToSpace(space)

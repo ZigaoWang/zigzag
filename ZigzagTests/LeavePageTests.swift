@@ -472,6 +472,43 @@ import WebKit
         }
     }
 
+    /// Gone to another tab or space while a page decides, you stay there when it closes without asking.
+    @Test func closingASlowPageLeavesYouWhereYouWent() async throws {
+        try await withPatience(60) {
+            try await inWindow(["/plain", "/slowplain", "/slowplain", "/plain"]) { controller, tabs in
+                let manager = controller.tabManager
+                let elsewhere = Library.shared.addSpace(name: "Elsewhere", profile: Library.shared.profileID(ofSpace: space)).id
+                try await use([tabs[1], tabs[2]], in: manager)
+                controller.closeManyWithUndo([tabs[1]])
+                #expect(!tabs[1].isClosed, "still deciding")
+                manager.select(tabs[3])
+                #expect(await until { tabs[1].isClosed })
+                #expect(manager.selectedTab === tabs[3])
+
+                controller.closeManyWithUndo([tabs[2]])
+                #expect(!tabs[2].isClosed, "still deciding")
+                manager.switchToSpace(elsewhere)
+                #expect(await until { tabs[2].isClosed })
+                #expect(manager.currentSpaceID == elsewhere)
+            }
+        }
+    }
+
+    @Test func backFromASlowPageLeavesYouWhereYouWent() async throws {
+        try await withPatience(60) {
+            try await inWindow(["/slowplain", "/plain", "/plain"]) { controller, tabs in
+                tabs[0].opener = tabs[1]
+                try click(tabs[0], y: 150)
+                try await Task.sleep(for: .milliseconds(300))
+                tabs[0].goBack()
+                #expect(!tabs[0].isClosed, "still deciding")
+                controller.tabManager.select(tabs[2])
+                #expect(await until { tabs[0].isClosed })
+                #expect(controller.tabManager.selectedTab === tabs[2])
+            }
+        }
+    }
+
     /// A page waiting on dialogs of its own can't say whether it may go: they go unanswered, and it's asked as any other.
     @Test func aPagesOwnDialogsGoAsItCloses() async throws {
         try await withPatience(60) {

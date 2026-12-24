@@ -4523,7 +4523,7 @@ extension Tab: WKUIDelegate {
         // With no one there it leaves, as WebKit did without asking, and the app is told.
         noteUnanswered(.leave, message)
         leaving.pageAsks()
-        guard leaving.isAsking else { askWhetherToLeave(webView, completionHandler); return }
+        guard leaving.isAsking, !PageDialogs.areBlocked(webView) else { askWhetherToLeave(webView, completionHandler); return }
         showQuestion { [weak self] cleared in
             guard let self, cleared else {
                 completionHandler(false)

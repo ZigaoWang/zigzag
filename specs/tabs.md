@@ -84,6 +84,9 @@
   Test: LeavePageTests.leavingTheTabOfAMiniThatIsDecidingClosesIt
   Test: LeavePageTests.commandTTwiceWhileAMiniDecidesOpensTheBar
   Test: LeavePageTests.quittingAnInstalledAppThatIsClosingClosesIt
+- Go to another tab or space while a page you closed, or went Back from, is still deciding, and it closes without asking → you stay where you went.
+  Test: LeavePageTests.closingASlowPageLeavesYouWhereYouWent
+  Test: LeavePageTests.backFromASlowPageLeavesYouWhereYouWent
 - Close a page with its own alert, confirm or prompt up → the dialog goes unanswered, as with Cancel, and the page closes, or asks “Leave this page?” if it has changes it may lose.
   Test: LeavePageTests.aPagesOwnDialogsGoAsItCloses
   Test: LeavePageTests.aPopUpsOwnDialogsGoAsItCloses
