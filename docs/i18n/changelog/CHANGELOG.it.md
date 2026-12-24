@@ -25,6 +25,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con la barra laterale ridotta a icone, la × di un pannello ora lo chiude sempre, anche se tieni premuto a lungo. Con la barra allargata, la × poteva sparire mentre la premevi e non si chiudeva nulla. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Con la barra laterale ridotta a icone, il primo pannello su cui fermi il puntatore ora mostra la scheda della sua pagina, e una cartella chiusa mostra il suo contenuto. Se chiudi i pannelli uno dopo l’altro senza muovere il puntatore, anche una vista divisa che sale sotto di esso ha la sua ×. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Un clic con il pulsante centrale sulla × o sull’altoparlante di un pannello nella barra laterale ora chiude il pannello, come nel resto della sua riga. Prima non succedeva nulla. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Con la barra laterale ridotta a icone, tutte le icone hanno la stessa dimensione, i pulsanti in basso sono distanziati come i pannelli, e l’indirizzo e le linee sottili non saltano più quando si richiude. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

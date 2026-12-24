@@ -26,6 +26,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With the sidebar folded to icons, the × on a tab now closes it every time, however long you press. While the sidebar was widened, the × could go away under your press and nothing closed. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - With the sidebar folded to icons, the first tab you rest on now shows its page's card, and resting on a closed folder shows what's in it. Close tabs one after another with the pointer still, and a split that moves up under it has its × too. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Middle-clicking a tab's × or its speaker in the sidebar now closes the tab, as anywhere else on its row. Before, nothing happened. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- With the sidebar folded to icons, every icon is the same size, the buttons at the bottom are spaced like your tabs, and the address and the thin lines no longer jump as it folds back. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

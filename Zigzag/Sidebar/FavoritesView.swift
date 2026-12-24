@@ -711,7 +711,16 @@ final class FavoriteTile: InteractiveView {
 
     /// In the sidebar folded to icons (#737): a square for each page, one above the other in the group's order, a
     /// hairline between, as a folded row stacks them.
-    var stacks = false { didSet { if oldValue != stacks { needsLayout = true } } }
+    var stacks = false {
+        didSet {
+            guard oldValue != stacks else { return }
+            // In the column its corners are those of the tabs' tiles.
+            let radius = stacks ? Tokens.Sidebar.rowRadius : Tokens.Sidebar.favoriteRadius
+            layer?.cornerRadius = radius
+            dropHalf.layer?.cornerRadius = radius - Tokens.Metric.dropInset
+            needsLayout = true
+        }
+    }
     /// How many pages the tile shows.
     var pageCount: Int { 1 + partners.count }
     /// The hairlines between a stacked tile's squares.
@@ -1259,8 +1268,8 @@ final class FavoriteTile: InteractiveView {
         } else {
             // Every favorite at one size: a site's own 32px icon is drawn up to it with the best filtering, only a
             // 16px one stays at a tab's size rather than blur.
-            // An icon you chose is drawn, never blurred: always the larger size.
-            let size = icon.image.map { IconChoice.isPageIcon($0) || FaviconStore.sharpSide(of: $0) >= Self.iconSide } == true ? Self.iconSide : Tokens.Sidebar.favicon
+            // An icon you chose is drawn, never blurred: always the larger size. In the folded column every icon is a tab's size.
+            let size = !stacks && icon.image.map { IconChoice.isPageIcon($0) || FaviconStore.sharpSide(of: $0) >= Self.iconSide } == true ? Self.iconSide : Tokens.Sidebar.favicon
             icon.frame = backingAlignedRect(NSRect(x: area.minX + (area.width - size) / 2, y: (area.height - size) / 2, width: size, height: size), options: .alignAllEdgesNearest)
         }
         closeButton.frame = closeFrame(forPart: closingPart)

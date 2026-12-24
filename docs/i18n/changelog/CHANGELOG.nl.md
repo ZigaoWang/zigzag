@@ -25,6 +25,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met de navigatiekolom ingeklapt tot pictogrammen sluit de × van een tabblad dat tabblad nu elke keer, hoe lang je ook drukt. In de verbrede kolom kon de × tijdens het drukken verdwijnen en sloot er niets. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Met de navigatiekolom ingeklapt tot pictogrammen toont nu ook het eerste tabblad waarop je de aanwijzer laat rusten de kaart van zijn pagina, en een gesloten map toont wat erin zit. Sluit je tabbladen na elkaar zonder de aanwijzer te bewegen, dan heeft een Split View die eronder schuift ook zijn ×. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Middelklikken op de × of de luidspreker van een tabblad in de navigatiekolom sluit nu het tabblad, net als elders op de regel. Voorheen gebeurde er niets. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Met de navigatiekolom ingeklapt tot pictogrammen zijn alle pictogrammen even groot, staan de knoppen onderaan even ver uit elkaar als je tabbladen, en verspringen het adres en de dunne lijnen niet meer bij het inklappen. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

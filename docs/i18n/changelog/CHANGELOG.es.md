@@ -25,6 +25,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con la barra lateral plegada en iconos, la × de una pestaña ahora la cierra siempre, por mucho que dure la pulsación. Con la barra ensanchada, la × podía desaparecer al pulsarla y no se cerraba nada. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Con la barra lateral plegada en iconos, la primera pestaña en la que dejas el puntero ahora muestra la tarjeta de su página, y una carpeta cerrada muestra lo que contiene. Si cierras pestañas una tras otra sin mover el puntero, una Split View que sube hasta él también tiene su ×. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Al hacer clic con el botón central en la × o en el altavoz de una pestaña de la barra lateral, ahora se cierra la pestaña, como en el resto de su fila. Antes no pasaba nada. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Con la barra lateral plegada en iconos, todos los iconos tienen el mismo tamaño, los botones de abajo están separados como tus pestañas, y la dirección y las líneas finas ya no saltan cuando se vuelve a plegar. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

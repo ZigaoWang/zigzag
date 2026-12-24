@@ -25,6 +25,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Quand la barre latérale est repliée en icônes, le × d’un onglet le ferme maintenant à chaque fois, quelle que soit la durée du clic. Une fois la barre élargie, le × pouvait disparaître pendant le clic et rien ne se fermait. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Quand la barre latérale est repliée en icônes, le premier onglet sur lequel le pointeur s’arrête affiche maintenant la carte de sa page, et un dossier fermé montre son contenu. Si vous fermez des onglets l’un après l’autre sans bouger le pointeur, une Split View qui remonte dessous a aussi son ×. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Un clic du milieu sur le × ou le haut-parleur d’un onglet de la barre latérale ferme maintenant l’onglet, comme partout ailleurs sur sa ligne. Avant, il ne se passait rien. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Avec la barre latérale repliée en icônes, toutes les icônes ont la même taille, les boutons du bas sont espacés comme vos onglets, et l’adresse et les lignes fines ne sautent plus quand elle se replie. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

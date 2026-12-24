@@ -25,6 +25,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Bei der auf Symbole eingeklappten Seitenleiste schließt das × eines Tabs ihn jetzt jedes Mal, egal wie lange du drückst. War die Seitenleiste ausgefahren, konnte das × beim Drücken verschwinden, und der Tab blieb offen. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Bei der auf Symbole eingeklappten Seitenleiste zeigt jetzt auch der erste Tab, auf dem der Zeiger ruht, die Karte seiner Seite, und ein geschlossener Ordner zeigt seinen Inhalt. Schließt du bei ruhendem Zeiger einen Tab nach dem anderen, hat auch eine Split View, die darunter nachrückt, ihr ×. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Ein Klick mit der mittleren Maustaste auf das × oder den Lautsprecher eines Tabs in der Seitenleiste schließt den Tab jetzt, wie überall sonst in seiner Zeile. Bisher passierte dabei nichts. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Bei der auf Symbole eingeklappten Seitenleiste sind alle Symbole gleich groß, die Tasten unten haben denselben Abstand wie deine Tabs, und die Adresse und die dünnen Linien springen beim Einklappen nicht mehr. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

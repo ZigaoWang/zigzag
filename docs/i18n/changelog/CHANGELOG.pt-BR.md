@@ -25,6 +25,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com a barra lateral recolhida em ícones, o × de uma aba agora a fecha sempre, não importa quanto dure o clique. Com a barra alargada, o × podia sumir durante o clique e nada fechava. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Com a barra lateral recolhida em ícones, a primeira aba em que você para o ponteiro agora mostra o cartão da página, e uma pasta fechada mostra o que tem dentro. Ao fechar abas uma após a outra sem mover o ponteiro, uma Split View que sobe até ele também tem o seu ×. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Clicar com o botão do meio no × ou no alto-falante de uma aba na barra lateral agora fecha a aba, como em qualquer outro ponto da linha. Antes, nada acontecia. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Com a barra lateral recolhida em ícones, todos os ícones têm o mesmo tamanho, os botões de baixo ficam espaçados como as suas abas, e o endereço e as linhas finas não pulam mais quando ela se recolhe. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

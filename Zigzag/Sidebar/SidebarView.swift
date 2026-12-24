@@ -1362,6 +1362,8 @@ final class SidebarView: NSView {
             for part in view.subviews where !part.isHidden && part.layer != nil && part.bounds.width > 0 {
                 // Only what shows, whole or in part: rows scrolled out of sight have nothing to animate.
                 guard !part.visibleRect.isEmpty else { continue }
+                // The address's clip draws nothing: the field in it is the part.
+                if part === addressClip { walk(part); continue }
                 let frame = part.convert(part.bounds, to: self)
                 let near = isOnRight ? width - frame.maxX : frame.minX, far = isOnRight ? width - frame.minX : frame.maxX
                 if near >= column / 2 {
@@ -1389,14 +1391,15 @@ final class SidebarView: NSView {
         return NSRect(x: frame.minX, y: frame.minY, width: min(frame.width, words), height: frame.height)
     }
 
-    /// A wide part's frame with the sidebar's edge at `edge`: the rows' inset short of it, a tile at the column's.
+    /// A wide part's frame with the sidebar's edge at `edge`: as far short of it as it's laid out widened, and at the
+    /// column's as the column lays it out, a tile or a line centered there, so it lands without a jump.
     private func reach(_ frame: NSRect, edge: CGFloat) -> NSRect {
-        let pad = Tokens.Sidebar.edge
-        if isOnRight {
-            let x = min(max(frame.minX, edge + pad), frame.maxX - 1)
-            return NSRect(x: x, y: frame.minY, width: frame.maxX - x, height: frame.height)
-        }
-        return NSRect(x: frame.minX, y: frame.minY, width: max(min(frame.maxX, edge - pad), frame.minX + 1) - frame.minX, height: frame.height)
+        let column = Tokens.Sidebar.foldedWidth, width = bounds.width
+        let near = isOnRight ? width - frame.maxX : frame.minX, wide = isOnRight ? frame.minX : width - frame.maxX
+        let open = isOnRight ? width - edge : edge, rest = near < column / 2 ? near : Tokens.Sidebar.edge
+        let part = min(1, max(0, (open - column) / max(1, width - column)))
+        let length = max(1, open - (rest + (wide - rest) * part) - near)
+        return NSRect(x: isOnRight ? frame.maxX - length : frame.minX, y: frame.minY, width: length, height: frame.height)
     }
 
     /// The longest a name takes to fade going back, of the edge's time.
@@ -1759,11 +1762,10 @@ final class SidebarView: NSView {
 
     private func updateTopSeparator() {
         // Below the pinned space name.
-        let pad = Tokens.Sidebar.edge
-        let y = scrollView.frame.minY + list.headerHeight
-        if topSeparator.frame.minY != y || topSeparator.frame.width != bounds.width - pad * 4 {
-            topSeparator.frame = NSRect(x: pad * 2, y: y, width: bounds.width - pad * 4, height: Tokens.Metric.hairline)
-        }
+        // In the folded column, as wide as its other lines.
+        let inset = Tokens.Sidebar.edge + (isFolded ? Tokens.Space.x1 : Tokens.Sidebar.edge)
+        let line = NSRect(x: inset, y: scrollView.frame.minY + list.headerHeight, width: bounds.width - inset * 2, height: Tokens.Metric.hairline)
+        if topSeparator.frame != line { topSeparator.frame = line }
         let shows = scrollView.contentView.bounds.minY > 1
         if (topSeparator.alphaValue > 0) != shows {
             Tokens.Motion.animate(Tokens.Motion.feedback) { self.topSeparator.animator().alphaValue = shows ? 1 : 0 }
@@ -2021,7 +2023,8 @@ final class SidebarView: NSView {
     private func placeControlRows(pad: CGFloat, across: CGFloat) {
         for row in controlRows where !row.isHidden {
             guard let button = row.button, let parent = row.superview else { continue }
-            row.frame = NSRect(x: parent.convert(NSPoint(x: pad, y: 0), from: self).x, y: button.frame.minY, width: across, height: button.frame.height)
+            let height = Tokens.Sidebar.foldedTile
+            row.frame = NSRect(x: parent.convert(NSPoint(x: pad, y: 0), from: self).x, y: button.frame.midY - height / 2, width: across, height: height)
             row.iconTrailing = isOnRight
         }
     }
@@ -2079,19 +2082,19 @@ final class SidebarView: NSView {
             address.frame = addressClip.bounds
         }
         trafficLightsPicture.isHidden = true
-        let rowGap = Tokens.Sidebar.rowGap, lineGap = Tokens.Sidebar.sectionGap / 2
+        let lineGap = Tokens.Sidebar.sectionGap / 2
         let topEdge = holdsAddress ? head.bottom + Tokens.Sidebar.foldedHeadGap : contentTop
 
-        // The space you're in on a tile, then Downloads in the corner, at the foot.
-        let spaceRoom = foldedSpaceButton.isHidden ? 0 : tile + rowGap
-        // Zigzag Mini right above Downloads, as the top buttons stack, while Minis are open.
-        let miniRoom = miniButton.isHidden ? 0 : b
-        let footHeight = b + miniRoom + spaceRoom
-        bottomBar.frame = NSRect(x: 0, y: bounds.height - pad - footHeight, width: width, height: footHeight)
-        downloadsButton.frame = NSRect(x: columnX + round((column - b) / 2), y: 0, width: b, height: b)
+        // At the foot Downloads in the corner, Zigzag Mini above it while Minis are open, then the space you're in on a
+        // tile: as far apart as the tiles above.
+        let step = tile + Tokens.Sidebar.foldedGap, under = (tile - b) / 2
+        let miniRoom = miniButton.isHidden ? 0 : step, spaceRoom = foldedSpaceButton.isHidden ? 0 : step
+        let footHeight = tile + miniRoom + spaceRoom
+        bottomBar.frame = NSRect(x: 0, y: bounds.height - pad + under - footHeight, width: width, height: footHeight)
+        downloadsButton.frame = NSRect(x: columnX + round((column - b) / 2), y: under, width: b, height: b)
         placeDownloadsRing()
-        miniButton.frame = NSRect(x: columnX + round((column - b) / 2), y: b, width: b, height: b)
-        foldedSpaceButton.frame = NSRect(x: columnX + pad, y: b + miniRoom + rowGap, width: tile, height: tile)
+        miniButton.frame = NSRect(x: columnX + round((column - b) / 2), y: step + under, width: b, height: b)
+        foldedSpaceButton.frame = NSRect(x: columnX + pad, y: miniRoom + step, width: tile, height: tile)
         foldedSpaceGhost.frame = foldedSpaceButton.frame
         // Widened, each of the foot's buttons is a row: the button where it stands, its name beside it (#1010).
         showControlRows(isWidened)

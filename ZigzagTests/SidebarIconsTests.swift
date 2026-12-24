@@ -380,6 +380,17 @@ struct SidebarIconsTests {
                 let favorites = sidebar.favorites.subviews.compactMap { $0 as? FavoriteTile }.filter { $0.frame.width > 0 }
                 #expect(favorites.count == 2)
                 #expect(favorites.allSatisfy { $0.frame.size == NSSize(width: side, height: side) })
+                // One icon size and one corner down the column.
+                let sharp = NSImage(size: NSSize(width: 64, height: 64))
+                sharp.addRepresentation(try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: 64, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                                                      isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)))
+                for tile in favorites {
+                    let icon = try #require(tile.subviews.compactMap { $0 as? FaviconView }.first { !$0.isHidden })
+                    icon.image = sharp
+                    tile.needsLayout = true
+                    tile.layoutSubtreeIfNeeded()
+                    #expect(icon.frame.width == Tokens.Sidebar.favicon && tile.layer?.cornerRadius == Tokens.Sidebar.rowRadius)
+                }
                 #expect(Set(favorites.map(\.frame.minX)).count == 1)
                 // A row's pitch apart, as the open sidebar's rows are (#1028).
                 let tops = favorites.map(\.frame.minY).sorted()
@@ -1887,6 +1898,7 @@ struct SidebarIconsTests {
                 #expect(parts.names.filter { $0 is Label }.count >= tabs.count, "every row's name: \(parts.names.count)")
                 let rows = parts.wide.filter { $0 is SidebarRowView }
                 #expect(rows.count >= tabs.count, "every row reaches: \(rows.count)")
+                #expect(parts.wide.contains { $0 is AddressView } && !parts.names.contains { $0.subviews.contains { $0 is AddressView } }, "the address shrinks with the rows")
                 let page = try #require(root.paneCards[0].layer), ground = try #require(root.layer)
                 let wide = onRight ? root.floatingFrame.minX : root.floatingFrame.maxX, column = onRight ? root.columnFrame.minX : root.columnFrame.maxX
                 /// Where the edge shows now.
@@ -2679,6 +2691,35 @@ struct SidebarIconsTests {
         }
     }
 
+    /// With the edge home, every fill and line is already where the column has it, so nothing moves as it's laid out.
+    @Test(arguments: [false, true])
+    func theWayBackEndsWhereTheColumnHasThings(_ onRight: Bool) throws {
+        try with(["addressBarPlace": "off", "sidebarOnRight": onRight]) {
+            try window(onRight: onRight) { controller, tabs in
+                fold(controller)
+                let root = controller.root, sidebar = controller.sidebar
+                controller.window?.orderFrontRegardless()
+                root.reveal(true)
+                settle(controller)
+                try #require(sidebar.isWidened)
+                let parts = sidebar.debugWidenedParts.wide.filter { !($0 is AddressView) }
+                #expect(parts.contains { $0.frame.height <= 1 }, "the lines among them")
+                root.debugTuck(progress: 1)
+                let landed = parts.map { $0.convert($0.bounds, to: nil) }
+                root.debugTuck(progress: nil)
+                root.reveal(false)
+                settle(controller)
+                pump(0.3)
+                root.layoutSubtreeIfNeeded()
+                try #require(!sidebar.isWidened)
+                for (part, frame) in zip(parts, landed) where part.window != nil && !part.isHiddenOrHasHiddenAncestor {
+                    let own = part.convert(part.bounds, to: nil)
+                    #expect(abs(own.minX - frame.minX) <= 0.5 && abs(own.maxX - frame.maxX) <= 0.5, "\(type(of: part)) \(frame) then \(own)")
+                }
+            }
+        }
+    }
+
     /// Widened, the foot's buttons are rows: each button where the column has it, its name beside it where a tab's title
     /// starts, the whole row pressing it (#1010).
     @Test(arguments: [false, true])
@@ -2706,7 +2747,7 @@ struct SidebarIconsTests {
                 #expect(rows[0].title.textColor == tab.title.textColor && rows[2].title.textColor == newTab.title.textColor && rows[2].title.textColor != tab.title.textColor)
                 for (row, key) in zip(rows, keys) where !row.isHidden {
                     let frame = row.convert(row.bounds, to: nil), name = row.title.convert(row.title.bounds, to: nil), at = key.convert(key.bounds, to: nil)
-                    #expect(frame.minX == tabRow.minX && frame.maxX == tabRow.maxX && frame.minY == at.minY && frame.maxY == at.maxY, "\(frame) \(at)")
+                    #expect(frame.minX == tabRow.minX && frame.maxX == tabRow.maxX && frame.midY == at.midY && frame.height == Tokens.Sidebar.foldedTile, "\(frame) \(at)")
                     if onRight { #expect(abs(name.maxX - tabTitle.maxX) <= 0.5, "\(name) \(tabTitle)") } else { #expect(abs(name.minX - tabTitle.minX) <= 0.5, "\(name) \(tabTitle)") }
                     #expect(key.isInert && row.title.font == tab.title.font, "the row has the hover")
                     // A press on its name's side, clear of its icon, clicks its button exactly once.
@@ -3271,12 +3312,13 @@ struct SidebarIconsTests {
                 sidebar.miniCount = 3
                 sidebar.layoutSubtreeIfNeeded()
                 let mini = sidebar.miniButton.frame
-                print("zqlist column: downloads \(downloads) mini \(mini) tile \(tile) -> \(sidebar.foldedSpaceButton.frame)")
                 #expect(!sidebar.miniButton.isHidden)
-                // Downloads keeps its corner; Mini sits on it, centered on the same line; the space key above.
+                // Downloads keeps its corner; Mini is above it, centered on the same line, then the space key, each a tile's pitch
+                // from the next as the tabs are.
+                let step = Tokens.Sidebar.foldedTile + Tokens.Sidebar.foldedGap
                 #expect(sidebar.downloadsButton.convert(sidebar.downloadsButton.bounds, to: sidebar) == downloadsHere)
-                #expect(mini.midX == downloads.midX && mini.size == downloads.size && mini.minY == downloads.maxY)
-                #expect(sidebar.foldedSpaceButton.frame.minY == mini.maxY + Tokens.Sidebar.rowGap)
+                #expect(mini.midX == downloads.midX && mini.size == downloads.size && mini.midY == downloads.midY + step)
+                #expect(sidebar.foldedSpaceButton.frame.midY == mini.midY + step && tile.midY == downloads.midY + step)
                 let name = sidebar.foldedName(at: sidebar.miniButton.convert(NSPoint(x: sidebar.miniButton.bounds.midX, y: sidebar.miniButton.bounds.midY), to: nil))?.name
                 #expect(name == MiniWindowController.name)
                 sidebar.miniCount = 0

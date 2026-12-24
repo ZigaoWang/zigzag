@@ -186,7 +186,7 @@ the update card, the tab numbers) treats the column as without it.
   end of its row, and the address under them across the sidebar, as in the open one.
   Test: SidebarIconsTests.withoutTheLightsTheToggleStandsInTheColumn
 - At the foot the space you're in, Zigzag Mini while Minis are open, and Downloads are rows, as every item is: the
-  button where the column has it, the whole row pressing it, with a row's hover fill and shape, and its button's own
+  button where the column has it, as far from the next as the tabs are, the whole row pressing it, with a row's hover fill, height and shape, and its button's own
   menu on a right-click. The space is named in a row's ink, Zigzag Mini and Downloads in the quiet ink.
 - Every name's caps are centered on its icon (`Label.centeredY`), and every name starts at one line: tabs, a split's
   pages, favorites and the foot's rows alike, mirrored on the right (#1028).
@@ -215,9 +215,11 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsShots.edgeShots
 - Going back, the edge sets off at once, and each name, the address and the buttons beside the lights fade as it does: each gone
   before the edge reaches it, in two fifths of the edge's time at most. No name is ever cut by the edge. Row and
-  tile fills wider than the column end round, the rows' inset short of the edge, all the way out and back, so they
-  are the tiles when the column is laid out and nothing vanishes on the last frame (owner decision, #1010).
+  tile fills wider than the column, and the address's field, end round, the rows' inset short of the edge, all the way out and back, so they
+  are the tiles when the column is laid out and nothing vanishes on the last frame (owner decision, #1010). The lines
+  between them land at the column's length too.
   Test: SidebarIconsTests.goingBackTheNamesAreGoneBeforeTheEdgeReachesThem
+  Test: SidebarIconsTests.theWayBackEndsWhereTheColumnHasThings
   Test: SidebarIconsShots.tuckStrips
 - Off it, over the page → back to the column at once, with no wait (owner decision, #1010), whichever window has the
   keys; a press on the page that comes first doesn't keep it out.
