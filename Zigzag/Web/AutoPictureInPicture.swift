@@ -82,6 +82,14 @@ final class AutoPictureInPicture {
         leavingIn = controller
         scheduleAway()
     }
+    #if DEBUG
+    /// Scripted checks: Zigzag goes to the background and straight back; the tab it left.
+    func debugLeave() -> Tab? {
+        defer { cameBack() }
+        appWillResign()
+        return leaving
+    }
+    #endif
 
     /// After the delay: away, a regular app in front, the window out of sight; else the tab keeps waiting. A locked
     /// screen hides the window without leaving it: the video stays in its page for the unlock.

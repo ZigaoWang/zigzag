@@ -98,13 +98,11 @@ import Testing
     /// all the same (#1057). With another window in front, that's the one.
     @Test func aWindowMinimizedBeforeYouLeaveIsTheOneYouLeft() async throws {
         let space = Library.shared.spaces[0].id
-        let manager = TabManager(spaceID: space)
-        defer { manager.invalidate() }
-        let tab = manager.newTab(url: URL(string: "about:blank")!, spaceID: space, select: true)
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        let controller = WindowManager.shared.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
         let window = try #require(controller.window)
         defer { window.close() }
-        window.orderBack(nil)
+        window.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        let tab = controller.tabManager.newTab(url: nil, spaceID: space, select: true)
         // In sight and not in front: Zigzag has another kind of window there, or none.
         #expect(AutoPictureInPicture.minimized(front: nil, last: controller) == nil)
         window.miniaturize(nil)
@@ -117,6 +115,16 @@ import Testing
         other.isReleasedWhenClosed = false
         #expect(AutoPictureInPicture.minimized(front: other, last: controller) == nil)
         #expect(AutoPictureInPicture.minimized(front: nil, last: nil) == nil)
+        // Zigzag goes to the background with the window you were in last in the Dock.
+        let key = "PictureInPictureWhenLeaving"
+        let saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            WindowManager.shared.debugTarget = nil
+            UserDefaults.standard.set(saved, forKey: key)
+        }
+        AutoPictureInPicture.isOn = true
+        WindowManager.shared.debugTarget = controller
+        #expect(AutoPictureInPicture.shared.debugLeave() === tab)
     }
 
     @Test func aWindowStillOnScreenKeepsItsVideo() {
