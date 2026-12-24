@@ -50,6 +50,19 @@ import Testing
         return (bar, window, editor)
     }
 
+    private func mouse(_ type: NSEvent.EventType, at point: NSPoint, in window: NSWindow) throws -> NSEvent {
+        try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0))
+    }
+
+    private func rowViews(_ bar: CommandBarController) -> [CommandRowView] {
+        bar.panelView.layoutSubtreeIfNeeded()
+        // The panel keeps its content one level down, in its surface.
+        return bar.panelView.subviews.flatMap(\.subviews).compactMap { $0 as? CommandRowView }
+    }
+
+    private func middle(_ view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil) }
+
     private func rows(_ bar: CommandBarController) -> [String] {
         (bar.debugState["rows"] as? [[String: Any]] ?? []).map { $0["kind"] as? String ?? "" }
     }
@@ -191,6 +204,79 @@ import Testing
         bar.step(1)
         #expect(editor.hasMarkedText())
         #expect(editor.string == "zqcatni")
+    }
+
+    /// Rows that come under a resting pointer leave the choice with what was typed; the pointer moving on one picks it.
+    @Test func aRowUnderARestingPointerIsPickedOnlyOnceItMoves() throws {
+        let host = Host()
+        let (bar, window, _) = try bar(host)
+        var pointer = NSPoint(x: 5, y: 5)
+        InteractiveView.debugPointerInWindow = { pointer }
+        InteractiveView.heldButtons = { 0 }
+        window.orderFrontRegardless()
+        defer {
+            InteractiveView.debugPointerInWindow = nil
+            InteractiveView.heldButtons = { NSEvent.pressedMouseButtons }
+            bar.dismiss(restoringFocus: false)
+            window.close()
+        }
+        /// What the row's tracking area does as the pointer moves on it.
+        func moved(on row: CommandRowView) throws {
+            row.mouseMoved(with: try mouse(.mouseMoved, at: pointer, in: window))
+        }
+        try type("zqcat", in: window)
+        let place = middle(rowViews(bar)[2])
+        bar.debugType("")
+        try #require(rowViews(bar).isEmpty)
+
+        // Moved since the bar opened, then left where the third row will be.
+        pointer = place
+        try type("zqcat", in: window)
+        let row = rowViews(bar)[2]
+        row.refreshHover()
+        #expect(row.isHovered)
+        #expect(bar.debugState["selected"] as? Int == 0)
+        try moved(on: row)
+        #expect(bar.debugState["selected"] as? Int == 0, "still where it was")
+        pointer.x += 3
+        try moved(on: row)
+        #expect(bar.debugState["selected"] as? Int == 2)
+
+        // The arrows' choice stays while the pointer moves about on the row it was already on.
+        try up(window)
+        pointer.x += 3
+        try moved(on: row)
+        #expect(bar.debugState["selected"] as? Int == 1)
+        // Onto another row, it's picked at once.
+        pointer = middle(rowViews(bar)[0])
+        rowViews(bar).forEach { $0.refreshHover() }
+        #expect(bar.debugState["selected"] as? Int == 0)
+    }
+
+    /// A pointer still where it was as the bar opened leaves the first row chosen, slipping a little on its row too.
+    @Test func thePointerWhereTheBarOpenedPicksNothing() throws {
+        let host = Host()
+        let (first, window, _) = try bar(host)
+        try type("zqcat", in: window)
+        var pointer = middle(rowViews(first)[2])
+        first.dismiss(restoringFocus: false)
+        InteractiveView.debugPointerInWindow = { pointer }
+        InteractiveView.heldButtons = { 0 }
+        window.orderFrontRegardless()
+        defer {
+            InteractiveView.debugPointerInWindow = nil
+            InteractiveView.heldButtons = { NSEvent.pressedMouseButtons }
+            window.close()
+        }
+        let (second, _, _) = try bar(host)
+        defer { second.dismiss(restoringFocus: false) }
+        try type("zqcat", in: window)
+        let row = rowViews(second)[2]
+        row.refreshHover()
+        #expect(row.isHovered)
+        pointer.x += 2
+        row.mouseMoved(with: try mouse(.mouseMoved, at: pointer, in: window))
+        #expect(second.debugState["selected"] as? Int == 0)
     }
 
     /// Over the address (⌘L), a suggestion fills the same way.

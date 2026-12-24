@@ -40,6 +40,8 @@ final class CommandRowView: InteractiveView {
     private var titleRuns: [OmniboxText.Run] = []
 
     private var themeToken: SignalToken?
+    var onPointerMoved: (() -> Void)?
+    private var moveTracking: NSTrackingArea?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -80,6 +82,21 @@ final class CommandRowView: InteractiveView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         stateDidChange(animated: false)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let moveTracking { removeTrackingArea(moveTracking) }
+        // The edge panel's bar answers the pointer with another app in front.
+        let active: NSTrackingArea.Options = tracksHoverWhileInactive ? .activeAlways : .activeInActiveApp
+        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, active, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        moveTracking = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        onPointerMoved?()
     }
 
     /// Where a row's title starts, from the row's edge: the field's text lines up with it.
@@ -258,7 +275,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private(set) var isVisible = false
     /// Opened for an empty window's first page.
     private(set) var isForEmptyWindow = false
-    private var mouseAtOpen = NSPoint.zero
+    /// Where the pointer was as the bar opened and as the rows were last placed: until it moves, no row under it is picked.
+    private var pointerAtOpen: NSPoint?
+    private var pointerAtRest: NSPoint?
+    /// The row that came under the resting pointer, picked once the pointer moves on it.
+    private weak var rowAtRest: CommandRowView?
     /// Searching one site: its chip sits in front of the field, and Return searches there.
     private var scope: SiteSearch?
     private var shrinkWork: DispatchWorkItem?
@@ -375,7 +396,6 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         self.mode = mode
         fetcher.isPrivate = host.commandBarIsPrivate
         fetcher.profile = host.commandBarProfile.id
-        mouseAtOpen = NSEvent.mouseLocation
         let opening = !isVisible
         if opening { standsOnField = host.commandBarStandsOnField && !isAnchored }
         if !isVisible {
@@ -431,6 +451,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         replacedCompletion = nil
         suggestions = []
         refreshResults(animated: false, source: "show")
+        pointerAtOpen = pointerAtRest
         panel.frame = panelFrame()
         // Arrives once; asked again while open (⌘T twice), it simply stays. From a key (⌘T, ⌘L, the thing you do
         // most) it's simply there; clicked open, it grows out of the page's top, or fades in place over the address
@@ -918,6 +939,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private func display(_ fresh: [CommandResult], animated: Bool) {
         results = fresh
         shownFit = rowsThatFit
+        pointerAtRest = panel.window.map { InteractiveView.pointer(in: $0) }
         while rows.count < results.count {
             let row = CommandRowView()
             row.onClick = { [weak self, weak row] event in
@@ -925,10 +947,12 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
                 self.activate(self.results[index], modifiers: event.modifierFlags)
             }
             row.hoverChanged = { [weak self, weak row] hovering in
-                // Only a mouse that actually moved picks a row; a resting cursor must not steal the selection.
-                guard let self, let row, hovering, NSEvent.mouseLocation != self.mouseAtOpen,
-                      let index = self.rows.firstIndex(where: { $0 === row }) else { return }
-                self.select(index)
+                guard let self, let row, hovering else { return }
+                self.pointerIsOn(row, entered: true)
+            }
+            row.onPointerMoved = { [weak self, weak row] in
+                guard let self, let row else { return }
+                self.pointerIsOn(row, entered: false)
             }
             rows.append(row)
             panel.addSubview(row)
@@ -963,6 +987,19 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         panel.needsLayout = true
     }
 
+    /// Only a pointer that actually moved picks a row; a resting one must not steal the selection.
+    private func pointerIsOn(_ row: CommandRowView, entered: Bool) {
+        guard let window = row.window, let index = rows.firstIndex(where: { $0 === row }) else { return }
+        let pointer = InteractiveView.pointer(in: window)
+        if entered, pointer == pointerAtRest {
+            // Where the bar opened, a finger slipping after ⌘T doesn't take Return from the first row.
+            rowAtRest = pointer == pointerAtOpen ? nil : row
+        } else if entered || (row === rowAtRest && pointer != pointerAtRest) {
+            rowAtRest = nil
+            select(index)
+        }
+    }
+
     private func select(_ index: Int) {
         guard results.indices.contains(index) else { return }
         selectedIndex = index
@@ -972,6 +1009,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// Moves the selection by one row, wrapping around at either end.
     func step(_ delta: Int) {
         guard !results.isEmpty else { return }
+        rowAtRest = nil
         select((selectedIndex + delta + results.count) % results.count)
         fillSelected()
         // Focus stays in the field, so VoiceOver hears which row the arrows landed on.

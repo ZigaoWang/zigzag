@@ -62,6 +62,9 @@
   Test: CommandBarFillTests.onlySearchSuggestionsFill
 - Typing on a filled suggestion → goes on from it, and the suggestions follow the new words.
   Test: CommandBarFillTests.typingOnAFillGoesOnFromItAndAsksAgain
+- Results coming up in the command bar under a pointer that isn't moving → what you typed stays chosen for Return; moving the pointer onto a row picks it.
+  Test: CommandBarFillTests.aRowUnderARestingPointerIsPickedOnlyOnceItMoves
+  Test: CommandBarFillTests.thePointerWhereTheBarOpenedPicksNothing
 - ⌘R → reload. ⇧⌘R → reload ignoring the cache.
   Test: DeveloperToolTests.shiftCommandRReloadsIgnoringTheCache
 - ⌥⌘R → Reader on or off; on a loading page it waits, and ⌥⌘R again on that tab cancels the wait.
