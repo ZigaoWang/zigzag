@@ -185,7 +185,7 @@ final class PageDialogSheet: NSView {
         guard let host = page ?? window.contentView else { return .cancelled }
         // One at a time on a page: a second question (two sign-ins at once) waits for the first, never stacks on it.
         let key = ObjectIdentifier(host)
-        let turn = Turn(subject: subject, tag: tag)
+        let turn = Turn(subject: subject, tag: tag, page: page.map(ObjectIdentifier.init))
         queue[key, default: []].append(turn)
         defer { end(turn, on: key) }
         if queue[key]?.first !== turn { await withCheckedContinuation { turn.start = $0 } }
@@ -200,12 +200,14 @@ final class PageDialogSheet: NSView {
     private final class Turn {
         let subject: Subject
         let tag: String?
+        let page: ObjectIdentifier?
         /// Set while it waits.
         var start: CheckedContinuation<Void, Never>?
         var isOver = false
-        init(subject: Subject, tag: String?) {
+        init(subject: Subject, tag: String?, page: ObjectIdentifier?) {
             self.subject = subject
             self.tag = tag
+            self.page = page
         }
         func begin() {
             start?.resume()
@@ -386,6 +388,14 @@ final class PageDialogSheet: NSView {
     static func cancel(tag: String) {
         for turns in queue.values { drop(turns) { $0.tag == tag } }
         for box in open where box.sheet?.answers == tag && box.sheet?.isUp == true { box.sheet?.finish(.left) }
+        open = open.filter { $0.sheet?.isUp == true }
+    }
+
+    /// The same for the one asked on `page` (nil: over a window); another page's stays.
+    static func cancel(tag: String, on page: WKWebView?) {
+        let asker = page.map(ObjectIdentifier.init)
+        for turns in queue.values { drop(turns) { $0.tag == tag && $0.page == asker } }
+        for box in open where box.sheet?.answers == tag && box.sheet?.isUp == true && box.sheet?.page === page { box.sheet?.finish(.left) }
         open = open.filter { $0.sheet?.isUp == true }
     }
 

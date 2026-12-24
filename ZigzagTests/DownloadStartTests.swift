@@ -1009,6 +1009,28 @@ struct DownloadStartTests {
         }
     }
 
+    /// Paused or canceled from its row while it asks, its sheet goes and its part stays.
+    @Test(arguments: [false, true]) func aDownloadStoppedFromItsRowTakesItsSignInAlong(pausing: Bool) async throws {
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        parts.gate.isResumable = true
+        try await signingIn(parts) { window, signIns in
+            let item = try await parts.pausedDownload(window: window)
+            let part = parts.partSize
+            signIns.answer = .none
+            parts.gate.lockOnce()
+            DownloadManager.shared.resume(item)
+            try await parts.wait { PageDialogSheet.isShowing(in: window) }
+            #expect(PageDialogSheet.isShowing(in: window))
+            if pausing { DownloadManager.shared.pause(item) } else { DownloadManager.shared.cancel(item) }
+            #expect(!PageDialogSheet.isShowing(in: window), "still asking")
+            try await parts.wait { DownloadManager.shared.debugHasResumeData(item) }
+            #expect(item.state == (pausing ? .paused : .cancelled))
+            #expect(DownloadManager.shared.debugHasResumeData(item))
+            #expect(parts.partSize == part)
+        }
+    }
+
     /// An AI app's download asks nobody: it fails, and nothing is saved.
     @Test func anAIAppsDownloadNeverAsksToSignIn() async throws {
         let library = Library.shared

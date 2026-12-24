@@ -276,14 +276,14 @@ enum ClientCertificates {
     /// the site can show its own page instead of failing. One question per store and host; simultaneous connections
     /// share one sheet.
     static func respond(to challenge: URLAuthenticationChallenge, window: NSWindow?, store: WKWebsiteDataStore,
-                        page: WKWebView?) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+                        page: WKWebView?, own: AskingLoad? = nil) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         // No certificate of yours for AI apps' pages: on without one, as after Cancel.
         let owner = Profiles.shared.profile(ofStore: store)
         if owner?.getsYourData == false { return (.rejectProtectionSpace, nil) }
         let host = challenge.protectionSpace.host
         let key = "certificate|\(ObjectIdentifier(store).hashValue)|\(site(host))"
         noteAsked(host: host, store: store)
-        let load = AskingLoad.current(on: page)
+        let load = own ?? AskingLoad.current(on: page)
         let answer: SharedQuestion.Answer?
         if let asking = SharedQuestion.asked(key, for: page) {
             answer = await asking.answer(for: page)
@@ -298,7 +298,7 @@ enum ClientCertificates {
         // Nobody answered: the page it was asked on went, this one is elsewhere now, or another tab was given the
         // choice. It asks for itself, unless it went too.
         guard !load.isOver, let window, PageDialogs.canAsk(on: page, in: window) else { return (.rejectProtectionSpace, nil) }
-        return await respond(to: challenge, window: window, store: store, page: page)
+        return await respond(to: challenge, window: window, store: store, page: page, own: own)
     }
 
     /// The certificate to send, asking on `page` when none is settled. Nil when nobody answered.

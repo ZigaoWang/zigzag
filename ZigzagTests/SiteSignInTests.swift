@@ -581,6 +581,28 @@ struct SiteSignInTests {
         }
     }
 
+    /// A download asks over the first page, and the second waits on its answer. The download is stopped, and the page asks
+    /// for itself.
+    @Test func aPageWaitingOnADownloadsSignInAsksForItself() async throws {
+        try await Self.sideBySide { window, tabs in
+            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            let download = AskingLoad(over: first)
+            let answer = Task {
+                await AuthenticationPrompt.respond(to: challenge(), window: window, store: first.configuration.websiteDataStore, page: first, own: download).0
+            }
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            let waiting = signIn(on: second, in: window)
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(!PageDialogSheet.isUp(on: second))
+            AuthenticationPrompt.end(download)
+            try #require(!PageDialogSheet.isUp(on: first), "still asking")
+            #expect(await answer.value == .cancelAuthenticationChallenge)
+            try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "never asked")
+            PageDialogSheet.debugConfirm()
+            #expect(await waiting.value == .useCredential)
+        }
+    }
+
     /// The other was stopped too while it waited: nothing asks for it once the first has gone.
     @Test func aWaitingPageStoppedTooNeverAsks() async throws {
         try await Self.sideBySide { window, tabs in

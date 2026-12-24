@@ -92,6 +92,8 @@ final class DownloadItem {
     fileprivate weak var dataStore: WKWebsiteDataStore?
     /// Started again from its row: it comes in on whichever page is open, not the one it's from.
     fileprivate var startedAgain = false
+    /// What its sign-in or certificate sheet is for, while it waits for one.
+    fileprivate var asking: AskingLoad?
     /// From a private window: listed only in private windows, and forgotten when the last one closes.
     let isPrivate: Bool
     /// Still under way as the last private window closed: it goes on to its end, listed in no window.
@@ -733,6 +735,7 @@ final class DownloadManager: NSObject {
             changed.send(item)
             return
         }
+        stopAsking(item)
         item.download?.cancel { [weak self] data in
             MainActor.assumeIsolated {
                 self?.stopped(item, resumeData: data)
@@ -741,6 +744,13 @@ final class DownloadManager: NSObject {
                 self?.dropIfForgotten(item)
             }
         }
+    }
+
+    /// The download stopped: its sign-in or certificate sheet goes with it.
+    private func stopAsking(_ item: DownloadItem) {
+        guard let asking = item.asking else { return }
+        item.asking = nil
+        AuthenticationPrompt.end(asking)
     }
 
     /// Takes what a stopped download goes on from, kept aside until more of the file has come.
@@ -780,6 +790,7 @@ final class DownloadManager: NSObject {
     func pause(_ item: DownloadItem) {
         guard canPause(item), let download = item.download else { return }
         markPaused(item)
+        stopAsking(item)
         changed.send(item)
         stop(download, of: item) { [weak self] in
             self?.changed.send(item)
@@ -1226,7 +1237,12 @@ extension DownloadManager: WKDownloadDelegate {
         let window = item.isForAIApps ? nil : isYours ? askingWindow(for: item, download) : webView.window
         // Started again, it asks for itself unless the page there is its site's.
         let page = isYours && !(isOnItsSite && webView.window === window) ? nil : webView
-        let answer = await AuthenticationPrompt.respond(to: challenge, window: window, store: store, page: page)
+        let asking = AskingLoad(over: page)
+        item.asking = asking
+        let answer = await AuthenticationPrompt.respond(to: challenge, window: window, store: store, page: page, own: asking)
+        // Stopped meanwhile.
+        guard item.asking === asking else { return answer }
+        item.asking = nil
         // Only a sign-in is answered so. WebKit would go on without it and save the site's error page as the file.
         if answer.0 == .cancelAuthenticationChallenge {
             await stopUnsigned(download, item, wasAsked: window != nil && (page == nil || isOnItsSite || space.isProxy()))
@@ -1756,6 +1772,7 @@ extension DownloadManager: WKDownloadDelegate {
         ownedDestinations.removeValue(forKey: ObjectIdentifier(download))
         addonsFiles.removeValue(forKey: ObjectIdentifier(download))
         guard let item = item(for: download) else { return }
+        stopAsking(item)
         // Failed before Ask Each Time's sheet: listed now, so the failure is seen.
         item.waitsForSheet = false
         // Pausing cancels the transfer underneath; the row stays paused, with what's needed to go on.
