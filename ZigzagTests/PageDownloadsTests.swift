@@ -444,6 +444,57 @@ struct PageDownloadsTests {
             #expect(setup.savedNames == ["report.pdf"])
         }
     }
+
+    /// A rule for this test's `/attachment/` files, already answered Hand Off.
+    private func attachmentRule(_ setup: Setup, script: String = "/usr/bin/true") -> DownloadRule {
+        var action = DownloadRuleAction(kind: .runScript)
+        action.scriptPath = script
+        var rule = DownloadRule(name: "Attachments \(UUID().uuidString)", applies: .downloads, match: .contains,
+                                pattern: ":\(setup.site.port ?? 0)/attachment/", action: action)
+        rule.handoffAnswer = "handOff"
+        return rule
+    }
+
+    /// Puts `rule` on the list while `body` runs, which gets what each handoff to this test's server carried.
+    private func with(_ rule: DownloadRule, in setup: Setup,
+                      _ body: (_ handedOff: @escaping () -> [DownloadHandoff.Request]) async throws -> Void) async throws {
+        let store = DownloadRulesStore.shared
+        store.replace(store.rules + [rule])
+        let seen = Handoffs()
+        DownloadHandoff.debugPerformed = { if $0.url.port == setup.site.port { seen.requests.append($0) } }
+        defer {
+            DownloadHandoff.debugPerformed = nil
+            store.replace(store.rules.filter { $0.id != rule.id })
+            for record in DownloadManager.shared.items where record.sourceURL?.port == setup.site.port { DownloadManager.shared.remove(record) }
+        }
+        try await body { seen.requests }
+    }
+
+    /// Nobody has a file its rule's app, script or service couldn't be handed, so it's saved, and the rule is tried
+    /// once for it.
+    @Test func aDownloadThatCouldNotBeHandedOffIsSaved() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        try await with(attachmentRule(setup, script: "/nonexistent/\(UUID().uuidString)"), in: setup) { handedOff in
+            let tab = try await setup.tab()
+            tab.load(setup.site.appending(path: "attachment/sent.docx"))
+            #expect(try await setup.saved("sent.docx") == "attachment sent.docx")
+            #expect(handedOff().count == 1)
+
+            // A download link is offered before there is any response.
+            _ = try await setup.tab().ensureWebView().callAsyncJavaScript(
+                "const a = anchor('/attachment/clicked.docx', ''); document.body.append(a); a.click();", contentWorld: .page)
+            #expect(try await setup.saved("clicked.docx") == "attachment clicked.docx")
+            #expect(handedOff().count == 2)
+
+            let popup = PopupWindowController.open(configuration: WebKitSetup.makeConfiguration(for: Profiles.shared.default),
+                                                   features: WKWindowFeatures(), parent: nil, opener: nil)
+            defer { popup.window?.close() }
+            popup.load(URLRequest(url: setup.site.appending(path: "attachment/popup.docx")))
+            #expect(try await setup.saved("popup.docx") == "attachment popup.docx")
+            #expect(handedOff().count == 3)
+        }
+    }
 }
 
 /// What the handoffs of one test carried.

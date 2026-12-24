@@ -200,6 +200,8 @@
   Test: SettingsLazyBuildTests.theRulesListTheAnswersOfTheProfileChosen
 - A rule that hands downloads to an app, a script or a service → asks first: Don't Allow, Save in Zigzag or Hand Off.
   No test yet.
+- A download its rule couldn't hand off (the app or script is gone, the service can't be reached) → Zigzag says so and saves the file as any other, without trying the rule again for it.
+  Test: PageDownloadsTests.aDownloadThatCouldNotBeHandedOffIsSaved
 - Always for the rule on that question → the answer holds on every site.
   Test: DownloadRuleTests.aRulesOwnAnswerStandsForEverySite
 - A tab in the background or Zigzag behind another app → no question; the file saves in Zigzag unless an answer was kept.

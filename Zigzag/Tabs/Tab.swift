@@ -3853,7 +3853,14 @@ extension Tab: WKNavigationDelegate {
                 return false
             }
             let outcome = await DownloadHandoff.perform(rule, request: handoff)
-            if case .failed = outcome { DownloadHandoff.report(outcome, rule: rule, request: handoff) }
+            if case .failed = outcome {
+                DownloadHandoff.report(outcome, rule: rule, request: handoff)
+                // Nobody has the file, so Zigzag saves it and the download manager doesn't try the rule again.
+                if !appliesToLinks {
+                    declinedRuleDownload = true
+                    return false
+                }
+            }
             if outcome == .handedOff {
                 DownloadManager.shared.recordHandoff(rule, request: handoff, profile: profile.id)
             }

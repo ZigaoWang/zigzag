@@ -1140,7 +1140,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                 return false
             }
             let outcome = await DownloadHandoff.perform(rule, request: handoff)
-            if case .failed = outcome { DownloadHandoff.report(outcome, rule: rule, request: handoff) }
+            if case .failed = outcome {
+                DownloadHandoff.report(outcome, rule: rule, request: handoff)
+                // Nobody has the file, so Zigzag saves it, as in a tab.
+                if !appliesToLinks { return false }
+            }
             if outcome == .handedOff {
                 DownloadManager.shared.recordHandoff(rule, request: handoff,
                                                      profile: Profiles.shared.profile(ofPage: webView).id)

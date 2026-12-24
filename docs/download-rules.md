@@ -74,6 +74,8 @@ Add Rule lists the ready-made rules first. **Custom…** holds the four actions 
 - **JSON-RPC** or **XML-RPC** sends the link to a service such as aria2, Motrix or rTorrent. The endpoint and method
   are literal, as an app's or script's path is. An optional token is kept in the Keychain, never in the rules file.
 
+When the app or script is gone, or the service can't be reached, Zigzag says so and saves the download itself.
+
 The executable path, the script path, the endpoint and the method are **literal**. A page can fill the values a rule
 passes along, but it cannot choose what runs or where the values are sent.
 
