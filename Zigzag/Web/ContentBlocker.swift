@@ -169,37 +169,38 @@ enum ContentBlocker {
 
     // MARK: Site filters
 
-    /// The ad blocker extension that blocks ads for this web view's pages, if one does. In a private window, only one
-    /// allowed there; else it's Zigzag.
-    static func extensionBlocker(for webView: WKWebView) -> String? {
+    /// The ad blocker extension that blocks ads for this web view's pages, if one does; with a document, the one that
+    /// may run in it. In a private window, only one allowed there; else it's Zigzag.
+    static func extensionBlocker(for webView: WKWebView, on document: URL? = nil) -> String? {
         let configuration = webView.configuration
         if #available(macOS 15.4, *), configuration.webExtensionController == nil { return nil }
         let store = configuration.websiteDataStore
         if !store.isPersistent {
             guard let profile = (webView as? BrowserWebView)?.owner?.profile else { return nil }
-            return AdBlockers.active(in: profile, inPrivate: true)
+            return AdBlockers.active(in: profile, inPrivate: true, on: document)
         }
         guard let profile = Profiles.shared.opened.first(where: { $0.storeIfMade === store }) else { return nil }
-        return AdBlockers.active(in: profile)
+        return AdBlockers.active(in: profile, on: document)
     }
 
-    /// Whether pages in a web view get the community lists' site filters (AdFilters.swift): when blocking is on, the
-    /// page's site isn't one you allow ads on, and no ad blocker extension runs the same lists there already.
-    static func filtersWanted(in webView: WKWebView, on page: URL?) -> Bool {
-        blocks(on: page) && extensionBlocker(for: webView) == nil
+    /// Whether a document, the `page` or a frame in it, gets the community lists' site filters (AdFilters.swift): when
+    /// blocking is on, the page's site isn't one you allow ads on, and no ad blocker extension runs the same lists in
+    /// the document already.
+    static func filtersWanted(in webView: WKWebView, for document: URL?, on page: URL?) -> Bool {
+        blocks(on: page) && extensionBlocker(for: webView, on: document) == nil
     }
 
     /// Readies a document's site filters before it starts loading: the page's, or a frame's, which follows the page it's in.
     static func prepareFilters(in webView: WKWebView, for url: URL, mainFrame: Bool) async {
         let page = mainFrame ? url : webView.url
         await PageFilters.prepare(webView.configuration.userContentController, for: url, mainFrame: mainFrame,
-                                  wanted: filtersWanted(in: webView, on: page))
+                                  wanted: filtersWanted(in: webView, for: url, on: page))
     }
 
     /// Takes the site filters out of a web view where they're no longer wanted (blocking turned off, the site
     /// allowed, an ad blocker extension turned on). Pages see it from their next load.
     static func applyFilters(to webView: WKWebView, for url: URL?) {
-        if !filtersWanted(in: webView, on: url) { PageFilters.clear(webView.configuration.userContentController) }
+        if !filtersWanted(in: webView, for: url, on: url) { PageFilters.clear(webView.configuration.userContentController) }
     }
 
     static func attach(to configuration: WKWebViewConfiguration) {
@@ -298,6 +299,7 @@ enum ContentBlocker {
 /// itself and Zigzag's site filters step aside, so two blockers never change the same page: in that profile, since
 /// each profile has its own extensions. Zigzag's blocklists stay on beside it, as browsers' built-in blockers do beside
 /// one: both only stop what their lists name, and a site you allow ads on in Zigzag is still allowed in Zigzag's lists.
+/// On a site it's kept from, Zigzag's site filters run.
 enum AdBlockers {
     /// Each by the ID the Chrome Web Store gives it, with the name people know it by.
     static let known: [String: String] = [
@@ -309,9 +311,10 @@ enum AdBlockers {
         "mlomiejdfkolichcflejclcbmpeaniij": "Ghostery",
     ]
 
-    /// The ad blocker installed, on and allowed on YouTube in a profile, by name. Read from what the profile has
-    /// installed, not from what's running, as for password managers: pages restored at launch already get it right.
-    static func active(in profile: Profile, inPrivate: Bool = false) -> String? {
+    /// The ad blocker installed, on and allowed on YouTube in a profile, by name; with a document, one that may run in
+    /// it too. Read from what the profile has installed, not from what's running, as for password managers: pages
+    /// restored at launch already get it right.
+    static func active(in profile: Profile, inPrivate: Bool = false, on document: URL? = nil) -> String? {
         guard #available(macOS 15.4, *) else { return nil }
         let installs = profile.installs
         let offSites = ExtensionStore.extensionsOffSitesInEffect(in: profile)
@@ -320,7 +323,17 @@ enum AdBlockers {
                   PrivateAccess.sees(isPrivate: inPrivate, allowed: installs.allowsPrivate(id)) else { return false }
             return reachesYouTube(access: installs.siteAccess(id), approved: installs.state(id)?.grantedMatchPatterns,
                                   sites: installs.accessSites(id), excluded: installs.excludedSites(id), offSites: offSites)
+                && !isKept(id, from: document, in: installs, offSites: offSites)
         })
+    }
+
+    /// Whether an extension is kept from a document's site: extensions are off there, it's off there itself, or On
+    /// Specific Sites leaves the site out.
+    private static func isKept(_ id: String, from document: URL?, in installs: ExtensionInstalls, offSites: Set<String>) -> Bool {
+        guard let document, let site = ContentBlocker.site(of: document) else { return false }
+        if ExtensionInstalls.covers(site, in: Array(offSites) + installs.offSites(id) + installs.excludedSites(id)) { return true }
+        return installs.siteAccess(id) == .sites && !ExtensionInstalls.covers(site, in: installs.accessSites(id))
+            && !installs.allowedPatterns(id).contains { (try? WKWebExtension.MatchPattern(string: $0))?.matches(document) == true }
     }
 
     /// With several on, the first by name, so the answer doesn't change from one time to the next.

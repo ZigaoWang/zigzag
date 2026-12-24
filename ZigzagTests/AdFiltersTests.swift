@@ -652,6 +652,10 @@ struct AdFiltersTests {
         await PageFilters.prepare(controller, for: youTube, mainFrame: true, wanted: true, engine: engine)
         #expect(controller.userScripts.filter(PageFilters.isOurs).count == 3)
 
+        // A frame an ad blocker extension takes care of leaves the page its own.
+        await PageFilters.prepare(controller, for: nocookie, mainFrame: false, wanted: false, engine: engine)
+        #expect(PageFilters.hosts(in: controller) == ["www.youtube.com"])
+
         // Not wanted (blocking off, the site allowed): only Zigzag's filters go.
         await PageFilters.prepare(controller, for: youTube, mainFrame: true, wanted: false, engine: engine)
         #expect(controller.userScripts.count == 1)
@@ -834,6 +838,47 @@ struct AdFiltersTests {
         // Several: the same one every time.
         #expect(AdBlockers.active(among: ["mlomiejdfkolichcflejclcbmpeaniij", "ddkjiahejlhfcafbddmgiahcphecmpfh"]) == "Ghostery")
         #expect(AdBlockers.active(among: ["ddkjiahejlhfcafbddmgiahcphecmpfh", "mlomiejdfkolichcflejclcbmpeaniij"]) == "Ghostery")
+    }
+
+    /// The extension takes over only where it runs: on a site it's kept from, Zigzag's filters do.
+    @Test func zigzagsFiltersRunWhereTheAdBlockerCant() throws {
+        let folder = try FileManager.default.scratchFolder("zigzag-ad-blocker")
+        try Data(#"{"manifest_version": 3, "name": "Blocker", "version": "1.0"}"#.utf8).write(to: folder.appendingPathComponent("manifest.json"))
+        let profile = Profile(id: UUID())
+        ExtensionStore.rootOverride = folder.appendingPathComponent("Extensions", isDirectory: true)
+        ExtensionStore.forgetWhatWasRead()
+        defer {
+            UserDefaults.standard.removeObject(forKey: ProfileKey.extensionsOffSites.name(in: profile.id))
+            ExtensionStore.rootOverride = nil
+            ExtensionStore.forgetWhatWasRead()
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.removeItem(at: profile.folder)
+        }
+        let id = "ddkjiahejlhfcafbddmgiahcphecmpfh"
+        ExtensionStore.save(ExtensionStore.Package(version: "1.0", unpackedPath: folder.path), for: id)
+        func isActive(_ state: ExtensionInstalls.State, on address: String?) -> Bool {
+            profile.installs.save(state, for: id)
+            return AdBlockers.active(in: profile, on: address.flatMap(URL.init(string:))) != nil
+        }
+        let youTube = "https://www.youtube.com/embed/x", scores = "https://www.hltv.org/matches", other = "https://example.com/"
+        let everywhere = ExtensionInstalls.State(grantedMatchPatterns: ["<all_urls>"])
+        for address in [nil, youTube, scores, other] { #expect(isActive(everywhere, on: address), "\(address ?? "")") }
+
+        // It's excluded from the site, or was turned off on it.
+        for state in [ExtensionInstalls.State(grantedMatchPatterns: ["<all_urls>"], excludedSites: ["hltv.org"]),
+                      ExtensionInstalls.State(grantedMatchPatterns: ["<all_urls>"], offSites: ["hltv.org"])] {
+            #expect(!isActive(state, on: scores))
+            for address in [nil, youTube, other] { #expect(isActive(state, on: address), "\(address ?? "")") }
+        }
+        // On Specific Sites, with a site allowed when it asked.
+        let listed = ExtensionInstalls.State(grantedMatchPatterns: ["<all_urls>"], requestedMatchPatterns: ["https://example.com/*"],
+                                             siteAccess: .sites, accessSites: ["youtube.com"])
+        #expect(!isActive(listed, on: scores))
+        for address in [nil, youTube, other] { #expect(isActive(listed, on: address), "\(address ?? "")") }
+        // Extensions off for the site.
+        ExtensionStore.setExtensionsOffSites(["hltv.org"], in: profile)
+        #expect(!isActive(everywhere, on: scores))
+        for address in [nil, youTube, other] { #expect(isActive(everywhere, on: address), "\(address ?? "")") }
     }
 
     /// Only an ad blocker that may run on YouTube takes over: one kept off YouTube leaves it to Zigzag.

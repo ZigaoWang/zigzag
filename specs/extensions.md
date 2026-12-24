@@ -144,6 +144,9 @@
   Test: SiteAccessContentScriptTests.contentScriptsFollowSiteAccess
 - Extensions off for a site in Site Controls → their scripts stay out there at once, no restart, and the extension keeps running elsewhere.
   Test: SiteAccessContentScriptTests.anOffSiteNeedsNoRestart
+- An ad blocker extension that may run on YouTube → does the site filters' work (YouTube's ads) in place of Zigzag's; on a site it's kept from, by extensions being off there, its Excluded sites or On Specific Sites, Zigzag's run.
+  Test: AdFiltersTests.anAdBlockerStepsInOnlyWhereItRunsOnYouTube
+  Test: AdFiltersTests.zigzagsFiltersRunWhereTheAdBlockerCant
 - A web page, with or without extensions → no `browser` and no `chrome.runtime`, as in Chrome; content scripts and extension pages keep theirs.
   Test: PageBrowserGlobalTests.anOrdinaryPageHasNoBrowserWithNoExtensions
 - `'browser' in window` on a web page → false, as in Chrome and Safari, for its first script and after, in its frames too; a `browser` the page sets itself stays.

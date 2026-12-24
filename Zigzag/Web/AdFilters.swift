@@ -744,7 +744,11 @@ enum PageFilters {
     /// Readies the filters for a document at `url`: the page itself (`mainFrame`) or one of its frames.
     static func prepare(_ controller: WKUserContentController, for url: URL, mainFrame: Bool, wanted: Bool, engine: AdEngine = .shared) async {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host()?.lowercased(), !host.isEmpty else { return }
-        guard wanted else { clear(controller); return }
+        guard wanted else {
+            // A frame that goes without leaves the page its own.
+            if mainFrame || hosts(in: controller).contains(host) { clear(controller) }
+            return
+        }
         let record = installed.object(forKey: controller) ?? {
             let record = Installed()
             installed.setObject(record, forKey: controller)
