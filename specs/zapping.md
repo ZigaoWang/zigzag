@@ -6,6 +6,8 @@
 - Zap Element over a frame, like an ad or an embedded video → the frame is outlined as the pointer comes onto it, and a click zaps it without reaching it.
   Test: SiteBoostsTests.aFrameIsZappedRatherThanClicked
   Test: SiteBoostsTests.framesInAShadowRootAreZappedRatherThanClicked
+- Scroll with the pointer on a frame Zap Element outlines → the list or pane the frame is in scrolls, else the page.
+  Test: SiteBoostsTests.theWheelOverAnOutlinedFrameStillScrolls
 - A page whose policy blocks inline styles → Zap Element outlines and zaps there too, and its zaps and custom style hold on every visit.
   Test: SiteBoostsTests.aFrameIsZappedRatherThanClicked
   Test: SiteBoostsTests.aPageThatBlocksInlineStylesKeepsItsZaps

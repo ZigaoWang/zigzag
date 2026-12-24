@@ -456,6 +456,14 @@ struct SiteBoostsTests {
                 if type == .leftMouseDown { webView.mouseDown(with: event) } else { webView.mouseUp(with: event) }
             }
         }
+
+        /// A step of the wheel, 20 points down. Made from a CGEvent, the event has no window: its place reads as in the
+        /// window when given as if the window were at the screen's corner.
+        func wheel(x: Double, y: Double) throws {
+            let cg = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -20, wheel2: 0, wheel3: 0))
+            cg.location = CGPoint(x: x, y: (NSScreen.screens.first?.frame.height ?? 0) - (400 - y))
+            webView.scrollWheel(with: try #require(NSEvent(cgEvent: cg)))
+        }
     }
 
     private func withPicker(on html: String, _ body: (PickerPage) async throws -> Void) async throws {
@@ -522,6 +530,27 @@ struct SiteBoostsTests {
                 #expect(zapped, "the frame at \(y)")
                 #expect(page.picked.messages.first?["zap"] as? String == "#slot")
                 #expect(try await page.webView.evaluateJavaScript("window.pressed === undefined") as? Bool == true)
+            }
+        }
+    }
+
+    /// The wheel over an outlined frame scrolls the list the frame is in, else the page (#1057).
+    @Test func theWheelOverAnOutlinedFrameStillScrolls() async throws {
+        let rows = Self.frame(#"id="ad" style="display:block" width="300" height="300""#) + #"<div style="height:3000px"></div>"#
+        for (body, scrolled) in [(#"<div id="list" style="height:400px;overflow:auto">\#(rows)</div>"#, "document.getElementById('list').scrollTop"),
+                                 (rows, "scrollY")] {
+            try await withPicker(on: #"<!doctype html><html><body style="margin:0">\#(body)</body></html>"#) { page in
+                try await page.point("mouseover", x: 100, y: 120)
+                #expect(try await page.top(x: 100, y: 120) == "zigzag-zap")
+                // WebKit's scrolling hears of the cover with the next frame.
+                _ = try await page.webView.callAsyncJavaScript("""
+                await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); setTimeout(done, 1000); }); return true
+                """, arguments: [:], in: nil, contentWorld: .page)
+                let moved = await waitFor {
+                    try? page.wheel(x: 100, y: 120)
+                    return (try? await page.run(scrolled)) as? Int ?? 0 > 0
+                }
+                #expect(moved, "\(scrolled)")
             }
         }
     }

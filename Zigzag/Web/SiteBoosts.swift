@@ -666,15 +666,33 @@ enum PageBoosts {
             Object.assign(node.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
             return r;
           };
+          const parentOf = (node) => node.assignedSlot || node.parentElement || node.getRootNode().host;
+          // A cover isn't in the list or pane its frame is in, so the wheel over it has to scroll that.
+          const wheel = (event) => {
+            // A scroll WebKit has begun goes on by itself.
+            if (!event.cancelable) return;
+            const along = (overflow, delta) => /auto|scroll/.test(overflow) ? delta : 0;
+            for (let node = parentOf(event.currentTarget.frame); node && node !== document.scrollingElement; node = parentOf(node)) {
+              const style = getComputedStyle(node), x = along(style.overflowX, event.deltaX), y = along(style.overflowY, event.deltaY);
+              if (!x && !y) continue;
+              const left = node.scrollLeft, top = node.scrollTop;
+              node.scrollBy({ left: x, top: y, behavior: 'instant' });
+              if (node.scrollLeft !== left || node.scrollTop !== top) { event.preventDefault(); return; }
+            }
+          };
           const covers = [];
           const cover = (found) => {
             while (covers.length < found.length) {
               const made = document.createElement('div');
               made.className = 'cover';
               made.title = '';
+              made.addEventListener('wheel', wheel, { passive: false });
               covers.push(root.appendChild(made));
             }
-            covers.forEach((made, i) => { if (found[i]) lay(made, found[i]); else made.style.display = 'none'; });
+            covers.forEach((made, i) => {
+              made.frame = found[i];
+              if (made.frame) lay(made, made.frame); else made.style.display = 'none';
+            });
           };
           // What the page has at a point, under a cover.
           const at = (x, y) => {
