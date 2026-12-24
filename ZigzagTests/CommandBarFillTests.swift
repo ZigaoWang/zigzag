@@ -475,6 +475,28 @@ import Testing
         }
     }
 
+    /// The answer came while another row was picked, or the caret was elsewhere: back where typing left it, Return
+    /// searches at once.
+    @Test func returnNeverWaitsForAnAnswerAlreadyIn() async throws {
+        try await withHistoryBusy { answer in
+            let hosts = [Host(), Host()]
+            let bars = try hosts.map { try bar($0) }
+            defer { bars.forEach { $0.0.dismiss(restoringFocus: false) } }
+            for (bar, _, _) in bars { bar.debugType("zqcat") }
+            let (arrowed, window, _) = bars[0], (clicked, _, editor) = bars[1]
+            try down(window)
+            try #require(arrowed.debugState["selected"] as? Int == 1)
+            editor.selectedRange = NSRange(location: 0, length: 0)
+            answer()
+            await historyAnswered()
+            try up(window)
+            editor.selectedRange = NSRange(location: 5, length: 0)
+            arrowed.debugEnter()
+            clicked.debugEnter()
+            #expect(hosts.map(\.opened) == [[.search("zqcat")], [.search("zqcat")]])
+        }
+    }
+
     /// Another letter, the caret moved or Esc before the answer: the Return no longer stands.
     @Test func aWaitingReturnIsDroppedByWhatYouDoNext() async throws {
         try await withHistoryBusy { answer in

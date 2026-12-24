@@ -71,6 +71,7 @@
   Test: CommandBarFillTests.returnBeforeHistoryAnswersSearchesWhenNothingCompletes
   Test: CommandBarFillTests.returnWaitsOnlyAMomentForHistory
   Test: CommandBarFillTests.returnNeverWaitsWithNothingToWaitFor
+  Test: CommandBarFillTests.returnNeverWaitsForAnAnswerAlreadyIn
   Test: CommandBarFillTests.aWaitingReturnIsDroppedByWhatYouDoNext
 - Results still arriving while a row in the command bar is pressed → they wait for your next letter, and letting go opens the row you pressed.
   Test: CommandBarFillTests.suggestionsArrivingMidPressLeaveThePressedRowInPlace

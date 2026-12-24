@@ -1373,9 +1373,9 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// History's sites arrived for what you typed: the completion they give fills in now, as if it had come at once,
     /// unless you've moved on since (the caret moved, a row picked with the arrows or pressed; another letter asks afresh).
     private func completionArrived() {
-        if isRowPressed { completionAsked = nil }
-        guard let editor = completingEditor else { return }
+        let editor = isRowPressed ? nil : completingEditor
         completionAsked = nil
+        guard let editor else { return }
         let next = InlineCompletion.next(previous: completion, found: foundCompletion(for: typed, source: "completion"), typed: typed)
         guard next != completion else { return }
         takeBackCompletion()
