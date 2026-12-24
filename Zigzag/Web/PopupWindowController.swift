@@ -782,6 +782,9 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         if let policy = downloads.decide(shouldDownload: navigationAction.shouldPerformDownload, clicked: clicked,
                                          isMainFrame: navigationAction.targetFrame?.isMainFrame ?? true,
                                          lastInput: DownloadPolicy.lastInput(in: webView)) {
+            // Clicked again while the server is still answering the first: no second one, as in a tab (#648).
+            if policy == .download, let url = navigationAction.request.url,
+               DownloadManager.shared.bringForwardStarting(url, in: webView) { return .cancel }
             // A download rule may take it; then WebKit makes no download.
             if policy == .download, let url = navigationAction.request.url,
                await handOffIfWanted(url, request: navigationAction.request, appliesToLinks: false,

@@ -78,9 +78,20 @@ struct DownloadStartTests {
             return tab
         }
 
+        /// The same page in a pop-up window, closed by the caller.
+        func popUp() async throws -> WKWebView {
+            let page = PopupWindowController.open(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(), parent: nil, opener: nil)
+            page.load(URLRequest(url: URL(string: site.absoluteString + "/page")!))
+            for _ in 0..<100 where page.isLoading || page.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(page.title == "page")
+            return page
+        }
+
         /// A click on the page's download link, as the person would make it.
-        func click(in tab: Tab) async throws {
-            _ = try await tab.ensureWebView().callAsyncJavaScript("grab(path)", arguments: ["path": "/slow/" + name], contentWorld: .page)
+        func click(in tab: Tab) async throws { try await click(in: tab.ensureWebView()) }
+
+        func click(in page: WKWebView) async throws {
+            _ = try await page.callAsyncJavaScript("grab(path)", arguments: ["path": "/slow/" + name], contentWorld: .page)
         }
 
         var rows: [DownloadItem] { DownloadManager.shared.items.filter { $0.sourceURL?.lastPathComponent == name } }
@@ -139,16 +150,17 @@ struct DownloadStartTests {
     }
 
     /// A second click while the first is still waiting on the server: one file, one row, and that row brought forward.
-    @Test func aSecondClickWhileStartingDoesNotDownloadTwice() async throws {
+    @Test(arguments: [false, true]) func aSecondClickWhileStartingDoesNotDownloadTwice(popUp: Bool) async throws {
         let setup = try await Setup()
         defer { setup.end() }
-        let tab = try await setup.tab()
+        let page: WKWebView = try await popUp ? setup.popUp() : setup.tab().ensureWebView()
+        defer { if popUp { page.window?.close() } }
         var forward: [DownloadItem] = []
         let token = DownloadManager.shared.broughtForward.observe { item, _ in forward.append(item) }
         defer { token.cancel() }
-        try await setup.click(in: tab)
+        try await setup.click(in: page)
         try await Task.sleep(for: .milliseconds(500))
-        try await setup.click(in: tab)
+        try await setup.click(in: page)
         try await setup.waitForFinished(1)
         try await Task.sleep(for: .seconds(Self.slowness + 1))
         #expect(setup.savedNames == [setup.name])
