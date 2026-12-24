@@ -405,6 +405,36 @@ struct MCPUploadTests {
         }
     }
 
+    /// In the lower page of a split, ten files' card moves up so its answers stay in the window; a short one stays at
+    /// its page's top.
+    @Test func theCardStaysInTheWindow() async throws {
+        let server = try PageServer(MCPUploadPageTests.form)
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager, folder in
+            let above = try #require(manager.selectedTab)
+            let tab = await front(base, in: manager)
+            manager.makeSplit(above, with: tab, vertical: true)
+            controller.window?.setContentSize(NSSize(width: 900, height: 540))
+            controller.root.layoutSubtreeIfNeeded()
+            let origin = try #require(SiteOrigin.of(base))
+            let window = controller.promptOverlay.bounds, gap = Tokens.Space.x3
+            for count in [1, 10] {
+                let files = (1...count).map { file("Report \($0).txt", in: folder) }
+                let asked = Task { await MCPUpload.ask(client: app, origin: origin, site: "127.0.0.1", files: files, tab: tab, in: controller) { true } }
+                #expect(await until { PermissionPrompt.isShowing(in: controller) })
+                let card = try #require(cards(in: controller).first)
+                let page = try #require(controller.pageFrame(showing: tab))
+                let top = page.minY + controller.promptTopRoom(for: tab) + gap
+                #expect(page.minY > window.midY - gap, "\(page) isn't the lower page of \(window)")
+                #expect(card.frame.minY >= gap && card.frame.maxY <= window.maxY - gap, "\(count): \(card.frame) in \(window)")
+                #expect(count == 1 ? card.frame.minY == top : card.frame.minY < top, "\(count): \(card.frame) from \(top)")
+                PermissionPrompt.debugAnswer(nil, in: controller)
+                #expect(await asked.value == .declined)
+            }
+        }
+    }
+
     /// The very same upload asked twice shares one card; another app, site or file never does.
     @Test func onlyTheSameUploadSharesAQuestion() {
         func key(_ paths: [String], app: MCPClient, origin: String = "https://example.com") -> String {

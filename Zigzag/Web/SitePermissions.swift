@@ -1396,7 +1396,8 @@ final class PermissionPrompt: FloatingPanelView {
     }
 
     /// Always on the page that asked, at the top in the middle (over the pane that asked, in a split): the same
-    /// place whether the sidebar is out or not, so it never moves away from the page it belongs to.
+    /// place whether the sidebar is out or not, so it never moves away from the page it belongs to. With less room under
+    /// it than it needs (a lower pane, a low window), it moves up until its answers are in the window.
     private func place(in controller: PromptHost) {
         matchPage()
         surfaceTint = nil
@@ -1406,8 +1407,9 @@ final class PermissionPrompt: FloatingPanelView {
         let area = askingTab.flatMap { controller.pageFrame(showing: $0) } ?? controller.focusedPaneFrame
         let measured = answersWidth + Self.pad * 2
         let width = CardOverThePage.width(measured: measured, in: area)
-        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + controller.promptTopRoom(for: askingTab) + Tokens.Space.x3,
-                       width: width, height: height(for: width))
+        let height = height(for: width), room = controller.promptOverlay.bounds.insetBy(dx: 0, dy: Tokens.Space.x3)
+        let top = area.minY + controller.promptTopRoom(for: askingTab) + Tokens.Space.x3
+        frame = NSRect(x: round(area.midX - width / 2), y: min(top, max(room.minY, room.maxY - height)), width: width, height: height)
     }
 
     /// Matches the page's light or dark look, like `PageBar.inkAppearance` (#300): the page's color, else its web
