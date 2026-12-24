@@ -1787,6 +1787,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if y <= 0.5, delta < 0 {
             state.locked = false
             autohidePanes[pane] = state
+            // Further out than the page just came, as after the same swipe took it away: it slides in, not all at once (#1059).
+            if root.autohideOffset(at: pane) > -delta { reveal(pane: pane, keepingContent: false); return }
             root.setAutohideOffset(0, at: pane)
             refreshPageHoverSoon()
             return

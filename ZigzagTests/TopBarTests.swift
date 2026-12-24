@@ -1244,6 +1244,34 @@ struct TopBarTests {
         #expect(pageSlideStart(root, tab) == was - top(), "it starts where it was")
     }
 
+    /// A swipe that took the bar away and comes back to the very top slides it in with the page; a scroll up longer
+    /// than what's left of the bar just brings it with it (#1059).
+    @Test func theBarSlidesInAtTheVeryTop() {
+        withBorderless(true) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
+            let (controller, manager, tab) = autohideWindow("slides-in")
+            defer { controller.window?.close(); manager.invalidate() }
+            Tokens.Motion.debugAnimationsOn = true
+            controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
+            let root = controller.root, travel = root.autohideTravel(at: 0)
+            root.paintTopBar(.systemRed)
+            root.setAutohideOffset(travel / 4, at: 0)
+            controller.pageScrolled(to: travel, trusted: false, editing: false)
+            controller.pageScrolled(to: 0, trusted: true, editing: false)
+            #expect(root.autohideOffset(at: 0) == 0)
+            #expect(slideStart(root.topBar) == 0, "the scroll was longer than what was left")
+
+            controller.pageScrolled(to: travel * 2, trusted: true, editing: false)
+            controller.pageScrolled(to: 4, trusted: true, editing: false)
+            #expect(root.autohideOffset(at: 0) == travel, "the same swipe leaves it away")
+            controller.pageScrolled(to: 0, trusted: true, editing: false)
+            #expect(root.autohideOffset(at: 0) == 0)
+            #expect(slideStart(root.topBar) == -travel)
+            #expect(pageSlideStart(root, tab) == -travel)
+        }
+    }
+
     /// The bar slides as the page does, from where it was to its place: a scroll that catches it on the way moves its
     /// place, and what's left of both slides stays the same (#1059).
     @Test func aScrollThatCatchesASlidingBarKeepsItOnThePage() {
