@@ -27,7 +27,7 @@
   Test: TutorialTests.endTourAsksFirst
 
 ## What covers the card
-- The space editor open during Make a space → the card sits beside it in the page, at its usual height, and goes back to the middle once the editor closes.
+- The space editor open during Make a space → the card sits beside it in the page with a gap between them, at its usual height, and goes back to the middle once the editor closes.
   Test: TutorialTests.theCardIsBesideTheSpaceEditor
 - A Zigzag Mini open during the ⇧-click step → the card sits clear of it, beside, above or below it, in the window; the ring is never under it.
   Test: TutorialTests.theCardIsBesideZigzagMini

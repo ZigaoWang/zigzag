@@ -200,6 +200,11 @@ struct TutorialTests {
         #expect(!spot.intersects(editor) && page.contains(spot))
         #expect(spot.minY == card.minY && spot.width == card.width)
         #expect(abs(spot.midX - (editor.maxX + page.maxX) / 2) <= 1)
+        // Just missing it isn't clear of it: it moves off as if covered. A margin away, it stays.
+        let near = NSRect(x: 214, y: 60, width: 300, height: 860)
+        let moved = try #require(Tutorial.cardSpot(card, page: page, window: window, covers: [near], margin: 16, minWidth: 280))
+        #expect(moved.minX >= near.maxX + 16 && moved.minY == card.minY && moved.width == card.width && page.contains(moved))
+        #expect(Tutorial.cardSpot(card, page: page, window: window, covers: [near.offsetBy(dx: -15, dy: 0)], margin: 16, minWidth: 280) == card)
         // Clear of it already: it stays.
         #expect(Tutorial.cardSpot(card, page: page, window: window, covers: [NSRect(x: 300, y: 60, width: 200, height: 200)], margin: 16, minWidth: 280) == card)
         // A Mini down at the bottom with no room beside it: above it.
@@ -289,7 +294,7 @@ struct TutorialTests {
             pump(0.3)
             tour.debugTick()
             let card = tour.debugCardOnScreen, panel = onScreen(editor)
-            #expect(!card.intersects(panel), "card \(card) editor \(panel)")
+            #expect(!card.intersects(panel.insetBy(dx: -Tokens.Space.x4, dy: -Tokens.Space.x4)), "card \(card) editor \(panel)")
             #expect(try #require(controller.window).frame.contains(card))
             #expect(card.minY == home.minY)
             if let ring = tour.debugRing { #expect(!ring.intersects(editor.frame)) }

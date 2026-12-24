@@ -174,7 +174,7 @@ enum Tutorial {
         skipped = nil
     }
 
-    /// Where the card goes with windows or panels over the page (`covers`): `card` if it's clear of them, else
+    /// Where the card goes with windows or panels over the page (`covers`): `card` if it's `margin` clear of them, else
     /// centered in the free room beside one at the same height, else below or above it; first within `page`, then
     /// anywhere in `window`. Narrower than `card` if that's all the room, never under `minWidth`. Nil when nothing's clear.
     static func cardSpot(_ card: NSRect, page: NSRect, window: NSRect, covers: [NSRect], margin: CGFloat, minWidth: CGFloat) -> NSRect? {
@@ -182,7 +182,7 @@ enum Tutorial {
         func clear(_ rect: NSRect, in area: NSRect) -> Bool {
             area.contains(rect) && !covers.contains { $0.intersects(rect) }
         }
-        guard covers.contains(where: { $0.intersects(card) }) else { return card }
+        guard covers.contains(where: { $0.insetBy(dx: -margin, dy: -margin).intersects(card) }) else { return card }
         for area in [page, window] where !area.isEmpty {
             var spots: [NSRect] = []
             for cover in covers.sorted(by: { $0.width * $0.height > $1.width * $1.height }) {
