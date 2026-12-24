@@ -3578,6 +3578,10 @@ final class BrowserRootView: SpaceFrameView {
         return cardsForBar.contains { $0 === paneCards[index] } ? topBarFrame.maxY : PaneHeaderView.height
     }
 
+    /// How far a page has gone up into the room of a bar that's `offset` out. Framed, the bar goes on past the card's
+    /// top and out of the window; the page stays there (`pageArea`, `paneCardLayout`).
+    static func pageRise(barOffset offset: CGFloat) -> CGFloat { min(max(offset, 0), TopBarView.height) }
+
     /// Moves one pane's bar in a split, its page following by the same amount. The other panes keep their bars.
     func setAutohideOffset(_ offset: CGFloat, at index: Int) {
         guard tiles != nil else { setBarOffset(offset, animated: false); return }

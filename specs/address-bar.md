@@ -157,6 +157,7 @@
   Test: TopBarTests.autohideIsBoundToThePagesPosition
 - While the bar moves, the content moves with your fingers once, not twice.
   Test: TopBarTests.thePagesOwnMovementMovesTheBar
+  Test: TopBarTests.thePageScrollsBackByItsOwnMove
 - Stop scrolling with the bar part way out → it slides the rest of the way to whichever end is nearer; while your fingers are still on the trackpad it stays.
   Test: TopBarTests.aBarLeftPartWayOutSettles
   Test: TopBarTests.fingersThatOnlyRestHoldTheBar

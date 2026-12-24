@@ -1798,9 +1798,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         settleAutohideSoon()
         // The bar's travel takes that much of the scroll: the page scrolls back by it, so the content moves once.
         // Before it grows: WebKit pulls a grown page back from its end itself, and the two would add up (#1059).
-        let consumed = step.offset - was
+        let consumed = BrowserRootView.pageRise(barOffset: step.offset) - BrowserRootView.pageRise(barOffset: was)
         if abs(consumed) > 0.5, let webView = tab?.webView {
-            webView.evaluateJavaScript("window.__zigzagScrollBy?.(\(Double(-consumed)))", in: nil, in: .defaultClient, completionHandler: nil)
+            scrollBack(webView, by: -consumed)
             refreshPageHoverSoon()
         }
         root.setAutohideOffset(step.offset, at: pane)
@@ -1811,27 +1811,36 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func moveBarOnItsOwn(to offset: CGFloat, inPane index: Int, animated: Bool) {
         let was = root.autohideOffset(at: index)
         let target = min(max(offset, 0), root.autohideTravel(at: index))
-        let change = target - was
-        guard abs(change) > 0.01 else { return }
+        guard abs(target - was) > 0.01 else { return }
+        let change = BrowserRootView.pageRise(barOffset: target) - BrowserRootView.pageRise(barOffset: was)
         let webView = shownPage(inPane: index)?.webView
         // Up only as far as the page is from its top; down, the room the bar takes is the page's to scroll into.
         var kept = change > 0 ? min(change, max(0, autohidePanes[index]?.lastScrollY ?? 0)) : change
         if webView == nil || abs(kept) <= 0.5 { kept = 0 }
-        func scrollBack() {
-            webView?.evaluateJavaScript("window.__zigzagScrollBy?.(\(Double(-kept)))", in: nil, in: .defaultClient) { [weak self] _ in
-                MainActor.assumeIsolated { self?.refreshPageHover() }
-            }
-        }
         // While the page is at its shorter, as in `pageScrolled`: coming in, only that has the room to scroll into at its end.
-        if kept > 0 { scrollBack() }
+        if kept > 0, let webView { scrollBack(webView, by: -kept) { [weak self] in self?.refreshPageHover() } }
         if root.tiles == nil {
             root.setBarOffset(target, animated: animated, kept: kept) { [weak self] in self?.refreshPageHover() }
         } else {
             root.setAutohideOffset(target, at: index)
             refreshPageHover()
         }
-        if kept < 0 { scrollBack() }
+        if kept < 0, let webView { scrollBack(webView, by: -kept) { [weak self] in self?.refreshPageHover() } }
     }
+
+    /// Scrolls a page for its bar's move, which it doesn't report as a scroll of yours (`ScrollMessages`).
+    private func scrollBack(_ webView: WKWebView, by distance: CGFloat, done: (@MainActor () -> Void)? = nil) {
+        #if DEBUG
+        debugScrollsBack.append(distance)
+        #endif
+        webView.evaluateJavaScript("window.__zigzagScrollBy?.(\(Double(distance)))", in: nil, in: .defaultClient) { _ in
+            MainActor.assumeIsolated { done?() }
+        }
+    }
+    #if DEBUG
+    /// How far each of its moves has scrolled the page, for the tests.
+    var debugScrollsBack: [CGFloat] = []
+    #endif
 
     /// The page shown in a pane: the selected tab, or its group's page there.
     private func shownPage(inPane index: Int) -> Tab? {

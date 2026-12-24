@@ -614,14 +614,14 @@ struct TopBarTests {
 
     /// Runs `body` with Borderless page set to `borderless` for this process only (the arguments domain, never saved),
     /// then as it was.
-    private func withBorderless(_ borderless: Bool, _ body: () -> Void) {
+    private func withBorderless(_ borderless: Bool, _ body: () throws -> Void) rethrows {
         let defaults = UserDefaults.standard
         let before = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
         var arguments = before
         arguments["borderlessPage"] = borderless
         defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
         defer { defaults.setVolatileDomain(before, forName: UserDefaults.argumentDomain) }
-        body()
+        try body()
     }
 
     /// Framed, each pane whose strip is up in the bar is one card with it: the card reaches up to the bar's top, its
@@ -1181,6 +1181,7 @@ struct TopBarTests {
         let travel = root.autohideTravel(at: 0), step = (travel / 2).rounded()
         let frame = webView.convert(webView.bounds, to: nil)
         let point = NSPoint(x: frame.midX, y: frame.midY)
+        controller.debugPointerInWindow = point
         // Read once the page has the size the bar left it.
         func content() async throws -> CGFloat {
             for _ in 0..<250 {
@@ -1208,6 +1209,53 @@ struct TopBarTests {
         #expect(root.autohideOffset(at: 0) == 0)
         now = try await content()
         #expect(abs(now - was) <= 1, "coming in: \(was) then \(now)")
+    }
+
+    /// Framed, the bar goes further than the page: up out of the window, past the card's top. The page scrolls back by
+    /// its own move, not the bar's, so the content follows the fingers to the bar's last point too (#1059).
+    @Test(arguments: [false, true]) func thePageScrollsBackByItsOwnMove(split: Bool) throws {
+        try withBorderless(false) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let (controller, manager, tab) = autohideWindow("own-move")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            if split {
+                let other = Tab(url: URL(string: "https://example.com/own-move/other")!, title: "B", spaceID: tab.spaceID)
+                manager.adopt([other], in: tab.spaceID)
+                manager.makeSplit(tab, with: other)
+                manager.select(tab)
+                root.setTiles(manager.split(for: tab)?.shape, animated: false)
+                root.showsTopBar = true
+                root.barHoldsAddress = true
+                root.autohidesBar = true
+                root.layoutSubtreeIfNeeded()
+            }
+            #expect((root.tiles != nil) == split && tab.webView != nil)
+            let travel = root.autohideTravel(at: 0)
+            #expect(travel == TopBarView.height + inset)
+            func top() -> CGFloat { root.card.frame.minY + root.card.band }
+            controller.pageScrolled(to: 300, trusted: false, editing: false, tab: tab)
+            controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
+            for way: CGFloat in [1, -1] {
+                controller.noteScrollGesture(try fingers(1), inPane: 0)
+                for step in 1...4 {
+                    let was = top()
+                    controller.debugScrollsBack.removeAll()
+                    controller.pageScrolled(to: 300, by: way * travel / 4, trusted: true, editing: false, tab: tab)
+                    #expect(controller.debugScrollsBack.reduce(0, +) == top() - was, "\(way) \(step): the content moves once")
+                }
+                #expect(root.autohideOffset(at: 0) == (way > 0 ? travel : 0))
+            }
+            // Sliding on its own.
+            controller.noteScrollGesture(try fingers(4), inPane: 0)
+            root.setAutohideOffset(travel * 3 / 4, at: 0)
+            let was = top()
+            controller.debugScrollsBack.removeAll()
+            controller.settleAutohide()
+            #expect(root.autohideOffset(at: 0) == travel)
+            #expect(controller.debugScrollsBack.reduce(0, +) == top() - was)
+        }
     }
 
     /// At the page's top the bar's move takes the content with it; the page is given a move where the pointer is.
@@ -1547,6 +1595,7 @@ struct TopBarTests {
         defer { controller.window?.close() }
         let root = controller.root
         controller.placeAddress()
+        controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
         #expect(root.tiles != nil && root.autohidesBar)
         for i in 0..<2 {
             controller.pageScrolled(to: 0, trusted: true, editing: false, inPane: i, tab: tabs[i])
