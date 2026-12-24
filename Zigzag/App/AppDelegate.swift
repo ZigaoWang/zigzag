@@ -125,6 +125,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Tutorial.migrate()
         // Captures dragged out a day ago or more, and any a private window left.
         DispatchQueue.global(qos: .utility).async { CaptureDragFiles.cleanUpAtLaunch() }
+        // Copies of web documents left if Zigzag stopped while showing them.
+        DispatchQueue.global(qos: .utility).async { DocumentCopies.shared.cleanUpAtLaunch() }
         // The sidebar at the screen's edge (#363), if it's on.
         EdgeSidebar.shared.startIfOn()
         // A permission changed while a page is open reaches that page at once (#545).
@@ -591,6 +593,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ICloudSync.shared.saveNow()
         // Undo ends with Zigzag, and the icons clearing history set aside for it go now (or at the next start).
         try? FileManager.default.removeItem(at: Paths.setAsideIcons)
+        // Tabs stay open as Zigzag quits, so the web documents they show still have their copies.
+        DocumentCopies.shared.removeAll()
         // Clears a copied password from the clipboard on quit.
         Clipboard.clearIfStillOurs()
         // Password managers' helpers end with Zigzag, so none are left running.

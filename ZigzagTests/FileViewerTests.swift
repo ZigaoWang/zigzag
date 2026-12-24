@@ -133,7 +133,7 @@ struct FileViewerTests {
             #expect(await viewer.debugDownloadBytes() == document)
             let copy = try #require(viewer.file)
             #expect(copy.lastPathComponent == name)
-            #expect(copy.path.hasPrefix(QuickLookPage.copies.resolvingSymlinksInPath().path) || copy.path.hasPrefix(QuickLookPage.copies.path))
+            #expect(copy.path.hasPrefix(DocumentCopies.shared.folder.path))
             #expect(try Data(contentsOf: copy) == document)
             // Marked as from the web, as a download is.
             #expect((try copy.resourceValues(forKeys: [.quarantinePropertiesKey])).quarantineProperties != nil)
@@ -144,6 +144,51 @@ struct FileViewerTests {
             #expect(tab.quickLookViewer == nil)
             #expect(!FileManager.default.fileExists(atPath: copy.path))
         }
+    }
+
+    /// A private window's copies are in a folder every launch empties; none is left when Zigzag quits.
+    @Test func webDocumentsLeaveNoCopyBehind() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func there(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+        let copies = DocumentCopies(folder: folder.appendingPathComponent("Any", isDirectory: true), privateFolder: folder.appendingPathComponent("Private", isDirectory: true))
+        let bytes = Data("words".utf8)
+        let shown = try #require(copies.write(bytes, named: "a.docx", isPrivate: false))
+        let secret = try #require(copies.write(bytes, named: "b.docx", isPrivate: true))
+        let left = try #require(copies.write(bytes, named: "c.docx", isPrivate: true))
+        #expect(shown.path.hasPrefix(copies.folder.path) && secret.path.hasPrefix(copies.privateFolder.path))
+        #expect(try Data(contentsOf: secret) == bytes)
+        #expect(try FileManager.default.attributesOfItem(atPath: copies.privateFolder.path)[.posixPermissions] as? Int == 0o700)
+        // A tab leaves one, then Zigzag quits.
+        copies.remove(left)
+        #expect(!there(left.deletingLastPathComponent()) && there(shown) && there(secret))
+        copies.removeAll()
+        #expect(!there(shown.deletingLastPathComponent()) && !there(secret.deletingLastPathComponent()))
+        // Left by a crash: the private one goes at launch, another only once it's a day old.
+        let crashed = DocumentCopies(folder: copies.folder, privateFolder: copies.privateFolder)
+        let fresh = try #require(crashed.write(bytes, named: "d.docx", isPrivate: false))
+        let old = try #require(crashed.write(bytes, named: "e.docx", isPrivate: false))
+        let hidden = try #require(crashed.write(bytes, named: "f.docx", isPrivate: true))
+        try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-2 * 86_400)], ofItemAtPath: old.deletingLastPathComponent().path)
+        copies.cleanUpAtLaunch()
+        #expect(there(fresh) && !there(old) && !there(hidden))
+
+        // A private tab's document goes to the private folder, and with the tab.
+        let document = try wordDocument()
+        let server = try LocalPageServer { _, _ in
+            .init(headers: ["Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"], body: document)
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let tab = Tab(url: nil, spaceID: UUID())
+        tab.privateStore = .nonPersistent()
+        defer { tab.close() }
+        tab.load(site.appendingPathComponent("statement.docx"))
+        let viewer = try await previewing(in: tab)
+        let copy = try #require(viewer.file)
+        #expect(copy.path.hasPrefix(DocumentCopies.shared.privateFolder.path))
+        tab.close()
+        #expect(!there(copy))
     }
 
     /// Reload, and going to the same document again, read it from disk once more, at the zoom it had.

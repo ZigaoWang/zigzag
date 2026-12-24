@@ -148,6 +148,8 @@
   Test: FileViewerTests.aDocxAndXlsxOnYourMacOpenInQuickLook
 - A site sends one of those documents → it's fetched again with the tab's cookies into a private temporary folder, marked as downloaded, and shown the same way; the copy goes when the tab leaves it.
   Test: FileViewerTests.aWebDocumentDownloadsThenPreviews
+- Quit while such a document shows → its copy goes too. One a private window showed when Zigzag stopped without quitting goes at the next launch, any other a day later.
+  Test: FileViewerTests.webDocumentsLeaveNoCopyBehind
 - Download on such a document → saves the copy's bytes as they came; the tab holds the document on disk, not in memory too.
   Test: FileViewerTests.aWebDocumentDownloadsThenPreviews
 - A document sent as an attachment, a form's reply, an error, or one past 200 MB → downloads as it would without the viewer.

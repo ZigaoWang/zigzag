@@ -1,4 +1,5 @@
 import AppKit
+import os
 import QuickLookUI
 import UniformTypeIdentifiers
 import WebKit
@@ -111,34 +112,75 @@ enum QuickLookPage {
         task.didReceive(data)
         task.didFinish()
     }
+}
 
-    // MARK: Copies of web files
+/// Copies of web documents while tabs show them, each in a folder of its own, readable only by you. One goes when its
+/// tab leaves it, or when Zigzag quits.
+nonisolated struct DocumentCopies: Sendable {
+    static let shared = DocumentCopies(folder: FileManager.default.temporaryDirectory.appendingPathComponent("Quick Look", isDirectory: true),
+                                       privateFolder: Paths.support.appendingPathComponent("Caches/Private Documents", isDirectory: true))
 
-    /// Where copies of web files wait while they're shown: Zigzag's own temporary folder, readable only by you.
-    nonisolated static var copies: URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("Quick Look", isDirectory: true)
+    let folder: URL
+    /// Private windows' copies, in Zigzag's own data so a launch can empty it: no other copy of Zigzag uses it.
+    let privateFolder: URL
+    /// The folders of the copies there are now.
+    private let kept = OSAllocatedUnfairLock(initialState: Set<URL>())
+
+    init(folder: URL, privateFolder: URL) {
+        self.folder = folder
+        self.privateFolder = privateFolder
     }
 
-    /// The bytes written into a folder of their own under `copies`. Copies left behind (Zigzag quit while showing
-    /// one) go after a day.
-    nonisolated static func writeCopy(_ data: Data, named name: String) -> URL? {
+    func write(_ data: Data, named name: String, isPrivate: Bool) -> URL? {
+        removeOld()
         let manager = FileManager.default
-        let root = copies
-        if let old = try? manager.contentsOfDirectory(at: root, includingPropertiesForKeys: [.creationDateKey]) {
-            for folder in old where ((try? folder.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast) < Date().addingTimeInterval(-86_400) {
-                try? manager.removeItem(at: folder)
-            }
-        }
-        let folder = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        var root = isPrivate ? privateFolder : folder
+        let own = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let file = own.appendingPathComponent(DownloadManager.safeFilename(name))
+        kept.withLock { _ = $0.insert(own) }
         do {
-            try manager.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            try manager.createDirectory(at: own, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
-            let file = folder.appendingPathComponent(DownloadManager.safeFilename(name))
+            if isPrivate {
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                try? root.setResourceValues(values)
+            }
             try data.write(to: file, options: .atomic)
             return file
         } catch {
-            try? manager.removeItem(at: folder)
+            remove(file)
             return nil
+        }
+    }
+
+    func remove(_ copy: URL) {
+        let own = copy.deletingLastPathComponent()
+        kept.withLock { _ = $0.remove(own) }
+        try? FileManager.default.removeItem(at: own)
+    }
+
+    /// At quit, when tabs are still open.
+    func removeAll() {
+        let all = kept.withLock { folders in
+            let all = folders
+            folders = []
+            return all
+        }
+        for own in all { try? FileManager.default.removeItem(at: own) }
+    }
+
+    /// Copies a crash left: a private window's all go, any other after a day.
+    func cleanUpAtLaunch() {
+        try? FileManager.default.removeItem(at: privateFolder)
+        removeOld()
+    }
+
+    private func removeOld() {
+        let manager = FileManager.default
+        guard let old = try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey]) else { return }
+        for own in old where ((try? own.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast) < Date().addingTimeInterval(-86_400) {
+            try? manager.removeItem(at: own)
         }
     }
 }
@@ -236,14 +278,14 @@ final class QuickLookViewerView: NSView {
             if source.isFileURL {
                 shown = await Task.detached { FileManager.default.isReadableFile(atPath: source.path) ? source : nil }.value
             } else if let webView, let bytes = await PDFViewerView.fetch(source, from: webView, userAgent: userAgent, limit: QuickLookPage.maxBytes) {
-                shown = await Task.detached { QuickLookPage.writeCopy(bytes, named: name) }.value
+                shown = await Task.detached { DocumentCopies.shared.write(bytes, named: name, isPrivate: isPrivate) }.value
                 // The copy on disk is what Download saves; the bytes stay in memory only without one.
                 if shown == nil { self?.data = bytes }
                 // Marked as from the web, as a download is, before anything reads it.
                 if let shown { DownloadManager.markDownloaded(shown, from: source, page: source, isPrivate: isPrivate) }
             }
             guard let self, !Task.isCancelled else {
-                if let shown, !source.isFileURL { try? FileManager.default.removeItem(at: shown.deletingLastPathComponent()) }
+                if let shown, !source.isFileURL { DocumentCopies.shared.remove(shown) }
                 return
             }
             self.show(shown)
@@ -331,7 +373,7 @@ final class QuickLookViewerView: NSView {
         preview?.close()
         preview?.removeFromSuperview()
         preview = nil
-        if !source.isFileURL, let file { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        if !source.isFileURL, let file { DocumentCopies.shared.remove(file) }
         file = nil
     }
 
