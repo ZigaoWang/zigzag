@@ -475,24 +475,34 @@ final class ICloudSync {
     }
 
     /// Remove from iCloud…: the synced copy goes from iCloud, for every Mac; this Mac keeps its own, and sync turns off.
+    /// When iCloud can't or won't, sync stays as it was, on or off, and a toast says so.
     func removeFromICloud() async -> Bool {
         guard cloud.isEntitled else { shown = .notEntitled; return false }
         // Stopped first, so nothing makes the zone again on its way out.
         stop()
         do {
             try await cloud.removeZone()
-        } catch let error as CKError where error.code == .zoneNotFound {
+        } catch where Self.isZoneGone(error) {
+            // Gone already: deleted in System Settings, say.
         } catch {
             Self.log.error("removing the zone failed: \(error.localizedDescription, privacy: .public)")
             log.note("remove from iCloud failed (\(Self.logName(error)))")
             startIfOn()
-            shown = Self.status(for: error) ?? .failed(error.localizedDescription)
+            (WindowManager.shared.keyController ?? WindowManager.shared.controllers.first)?
+                .promptToast(Self.notRemovedText(error), symbol: "exclamationmark.icloud", duration: 8)
             return false
         }
         log.note("removed from iCloud")
         turnOff(keepingLibrary: false)
         defaults.set(false, forKey: Self.copyKey)
         return true
+    }
+
+    static func notRemovedText(_ error: Error) -> String {
+        guard status(for: error) != .notSignedIn else {
+            return String(localized: "Couldn’t remove your library from iCloud. This Mac isn’t signed in to iCloud.", comment: "Toast when Remove from iCloud… in Settings › General fails because no one is signed in to iCloud. The library is still in iCloud.")
+        }
+        return String(localized: "Couldn’t remove your library from iCloud. Try again later.", comment: "Toast when Remove from iCloud… in Settings › General fails: no connection, or iCloud is busy. The library is still in iCloud.")
     }
 
     private func start(state: SyncState) {
@@ -984,7 +994,9 @@ final class CloudKitCloud: SyncCloud {
     func engine(for session: SyncSession, owner: ICloudSync) -> SyncEngine { CloudEngine(container: container, session: session, owner: owner) }
 
     func removeZone() async throws {
-        _ = try await container.privateCloudDatabase.modifyRecordZones(saving: [], deleting: [ICloudSync.zoneID])
+        // It throws only when the whole request fails; what became of the zone is in its own result.
+        let result = try await container.privateCloudDatabase.modifyRecordZones(saving: [], deleting: [ICloudSync.zoneID])
+        try result.deleteResults[ICloudSync.zoneID]?.get()
     }
 
     func receivePushes(_ on: Bool) {

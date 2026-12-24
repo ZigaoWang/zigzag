@@ -18,6 +18,8 @@
   Test: SyncTests.turningSyncOffKeepsEverythingHereAndICloudsCopy
 - Remove from iCloud…, then Remove → iCloud's copy is removed for every Mac and sync turns off; this Mac keeps everything. Another Mac syncing with it turns sync off too and keeps its own.
   Test: SyncTests.removeFromICloudRemovesItForEveryMacAndBothKeepTheirOwn
+- iCloud is busy, out of reach or refuses to remove it → a toast says it couldn't be removed; sync, its status and Remove from iCloud… stay as they were.
+  Test: SyncTests.aRemovalICloudRefusesLeavesSyncAsItWas
 
 ## What syncs
 - Spaces → their name, color, glass, icon, order and profile.

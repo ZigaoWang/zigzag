@@ -299,7 +299,12 @@ extension FakeMac: SyncEngine {
         return engine
     }
 
-    func removeZone() async throws { cloud.removeZone(reason: .deleted) }
+    /// What iCloud answers instead of removing the zone.
+    var removeError: Error?
+    func removeZone() async throws {
+        if let removeError { throw removeError }
+        cloud.removeZone(reason: .deleted)
+    }
     func receivePushes(_ on: Bool) {}
 }
 
@@ -3824,6 +3829,32 @@ extension SyncTests {
         a.turnOn()
         #expect(await settled { isSynced(a) && !cloud.records.isEmpty })
         #expect(pages(cloud) == ["a", "b"])
+    }
+
+    /// iCloud busy or out of reach: the library is still there, so sync and its Remove from iCloud… button stay as
+    /// they were, on or off. One already gone counts as removed.
+    @Test func aRemovalICloudRefusesLeavesSyncAsItWas() async throws {
+        let cloud = FakeCloud()
+        let fake = FakeICloud(cloud, library: Sample.library([Sample.space("Personal", [Sample.page("a")])]))
+        let (sync, done) = makeSync(fake)
+        defer { done() }
+        sync.turnOn()
+        #expect(await settled { isSynced(sync) })
+        fake.removeError = CKError(.zoneBusy)
+        #expect(!(await sync.removeFromICloud()))
+        #expect(sync.isOn && sync.hasCopy && !cloud.records.isEmpty)
+        #expect(await settled { isSynced(sync) }, "\(sync.status)")
+
+        sync.turnOff()
+        fake.removeError = CKError(.networkUnavailable)
+        #expect(!(await sync.removeFromICloud()))
+        #expect(!sync.isOn && sync.hasCopy && sync.status == .off)
+        #expect(SyncSettingsRows.describe(sync.status, hasCopy: sync.hasCopy).action != nil)
+
+        fake.removeError = CKError(.userDeletedZone)
+        #expect(await sync.removeFromICloud())
+        #expect(!sync.hasCopy)
+        #expect(ICloudSync.notRemovedText(CKError(.notAuthenticated)) != ICloudSync.notRemovedText(CKError(.zoneBusy)))
     }
 }
 

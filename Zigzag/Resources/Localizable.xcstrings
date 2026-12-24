@@ -236246,6 +236246,172 @@
         }
       }
     },
+    "Couldn’t remove your library from iCloud. This Mac isn’t signed in to iCloud." : {
+      "comment" : "Toast when Remove from iCloud… in Settings › General fails because no one is signed in to iCloud. The library is still in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Bibliothek konnte nicht aus iCloud entfernt werden. Dieser Mac ist nicht bei iCloud angemeldet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo quitar tu biblioteca de iCloud. Este Mac no ha iniciado sesión en iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de supprimer votre bibliothèque d’iCloud. Ce Mac n’est pas connecté à iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile rimuovere la tua libreria da iCloud. Su questo Mac non è stato eseguito l’accesso a iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudからライブラリを削除できませんでした。このMacはiCloudにサインインしていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud에서 라이브러리를 제거할 수 없습니다. 이 Mac은 iCloud에 로그인되어 있지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan je bibliotheek niet uit iCloud verwijderen. Deze Mac is niet aangemeld bij iCloud."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się usunąć biblioteki z iCloud. Na tym Macu nie zalogowano się do iCloud."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível remover sua biblioteca do iCloud. Este Mac não está conectado ao iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось удалить вашу библиотеку из iCloud. На этом Mac не выполнен вход в iCloud."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitaplığınız iCloud’dan kaldırılamadı. Bu Mac’te iCloud’a giriş yapılmamış."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能从 iCloud 移除你的资料库。这台 Mac 未登录 iCloud。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法從 iCloud 移除你的資料庫。這部 Mac 未登入 iCloud。"
+          }
+        }
+      }
+    },
+    "Couldn’t remove your library from iCloud. Try again later." : {
+      "comment" : "Toast when Remove from iCloud… in Settings › General fails: no connection, or iCloud is busy. The library is still in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Bibliothek konnte nicht aus iCloud entfernt werden. Versuche es später erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo quitar tu biblioteca de iCloud. Inténtalo de nuevo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de supprimer votre bibliothèque d’iCloud. Réessayez plus tard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile rimuovere la tua libreria da iCloud. Riprova più tardi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudからライブラリを削除できませんでした。あとでもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud에서 라이브러리를 제거할 수 없습니다. 나중에 다시 시도하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan je bibliotheek niet uit iCloud verwijderen. Probeer het later opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się usunąć biblioteki z iCloud. Spróbuj ponownie później."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível remover sua biblioteca do iCloud. Tente novamente mais tarde."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось удалить вашу библиотеку из iCloud. Повторите попытку позже."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitaplığınız iCloud’dan kaldırılamadı. Daha sonra yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能从 iCloud 移除你的资料库。请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法從 iCloud 移除你的資料庫。請稍後再試。"
+          }
+        }
+      }
+    },
     "Delete Live Folder" : {
       "comment" : "Item in a live folder's menu in the sidebar: the folder and its pages go.\nUndo action name, shown in Edit › Undo.",
       "localizations" : {
