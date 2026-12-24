@@ -482,6 +482,14 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A website's connection to an app on this Mac now lasts until you leave the page, ends as soon as you turn Apps on this Mac off, and sends everything before it closes. Slow apps have five minutes to answer instead of 30 seconds, and a request a page or an extension stops is stopped in the app too. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Closing a sign-in window while its page waits for a passkey can no longer leave passkeys stuck on other sites. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In a tab you've used for a long time, scripts from Tampermonkey and other script managers keep hearing from them, and a script that ends in a promise no longer stops the ones after it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Extension updates now arrive every day without restarting Zigzag, and not while the extension's popup is open. When one asks for more, the sheet names only what's new, including new sites its scripts run on, and if it can't be installed Zigzag says so. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A small window an extension opens in the background or minimized stays out of your way, and one it opens at a place it chose opens there. Extensions can also move an open tab into a new window. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- When an ad or another site's frame wants WebRTC, the question names that site, and answering it no longer changes the page's own setting. Reset Permissions also lets a site ask again right away if you had put its question off. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A backup now also carries when tabs go to sleep, smooth scrolling, pinching on pages, and how the bars over split pages, Zigzag Mini's toolbar and the mini player behave. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Live folders use their profile's proxy or Secure DNS from the first refresh after launch, before anything in that profile has opened. A PDF or file opened in a private window never goes through an extension's proxy. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A proxy extension can use a script at a plain http address, as companies often have. After you wake the Mac or switch networks, its proxy is tried again right away, and with Secure DNS or Direct on, pages connect again instead of hanging. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- After you've used the tab overview, Zigzag gives the memory for its pictures back when the Mac runs short. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- The big number at the end of an import has the right plural in Russian and Polish, and a few Chinese labels now use the same words as the rest of Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

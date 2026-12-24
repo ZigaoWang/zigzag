@@ -489,6 +489,14 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 网站与这台 Mac 上的 App 之间的连接现在会一直保持到你离开网页；关掉“这台 Mac 上的 App”后会立刻断开；关闭前发出的内容都会送达。反应慢的 App 有五分钟时间回应，而不是 30 秒；网页或扩展中止的请求，在 App 那边也会中止。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 登录窗口的网页还在等通行密钥时关掉窗口，不会再让其他网站的通行密钥卡住。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在用了很久的标签页里，Tampermonkey 等脚本管理器的脚本也能一直收到它们的消息；以 Promise 结尾的脚本也不会再让后面的脚本停下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 扩展更新现在每天都会到，不用重新启动 Zigzag，而且扩展的弹出窗口开着时不会更换。更新要求更多权限时，只列出新增的部分，包括它的脚本会运行的新网站；装不上时，Zigzag 也会告诉你。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 扩展在后台或以最小化方式打开的小窗口不会再跑到最前面，指定了位置的窗口也会在那里打开。扩展还能把打开的标签页移到新窗口。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 广告或其他网站的框架要用 WebRTC 时，提示会写明是哪个网站，你的回答也不会再改变当前网页自己的设置。用“重置权限”后，之前被你搁置的网站也可以马上再次询问。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 备份现在还包括标签页多久后休眠、平滑滚动、网页上的双指缩放，以及分屏页面上方的栏、Zigzag Mini 的工具栏和小播放器的行为。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 实时文件夹从启动后的第一次刷新起，就会用所在个人资料的代理或安全 DNS，即使那个个人资料里还没打开过任何东西。在无痕浏览窗口里打开的 PDF 或文件，也绝不会经过扩展的代理。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 代理扩展现在可以使用普通 http 地址上的脚本，很多公司的脚本就放在这种地址。唤醒 Mac 或切换网络后，会马上重新尝试它的代理；使用安全 DNS 或直连时，网页会重新连接，不会一直卡着。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用过标签页概览后，Mac 内存不足时，Zigzag 会释放概览图片占用的内存。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “存储”等几处中文用词现在和 Zigzag 其他地方一致；导入结束时的大数字在俄语和波兰语里也用对了复数形式。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

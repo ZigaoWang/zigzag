@@ -486,6 +486,14 @@
 - 網站與這台 Mac 上的 App 之間的連線現在會一直保持到你離開網頁；關掉「這台 Mac 上的 App」後會立刻中斷；關閉前送出的內容都會送達。反應慢的 App 有五分鐘時間回應，而不是 30 秒；網頁或延伸功能中止的要求，在 App 那邊也會中止。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 登入視窗的網頁還在等通行密鑰時關掉視窗，不會再讓其他網站的通行密鑰卡住。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在用了很久的分頁裡，Tampermonkey 等腳本管理器的腳本也能一直收到它們的訊息；以 Promise 結尾的腳本也不會再讓後面的腳本停下。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 延伸功能的更新現在每天都會到，不用重新啟動 Zigzag，而且延伸功能的彈出式視窗開著時不會更換。更新要求更多權限時，只列出新增的部分，包括它的腳本會執行的新網站；裝不上時，Zigzag 也會告訴你。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 延伸功能在背景或以縮到最小的方式打開的小視窗不會再跑到最前面，指定了位置的視窗也會在那裡打開。延伸功能還能把打開的分頁移到新視窗。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 廣告或其他網站的框架要用 WebRTC 時，提示會寫明是哪個網站，你的回答也不會再改變目前網頁自己的設定。用「重設權限」後，之前被你擱置的網站也可以馬上再次詢問。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 備份現在還包括分頁多久後休眠、平滑捲動、網頁上的雙指縮放，以及分割頁面上方的列、Zigzag Mini 的工具列和小播放器的行為。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 即時資料夾從啟動後的第一次重新整理起，就會用所在個人資料的代理或安全 DNS，即使那個個人資料裡還沒打開過任何東西。在私密瀏覽視窗裡打開的 PDF 或檔案，也絕不會經過延伸功能的代理。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 代理延伸功能現在可以使用一般 http 位址上的腳本，很多公司的腳本就放在這種位址。喚醒 Mac 或切換網路後，會馬上重新嘗試它的代理；使用安全 DNS 或直接連線時，網頁會重新連線，不會一直卡著。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用過分頁概覽後，Mac 記憶體不足時，Zigzag 會釋放概覽圖片佔用的記憶體。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 「資料夾」「還原」等幾處中文用詞現在和 Zigzag 其他地方一致；匯入結束時的大數字在俄語和波蘭語裡也用對了複數形式。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
