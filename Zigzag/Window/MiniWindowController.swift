@@ -370,7 +370,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     var overlay: PassthroughView { root.overlay }
     private lazy var linkStatus = LinkStatusController(overlay: overlay)
     /// ⌘L: the browser window's own command bar, over the page's site.
-    private lazy var commandBar = CommandBarController(host: self)
+    lazy var commandBar = CommandBarController(host: self)
     /// ⌘F: the find bar over the page.
     private var findBar: FindBarController {
         if let madeFindBar { return madeFindBar }
@@ -3422,6 +3422,7 @@ extension MiniWindowController: CommandBarHost {
         strip.title.isHidden = false
         strip.isEditing = false
         chromeActivityChanged()
+        PageQuestions.turnFreed(in: self)
     }
 
     /// The field takes the strip's light or dark, not the window's: it sits in the strip.
@@ -4537,10 +4538,7 @@ extension MiniWindowController: PromptHost {
         }
     }
     var promptPageViews: [NSView] { [root.card] }
-    func clearForPrompt() {
-        linkStatus.hide()
-        commandBar.dismiss()
-    }
+    func clearForPrompt() { linkStatus.hide() }
     var promptIsCovered: Bool { commandBar.isVisible }
     var promptAnchor: NSView? { strip }
 }

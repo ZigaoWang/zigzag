@@ -1414,13 +1414,14 @@ final class PermissionPrompt: FloatingPanelView {
     }
 
     /// Shown while the asking tab is in front (either split side), hidden otherwise, "not now" once the tab closes or
-    /// moves window. Waits behind Save password? (`PageQuestions`).
+    /// moves window. Waits behind Save password? (`PageQuestions`), and until the command bar closes.
     func followTab() {
         guard answer != nil, let controller else { return }
         guard let tab = askingTab, !tab.isClosed, controller.promptHolds(tab) else { finish(nil); return }
         let inFront = controller.promptShows(tab)
         if inFront, isHidden {
             if let known = recheck?() { finish(known); return }
+            guard !controller.promptIsCovered else { return }
             // Placed hidden so a card over another split pane doesn't block it (`PageQuestions`).
             place(in: controller)
             guard PageQuestions.mayShow(self, in: controller.promptOverlay) else { return }

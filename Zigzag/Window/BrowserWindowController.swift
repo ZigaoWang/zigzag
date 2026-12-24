@@ -6112,10 +6112,11 @@ extension BrowserWindowController: CommandBarHost {
         if let page = findableWebView { window?.makeFirstResponder(page) }
     }
 
-    /// The Whole Screen's bar came down for the command bar; it goes with it.
+    /// The Whole Screen's bar came down for the command bar; it goes with it. A question that waited comes up.
     func commandBarDidHide() {
         root.emptySearchGivesWay = false
         if root.isImmersive { root.hideTopBar() }
+        PageQuestions.turnFreed(in: self)
     }
 }
 

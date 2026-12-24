@@ -33,7 +33,8 @@ protocol PromptHost: PageOverlay {
     var promptPageViews: [NSView] { get }
     /// Puts away whatever floats over the page, for a question to come up clear of it.
     func clearForPrompt()
-    /// Something over the question (the command bar) that keeps its own clicks and Esc.
+    /// Something over the question (the command bar) that keeps its own clicks and Esc. A question that comes up
+    /// meanwhile waits until it closes.
     var promptIsCovered: Bool { get }
     /// The address the question hangs from: a click there doesn't put it off.
     var promptAnchor: NSView? { get }

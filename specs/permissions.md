@@ -5,6 +5,9 @@
   Test: PermissionPromptTests.denyComesFirstAndTheProminentYesLast
 - A card with less room under its page's top than it needs (the lower page of a split, a low window) → it moves up, so its answers stay in the window.
   Test: MCPUploadTests.theCardStaysInTheWindow
+- A site asks while you type in the command bar, in a window or in Zigzag Mini → the bar stays as it is, and the card comes up once it closes.
+  Test: PageQuestionsTests.aQuestionWaitsForTheCommandBar
+  Test: PageQuestionsTests.aQuestionInZigzagMiniWaitsForTheCommandBar
 - A site asks to use WebRTC with Protect IP address from WebRTC on → the same card as the rest, Don't Allow and Allow with Remember, and the page reloads into its answer. Allow takes effect on that reload; a page that already has `RTCPeerConnection` can't be handed it back. Allow without Remember holds for that tab until it closes, since the reload that gives it is a new page; a kept Block wins over it, as over every tab's own answer.
   Test: WebRTCChoiceTests.aFreshSiteReadsAsk
   Test: WebRTCChoiceTests.aKeptChoiceReadsBack
