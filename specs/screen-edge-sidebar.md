@@ -107,6 +107,9 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.theToolbarOverAPictureInPictureCardWaitsForItToEnd
 - A page out beside the sidebar, or in a Mini → it doesn't sleep, unseen for long, short of memory or busy; one that goes to sleep anyway shows that card, never an empty page.
   Test: EdgeSidebarTests.aPreviewedPageStaysAwakeAndShowsItsCardIfItSleeps
+- A page out there → its tab is never archived either, and once it's put away, its time to sleep or be archived counts from then. A card isn't its page: resting on one changes neither.
+  Test: EdgeSidebarTests.aPageOutInThePanelIsntArchivedAndCountsAsSeen
+  Test: EdgeSidebarTests.aCardInThePanelIsntSeeingItsPage
 - A row of Zigzag's own pages, like Settings, History or Archive → its page comes out beside the sidebar like any other, Settings with its own view; a click opens it in the browser window.
   Test: EdgeSidebarTests.zigzagsOwnPagesPreviewLikeAnyPage
 - A row with no page, like a new tab's → nothing comes out beside the sidebar, and a page already out folds back.

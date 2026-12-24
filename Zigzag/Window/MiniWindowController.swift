@@ -905,6 +905,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         page.isOutsideTabList = borrowed.wasOutsideTabList
         // Behind its card the page never left its host, or another preview has it by now.
         if page.host == nil || page.host === self { page.host = borrowed.host }
+        // Seen here until now, unless only its card was out.
+        if !startedWithoutPage, !page.isClosed { page.markActivated() }
     }
 
     /// The page card a tab's holder is in, whichever pane of a split it is.

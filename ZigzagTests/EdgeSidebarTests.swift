@@ -786,6 +786,44 @@ struct EdgeSidebarTests {
         #expect(await until { mini.asleepCardTitle == tabs[1].displayTitle })
     }
 
+    /// A tab you use only from the panel, days after its window last showed it: never archived while its page is out,
+    /// and seen until it was put away (#1057).
+    @Test func aPageOutInThePanelIsntArchivedAndCountsAsSeen() async throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/chat"])
+        defer { done() }
+        // The setting is put back before anything else runs.
+        func look() {
+            let key = "ArchiveTabsAfter", before = UserDefaults.standard.string(forKey: key)
+            TabArchive.after = .twelveHours
+            defer { UserDefaults.standard.set(before, forKey: key) }
+            manager.sleepIdleTabs()
+        }
+        tabs[1].lastActivated = Date().addingTimeInterval(-3 * 24 * 3600)
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        look()
+        #expect(!tabs[1].isClosed && EdgeSidebar.shared.pagePreview === mini)
+        #expect(EdgeSidebar.shared.dismissPreview())
+        #expect(await until(3) { tabs[1].host === controller })
+        look()
+        #expect(!tabs[1].isClosed && TabSleep.uptime - tabs[1].lastSeen < 60)
+    }
+
+    /// A sleeping tab's card shows none of its page: resting on it leaves when you last saw the tab as it was (#1057).
+    @Test func aCardInThePanelIsntSeeingItsPage() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/second"])
+        defer { done() }
+        tabs[1].suspend(because: "test", chosen: true)
+        #expect(await until { tabs[1].isAsleep && !tabs[1].isLoaded })
+        let left = Date().addingTimeInterval(-3 * 3600)
+        tabs[1].lastActivated = left
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        #expect(EdgeSidebar.shared.pagePreview?.asleepCardTitle != nil)
+        #expect(EdgeSidebar.shared.dismissPreview())
+        #expect(await until(3) { !MiniWindowController.all.contains { $0.tab === tabs[1] } })
+        #expect(tabs[1].lastActivated == left)
+    }
+
     /// A click on a sleeping row's card wakes its page there, in the panel: the card is the page's place, so the page
     /// comes out in it and the browser window is left where it was.
     @Test func clickingAnAsleepCardWakesItInThePanel() async throws {

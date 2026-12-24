@@ -3472,13 +3472,14 @@ final class TabManager {
             // `shownTabs` is empty for the AI apps' unseen window, where only use keeps a tab awake.
             selectedIDs.formUnion(window.shownTabs.map(\.id))
         }
+        // A page out in a Mini or the edge sidebar's preview is seen there.
+        selectedIDs.formUnion(MiniWindowController.all.map(\.tab).filter(MiniWindowController.shows).map(\.id))
         let live = allTabs.filter { !$0.isSuspended }
         let now = TabSleep.uptime
         let memory = MemoryPressure.shared.level
         let candidates = live.map {
             TabSleep.Candidate(id: $0.id, unseen: now - $0.lastSeen,
-                               mustStay: selectedIDs.contains($0.id) || MiniWindowController.shows($0) || $0.isPlayingAudio
-                                   || $0.isInUse || $0.notifiesUser,
+                               mustStay: selectedIDs.contains($0.id) || $0.isPlayingAudio || $0.isInUse || $0.notifiesUser,
                                hasTypedText: $0.pageState?.hasTypedText == true, hasChosenFile: $0.holdsChosenFile,
                                isFavorite: $0.isFavorite, keptAwake: KeepAwake.isOn(for: $0.url), isLoading: $0.isLoading)
         }
