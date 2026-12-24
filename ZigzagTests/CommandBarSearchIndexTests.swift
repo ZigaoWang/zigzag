@@ -481,6 +481,34 @@ struct CommandBarSearchIndexTests {
         #expect(store.debugHostLookups > beforeHostLookups, "the ready host index path ran the lookup")
     }
 
+    /// A host and the start of a port complete from pinned pages, open tabs and History.
+    @Test func theStartOfAPortCompletes() async throws {
+        let before = library.snapshot
+        let info = library.addProfile(name: "Search index ports")
+        defer { cleanup([info], before: before) }
+        let profile = Profiles.shared.profile(info.id)
+        let space = library.addSpace(name: "Search index ports", profile: profile.id)
+        _ = library.appendBookmarks([
+            (URL(string: "http://localhost:3000/")!, "App"),
+            (URL(string: "https://localhost:5173/app")!, "Secure app")
+        ], to: space.id)
+        _ = try await waitForIndex(profile: profile)
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        manager.adopt([Tab(url: URL(string: "http://localhost:8443/")!, title: "Open", spaceID: space.id)], in: space.id)
+        let store = HistoryStore(path: ":memory:")
+        store.recordVisit(url: URL(string: "http://localhost:7000/")!, title: "Visited", at: Date(), count: 1)
+        func completed(_ text: String) -> InlineCompletion.Match? {
+            guard let bare = CommandRanker.completionPrefix(for: text) else { return nil }
+            return CommandRanker.inlineCompletion(for: text, manager: manager, profile: profile, history: store.completionSites(for: bare), sources: .all)
+        }
+        #expect(completed("localhost:5")?.text == "localhost:5173")
+        #expect(completed("localhost:5")?.url.absoluteString == "https://localhost:5173")
+        #expect(completed("localhost:8")?.text == "localhost:8443")
+        #expect(completed("localhost:7")?.text == "localhost:7000")
+        #expect(completed("localhost:9") == nil && completed("local:5") == nil && completed("www.:5") == nil)
+    }
+
     @Test func aStaleIndexServesQueriesWhileTheNextOneBuilds() async throws {
         let before = library.snapshot
         let info = library.addProfile(name: "Search index stale serve")

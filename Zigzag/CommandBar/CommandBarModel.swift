@@ -337,10 +337,11 @@ enum CommandRanker {
         return InlineCompletion.best(for: text, among: InlineCompletion.merge(sites))
     }
 
-    /// What History is asked for to complete the text: it lowercased and without "www.", or nil when it can't complete.
+    /// What History is asked for to complete the text: its host lowercased, without "www." or the port `best` checks,
+    /// or nil when it can't complete.
     static func completionPrefix(for text: String) -> String? {
         let lower = text.lowercased()
-        let bare = lower.withoutWWW
+        let bare = String(lower.withoutWWW.prefix { $0 != ":" })
         return !bare.isEmpty && InlineCompletion.looksLikeHost(lower) ? bare : nil
     }
 

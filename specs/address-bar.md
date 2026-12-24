@@ -83,6 +83,10 @@
   the star; a longer address gives way to it.
   Test: AddressOptionsTests.theBarsAddressIsInItsMiddleBesideTheStar
 
+## Typing an address
+- A host and the start of its port (localhost:5) → it completes to the server you've used that goes on so (localhost:5173), whether it's pinned, a favorite, open or in History, on the scheme it was used with.
+  Test: CommandBarSearchIndexTests.theStartOfAPortCompletes
+
 ## Pasting a list of links
 - Several links, one a line, pasted into ⌘T or ⌘L → the first row is Open 5 Links in Tabs, with the search the words
   would be under it. Return opens them all as tabs behind the page you're on, in the list's order, where new tabs go,
