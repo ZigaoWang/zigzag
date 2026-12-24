@@ -70,6 +70,21 @@ struct PaneStripsTests {
         }
     }
 
+    /// A site's question, a notice, the find bar and a toast all start under the strip.
+    @Test func whatFloatsOverAPageStartsUnderItsStrip() throws {
+        try inSplit { controller, cards in
+            #expect(controller.promptTopRoom(for: nil) == PaneHeaderView.height)
+            #expect(controller.findBarHeaderHeight == PaneHeaderView.height)
+            let page = controller.root.cardFrame
+            #expect(Toast.area(in: controller).minY - page.minY == PaneHeaderView.height)
+            // Lifted into the bar above the page, it leaves the page's top free.
+            cards.forEach { $0.liftsHeader = true }
+            defer { cards.forEach { $0.liftsHeader = false } }
+            #expect(controller.promptTopRoom(for: nil) == 0)
+            #expect(controller.findBarHeaderHeight == 0)
+        }
+    }
+
     /// Pointed at, the strip comes over the page on a backing of its own; the page doesn't move.
     @Test func thePointerAtAPagesTopBringsItsBarOverThePage() throws {
         try inSplit { controller, cards in

@@ -104,9 +104,18 @@
   Test: PageShortcutsTests.commandLeftGoesBackOnePage
 - ⌘F → the find bar; ⌘F again with its field focused hides it.
   Test: MenuShortcutsTests.commandFShowsTheFindBarAndAgainHidesIt
+- ⌘F with the find bar open and the page in front → back in its field with the search selected; the page and the match stay.
+  Test: FindCountTests.commandFBackIntoTheBarStaysOnTheMatch
+- Back on a tab you were finding in → the find bar is back with its search, the page where you left it and the same match current; Return goes on from there.
+  Test: FindCountTests.backOnATabThePageAndTheMatchStay
+  Test: FindCountTests.backOnAPDFThePagesAndTheMatchStay
+- More than 1,000 matches → the count says 1,000+, in full on pointing.
+  Test: FindCountTests.overAThousandMatchesTheCountIsShort
   Test: EverydayFlowsTests.findInPageCountsWhatIsTyped
 - Esc with the find bar open → it closes and the page stays, the reading view included.
   Test: ReaderToggleTests.theFindBarTakesEscBeforeReader
+- Esc with the find bar open and a panel or menu over the page → that closes first; mid-word in an input method, Esc drops the word and the bar stays.
+  Test: FindCountTests.anInputMethodsWordAndEscAreItsOwn
 - ⌘G / ⇧⌘G → next or previous match, opening the find bar if it's closed.
   Test: FindCountTests.findNextWithTheBarClosedStepsOnce
 - Finding in a PDF that's still loading → no count yet; once it's here, the bar finds in it by itself.

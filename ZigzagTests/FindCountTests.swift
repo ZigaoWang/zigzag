@@ -94,12 +94,12 @@ struct FindCountTests {
 
     private final class Host: FindBarHost {
         let window: NSWindow?
-        let webView: WKWebView
+        var webView: WKWebView
         let findBarOverlay = NSView()
-        init(window: NSWindow, webView: WKWebView) { self.window = window; self.webView = webView }
-        var focusedPaneFrame: NSRect { webView.frame }
+        init(window: NSWindow, webView: WKWebView) { self.window = window; self.webView = webView; focusedPaneFrame = webView.frame }
+        var focusedPaneFrame: NSRect
         var findBarHeaderHeight: CGFloat { 0 }
-        var findBarIsCovered: Bool { false }
+        var findBarIsCovered = false
         var findableWebView: WKWebView? { webView }
         var findablePDF: PDFViewerView?
     }
@@ -158,5 +158,159 @@ struct FindCountTests {
         for _ in 0..<100 where webView.isLoading { try await Task.sleep(for: .milliseconds(50)) }
         try await Task.sleep(for: .milliseconds(500))
         #expect(bar.debugCount.isEmpty && bar.debugArrowsEnabled, "\(bar.debugCount)")
+    }
+
+    /// A long page saying "apple" twelve times, in a window with room over it for the find bar's field.
+    private func longPage(_ word: String = "apple", times: Int = 12) async throws -> (WKWebView, NSWindow, Host) {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.preferences.inactiveSchedulingPolicy = .none
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let content = NSView(frame: webView.frame)
+        content.addSubview(webView)
+        window.contentView = content
+        let host = Host(window: window, webView: webView)
+        host.findBarOverlay.frame = content.bounds
+        content.addSubview(host.findBarOverlay)
+        webView.loadHTMLString((0..<times).map { "<p style='height: 400px'>\(word) \($0)</p>" }.joined(), baseURL: URL(string: "https://example.com/long"))
+        for _ in 0..<100 {
+            if await PageFind.count(word, in: webView) == min(times, PageFind.maxCount + 1) { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return (webView, window, host)
+    }
+
+    private func scrollY(_ webView: WKWebView) async throws -> Double {
+        try #require(try await webView.evaluateJavaScript("window.scrollY") as? Double)
+    }
+
+    private func until(_ done: () -> Bool) async throws {
+        for _ in 0..<100 where !done() { try await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    /// ⌘F with the page in front and the bar open: back in its field, on the match you were on.
+    @Test func commandFBackIntoTheBarStaysOnTheMatch() async throws {
+        let (webView, window, host) = try await longPage()
+        defer { window.close() }
+        let bar = FindBarController(window: host)
+        bar.show(query: "apple", focus: false, animated: false)
+        try await until { bar.place == 0 }
+        bar.next(backwards: false)
+        try await until { bar.place == 1 }
+        window.makeFirstResponder(webView)
+        let place = try await scrollY(webView)
+        bar.toggle()
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(bar.place == 1 && bar.debugCount.contains("2"), "\(bar.debugCount)")
+        #expect(try await scrollY(webView) == place)
+        #expect(window.firstResponder is NSTextView, "typing goes to the bar")
+    }
+
+    /// Back on a tab you were finding in: the page is where you left it, on the same match, and Next goes on from there.
+    @Test func backOnATabThePageAndTheMatchStay() async throws {
+        let (webView, window, host) = try await longPage()
+        defer { window.close() }
+        let other = WKWebView(frame: webView.frame)
+        let bar = FindBarController(window: host)
+        bar.show(query: "apple", focus: false, animated: false)
+        try await until { bar.place == 0 }
+        for i in 1...4 {
+            bar.next(backwards: false)
+            try await until { bar.place == i }
+        }
+        #expect(bar.place == 4)
+        // Read on a little past the match.
+        _ = try await webView.evaluateJavaScript("window.scrollBy(0, 150); 0")
+        let left = try await scrollY(webView)
+
+        host.webView = other
+        webView.isHidden = true
+        bar.pageChanged()
+        #expect(!bar.isVisible)
+        host.webView = webView
+        webView.isHidden = false
+        bar.pageChanged()
+        #expect(bar.isVisible)
+        try await until { bar.debugTicks == 12 }
+        #expect(bar.place == 4 && bar.debugCount.contains("5") && bar.debugCount.contains("12"), "\(bar.debugCount)")
+        #expect(try await scrollY(webView) == left)
+        bar.next(backwards: false)
+        try await until { bar.place == 5 }
+        #expect(bar.place == 5)
+    }
+
+    /// The same in a PDF: its pages stay where they are.
+    @Test func backOnAPDFThePagesAndTheMatchStay() async throws {
+        let viewer = PDFViewerView(url: try #require(URL(string: "https://example.com/paper.pdf")), isPrivate: true)
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = viewer
+        defer { window.close() }
+        let (document, info) = try #require(await PDFViewerView.open(SafePDFTests.pdf(pages: 3)))
+        viewer.show(document, info: info)
+        func said(_ found: (place: Int, count: Int)?) -> [Int]? { found.map { [$0.place, $0.count] } }
+        let first = said(await viewer.find("hello", backwards: false, fromStart: true))
+        #expect(first == [1, 3])
+        let second = said(await viewer.find("hello", backwards: false, fromStart: false))
+        #expect(second == [2, 3] && viewer.findPlace == 1)
+        viewer.clearFind()
+        #expect(viewer.findPlace == nil)
+        viewer.pdfView.go(toPage: 0, y: nil, animated: false)
+        let top = viewer.pdfView.currentPage
+        let again = said(await viewer.findAgain("hello", at: 1))
+        #expect(again == [2, 3] && viewer.pdfView.currentPage == top)
+        let next = said(await viewer.find("hello", backwards: false, fromStart: false))
+        #expect(next == [3, 3] && viewer.pdfView.currentPage != top)
+        let gone = said(await viewer.findAgain("not there", at: 1))
+        #expect(gone == [0, 0])
+    }
+
+    /// Half a word in an input method isn't searched, and its Esc is its own; the next Esc closes the bar, with Caps Lock
+    /// on too, but never while something is open over it.
+    @Test func anInputMethodsWordAndEscAreItsOwn() async throws {
+        let (_, window, host) = try await longPage()
+        defer { window.close() }
+        let bar = FindBarController(window: host)
+        bar.show(focus: true, animated: false)
+        let editor = try #require(window.firstResponder as? NSTextView)
+        let none = NSRange(location: NSNotFound, length: 0)
+        editor.setMarkedText("app", selectedRange: NSRange(location: 3, length: 0), replacementRange: none)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!bar.hasQuery && bar.debugCount.isEmpty)
+        func esc(_ flags: NSEvent.ModifierFlags = []) throws -> NSEvent { try .key(53, flags, typed: "\u{1b}", in: window) }
+        #expect(!bar.debugTakesEsc(try esc()))
+        editor.insertText("apple", replacementRange: none)
+        try await until { bar.place == 0 }
+        #expect(bar.hasQuery && bar.debugCount.contains("12"), "\(bar.debugCount)")
+        #expect(bar.debugTakesEsc(try esc()) && bar.debugTakesEsc(try esc(.capsLock)))
+        #expect(!bar.debugTakesEsc(try esc(.command)))
+        host.findBarIsCovered = true
+        #expect(!bar.debugTakesEsc(try esc()))
+    }
+
+    /// Never wider than the page it's over.
+    @Test func theBarFitsANarrowPage() async throws {
+        let (_, window, host) = try await longPage()
+        defer { window.close() }
+        let bar = FindBarController(window: host)
+        bar.show(focus: false, animated: false)
+        let panel = try #require(host.findBarOverlay.subviews.first { $0 is FloatingPanelView })
+        #expect(panel.frame.width == Tokens.Metric.findBarWidth)
+        host.focusedPaneFrame = NSRect(x: 100, y: 0, width: 260, height: 600)
+        bar.reposition()
+        #expect(panel.frame.minX == 100 + Tokens.Space.x3 && panel.frame.maxX == 360 - Tokens.Space.x3)
+    }
+
+    /// Past 1,000 the count is short, so the field keeps its room; pointing at it says it in full.
+    @Test func overAThousandMatchesTheCountIsShort() async throws {
+        let (_, window, host) = try await longPage("pear", times: 1100)
+        defer { window.close() }
+        let bar = FindBarController(window: host)
+        bar.show(query: "pear", focus: false, animated: false)
+        try await until { !bar.debugCount.isEmpty }
+        #expect(bar.debugCount == "\(1000.formatted())+")
+        #expect(bar.debugCountInFull?.contains("1") == true && bar.debugCountInFull != bar.debugCount)
     }
 }

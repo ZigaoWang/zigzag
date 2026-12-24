@@ -750,7 +750,7 @@ final class PageCardView: NSView {
             // Under the header while it's on the card; lent to the bar, the header isn't here.
             if header.superview === clip { clip.addSubview(view, positioned: .below, relativeTo: header) } else { clip.addSubview(view) }
         }
-        tellFileBarRoom()
+        tellBarsRoom()
     }
 
     /// Out of sight under something opaque (the tab overview): the page is hidden, not just see-through, so WebKit
@@ -1492,8 +1492,9 @@ final class PageCardView: NSView {
     }
     /// The room taken at the page's top by its split strip, a file's bar and an AI app's strip: what floats over the page
     /// starts under it.
-    var topRoom: CGFloat { aiStripRoom + max(headerOnCard ? PaneHeaderView.height : 0, fileBarRoom) }
-    private var toldFileBarRoom: CGFloat = 0
+    var topRoom: CGFloat { aiStripRoom + barsRoom }
+    private var barsRoom: CGFloat { max(headerOnCard ? PaneHeaderView.height : 0, fileBarRoom) }
+    private var toldBarsRoom: CGFloat = 0
     /// Told when the strip's or a file bar's room changes, with the slide it changes over (nil: at once), for what
     /// sits under them.
     var onTopRoom: ((TimeInterval?, CAMediaTimingFunction) -> Void)?
@@ -1648,10 +1649,10 @@ final class PageCardView: NSView {
         needsLayout = true
     }
 
-    private func tellFileBarRoom() {
-        let room = fileBarRoom
-        guard room != toldFileBarRoom else { return }
-        toldFileBarRoom = room
+    private func tellBarsRoom() {
+        let room = barsRoom
+        guard room != toldBarsRoom else { return }
+        toldBarsRoom = room
         onTopRoom?(nil, Tokens.Motion.Role.drawer.timing)
     }
 
@@ -1659,7 +1660,7 @@ final class PageCardView: NSView {
     /// the page.
     private func refreshDocument() {
         refreshFileHeader()
-        tellFileBarRoom()
+        tellBarsRoom()
         let owner = (webView as? BrowserWebView)?.owner
         let viewer: NSView? = owner?.pdfViewer ?? owner?.quickLookViewer ?? owner?.settingsView
         guard viewer !== document else { return }

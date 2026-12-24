@@ -262,16 +262,20 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
     private func watchEscape() {
         guard escapeMonitor == nil else { return }
         escapeMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
-            guard let self, event.keyCode == 53, self.isVisible, event.window === self.window?.window,
-                  // Caps Lock on doesn't count.
-                  event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
-                  // Mid-word in a Chinese or Japanese input method, Esc belongs to it.
-                  !Self.isComposing(event.window?.firstResponder),
-                  // Something else in front (the address bar, a panel, a menu) takes its own Esc first.
-                  self.window?.findBarIsCovered != true else { return event }
+            guard let self, self.takesEscape(event) else { return event }
             self.hide()
             return nil
         }
+    }
+
+    private func takesEscape(_ event: NSEvent) -> Bool {
+        event.keyCode == 53 && isVisible && event.window === window?.window
+            // Caps Lock on doesn't count.
+            && event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+            // Mid-word in a Chinese or Japanese input method, Esc belongs to it.
+            && !Self.isComposing(event.window?.firstResponder)
+            // Something else in front (the address bar, a panel, a menu) takes its own Esc first.
+            && window?.findBarIsCovered != true
     }
 
     private static func isComposing(_ responder: NSResponder?) -> Bool { (responder as? NSTextInputClient)?.hasMarkedText() == true }
@@ -607,6 +611,9 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
 
     /// What the count beside the field says ("2 of 3", "No matches").
     var debugCount: String { countLabel.stringValue }
+    var debugCountInFull: String? { countLabel.toolTip }
+    var debugTicks: Int { ticks.snapshot.marks.count }
+    func debugTakesEsc(_ event: NSEvent) -> Bool { takesEscape(event) }
     var debugArrowsEnabled: Bool { previousButton.isEnabled && nextButton.isEnabled }
 
     /// Where the bar is, and which PDF it last searched (`panestate`).

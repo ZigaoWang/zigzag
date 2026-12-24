@@ -182,6 +182,9 @@
   Test: PaneStripsTests.openLocationStillEditsTheAddress
 - Click a pane's address → that pane gets focus and the command bar opens over the address to edit it.
   Test: SplitCloseTests.aPanesAddressEditsThatPane
+- A site's question, a notice, the find bar or a message in a split → under its page's strip, never over it; the find bar is never wider than its page.
+  Test: PaneStripsTests.whatFloatsOverAPageStartsUnderItsStrip
+  Test: FindCountTests.theBarFitsANarrowPage
 - Back, Forward and Reload on a strip → act on that pane's page only.
   Test: SplitCloseTests.aStripsButtonsActOnItsOwnPane
 - Swap on a strip → the two pages trade places on screen at once; the page you're in stays yours, and a click on a pane picks the page shown there.
