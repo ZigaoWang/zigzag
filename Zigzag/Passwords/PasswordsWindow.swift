@@ -1069,6 +1069,8 @@ private final class DetailView: NSView, NSTextFieldDelegate {
                 }
                 toast(String(localized: "Saved", comment: "Toast after changes to a login are saved."))
                 then?()
+            } catch PasswordStore.Failure.keychain(errSecDuplicateItem) {
+                toast(String(localized: "This site already has a saved password for that username.", comment: "Toast in the Passwords window when a login is given a username that another login of the same site has."))
             } catch {
                 toast(String(localized: "Couldn’t save the changes. Try again.", comment: "Toast when changes to a login couldn't be saved."))
             }

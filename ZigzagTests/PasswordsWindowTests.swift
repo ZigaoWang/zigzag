@@ -222,6 +222,21 @@ import Testing
         #expect(buttons.filter { !$0.isHiddenOrHasHiddenAncestor }.count == 1)
     }
 
+    /// Trying again could never work: another login has that username (#1057).
+    @Test func aUsernameTheSiteAlreadyHasSaysSo() async throws {
+        try await save("a.test", "sam")
+        let edited = try await save("a.test", "bob")
+        let (window, view) = try await openEditing(edited)
+        defer { window.close() }
+        fields(view)[0].stringValue = "sam"
+        try press("Save", in: view)
+        _ = await until { toast(in: view) != nil }
+        #expect(toast(in: view)?.label.stringValue == String(localized: "This site already has a saved password for that username."))
+        #expect(fields(view).count == 3)
+        let names = try await vault.all().map(\.username).sorted()
+        #expect(names == ["bob", "sam"])
+    }
+
     private func question(in view: PasswordsView) throws -> ConfirmSheet {
         try #require(view.subviews.lazy.compactMap { $0 as? ConfirmSheet }.last, "no question")
     }

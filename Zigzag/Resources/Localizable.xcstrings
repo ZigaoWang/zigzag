@@ -198164,6 +198164,89 @@
         }
       }
     },
+    "This site already has a saved password for that username." : {
+      "comment" : "Toast in the Passwords window when a login is given a username that another login of the same site has.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diesen Benutzernamen ist auf dieser Website bereits ein Passwort gesichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este sitio ya tiene una contraseña guardada para ese nombre de usuario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce site a déjà un mot de passe enregistré pour ce nom d’utilisateur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo sito ha già una password salvata per quel nome utente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサイトには、そのユーザ名のパスワードがすでに保存されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 사이트에는 해당 사용자 이름으로 저장된 암호가 이미 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor die gebruikersnaam is op deze website al een wachtwoord bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta witryna ma już zachowane hasło dla tej nazwy użytkownika."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este site já tem uma senha salva para esse nome de usuário."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этом сайте уже есть сохранённый пароль для этого имени пользователя."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sitede bu kullanıcı adı için zaten kaydedilmiş bir parola var."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此网站已存储了该用户名的密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此網站已儲存了該使用者名稱的密碼。"
+          }
+        }
+      }
+    },
     "This site asks to be visited only over a secure connection, so it can’t be opened with this certificate." : {
       "comment" : "Under Details on the page Zigzag shows for a site whose certificate can't be trusted, in place of Visit this site anyway, for a site that uses HSTS.",
       "localizations" : {
