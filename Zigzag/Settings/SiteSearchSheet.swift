@@ -139,7 +139,9 @@ enum SiteSearchSheet {
                 let now = typed()
                 switch site {
                 case .new: SiteSearches.save(now)
-                case .custom: SiteSearches.save(now)
+                case .custom(let custom):
+                    // Saving it whole is refused while another site has its shortcut.
+                    if unchanged() { SiteSearches.setEnabled(toggle.isOn, custom: custom.id) } else { SiteSearches.save(now) }
                 case .learned(let learned):
                     if !unchanged() { SiteSearches.editLearned(learned.domain, name: now.name, keyword: now.keyword, template: now.template, isEnabled: now.isEnabled) }
                     SiteSearches.setEnabled(toggle.isOn, learned: learned.domain)

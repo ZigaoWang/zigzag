@@ -42,6 +42,7 @@
 - The Edit sheet, the same for every list → name, shortcut, search address and a Search with Tab switch; under them the address bar as it will look (the shortcut and Tab as keys, an example search, an arrow, the site's icon and domain), or what's wrong. Delete in the same place for every site: a site you added after asking, one you searched on or one of Zigzag's own at once. Reset to Default once one of Zigzag's own is changed. Only the switch changed → the site is turned on or off where it is.
   Test: SiteSearchLearningTests.deleteIsInEveryEditSheet
   Test: SiteSearchLearningTests.theSheetSwitchOnlyTurnsASiteOnOrOff
+  Test: SiteSearchLearningTests.theSheetSwitchWorksWhileTwoSitesShareAShortcut
 - The search address → any page of the site's results, pasted: where the words go is found as the example's words, zigzag, the part of the address sites use for search (q, query, search_query, k, keyword and the like) or the step after /search/, and shown as a "search term" pill in the address under the field; empty, the field says in two steps how to fill it. One with %s or {query} as before. A site's address shows with the example's words in place of %s.
   Test: SiteSearchLearningTests.aPastedResultsAddressBecomesTheSearchAddress
 - A pasted address with its search words deleted → a usual name with words in it still wins, as above; else the one emptied part (`?s=`, a bare `?s`) is where they go; with more than one emptied, the one with a usual name, else none.

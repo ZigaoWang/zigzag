@@ -999,6 +999,22 @@ import WebKit
         }
     }
 
+    /// Two sites with one shortcut, as a restored built-in and yours: yours still switches off (#1057).
+    @Test func theSheetSwitchWorksWhileTwoSitesShareAShortcut() async throws {
+        try await withStore {
+            SiteSearches.delete(builtIn: "youtube")
+            let mine = try #require(SiteSearches.save(CustomSiteSearch(name: "Mine", keyword: "yt", template: "https://127.0.0.1:9/?q=%s")))
+            SiteSearches.restoreBuiltIns()
+            #expect(SiteSearch.match("yt")?.name == "Mine")
+            let sheet = SiteSearchSheet.show(.custom(mine), in: NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600)))
+            try #require(sheet.selfAndDescendants(of: Toggle.self).first).isOn = false
+            sheet.revalidate()
+            sheet.debugAnswer(true)
+            #expect(SiteSearches.custom.map(\.isEnabled) == [false] && SiteSearches.custom.first?.keyword == "yt")
+            #expect(SiteSearch.match("yt")?.name == "YouTube")
+        }
+    }
+
     @Test func aPastedResultsAddressBecomesTheSearchAddress() {
         #expect(SiteSearches.template(pasted: "https://www.youtube.com/results?search_query=zigzag") == "https://www.youtube.com/results?search_query=%s")
         #expect(SiteSearches.template(pasted: "https://mail.google.com/mail/u/0/#search/ZigZag") == "https://mail.google.com/mail/u/0/#search/%s")
