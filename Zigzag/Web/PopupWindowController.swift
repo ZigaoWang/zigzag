@@ -479,6 +479,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     /// The site whose page was last committed here, so a private pop-up keeps its zoom from page to page on it.
     private var zoomHost: String?
+    /// The zoom of a page with no site (an extension's own), given back when the window returns to one.
+    private var plainZoom: CGFloat = 1
 
     /// As in a tab: kept for the site, except in private.
     private func setZoom(_ zoom: CGFloat) {
@@ -884,14 +886,18 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         shownURL = webView.url
         errorShownFor = ErrorPage.committed(navigation, in: webView) ? webView.url : nil
         updateHeader()
-        // The site's zoom, as in a tab; an extension's own page is left as it is.
+        // The site's zoom, as in a tab.
         if let url = Self.movableURL(webView.url) {
+            if zoomHost == nil { plainZoom = webView.pageZoom }
             let host = HistoryStore.normalizedHost(url)
             if !(isPrivate && host == zoomHost) {
                 let zoom = ZoomLevels.zoom(for: url)
                 if webView.pageZoom != zoom { webView.pageZoom = zoom }
             }
             zoomHost = host
+        } else if zoomHost != nil {
+            webView.pageZoom = plainZoom
+            zoomHost = nil
         }
     }
 

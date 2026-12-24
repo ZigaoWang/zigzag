@@ -110,8 +110,9 @@
   Test: MenuShortcutsTests.bookmarksKeepChromesKeysAndBookmarkPageHasNone
 - ⌘+ (or ⌘=) / ⌘− → zoom in or out by steps, saved per site; ⌘0 → back to the default page zoom in Settings.
   Test: ZoomStepperTests.stepsInAndOutThroughTheLevels
-- A pop-up window → each site in it shows at its saved zoom, or the default page zoom, as in a tab; in a private one, a zoom you choose lasts while the page stays on that site.
+- A pop-up window → each site in it shows at its saved zoom, or the default page zoom, as in a tab; in a private one, a zoom you choose lasts while the page stays on that site. An extension's own page there has its own zoom, not the one of a site shown before it.
   Test: PopupWindowTests.aPopUpShowsEachSiteAtItsZoom
+  Test: PopupWindowTests.aPageWithNoSiteHasItsOwnZoomBackInAPopUp
   Test: PopupWindowTests.aPrivatePopUpKeepsYourZoomWhileOnTheSite
 - ⌘P → print; a PDF prints as itself.
   No test yet.

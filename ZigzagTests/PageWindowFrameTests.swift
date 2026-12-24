@@ -185,6 +185,24 @@ struct PageWindowFrameTests {
         #expect(popup.webView.pageZoom == ZoomLevels.defaultZoom)
     }
 
+    /// A page with no site, like an extension's own, isn't left at the zoom of the site the window showed before it.
+    @Test func aPageWithNoSiteHasItsOwnZoomBackInAPopUp() async throws {
+        let kept = try #require(URL(string: "https://popup-zoom-kept.example/")), blank = try #require(URL(string: "about:blank"))
+        ZoomLevels.set(1.5, for: kept)
+        defer { ZoomLevels.forget(host: "popup-zoom-kept.example") }
+        let popup = popup()
+        defer { popup.close() }
+        #expect(popup.revealHeldPage())
+        for zoom: CGFloat in [1, 1.25] {
+            try await show(blank, in: popup)
+            popup.webView.pageZoom = zoom
+            try await show(kept, in: popup)
+            #expect(popup.webView.pageZoom == 1.5)
+            try await show(blank, in: popup)
+            #expect(popup.webView.pageZoom == zoom)
+        }
+    }
+
     /// In a private pop-up a zoom you choose isn't kept for the site: it lasts while the page stays on it.
     @Test func aPrivatePopUpKeepsYourZoomWhileOnTheSite() async throws {
         let kept = try #require(URL(string: "https://popup-zoom-private.example/")), other = try #require(URL(string: "https://popup-zoom-other.example/"))
