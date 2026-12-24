@@ -160,8 +160,10 @@ final class TabPreviewController {
     weak var debugRow: NSView?
     #endif
 
-    /// A menu is open (row context menu or menu bar): no preview half under it.
+    /// One of the Mac's menus is open (the menu bar's): no preview half under it.
     private var menuOpen = false
+    /// A row's own menu opens: the same.
+    private var menuToken: SignalToken?
     // Set once in init and only let go in deinit.
     nonisolated(unsafe) private var menuTokens: [NSObjectProtocol] = []
 
@@ -176,6 +178,7 @@ final class TabPreviewController {
                 MainActor.assumeIsolated { self?.menuOpen = false }
             },
         ]
+        menuToken = MenuPanel.opened.observe { [weak self] in self?.hide() }
     }
 
     isolated deinit {
@@ -186,7 +189,7 @@ final class TabPreviewController {
 
     func hover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?) {
         // No preview over an open panel or menu, or for a tab under the mini player while hovering or dragging it.
-        guard !menuOpen, controller?.hasFloatingPanel != true, controller?.miniPlayer.isUnderPointer != true, let row, tab != nil || bookmark != nil else {
+        guard !menuOpen, MenuPanel.current == nil, controller?.hasFloatingPanel != true, controller?.miniPlayer.isUnderPointer != true, let row, tab != nil || bookmark != nil else {
             // One about to appear doesn't: leaving the row, or starting to drag it, means you've moved on.
             showWork?.cancel()
             showWork = nil

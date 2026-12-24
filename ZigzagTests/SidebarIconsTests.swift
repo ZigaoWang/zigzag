@@ -3520,6 +3520,57 @@ struct SidebarIconsTests {
         #expect(!previews.isTicking)
     }
 
+    /// The whole sidebar, on screen but away from the pointer, with the second of two tabs selected.
+    private func withPreviews(_ body: (BrowserWindowController, [Tab]) async throws -> Void) async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = ["GitHub", "News"].map { manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: $0) }
+        manager.select(tabs[1])
+        let kept = BrowserRootView.defaults, name = "SidebarIconsTests.previews"
+        BrowserRootView.defaults = UserDefaults(suiteName: name)!
+        defer { BrowserRootView.defaults.removePersistentDomain(forName: name); BrowserRootView.defaults = kept }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 640),
+                                                 sidebarVisible: true)
+        defer { controller.previews.hide(); controller.previews.debugRow = nil; controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        controller.window?.orderFrontRegardless()
+        controller.sidebar.layoutSubtreeIfNeeded()
+        try await body(controller, tabs)
+    }
+
+    /// Rests the pointer on `row` for as long as a card takes to come.
+    private func rest(on row: NSView, _ tab: Tab, bookmark: Bookmark? = nil, in controller: BrowserWindowController) async throws {
+        controller.previews.debugRow = row
+        controller.previews.hover(tab, row: row, bookmark: bookmark)
+        try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay * 1.5))
+    }
+
+    /// A row's own menu keeps the page's card away as the Mac's menus do: the one about to come, the one that's out,
+    /// and any other while it's open.
+    @Test func noPreviewBesideARowsOpenMenu() async throws {
+        try await withPreviews { controller, tabs in
+            let previews = controller.previews
+            let row = try #require(controller.sidebar.list.row(for: tabs[0]) as? InteractiveView)
+            previews.debugRow = row
+            previews.hover(tabs[0], row: row, bookmark: nil)
+            #expect(row.showContextMenu())
+            let menu = try #require(MenuPanel.current)
+            defer { MenuPanel.current?.close(animated: false) }
+            try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay * 1.5))
+            #expect(!previews.isShowing)
+            try await rest(on: row, tabs[0], in: controller)
+            #expect(!previews.isShowing)
+            menu.close(animated: false)
+            try await rest(on: row, tabs[0], in: controller)
+            try #require(previews.isShowing)
+            #expect(row.showContextMenu())
+            #expect(!previews.isShowing && !previews.isTicking)
+        }
+    }
+
     // MARK: The edge
 
     @Test(arguments: [false, true])

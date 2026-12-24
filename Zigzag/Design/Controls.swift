@@ -2430,6 +2430,8 @@ final class MenuPanel: FloatingPanelView {
     /// The menu that's open, if any. Panels that close on Esc or a click elsewhere leave those to it while it's open.
     static weak var current: MenuPanel?
     static func isOpen(in window: NSWindow?) -> Bool { current.map { $0.window === window } ?? false }
+    /// A menu opened, in any window: its own `NSMenu.didBeginTrackingNotification`.
+    static let opened = Signal<Void>()
     private(set) weak var anchor: NSView?
     /// Where it opened, in window terms: the pointer for a right-click's menu, the middle of a button for its own.
     private var openedAt = NSPoint.zero
@@ -2750,6 +2752,7 @@ final class MenuPanel: FloatingPanelView {
         }
         menu.arrive()
         current = menu
+        opened.send()
         // Opened by a press still down: it follows that press, unless a finger's (`TouchHold` has its own).
         if let press = openingPress, !menu.isTouchSized, !openingForTouch { menu.beginPress(press, on: button) }
         menu.watch(window)
