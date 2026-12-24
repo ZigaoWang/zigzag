@@ -274,23 +274,19 @@ enum BookmarkExchange {
         await change(profile, in: nil) { mergeAdded(bookmarks, into: &$0) }
     }
 
-    /// Merges off the main thread into the bookmarks as they are, and puts the result in as one change; merged
-    /// again if they changed meanwhile. Returns the exact pages and folders it added, or an empty result.
+    /// Merges off the main thread into the bookmarks as they are, and puts the result in as one change; merged again
+    /// if they changed meanwhile, and after three times on the main thread, where they can't. Returns the exact pages
+    /// and folders it added, or an empty result.
     private static func change(_ profile: UUID, in controller: BrowserWindowController?,
                                _ merge: @escaping @Sendable (inout BookmarkTree) -> Added) async -> Added {
         let store = BookmarkStore.shared
         await withCheckedContinuation { done in store.whenLoaded { done.resume() } }
-        for _ in 0..<3 {
+        var tries = 0
+        while true {
+            tries += 1
             let before = store.tree(profile)
-            let (after, added, entries) = await Task.detached(priority: .userInitiated) { () -> (BookmarkTree, Added, [UUID: BookmarkStore.Entry]) in
-                var tree = before
-                let added = merge(&tree)
-                var entries: [UUID: BookmarkStore.Entry] = [:]
-                for id in added.pages {
-                    if let page = tree[id] { entries[id] = BookmarkStore.Entry(page) }
-                }
-                return (tree, added, entries)
-            }.value
+            let (after, added, entries) = tries > 3 ? merged(before, merge)
+                                                    : await Task.detached(priority: .userInitiated) { merged(before, merge) }.value
             guard store.tree(profile) == before else { continue }
             guard !added.isEmpty else { return added }
             store.importing.send((true, profile))
@@ -300,7 +296,17 @@ enum BookmarkExchange {
                                              profile: profile, from: after, to: before)
             return added
         }
-        return Added()
+    }
+
+    nonisolated private static func merged(_ before: BookmarkTree, _ merge: (inout BookmarkTree) -> Added)
+        -> (tree: BookmarkTree, added: Added, entries: [UUID: BookmarkStore.Entry]) {
+        var tree = before
+        let added = merge(&tree)
+        var entries: [UUID: BookmarkStore.Entry] = [:]
+        for id in added.pages {
+            if let page = tree[id] { entries[id] = BookmarkStore.Entry(page) }
+        }
+        return (tree, added, entries)
     }
 
     // MARK: Exporting

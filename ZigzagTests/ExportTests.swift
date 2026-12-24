@@ -999,6 +999,30 @@ import Testing
         #expect(store.tree(profile) == mine)
     }
 
+    /// Bookmarks that change all through the merge, as a sync's do, never keep the backup's out.
+    @Test func bookmarksThatKeepChangingLetTheBackupsIn() async throws {
+        let (file, profile, _, done) = try await bookmarksBackup()
+        defer { done() }
+        let store = BookmarkStore.shared, mine = BookmarkStoreTests.page("mine", "Mine")
+        store.update(profile) { $0.add(mine, to: $0.other) }
+        // One change waits on the main thread at every moment of the restore, so each merge finds the tree changed.
+        let changing = Task { () -> Int in
+            var changes = 0
+            while !Task.isCancelled {
+                changes += 1
+                store.update(profile) { $0.rename(mine.id, to: "Mine \(changes)") }
+                await Task.yield()
+            }
+            return changes
+        }
+        let summary = await ZigzagBackup.restore(file, settings: false)
+        changing.cancel()
+        let changes = await changing.value
+        #expect(summary.bookmarks == 4)
+        #expect(store.tree(profile)[mine.id]?.title == "Mine \(changes)")
+        #expect(store.tree(profile).allPages.count == 5)
+    }
+
     /// Stopped as its bookmarks land: the History after them doesn't come and your settings stay, and Undo It takes the
     /// bookmarks back.
     @Test func aStoppedRestoreLeavesYourSettingsAlone() async throws {

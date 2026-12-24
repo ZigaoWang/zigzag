@@ -59,6 +59,7 @@
   Test: ExportTests.restoringBringsBookmarksBackOnce
   Test: ExportTests.aBackupsFolderGoesIntoTheOneOfItsName
   Test: ExportTests.restoredBookmarksAreTakenBackByUndoIt
+  Test: ExportTests.bookmarksThatKeepChangingLetTheBackupsIn
   Test: ExportTests.aBackupWithoutSectionsIsNotReadButAMissingOneIsCounted
 - A bookmark in a backup that can't be read, or whose address is neither a web page nor a file → left out and counted as skipped; the rest come.
   Test: ExportTests.aDamagedBookmarkIsLeftOutOfABackup
