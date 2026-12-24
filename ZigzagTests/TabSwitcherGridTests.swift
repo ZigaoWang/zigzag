@@ -186,6 +186,18 @@ struct TabSwitcherGridTests {
             #expect(!controller.isShowingReader)
         }
     }
+
+    /// ⌘T over the overview: it makes way, and what you type goes to the command bar, not to the page coming back.
+    @Test func theCommandBarOpenedOverTheOverviewHasTheKeyboard() async throws {
+        try await inOverview { controller, window, _ in
+            controller.newTab(nil)
+            #expect(controller.commandBar.debugFieldHasKeys)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!controller.desk.isVisible)
+            #expect(controller.commandBar.isVisible)
+            #expect(controller.commandBar.debugFieldHasKeys, "\(String(describing: window.firstResponder))")
+        }
+    }
 }
 
 /// Picking, closing and carrying cards in Show All Tabs.

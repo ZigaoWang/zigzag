@@ -800,8 +800,8 @@ final class DeskController {
             #if DEBUG
             self?.meter.mark("tab selected")
             #endif
-            // Opened again in the meantime: the desk keeps the keyboard.
-            guard self?.transition == id else { return }
+            // Opened again in the meantime: the desk keeps the keyboard, as the command bar it made way for does.
+            guard self?.transition == id, !controller.commandBar.isVisible else { return }
             if let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
         }
         // Back on a tab: the guide's overview step is done.
