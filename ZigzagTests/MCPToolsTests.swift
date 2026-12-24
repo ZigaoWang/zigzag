@@ -141,18 +141,18 @@ struct MCPToolsTests {
     @Test func aToolFromBeforeStopNeverActsAfter() {
         let control = AgentControl()
         let tab = Tab(url: URL(string: "https://example.com"), spaceID: UUID())
-        let began = control.generation
-        #expect(!control.stopped(since: began))
+        let began = control.generation(of: tab.id)
+        #expect(!control.stopped(since: began, on: tab.id))
         control.touch(tab, by: MCPClient(key: "s1", name: "Inspector"))
         control.stop(tab.id)
-        #expect(control.stopped(since: began))
+        #expect(control.stopped(since: began, on: tab.id))
         control.reset()
         #expect(!control.isStopped(tab.id))
-        #expect(control.stopped(since: began))
-        let again = control.generation
-        #expect(!control.stopped(since: again))
+        #expect(control.stopped(since: began, on: tab.id))
+        let again = control.generation(of: tab.id)
+        #expect(!control.stopped(since: again, on: tab.id))
         control.reset()
-        #expect(control.stopped(since: again))
+        #expect(control.stopped(since: again, on: tab.id))
     }
 
     // MARK: The page script, in a real page

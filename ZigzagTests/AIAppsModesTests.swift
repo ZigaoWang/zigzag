@@ -580,12 +580,50 @@ struct GivenTabsTests {
     @Test func takeBackStopsAnInFlightTool() {
         let control = AgentControl()
         let tab = Tab(url: URL(string: "https://given.example/"), spaceID: Library.shared.spaces[0].id)
+        let other = Tab(url: URL(string: "https://other.example/"), spaceID: Library.shared.spaces[0].id)
         control.give(tab, isPrivate: false)
+        control.give(other, isPrivate: false)
         control.touch(tab, by: app)
-        let generation = control.generation
+        let began = control.generation(of: tab.id), elsewhere = control.generation(of: other.id)
         control.takeBack(tab.id)
-        #expect(control.stopped(since: generation))
+        #expect(control.stopped(since: began, on: tab.id))
         #expect(!control.isGiven(tab.id) && !control.isUsing(tab.id))
+        // Given again, what ran before the tab was taken back is still stopped.
+        control.give(tab, isPrivate: false)
+        #expect(control.stopped(since: began, on: tab.id))
+        #expect(!control.stopped(since: elsewhere, on: other.id))
+        control.takeBackAll()
+        #expect(control.stopped(since: elsewhere, on: other.id))
+    }
+
+    /// Take Back is for that tab only: a tool waiting in another one goes on.
+    @Test func takingOneTabBackLeavesTheOthers() async throws {
+        let server = try LocalPageServer { _, _ in .html("<title>Page</title><p>Not yet</p>") }
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager in
+            let first = manager.newTab(url: base, select: false), second = manager.newTab(url: base, select: false)
+            let page = second.ensureWebView()
+            try #require(await until { !page.isLoading && page.title == "Page" })
+            AgentControl.shared.give(first, isPrivate: false)
+            AgentControl.shared.give(second, isPrivate: false)
+            let wait = Task { await MCPBrowser.run(.waitFor(id(second), .text("Ready"), timeoutMs: 10_000), client: app) }
+            try #require(await until { MCPWait.count == 1 })
+            AgentControl.shared.takeBack(first.id)
+            // A wait looks a few times a second whether it may go on.
+            try await Task.sleep(for: .milliseconds(400))
+            #expect(MCPWait.count == 1)
+            page.evaluateJavaScript("document.querySelector('p').textContent = 'Ready'", completionHandler: nil)
+            let found = await wait.value
+            #expect(!found.isError && found.structured?["matched"]?.string == "text")
+            // Taken back itself, it ends, given again or not.
+            let ending = Task { await MCPBrowser.run(.waitFor(id(second), .text("Never"), timeoutMs: 10_000), client: app) }
+            try #require(await until { MCPWait.count == 1 })
+            AgentControl.shared.takeBack(second.id)
+            AgentControl.shared.give(second, isPrivate: false)
+            let ended = await ending.value
+            #expect(ended.isError && ended.content.first?["text"]?.string == MCPSafety.message(.stopped))
+        }
     }
 
     /// Grants end on closing the tab, Stop, another choice, Reset Key (`reset`) and quitting (never saved).

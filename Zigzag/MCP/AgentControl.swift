@@ -21,7 +21,9 @@ final class AgentControl {
     let changed = Signal<Void>()
     private(set) var stopped: Set<UUID> = []
     /// Bumped on every Stop and when the setting turns off, so earlier tool calls never act after.
-    private(set) var generation = 0
+    private var generation = 0
+    /// How often each tab was taken back. Never cleared, so a tool running in one stops even if it's given again.
+    private var takeBacks: [UUID: Int] = [:]
     /// Told when you press Stop: every AI app is cut off.
     var onStop: ((MCPClient) -> Void)?
     private var quietTimer: Timer?
@@ -148,7 +150,7 @@ final class AgentControl {
         openedByApps.remove(id)
         inUse[id] = nil
         endActivity(id)
-        generation += 1
+        takeBacks[id, default: 0] += 1
         refresh()
     }
 
@@ -159,7 +161,7 @@ final class AgentControl {
         openedByApps = []
         inUse = inUse.filter { !ids.contains($0.key) }
         ids.forEach(endActivity)
-        generation += 1
+        for id in ids { takeBacks[id, default: 0] += 1 }
         refresh()
     }
 
@@ -270,8 +272,10 @@ final class AgentControl {
 
     func isStopped(_ id: UUID) -> Bool { stopped.contains(id) }
 
-    /// Stopped or turned off since `generation` was read.
-    func stopped(since generation: Int) -> Bool { self.generation != generation }
+    /// What a tool notes of its tab as it starts: every Stop, and each time that tab was taken back.
+    func generation(of id: UUID) -> Int { generation + takeBacks[id, default: 0] }
+    /// Stopped, turned off, or this tab taken back since `generation(of:)` was read.
+    func stopped(since generation: Int, on id: UUID) -> Bool { self.generation(of: id) != generation }
     /// An AI app is using the tab: it's in use (`Tab.isInUse`), so nothing puts it away under the app.
     func isUsing(_ id: UUID) -> Bool { inUse[id] != nil }
 

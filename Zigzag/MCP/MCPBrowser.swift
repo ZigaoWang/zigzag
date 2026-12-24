@@ -22,8 +22,6 @@ enum MCPBrowser {
     static func run(_ command: MCPCommand, client: MCPClient) async -> MCPToolResult {
         // Turned off while the request was on its way: nothing happens.
         guard MCPService.isOn else { return .error("Zigzag's MCP server was turned off in Settings.") }
-        // Never continue after Stop or an off/on toggle while waiting.
-        let generation = AgentControl.shared.generation
         switch command {
         case .listTabs:
             // With only tabs you give them there's no tab in front to show the bar over.
@@ -42,6 +40,8 @@ enum MCPBrowser {
         case .success(let value): found = value
         }
         let tab = found.tab
+        // Never continue after Stop, an off/on toggle or Take Back on this tab while waiting.
+        let generation = AgentControl.shared.generation(of: tab.id)
         // Only tabs you give them: your view and your tabs stay yours.
         if givenOnly {
             switch command {
@@ -530,7 +530,7 @@ enum MCPBrowser {
     /// Why a tool can't go on with the tab's page now, after a wait: checked again each time one ends.
     private static func refusal(for tab: Tab, webView: WKWebView, since generation: Int) -> MCPSafety.Refusal? {
         MCPSafety.refusal(url: webView.url ?? tab.url, isPrivate: tab.isPrivate,
-                          stopped: AgentControl.shared.isStopped(tab.id) || AgentControl.shared.stopped(since: generation),
+                          stopped: AgentControl.shared.isStopped(tab.id) || AgentControl.shared.stopped(since: generation, on: tab.id),
                           errorPage: tab.showsErrorPage, on: MCPService.isOn, outsideHeadless: outsideHeadless(tab), notGiven: notGiven(tab))
     }
 
