@@ -248,6 +248,25 @@ struct SiteSignInTests {
         }
     }
 
+    /// Stop while an extension is still being asked, then Reload: the sheet asks for the new load.
+    @Test func reloadAfterStopAsksAgain() async throws {
+        let (bridge, _) = bridge(listening: ["slow"]) { bridge, id, request in self.answer(bridge, id, request, [:], after: .milliseconds(600)) }
+        AuthenticationPrompt.debugExtensions = { await bridge.ask([:], of: ["slow"]) }
+        defer { AuthenticationPrompt.debugExtensions = nil }
+        try await sideBySide { window, tabs in
+            let page = try #require(tabs[0].webView)
+            let stopped = signIn(on: page, in: window)
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(!PageDialogSheet.isUp(on: page))
+            tabs[0].stopLoading()
+            let reloaded = signIn(on: page, in: window)
+            #expect(await stopped.value == .cancelAuthenticationChallenge)
+            try #require(try await until { PageDialogSheet.isUp(on: page) }, "never asked")
+            PageDialogSheet.debugConfirm()
+            #expect(await reloaded.value == .useCredential)
+        }
+    }
+
     private final class Said { var answer: URLSession.AuthChallengeDisposition? }
 
     /// A second sign-in waits behind the first, or behind a message, which Stop leaves up.
@@ -290,6 +309,23 @@ struct SiteSignInTests {
             try #require(try await until { PageDialogSheet.isUp(on: second) }, "never asked")
             PageDialogSheet.debugConfirm()
             #expect(await secondAnswer.value == .useCredential)
+        }
+    }
+
+    /// The other was stopped too while it waited: nothing asks for it once the first has gone.
+    @Test func aWaitingPageStoppedTooNeverAsks() async throws {
+        try await sideBySide { window, tabs in
+            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            _ = signIn(on: first, in: window)
+            #expect(try await until { PageDialogSheet.isUp(on: first) })
+            let secondAnswer = signIn(on: second, in: window)
+            try await Task.sleep(for: .milliseconds(200))
+            tabs[1].stopLoading()
+            #expect(PageDialogSheet.isUp(on: first))
+            tabs[0].stopLoading()
+            try await Task.sleep(for: .milliseconds(200))
+            try #require(!PageDialogSheet.isUp(on: second), "asked for a load that was stopped")
+            #expect(await secondAnswer.value == .cancelAuthenticationChallenge)
         }
     }
 

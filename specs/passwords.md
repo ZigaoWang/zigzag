@@ -117,9 +117,12 @@
   Test: PasswordSafetyTests.signInSheetFillsInOnlyThisAddresssLogin
 - An extension that answers sign-ins (1Password) → its name and password sign in, before the sheet or while it's up.
   Test: SiteSignInTests.aLateNameAndPasswordFillsTheSheet
-- Go to another page, or press Stop, with the sheet up → it goes, unanswered, once that page arrives or the load stops. A page beside it waiting for the same sign-in then asks for itself.
+- Go to another page, or press Stop, with the sheet up → it goes, unanswered, once that page arrives or the load stops. A page beside it waiting for the same sign-in then asks for itself, unless it was stopped or went elsewhere too.
   Test: SiteSignInTests.stopTakesTheSignInAway
   Test: SiteSignInTests.aPageStillWaitingAsksOnceTheOneThatAskedHasGone
+  Test: SiteSignInTests.aWaitingPageStoppedTooNeverAsks
+- Stop while an extension is still being asked, then Reload → the new load asks for itself, with its own sheet.
+  Test: SiteSignInTests.reloadAfterStopAsksAgain
 - Stop with a second sign-in waiting behind the first, or behind a message from the page → it never shows; the message stays.
   Test: SiteSignInTests.stopTakesASignInStillWaitingToo
 - The proxy pages go through asks to sign in, and the page it asks on stops or goes elsewhere → its sheet stays up, and its answer is for every page waiting.
