@@ -7,22 +7,24 @@ import WebKit
 /// of an extension that isn't loaded.
 @MainActor @Suite(.serialized)
 struct ExtensionTabStateTests {
-    private static func manifest(_ permissions: [String]) -> String {
+    private static func manifest(_ permissions: [String], popup: Bool) -> String {
         """
         {"manifest_version":3,"name":"Tab state probe","version":"1.0","permissions":[\(permissions.map { "\"\($0)\"" }.joined(separator: ","))],
+         \(popup ? #""action":{"default_popup":"page.html"},"# : "")
          "browser_specific_settings":{"gecko":{"id":"tab-state@zigzag.test"}}}
         """
     }
 
-    /// A profile with one extension of `kind`, a window on it with four loaded tabs, and a page of the extension's.
-    private func world(_ kind: ExtensionKind, permissions: [String] = ["tabs", "sessions", "storage"], _ body: (WKWebView, TabManager, [Tab], WKWebExtensionContext, Profile) async throws -> Void) async throws {
+    /// A profile with one extension of `kind`, with a popup or not, a window on it with four loaded tabs, and a page of
+    /// the extension's.
+    private func world(_ kind: ExtensionKind, permissions: [String] = ["tabs", "sessions", "storage"], popup: Bool = false, _ body: (WKWebView, TabManager, [Tab], WKWebExtensionContext, Profile) async throws -> Void) async throws {
         let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title><p>\(path)</p>") }
         let site = try await server.start()
         defer { server.stop() }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-tab-state-\(UUID().uuidString)")
         let package = folder.appendingPathComponent("Probe", isDirectory: true)
         try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
-        try Data(Self.manifest(permissions).utf8).write(to: package.appendingPathComponent("manifest.json"))
+        try Data(Self.manifest(permissions, popup: popup).utf8).write(to: package.appendingPathComponent("manifest.json"))
         try Data("<!doctype html><title>page</title>".utf8).write(to: package.appendingPathComponent("page.html"))
         ExtensionStore.rootOverride = folder.appendingPathComponent("Extensions", isDirectory: true)
         ExtensionStore.forgetWhatWasRead()
@@ -260,6 +262,23 @@ struct ExtensionTabStateTests {
         try await world(.chromium) { page, _, _, _, _ in
             let kind = try await run("return typeof browser.sessions.getTabValue", in: page)
             #expect(kind == #""undefined""#)
+        }
+    }
+
+    /// A popup is about the tab it was opened on: another tab coming forward, by a key as by a click, closes it.
+    @Test func anExtensionsPopupClosesAsAnotherTabComesForward() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, popup: true) { _, manager, tabs, context, profile in
+            let controller = try #require(manager.host as? BrowserWindowController)
+            let host = profile.extensions
+            manager.select(tabs[0])
+            let button = try #require(host.actions(for: tabs[0]).first { $0.id == context.uniqueIdentifier })
+            host.performAction(button, tab: tabs[0], in: controller)
+            #expect(await until { host.isPopupShown(for: button.id) })
+            manager.select(tabs[0])
+            #expect(host.isPopupShown(for: button.id), "still on its tab")
+            manager.select(tabs[1])
+            #expect(await until { !host.isPopupShown(for: button.id) })
         }
     }
 

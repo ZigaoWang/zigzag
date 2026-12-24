@@ -1172,6 +1172,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if SitePanel.isOpen(in: window), SitePanel.shown?.describes(tab) == false { SitePanel.closeCurrent() }
         updateHandoff()
         if tab !== shownTab {
+            // An extension's popup is about its page too. First: it hands the keyboard back, for the page coming forward.
+            if #available(macOS 15.4, *) { ExtensionCenter.closePopups(in: window) }
             // So is Capture.
             capture.cancel()
             // Each tab shows with its bar there (#359).
