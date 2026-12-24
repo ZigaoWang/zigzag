@@ -1832,6 +1832,14 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     /// The space's name as the field last showed or saved it: another in the library was given elsewhere.
     private var savedName: String
     private let editor: SpaceLookEditor
+    /// The colors, or the icons in their place, scroll between the name and Profile when the window is too short for
+    /// all of them.
+    private let scroll = OverlayScrollView()
+    private let scrolled = FlippedView()
+    /// Under the name, only while they run under it.
+    private let topEdge = ColorView(color: Tokens.Color.separator)
+    /// Room above and below them for a ring around one, in what the scroll view clips.
+    private static let ringRoom = Tokens.Space.x2
     /// The space's icon, at the start of its name; click it to choose one in place of the colors.
     private let iconButton = IconButton(symbol: "circle.dashed", size: .compact, toolTip: String(localized: "Choose Icon", comment: "Tooltip of the icon button before the space's name, in the space editor."))
     private var iconGrid: IconGrid?
@@ -1864,7 +1872,15 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         nameBackground.wantsLayer = true
         nameBackground.layer?.cornerCurve = .continuous
         nameBackground.layer?.cornerRadius = Tokens.Radius.row
-        [nameBackground, nameField, editor, iconButton, profileLine, profileLabel, profileButton].forEach { addSubview($0) }
+        scroll.drawsBackground = false
+        scroll.borderType = .noBorder
+        scroll.useSlimScroller()
+        scroll.documentView = scrolled
+        scrolled.addSubview(editor)
+        topEdge.isHidden = true
+        [nameBackground, nameField, scroll, topEdge, iconButton, profileLine, profileLabel, profileButton].forEach { addSubview($0) }
+        scroll.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(choiceScrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         // The AI Apps space stays on their profile: there's nothing to choose.
         if Library.shared.isAIAppsSpace(spaceID) {
             profileButton.isEnabled = false
@@ -1915,9 +1931,14 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     /// The line over Profile and the row itself, with the space around the line.
     private var profileRowHeight: CGFloat { Tokens.Space.x3 + Tokens.Metric.hairline + Tokens.Space.x3 + Tokens.Page.controlHeight }
 
-    var contentHeight: CGFloat {
-        pad + nameHeight + Tokens.Space.x3 + (iconGrid != nil ? IconGrid.height : editor.preferredHeight) + profileRowHeight + pad
-    }
+    /// What's between the name and Profile: the colors, or the icons in their place.
+    private var choiceHeight: CGFloat { iconGrid != nil ? IconGrid.height : editor.preferredHeight }
+
+    /// Its height with everything in sight.
+    var contentHeight: CGFloat { pad + nameHeight + Tokens.Space.x3 + choiceHeight + profileRowHeight + pad }
+
+    /// Its height in a window that tall, never past its edges.
+    private func fittedHeight(in windowHeight: CGFloat) -> CGFloat { min(contentHeight, windowHeight - Self.topMargin - Self.bottomMargin) }
 
     private func refreshIconButton(_ icon: String?) {
         iconButton.glyph = icon.map { IconChoice.image($0, size: Tokens.Symbol.compactGlyph) }
@@ -1940,11 +1961,12 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
                 // An emoji is typed one at a time; a symbol is one click and done.
                 if icon.map(IconChoice.isSymbol) != false { self.toggleIcons() }
             }
-            addSubview(grid)
+            scrolled.addSubview(grid)
             iconGrid = grid
             editor.isHidden = true
         }
         refreshIconButton(Library.shared.space(spaceID)?.icon)
+        scrolled.scroll(.zero)
         layoutContent()
         resizeToFit()
     }
@@ -1952,13 +1974,14 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     /// The panel grows or shrinks between the colors and the icons, keeping the edge nearest what opened it.
     private func resizeToFit() {
         guard let superview else { return }
-        if controller != nil { fitWheel(in: superview.bounds.height) }
-        guard abs(frame.height - contentHeight) > 0.5 else { return }
+        fitWheel(in: superview.bounds.height)
+        let height = fittedHeight(in: superview.bounds.height)
+        guard abs(frame.height - height) > 0.5 else { return }
         var target = frame
-        let delta = contentHeight - frame.height
-        target.size.height = contentHeight
+        let delta = height - frame.height
+        target.size.height = height
         if superview.isFlipped, anchoredBelow == false { target.origin.y -= delta }
-        if controller != nil { target.origin.y = Self.clampedTop(target.origin.y, height: contentHeight, in: superview.bounds.height) }
+        target.origin.y = Self.clampedTop(target.origin.y, height: height, in: superview.bounds.height)
         target.origin.y = max(Tokens.Space.x2, target.origin.y)
         NSAnimationContext.runAnimationGroup { context in
             context.duration = Tokens.Motion.reduceMotion ? 0 : Tokens.Motion.standard
@@ -1983,7 +2006,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         max(topMargin, min(top, windowHeight - height - bottomMargin))
     }
 
-    /// The wheel's height, smaller in a short window so everything fits.
+    /// The wheel's height, smaller in a short window so everything fits. In one shorter still, they scroll.
     static func wheelHeight(overflow: CGFloat) -> CGFloat {
         min(ColorWheel.fullHeight, max(ColorWheel.minimumHeight, ColorWheel.fullHeight - max(0, overflow)))
     }
@@ -2006,15 +2029,37 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         let textX = pad + nameHeight
         nameField.frame = NSRect(x: textX, y: pad + (nameHeight - fh) / 2, width: pad + width - textX - Tokens.Space.x2, height: fh)
         let below = pad + nameHeight + Tokens.Space.x3
-        editor.frame = NSRect(x: pad, y: below, width: width, height: editor.preferredHeight)
-        iconGrid?.frame = NSRect(x: pad, y: below, width: width, height: IconGrid.height)
-        let lineY = below + (iconGrid != nil ? IconGrid.height : editor.preferredHeight) + Tokens.Space.x3
+        // What the panel is short of, they scroll for.
+        let shown = max(0, choiceHeight - max(0, contentHeight - bounds.height))
+        let room = Self.ringRoom
+        scroll.frame = NSRect(x: 0, y: below - room, width: bounds.width, height: shown + room * 2)
+        editor.frame = NSRect(x: pad, y: room, width: width, height: editor.preferredHeight)
+        iconGrid?.frame = NSRect(x: pad, y: room, width: width, height: IconGrid.height)
+        scrolled.frame = NSRect(x: 0, y: 0, width: bounds.width, height: choiceHeight + room * 2)
+        let scrolls = superview.map { contentHeight > fittedHeight(in: $0.bounds.height) + 0.5 } ?? false
+        scroll.hasVerticalScroller = scrolls
+        scroll.verticalScrollElasticity = scrolls ? .allowed : .none
+        topEdge.frame = NSRect(x: 0, y: scroll.frame.minY, width: bounds.width, height: Tokens.Metric.hairline)
+        choiceScrolled()
+        let lineY = below + shown + Tokens.Space.x3
         profileLine.frame = NSRect(x: pad, y: lineY, width: width, height: Tokens.Metric.hairline)
         let rowY = lineY + Tokens.Metric.hairline + Tokens.Space.x3, rowH = Tokens.Page.controlHeight
         let labelWidth = profileLabel.textWidth
         profileLabel.frame = NSRect(x: pad - Label.inset, y: rowY + profileLabel.centeredY(in: rowH), width: labelWidth, height: profileLabel.lineHeight)
         let menuWidth = min(profileButton.intrinsicContentSize.width, width - labelWidth)
         profileButton.frame = NSRect(x: pad + width - menuWidth, y: rowY, width: menuWidth, height: rowH)
+    }
+
+    @objc private func choiceScrolled() { topEdge.isHidden = scroll.contentView.bounds.minY <= Self.ringRoom }
+
+    /// The window got taller or shorter under it: all of it stays inside.
+    override func resize(withOldSuperviewSize oldSize: NSSize) {
+        super.resize(withOldSuperviewSize: oldSize)
+        guard let superview, superview.bounds.height != oldSize.height else { return }
+        fitWheel(in: superview.bounds.height)
+        let height = fittedHeight(in: superview.bounds.height)
+        let top = Self.clampedTop(frame.minY, height: height, in: superview.bounds.height)
+        frame = NSRect(x: frame.minX, y: top, width: frame.width, height: height)
     }
 
     func show(from anchor: NSView? = nil) {
@@ -2038,7 +2083,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         let rises = place.map { Self.rises(from: $0, in: overlay.bounds.height) } ?? false
         anchoredBelow = !rises
         fitWheel(in: overlay.bounds.height)
-        let height = contentHeight
+        let height = fittedHeight(in: overlay.bounds.height)
         var top: CGFloat
         if let place {
             top = rises ? place.maxY - height : place.minY - Tokens.Space.x2
@@ -2079,7 +2124,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         let rises = place.map { Self.rises(from: $0, in: host.bounds.height) } ?? true
         anchoredBelow = !rises
         fitWheel(in: host.bounds.height)
-        let height = contentHeight
+        let height = fittedHeight(in: host.bounds.height)
         var top = place.map { rises ? $0.minY - Tokens.Space.x2 - height : $0.maxY + Tokens.Space.x2 } ?? (host.bounds.height - height) / 2
         top = Self.clampedTop(top, height: height, in: host.bounds.height)
         frame = NSRect(x: (host.bounds.width - width) / 2, y: top, width: width, height: height)
@@ -2103,13 +2148,14 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     func show(in host: NSView, below anchor: NSView) {
         hostedInPanel = false
         let button = anchor.convert(anchor.bounds, to: host)
-        let height = contentHeight
+        fitWheel(in: host.bounds.height)
+        let height = fittedHeight(in: host.bounds.height)
         let below = host.isFlipped ? button.maxY + Tokens.Space.x1 : button.minY - Tokens.Space.x1 - height
         let fits = host.isFlipped ? below + height <= host.bounds.height - Tokens.Space.x2 : below >= Tokens.Space.x2
         // Not enough room underneath: it opens upward from the button instead.
         let above = host.isFlipped ? button.minY - Tokens.Space.x1 - height : button.maxY + Tokens.Space.x1
         // Never past the window's edges: if neither way fits, it slides to fit and sits left of the button.
-        let y = max(Tokens.Space.x2, min(fits ? below : above, host.bounds.height - height - Tokens.Space.x2))
+        let y = Self.clampedTop(fits ? below : above, height: height, in: host.bounds.height)
         let x = max(Tokens.Space.x2, min(button.maxX - Self.width, host.bounds.width - Self.width - Tokens.Space.x2))
         frame = NSRect(x: x, y: y, width: Self.width, height: height)
         anchoredBelow = fits

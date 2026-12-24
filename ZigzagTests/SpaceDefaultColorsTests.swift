@@ -608,6 +608,37 @@ struct SpaceEditorPlacementTests {
         #expect(SpaceEditorPanel.clampedTop(50, height: 900, in: 820) == top)
     }
 
+    /// In the smallest window, and in a short Settings one, the name and Profile stay put and the rest scrolls.
+    @Test(arguments: [400.0, 460, 640, 900]) func everythingCanBeReachedInAShortWindow(height: Double) throws {
+        let space = try #require(Library.shared.spaces.first).id
+        let host = FlippedView(frame: NSRect(x: 0, y: 0, width: 700, height: height))
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        defer { window.close() }
+        let anchor = NSView(frame: NSRect(x: 500, y: 60, width: 20, height: 20))
+        host.addSubview(anchor)
+        let panel = SpaceEditorPanel(spaceID: space, controller: nil)
+        panel.show(in: host, below: anchor)
+        defer { panel.close() }
+        panel.layoutSubtreeIfNeeded()
+        #expect(panel.frame.minY >= SpaceEditorPanel.topMargin && panel.frame.maxY <= height - SpaceEditorPanel.bottomMargin + 0.5)
+        let profile = try #require(panel.subviews.compactMap { $0 as? DropdownButton }.first)
+        #expect(abs(panel.bounds.maxY - profile.frame.maxY - Tokens.Space.x3) < 0.5)
+        let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+        #expect(scroll.frame.maxY < profile.frame.minY)
+        let content = try #require(scroll.documentView), editor = try #require(content.subviews.first { $0 is SpaceLookEditor })
+        #expect(scroll.hasVerticalScroller == (panel.contentHeight > panel.frame.height + 0.5))
+        // Its last control, scrolled to.
+        let last = try #require(editor.subviews.filter { !$0.isHidden }.max { $0.frame.maxY < $1.frame.maxY })
+        last.scrollToVisible(last.bounds)
+        #expect(scroll.contentView.bounds.contains(last.convert(last.bounds, to: content).intersection(content.bounds)))
+        // A window made taller again gives it its room back.
+        host.setFrameSize(NSSize(width: 700, height: 1000))
+        panel.layoutSubtreeIfNeeded()
+        #expect(abs(panel.frame.height - panel.contentHeight) < 0.5 && !scroll.hasVerticalScroller)
+    }
+
     @Test func theWheelShrinksInAShortWindow() {
         #expect(SpaceEditorPanel.wheelHeight(overflow: -50) == ColorWheel.fullHeight)
         #expect(SpaceEditorPanel.wheelHeight(overflow: 30) == ColorWheel.fullHeight - 30)
