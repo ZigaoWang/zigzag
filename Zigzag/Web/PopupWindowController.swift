@@ -67,6 +67,15 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     private var parentObserver: Any?
     /// The browser window that opened it, where news about it (a pop-up it tried to open) is shown.
     private(set) weak var parentWindow: NSWindow?
+    /// The pop-up whose page opened it, if one did.
+    private var parentPopUp: PopupWindowController? {
+        parentWindow.flatMap { window in Self.open.first { $0.window === window } }
+    }
+    /// Its own page and the ones that opened it, whose scripts may close it.
+    var pagesThatMayCloseIt: [WKWebView] {
+        let pages: [WKWebView?] = [webView, parentPopUp?.webView, opener?.webView]
+        return pages.compactMap { $0 }
+    }
     /// The tab that opened it: WebRTC questions go to its window, and its private-window choices apply here
     /// (`WebRTCProtection`).
     private(set) weak var opener: Tab?

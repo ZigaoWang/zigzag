@@ -692,15 +692,17 @@ struct PasswordMenuTests {
         }
     }
 
-    /// Closed by you, or by its own Cancel, with the sign-in unanswered: the password may be wrong.
-    @Test(arguments: [false, true]) func aPopUpClosedBeforeTheSiteAnswersOffersNothing(byItsCancel: Bool) async throws {
+    /// Closed by you, or by a Cancel in it or in the page that opened it, with the sign-in unanswered: the password may be
+    /// wrong.
+    @Test(arguments: ["you", "its Cancel", "its opener's Cancel"]) func aPopUpClosedBeforeTheSiteAnswersOffersNothing(by closer: String) async throws {
         try await withPopUp(form(password: "current-password", button: "Sign in")) { app, popup, _ in
             try await signIn(popup.webView)
-            if byItsCancel {
-                PageInput.notePress(in: popup.webView, at: ProcessInfo.processInfo.systemUptime + 2)
-                popup.webViewDidClose(popup.webView)
-            } else {
+            if closer == "you" {
                 popup.window?.close()
+            } else {
+                let page = closer == "its Cancel" ? popup.webView : try #require(app.tab.webView)
+                PageInput.notePress(in: page, at: ProcessInfo.processInfo.systemUptime + 2)
+                popup.webViewDidClose(popup.webView)
             }
             #expect(popup.isClosed)
             try await Task.sleep(for: .milliseconds(500))

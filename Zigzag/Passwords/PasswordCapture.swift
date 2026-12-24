@@ -213,7 +213,7 @@ final class PasswordCapture: NSObject, WKScriptMessageHandler {
     /// A pop-up's page closed its window, as sign-ins do once they're done: the site took what was sent there.
     func closedItself(_ popup: PopupWindowController) {
         let now = Date(), key = ObjectIdentifier(popup)
-        let pressed = PageInput.sincePress(in: popup.webView).map { now.addingTimeInterval(-$0) }
+        let pressed = popup.pagesThatMayCloseIt.compactMap { PageInput.sincePress(in: $0) }.min().map { now.addingTimeInterval(-$0) }
         if let login = held[key], Self.closingTakes(sent: login.sent, leaving: login.leaving, pressed: pressed, closed: now) {
             judge(key, verdict: .offer)
         }
@@ -223,9 +223,10 @@ final class PasswordCapture: NSObject, WKScriptMessageHandler {
         }
     }
 
-    /// Whether a pop-up closing itself says a login sent there was taken: not once you've pressed something in it since,
-    /// which may be its Cancel after a wrong password. The second allows for a double-click on its button. Nor when it
-    /// closes at the press that seemed to send the login, too soon for any site to answer: that was its Cancel.
+    /// Whether a pop-up closing itself says a login sent there was taken: not once you've pressed something since, there or
+    /// in the page that opened it, which may be a Cancel after a wrong password. The second allows for a double-click on
+    /// its button. Nor when it closes at the press that seemed to send the login, too soon for any site to answer: that was
+    /// its Cancel.
     nonisolated static func closingTakes(sent: Date, leaving: Bool = false, pressed: Date?, closed: Date) -> Bool {
         guard leaving || closed.timeIntervalSince(sent) >= 0.1 else { return false }
         return pressed.map { $0 < sent.addingTimeInterval(1) } ?? true
