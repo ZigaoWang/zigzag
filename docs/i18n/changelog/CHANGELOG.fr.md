@@ -6,6 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Nouveautés
 - Utilisez Rechercher sur un lien web, avec un clic forcé ou un toucher à trois doigts selon les réglages du trackpad de votre Mac, pour voir un aperçu de sa page à côté du lien. Cliquez sur l’aperçu pour l’ouvrir dans un onglet. Dans Réglages › Zigzag Mini, « Aperçu des liens » peut l’afficher dans un Mini au-dessus de la page ou dans une fenêtre Mini, et « Clic sur un aperçu » permet d’utiliser la page sur place. Choisissez-y « Désactivé » pour conserver l’aperçu propre au Mac. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Réglages › Barre latérale propose « Noms d’espaces », activé comme avant : désactivez-le et le nom de l’espace disparaît au-dessus de vos onglets, qui remontent. Un clic droit sur une partie vide de la barre latérale permet alors de masquer ou de trier les onglets épinglés. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
 
 ### Modifications
 - Précédent au début de l’historique d’un Mini dans la page ferme désormais le Mini, y compris s’il a été ouvert par ⇧-clic sur un lien. Le bouton Précédent, son raccourci et un balayage le font tous. Avant, Précédent n’y faisait rien. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))

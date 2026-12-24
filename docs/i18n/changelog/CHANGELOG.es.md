@@ -6,6 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Nuevo
 - Usa Consultar en un enlace web, con un clic fuerte o un toque con tres dedos según los ajustes del trackpad de tu Mac, para ver una vista previa de su página junto al enlace. Haz clic en la vista previa para abrirla en una pestaña. En Ajustes › Zigzag Mini, «Vista previa de enlaces» puede mostrarla en un Mini sobre la página o en una ventana Mini, y «Al hacer clic en una vista previa» te permite usar la página ahí mismo. Elige «Desactivado» ahí para mantener la vista previa propia del Mac. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Ajustes › Barra lateral tiene «Nombres de espacio», activado como hasta ahora: si lo desactivas, el nombre del espacio desaparece de encima de tus pestañas y estas suben. Entonces puedes ocultar u ordenar las pestañas fijadas con un clic derecho en una parte vacía de la barra lateral. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
 
 ### Cambios
 - Atrás al principio del historial de un Mini en la página ahora cierra el Mini, también uno que abriste con ⇧-clic en un enlace. Lo hacen el botón Atrás, su atajo y un deslizamiento. Antes, Atrás no hacía nada ahí. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))

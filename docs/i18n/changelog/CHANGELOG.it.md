@@ -6,6 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Novità
 - Usa Cerca su un link web, con un clic deciso o un tocco con tre dita secondo le impostazioni del trackpad del Mac, per vedere un’anteprima della sua pagina accanto al link. Fai clic sull’anteprima per aprirla in un pannello. In Impostazioni › Zigzag Mini, “Anteprima dei link” può mostrarla in un Mini sopra la pagina o in una finestra Mini, e “Clic su un’anteprima” ti permette di usare la pagina lì. Scegli “No” per tenere l’anteprima del Mac. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Impostazioni › Barra laterale ha “Nomi degli spazi”, attivo come prima: se lo disattivi, il nome dello spazio sparisce da sopra i pannelli e i pannelli salgono. In quel caso, fai clic destro su un punto vuoto della barra laterale per nascondere o ordinare i pannelli fissati. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
 
 ### Modifiche
 - Indietro all’inizio della cronologia di un Mini nella pagina ora chiude il Mini, anche uno aperto con ⇧-clic su un link. Lo fanno il pulsante Indietro, la sua abbreviazione e uno scorrimento. Prima, lì Indietro non faceva nulla. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))

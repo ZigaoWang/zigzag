@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### New
 - Use Look Up on a web link, with a force click or a three-finger tap as your Mac’s trackpad settings have it, to preview its page beside the link. Click the preview to open it in a tab. In Settings › Zigzag Mini, Link preview can show it in a Mini over the page or in a Mini window instead, and Clicking a preview can let you use the page right there. Choose Off there to keep the Mac’s own preview. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Settings › Sidebar has Space names, on as before: turn it off and the space's name goes from above your tabs, and the tabs move up. Right-click an empty part of the sidebar to hide or sort the pinned tabs then. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
 
 ### Changed
 - Back at the start of an in-page Mini’s history now closes the Mini, also one you opened by ⇧-clicking a link. The Back button, its shortcut and a swipe all do it. Before, Back did nothing there. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))

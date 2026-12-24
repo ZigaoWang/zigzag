@@ -1391,6 +1391,20 @@ struct EdgeSidebarTests {
         try await OneSpaceSwipeTests.expectStill(mirror, "screen edge")
     }
 
+    /// Space names off (#1051): the screen-edge sidebar's list starts at its top too.
+    @Test func withSpaceNamesOffThePanelsRowsCloseUp() async throws {
+        let (controller, _, _, done) = panelWithTabs(["about:blank", "about:blank"])
+        defer { done() }
+        let list = try #require(controller.edgeSidebar).list
+        list.layoutSubtreeIfNeeded()
+        #expect(list.headerView?.isHidden == false)
+        await SpaceNameTests.nameless {
+            #expect(list.headerView?.isHidden == true)
+            #expect(list.firstRow.flatMap(list.debugFrame(of:))?.minY == 0)
+        }
+        #expect(list.headerView?.isHidden == false)
+    }
+
     /// A space switch while a page is out: the page goes back to its tab at once and the sidebar stays out with the
     /// new space's list. A row of the space left, reported late or still under the pointer, brings nothing out; the
     /// next rest on one of the new space's rows brings its page out as before.

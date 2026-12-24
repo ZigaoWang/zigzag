@@ -8592,6 +8592,89 @@
         }
       }
     },
+    "sidebar space name title label heading hide show" : {
+      "comment" : "Words that find the Space names setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sidebar seitenleiste space name titel beschriftung überschrift ausblenden anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "barra lateral espacio nombre título etiqueta encabezado ocultar mostrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "barre latérale espace nom titre libellé masquer afficher"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "barra laterale spazio nome titolo etichetta intestazione nascondi mostra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイドバー スペース 名前 タイトル ラベル 見出し 非表示 表示 sidebar space name title label heading hide show"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사이드바 스페이스 이름 제목 레이블 가리기 보기 sidebar space name title label heading hide show"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "navigatiekolom space naam titel label kop verberg toon"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pasek boczny przestrzeń nazwa tytuł etykieta nagłówek ukryj pokaż"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "barra lateral espaço nome título etiqueta cabeçalho ocultar mostrar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "боковое меню пространство название заголовок надпись скрыть показать"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kenar çubuğu space ad başlık etiket gizle göster"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "边栏 空间 名称 标题 标签 隐藏 显示 sidebar space name title label heading hide show"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "側邊欄 空間 名稱 標題 標籤 隱藏 顯示 sidebar space name title label heading hide show"
+          }
+        }
+      }
+    },
     "Site only" : {
       "comment" : "A choice for “Address shows” in Settings › Appearance: only the website's name, like github.com.",
       "localizations" : {
@@ -8754,6 +8837,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 已有別的東西。Zigzag 不會動它。"
+          }
+        }
+      }
+    },
+    "Space names" : {
+      "comment" : "A setting in Settings › Sidebar: the space's name over its tabs in the sidebar. A switch, on unless turned off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space-Namen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombres de espacio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noms d’espaces"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomi degli spazi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペース名"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스페이스 이름"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spacenamen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwy przestrzeni"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomes dos espaços"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Названия пространств"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space adları"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空间名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空間名稱"
           }
         }
       }
@@ -9335,6 +9501,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由代理伺服器查詢位址，所以安全 DNS 不適用。"
+          }
+        }
+      }
+    },
+    "The space’s name above its tabs. When off, the tabs move up into its place." : {
+      "comment" : "Explanation under “Space names” in Settings › Sidebar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Name des Space über seinen Tabs. Ist die Option aus, rücken die Tabs an seine Stelle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nombre del espacio sobre sus pestañas. Si lo desactivas, las pestañas suben a su lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom de l’espace au-dessus de ses onglets. Si cette option est désactivée, les onglets remontent à sa place."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome dello spazio sopra i suoi pannelli. Se disattivato, i pannelli salgono al suo posto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タブの上のスペース名です。オフのときは、タブがその位置まで上がります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭 위에 있는 스페이스 이름입니다. 끄면 탭이 그 자리로 올라옵니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De naam van de space boven de tabbladen. Als dit uit staat, schuiven de tabbladen omhoog naar die plek."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwa przestrzeni nad jej kartami. Gdy opcja jest wyłączona, karty przesuwają się w górę na jej miejsce."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O nome do espaço acima das abas. Com isto desativado, as abas sobem para o lugar dele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Название пространства над его вкладками. Если выключить, вкладки поднимутся на его место."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space’in sekmelerinin üstündeki adı. Kapalıyken sekmeler onun yerine çıkar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标签页上方的空间名称。关闭时，标签页上移到它的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分頁上方的空間名稱。關閉時，分頁會上移到它的位置。"
           }
         }
       }

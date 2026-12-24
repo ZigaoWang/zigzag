@@ -6,6 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Yeni Özellikler
 - Bir web bağlantısında Araştır’ı kullanın (Mac’inizin izleme dörtgeni ayarlarına göre kuvvetli tıklama veya üç parmakla dokunma); sayfasının önizlemesi bağlantının yanında açılır. Sekmede açmak için önizlemeyi tıklayın. Ayarlar › Zigzag Mini’deki “Bağlantı önizlemesi” onu sayfanın üzerindeki bir Mini’de veya bir Mini penceresinde gösterebilir, “Önizlemeyi tıklayınca” ise sayfayı orada kullanmanızı sağlar. Mac’in kendi önizlemesini korumak için orada “Kapalı”yı seçin. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Ayarlar › Kenar çubuğu’nda “Space adları” var, önceki gibi açık: kapatırsanız Space’in adı sekmelerinizin üstünden kalkar ve sekmeler yukarı çıkar. O zaman sabitlenmiş sekmeleri gizlemek veya sıralamak için kenar çubuğunun boş bir yerine sağ tıklayın. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
 
 ### Değişiklikler
 - Sayfa içindeki bir Mini’nin geçmişinin başında Geri artık Mini’yi kapatıyor; bir bağlantıyı ⇧ ile tıklayarak açtığınız Mini’yi de. Geri düğmesi, kestirmesi ve kaydırma aynı işi yapıyor. Önceden Geri orada hiçbir şey yapmıyordu. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))

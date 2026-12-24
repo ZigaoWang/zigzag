@@ -6,6 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Nowe
 - Użyj funkcji Sprawdź na linku, mocnym kliknięciem lub stuknięciem trzema palcami, zależnie od ustawień gładzika Maca, aby zobaczyć podgląd strony obok linku. Kliknij podgląd, aby otworzyć go w karcie. W Ustawieniach › Zigzag Mini „Podgląd linków” może pokazywać go w Mini nad stroną lub w oknie Mini, a „Kliknięcie podglądu” pozwala korzystać ze strony od razu w podglądzie. Wybierz tam „Wyłączone”, aby zostawić podgląd samego Maca. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- W Ustawienia › Pasek boczny jest opcja „Nazwy przestrzeni”, włączona jak dotąd: po wyłączeniu nazwa przestrzeni znika znad kart, a karty przesuwają się w górę. Przypięte karty można wtedy ukryć lub posortować, klikając prawym przyciskiem puste miejsce paska bocznego. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
 
 ### Zmieniono
 - Wstecz na początku historii Mini na stronie teraz zamyka to Mini, także otwarte przez ⇧-kliknięcie linku. Działa tak przycisk Wstecz, jego skrót i przesunięcie. Wcześniej Wstecz nic tam nie robiło. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))

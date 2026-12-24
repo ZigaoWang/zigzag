@@ -2007,6 +2007,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var bookmarksBarToggle = Toggle()
     #if DEBUG
     var debugEdgeSidebarToggle: Toggle { edgeSidebarToggle }
+    var debugSpaceNamesToggle: Toggle { spaceNamesToggle }
     var debugEdgeSidebarOnlyOnItsSpaceToggle: Toggle { edgeSidebarOnlyOnItsSpaceToggle }
     var debugEdgeSidebarOnlyOnItsSpaceRow: FormRow? { edgeSidebarOnlyOnItsSpaceRow }
     var debugBookmarksBarSwitch: Toggle { bookmarksBarToggle }
@@ -2026,7 +2027,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var closedToken: NSObjectProtocol?
     private var bookmarksBarToken: NSObjectProtocol?
     private var miniPlayerPlaceToken: NSObjectProtocol?
+    private lazy var spaceNamesToggle = Toggle()
     private lazy var largeNamesToggle = Toggle()
+    /// Kept to come and go with Space names.
+    private var largeNamesRow: FormRow?
     private lazy var tabsLabelToggle = Toggle()
     private lazy var newTabRowToggle = Toggle()
     private lazy var emptySearchToggle = Toggle()
@@ -2619,10 +2623,22 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         sidebarLookGroup.add(FormRow(title: String(localized: "Shorter floating sidebar", comment: "A setting in Settings › Sidebar: the sidebar that comes out over the page while hidden is shorter than the window."),
                                     detail: String(localized: "With the sidebar hidden, it comes out over the page at two thirds of the window’s height.", comment: "Explanation under “Shorter floating sidebar” in Settings › Sidebar."),
                                     control: shortFloatingToggle))
+        spaceNamesToggle.onChange = { [weak self] on in
+            SpaceHeaderView.isShown = on
+            self?.refreshLargeNames()
+        }
+        let namesRow = FormRow(title: String(localized: "Space names", comment: "A setting in Settings › Sidebar: the space's name over its tabs in the sidebar. A switch, on unless turned off."),
+                               detail: String(localized: "The space’s name above its tabs. When off, the tabs move up into its place.", comment: "Explanation under “Space names” in Settings › Sidebar."),
+                               control: spaceNamesToggle)
+        namesRow.keywords = String(localized: "sidebar space name title label heading hide show", comment: "Words that find the Space names setting with Find a setting in Settings. Not shown.") + " 侧边栏"
+        sidebarListGroup.add(namesRow)
         largeNamesToggle.onChange = { on in SpaceHeaderView.isLarge = on }
-        sidebarListGroup.add(FormRow(title: String(localized: "Large space names", comment: "A setting in Settings › Sidebar."),
-                                    detail: String(localized: "Shows the space’s name large and light above its tabs. When off, it’s a plain heading.", comment: "Explanation under “Large space names” in Settings › Sidebar."),
-                                    control: largeNamesToggle))
+        let largeRow = FormRow(title: String(localized: "Large space names", comment: "A setting in Settings › Sidebar."),
+                               detail: String(localized: "Shows the space’s name large and light above its tabs. When off, it’s a plain heading.", comment: "Explanation under “Large space names” in Settings › Sidebar."),
+                               control: largeNamesToggle)
+        largeNamesRow = largeRow
+        largeRow.isAvailable = SpaceHeaderView.isShown
+        sidebarListGroup.add(largeRow)
         tabsLabelToggle.onChange = { on in TabListOptions.showsLabel = on }
         let labelRow = FormRow(title: String(localized: "Tabs label", comment: "A setting in Settings › Sidebar: the word Tabs over the open tabs in the sidebar."),
                                detail: String(localized: "The word Tabs over your open tabs. When off, a thin line takes its place.", comment: "Explanation under “Tabs label” in Settings › Sidebar. “Tabs” is the label's own word in the sidebar."),
@@ -5911,6 +5927,15 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         sidebarLookGroup.needsLayout = true
     }
 
+    /// Large space names is for a name that shows.
+    private func refreshLargeNames() {
+        let shown = SpaceHeaderView.isShown
+        guard let largeNamesRow, largeNamesRow.isAvailable != shown else { return }
+        largeNamesRow.isAvailable = shown
+        laidOutWidth = -1
+        needsLayout = true
+    }
+
     /// Address bar width is for the bar above the page: not there with the address in the sidebar.
     private func refreshAddressWidth() {
         let shown = BrowserRootView.addressBarPlace != .off
@@ -6013,7 +6038,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             doubleClickTabToggle.isOn = SidebarView.doubleClickOpensNewTab
             shortFloatingToggle.isOn = BrowserRootView.shortFloatingSidebar
             pinnedTilesToggle.isOn = SidebarView.pinnedTabsAsTiles
+            spaceNamesToggle.isOn = SpaceHeaderView.isShown
             largeNamesToggle.isOn = SpaceHeaderView.isLarge
+            refreshLargeNames()
             tabsLabelToggle.isOn = TabListOptions.showsLabel
             newTabRowToggle.isOn = TabListOptions.showsNewTabRow
             favoritesPerRow.selectedIndex = FavoritesView.perRowChoices.firstIndex(of: FavoritesView.perRow) ?? 0

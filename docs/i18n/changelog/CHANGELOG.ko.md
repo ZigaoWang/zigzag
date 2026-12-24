@@ -6,6 +6,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 새로운 기능
 - 웹 링크에서 찾아보기를 사용하면(Mac의 트랙패드 설정에 따라 세게 클릭하거나 세 손가락으로 탭) 링크 옆에 페이지 미리보기가 나타납니다. 미리보기를 클릭하면 탭에서 열립니다. 설정 › Zigzag Mini의 ‘링크 미리보기’에서 페이지 위의 Mini나 Mini 윈도우에 표시할 수도 있고, ‘미리보기를 클릭하면’에서 그 자리에서 페이지를 사용하도록 할 수 있습니다. ‘끔’을 선택하면 Mac의 기본 미리보기를 그대로 씁니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 설정 › 사이드바에 '스페이스 이름'이 생겼습니다. 지금까지처럼 켜져 있으며, 끄면 탭 위의 스페이스 이름이 사라지고 탭이 위로 올라옵니다. 그때는 사이드바의 빈 곳을 오른쪽 클릭해 고정된 탭을 가리거나 정렬할 수 있습니다. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
 
 ### 변경 사항
 - 페이지 안 Mini의 방문 기록 처음에서 뒤로 가면 이제 Mini가 닫힙니다. 링크를 ⇧-클릭해 연 Mini도 마찬가지입니다. 뒤로 버튼, 단축키, 쓸어넘기기 모두 됩니다. 전에는 아무 일도 일어나지 않았습니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))

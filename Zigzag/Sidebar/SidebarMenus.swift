@@ -594,8 +594,8 @@ enum SidebarMenus {
             menu.addItem(Item(String(localized: "New Folder", comment: "Item in a space's context menu."), symbol: Symbol.newFolder) { controller.newFolder() })
             menu.addItem(Item(LiveFolderSheet.newTitle, symbol: LiveFolderSheet.symbol) { controller.newLiveFolder() })
         }
-        // A space with one pinned page and no folder has nothing to sort. Any space's menu can sort that space's pins.
-        if !Library.shared.folders(in: id).isEmpty || Library.shared.bookmarks(in: id).count > 1 {
+        // Any space's menu can sort that space's pins.
+        if canSort(id) {
             menu.addItem(Item(String(localized: "Sort Alphabetically", comment: "Item in a space's context menu in the sidebar: sorts the space's pinned tabs and folders by name, at every level."), symbol: Symbol.sort) {
                 controller.sortPinnedTabs(in: id)
             })
@@ -607,13 +607,15 @@ enum SidebarMenus {
         if BrowserWindowController.hasFolders(in: id, isOpen: false) {
             menu.addItem(keyed(Item(expandAllFoldersTitle, symbol: Symbol.expand) { controller.setAllFoldersOpen(in: id, true) }, #selector(C.expandAllFolders(_:))))
         }
-        // How every space's name shows, large or a plain heading, right where you see it. A setting, so it stands
-        // apart from the actions, as a menu's checkmark items do.
+        // How every space's name shows, large or a plain heading, while names are on. A setting, so it stands apart
+        // from the actions, as a menu's checkmark items do.
         menu.addItem(.separator())
-        let large = Item(String(localized: "Large Space Names", comment: "Item in a space's context menu. A checkmark item: shows every space's name large at the top of the sidebar."), symbol: Symbol.largeNames) { SpaceHeaderView.isLarge.toggle() }
-        large.state = SpaceHeaderView.isLarge ? .on : .off
-        menu.addItem(large)
-        menu.addItem(.separator())
+        if SpaceHeaderView.isShown {
+            let large = Item(String(localized: "Large Space Names", comment: "Item in a space's context menu. A checkmark item: shows every space's name large at the top of the sidebar."), symbol: Symbol.largeNames) { SpaceHeaderView.isLarge.toggle() }
+            large.state = SpaceHeaderView.isLarge ? .on : .off
+            menu.addItem(large)
+            menu.addItem(.separator())
+        }
         menu.addItem(withShortcut(Item(String(localized: "New Space", comment: "Item in a space's context menu."), symbol: Symbol.newSpace) { controller.newSpace(anchor) }, of: #selector(C.newSpace(_:))))
         menu.addItem(Item(String(localized: "Delete Space", comment: "Item in a space's context menu."), symbol: Symbol.remove, destructive: true, enabled: Library.shared.yourSpaces.count > 1) {
 
@@ -641,7 +643,7 @@ enum SidebarMenus {
 
     /// What the sidebar's own menus hold, in order, before they're made into items: the + at its bottom and the
     /// right-click on its empty space. Both are Zigzag's own drawn menu (`MenuPanel`), so they look and work alike.
-    enum Entry: Equatable { case newTab, newFolder, newLiveFolder, editSpace, newSpace, separator }
+    enum Entry: Equatable { case newTab, newFolder, newLiveFolder, showPins, hidePins, sort, editSpace, newSpace, separator }
 
     /// The + at the bottom of the sidebar: what you can add, smallest first. A private window keeps no pinned tabs
     /// or spaces, so only a tab.
@@ -650,10 +652,23 @@ enum SidebarMenus {
     }
 
     /// Right-click on the sidebar where there's no row or button: the same as the +, with the space itself beside
-    /// a new one.
-    static func blankEntries(isPrivate: Bool) -> [Entry] {
-        isPrivate ? [.newTab] : [.newTab, .newFolder, .newLiveFolder, .separator, .editSpace, .newSpace]
+    /// a new one. `nameless`: with the space's name turned off (#1051), what only its menu had.
+    static func blankEntries(isPrivate: Bool, nameless: [Entry] = []) -> [Entry] {
+        isPrivate ? [.newTab] : [.newTab, .newFolder, .newLiveFolder, .separator] + nameless + (nameless.isEmpty ? [] : [.separator]) + [.editSpace, .newSpace]
     }
+
+    /// What the space's name offers that nothing else does, for a space whose name is turned off: folding its pinned
+    /// tabs, and sorting them.
+    private static func namelessEntries(for list: SidebarListView, in space: UUID) -> [Entry] {
+        guard !SpaceHeaderView.isShown else { return [] }
+        var entries: [Entry] = []
+        if let folded = list.pinsFolded { entries.append(folded ? .showPins : .hidePins) }
+        if canSort(space) { entries.append(.sort) }
+        return entries
+    }
+
+    /// A space with one pinned page and no folder has nothing to sort.
+    private static func canSort(_ id: UUID) -> Bool { !Library.shared.folders(in: id).isEmpty || Library.shared.bookmarks(in: id).count > 1 }
 
     /// What an entry is called, its symbol and the shortcut the menu bar gives it now (none for a folder).
     static func title(of entry: Entry) -> String {
@@ -661,6 +676,9 @@ enum SidebarMenus {
         case .newTab: String(localized: "New Tab", comment: "Item in the menu of the sidebar's + and its empty space.")
         case .newFolder: String(localized: "New Folder", comment: "Item in a space's context menu.")
         case .newLiveFolder: LiveFolderSheet.newTitle
+        case .showPins: String(localized: "Show Pinned Tabs", comment: "Item in the context menu of the space's name above its pinned tabs: unfolds them.")
+        case .hidePins: String(localized: "Hide Pinned Tabs", comment: "Item in the context menu of the space's name above its pinned tabs: folds them away.")
+        case .sort: String(localized: "Sort Alphabetically", comment: "Item in a space's context menu in the sidebar: sorts the space's pinned tabs and folders by name, at every level.")
         case .editSpace: String(localized: "Edit Space…", comment: "Item in a space's context menu.")
         case .newSpace: String(localized: "New Space", comment: "Item in the menu of the sidebar's + and its empty space: adds a space and opens it to be named.")
         case .separator: ""
@@ -672,6 +690,9 @@ enum SidebarMenus {
         case .newTab: "plus"
         case .newFolder: "folder.badge.plus"
         case .newLiveFolder: LiveFolderSheet.symbol
+        case .showPins: Symbol.showPins
+        case .hidePins: Symbol.hidePins
+        case .sort: Symbol.sort
         case .editSpace: "pencil"
         case .newSpace: "plus.square"
         case .separator: nil
@@ -683,7 +704,7 @@ enum SidebarMenus {
         case .newTab: #selector(BrowserWindowController.newTab(_:))
         case .newSpace: #selector(BrowserWindowController.newSpace(_:))
         case .editSpace: #selector(BrowserWindowController.renameSpace(_:))
-        case .newFolder, .newLiveFolder, .separator: nil
+        case .newFolder, .newLiveFolder, .showPins, .hidePins, .sort, .separator: nil
         }
     }
 
@@ -695,8 +716,9 @@ enum SidebarMenus {
 
     static func blankPanel(controller: BrowserWindowController) -> [MenuPanel.Entry] {
         let panel = EdgeSidebar.shared.isShowing
-        return panelEntries(controller, blankEntries(isPrivate: controller.tabManager.isPrivate),
-                            panel ? controller.edgeSidebar : nil)
+        let mirror = panel ? controller.edgeSidebar : nil
+        let nameless = namelessEntries(for: (mirror ?? controller.sidebar).list, in: controller.tabManager.currentSpaceID)
+        return panelEntries(controller, blankEntries(isPrivate: controller.tabManager.isPrivate, nameless: nameless), mirror)
     }
 
     /// `mirror`: the edge panel's sidebar while it is out. Its + and name are the ones on screen there, so a space's
@@ -704,24 +726,26 @@ enum SidebarMenus {
     private static func panelEntries(_ controller: BrowserWindowController, _ entries: [Entry], _ mirror: SidebarView?) -> [MenuPanel.Entry] {
         panel(entries, controller: controller,
               from: mirror?.newSpaceButton ?? controller.sidebar.newSpaceButton,
-              header: mirror?.list.headerView ?? controller.sidebar.list.headerView)
+              list: (mirror ?? controller.sidebar).list)
     }
 
-    /// `from`: the button the menu opened from, where a new space's editor opens. `header`: the space's name, beside
-    /// which Edit Space… opens it.
+    /// `from`: the button the menu opened from, where a new space's editor opens. `list`: whose pinned tabs
+    /// fold, and whose space's name Edit Space… opens beside.
     private static func panel(_ entries: [Entry], controller: BrowserWindowController, from button: NSView? = nil,
-                              header: NSView? = nil) -> [MenuPanel.Entry] {
+                              list: SidebarListView? = nil) -> [MenuPanel.Entry] {
         entries.map { entry in
             guard entry != .separator else { return .separator }
             let shortcut = action(of: entry).map(Shortcuts.keys(for:)) ?? ""
-            var item = MenuPanel.Item(title: title(of: entry), symbol: symbol(of: entry), shortcut: shortcut) { [weak controller, weak button, weak header] in
+            var item = MenuPanel.Item(title: title(of: entry), symbol: symbol(of: entry), shortcut: shortcut) { [weak controller, weak button, weak list] in
                 guard let controller else { return }
                 switch entry {
                 case .newTab: controller.listNewTab()
                 case .newFolder: controller.newFolder()
                 case .newLiveFolder: controller.newLiveFolder()
                 // Beside the space's name, as the View menu's Edit Space… opens it.
-                case .editSpace: controller.openSpaceEditor(controller.tabManager.currentSpaceID, anchor: header)
+                case .editSpace: controller.openSpaceEditor(controller.tabManager.currentSpaceID, anchor: list?.headerView)
+                case .showPins, .hidePins: list?.toggleCollapsed()
+                case .sort: controller.sortPinnedTabs(in: controller.tabManager.currentSpaceID)
                 case .newSpace: controller.newSpace(button)
                 case .separator: break
                 }

@@ -119,7 +119,7 @@ struct SettingsPageTests {
                     "Address bar above the page", "Address bar width", "Address shows", "Star in the address",
                     "Page zoom", "Dark pages", "Pure black backgrounds", "Pictures in dark PDFs", "Show link address on hover"]
         let sidebar = ["Sidebar position", "When the sidebar is closed", "Sidebar size", "Shorter floating sidebar",
-                       "Large space names", "Tabs label", "New Tab row", "Favorites per row", "Pinned tabs as tiles", "Double-click the sidebar for a new tab",
+                       "Space names", "Large space names", "Tabs label", "New Tab row", "Favorites per row", "Pinned tabs as tiles", "Double-click the sidebar for a new tab",
                        "Sidebar from the screen edge", "Only on its window’s Space"]
         #expect(rows(.appearance) == look)
         #expect(rows(.sidebar) == sidebar)

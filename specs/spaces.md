@@ -127,6 +127,15 @@
 ## Sidebar
 - Sidebar position in Settings › Sidebar, or View › Move Sidebar to Right → Left or Right; Left until changed.
   Test: SidebarSideTests.sidebarPositionIsALeftRightMenuOnTheSamePreference
+- Settings › Sidebar › Space names off (on as it starts) → the space's name goes from above its tabs, in the open and screen-edge sidebars, and the rows move up into its place; the profile's name beside it goes too. The folded column has no name there either way: its space stays at the foot. The spaces a swipe brings in have none either. A private window still says Private.
+  Test: SpaceNameTests.offTheRowsCloseUpAndOnTheyAreAsTheyWere
+  Test: SpaceNameTests.aSpaceComingInHasNoNameEither
+  Test: SpaceNameTests.aPrivateWindowStillSaysPrivate
+  Test: EdgeSidebarTests.withSpaceNamesOffThePanelsRowsCloseUp
+- With names off → Large space names isn't offered, and a right-click on the sidebar's empty space has Hide or Show Pinned Tabs and Sort Alphabetically, which are in the name's own menu otherwise. A drop at the list's top still pins first.
+  Test: SpaceNameTests.largeSpaceNamesIsOfferedOnlyWithTheName
+  Test: SpaceNameTests.whatItsMenuHadIsInTheSidebarsOwn
+  Test: SpaceNameTests.dropsStillReachThePinnedTabs
 - Sidebar size in Settings › Sidebar → Small, Medium, Large or Custom, a whole percentage from 80 to 150.
   Test: SplitRowAlignmentTests.theCustomSizeIsAWholePercentageWithinItsRange
 - ⌃S → closes the sidebar, folding or hiding it as Settings › Sidebar › When the sidebar is closed says, or opens it;

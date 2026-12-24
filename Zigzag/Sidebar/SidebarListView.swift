@@ -297,11 +297,12 @@ enum SidebarDragTiming {
 
 /// The scrolling list of bookmarks and tabs. Rows are reused by identity and animate between layouts.
 final class SidebarListView: NSView {
-    /// Re-lays the list when the space name's style changes in Settings.
+    /// Re-lays the list when the space name goes, comes back or changes style in Settings.
     private lazy var nameStyleObserver: NSObjectProtocol = NotificationCenter.default.addObserver(forName: SpaceHeaderView.styleChanged, object: nil, queue: .main) { [weak self] _ in
         MainActor.assumeIsolated {
             guard let self else { return }
             (self.rows[.header] as? SpaceHeaderView)?.stateDidChange(animated: false)
+            if let header = self.rows[.header] { self.dress(header, for: .header) }
             self.rows[.header]?.needsLayout = true
             self.reload(animated: false)
             self.needsLayout = true
@@ -727,15 +728,19 @@ final class SidebarListView: NSView {
             }
         }
         (view as? SeparatorRowView)?.iconOnly = iconOnly
-        if item == .header { view.isHidden = iconOnly }
+        if item == .header { view.isHidden = !showsName }
     }
+
+    /// The space's name over the rows: not with the icons alone, nor turned off in Settings (#1051). The row stays
+    /// in the list either way, with no height.
+    private var showsName: Bool { !iconOnly && (privateLabel || SpaceHeaderView.isShown) }
 
     /// A row's height: as `SidebarItem.height` has it, or with the icons alone, a square for each of its pages.
     private func height(of item: SidebarItem) -> CGFloat {
+        if item == .header, !showsName { return 0 }
         guard iconOnly else { return item.height }
         let side = Tokens.Sidebar.foldedTile
         switch item {
-        case .header: return 0
         // A section's break less the gap the row above already leaves.
         case .separator: return Tokens.Sidebar.foldedBreak - Tokens.Sidebar.foldedGap
         case .tab(let id): return TabRowView.iconOnlyHeight(side: side, pages: 1 + (manager?.tab(with: id).map { manager?.rowMates(of: $0).count ?? 0 } ?? 0))
@@ -2170,6 +2175,7 @@ final class SidebarListView: NSView {
     #if DEBUG
     /// The rows the list holds, top to bottom, laid out or not.
     var debugItems: [SidebarItem] { items }
+    func debugFrame(of item: SidebarItem) -> NSRect? { shownFrames[item] }
     /// How many times the whole list was rebuilt.
     private(set) var debugReloads = 0
     /// Rows that have a view now.
@@ -2346,7 +2352,14 @@ final class SidebarListView: NSView {
     /// The pinned section folded or opened from its header.
     var onFold: (() -> Void)?
 
-    private func toggleCollapsed() {
+    /// Whether the space has pinned tabs to fold away, and whether they are; nil with none.
+    var pinsFolded: Bool? {
+        guard let manager, SidebarView.showsSavedPages(isPrivate: manager.isPrivate), !Library.shared.bookmarks(in: manager.currentSpaceID).isEmpty else { return nil }
+        return Self.isCollapsed(manager.currentSpaceID)
+    }
+
+    /// Folds the pinned tabs away or shows them, from the space's name or, without it, the sidebar's own menu.
+    func toggleCollapsed() {
         guard let manager, SidebarView.showsSavedPages(isPrivate: manager.isPrivate),
               !Library.shared.bookmarks(in: manager.currentSpaceID).isEmpty else { return }
         Self.setCollapsed(manager.currentSpaceID, !Self.isCollapsed(manager.currentSpaceID))

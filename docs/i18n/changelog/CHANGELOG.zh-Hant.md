@@ -11,6 +11,7 @@
 
 ### 新功能
 - 在網頁連結上使用「查詢」（依 Mac 觸控式軌跡板設定，用力按一下或三指點一下），連結旁邊就會出現它的網頁預覽。按一下預覽即可在分頁中開啟。在「設定 › Zigzag Mini」中，「連結預覽」可以改為在頁面上的 Mini 或 Mini 視窗中顯示，「按一下預覽時」可以讓你直接在預覽裡操作網頁。選擇「關閉」則保留 Mac 內建的預覽。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 「設定 › 側邊欄」新增「空間名稱」，和以前一樣預設開啟：關閉後，分頁上方的空間名稱會消失，分頁隨之上移。這時在側邊欄的空白處按右鍵，就能隱藏已固定分頁或為它們排序。 ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
 
 ### 變更
 - 在頁面內 Mini 的瀏覽記錄開頭回上一頁，現在會關閉這個 Mini，按住 ⇧ 按連結打開的 Mini 也一樣。上一頁按鈕、它的快速鍵和輕掃都可以。以前在這裡回上一頁沒有任何反應。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))

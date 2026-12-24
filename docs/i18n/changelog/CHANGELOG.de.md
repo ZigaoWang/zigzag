@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Neu
 - Mit „Nachschlagen“ auf einem Weblink, per kräftigem Klick oder Tippen mit drei Fingern, je nach Trackpad-Einstellungen deines Mac, siehst du eine Vorschau der Seite neben dem Link. Ein Klick auf die Vorschau öffnet sie in einem Tab. In Einstellungen › Zigzag Mini kann „Linkvorschau“ sie stattdessen in einem Mini über der Seite oder in einem Mini-Fenster zeigen, und mit „Klick auf eine Vorschau“ kannst du die Seite direkt dort benutzen. „Aus“ behält dort die Vorschau deines Mac bei. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- In Einstellungen › Seitenleiste gibt es „Space-Namen“, wie bisher eingeschaltet: Schaltest du es aus, verschwindet der Name des Space über deinen Tabs und die Tabs rücken nach oben. Die fixierten Tabs blendest du dann per Rechtsklick auf eine leere Stelle der Seitenleiste aus oder sortierst sie dort. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
 
 ### Geändert
 - „Zurück“ am Anfang des Verlaufs eines Mini in der Seite schließt das Mini jetzt, auch wenn du es mit ⇧-Klick auf einen Link geöffnet hast. Das geht mit der Taste „Zurück“, ihrem Kurzbefehl und durch Streichen. Bisher tat „Zurück“ dort nichts. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))

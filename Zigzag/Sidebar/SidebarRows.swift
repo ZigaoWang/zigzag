@@ -2029,6 +2029,15 @@ final class SpaceHeaderView: InteractiveView {
             NotificationCenter.default.post(name: styleChanged, object: nil)
         }
     }
+    static let shownKey = "ShowsSpaceName"
+    /// Settings › Sidebar › Space names. On until turned off; a private window says Private either way.
+    static var isShown: Bool {
+        get { UserDefaults.standard.object(forKey: shownKey) as? Bool ?? true }
+        set {
+            UserDefaults.standard.set(newValue, forKey: shownKey)
+            NotificationCenter.default.post(name: styleChanged, object: nil)
+        }
+    }
     static let styleChanged = Notification.Name("SpaceNameStyleChanged")
     /// The name's font for the style in use.
     static var nameFont: NSFont { isLarge ? Tokens.Font.spaceName() : .systemFont(ofSize: Tokens.Sidebar.rowText, weight: .semibold) }

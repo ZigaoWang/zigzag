@@ -1373,7 +1373,7 @@ enum SyncedPreferenceEffects {
         Effect(keys: [SidebarView.pinnedTilesKey]) { _, _ in post(SidebarView.pinnedTilesChanged) },
         Effect(keys: [SidebarView.privatePinsKey]) { _, _ in post(SidebarView.privatePinsChanged) },
         Effect(keys: [BookmarksBar.key]) { _, _ in post(BookmarksBar.shownChanged) },
-        Effect(keys: ["LargeSpaceNames"]) { _, _ in post(SpaceHeaderView.styleChanged) },
+        Effect(keys: ["LargeSpaceNames", SpaceHeaderView.shownKey]) { _, _ in post(SpaceHeaderView.styleChanged) },
         Effect(keys: [TabListOptions.labelKey, TabListOptions.newTabKey]) { _, _ in post(TabListOptions.changed) },
         Effect(keys: [AddressOptions.fullKey, AddressOptions.wideKey, AddressOptions.starKey]) { _, _ in post(AddressOptions.changed) },
         Effect(keys: [EmptyPageOptions.searchKey]) { _, _ in post(EmptyPageOptions.changed) },
