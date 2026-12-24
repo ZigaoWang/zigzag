@@ -490,39 +490,43 @@ final class MiniPlayer {
         apply(model.switched(shown: shown, playing: tab.id))
     }
 
-    /// Right-click on the card: its buttons by name, and turning the mini player off.
+    /// Right-click on the card: its buttons by name, and turning the mini player off. Docked, it's drawn as the
+    /// rows' own menus are, with their icons.
     private func menu() -> NSMenu? {
         guard let card, tab != nil else { return nil }
         let menu = NSMenu()
         menu.autoenablesItems = false
-        menu.addItem(SidebarMenus.Item(String(localized: "Back to \(card.siteName)", comment: "Tooltip of the mini player's site name: goes back to the tab its video is from. The placeholder is a domain, like youtube.com.")) { [weak self] in
+        typealias S = SidebarMenus.Symbol
+        let icon: (String) -> String? = { [isDocked = card.isDocked] in isDocked ? $0 : nil }
+        menu.addItem(SidebarMenus.Item(String(localized: "Back to \(card.siteName)", comment: "Tooltip of the mini player's site name: goes back to the tab its video is from. The placeholder is a domain, like youtube.com."), symbol: icon(S.showTab)) { [weak self] in
             self?.returnToTab()
         })
         menu.addItem(SidebarMenus.Item(card.isPlaying ? String(localized: "Pause", comment: "Tooltip of the mini player's play button while the video plays.")
-                                       : String(localized: "Play", comment: "Tooltip of the mini player's play button while the video is paused.")) { [weak self] in
+                                       : String(localized: "Play", comment: "Tooltip of the mini player's play button while the video is paused."),
+                                       symbol: icon(card.isPlaying ? S.pause : S.play)) { [weak self] in
             self?.command("toggle")
         })
         for (action, title) in [(MediaSessionActions.Action.previous, String(localized: "Previous Video", comment: "Tooltip, VoiceOver name and menu item of the mini player's button that goes to the page's previous video, shown when the site offers one.")),
                                 (.next, String(localized: "Next Video", comment: "Tooltip, VoiceOver name and menu item of the mini player's button that goes to the page's next video, shown when the site offers one."))]
         where card.tracks.contains(action) {
-            menu.addItem(SidebarMenus.Item(title) { [weak self] in self?.track(action) })
+            menu.addItem(SidebarMenus.Item(title, symbol: icon(action == .next ? "forward.end" : "backward.end")) { [weak self] in self?.track(action) })
         }
         menu.addItem(.separator())
         if let tab, let control = dockControl(for: tab), control != .show {
-            menu.addItem(SidebarMenus.Item(NowPlayingView.dockTitle(control)) { [weak self, weak tab] in
+            menu.addItem(SidebarMenus.Item(NowPlayingView.dockTitle(control), symbol: icon(NowPlayingView.dockSymbol(control))) { [weak self, weak tab] in
                 if let tab { self?.pressDockControl(for: tab) }
             })
         }
-        menu.addItem(SidebarMenus.Item(String(localized: "Minimize", comment: "Tooltip of the mini player's button that hides it; the video keeps playing in its tab.")) { [weak self] in
+        menu.addItem(SidebarMenus.Item(String(localized: "Minimize", comment: "Tooltip of the mini player's button that hides it; the video keeps playing in its tab."), symbol: icon("minus")) { [weak self] in
             self?.minimizePressed()
         })
-        menu.addItem(SidebarMenus.Item(String(localized: "Close", comment: "Tooltip of the mini player's close button: stops the video and closes the player.")) { [weak self] in
+        menu.addItem(SidebarMenus.Item(String(localized: "Close", comment: "Tooltip of the mini player's close button: stops the video and closes the player."), symbol: icon(S.close)) { [weak self] in
             self?.close()
         })
         // Taken when Zigzag went to the background with its tab on screen: that's the other Settings › Tabs switch.
         if let tab, isOnScreen(tab) { return menu }
         menu.addItem(.separator())
-        menu.addItem(SidebarMenus.Item(String(localized: "Turn Off Mini Player", comment: "Item in the mini player's right-click menu: videos stop following you into a mini player when you switch tabs (Settings › Tabs).")) { [weak self] in
+        menu.addItem(SidebarMenus.Item(String(localized: "Turn Off Mini Player", comment: "Item in the mini player's right-click menu: videos stop following you into a mini player when you switch tabs (Settings › Tabs)."), symbol: icon("pip.remove")) { [weak self] in
             self?.turnOff()
         })
         return menu
@@ -2021,7 +2025,11 @@ final class MiniPlayerView: NSView {
         backButton.onClick = { [weak self] _ in self?.onBack?() }
         minimizeButton.onClick = { [weak self] _ in self?.onMinimize?() }
         // A double-click presses it once.
-        dockButton.onClick = { [weak self] event in if event.clickCount < 2 { self?.onDock?() } }
+        dockButton.onClick = { [weak self] event in
+            // Pressed by a key or VoiceOver there's no click to count.
+            let isRepeat = event.type == .leftMouseUp && event.clickCount > 1
+            if !isRepeat { self?.onDock?() }
+        }
         closeButton.onClick = { [weak self] _ in self?.onClose?() }
         rewindButton.onClick = { [weak self] _ in self?.onSeek?(-15) }
         forwardButton.onClick = { [weak self] _ in self?.onSeek?(15) }
@@ -2450,10 +2458,34 @@ final class MiniPlayerView: NSView {
 
     override func cancelOperation(_ sender: Any?) { onClose?() }
 
-    override func menu(for event: NSEvent) -> NSMenu? { onMenu?() }
+    /// Docked, Zigzag's own menu opens from the press itself, never from AppKit's menu tracking.
+    override func menu(for event: NSEvent) -> NSMenu? { isDocked ? nil : onMenu?() }
+
+    /// The menu drawn as the sidebar's rows draw theirs, for a press on the docked card, which goes on through it.
+    private func pressOpensMenu(_ event: NSEvent) -> Bool {
+        guard isDocked, let menu = onMenu?() else { return false }
+        MenuPanel.opening(from: event) { MenuPanel.show(menu: menu, from: self, placement: .at(event.locationInWindow)) }
+        return true
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        if !pressOpensMenu(event) { super.rightMouseDown(with: event) }
+    }
+
+    override func rightMouseDragged(with event: NSEvent) {
+        if !isDocked || !MenuPanel.pressDragged(event) { super.rightMouseDragged(with: event) }
+    }
+
+    override func rightMouseUp(with event: NSEvent) {
+        if !isDocked || !MenuPanel.pressReleased(event) { super.rightMouseUp(with: event) }
+    }
 
     override func accessibilityPerformShowMenu() -> Bool {
         guard let menu = onMenu?() else { return false }
+        if isDocked {
+            MenuPanel.show(menu: menu, from: self, placement: .at(convert(NSPoint(x: bounds.midX, y: bounds.midY), to: nil)))
+            return true
+        }
         menu.popUp(positioning: nil, at: NSPoint(x: bounds.midX, y: bounds.midY), in: self)
         return true
     }
@@ -2574,6 +2606,7 @@ final class MiniPlayerView: NSView {
     private var resizing: MiniPlayerLayout.Edges = []
 
     override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control), pressOpensMenu(event) { return }
         let edges: MiniPlayerLayout.Edges = isDocked ? [] : MiniPlayerLayout.edges(at: convert(event.locationInWindow, from: nil), in: bounds.size)
         // Twice on the card: back to its tab, as Arc's does.
         if event.clickCount == 2, edges.isEmpty { pressPoint = nil; onBack?(); return }
@@ -2584,6 +2617,7 @@ final class MiniPlayerView: NSView {
     }
 
     override func mouseDragged(with event: NSEvent) {
+        if isDocked, MenuPanel.pressDragged(event) { return }
         guard let start = pressPoint else { return }
         // On screen, not in the panel, which moves under the pointer.
         let point = Self.pointer
@@ -2703,6 +2737,7 @@ final class MiniPlayerView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
+        if isDocked, MenuPanel.pressReleased(event) { return }
         guard pressPoint != nil else { return }
         pressPoint = nil
         let resized = !resizing.isEmpty
@@ -2716,8 +2751,9 @@ final class MiniPlayerView: NSView {
             // Docked, the page you're on keeps it.
             panel?.makeKey()
             panel?.makeFirstResponder(self)
-            keepControls()
         }
+        // They go a moment after you let go, a drag's pointer off the card too.
+        keepControls()
     }
 
     #if DEBUG
@@ -2735,6 +2771,8 @@ final class MiniPlayerView: NSView {
         button.isPressed = state == "press"
     }
     var debugDockButton: IconButton { dockButton }
+    /// The controls are up and on their way out.
+    var debugControlsLeaveSoon: Bool { showsControls && hideTimer?.isValid == true }
     var debugSiteButton: MiniPlayerSiteButton { backButton }
     var debugPlayButton: IconButton { playButton }
     /// The still standing in for the page, and the part of the picture it shows (0 to 1 from its top left).

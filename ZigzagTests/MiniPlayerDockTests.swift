@@ -669,6 +669,33 @@ struct MiniPlayerDockTests {
         }
     }
 
+    /// The dock button answers a key and VoiceOver as it does a click, and the docked card's menu is the sidebar's own,
+    /// an icon on every item; the floating card keeps the Mac's.
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func theDockButtonTakesAKeyAndTheDockedMenuIsTheSidebars() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let card = try #require(player.card)
+            try await wait("the card rests") { !card.isSettling }
+            player.place()
+            let floating = try #require(card.onMenu?())
+            #expect(floating.items.allSatisfy { $0.image == nil })
+            let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: 0, context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49))
+            card.debugDockButton.onClick?(key)
+            try await wait("the card is in the sidebar") { card.isDocked }
+            let docked = try #require(card.onMenu?())
+            #expect(docked.items.map(\.title).count == floating.items.count)
+            #expect(docked.items.allSatisfy { $0.isSeparatorItem || $0.image != nil })
+            defer { MenuPanel.current?.close(animated: false) }
+            let middle = card.convert(NSPoint(x: card.bounds.midX, y: card.bounds.midY), to: nil)
+            let press = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: middle, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: session.controller.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            #expect(card.menu(for: press) == nil)
+            card.rightMouseDown(with: press)
+            #expect(MenuPanel.current?.itemTitles == docked.items.filter { !$0.isSeparatorItem }.map(\.title))
+        }
+    }
+
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func aSidebarHiddenOrTooShortFloatsTheVideoAndDocksWhenItCan() async throws {
         // In the Sidebar chosen, in a window too short to show the docked video.

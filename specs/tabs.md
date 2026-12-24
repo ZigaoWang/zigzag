@@ -1151,6 +1151,9 @@
   Test: MiniPlayerDockTests.draggingOverTheSidebarNeverChangesTheChoice
 - A double-click on the card's dock button → it presses it once.
   Test: MiniPlayerDockTests.aDoubleClickOnTheDockButtonPressesItOnce
+- The dock button pressed by a key (Full Keyboard Access) or VoiceOver → as clicked. Right-click the docked video → the sidebar's own menu, an icon on every item, as its row's; floating, the Mac's.
+  Test: MiniPlayerDockTests.theDockButtonTakesAKeyAndTheDockedMenuIsTheSidebars
+- Let go of the floating mini player after dragging or resizing it, however long → its controls go a moment later, the pointer off it too.
 - Click Dock in Sidebar on the floating mini player itself, left of its minimize → it docks above its now-playing row, as from the row; docked, the same button (Undock from Sidebar) floats it again.
   Test: MiniPlayerDockTests.theCardsOwnButtonDocksAndFloatsIt
 - The floating mini player over a window whose sidebar is hidden, or too short to show the docked video → it has no dock button.
