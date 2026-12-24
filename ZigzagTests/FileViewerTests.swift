@@ -484,6 +484,7 @@ struct FileViewerTests {
         controller.tab(list, openURL: FolderPage.address(for: sub), disposition: .backgroundTab, by: .zigzag)
         #expect(controller.newTabNote.isShowing)
         #expect(manager.selectedTab === list)
+    }
 
     /// A link to a folder or file elsewhere shows as what it points to, under its own name, and opens as that does.
     @Test func linksInAFolderOpenWhatTheyPointTo() async throws {
