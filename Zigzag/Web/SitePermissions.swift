@@ -1649,7 +1649,7 @@ final class PermissionPrompt: FloatingPanelView {
             // Point at whichever card is still up, if any.
             Self.shown[ObjectIdentifier(controller)] = controller.promptOverlay.subviews
                 .compactMap { $0 as? PermissionPrompt }
-                .first { !$0.isHidden && $0 !== self }
+                .first { !$0.isHidden && !$0.dismissing && $0 !== self }
         }
     }
 
