@@ -281,6 +281,19 @@ final class EdgeSidebar {
         return preview.map(pageHasKeyboard) == true || panel?.isKeyWindow == true
     }
 
+    private var panelHasKeyboard: Bool {
+        #if DEBUG
+        if let has = Self.debugPageHasKeyboard { return has }
+        #endif
+        return panel?.isKeyWindow == true
+    }
+
+    /// Whether a name is being typed in the panel's sidebar (a new folder's, or Rename).
+    private var isNaming: Bool {
+        guard let container = host?.container, let editor = panel?.firstResponder as? NSTextView, editor.isFieldEditor else { return false }
+        return (editor.delegate as? NSView)?.isDescendant(of: container) == true
+    }
+
     /// The pointer on screen: every read of it here comes through this.
     private var pointer: NSPoint {
         #if DEBUG
@@ -627,12 +640,12 @@ final class EdgeSidebar {
         // A pressed button, a menu from the panel or a sheet keeps it out.
         var held = NSEvent.pressedMouseButtons != 0 || MenuPanel.current != nil
             || RunLoop.current.currentMode == .eventTracking || NSApp.modalWindow != nil
-            || host?.overlay.subviews.isEmpty == false || barRoom
+            || host?.overlay.subviews.isEmpty == false || barRoom || (panelHasKeyboard && isNaming)
         #if DEBUG
         if Self.debugHoldsOpen { held = true }
         #endif
-        // The menu's room goes with the menu; the bar's room stays while the bar is out; the page's while a page is.
-        let frame = barRoom ? newTabBarFrame : pageIsOut ? previewPanelFrame : cardPanelFrame
+        // The menu's room goes with the menu; the bar's room stays while the bar is out; the page's until it has folded.
+        let frame = barRoom ? newTabBarFrame : pageIsOut || host?.pageShowing == true ? previewPanelFrame : cardPanelFrame
         if MenuPanel.current == nil, panel.frame != frame { panel.setFrame(frame, display: true) }
         if MenuPanel.current == nil, menuCoversPage {
             menuCoversPage = false
@@ -1083,6 +1096,8 @@ final class EdgeSidebar {
         menuCoversPage = false
         closePreview(animated: false, panelStays: false)
         guard isShowing, let panel else { return }
+        // A name typed so far is kept, as when a click elsewhere ends it.
+        if isNaming { panel.makeFirstResponder(nil) }
         if panel.isVisible { ComingForward.edgeWentAway() }
         isShowing = false
         shownDisplay = nil
@@ -1184,6 +1199,8 @@ final class EdgeSidebar {
             if Self.validates(answer, item) { NSApp.sendAction(action, to: answer, from: item) }
             return true
         }
+        // New Tab opens its bar over this screen, whatever keys it has.
+        if action == #selector(BrowserWindowController.newTab(_:)) { newTab(); return true }
         guard BrowserWindow.browserActions.contains(NSStringFromSelector(action)) else { return false }
         if target.responds(to: action) {
             if target.validateMenuItem(item) {
@@ -1195,6 +1212,13 @@ final class EdgeSidebar {
         guard let app = [NSApp.delegate as AnyObject?, NSApp].compactMap({ $0 as? NSObject }).first(where: { $0.responds(to: action) })
         else { return false }
         if Self.validates(app, item) { NSApp.sendAction(action, to: app, from: item) }
+        return true
+    }
+
+    /// ⌘Z and ⇧⌘Z in the panel: the browser's undo for its sidebar.
+    fileprivate func undo(redo: Bool) -> Bool {
+        guard isShowing, let undo = target?.sidebarUndo, redo ? undo.canRedo : undo.canUndo else { return false }
+        redo ? undo.redo() : undo.undo()
         return true
     }
 
@@ -1295,13 +1319,12 @@ final class EdgeSidebarPanel: NSPanel {
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        let mods = event.modifierFlags.intersection([.command, .shift, .option, .control])
-        if mods == .command, event.charactersIgnoringModifiers?.lowercased() == "t" {
-            EdgeSidebar.shared.newTab()
-            return true
-        }
         // Vim keys (Settings › Tabs) come before the menu bar: with New Tab's bar out, ⌃J and ⌃K step its list.
         if EdgeSidebar.shared.newTabBar?.handleVimKey(event) == true { return true }
+        // What was last done in the sidebar, as in the window. A name being typed keeps its own undo.
+        let mods = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        if event.charactersIgnoringModifiers?.lowercased() == "z", mods == .command || mods == [.command, .shift],
+           !(firstResponder is NSText), EdgeSidebar.shared.undo(redo: mods.contains(.shift)) { return true }
         // A nonactivating panel gets no key equivalents from the menu bar by itself: the rest are routed here.
         if EdgeSidebar.shared.performKeyEquivalent(event, own: EdgeSidebar.responders(of: self, viewsOnly: true)) { return true }
         return super.performKeyEquivalent(with: event)

@@ -481,6 +481,26 @@ struct EdgeSidebarTests {
         #expect(panel.frame.width == host.cardWidth + host.inset)
     }
 
+    /// The panel keeps its width until the page has folded back behind the sidebar.
+    @Test func thePanelStaysWideWhileThePageFoldsBack() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/second"])
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false; done() }
+        let (panel, host) = try panelParts()
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let wide = panel.frame.width
+        #expect(wide > host.cardWidth + host.inset)
+        #expect(EdgeSidebar.shared.dismissPreview())
+        var looks = 0
+        for _ in 0..<200 where host.pageShowing {
+            looks += 1
+            #expect(panel.frame.width == wide)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(looks > 5, "the fold took \(looks) looks")
+        #expect(panel.frame.width == host.cardWidth + host.inset)
+    }
+
     /// A click on a row brings the window forward with that tab, as it did before the preview: the panel and its page
     /// go, and the page that was beside the panel is back in the window's card.
     @Test func clickingAPreviewedRowShowsItsPageInTheWindow() throws {
@@ -1970,6 +1990,71 @@ struct EdgeSidebarTests {
         #expect(again.performKeyEquivalent(with: try keys("l", code: 37, in: again)))
         #expect(!controller.commandBar.isVisible)
         #expect(EdgeSidebar.shared.isShowing)
+    }
+
+    /// New Tab opens the panel's bar on the keys Settings › Shortcuts gives it, and ⌘T is then free for another command.
+    @Test func newTabInThePanelFollowsItsShortcut() throws {
+        let (controller, _, _, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let (panel, _) = try panelParts()
+        func find(_ menu: NSMenu?) -> NSMenuItem? {
+            for item in menu?.items ?? [] {
+                if item.action == #selector(BrowserWindowController.newTab(_:)), !item.keyEquivalent.isEmpty { return item }
+                if let found = find(item.submenu) { return found }
+            }
+            return nil
+        }
+        let newTab = try #require(find(NSApp.mainMenu))
+        let (key, mask) = (newTab.keyEquivalent, newTab.keyEquivalentModifierMask)
+        defer { newTab.keyEquivalent = key; newTab.keyEquivalentModifierMask = mask }
+        newTab.keyEquivalent = "j"
+        newTab.keyEquivalentModifierMask = [.command, .control]
+        _ = panel.performKeyEquivalent(with: try keys("t", code: 17, in: panel))
+        #expect(EdgeSidebar.shared.newTabBar?.isVisible != true)
+        #expect(panel.performKeyEquivalent(with: try keys("j", code: 38, [.command, .control], in: panel)))
+        let bar = try #require(EdgeSidebar.shared.newTabBar)
+        #expect(bar.isVisible && bar.panelView.window === panel && EdgeSidebar.shared.isShowing)
+        #expect(!controller.commandBar.isVisible)
+        bar.dismiss()
+    }
+
+    /// ⌘Z in the panel takes back what was done there, and ⇧⌘Z does it again.
+    @Test func undoInThePanelTakesBackWhatWasDoneThere() throws {
+        let (controller, _, _, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let (panel, _) = try panelParts()
+        let name = Library.shared.spaces[0].name
+        let space = Library.shared.spaces[0].id
+        controller.sidebarUndo.removeAllActions()
+        controller.libraryChange("Rename Space") { Library.shared.renameSpace(space, to: "Renamed in the panel") }
+        #expect(Library.shared.spaces[0].name == "Renamed in the panel")
+        #expect(panel.performKeyEquivalent(with: try keys("z", code: 6, in: panel)))
+        #expect(Library.shared.spaces[0].name == name)
+        #expect(panel.performKeyEquivalent(with: try keys("z", code: 6, [.command, .shift], in: panel)))
+        #expect(Library.shared.spaces[0].name == "Renamed in the panel")
+    }
+
+    /// A folder's name being typed keeps the panel out with the pointer off it, and a panel that goes keeps the name.
+    @Test func namingAFolderKeepsThePanelOut() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/a"])
+        EdgeSidebar.debugPageHasKeyboard = true
+        defer { EdgeSidebar.debugPageHasKeyboard = nil; done() }
+        let (panel, _) = try panelParts()
+        let folder = try #require(Library.shared.addFolder(named: "Reading", with: [], in: tabs[0].spaceID)).id
+        let list = try #require(controller.edgeSidebar?.list)
+        #expect(await until(3) { list.folderRow(folder) != nil })
+        list.renameFolder(folder)
+        let editor = try #require(panel.firstResponder as? NSTextView)
+        #expect(editor.isFieldEditor)
+        editor.string = "Reading list"
+        editor.didChangeText()
+        EdgeSidebar.debugHoldsOpen = false
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(EdgeSidebar.shared.isShowing)
+        // The keyboard gone to another app, it goes as usual.
+        EdgeSidebar.debugPageHasKeyboard = false
+        #expect(await until(3) { !EdgeSidebar.shared.isShowing })
+        #expect(Library.shared.folder(folder)?.name == "Reading list")
     }
 
     /// ⌘T in the page beside the panel opens the panel's New Tab bar over the screen, as ⌘T in the panel does: the

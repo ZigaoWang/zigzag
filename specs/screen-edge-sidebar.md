@@ -48,9 +48,12 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.aTilesCloseButtonAnswersHoverWithAnotherAppInFront
 - Click a tab, a favorite or a menu item other than the +'s below → the panel goes and the browser window comes forward and does it there.
   No test yet.
-- New Tab, or ⌘T with the panel clicked into → the command bar opens over the screen the panel is on, and the browser window stays where it was. A result chosen in it opens in the browser window as usual.
+- New Tab, or its shortcut (⌘T, or the keys Settings › Shortcuts gives it) with the panel clicked into → the command bar opens over the screen the panel is on, and the browser window stays where it was. A result chosen in it opens in the browser window as usual.
   Test: EdgeNewTabTests.thePlusMenusNewTabOpensTheSameBarInThePanel
   Test: EdgeNewTabTests.theBarMakesThePageInTheSpaceThePanelShows
+  Test: EdgeSidebarTests.newTabInThePanelFollowsItsShortcut
+- ⌘Z and ⇧⌘Z with the panel clicked into → what was last done in the sidebar is undone, or done again, as in the window; the panel stays out.
+  Test: EdgeSidebarTests.undoInThePanelTakesBackWhatWasDoneThere
 - Drag a space's key along its bar, or VoiceOver's Move Left and Move Right on it → the space moves there, as in the window, one ⌘Z.
   Test: EdgeSidebarTests.aSpacesKeyMovesTheSpaceFromThePanel
 - The +'s New Folder, New Live Folder or New Space → done in the panel: the folder's name ready to type in its list, the live folder's sheet or the space's editor over it, and the browser window stays where it was.
@@ -138,8 +141,10 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.clickingAPreviewedRowShowsItsPageInTheWindow
   Test: InPageMiniHostTests.aBorrowedPageSelectedWhileOutComesBackToTheCard
 - Esc → the page folds back and the sidebar stays out. The pointer off the panel → the page folds, and the panel goes
-  back with it unless a menu, a sheet or a held button keeps it out.
+  back with it unless a menu, a sheet, a name being typed or a held button keeps it out.
   Test: EdgeSidebarTests.escPutsThePageAwayFirst
+  Test: EdgeSidebarTests.thePanelStaysWideWhileThePageFoldsBack
+  Test: EdgeSidebarTests.namingAFolderKeepsThePanelOut
   Test: EdgeSidebarTests.thePageStaysWhileThePointerIsOnThePanel
 - Cross the panel slowly, rest below the rows, or reach for its Downloads, its + or a space's name → the page stays out. It shares the panel's lifetime: while the pointer is anywhere on the panel, the panel is not going anywhere, so neither is the page. Only leaving the panel lets it go.
   Test: EdgeSidebarTests.thePageStaysWhileThePointerIsOnThePanel
