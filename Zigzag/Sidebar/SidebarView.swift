@@ -3148,6 +3148,12 @@ final class SidebarView: NSView {
     /// A switch in progress: the pane bringing the new space in, and the swap to make once it's home.
     private var handOff: (pane: SpacePane, work: DispatchWorkItem)?
 
+    /// The rows as they are now, in the list still sliding in for another space too.
+    func refreshRows() {
+        list.refreshRows()
+        handOff?.pane.list.refreshRows()
+    }
+
     /// The list sliding away has left on screen only, and may still lie over the one coming in: a press goes to that one.
     override func hitTest(_ point: NSPoint) -> NSView? {
         let hit = super.hitTest(point)

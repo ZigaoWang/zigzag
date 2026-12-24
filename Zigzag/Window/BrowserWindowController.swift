@@ -1175,7 +1175,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             // Each tab shows with its bar there (#359).
             resetAutohide(animated: false)
             // Reader stays over its pane while you go between the pages of its split; anywhere else, it goes.
-            if readerTab.flatMap(paneIndex) == nil { closeReader() }
+            // So it does once its page has moved on to another address meanwhile.
+            if readerTab.flatMap(paneIndex) == nil || readerTab?.url != readerURL { closeReader() }
             // A page leaving the screen gives back the browser's space first, so its video can follow you.
             if let full = pageFullScreenTab, paneIndex(of: full) == nil { PageFullScreen.exit(full) }
             // A video playing in a page you're leaving follows you in the mini player; coming back puts it in its page.
@@ -1211,7 +1212,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             if SidebarListView.isCollapsed(space) || tabManager.groups(in: space).contains(where: { !$0.isOpen }) {
                 bothSidebars { $0.list.reload(animated: true) }
             } else {
-                bothSidebars { $0.list.refreshRows() }
+                bothSidebars { $0.refreshRows() }
             }
         }
         SwitchSteps.time("favorites") { reloadFavorites() }

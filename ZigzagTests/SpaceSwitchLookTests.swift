@@ -387,7 +387,8 @@ struct SpaceSwitchLookTests {
         let manager = TabManager(spaceID: spaces[0].id)
         defer { manager.invalidate() }
         let tabs = spaces.map { Tab(url: nil, title: $0.name, spaceID: $0.id) }
-        for tab in tabs { manager.adopt([tab], in: tab.spaceID) }
+        let others = spaces.map { Tab(url: nil, title: "Beside \($0.name)", spaceID: $0.id) }
+        for (tab, other) in zip(tabs, others) { manager.adopt([tab, other], in: tab.spaceID) }
         for tab in tabs.reversed() { manager.select(tab) }
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
         defer { controller.window?.close() }
@@ -401,8 +402,13 @@ struct SpaceSwitchLookTests {
             let middle = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: sidebar.superview)
             let hit = sidebar.hitTest(middle)
             #expect(hit?.isDescendant(of: row) == true, "to \(spaces[index].name): \(String(describing: hit))")
+            // Another tab chosen meanwhile is the lit one as the list lands.
+            manager.select(others[index])
             for _ in 0..<250 where sidebar.debugIsHandingOff { try await Task.sleep(for: .milliseconds(20)) }
             try #require(!sidebar.debugIsHandingOff)
+            let lit = [others[index], tabs[index]].map { (sidebar.list.row(for: $0) as? SidebarRowView)?.isSelected }
+            #expect(lit == [true, false], "\(lit)")
+            manager.select(tabs[index])
         }
     }
 

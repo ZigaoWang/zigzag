@@ -1105,7 +1105,8 @@ final class SidebarListView: NSView {
         pinnedTile = old.pinnedTile
         old.pinnedTile = nil
         allowsDragging = old.allowsDragging
-        marked = old.marked
+        // Rows picked in the list while it slid in stay picked.
+        if marked.isEmpty { marked = old.marked }
         old.marked = []
         let numbers = old.numbers, zoom = old.zoomedTabID
         old.showNumbers([:])
