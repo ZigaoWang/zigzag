@@ -176,7 +176,7 @@ final class PDFViewerView: NSView {
         twoPagesButton.showsFillAtRest = Self.twoPages
         // Dark from its first draw, if that's how you read PDFs.
         applyDarkPages()
-        let saved = Self.place(for: url, size: document.data.count).flatMap { $0 < info.pageSizes.count ? $0 : nil }
+        let saved = Self.place(for: url, size: document.data.count, isPrivate: isPrivate).flatMap { $0 < info.pageSizes.count ? $0 : nil }
         let named = Self.page(namedIn: url)
         pdfView.show(document, info: info, startPage: (opensAtNamedPage ? named ?? saved : saved ?? named) ?? 0)
         thumbnails.pages = pdfView
@@ -460,8 +460,20 @@ final class PDFViewerView: NSView {
         all.filter { (($0.value as? [Any])?.last as? Double ?? 0) < date.timeIntervalSince1970 }
     }
 
-    private static func place(for url: URL, size: Int) -> Int? {
-        (UserDefaults.standard.dictionary(forKey: placesKey)?[key(for: url, size: size)] as? [Any])?.first as? Int
+    private static func place(for url: URL, size: Int, isPrivate: Bool) -> Int? {
+        var all = UserDefaults.standard.dictionary(forKey: placesKey) ?? [:]
+        let own = key(for: url, size: size)
+        if let kept = all[own] as? [Any] { return kept.first as? Int }
+        // Kept without the size, up to 1.1.0 beta 12: the first PDF opened at that address takes it over.
+        guard !url.isFileURL, let end = own.lastIndex(of: "#"), url.query() != nil else { return nil }
+        let old = String(own[..<end])
+        guard let kept = all[old] as? [Any] else { return nil }
+        if !isPrivate {
+            all[old] = nil
+            all[own] = kept
+            UserDefaults.standard.set(all, forKey: placesKey)
+        }
+        return kept.first as? Int
     }
 
     /// The page you're on, kept a moment after you stop (not while scrolling past), for the last 200 PDFs.
