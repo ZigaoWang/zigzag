@@ -252,7 +252,7 @@ final class GuidedTour: NSView {
         let d = display
         guard !d.isFinal else { return }
         askedOver = progress(d)
-        askedWidth = pillSize(d).width
+        askedWidth = stacked ? card.frame.width : pillSize(d).width
         askedHeight = stacked ? card.frame.height : 0
         asksToEnd = true
         refresh(animated: true)
@@ -677,7 +677,10 @@ final class GuidedTour: NSView {
         step.isHidden = !countShown
         stacked = false
         var size = pillSize(d)
-        let width = max(Tokens.Tour.minCardWidth, min(stepsWidths.stacked, floor(room)))
+        // Longer words than the steps' (a done note, a page's name) widen it, and the question over them keeps that width.
+        let words = max(title.inkWidth, d.note.isEmpty ? 0 : note.inkWidth) + Tokens.Tour.stackLead * 2
+        let asked = d.asksToEnd && askedHeight > 0 ? askedWidth : 0
+        let width = max(Tokens.Tour.minCardWidth, min(max(stepsWidths.stacked, words, asked), floor(room)))
         if d.asksToEnd {
             // Over a stacked card, or with no room for one row: the words on top, the answers in a row under them.
             if askedHeight > 0 || size.width > room {

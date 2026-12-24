@@ -485,6 +485,15 @@ struct TutorialTests {
             press(tour.debugEnd)
             tour.debugTick()
             #expect(tour.debugAsksToEnd && widths == [tour.debugCardFrame.width], "question \(tour.debugCardFrame), steps \(widths)")
+            press(tour.debugKeepGoing)
+            // Words longer than any step's widen it instead of wrapping, and the question over them is as wide.
+            tour.debugShowCard(keys: [], title: "Drag “A page with a longer name” onto the page", note: "It opens beside this one", count: "Step 5 of 7")
+            let grown = tour.debugCardFrame.width
+            #expect(grown > wanted && grown < room, "card \(grown), steps \(wanted), room \(room)")
+            #expect(tour.debugWords.allSatisfy { $0.fitsOneLine($0.frame.width) })
+            press(tour.debugEnd)
+            tour.debugTick()
+            #expect(tour.debugAsksToEnd && tour.debugCardFrame.width == grown, "question \(tour.debugCardFrame), card \(grown)")
         }
     }
 
