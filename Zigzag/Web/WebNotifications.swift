@@ -46,6 +46,9 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     private static let marker = "/* zigzag notifications */"
     /// Holds the answers, isolated from the page's world.
     static let world = WKContentWorld.world(name: "zigzag-notifications")
+    /// What the events between the two worlds are named after, new each launch: a page's own listeners hear them too, so
+    /// a fixed name would say Zigzag on every site (#591).
+    private static let event = PageBridgeName.random()
 
     /// Replaces `window.Notification`.
     static func pageSource(alwaysDenies: Bool) -> String {
@@ -65,9 +68,9 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
           const answer = () => {
             const origin = location.origin;
             const state = Object.prototype.hasOwnProperty.call(decisions, origin) ? (decisions[origin] ? 'granted' : 'denied') : 'default';
-            try { window.dispatchEvent(new Event('zigzag-notification-' + state)); } catch (e) {}
+            try { window.dispatchEvent(new Event('\(event)' + state)); } catch (e) {}
           };
-          window.addEventListener('zigzag-notification-ask', answer, true);
+          window.addEventListener('\(event)ask', answer, true);
           answer();
         })();
         """
@@ -354,9 +357,9 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
       let permission = !usable || denied ? 'denied' : 'default';
       const listen = EventTarget.prototype.addEventListener, tell = EventTarget.prototype.dispatchEvent, NativeEvent = Event;
       for (const state of ['granted', 'denied', 'default']) {
-        listen.call(window, 'zigzag-notification-' + state, () => { if (usable && !denied) permission = state; }, true);
+        listen.call(window, '\(event)' + state, () => { if (usable && !denied) permission = state; }, true);
       }
-      tell.call(window, new NativeEvent('zigzag-notification-ask'));
+      tell.call(window, new NativeEvent('\(event)ask'));
       // Whether the page may ask is Zigzag's to decide, from your own click or key in it; nothing here says otherwise.
       const send = (body) => { try { return Promise.resolve(handler.postMessage(body)); } catch (e) { return Promise.resolve(null); } };
       const live = new Map();

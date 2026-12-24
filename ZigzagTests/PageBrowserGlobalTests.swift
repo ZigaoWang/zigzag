@@ -236,6 +236,27 @@ struct PageZigzagNamesTests {
         #expect(try await page.callAsyncJavaScript(probe, contentWorld: .page) as? String == "|")
     }
 
+    /// A page listening for the names the notification answers used to go by hears nothing, asking for them or not.
+    @Test func aTabsPageHearsNoOldNotificationEvents() async throws {
+        let html = """
+        <!doctype html><title>page</title><script>
+        window.heard = [];
+        for (const state of ['granted', 'denied', 'default']) addEventListener('zigzag-notification-' + state, () => heard.push(state));
+        dispatchEvent(new Event('zigzag-notification-ask'));
+        </script>
+        """
+        let server = try LocalPageServer { _, _ in .init(headers: ["Content-Type": "text/html"], body: Data(html.utf8)) }
+        let site = try await server.start()
+        defer { server.stop() }
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(site)
+        let page = tab.ensureWebView()
+        for _ in 0..<100 where page.isLoading || page.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(page.title == "page")
+        #expect(try await page.callAsyncJavaScript("return heard.join()", contentWorld: .page) as? String == "")
+    }
+
     /// Each page-world handler has a name of its own, made at random, and nothing in it says Zigzag (#804).
     @Test func handlerNamesAreRandomAndDistinct() {
         let names = [PageErrors.messageName, PageErrors.countName, ExtensionPageErrors.messageName,
