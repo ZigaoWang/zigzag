@@ -90,6 +90,31 @@ import Testing
         #expect(!isNever)
     }
 
+    /// Being used leaves a shown password shown; changed, it isn't the one on screen anymore (#1057).
+    @Test func aShownPasswordGoesBackToDotsOnceItChanges() async throws {
+        var changed = try await save("a.test", password: "Long-Password-1")
+        let (window, view) = open()
+        defer { window.close() }
+        await expect(["a.test, sam"], in: view)
+        PasswordAuthentication.unlockForTesting()
+        view.debugShow("reveal")
+        _ = await until { shown(in: view).contains("Long-Password-1") }
+        PasswordAuthentication.lock()
+        try await vault.markUsed(changed.id)
+        try await save("b.test")
+        await expect(["a.test, sam", "b.test, sam"], in: view)
+        #expect(shown(in: view).contains("Long-Password-1"))
+        changed.modified = Date()
+        try await vault.update(changed, password: SecretString("Long-Password-2"))
+        _ = await until { !shown(in: view).contains("Long-Password-1") }
+        #expect(!shown(in: view).contains { $0.hasPrefix("Long-Password") })
+    }
+
+    /// What the chosen login's rows say.
+    private func shown(in view: PasswordsView) -> [String] {
+        view.selfAndDescendants(of: FormGroup.self).flatMap { $0.selfAndDescendants(of: Label.self) }.map(\.stringValue)
+    }
+
     // MARK: Site icons
 
     /// An icon that arrives shows in its row and beside it, and one far down the list isn't asked for until it's

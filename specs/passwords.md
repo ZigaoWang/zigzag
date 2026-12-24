@@ -66,6 +66,8 @@
 - A login saved, changed or deleted, or a site you chose Never for, while the window is open and unlocked → the list has it at once, however long ago you unlocked.
   Test: PasswordsWindowTests.theListKeepsUpAfterTheUnlockRanOut
   Test: PasswordsWindowTests.aSiteYouChooseNeverForIsListedAtOnce
+- A shown password changes, updated from a page → it goes back to dots until you show it again; used to sign in, it stays shown.
+  Test: PasswordsWindowTests.aShownPasswordGoesBackToDotsOnceItChanges
 - A site's icon arrives → its row and the pane beside it show it in place of the letter; icons are fetched only for the rows in view.
   Test: PasswordsWindowTests.iconsShowAsTheyArriveAndOnlyForRowsInView
 - Go to another login or kind, or close the window, with changes to a login not saved → asks Save your changes? first, with Save, Don't Save and Cancel; with nothing changed it goes without asking, and locking drops them. A search leaves the login you're editing beside the list.

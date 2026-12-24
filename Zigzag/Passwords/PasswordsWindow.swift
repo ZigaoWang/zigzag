@@ -883,7 +883,9 @@ private final class DetailView: NSView, NSTextFieldDelegate {
     override var isFlipped: Bool { true }
 
     func show(_ credential: Credential?, isWeak: Bool = false, isReused: Bool = false) {
-        if credential?.id != self.credential?.id { revealed = nil; if isEditing { endEditing() } }
+        // Changed since it was shown, its password goes back to dots.
+        if credential != self.credential { revealed = nil }
+        if isEditing, credential?.id != self.credential?.id { endEditing() }
         self.credential = credential
         neverOrigin = nil
         guard let credential else { subviews.forEach { $0.isHidden = true }; return }
