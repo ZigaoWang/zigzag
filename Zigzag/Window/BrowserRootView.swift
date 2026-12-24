@@ -1489,6 +1489,12 @@ final class BrowserRootView: SpaceFrameView {
         return area.insetBy(dx: dx, dy: dy)
     }
 
+    /// Whether `page` is in a pane under the one enlarged over it.
+    func isUnderZoom(_ page: NSView) -> Bool {
+        guard let zoomedPane else { return false }
+        return paneCards.indices.contains { $0 != zoomedPane && page.isDescendant(of: paneCards[$0]) }
+    }
+
     /// Enlarges the pane at `index` over the rest (nil: puts it back), growing out of its place and settling back
     /// into it; with Reduce Motion, a crossfade.
     func setZoomedPane(_ index: Int?, animated: Bool) {
@@ -1496,6 +1502,7 @@ final class BrowserRootView: SpaceFrameView {
         guard index != zoomedPane else { return }
         let old = zoomedPane
         zoomedPane = index
+        SharedQuestion.pageMoved()
         let cards = paneCards
         if let index {
             if zoomScrim.superview !== self { addSubview(zoomScrim) }

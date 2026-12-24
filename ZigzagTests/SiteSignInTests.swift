@@ -400,6 +400,32 @@ struct SiteSignInTests {
         }
     }
 
+    /// A pane enlarged over the one that asks for both would wait on a sheet behind it: it asks for itself.
+    @Test func aPaneEnlargedOverTheOneThatAsksAsksForItself() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        let tabs = (0..<2).map { _ in manager.newTab(url: URL(string: "about:blank"), select: false) }
+        manager.makeSplit(tabs[0], with: tabs[1])
+        let pages = tabs.map { $0.ensureWebView() }
+        for page in pages { page.loadHTMLString("<title>router</title>", baseURL: URL(string: "http://127.0.0.1:8123/")) }
+        #expect(try await Self.until { pages.allSatisfy { $0.title == "router" && !$0.isLoading } })
+        let realm = UUID().uuidString
+        let answers = pages.map { signIn(on: $0, in: window, realm: realm) }
+        #expect(try await Self.until { PageDialogSheet.isUp(on: pages[0]) })
+        #expect(!PageDialogSheet.isUp(on: pages[1]))
+        controller.toggleZoom(tabs[1])
+        #expect(controller.root.zoomedPane == 1)
+        try #require(try await Self.until { PageDialogSheet.isUp(on: pages[1]) }, "waits on a question behind it")
+        try Self.press("Sign In", on: pages[1], filling: ["me", "secret"])
+        for answer in answers { #expect(await answer.value == .useCredential) }
+        #expect(!PageDialogSheet.isUp(on: pages[0]))
+    }
+
     /// Cancel on the tab in front is that one's answer only: the one at the back still asks.
     @Test func cancelInFrontLeavesTheTabAtTheBackAsking() async throws {
         try await Self.sideBySide { window, tabs in

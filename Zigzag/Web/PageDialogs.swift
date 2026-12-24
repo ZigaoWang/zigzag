@@ -248,7 +248,11 @@ final class SharedQuestion {
     /// Without a page, it's asked over the window, for any.
     private func isWith(_ other: WKWebView?) -> Bool {
         guard let page, let other else { return true }
-        return page === other || page.window === other.window
+        return page === other || page.window === other.window && (!Self.isUnderZoom(page) || Self.isUnderZoom(other))
+    }
+
+    private static func isUnderZoom(_ page: WKWebView) -> Bool {
+        (page.window?.windowController as? BrowserWindowController)?.root.isUnderZoom(page) == true
     }
 
     /// Its answer for a load of `page`; nil when nobody gave one, or it's no longer asked where `page` is.
@@ -268,7 +272,7 @@ final class SharedQuestion {
         for wait in waited { wait.done.resume(returning: given) }
     }
 
-    /// A page came into a window or left one: once it has settled, those no longer where their question is asked ask for
+    /// A page came into a window or left one, or a pane was enlarged over others: once it has settled, those no longer where their question is asked ask for
     /// themselves.
     static func pageMoved() {
         guard !open.isEmpty else { return }
