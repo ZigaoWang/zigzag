@@ -126,7 +126,7 @@ struct ContentPolishShots {
             for card in cards {
                 // The icon and title share the picture's middle, as far apart as in a sidebar row.
                 let start = card.title.frame.minX + Label.inset, end = start + card.title.inkWidth
-                #expect(start - card.icon.frame.maxX == Tokens.Space.x2)
+                #expect(abs(start - card.icon.frame.maxX - Tokens.Space.x2) < 0.01)
                 #expect(abs((card.icon.frame.minX + end) / 2 - card.imageClip.frame.midX) < 0.5, "\(card.icon.frame) \(end) \(card.imageClip.frame)")
             }
             // The search's capsule: round ends, so its focus ring runs unbroken.
