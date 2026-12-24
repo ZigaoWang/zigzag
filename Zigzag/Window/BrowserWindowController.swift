@@ -310,6 +310,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.foldedLabelHost = { [weak self] in self?.root.overlay }
         // Resting on the tiles brings the whole sidebar out over the column, as the edge does while hidden (#1010).
         sidebar.onRest = { [weak self] in self?.root.reveal(true) }
+        sidebar.onPointerExit = { [weak self] in self?.root.followPointer() }
         sidebar.onFocusUnfold = { [weak self] in self?.root.revealedByKeyboard = true }
         // Not over Downloads, Site Controls, a folder's panel or another panel out over the page.
         sidebar.foldedRestBlocked = { [weak self] in

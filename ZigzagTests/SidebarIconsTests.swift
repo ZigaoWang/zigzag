@@ -1405,6 +1405,29 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Off the widened column it goes back on the pointer's leaving, with no wait for the watch, and a press on the page
+    /// that comes first doesn't hold it there.
+    @Test(arguments: ["left", "pressed"])
+    func thePointerLeavingSendsItBackWithNoWait(_ kind: String) async throws {
+        try await withFolded { controller, tabs in
+            let root = controller.root, sidebar = controller.sidebar
+            defer { root.debugButtonDown = false; releasePointer(in: controller) }
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+            root.debugFinishTravel()
+            try #require(root.columnState == .widened)
+            let page = NSPoint(x: 700, y: 300)
+            root.debugEdgePointer(root.convert(page, from: nil))
+            if kind == "left" {
+                sidebar.mouseExited(with: try moved(.mouseExited, at: page, in: controller))
+            } else {
+                root.debugButtonDown = true
+                root.pressed(at: root.convert(page, from: nil))
+                root.followPointer()
+            }
+            #expect(!root.isSidebarFloatingVisible)
+        }
+    }
+
     /// A press on a foot row's name is on the button it stands for, so the panel that button opened is left to the release.
     @Test func aPressOnAFootRowsNameIsOnItsButton() async throws {
         try await withFolded { controller, tabs in

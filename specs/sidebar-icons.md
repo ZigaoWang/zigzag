@@ -219,8 +219,10 @@ the update card, the tab numbers) treats the column as without it.
   are the tiles when the column is laid out and nothing vanishes on the last frame (owner decision, #1010).
   Test: SidebarIconsTests.goingBackTheNamesAreGoneBeforeTheEdgeReachesThem
   Test: SidebarIconsShots.tuckStrips
-- Off it, over the page → back to the column at once, with no wait (owner decision, #1010).
+- Off it, over the page → back to the column at once, with no wait (owner decision, #1010), whichever window has the
+  keys; a press on the page that comes first doesn't keep it out.
   Test: SidebarIconsTests.leavingFoldsItBackAtOnceAndTheColumnIsThere
+  Test: SidebarIconsTests.thePointerLeavingSendsItBackWithNoWait
 - Out with nothing holding it and the pointer away → back by its own look at the pointer, with no event to prompt
   it, the window in front, behind or out of sight: a menu, drag, panel or edit that ends with the pointer away lets
   it go (#1028). What holds it is written to the Mac's log while it does.

@@ -4122,6 +4122,9 @@ final class BrowserRootView: SpaceFrameView {
         pacePointer()
     }
 
+    /// The pointer is off the widened column, but not by enough to send it back.
+    private var isJustOffColumn = false
+
     /// Every frame while you're using the window, so the sidebar hides the moment you leave it. Otherwise a
     /// look twice a second is plenty to tuck it away, and none at all while the window can't be seen.
     private func pacePointer() {
@@ -4132,7 +4135,9 @@ final class BrowserRootView: SpaceFrameView {
         // a second is quick enough to notice it leave, and doesn't wake the Mac sixty times a second meanwhile. Out of
         // sight it still looks twice a second, so it never stays out for want of a look (#1028).
         let attentive = NSApp.isActive && window.isKeyWindow && window.occlusionState.contains(.visible)
-        let interval = !attentive ? 0.5 : !edgeReveal.isLeaving ? 0.1 : 1.0 / 60
+        // Just off the widened column, still near enough to keep it: another step takes it away.
+        let nearby = isJustOffColumn && NSApp.isActive && window.occlusionState.contains(.visible)
+        let interval = nearby ? 1.0 / 60 : !attentive ? 0.5 : !edgeReveal.isLeaving ? 0.1 : 1.0 / 60
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] timer in
             // The view went away while the sidebar floated: nothing left to follow for.
             guard let self else { timer.invalidate(); return }
@@ -4183,6 +4188,11 @@ final class BrowserRootView: SpaceFrameView {
             Self.edgeLog.notice("tuck at x=\(Int(point.x), privacy: .public) y=\(Int(point.y), privacy: .public) keeps=\(!away, privacy: .public) past=\(zone.isPast(point), privacy: .public) sidebar=\(Int(zone.sidebar.minX), privacy: .public)-\(Int(zone.sidebar.maxX), privacy: .public) active=\(NSApp.isActive, privacy: .public)")
             reveal(false)
         } else if edgeReveal.isLeaving != wasLeaving {
+            pacePointer()
+        }
+        let justOff = isFolded && isSidebarFloatingVisible && !away && bounds.contains(point) && !sidebarContainer.frame.contains(point)
+        if justOff != isJustOffColumn {
+            isJustOffColumn = justOff
             pacePointer()
         }
         // Out over the page, its hover follows the pointer itself, whatever a tracking event missed (#1028).
@@ -4374,6 +4384,8 @@ final class BrowserRootView: SpaceFrameView {
     /// A press at `point` (this view's terms) past the edge on its way home is the page's: the column is there at
     /// once, nothing of the sidebar left under the press (#1010).
     func pressed(at point: NSPoint) {
+        // Off it before the next look at the pointer: the press would hold it out over the page.
+        if columnState == .widened, !edgeZone.keeps(at: point), resizeHandle.isHidden || !resizeHandle.frame.contains(point) { reveal(false) }
         guard columnState == .tucking else { return }
         let edge = shownEdge(else: columnEdge)
         guard sidebarOnRight ? point.x < edge : point.x > edge else { return }

@@ -2191,7 +2191,11 @@ final class SidebarView: NSView {
     override func mouseExited(with event: NSEvent) {
         super.mouseExited(with: event)
         foldedPointer(at: event.locationInWindow)
+        if isWidened { onPointerExit?() }
     }
+
+    /// The pointer left the widened column (set by the window).
+    var onPointerExit: (() -> Void)?
 
     /// Where the sidebar's edge takes the pointer, in window terms (set by the window): no name or rest there.
     var foldedEdgeStrip: (() -> NSRect?)?
