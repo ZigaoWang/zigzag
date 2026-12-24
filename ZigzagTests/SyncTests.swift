@@ -2655,11 +2655,12 @@ extension SyncTests {
         a.edit { $0.moveFolder("F", from: "One", to: "Two") }
         a.sync()
         let changes = cloud.changes(since: before).records
-        let moved = changes.filter { $0.name.hasPrefix("page.") }
+        // The page already in Two may get a new place too: it comes with the folder.
+        let names = Set(pages.map { SyncName.page($0.id) }), moved = changes.filter { names.contains($0.name) }
         try #require(moved.count == 3)
         // B reads the folder, then a page of it each minute; each catch-up ends two fetches, one right after the other.
         b.clock = a.clock + 5
-        for part in [changes.filter { $0.name.hasPrefix("folder.") }, [moved[0]], [moved[1]]] {
+        for part in [changes.filter { !names.contains($0.name) }, [moved[0]], [moved[1]]] {
             b.session.fetched(part, deleted: [])
             b.session.fetchFinished()
             b.session.fetchFinished()

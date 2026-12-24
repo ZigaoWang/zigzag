@@ -493,7 +493,11 @@ import Testing
             while Library.shared.yourSpaces.count < 2 { _ = Library.shared.addSpace(name: "Keys") }
             try Self.changingShortcuts {
                 let item = try item(#selector(BrowserWindowController.showSpaceSwitcher(_:)))
-                (item.keyEquivalent, item.keyEquivalentModifierMask) = ("2", [.command, .shift])
+                // Given in Settings, so Capture…, which has these keys, lets go of them.
+                let row = ShortcutRow(title: item.title, item: item)
+                row.debugRecord()
+                row.debugPress(try press(19, [.command, .shift], typed: "@"))
+                try #require(item.keyEquivalent == "2" && item.keyEquivalentModifierMask == [.command, .shift])
                 let switcher = controller.spaceSwitcher
                 switcher.toggle()
                 #expect(switcher.isActive)
