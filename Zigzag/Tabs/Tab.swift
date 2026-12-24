@@ -2714,11 +2714,14 @@ final class Tab: NSObject {
         }
     }
 
-    /// Holds on its page out of sight, which placement it is, and its holder's old mask.
+    /// Holds on its page out of sight, where it's held, which placement it is, and its holder's old mask.
     private var outOfSightHolds = 0
+    private weak var outOfSightHost: NSView?
     private var outOfSightSetting = 0
     private var resizingBeforeHold: NSView.AutoresizingMask = []
     private var shownBeforeHold = false
+    /// Its page is in a window only to be drawn unseen (`holdOutOfSight`), not on show.
+    var isHeldOutOfSight: Bool { outOfSightHolds > 0 && pageHolder?.superview === outOfSightHost }
 
     /// Puts its page in `host` to draw unseen; the last release frees it. Nil with no page or one in a window.
     func holdOutOfSight(in host: NSView, size: NSSize) -> (() -> Void)? {
@@ -2732,8 +2735,9 @@ final class Tab: NSObject {
             holder.autoresizingMask = []
             holder.frame = NSRect(origin: .zero, size: size)
             shownBeforeHold = webView.hasBeenShown
-            host.addSubview(holder)
             outOfSightHolds = 1
+            outOfSightHost = host
+            host.addSubview(holder)
             outOfSightSetting += 1
         }
         let setting = outOfSightSetting

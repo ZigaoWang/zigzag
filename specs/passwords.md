@@ -174,6 +174,8 @@
   Test: SiteSignInTests.aBackgroundTabAsksOnceYouGoToIt
   Test: SiteSignInTests.aPageOutOfSightKeepsItsQuestion
   Test: SiteSignInTests.closingATabAtTheBackEndsItsQuestion
+- Such a tab is pictured for Show All Tabs, or for an AI app → what you're typing in keeps the keyboard; the sheet has it once you go to the tab.
+  Test: SiteSignInTests.aQuestionPicturedOutOfSightLeavesTheKeyboard
 - One login saved for that exact address → comes filled in; several, or one from another part of the site, wait behind Saved Passwords.
   Test: PasswordSafetyTests.signInSheetFillsInOnlyThisAddresssLogin
 - An extension that answers sign-ins (1Password) → its name and password sign in, before the sheet or while it's up.

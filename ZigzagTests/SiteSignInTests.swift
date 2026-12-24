@@ -416,6 +416,34 @@ struct SiteSignInTests {
         }
     }
 
+    private final class Typing: NSView {
+        override var acceptsFirstResponder: Bool { true }
+    }
+
+    /// Show All Tabs, or an AI app's screenshot, has a tab at the back drawn unseen in the window: its question leaves the
+    /// keyboard where you're typing until you go to the tab.
+    @Test func aQuestionPicturedOutOfSightLeavesTheKeyboard() async throws {
+        try await Self.sideBySide { window, tabs in
+            let page = try #require(tabs[0].webView), holder = try #require(tabs[0].pageHolder), content = try #require(window.contentView)
+            holder.hold(page)
+            let answer = signIn(on: page, in: window)
+            #expect(try await Self.until { PageDialogSheet.isUp(on: page) })
+            let typing = Typing()
+            content.addSubview(typing)
+            try #require(window.makeFirstResponder(typing))
+            let letGo = try #require(tabs[0].holdOutOfSight(in: content, size: content.bounds.size))
+            #expect(page.window === window)
+            try await Task.sleep(for: .milliseconds(200))
+            try #require(window.firstResponder === typing, "typing went to a sheet out of sight")
+            letGo()
+            #expect(page.window == nil)
+            content.addSubview(holder)
+            #expect(try await Self.until { (window.firstResponder as? NSView)?.isDescendant(of: holder) == true })
+            try Self.press("Sign In", on: page, filling: ["me", "secret"])
+            #expect(await answer.value == .useCredential)
+        }
+    }
+
     /// Several links opened behind the page you're on, all to the site that asks: whichever tab you go to asks.
     @Test func tabsAtTheBackEachAskOnceShown() async throws {
         try await Self.sideBySide { window, tabs in

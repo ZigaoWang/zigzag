@@ -473,6 +473,8 @@ final class PageDialogSheet: NSView {
         }
         needsLayout = true
         layoutSubtreeIfNeeded()
+        // In the window only to be pictured: it arrives, and takes the keyboard, once its tab is shown.
+        guard pageTab?.isHeldOutOfSight != true else { return }
         // First appearance: dimming fades in as the sheet grows from just below center.
         if hasShown {
             panel.present(arrival: .instant)
