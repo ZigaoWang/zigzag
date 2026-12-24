@@ -1315,7 +1315,8 @@ struct EdgeSidebarTests {
         mini.goBack(nil)
         #expect(!tabs[1].isClosed)
 
-        try click(mini.root.strip.reloadButton, in: mini)
+        // The test's page never loads, and its button is Stop until it has.
+        mini.reloadPage(nil)
         #expect(video.ends == 1)
         #expect(mini.asleepCardTitle != nil)
         #expect(webView.window !== mini.window)
