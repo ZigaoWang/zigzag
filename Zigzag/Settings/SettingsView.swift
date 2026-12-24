@@ -953,8 +953,8 @@ enum SettingsVersionRow {
     private static var watchKey = 0
 
     /// Betas first, for those who want to try new versions on their own tabs and data.
-    static func betas() -> FormRow {
-        let toggle = Toggle(isOn: Updater.getsBetas)
+    static func betas(_ toggle: Toggle) -> FormRow {
+        toggle.isOn = Updater.getsBetas
         toggle.onChange = { on in Updater.getsBetas = on }
         let row = FormRow(title: String(localized: "Beta updates", comment: "A setting in Settings › General."),
                           detail: String(localized: "Get new features first and help catch bugs before everyone else. A beta can break.", comment: "Under “Beta updates” in Settings › General: why someone would turn beta updates on, then an honest note that a beta can be rough."),
@@ -964,8 +964,8 @@ enum SettingsVersionRow {
     }
 
     /// On by default. Off, updates are only offered on the update card (#492).
-    static func automatic() -> FormRow {
-        let toggle = Toggle(isOn: Updater.installsAutomatically)
+    static func automatic(_ toggle: Toggle) -> FormRow {
+        toggle.isOn = Updater.installsAutomatically
         toggle.onChange = { on in Updater.installsAutomatically = on }
         let row = FormRow(title: String(localized: "Install updates automatically", comment: "A setting in Settings › General."),
                           detail: String(localized: "When off, Zigzag still checks and asks before downloading an update.",
@@ -1997,6 +1997,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var energyToggle = Toggle()
     private let languagePicker = DropdownButton()
     private let launchChoice = DropdownButton()
+    private lazy var automaticUpdatesToggle = Toggle()
+    private lazy var betaUpdatesToggle = Toggle()
     private let defaultButton = PillButton(title: String(localized: "Set as Default", comment: "Button in Settings › General that makes Zigzag the default browser."))
     private let defaultStatus = StatusLabel(String(localized: "Zigzag is your default browser", comment: "In Settings › General, in place of Set as Default once it's done."))
     private lazy var blockingToggle = Toggle()
@@ -2328,14 +2330,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     private func isBuilt(_ pane: SettingsPane) -> Bool { builtPanes.contains(Self.readKey(pane)) }
 
+    private static var launchChoiceIndex: Int { LaunchChoice.allCases.firstIndex(of: LaunchChoice.choice) ?? 0 }
+
     /// General: the browser, its updates and the sites installed as apps.
     private func buildGeneral() {
         defaultButton.onClick = { [weak self] _ in self?.makeDefault() }
         let defaultControl = NSStackView(views: [defaultStatus, defaultButton])
         defaultControl.spacing = Tokens.Space.x2
         versionGroup.add(SettingsVersionRow.make())
-        versionGroup.add(SettingsVersionRow.automatic())
-        versionGroup.add(SettingsVersionRow.betas())
+        versionGroup.add(SettingsVersionRow.automatic(automaticUpdatesToggle))
+        versionGroup.add(SettingsVersionRow.betas(betaUpdatesToggle))
         if let restore = SettingsVersionRow.restore() { versionGroup.add(restore) }
         let defaultRow = FormRow(title: String(localized: "Default browser", comment: "A setting in Settings › General."),
                                  control: defaultControl)
@@ -2347,7 +2351,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             case .fresh: DropdownButton.Option(title: String(localized: "Open a New Window", comment: "A choice for “On launch” in Settings › General: one new window, the last session left for History › Reopen Last Session."))
             }
         }
-        launchChoice.selectedIndex = LaunchChoice.allCases.firstIndex(of: LaunchChoice.choice) ?? 0
+        launchChoice.selectedIndex = Self.launchChoiceIndex
         launchChoice.onSelect = { index in LaunchChoice.choice = LaunchChoice.allCases[index] }
         let launchRow = FormRow(title: String(localized: "On launch", comment: "A setting in Settings › General: what a launch does with the last session."),
                                 detail: String(localized: "Continue Where You Left Off brings back the windows and tabs you had. Open a New Window starts with one window and keeps the last session in History › Reopen Last Session.", comment: "Explanation under “On launch” in Settings › General."),
@@ -3153,6 +3157,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             self.reloadTranslation()
             if self.pane == .translation || self.isSearching { self.layoutDocument() }
         }
+    }
+
+    /// The language chosen, as its menu lists it: System first.
+    private var translateIntoIndex: Int {
+        PageTranslator.chosenLanguage.flatMap { chosen in languages.firstIndex { $0.id == chosen }.map { $0 + 1 } } ?? 0
     }
 
     /// The languages this Mac translates into, once it has said which.
@@ -4569,7 +4578,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         translateInto.options = [DropdownButton.Option(title: String(localized: "System (\(systemName))",
                                                                      comment: "The first choice of Translate pages into, in Settings › Translation: the Mac's language, by name."), image: nil)]
             + languages.map { DropdownButton.Option(title: $0.name, image: nil) }
-        translateInto.selectedIndex = PageTranslator.chosenLanguage.flatMap { chosen in languages.firstIndex { $0.id == chosen }.map { $0 + 1 } } ?? 0
+        translateInto.selectedIndex = translateIntoIndex
         translateOffer.isOn = PageTranslator.offers
         translationGroup.add(FormRow(title: String(localized: "Translate pages into", comment: "A setting in Settings › Translation."),
                                      detail: String(localized: "The language you read.", comment: "Explanation under “Translate pages into” in Settings › Translation."),
@@ -6058,12 +6067,18 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         defaultStatus.isHidden = !isDefault
         defaultButton.isHidden = isDefault
         quitToggle.isOn = AppDelegate.asksBeforeQuitting
+        if isBuilt(.general) {
+            launchChoice.selectedIndex = Self.launchChoiceIndex
+            automaticUpdatesToggle.isOn = Updater.installsAutomatically
+            betaUpdatesToggle.isOn = Updater.getsBetas
+        }
         if isBuilt(.downloads) { refreshDownloadPlaceRules() }
         if isBuilt(.privacy) {
             blockingToggle.isOn = ContentBlocker.isEnabled
             webRTCToggle.isOn = WebRTCProtection.isOn
             javaScript.selectedIndex = SiteJavaScript.isAllowed ? 0 : 1
             cookieBanners.selectedIndex = CookieBanners.Mode.allCases.firstIndex(of: CookieBanners.mode) ?? 0
+            privatePinsToggle.isOn = SidebarView.pinsInPrivateWindows
         }
         if isBuilt(.tabs) {
             controlTabRow?.detailText = Self.controlTabDetail
@@ -6149,8 +6164,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if isBuilt(.passwords) {
             saveToggle.isOn = PasswordCapture.offersToSave(in: profile)
             fillToggle.isOn = Autofill.isOn(in: profile)
+            cardToggle.isOn = ContactCard.isOn
         }
-        if isBuilt(.translation) { translateOffer.isOn = PageTranslator.offers }
+        if isBuilt(.translation) {
+            translateOffer.isOn = PageTranslator.offers
+            translateInto.selectedIndex = translateIntoIndex
+        }
         (generalGroup.rows + yourDataGroup.rows).forEach { $0.needsLayout = true }
     }
 

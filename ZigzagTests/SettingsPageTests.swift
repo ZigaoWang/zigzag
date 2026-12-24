@@ -201,6 +201,49 @@ struct SettingsPageTests {
         #expect(settings.debugFound.contains("Proxy"))
     }
 
+    /// What's chosen in another window's Settings, or on another Mac, shows once this window is in front again (#1057).
+    @Test func choicesMadeElsewhereShowOnceTheWindowIsBack() throws {
+        let suite = "SettingsPageTests-\(UUID().uuidString)"
+        let launch = LaunchChoice.defaults, standard = UserDefaults.standard
+        LaunchChoice.defaults = try #require(UserDefaults(suiteName: suite))
+        let switches: [(pane: SettingsPane, row: String, key: String)] = [
+            (.general, "Install updates automatically", "SUAutomaticallyUpdate"), (.general, "Beta updates", "BetaUpdates"),
+            (.privacy, "Show Favorites and pinned tabs in private windows", SidebarView.privatePinsKey),
+            (.passwords, "Fill forms from My Card", "FormsAutofill")
+        ]
+        let kept = (switches.map(\.key) + ["TranslateInto"]).map { ($0, standard.object(forKey: $0)) }
+        defer {
+            for (key, value) in kept { standard.set(value, forKey: key) }
+            LaunchChoice.defaults.removeScratchSuite(suite)
+            LaunchChoice.defaults = launch
+        }
+        standard.removeObject(forKey: "TranslateInto")
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+        let settings = SettingsView(pane: .general)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+        window.contentView?.addSubview(settings)
+        func control<Control: NSView>(_ title: String, in pane: SettingsPane) throws -> Control {
+            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+            settings.show(pane)
+            settings.layoutSubtreeIfNeeded()
+            settings.debugReadNow()
+            return try #require(all(settings).lazy.compactMap { $0 as? FormRow }.first { $0.debugTitle == title }?.control as? Control)
+        }
+        let toggles: [Toggle] = try switches.map { try control($0.row, in: $0.pane) }
+        let onLaunch: DropdownButton = try control("On launch", in: .general)
+        let into: DropdownButton = try control("Translate pages into", in: .translation)
+        settings.debugShowLanguages([("de", "German"), ("fr", "French")])
+        #expect(onLaunch.selectedIndex == 0 && into.selectedIndex == 0)
+
+        let flipped = toggles.map { !$0.isOn }
+        for (index, item) in switches.enumerated() { standard.set(flipped[index], forKey: item.key) }
+        LaunchChoice.choice = .fresh
+        PageTranslator.chosenLanguage = "fr"
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
+        #expect(toggles.map(\.isOn) == flipped)
+        #expect(onLaunch.selectedIndex == 1 && into.selectedIndex == 2)
+    }
+
     /// The profile chosen in the column is deleted: Proxy goes to the profile then shown, and a change there is
     /// never kept for the one that's gone (#1057).
     @Test func aDeletedProfilesProxyRowsGoToTheProfileShown() throws {

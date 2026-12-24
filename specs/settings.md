@@ -8,6 +8,8 @@
   Test: MenuShortcutsTests.commandFOnSettingsFindsASetting
 - Settings… in the command bar found by a pane's name (privacy, shortcuts, extensions; engine for Search) → Settings opens on that pane; by any other word, on General.
   Test: CommandBarSettingsPaneTests.aWordForAPaneOpensThatPane
+- A setting changed in another window's Settings, or on another Mac through iCloud → an open Settings shows it once its window is in front again.
+  Test: SettingsPageTests.choicesMadeElsewhereShowOnceTheWindowIsBack
 - The menus in a pane's rows → one width across all its groups, the widest choice's, so their left edges line up.
   Test: SettingsLayoutTests.menusInAPaneShareAWidth
 
