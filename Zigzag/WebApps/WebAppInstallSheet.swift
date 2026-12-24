@@ -40,7 +40,7 @@ enum WebAppInstallSheet {
             guard confirmed else { return }
             let chosen = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             guard let icon = WebAppIcon.render(picture, name: chosen) else { return }
-            WebAppInstaller.install(name: chosen, url: url, spaceID: spaceID, icon: icon, themeColor: themeColor) { app in
+            WebAppInstaller.install(name: chosen, url: url, spaceID: spaceID, icns: WebAppIcon.icns(from: icon), themeColor: themeColor) { app in
                 guard let controller else { return }
                 guard let app else {
                     Toast.show(String(localized: "Couldn’t install \(chosen)", comment: "Toast when Install as App fails. The placeholder is the app's name."),

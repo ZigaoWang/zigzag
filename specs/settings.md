@@ -181,6 +181,9 @@
 ## Installed Apps
 - Open an installed app whose bundle was moved or deleted, or which won't start → a sheet says it couldn't open, naming the app, with Reinstall and Show in Finder instead of nothing; Reinstall makes the app again in its folder and opens it, Show in Finder shows the app or its folder.
   Test: WebAppTests.openingAnAppThatCantBeOpenedSaysWhy
+- Reinstall an app that's still there → the new copy has the same icon. With the app gone, its site's icon is looked up again; only with none found is it the app's letter.
+  Test: WebAppTests.reinstallKeepsTheAppsIcon
+  Test: WebAppTests.reinstallLooksUpTheIconOfAnAppThatsGone
 - An installed app's small app asks Zigzag for its window with a `zigzag-webapp:` link whose id is percent-encoded as one path part, and only opens it with a Zigzag whose bundle id, code signature and recorded signing team check out.
   Test: WebAppTests.launcherLinksEscapeTheIDAsOnePathPart
   Test: WebAppTests.hostMustBeValidlySignedWithTheRecordedBundleID

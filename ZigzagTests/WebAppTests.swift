@@ -351,6 +351,71 @@ struct WebAppTests {
         #expect(!WebAppLauncher.isTrustedHost(unsigned, identifier: identifier, team: nil))
     }
 
+    // MARK: Installing again
+
+    /// An app on the first space in Zigzag's list, and the app itself in `folder`, unsigned, unless it isn't `made`.
+    private func installed(at url: URL, in folder: URL, icns: Data? = nil, made: Bool = true) throws -> WebApp {
+        let space = Library.shared.spaces[0].id
+        let profile = Library.shared.profileID(ofSpace: space)
+        let host = try #require(Bundle.main.bundleIdentifier)
+        let app = WebApp(id: WebApps.makeID(url: url, profileID: profile), name: "Example", url: url, profileID: profile, spaceID: space,
+                         bundlePath: folder.appendingPathComponent("Example.app").path, created: Date())
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if made {
+            let spec = WebAppBundle.Spec(id: app.id, name: app.name, url: url, host: host, hostPath: Bundle.main.bundlePath, hostTeam: nil,
+                                         launcher: fakeLauncher(in: folder.deletingLastPathComponent()),
+                                         icns: icns ?? WebAppIcon.icns(from: icon())!, missingHostMessage: "Gone")
+            try WebAppBundle.write(spec, to: URL(fileURLWithPath: app.bundlePath, isDirectory: true))
+        }
+        WebAppStore.shared.save(app)
+        return app
+    }
+
+    private func until(_ seconds: Double = 15, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    private func iconFile(of app: WebApp) throws -> Data {
+        try Data(contentsOf: URL(fileURLWithPath: app.bundlePath).appendingPathComponent("Contents/Resources/AppIcon.icns"))
+    }
+
+    /// Reinstall makes a new copy of an app that won't start, with the icon it has.
+    @Test func reinstallKeepsTheAppsIcon() async throws {
+        let server = try LocalPageServer { _, _ in .html("<!doctype html><title>Example</title>") }
+        defer { server.stop() }
+        let dir = scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let icns = try #require(WebAppIcon.render(nil, name: "Site", tint: .red).flatMap(WebAppIcon.icns(from:)))
+        let app = try installed(at: try await server.start(), in: dir.appendingPathComponent("Apps", isDirectory: true), icns: icns)
+        defer { WebAppStore.shared.remove(app.id) }
+        WebAppInstaller.reinstall(app)
+        #expect(await until { WebAppWindowController.controller(for: app.id) != nil })
+        #expect(try iconFile(of: app) == icns)
+        #expect(FileManager.default.fileExists(atPath: app.bundlePath + "/Contents/_CodeSignature"), "a new copy, signed")
+    }
+
+    /// With the app gone, its icon went with it: the site is asked for one again before the letter is drawn.
+    @Test func reinstallLooksUpTheIconOfAnAppThatsGone() async throws {
+        let picture = SafePicturesTests.png(width: 180)
+        let server = try LocalPageServer { _, path in
+            path == "/apple-touch-icon.png" ? LocalPageServer.Reply(headers: ["Content-Type": "image/png"], body: picture)
+                : .html("<!doctype html><title>Example</title>")
+        }
+        defer { server.stop() }
+        let dir = scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let app = try installed(at: try await server.start(), in: dir.appendingPathComponent("Apps", isDirectory: true), made: false)
+        defer { WebAppStore.shared.remove(app.id) }
+        WebAppInstaller.reinstall(app)
+        #expect(await until { WebAppWindowController.controller(for: app.id) != nil })
+        let letter = try #require(WebAppIcon.render(nil, name: app.name).flatMap(WebAppIcon.icns(from:)))
+        #expect(try iconFile(of: app) != letter)
+    }
+
     /// Open that can't open the app now says why, in words that name the app, instead of doing nothing (#875).
     @Test func openingAnAppThatCantBeOpenedSaysWhy() {
         let app = WebApp(id: "0123456789abcdef", name: "GitHub", url: URL(string: "https://github.com/")!, profileID: profile,

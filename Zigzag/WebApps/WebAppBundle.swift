@@ -100,6 +100,13 @@ nonisolated enum WebAppBundle {
         try encoder.encode(marker(spec)).write(to: resources.appendingPathComponent(WebApps.markerName))
     }
 
+    /// The icon file of an app Zigzag made; nil when it's missing or damaged.
+    static func icns(in bundle: URL) -> Data? {
+        guard let data = try? Data(contentsOf: bundle.appendingPathComponent("Contents/Resources/AppIcon.icns")),
+              !WebAppIcon.icnsContents(data).isEmpty else { return nil }
+        return data
+    }
+
     /// Signs the app on this Mac, as it was made here: an ad hoc signature, which Apple silicon needs to run it at all.
     /// Gatekeeper looks only at apps that came from elsewhere (quarantined); one made here is never asked about.
     static func sign(_ bundle: URL) throws {
@@ -248,20 +255,37 @@ enum WebAppInstaller {
 
     /// Installs `app` again in place, with the same name, site, profile and icon, then opens it.
     static func reinstall(_ app: WebApp) {
-        guard let icon = WebAppIcon.render(nil, name: app.name) else {
-            present(.reinstallFailed, for: app)
-            return
-        }
         let originalFolder = URL(fileURLWithPath: app.bundlePath, isDirectory: true).deletingLastPathComponent()
         let folder = FileManager.default.fileExists(atPath: originalFolder.path) ? originalFolder : WebApps.folder
-        install(name: app.name, url: app.url, spaceID: app.spaceID, icon: icon, themeColor: app.themeColor, folder: folder,
-                replacing: app) { installed in
-            guard let installed else {
-                present(.reinstallFailed, for: app)
-                return
+        findIcon(for: app) { icns in
+            install(name: app.name, url: app.url, spaceID: app.spaceID, icns: icns, themeColor: app.themeColor, folder: folder,
+                    replacing: app) { installed in
+                guard let installed else {
+                    present(.reinstallFailed, for: app)
+                    return
+                }
+                launch(installed)
             }
-            launch(installed)
         }
+    }
+
+    /// The icon file `app` is installed again with: the one it has, else the site's icon looked up again, for as long as
+    /// the install sheet waits for it, else the one Zigzag shows for the site, else its letter.
+    private static func findIcon(for app: WebApp, done: @escaping (Data?) -> Void) {
+        if let icns = WebAppStore.shared.bundle(of: app).flatMap(WebAppBundle.icns(in:)) {
+            done(icns)
+            return
+        }
+        var settled = false
+        func settle(_ found: CGImage?) {
+            guard !settled else { return }
+            settled = true
+            let picture = found ?? FaviconStore.shared.cachedIcon(for: app.url)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            done(WebAppIcon.render(picture, name: app.name).flatMap(WebAppIcon.icns(from:)))
+        }
+        let proxies = Profiles.shared.profile(forSpace: WebAppWindowController.space(for: app)).store.proxyConfigurations
+        Task { settle(await WebAppIconFinder.look(facts: WebAppIcon.PageFacts(), url: app.url, proxies: proxies).picture) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + WebAppIconWell.patience) { settle(nil) }
     }
 
     /// Show in Finder for an app that couldn't be opened: the app itself when it's there, else its folder when that
@@ -276,17 +300,17 @@ enum WebAppInstaller {
         }
     }
 
-    /// Makes the app for `url` on `space`'s profile, named `name`, with `icon` (the 1024 one). `replacing`: the app
-    /// being reinstalled, whose id and profile are kept even if its space or profile is gone. `done` hears the record,
-    /// or nil if it couldn't be made.
-    static func install(name: String, url: URL, spaceID: UUID, icon: CGImage, themeColor: String? = nil, folder: URL = WebApps.folder,
+    /// Makes the app for `url` on `space`'s profile, named `name`, with `icns`, its icon file, or nil if that couldn't be
+    /// made. `replacing`: the app being reinstalled, whose id and profile are kept even if its space or profile is gone.
+    /// `done` hears the record, or nil if it couldn't be made.
+    static func install(name: String, url: URL, spaceID: UUID, icns: Data?, themeColor: String? = nil, folder: URL = WebApps.folder,
                         replacing known: WebApp? = nil, done: @escaping (WebApp?) -> Void) {
         let profileID = known?.profileID ?? Library.shared.profileID(ofSpace: spaceID)
         let id = known?.id ?? WebApps.makeID(url: url, profileID: profileID)
         let host = Bundle.main.bundleIdentifier ?? "wang.zigao.zigzag"
         let previous = known ?? WebAppStore.shared.app(id)
         let old = previous.flatMap { WebAppStore.shared.bundle(of: $0) }
-        guard let icns = WebAppIcon.icns(from: icon) else { done(nil); return }
+        guard let icns else { done(nil); return }
         let spec = WebAppBundle.Spec(id: id, name: name, url: url, host: host, hostPath: Bundle.main.bundlePath,
                                      hostTeam: WebAppLauncher.team(of: Bundle.main.bundleURL),
                                      launcher: launcher, icns: icns, missingHostMessage: missingHostMessage)
