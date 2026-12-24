@@ -101,6 +101,8 @@ then work in an unseen window of their own, on the AI Apps profile.
 - Take Back → the site's open tabs on the AI Apps profile load again, signed out, in the AI Apps window and in your windows alike.
   Test: SignInGrantTests.takeBackFindsAppTabsInYourWindows
   Test: SignInGrantTests.takeBackReloadsTheirWindowsTabs
+- Take Back while one of those tabs sleeps → it wakes signed out too, without the sessionStorage it held.
+  Test: SignInGrantTests.takeBackForgetsWhatASleepingTabKept
 
 ## The profile
 - Settings › Profiles → AI Apps is listed; its name can't be changed.

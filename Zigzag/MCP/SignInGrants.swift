@@ -183,6 +183,9 @@ enum SignInGrants {
         let types = WKWebsiteDataStore.allWebsiteDataTypes()
         let records = await store.dataRecords(ofTypes: types).filter { SignInRequest.covers(domain: $0.displayName, site: site) }
         if !records.isEmpty { await store.removeData(ofTypes: types, for: records) }
+        // What its sleeping tabs hold, and the session cookies kept for the next launch, would sign them back in.
+        Tab.forgetSessions(in: store, site: site)
+        SessionCookies.cleared(site: site, in: store)
         guard let aiProfile else { return }
         save(all(defaults, aiProfile: aiProfile).filter { $0.site != site }, defaults)
         // One not loaded loads signed out when it's next shown.

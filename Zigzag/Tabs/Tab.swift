@@ -1202,7 +1202,7 @@ final class Tab: NSObject {
     /// A site's data was cleared in `store` (`site` nil: every site's, but the `kept` sites'): sleeping tabs there
     /// forget the sessionStorage they hold for it, so waking doesn't sign you back in.
     static func forgetSessions(in store: WKWebsiteDataStore, site: String? = nil, keeping kept: Set<String> = []) {
-        for tab in WindowManager.shared.openTabs { tab.forgetSession(in: store, site: site, keeping: kept) }
+        for tab in WindowManager.shared.everyOpenTab { tab.forgetSession(in: store, site: site, keeping: kept) }
         // Gone from the file for the next launch at once.
         SavedSessionStorage.saveNow()
     }

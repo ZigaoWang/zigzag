@@ -1125,6 +1125,25 @@ struct SignInGrantTests {
         }
     }
 
+    /// A sleeping tab's sessionStorage goes with Take Back (Microsoft 365 keeps your sign-in there); another site's stays.
+    @Test func takeBackForgetsWhatASleepingTabKept() async throws {
+        try await withTheirWindow { opened, profile, defaults in
+            // Made first: a tab holds what it kept for the store it will load in.
+            let store = profile.store, space = opened.tabManager.currentSpaceID
+            func sleeping(_ origin: String) throws -> Tab {
+                let url = try #require(URL(string: origin + "/mail")), tab = Tab(url: url, spaceID: space)
+                opened.tabManager.adopt([tab], in: space)
+                tab.takeSavedSession(PageState.Session(origin: origin, items: [["token", "yours"]]), from: url)
+                return tab
+            }
+            let taken = try sleeping("https://mail.example.com"), other = try sleeping("https://example.org")
+            #expect(taken.pageState?.session != nil && other.pageState?.session != nil)
+            await SignInGrants.takeBack(site: "example.com", in: store, defaults: defaults, aiProfile: profile.id)
+            #expect(taken.webView == nil && taken.pageState?.session == nil)
+            #expect(other.pageState?.session != nil)
+        }
+    }
+
     /// Google's country sites carry the same account sign-in as google.com.
     @Test func googlesCountrySitesWarnToo() {
         for site in ["google.de", "google.co.uk", "google.com.au", "google.co.jp", "google.fr"] {
