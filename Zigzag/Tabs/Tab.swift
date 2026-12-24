@@ -3028,12 +3028,14 @@ final class Tab: NSObject {
             changed.send(.favicon)
             return
         }
+        // Read now: the tab may have closed or gone to sleep by the time its page answers.
+        let store = webView.configuration.websiteDataStore
         webView.runOwnScript(PageScripts.iconLinks) { [weak self] answer in
             MainActor.assumeIsolated {
                 let links = ((try? answer.get()) as? [[String: String]]) ?? []
                 if let self, self.favicon != nil, let source = self.iconSource, source.page == pageURL, source.links == links { return }
                 let fromFront = self?.landedFromFront(pageURL) ?? false
-                let route = (self?.webView).map { ProfileProxy.pageFetchRoute(in: $0.configuration.websiteDataStore, for: pageURL) } ?? PageFetchRoute()
+                let route = ProfileProxy.pageFetchRoute(in: store, for: pageURL)
                 FaviconStore.shared.resolve(pageURL: pageURL, links: links, fromFront: fromFront, route: route) { image in
                     guard let self, let image, let shown = self.url,
                           FaviconStore.siteKey(for: shown) == FaviconStore.siteKey(for: pageURL), !self.showsErrorPage else { return }

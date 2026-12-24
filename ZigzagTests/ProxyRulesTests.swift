@@ -1040,6 +1040,31 @@ struct ProfileProxyTests {
         }
     }
 
+    /// A tab closed before its page said which icons it has: they're still asked for through Secure DNS (#1057).
+    @Test func aClosedTabsIconIsNeverLookedUpPlainly() async throws {
+        let resolver = try await LocalResolver()
+        defer { resolver.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        ProfileProxy.follow(configuration.websiteDataStore, profile: profile)
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom, custom: "https://127.0.0.1:\(resolver.port)/dns-query"), for: profile)
+        let page = URL(string: "https://\(unknownName())/")!
+        let tab = Tab(url: nil, spaceID: UUID(), configuration: configuration)
+        let webView = tab.ensureWebView()
+        webView.loadHTMLString("<p>Hi</p>", baseURL: page)
+        #expect(webView.url == page)
+        // Nothing has answered yet, so every answer comes after the close.
+        tab.pageIconsChanged()
+        tab.close()
+        #expect(tab.webView == nil)
+        #expect(try await eventually { resolver.connections > 0 })
+        let answer = await IconAddress.addresses(of: page.host()!, resolver: { _ in [[10, 0, 0, 1]] })
+        #expect(answer == [[10, 0, 0, 1]])
+    }
+
     /// With no lookup here, the tunnel checks where a name leads: `localhost` answers this Mac, as a name on the web may.
     @Test func whatAPageNamesIsOpenedOnlyAtAPublicAddress() async throws {
         let site = try await LocalProxy()

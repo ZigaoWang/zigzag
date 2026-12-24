@@ -15,7 +15,7 @@ struct SiteIconChoiceTests {
 
     private func resolve(_ page: String, _ links: [[String: String]], fromFront: Bool = false) async -> NSImage? {
         await withCheckedContinuation { done in
-            FaviconStore.shared.resolve(pageURL: URL(string: page)!, links: links, fromFront: fromFront) { done.resume(returning: $0) }
+            FaviconStore.shared.resolve(pageURL: URL(string: page)!, links: links, fromFront: fromFront, route: PageFetchRoute()) { done.resume(returning: $0) }
         }
     }
 

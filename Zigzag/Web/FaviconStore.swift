@@ -280,7 +280,7 @@ final class FaviconStore {
     /// own, and a home-screen icon stands in only while the site has none of its own (#386).
     /// `fromFront`: the page is where its site's front page landed (`landedFromFront`), so it speaks for the site.
     /// `route`: the page's profile's (`ProfileProxy.pageFetchRoute`), which its icons are fetched through too.
-    func resolve(pageURL: URL, links: [[String: String]], fromFront: Bool = false, route: PageFetchRoute = PageFetchRoute(),
+    func resolve(pageURL: URL, links: [[String: String]], fromFront: Bool = false, route: PageFetchRoute,
                  completion: @escaping (NSImage?) -> Void) {
         guard let key = key(for: pageURL) else { completion(nil); return }
         let hasOwn = hasOwnIcon(key)
