@@ -3,6 +3,8 @@
 ## Zapped elements
 - Zap an element → it stays hidden on that site on every visit; zapping it again keeps it once.
   Test: SiteBoostsTests.zapsAreKeptForTheSite
+- Zap Element over a frame, like an ad or an embedded video → the frame is outlined as the pointer comes onto it, and a click zaps it without reaching it.
+  Test: SiteBoostsTests.aFrameIsZappedRatherThanClicked
 - Zap an element → it's named by what it says about itself: its aria-label, title or alt, else its heading or first line of text.
   Test: SiteBoostsTests.zapsAreNamedByWhatTheElementSays
 - A zap from before names were kept → named from its selector, like #list › li.

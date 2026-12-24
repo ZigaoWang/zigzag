@@ -646,11 +646,26 @@ enum PageBoosts {
             '.box { position: fixed; box-sizing: border-box; border: 1px solid ' + accent + '; border-radius: 3px; pointer-events: none; display: none; }' +
             '.tag { position: fixed; font: 500 11px/16px -apple-system, system-ui, sans-serif; color: #fff; background: rgba(28, 28, 30, 0.88);' +
             ' padding: 1px 6px; border-radius: 4px; pointer-events: none; display: none; white-space: nowrap; font-variant-numeric: tabular-nums; }' +
-            '</style><div class="box"></div><div class="tag"></div>';
-          const box = root.querySelector('.box'), tag = root.querySelector('.tag');
+            '.cover { position: fixed; pointer-events: auto; cursor: crosshair; display: none; }' +
+            '</style><div class="box"></div><div class="tag"></div><div class="cover" title=""></div>';
+          const box = root.querySelector('.box'), tag = root.querySelector('.tag'), cover = root.querySelector('.cover');
           let target = null;
           let moved = false;
+          // A click over a frame goes to the frame, not the page: Zap Element covers the one outlined, or the one in the
+          // outlined element's shadow root. Open Section's clicks never reach the page.
           const frames = ['iframe', 'object', 'embed'];
+          const frameIn = (element) => frames.includes(element.localName) ? element
+            : element.shadowRoot && element.shadowRoot.querySelector(frames.join());
+          const lay = (node, over) => {
+            const r = over.getBoundingClientRect();
+            Object.assign(node.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+            return r;
+          };
+          // What the page has at a point, under the cover.
+          const at = (x, y) => {
+            const found = document.elementFromPoint(x, y);
+            return found !== host ? found : document.elementsFromPoint(x, y).find((element) => element !== host);
+          };
           const block = (element) => {
             if (!element) return null;
             if (section) {
@@ -680,9 +695,10 @@ enum PageBoosts {
           const show = (element) => {
             if (element && element.closest && element.closest('svg') && element.closest('svg') !== element) element = element.closest('svg');
             target = block(element);
+            const frame = target && !section && frameIn(target);
+            if (frame) lay(cover, frame); else cover.style.display = 'none';
             if (!target) { box.style.display = 'none'; tag.style.display = 'none'; return; }
-            const r = target.getBoundingClientRect();
-            Object.assign(box.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+            const r = lay(box, target);
             tag.textContent = target.localName + '  ' + Math.round(r.width) + ' × ' + Math.round(r.height);
             tag.style.display = 'block';
             const above = r.top - 20;
@@ -690,7 +706,7 @@ enum PageBoosts {
             tag.style.top = (above >= 4 ? above : Math.min(r.bottom + 4, innerHeight - 20)) + 'px';
           };
           const post = (body) => { try { webkit.messageHandlers[MESSAGE].postMessage(body); } catch (e) {} };
-          const move = (event) => { moved = true; show(document.elementFromPoint(event.clientX, event.clientY)); };
+          const move = (event) => { moved = true; show(at(event.clientX, event.clientY)); };
           // Over a frame the page gets no mousemove, only this as the pointer enters it.
           const enter = (event) => { if (frames.includes(event.composedPath()[0].localName)) move(event); };
           const swallow = (event) => { event.preventDefault(); event.stopImmediatePropagation(); };
@@ -716,7 +732,7 @@ enum PageBoosts {
             swallow(event);
             // Only the user's own click picks; a page's synthetic one can't.
             if (event.button !== 0 || !event.isTrusted) return;
-            const under = block(document.elementFromPoint(event.clientX, event.clientY));
+            const under = block(at(event.clientX, event.clientY));
             // A section takes what's outlined, which may be the right-clicked block the pointer has since left.
             choose(section ? target || under : under || target);
           };
