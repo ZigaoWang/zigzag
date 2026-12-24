@@ -3501,6 +3501,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     // MARK: Traffic lights
 
     private var trafficLightsPicture: NSImage?
+    #if DEBUG
+    var debugTrafficLightsPicture: NSImage? { trafficLightsPicture }
+    #endif
     /// Until this moment the sidebar is visually sliding, and the real traffic lights stay hidden.
     private var slideEndsAt = Date.distantPast
     private var isSliding: Bool { Date() < slideEndsAt || sidebarPulled }
@@ -3574,7 +3577,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.showTrafficLightsPicture(sliding && !fullScreen && sidebar.trafficLightsWidth > 0 ? trafficLightsPicture : nil)
         // A finger in use with the sidebar hidden: they show with its toggle, where the docked sidebar has them.
         let withGrabber = !root.isImmersive && root.grabberPlace == .lights && !docked && !floating && !inBar && !folded
-        window.trafficLightsHidden = sliding || !(docked || floating || inBar || withGrabber || folded)
+        // The column has them only with the address in it: away with an Autohide bar, they'd come down on its tiles.
+        window.trafficLightsHidden = sliding || !(docked || floating || inBar || withGrabber || columnKeepsControls)
         let container = root.sidebarContainer.frame
         let lightHeight = metrics.trafficLightHeight
         sidebar.trafficLightSide = lightHeight
@@ -3586,16 +3590,18 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let atDock = docked || withGrabber || (shortCard && !floating) || folded
         let barLightsX = root.barLightsX(lightHeight: lightHeight)
         // Folded to icons, one above the other down the column's middle (#737).
-        let stacked = folded && !inBar && !fullScreen
+        let stacked = columnKeepsControls && !inBar && !fullScreen
         window.trafficLightsColumn = stacked ? (x: dockedMinX, width: root.dockedWidth) : nil
-        let x = inBar ? barLightsX : stacked ? dockedMinX + round((root.dockedWidth - lightHeight) / 2)
+        // The bar starts where the folded column ends.
+        let x = inBar ? root.topBarFrame.minX + barLightsX : stacked ? dockedMinX + round((root.dockedWidth - lightHeight) / 2)
             : (atDock ? dockedMinX : container.minX) + metrics.lightsX
         // In the bar, on its middle line, wherever the bar starts or Autohide has it: not the sidebar's line, which is
         // still the docked one while it slides away.
         let center = inBar ? root.barTop + Tokens.Sidebar.lightsCenter : (atDock ? 0 : container.minY) + sidebar.trafficLightCenterY
         let y = center - lightHeight / 2
         window.trafficLightOrigin = NSPoint(x: x, y: y)
-        if !sliding, docked || floating || inBar, let image = window.trafficLightsImage() { trafficLightsPicture = image }
+        // Not for the folded column, which widens with the lights where they are (#1010).
+        if !sliding, !folded, docked || floating || inBar, let image = window.trafficLightsImage() { trafficLightsPicture = image }
         // The lights' room in the bar stays while the sidebar floats over it, so nothing in the bar moves as it does.
         // In full screen it's there only while they're down with the menu bar (#542).
         root.topBar.chrome = WindowChromeMetrics(lightsX: barLightsX,

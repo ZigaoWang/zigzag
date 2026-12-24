@@ -26,6 +26,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Kenar çubuğu simgelere daraltılmışken işaretçiyi üzerinde beklettiğiniz ilk sekme de artık sayfasının kartını, kapalı bir klasör de içindekileri gösteriyor. İşaretçiyi oynatmadan sekmeleri art arda kapatırken altına gelen Bölünmüş Görünümün de × düğmesi var. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Kenar çubuğunda bir sekmenin × düğmesine veya hoparlörüne orta tuşla tıklamak artık satırın geri kalanında olduğu gibi sekmeyi kapatıyor. Önceden hiçbir şey olmuyordu. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Kenar çubuğu simgelere daraltılmışken bütün simgeler aynı boyutta, alttaki düğmeler sekmelerinizle aynı aralıkta; çubuk yeniden daralırken adres ve ince çizgiler artık sıçramıyor. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Kenar çubuğu simgelere daraltılmışken ve adres çubuğu sayfanın üstündeyken, pencere düğmeleri artık sayfanın köşesine binmek yerine çubuğun içinde duruyor. “Otomatik Gizle” ayarında ilk simgelerinizin üzerine inmek yerine çubukla birlikte gidiyorlar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

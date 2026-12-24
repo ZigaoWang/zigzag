@@ -99,8 +99,11 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.theTilesStartRightUnderTheLights
 - With the address bar above the page (Always or Autohide) → the lights, the toggle, Back, Forward and Reload are in
   the bar, as with the sidebar hidden, and the bar starts at the column's edge; the column starts with its tiles where
-  the page starts, and widened it has names and nothing more at its top. Nothing of the bar shows through it.
+  the page starts, and widened it has names and nothing more at its top. Nothing of the bar shows through it. An
+  Autohide bar that goes takes the lights with it, never onto the tiles; the widened column has them in its top row.
+  The lights start inside the bar, never across the column's edge and the page's corner, the toggle right after them.
   Test: SidebarIconsTests.withTheBarAboveThePageTheBarKeepsTheLightsAndButtons
+  Test: TopBarTests.theLightsGoWithAnAutohideBar
   Test: SidebarIconsTests.widenedUnderTheBarNothingOfItShowsThrough
 - With a bar above the page for a page's tools alone (Developer Mode's) → the column keeps its lights, and widened its
   buttons and address, as the whole sidebar does; the bar has the tools and no toggle or lights.

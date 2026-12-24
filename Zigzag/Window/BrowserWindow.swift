@@ -790,7 +790,7 @@ final class BrowserWindow: NSWindow {
     /// A picture of the three buttons, so they can travel with the sidebar while it slides.
     func trafficLightsImage() -> NSImage? {
         guard let close = standardWindowButton(.closeButton), let zoom = standardWindowButton(.zoomButton),
-              let titlebar = close.superview, !close.isHidden else { return nil }
+              let titlebar = close.superview, !close.isHidden, trafficLightsColumn == nil else { return nil }
         let rect = NSRect(x: close.frame.minX, y: close.frame.minY, width: zoom.frame.maxX - close.frame.minX, height: close.frame.height)
         guard let rep = titlebar.bitmapImageRepForCachingDisplay(in: rect) else { return nil }
         titlebar.cacheDisplay(in: rect, to: rep)

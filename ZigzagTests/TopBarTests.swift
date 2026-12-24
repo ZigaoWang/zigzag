@@ -1402,7 +1402,8 @@ struct TopBarTests {
     }
 
     /// With the sidebar hidden, the window buttons ride in the bar as it travels and go with it.
-    @Test func theLightsGoWithAnAutohideBar() {
+    @Test(arguments: [BrowserRootView.SidebarForm.hidden, .folded])
+    func theLightsGoWithAnAutohideBar(_ form: BrowserRootView.SidebarForm) {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let space = Library.shared.spaces[0].id
@@ -1419,7 +1420,7 @@ struct TopBarTests {
         root.showsTopBar = true
         root.barHoldsAddress = true
         root.autohidesBar = true
-        root.setSidebarVisible(false, animated: false)
+        root.setSidebarForm(form, animated: false)
         root.layoutSubtreeIfNeeded()
         controller.layoutTrafficLights()
         #expect(!window.trafficLightsHidden)
@@ -1431,7 +1432,7 @@ struct TopBarTests {
         #expect(abs((window.trafficLightOrigin?.y ?? 0) - (shown - travel / 2)) < 0.5, "they ride up with the bar")
         root.setBarOffset(travel, animated: false)
         controller.layoutTrafficLights()
-        #expect(window.trafficLightsHidden, "nothing over the page while the bar is away")
+        #expect(window.trafficLightsHidden && window.trafficLightsColumn == nil, "nothing over the page or the column's tiles while the bar is away")
         root.setBarOffset(0, animated: false)
         controller.layoutTrafficLights()
         #expect(!window.trafficLightsHidden && window.trafficLightOrigin?.y == shown)

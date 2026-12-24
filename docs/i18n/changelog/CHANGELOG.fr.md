@@ -26,6 +26,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Quand la barre latérale est repliée en icônes, le premier onglet sur lequel le pointeur s’arrête affiche maintenant la carte de sa page, et un dossier fermé montre son contenu. Si vous fermez des onglets l’un après l’autre sans bouger le pointeur, une Split View qui remonte dessous a aussi son ×. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Un clic du milieu sur le × ou le haut-parleur d’un onglet de la barre latérale ferme maintenant l’onglet, comme partout ailleurs sur sa ligne. Avant, il ne se passait rien. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Avec la barre latérale repliée en icônes, toutes les icônes ont la même taille, les boutons du bas sont espacés comme vos onglets, et l’adresse et les lignes fines ne sautent plus quand elle se replie. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Avec la barre latérale repliée en icônes et la barre d’adresse au-dessus de la page, les boutons de la fenêtre sont dans la barre au lieu de chevaucher le coin de la page. En « Masquage automatique », ils partent avec la barre au lieu de tomber sur vos premières icônes. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

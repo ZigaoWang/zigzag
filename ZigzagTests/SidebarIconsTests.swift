@@ -365,6 +365,10 @@ struct SidebarIconsTests {
                 #expect(controller.sidebar.sidebarButton.isHidden)
                 let inBar = controller.sidebar.addressButtons.allSatisfy { $0.isDescendant(of: root.topBar) }
                 #expect(inBar)
+                // In the bar from its first point, the toggle right after them as in the open sidebar.
+                let window = controller.browserWindow, start = root.topBarFrame.minX
+                #expect(window.trafficLightOrigin?.x == start + root.barLightsX(lightHeight: window.chromeMetrics.trafficLightHeight))
+                #expect((window.trafficLightOrigin?.x ?? 0) >= start)
             }
         }
     }
@@ -1497,6 +1501,24 @@ struct SidebarIconsTests {
                                                              windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
         }
         #expect(during == false)
+    }
+
+    /// Hidden from the column, the sidebar slides out at the edge with all three lights in their picture, not the one
+    /// that stood in the column's row.
+    @Test func hiddenFromTheColumnItComesOutWithAllItsLights() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, _ in
+                Tokens.Motion.debugAnimationsOn = true
+                defer { Tokens.Motion.debugAnimationsOn = false }
+                settle(controller)
+                let whole = try #require(controller.debugTrafficLightsPicture).size
+                fold(controller)
+                settle(controller)
+                controller.root.setSidebarForm(.hidden, animated: true)
+                settle(controller)
+                #expect(controller.debugTrafficLightsPicture?.size == whole)
+            }
+        }
     }
 
     /// Out over the page with nothing holding it, the column goes back by its own watch on the pointer, with no event

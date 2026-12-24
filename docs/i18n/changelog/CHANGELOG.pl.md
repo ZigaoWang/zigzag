@@ -26,6 +26,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy pasek boczny jest zwinięty do ikon, już pierwsza karta, na której zatrzymasz wskaźnik, pokazuje podgląd swojej strony, a zamknięty folder pokazuje swoją zawartość. Gdy zamykasz karty jedną po drugiej bez ruszania wskaźnika, Split View, który pod niego wjedzie, też ma swój ×. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Kliknięcie środkowym przyciskiem × lub głośnika karty na pasku bocznym zamyka teraz kartę, tak jak w każdym innym miejscu jej wiersza. Wcześniej nic się nie działo. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Gdy pasek boczny jest zwinięty do ikon, wszystkie ikony mają ten sam rozmiar, przyciski na dole są rozmieszczone jak karty, a adres i cienkie linie nie przeskakują już przy zwijaniu. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Gdy pasek boczny jest zwinięty do ikon, a pasek adresu jest nad stroną, przyciski okna są w pasku, a nie na rogu strony. Przy ustawieniu „Ukrywaj automatycznie” znikają razem z paskiem, zamiast opadać na pierwsze ikony. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
