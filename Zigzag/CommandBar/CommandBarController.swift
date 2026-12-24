@@ -458,6 +458,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         scrim.hide()
         dragStart = nil
         guides.show(x: nil, y: nil)
+        coverAddress()
         // Esc or Return: gone at once, as it came.
         panel.dismiss(instantly: isAnchored || standsOnField || Tokens.Motion.isFromKey) { [weak self, weak host] in
             // Shown again while it was leaving: it's still here.
@@ -495,6 +496,20 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     }
 
     private var anchorView: NSView? { host?.commandBarAnchor(asked: anchor.flatMap { $0.window != nil ? $0 : nil }) }
+
+    /// The address out of sight behind the bar.
+    private weak var coveredAddress: NSView?
+
+    /// With suggestions the bar's corners are rounder than the address's it stands on, which would show outside them.
+    private func coverAddress() {
+        let address = isVisible && isAnchored && !results.isEmpty ? anchorView : nil
+        guard address !== coveredAddress else { return }
+        Tokens.Motion.withoutAnimation {
+            coveredAddress?.alphaValue = 1
+            address?.alphaValue = 0
+        }
+        coveredAddress = address
+    }
 
     /// The split pane's strip whose address the bar opens over.
     private var paneStrip: PaneHeaderView? { anchorView?.superview as? PaneHeaderView }
@@ -539,7 +554,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             let start = host.commandBarCentersOnAnchor ? round(address.midX - wide / 2) : address.minX
             // A field that itself reaches nearer the edge keeps its place.
             let margin = min(Tokens.Space.x4, max(0, bounds.maxX - address.maxX))
-            let x = max(Tokens.Space.x2, min(start, bounds.maxX - margin - wide))
+            let x = max(min(Tokens.Space.x2, address.minX), min(start, bounds.maxX - margin - wide))
             return NSRect(x: x, y: address.minY, width: wide, height: fieldHeight + listHeight)
         }
         if host.commandBarIsMovable {
@@ -735,9 +750,10 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private func layoutPanel() {
         let b = panel.bounds
         // Over the address with nothing below it, it keeps the field's corners; with suggestions, the panel's.
-        let fitted = fitsAnchor
-        // In a slim strip, the strip's own corners, as its other fields and buttons have.
-        panel.radius = isAnchored && results.isEmpty ? (fitted ? Tokens.Radius.control : Tokens.Sidebar.addressRadius) : Tokens.Radius.panel
+        // In a slim strip or the bar above the page, a button's corners, as the field there has.
+        let small = isAnchored && (fitsAnchor || anchorView is PaneAddressView)
+        panel.radius = isAnchored && results.isEmpty ? (small ? Tokens.Radius.control : Tokens.Sidebar.addressRadius) : Tokens.Radius.panel
+        coverAddress()
         let fieldHeight = self.fieldHeight
         let inset = Self.listInset
         // The glass lines up with the rows under it: its middle over their icons, the text where their titles start.

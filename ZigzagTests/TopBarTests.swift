@@ -1730,7 +1730,7 @@ struct TopBarTests {
         controller.placeAddress()
         panel = edit()
         let address = frame(controller.sidebar.address)
-        #expect(panel.minY == address.minY && abs(panel.minX - address.minX) <= Tokens.Space.x2)
+        #expect(panel.origin == address.origin)
         bar.dismiss(restoringFocus: false)
 
         root.setSidebarVisible(false, animated: false)
