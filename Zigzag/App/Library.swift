@@ -2710,6 +2710,7 @@ final class Library {
         /// themselves aren't kept: making or removing one isn't undone.
         fileprivate let spaceProfiles: ProfileDirectory.Assignments
         var spaceIDs: Set<UUID> { Set(spaces.map(\.id)) }
+        func name(ofSpace id: UUID) -> String? { spaces.first { $0.id == id }?.name }
 
         /// Opening or shutting a folder isn't an edit: snapshots that differ only in that are equal.
         static func == (a: Snapshot, b: Snapshot) -> Bool {

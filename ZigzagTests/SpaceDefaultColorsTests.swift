@@ -725,6 +725,30 @@ struct SpaceEditorTests {
         return editor
     }
 
+    /// Deleted letter by letter, the name isn't left at its first one, nor is the profile made for the space (#1057).
+    @Test func anEmptiedNameIsTheOneItHad() async throws {
+        try await inWindow { controller, space in
+            let library = Library.shared
+            var editor = try open(space, in: controller)
+            for typed in ["Wor", "Wo", "W", ""] { editor.debugType(typed) }
+            editor.close()
+            #expect(library.space(space)?.name == "Work")
+            #expect(!controller.sidebarUndo.canUndo)
+
+            editor = try open(space, in: controller)
+            editor.debugNewProfile()
+            let made = library.profileID(ofSpace: space)
+            defer {
+                _ = library.removeProfile(made)
+                library.finishedRemovingProfile(made)
+            }
+            #expect(library.directory.profile(made)?.name == "Work")
+            for typed in ["W", ""] { editor.debugType(typed) }
+            editor.close()
+            #expect(library.space(space)?.name == "Work" && library.directory.profile(made)?.name == "Work")
+        }
+    }
+
     /// What another window, a live folder or iCloud did while the editor was open stays (#1057).
     @Test func undoTakesBackOnlyWhatWasDoneInTheEditor() async throws {
         try await inWindow { controller, space in

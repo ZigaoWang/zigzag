@@ -12,6 +12,8 @@
   Test: SpaceEditorTests.itsSpacesDotClosesIt
   Test: SpaceEditorTests.itsRowInSettingsClosesIt
   Test: EdgeSidebarTests.theSpacesDotClosesItsEditorInThePanel
+- Delete the whole name in the space editor → the space has the name it had when the editor opened, not its first letter; a profile made for it there too.
+  Test: SpaceEditorTests.anEmptiedNameIsTheOneItHad
 - Click another space's dot with an editor open → it closes, keeping what you did, and you go to that space; dragging a dot closes it too.
   Test: SpaceEditorTests.anotherSpacesDotClosesItAndGoesThere
 - ⌃1–⌃9 → that space; a number with no space does nothing.

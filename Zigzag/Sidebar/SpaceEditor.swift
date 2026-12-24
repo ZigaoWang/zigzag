@@ -2348,8 +2348,10 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         onClose?()
     }
 
+    /// Saves the name as it's typed. Emptied, the space has the name it came with again, not the last letter deleted.
     private func commitName() {
-        let name = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        var name = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty { name = before.name(ofSpace: spaceID) ?? "" }
         if !name.isEmpty, name != Library.shared.space(spaceID)?.name {
             edits.insert(.name)
             Library.shared.renameSpace(spaceID, to: name)
