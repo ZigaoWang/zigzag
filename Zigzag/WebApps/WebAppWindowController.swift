@@ -283,7 +283,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     @objc func openInBrowser(_ sender: Any?) {
         guard let url = tab.url else { return }
         let target = MiniWindowController.browserWindow()
-        target.open(url, disposition: .foregroundTab, allowSwitch: false)
+        target.open(url, disposition: .foregroundTab, allowSwitch: false, profile: tab.linkProfile)
         target.window?.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
@@ -422,7 +422,7 @@ extension WebAppWindowController: TabHost {
             WindowManager.shared.newWindowKeepingSession(url: url, isPrivate: disposition == .privateWindow, by: sender)
         case .foregroundTab, .backgroundTab:
             let target = MiniWindowController.browserWindow()
-            target.open(url, disposition: disposition, allowSwitch: false, by: sender)
+            target.open(url, disposition: disposition, allowSwitch: false, by: sender, profile: tab.linkProfile)
             if disposition == .foregroundTab {
                 target.window?.makeKeyAndOrderFront(nil)
                 NSApp.activate()

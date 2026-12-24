@@ -4123,15 +4123,17 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// Opens a URL as requested, switching to an existing tab if the page is open. `sender`: who gave the address; a
     /// page's link (⌘-click, Reader) is `.page`. `httpFallback`: `url` is https for a scheme-less address, retried over
-    /// http if unreachable (`CommandRanker.Destination`); Zigzag Mini and new windows don't fall back.
+    /// http if unreachable (`CommandRanker.Destination`); Zigzag Mini and new windows don't fall back. `profile`: the
+    /// one a new tab opens on, in the space on screen if that's on it.
     func open(_ url: URL, disposition: OpenDisposition = .foregroundTab, opener: Tab? = nil, allowSwitch: Bool = true, by sender: Tab.LoadSender = .zigzag,
-              httpFallback: Bool = false, keepsToAIApps: Bool = false) {
+              httpFallback: Bool = false, keepsToAIApps: Bool = false, profile: Profile? = nil) {
         // A page that comes to the front, say a link from Mail, isn't left under the command bar the empty window opened with.
         if disposition == .foregroundTab || disposition == .currentTab, commandBar.isVisible { commandBar.dismiss(restoringFocus: false) }
         if allowSwitch, disposition == .foregroundTab, let existing = tabManager.existingTab(for: url) {
             tabManager.select(existing)
             return
         }
+        let space = profile.flatMap { tabManager.space(for: $0) }
         switch disposition {
         case .currentTab:
             // Use the requesting tab, not the selected one: in a split they differ.
@@ -4141,9 +4143,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 tabManager.newTab(url: url, by: sender, httpFallback: httpFallback)
             }
         case .foregroundTab:
-            tabManager.newTab(url: url, opener: opener, by: sender, httpFallback: httpFallback, keepsToAIApps: keepsToAIApps)
+            tabManager.newTab(url: url, spaceID: space, opener: opener, by: sender, httpFallback: httpFallback, keepsToAIApps: keepsToAIApps)
         case .backgroundTab:
-            let tab = tabManager.newTab(url: url, select: false, opener: opener, by: sender, httpFallback: httpFallback)
+            let tab = tabManager.newTab(url: url, spaceID: space, select: false, opener: opener, by: sender, httpFallback: httpFallback)
             // Background link with the sidebar hidden: show a note. Not for tabs Zigzag opened itself (guide, restore).
             if sender == .page { newTabNote.show(tab) }
         case .mini:

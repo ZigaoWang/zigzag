@@ -381,6 +381,9 @@ final class Tab: NSObject {
 
     /// The profile its page is made in: its space's. `settleProfile` moves the page when the two come apart.
     private(set) var profile: Profile
+    /// The profile a link it sends to a browser window opens on. A private page's stay in its window, and AI apps' open
+    /// as yours.
+    var linkProfile: Profile? { isPrivate || keepsToAIApps ? nil : profile }
     /// The extensions that have been told this tab is open (ExtensionCenter).
     weak var toldTo: ExtensionHost?
     /// Its profile's extensions. In a private tab, only those allowed in private windows run (ExtensionHost).

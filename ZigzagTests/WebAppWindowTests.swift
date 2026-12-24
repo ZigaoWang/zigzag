@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// An installed app's window (#165) and Zigzag Mini: the bar in the page's color, the toolbar choice that's kept per
@@ -181,5 +182,99 @@ struct WebAppWindowTests {
         #expect(WebAppMenuBar.kind(of: app) == .webApp(name: "Wikipedia"))
         #expect(WebAppMenuBar.kind(of: child) == .webApp(name: "Wikipedia"))
         #expect(WebAppMenuBar.kind(of: other) == .browser)
+    }
+}
+
+/// Where links, searches and new windows from an installed app's window and from Zigzag Mini open (#1057).
+@MainActor
+@Suite(.serialized)
+struct AppAndMiniLinkTests {
+    enum Page: String, CaseIterable, CustomTestStringConvertible {
+        case app, mini
+        var testDescription: String { rawValue }
+    }
+
+    private let link = URL(string: "http://127.0.0.1:9/link")!
+
+    /// Runs `body` with a browser window on the first space, the one pages go to, and a space on another profile.
+    private func besideAWindow(_ body: (_ browser: BrowserWindowController, _ work: UUID) async throws -> Void) async throws {
+        let library = Library.shared, windows = WindowManager.shared
+        let before = library.snapshot
+        let profile = library.addProfile(name: "App links")
+        let work = library.addSpace(name: "App links", profile: profile.id).id
+        let browser = windows.newWindow(spaceID: library.spaces[0].id, showCommandBar: false, placement: .behind)
+        windows.debugTarget = browser
+        defer {
+            windows.debugTarget = nil
+            browser.window?.close()
+            windows.forgetClosedForTesting()
+            library.removeProfile(profile.id)
+            library.finishedRemovingProfile(profile.id)
+            library.restore(before)
+        }
+        try await body(browser, work)
+    }
+
+    private func openApp(_ url: URL = URL(string: "http://127.0.0.1:9/app")!, in space: UUID) throws -> WebAppWindowController {
+        let app = WebApp(id: UUID().uuidString, name: "App", url: url, profileID: Library.shared.profileID(ofSpace: space), spaceID: space,
+                         bundlePath: "/nonexistent/App.app", created: Date())
+        WebAppWindowController.show(app)
+        return try #require(WebAppWindowController.controller(for: app.id))
+    }
+
+    /// An installed app's window or a Zigzag Mini, its page in `space`.
+    private func open(_ page: Page, _ url: URL = URL(string: "http://127.0.0.1:9/page")!, in space: UUID) throws -> (host: any TabHost, tab: Tab) {
+        switch page {
+        case .app:
+            let app = try openApp(url, in: space)
+            return (app, app.tab)
+        case .mini:
+            let mini = MiniWindowController.open(moving: Tab(url: url, spaceID: space), from: nil)
+            return (mini, mini.tab)
+        }
+    }
+
+    // MARK: The profile
+
+    @Test(arguments: Page.allCases)
+    func aLinkOpensOnTheProfileOfItsPage(_ page: Page) async throws {
+        try await besideAWindow { browser, work in
+            let manager = browser.tabManager, home = manager.currentSpaceID
+            let there = manager.tabs(in: home).count
+            let (host, tab) = try open(page, in: work)
+            defer { host.hostWindow?.close() }
+            host.tab(tab, openURL: link, disposition: .backgroundTab)
+            #expect(manager.currentSpaceID == home)
+            #expect(manager.tabs(in: work).map(\.url) == [link])
+            host.tab(tab, openURL: link, disposition: .foregroundTab)
+            #expect(manager.currentSpaceID == work)
+            #expect(manager.tabs(in: work).map(\.url) == [link, link])
+            #expect(manager.selectedTab?.profile === tab.profile)
+            #expect(manager.tabs(in: home).count == there)
+        }
+    }
+
+    @Test func openInZigzagKeepsTheAppsProfile() async throws {
+        try await besideAWindow { browser, work in
+            let app = try openApp(in: work)
+            defer { app.window?.close() }
+            app.openInBrowser(nil)
+            #expect(browser.tabManager.currentSpaceID == work)
+            #expect(browser.tabManager.selectedTab?.url == app.app.url)
+        }
+    }
+
+    @Test(arguments: Page.allCases)
+    func aLinkStaysInTheSpaceOnScreenWhenItsOnThePagesProfile(_ page: Page) async throws {
+        try await besideAWindow { browser, _ in
+            let manager = browser.tabManager, home = manager.currentSpaceID
+            let beside = Library.shared.addSpace(name: "Beside", profile: Library.shared.profileID(ofSpace: home)).id
+            let (host, tab) = try open(page, in: beside)
+            defer { host.hostWindow?.close() }
+            host.tab(tab, openURL: link, disposition: .foregroundTab)
+            #expect(manager.currentSpaceID == home)
+            #expect(manager.selectedTab?.url == link)
+            #expect(manager.tabs(in: beside).isEmpty)
+        }
     }
 }

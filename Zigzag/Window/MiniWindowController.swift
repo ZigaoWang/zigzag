@@ -3455,7 +3455,7 @@ extension MiniWindowController: TabHost {
                 return
             }
             let target = browserTarget
-            target.open(url, disposition: disposition, allowSwitch: false, by: sender)
+            target.open(url, disposition: disposition, allowSwitch: false, by: sender, profile: tab.linkProfile)
             if disposition == .foregroundTab { target.window?.makeKeyAndOrderFront(nil) }
         }
     }

@@ -291,6 +291,10 @@
 - ⌘O in a Mini opened from a page → the same live page becomes a tab right after the one it came from.
   Test: MiniFromPageTests.openInZigzagPutsItRightAfterTheTabItCameFrom
   Test: EverydayFlowsTests.aLinkInMiniComesBackToTheWindowAsATab
+- A link in an installed app or Zigzag Mini that opens in a tab, and an app's File › Open in Zigzag → the space on screen when it's on the page's profile, else a space that is.
+  Test: AppAndMiniLinkTests.aLinkOpensOnTheProfileOfItsPage
+  Test: AppAndMiniLinkTests.openInZigzagKeepsTheAppsProfile
+  Test: AppAndMiniLinkTests.aLinkStaysInTheSpaceOnScreenWhenItsOnThePagesProfile
 - Settings › Zigzag Mini › Open ⇧-clicked links in the page off, as it starts → ⇧-click opens the standalone Zigzag Mini as above.
   Test: InPageMiniPolicyTests.theSettingIsOffUntilTurnedOn
   Test: InPageMiniHostTests.withTheSettingOffAShiftClickIsTheStandaloneMini
