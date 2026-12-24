@@ -1,0 +1,46 @@
+import AppKit
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// A pop-up whose page can't come says why, as a tab does, rather than stay white.
+@MainActor @Suite(.serialized) struct PopupFailureTests {
+    private func inPopUp(_ path: String, _ body: (PopupWindowController, WKWebView) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, path in
+            path == "/empty" ? LocalPageServer.Reply(status: "502 Bad Gateway") : .html("<!doctype html><title>page</title>page")
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let page = PopupWindowController.open(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(), parent: nil, opener: nil)
+        let popup = try #require(PopupWindowController.all.first { $0.webView === page })
+        defer { popup.window?.close() }
+        page.load(URLRequest(url: try #require(URL(string: site.absoluteString + path))))
+        try await body(popup, page)
+    }
+
+    private func says(_ text: String, _ page: WKWebView) async throws -> Bool {
+        for _ in 0..<250 {
+            if let shown = try? await page.evaluateJavaScript("document.body.innerText") as? String, shown.contains(text) { return true }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    @Test func aServerErrorWithNothingInItIsExplained() async throws {
+        try await inPopUp("/empty") { _, page in
+            #expect(try await says("This site sent a broken page", page))
+            #expect(page.url?.path() == "/empty")
+        }
+    }
+
+    @Test func aPageThatStopsAgainSaysSo() async throws {
+        try await inPopUp("/") { popup, page in
+            #expect(try await says("page", page))
+            popup.webViewWebContentProcessDidTerminate(page)
+            for _ in 0..<250 where page.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(page.title == "page", "loaded again the first time")
+            popup.webViewWebContentProcessDidTerminate(page)
+            #expect(try await says("This page keeps stopping", page))
+        }
+    }
+}

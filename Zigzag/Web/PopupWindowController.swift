@@ -985,11 +985,14 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     /// A page that never arrived says why, as a tab does, rather than leave the window blank.
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        showFailure(error as NSError, in: webView)
+    }
+
+    private func showFailure(_ nsError: NSError, in webView: WKWebView) {
         openedByRule = false
         // It never came: the header stays on the page still showing.
         shownURL = webView.url
         updateHeader()
-        let nsError = error as NSError
         if nsError.code == NSURLErrorCancelled || (nsError.domain == "WebKitErrorDomain" && [102, 204].contains(nsError.code)) { return }
         let failingURL = (nsError.userInfo[NSURLErrorFailingURLErrorKey] as? URL) ?? webView.url
         Diagnostics.note("Pop-up didn’t load", site: failingURL?.host(), Diagnostics.describe(nsError), isPrivate: isPrivate)
@@ -1016,13 +1019,24 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         let again = lastCrash.map { Date().timeIntervalSince($0) < 10 } ?? false
         Diagnostics.note("Pop-up page stopped", site: webView.url?.host(), isPrivate: isPrivate)
         lastCrash = Date()
-        guard !again else { return }
-        if webView.url != nil { webView.reload() }
+        if again {
+            ErrorPage.show(error: NSError(domain: ErrorPage.crashDomain, code: 1), url: webView.url, in: webView)
+        } else if webView.url != nil {
+            webView.reload()
+        }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
         let response = navigationResponse.response
         StrictTransport.note(response, in: webView.configuration.websiteDataStore)
+        // As in a tab: a server error with nothing in it, or a proxy asking for a password, would be a blank window.
+        if navigationResponse.isForMainFrame, let failure = ErrorPage.emptyServerFailure(response) {
+            DispatchQueue.main.async { [weak self, weak webView] in
+                guard let self, let webView, !self.isClosed else { return }
+                self.showFailure(failure, in: webView)
+            }
+            return .cancel
+        }
         // As in a tab: an attachment is saved, never shown as the page.
         let policy = downloads.decide(mimeType: response.mimeType, contentDisposition: (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition"),
                                       canShowMIMEType: navigationResponse.canShowMIMEType, isMainFrame: navigationResponse.isForMainFrame,
