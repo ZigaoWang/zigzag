@@ -596,6 +596,53 @@ struct GivenTabsTests {
         #expect(control.stopped(since: elsewhere, on: other.id))
     }
 
+    /// The page's own question blocks it while an app clicks, types or scrolls there, and the tab is taken back before
+    /// it's answered: nothing is done in the page after.
+    @Test func takenBackWhileThePageIsBlockedDoesNothing() async throws {
+        let server = try LocalPageServer { _, _ in
+            .html("""
+            <title>Order</title><button id="buy" onclick="document.title = 'Bought'">Buy</button>
+            <input id="name"><div style="height: 3000px"></div>
+            """)
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager in
+            let tab = manager.newTab(url: base, select: false)
+            let page = tab.ensureWebView()
+            try #require(await until { !page.isLoading && page.title == "Order" })
+            defer { PageDialogSheet.debugConfirm() }
+            let commands: [MCPCommand] = [
+                .click(id(tab), .selector("#buy")), .click(id(tab), .text("Buy")),
+                .type(id(tab), .selector("#name"), text: "x", clear: true, submit: false), .scroll(id(tab), dy: 500, nil),
+            ]
+            for command in commands {
+                AgentControl.shared.give(tab, isPrivate: false)
+                page.evaluateJavaScript("confirm('Go on?')", completionHandler: nil)
+                try #require(await until { PageDialogSheet.isUp(on: page) }, "\(command)")
+                let call = Task { await MCPBrowser.run(command, client: app) }
+                try #require(await until { AgentControl.shared.isWorking(tab.id) }, "\(command)")
+                // What it sends the page is on its way.
+                try await Task.sleep(for: .milliseconds(150))
+                AgentControl.shared.takeBack(tab.id)
+                PageDialogSheet.debugConfirm()
+                let result = await call.value
+                #expect(result.isError && result.content.first?["text"]?.string == MCPSafety.message(.notGiven), "\(command)")
+                let state = try await page.evaluateJavaScript("[document.title, document.querySelector('#name').value, window.scrollY].join('|')") as? String
+                #expect(state == "Order||0", "\(command)")
+            }
+            // Not taken back, the same click goes through once the page is free.
+            AgentControl.shared.give(tab, isPrivate: false)
+            page.evaluateJavaScript("confirm('Go on?')", completionHandler: nil)
+            try #require(await until { PageDialogSheet.isUp(on: page) })
+            let call = Task { await MCPBrowser.run(.click(id(tab), .text("Buy")), client: app) }
+            try #require(await until { AgentControl.shared.isWorking(tab.id) })
+            PageDialogSheet.debugConfirm()
+            let clicked = await call.value
+            #expect(!clicked.isError && page.title == "Bought")
+        }
+    }
+
     /// Take Back is for that tab only: a tool waiting in another one goes on.
     @Test func takingOneTabBackLeavesTheOthers() async throws {
         let server = try LocalPageServer { _, _ in .html("<title>Page</title><p>Not yet</p>") }

@@ -157,6 +157,7 @@ enum MCPBrowser {
         case .click(_, let target):
             return await page(tab, since: generation) { webView in
                 await name(target, in: webView, for: tab) { .clicking($0) }
+                if let refusal = refusal(for: tab, webView: webView, since: generation) { return .error(MCPSafety.message(refusal)) }
                 let before = webView.backForwardList.currentItem
                 switch await MCPPageScript.run("click", target.args, in: webView) {
                 case .failure(let error): return .pageError(error.message)
@@ -173,6 +174,7 @@ enum MCPBrowser {
         case .type(_, let target, let text, let clear, let submit):
             return await page(tab, since: generation) { webView in
                 await name(target, in: webView, for: tab) { .typing($0) }
+                if let refusal = refusal(for: tab, webView: webView, since: generation) { return .error(MCPSafety.message(refusal)) }
                 let before = webView.backForwardList.currentItem
                 let args = target.args.merging(["text": text, "clear": clear, "submit": submit]) { $1 }
                 switch await MCPPageScript.run("type", args, in: webView) {
@@ -188,6 +190,8 @@ enum MCPBrowser {
             }
         case .scroll(_, let dy, let target):
             return await page(tab, since: generation) { webView in
+                await waitForAnswer(from: webView)
+                if let refusal = refusal(for: tab, webView: webView, since: generation) { return .error(MCPSafety.message(refusal)) }
                 let args = (target?.args ?? [:]).merging(["dy": dy]) { $1 }
                 switch await MCPPageScript.run("scroll", args, in: webView) {
                 case .failure(let error): return .pageError(error.message)
@@ -478,13 +482,19 @@ enum MCPBrowser {
 
     // MARK: Pages
 
-    /// The element a click or typing is for, named on the tab's strip as the page names it.
+    /// Waits until the page answers, so a tool checks it may still act right before it does: a page that's blocked (a
+    /// dialog up, a long script) does what it's sent only once it's free.
+    private static func waitForAnswer(from webView: WKWebView) async { _ = await MCPPageScript.run("state", in: webView) }
+
+    /// The element a click or typing is for, named on the tab's strip as the page names it, once the page has answered.
     private static func name(_ target: MCPTarget, in webView: WKWebView, for tab: Tab, _ doing: (String?) -> AIUseDoing) async {
-        var name = AIUseDoing.named(target)
-        if name == nil, case .success(let found) = await MCPPageScript.run("targetName", target.args, in: webView) {
-            name = AIUseDoing.name(found["name"] as? String)
+        if let name = AIUseDoing.named(target) {
+            AgentControl.shared.describe(doing(name), on: tab.id)
+            await waitForAnswer(from: webView)
+        } else if case .success(let found) = await MCPPageScript.run("targetName", target.args, in: webView),
+                  let name = AIUseDoing.name(found["name"] as? String) {
+            AgentControl.shared.describe(doing(name), on: tab.id)
         }
-        if let name { AgentControl.shared.describe(doing(name), on: tab.id) }
     }
 
     /// Runs `body` on the tab's page once it's awake and loaded, if it's still a page a tool may use by then.

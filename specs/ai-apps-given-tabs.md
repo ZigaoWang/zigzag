@@ -63,6 +63,8 @@ then reach only tabs you give them and the tabs they open.
 - Take Back while a tool runs → the tool stops before it acts again, and its answer says nothing of where the tab went.
   Test: GivenTabsTests.takeBackStopsAnInFlightTool
   Test: GivenTabsTests.takenBackDuringAWaitTellsNothing
+- Stop or Take Back while the page is blocked (its question up, a long script) with a click, typing or scroll waiting on it → none of it is done once the page is free.
+  Test: GivenTabsTests.takenBackWhileThePageIsBlockedDoesNothing
 - Take Back on one tab → tools in the other tabs you gave go on.
   Test: GivenTabsTests.takingOneTabBackLeavesTheOthers
 - Closing the tab, Stop, another choice in Settings, Reset Key or quitting → every grant ends; none is ever saved.
