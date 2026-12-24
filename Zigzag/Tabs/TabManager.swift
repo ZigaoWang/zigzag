@@ -454,9 +454,9 @@ final class TabManager {
         return identity.site
     }
 
-    /// Where a new tab lands in a space's list: next to the tab it came from (after the others it already opened, so a
-    /// row of links stays in reading order), or below the tab you're on; on top when neither is in the list. Next to
-    /// a tab means after the tabs nested under it too.
+    /// Where a new tab lands in a space's list: next to the tab it came from, or below the tab you're on; from a page
+    /// that isn't in the list, a pinned one or a favorite, at the top. After the others that page already opened
+    /// there, so a row of links stays in reading order. Next to a tab means after the tabs nested under it too.
     private func newTabIndex(in space: UUID, opener: Tab?, select: Bool) -> Int {
         let list = tabsBySpace[space] ?? []
         let nodes = treeNodes(in: space)
@@ -464,19 +464,18 @@ final class TabManager {
         case .top, .sameSite: return 0
         case .bottom: return list.count
         case .next:
-            if let opener, let at = list.firstIndex(where: { $0 === opener }) {
-                var index = TabTree.subtreeEnd(at: at, in: nodes)
-                while index < list.count, list[index].opener === opener { index = TabTree.subtreeEnd(at: index, in: nodes) }
-                return index
-            }
-            if space == currentSpaceID, let here = selectedTab, let at = list.firstIndex(where: { $0 === here }) {
+            func end(of tab: Tab?) -> Int? { list.firstIndex { $0 === tab }.map { TabTree.subtreeEnd(at: $0, in: nodes) } }
+            let here = space == currentSpaceID ? selectedTab : nil
+            guard let opener else {
+                let index = end(of: here) ?? 0
                 // Several opened in a row beside the same tab (an extension opening a few pages) keep their order:
                 // each goes after the last one placed there, not in front of it.
-                if !select, let beside = placedBeside, beside.anchor === here, let last = beside.last,
-                   let after = list.firstIndex(where: { $0 === last }), after > at { return TabTree.subtreeEnd(at: after, in: nodes) }
-                return TabTree.subtreeEnd(at: at, in: nodes)
+                if !select, let here, let beside = placedBeside, beside.anchor === here, let last = end(of: beside.last), last > index { return last }
+                return index
             }
-            return 0
+            var index = end(of: opener) ?? end(of: here) ?? 0
+            while index < list.count, list[index].opener === opener { index = TabTree.subtreeEnd(at: index, in: nodes) }
+            return index
         }
     }
 

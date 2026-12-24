@@ -323,6 +323,27 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// From a pinned page or a favorite they go in at the top of the tabs, in the order they were opened; so do the
+    /// tabs an extension opens behind while it's the page you're on.
+    @Test func linksOpenedBehindFromAPinnedPageOrFavoriteKeepTheirOrder() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try window { manager, _ in
+            let pinned = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/links/pinned")!, title: "Pinned", to: space))
+            let favorite = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/links/favorite")!, title: "Favorite",
+                                                      in: Library.shared.profileID(ofSpace: space))
+            for mark in [pinned, favorite] {
+                let already = manager.tabs(in: space).map(\.id)
+                manager.openBookmark(mark)
+                let page = try #require(manager.bookmarkTab(for: mark.id))
+                let links = (0..<3).map { _ in manager.newTab(url: nil, spaceID: space, select: false, opener: page).id }
+                #expect(manager.tabs(in: space).map(\.id) == links + already, "\(mark.title)")
+                let others = (0..<3).map { _ in manager.newTab(url: nil, spaceID: space, select: false).id }
+                #expect(manager.tabs(in: space).map(\.id) == others + links + already, "\(mark.title)")
+            }
+        }
+    }
+
     @Test func switchingTabsYourselfForgetsTheOpener() {
         window { manager, t in
             manager.select(t[1])
