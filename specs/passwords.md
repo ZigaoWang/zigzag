@@ -184,6 +184,7 @@
   Test: SiteSignInTests.stopTakesTheSignInAway
   Test: SiteSignInTests.aPageStillWaitingAsksOnceTheOneThatAskedHasGone
   Test: SiteSignInTests.aWaitingPageStoppedTooNeverAsks
+  Test: SiteSignInTests.aWaitingPagesRequestEndsWithIt
 - Tabs side by side wait for the same sign-in, a site's or a proxy's → one sheet for both; close the tab it's on, and the other asks for itself. A tab anywhere else, or left in front as the one that asks goes to the back, has its own sheet. Signing in on one sheet answers the others too; Cancel leaves them up.
   Test: SiteSignInTests.aTabLeftInFrontAsksForItself
   Test: SiteSignInTests.tabsAtTheBackEachAskOnceShown

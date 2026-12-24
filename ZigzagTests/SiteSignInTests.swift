@@ -537,6 +537,24 @@ struct SiteSignInTests {
         }
     }
 
+    /// At the back, one waits on the other's question and closes, or is stopped: it's over at once, not once that question
+    /// is answered.
+    @Test(arguments: [false, true]) func aWaitingPagesRequestEndsWithIt(closed: Bool) async throws {
+        try await Self.sideBySide { window, tabs in
+            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            for page in [first, second] { page.removeFromSuperview() }
+            _ = signIn(on: first, in: window)
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            let secondAnswer = signIn(on: second, in: window), said = Said()
+            Task { said.answer = await secondAnswer.value }
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(said.answer == nil && !PageDialogSheet.isUp(on: second))
+            if closed { tabs[1].close() } else { tabs[1].stopLoading() }
+            #expect(try await Self.until { said.answer == .cancelAuthenticationChallenge }, "still waits on the other's question")
+            #expect(PageDialogSheet.isUp(on: first))
+        }
+    }
+
     /// Both wait on the proxy's sign-in, on the first. That one stops and goes elsewhere, and its answer is still for both.
     @Test func aProxysSignInStaysForEveryPageWaiting() async throws {
         try await Self.sideBySide { window, tabs in

@@ -27,12 +27,14 @@ enum PageDialogs {
     static func loadStopped(_ webView: WKWebView) {
         endFormQuestion(webView, overtaken: false)
         AskingLoad.end(on: webView)
+        SharedQuestion.stopWaiting(webView)
         PageDialogSheet.cancel(for: webView, about: [.load], as: .left)
     }
 
     /// The page is gone: its tab closed or went to sleep, or its process ended. What it asked goes unanswered.
     static func pageGone(_ webView: WKWebView) {
         AskingLoad.end(on: webView)
+        SharedQuestion.stopWaiting(webView)
         PageDialogSheet.cancel(for: webView, as: .left)
     }
 
@@ -270,13 +272,18 @@ final class SharedQuestion {
     /// themselves.
     static func pageMoved() {
         guard !open.isEmpty else { return }
-        DispatchQueue.main.async { for question in open { question.letOthersGo() } }
+        DispatchQueue.main.async { for question in open { question.letGo { !question.isWith($0) } } }
     }
 
-    private func letOthersGo() {
-        let elsewhere = waiting.filter { !isWith($0.page) }
-        waiting.removeAll { !isWith($0.page) }
-        for wait in elsewhere { wait.done.resume(returning: nil) }
+    /// What `page` was loading is over: it waits on no question.
+    static func stopWaiting(_ page: WKWebView) {
+        for question in open { question.letGo { $0 === page } }
+    }
+
+    private func letGo(_ leaves: (WKWebView?) -> Bool) {
+        let gone = waiting.filter { leaves($0.page) }
+        waiting.removeAll { leaves($0.page) }
+        for wait in gone { wait.done.resume(returning: nil) }
     }
 }
 
