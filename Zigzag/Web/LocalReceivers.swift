@@ -112,8 +112,14 @@ nonisolated enum LocalReceivers {
     @MainActor
     static var isEnabled: Bool {
         get { SitePermissions.defaults.bool(forKey: enabledKey) }
-        set { SitePermissions.defaults.set(newValue, forKey: enabledKey) }
+        set {
+            SitePermissions.defaults.set(newValue, forKey: enabledKey)
+            switched.send()
+        }
     }
+
+    /// The master switch was turned on or off, for the pages with something open to an app.
+    @MainActor static let switched = Signal<Void>()
 
     /// Whether a page at `origin` in `profile` may use this door now: the person allowed websites in Settings, and
     /// allowed this one in Site Controls. A private tab is refused by the caller before this is read.
@@ -235,7 +241,9 @@ nonisolated enum LocalReceivers {
         guard (200..<300).contains(response.status) else { return false }
         guard allowsRead(response, for: request, as: identity) else { return false }
         let methods = list(response.header("access-control-allow-methods"))
-        guard methods.contains("*") || methods.contains(request.method.lowercased()) else { return false }
+        // GET, HEAD and POST pass whether or not they're listed, as the Fetch standard has it.
+        guard safelistedMethods.contains(request.method) || methods.contains("*")
+                || methods.contains(request.method.lowercased()) else { return false }
         let allowed = list(response.header("access-control-allow-headers"))
         guard !allowed.isEmpty || preflightHeaderNames(request).isEmpty else { return false }
         return preflightHeaderNames(request).allSatisfy { allowed.contains("*") || allowed.contains($0) }
@@ -266,7 +274,7 @@ nonisolated enum LocalReceivers {
         var built = URLRequest(url: request.url)
         built.httpMethod = request.method
         built.httpBody = request.body
-        built.timeoutInterval = 30
+        built.timeoutInterval = idleLimit
         built.cachePolicy = .reloadIgnoringLocalCacheData
         built.httpShouldHandleCookies = false
         for (name, value) in request.headers {
@@ -284,6 +292,11 @@ nonisolated enum LocalReceivers {
         }
         return built
     }
+
+    /// How long a helper may stay silent, and how long it may take in all: a local model can think for minutes before
+    /// its first word. A page that wants to give up sooner says so, and its call ends then.
+    nonisolated static let idleLimit: TimeInterval = 5 * 60
+    nonisolated static let totalLimit: TimeInterval = 60 * 60
 
     /// The most a helper's answer may be, the same as an extension read.
     static let responseLimit = 32 * 1024 * 1024
@@ -331,8 +344,8 @@ nonisolated enum LocalReceivers {
 
         func fetch(_ request: URLRequest) async throws -> (Data, URLResponse) {
             let configuration = URLSessionConfiguration.ephemeral
-            configuration.timeoutIntervalForRequest = 30
-            configuration.timeoutIntervalForResource = 60
+            configuration.timeoutIntervalForRequest = LocalReceivers.idleLimit
+            configuration.timeoutIntervalForResource = LocalReceivers.totalLimit
             configuration.httpCookieStorage = nil
             configuration.urlCache = nil
             configuration.requestCachePolicy = .reloadIgnoringLocalCacheData

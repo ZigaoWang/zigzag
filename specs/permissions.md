@@ -223,8 +223,15 @@
   Test: LocalReceiversTests.theSiteDoorIsOffUntilItIsTurnedOn
 - Turned on in Settings › Privacy → a site still needs its own switch in Site Controls; both must be on.
   Test: LocalReceiversTests.theSiteDoorNeedsBothSwitches
-- Turned off again → every site is shut out, whatever it was allowed.
+- Turned off again → every site is shut out, whatever it was allowed. A connection or a call a page has open then, by that switch or the site's own, ends at once, and the page hears so.
   Test: LocalReceiversTests.theMasterSwitchShutsEverySiteDoor
+  Test: LocalAppPageTests.turningASwitchOffEndsWhatIsOpen
+- A link that turns out to be a download, or a load that's stopped → the page keeps its connections. They end when another page takes its place; back on one WebKit kept, the page hears they ended, so it can connect again.
+  Test: LocalAppPageTests.onlyAPageThatLeavesLosesItsSocket
+  Test: LocalAppPageTests.aPageComeBackToHearsItsSocketEnded
+- An app slow to answer → has five minutes of silence, and an hour in all, unless the page stops waiting sooner; the call to the app then ends too.
+  Test: LocalReceiversTests.aSlowAppHasMinutesToAnswer
+  Test: LocalAppPageTests.aPageCanStopWaitingForAnApp
 - A port browsers refuse (25, 587 and the like) → stays blocked, for sites and extensions.
   Test: LocalReceiversTests.aBlockedPortNeverLeaves
 - A helper's answer past 32 MB, or with more than 64 KB of headers → refused while it arrives, so a helper that streams without end cannot fill memory.

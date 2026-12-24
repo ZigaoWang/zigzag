@@ -43,29 +43,33 @@ enum LocalReceiverShim {
     /// At the navigation decision the new page has not started, so a script added here is in place before its own code
     /// runs. At commit the same call confirms what landed; a page that left the site it was allowed on has the script
     /// and the handler taken out, so it keeps WebKit's own `fetch`, `XMLHttpRequest` and `WebSocket`.
+    /// `leaving`: the page may still stay (its link turns out to be a download, or the load is stopped).
     @discardableResult
     static func sync(_ webView: WKWebView?, tab: Tab, origin: String?, isPrivate: Bool, owns: Bool,
-                     current: LocalReceiverMessages?) -> LocalReceiverMessages? {
+                     current: LocalReceiverMessages?, leaving: Bool = false) -> LocalReceiverMessages? {
         // A page WebKit opened for another shares its opener's controller: nothing here may change it, and the script's
         // own origin check keeps it inert on the page that isn't the one it was put in for.
         guard let webView, owns else { return current }
         return sync(controller: webView.configuration.userContentController, tab: tab, origin: origin,
-                    isPrivate: isPrivate, current: current)
+                    isPrivate: isPrivate, current: current, leaving: leaving)
     }
 
     /// The same, on a controller alone: what a test drives, and what the web view version delegates to. Without a tab
     /// no handler is added, so a test can watch the scripts and the handler's absence without a window.
     @discardableResult
     static func sync(controller: WKUserContentController, tab: Tab?, origin: String?, isPrivate: Bool,
-                     current: LocalReceiverMessages? = nil) -> LocalReceiverMessages? {
+                     current: LocalReceiverMessages? = nil, leaving: Bool = false) -> LocalReceiverMessages? {
         // Never in AI apps' pages: the switch is yours (`Profile.getsYourData`). Without a tab (tests) the first
         // profile is read.
         let profile = tab?.profile.id ?? Profile.defaultID
         guard !isPrivate, tab?.profile.getsYourData != false, let origin, serves(origin: origin, profile: profile) else {
             // The page has left the site it was allowed on (or is private): the script and the handler go, so the
             // page it becomes keeps WebKit's own fetch, XHR and WebSocket, with nothing of this door in reach.
-            current?.closeAllSockets()
             OwnScripts.remove(from: controller, where: { $0.source.hasPrefix(marker) })
+            // Until the next page is really here, the one showing keeps what it has open. The handler answers only an
+            // allowed site's page, and the next one doesn't know its name.
+            if leaving, let current { return current }
+            current?.pageLeft()
             controller.removeScriptMessageHandler(forName: name, contentWorld: .page)
             return nil
         }
@@ -136,7 +140,31 @@ enum LocalReceiverShim {
         return bytes;
       };
       const failed = () => new TypeError('Load failed');
-      const aborted = () => new DOMException('The user aborted a request.', 'AbortError');
+      const why = (signal) => (signal.reason === undefined ? new DOMException('The user aborted a request.', 'AbortError') : signal.reason);
+      const newID = () => ((window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : String(Date.now()) + String(Math.random()).slice(2));
+      // The page gave up on a call: Zigzag's request to the app ends too.
+      const cancelCall = async (id) => { try { await door().postMessage({ kind: 'fetch-cancel', id }); } catch (error) {} };
+      // Events go out through a real EventTarget, so `target`, `once` and an object with `handleEvent` work, and an
+      // `on…` handler is called in its turn.
+      const { addEventListener: listen, dispatchEvent: tell } = EventTarget.prototype;
+      const handlers = Symbol('zigzagHandlers');
+      const giveHandlers = (type, names) => {
+        for (const name of names) {
+          Object.defineProperty(type.prototype, 'on' + name, {
+            configurable: true,
+            enumerable: true,
+            get() { return (this[handlers] && this[handlers][name]) || null; },
+            set(value) {
+              const all = this[handlers] || (this[handlers] = Object.create(null));
+              if (!(name in all)) {
+                listen.call(this, name, (event) => { if (typeof all[name] === 'function') all[name].call(this, event); });
+              }
+              all[name] = value;
+            },
+          });
+        }
+      };
 
       window.fetch = async (input, init) => {
         // Where it goes is read first: making a Request from another one takes its body, which WebKit's fetch needs.
@@ -148,7 +176,8 @@ enum LocalReceiverShim {
         if (request.mode === 'no-cors' || request.mode === 'navigate' || request.redirect === 'manual') {
           return nativeFetch(input, init);
         }
-        if (request.signal.aborted) throw aborted();
+        const signal = request.signal;
+        if (signal.aborted) throw why(signal);
         let body = null;
         try {
           if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -157,16 +186,22 @@ enum LocalReceiverShim {
         } catch (error) {
           return nativeFetch(input, init);
         }
+        if (signal.aborted) throw why(signal);
+        const id = newID();
+        let stop;
+        const stopped = new Promise((_, reject) => { stop = () => { cancelCall(id); reject(why(signal)); }; });
+        signal.addEventListener('abort', stop);
         let answer;
         try {
-          answer = await door().postMessage({
-            kind: 'fetch', url: request.url, method: request.method,
+          answer = await Promise.race([stopped, door().postMessage({
+            kind: 'fetch', id, url: request.url, method: request.method,
             headers: Array.from(request.headers), body, credentials: request.credentials,
-          });
+          })]);
         } catch (error) {
-          throw failed();
+          throw signal.aborted ? why(signal) : failed();
+        } finally {
+          signal.removeEventListener('abort', stop);
         }
-        if (request.signal.aborted) throw aborted();
         if (!answer || answer.error) throw failed();
         const noBody = answer.status === 204 || answer.status === 205 || answer.status === 304;
         const response = new Response(noBody ? null : decode(answer.body), {
@@ -184,12 +219,18 @@ enum LocalReceiverShim {
       // request is left to WebKit: it cannot be answered from here.
       const NativeXHR = window.XMLHttpRequest;
       const xhrEvents = ['readystatechange', 'loadstart', 'progress', 'load', 'error', 'abort', 'timeout', 'loadend'];
-      class LocalXHR {
+      // A copy, as the native object is still sending the event itself.
+      const copy = (event) => (event instanceof ProgressEvent
+        ? new ProgressEvent(event.type, { loaded: event.loaded, total: event.total, lengthComputable: event.lengthComputable })
+        : new Event(event.type));
+      class LocalXHR extends EventTarget {
         constructor() {
+          super();
           this.native = new NativeXHR();
           this._loopback = false;
-          this._listeners = Object.create(null);
-          this._handlers = Object.create(null);
+          // The call this object waits on: opened again or aborted, an earlier one's answer is no longer its own.
+          this._call = null;
+          this._waiting = false;
           this._ready = 0;
           this._status = 0;
           this._statusText = '';
@@ -197,15 +238,13 @@ enum LocalReceiverShim {
           this._headers = null;
           this._responseType = '';
           this._responseURL = '';
-          this._timedOut = false;
-          this._aborted = false;
           this._sent = false;
           this._timeout = 0;
           this._withCredentials = false;
           this._upload = { addEventListener() {}, removeEventListener() {}, onprogress: null, onload: null, onerror: null };
           // The native object's own events go to the same listeners while this is a real request.
           for (const type of xhrEvents) {
-            this.native.addEventListener(type, (event) => { if (!this._loopback) this._emit(type, event); });
+            this.native.addEventListener(type, (event) => { if (!this._loopback) tell.call(this, copy(event)); });
           }
         }
         // A real request's upload is WebKit's own, so progress reaches the page as before; a loopback call has none.
@@ -216,7 +255,9 @@ enum LocalReceiverShim {
         get responseURL() { return this._loopback ? this._responseURL : this.native.responseURL; }
         get responseType() { return this._loopback ? this._responseType : this.native.responseType; }
         set responseType(value) {
-          if (this._loopback) this._responseType = value; else this.native.responseType = value;
+          // Kept here as well: it may be set before `open` says where the request goes.
+          this._responseType = value;
+          if (!this._loopback) this.native.responseType = value;
         }
         get timeout() { return this._loopback ? this._timeout : this.native.timeout; }
         set timeout(value) { this._timeout = value; this.native.timeout = value; }
@@ -245,9 +286,10 @@ enum LocalReceiverShim {
         }
         get responseXML() { return this._loopback ? null : this.native.responseXML; }
         open(method, url, async = true, user, password) {
+          this._letGo();
           this._loopback = false;
           this._ready = 0; this._status = 0; this._statusText = ''; this._body = null; this._headers = null;
-          this._responseURL = ''; this._sent = false; this._aborted = false; this._timedOut = false;
+          this._responseURL = ''; this._sent = false;
           let target = null;
           try {
             const parsed = new URL(url, location.href);
@@ -286,7 +328,10 @@ enum LocalReceiverShim {
           if (!this._loopback) return this.native.send(body);
           if (this._ready !== 1 || this._sent) throw new DOMException('The object is in an invalid state.', 'InvalidStateError');
           this._sent = true;
-          this._emit('loadstart', new ProgressEvent('loadstart'));
+          const id = newID();
+          this._call = id;
+          tell.call(this, new ProgressEvent('loadstart'));
+          if (this._call !== id) return undefined;
           const request = this._request;
           const run = async () => {
             let payload = null;
@@ -313,20 +358,20 @@ enum LocalReceiverShim {
             const headers = Object.entries(request.headers);
             if (contentType && !request.headers['content-type']) headers.push(['content-type', contentType]);
             if (this.timeout > 0) {
-              setTimeout(() => {
-                if (this._ready === 4 || this._aborted) return;
-                this._timedOut = true;
-                this._finishError('timeout');
-              }, this.timeout);
+              setTimeout(() => { if (this._call === id && this._ready === 1) this._finishError('timeout'); }, this.timeout);
             }
+            // Aborted or opened again while its body was read.
+            if (this._call !== id) return;
+            this._waiting = true;
             let answer;
             try {
               answer = await door().postMessage({
-                kind: 'fetch', url: request.url, method: request.method,
+                kind: 'fetch', id, url: request.url, method: request.method,
                 headers, body: payload, credentials: this.withCredentials ? 'include' : 'same-origin',
               });
             } catch (error) { answer = null; }
-            if (this._aborted || this._timedOut || this._ready === 4) return;
+            if (this._call !== id) return;
+            this._waiting = false;
             if (!answer || answer.error) { this._finishError('error'); return; }
             const noBody = answer.status === 204 || answer.status === 205 || answer.status === 304;
             const bytes = noBody ? new Uint8Array(0) : decode(answer.body || '');
@@ -335,60 +380,42 @@ enum LocalReceiverShim {
             this._headers = answer.headers || [];
             this._body = bytes;
             this._responseURL = answer.url || request.url;
-            this._setState(2);
-            this._setState(3);
-            this._setState(4);
-            const event = new ProgressEvent('load', { loaded: bytes.length, total: bytes.length, lengthComputable: true });
-            this._emit('load', event);
-            this._emit('loadend', event);
+            const size = { loaded: bytes.length, total: bytes.length, lengthComputable: true };
+            // A handler may open it again for the next request: what's left of this one isn't said then.
+            for (const state of [2, 3, 4]) { if (this._call === id) this._setState(state); }
+            for (const type of ['load', 'loadend']) { if (this._call === id) tell.call(this, new ProgressEvent(type, size)); }
           };
-          run().catch(() => { if (!this._aborted && !this._timedOut) this._finishError('error'); });
+          run().catch(() => { if (this._call === id) this._finishError('error'); });
+          return undefined;
         }
         abort() {
           if (!this._loopback) return this.native.abort();
-          if (this._ready === 4) return;
-          this._aborted = true;
-          this._ready = 4;
-          this._status = 0;
-          this._statusText = '';
-          this._emit('readystatechange', new Event('readystatechange'));
-          this._emit('abort', new ProgressEvent('abort'));
-          this._emit('loadend', new ProgressEvent('loadend'));
+          // Nothing sent yet, or all of it here: nothing to stop.
+          if (!this._sent || this._ready === 4) return undefined;
+          this._finishError('abort');
+          return undefined;
+        }
+        _letGo() {
+          if (this._waiting) cancelCall(this._call);
+          this._waiting = false;
+          this._call = null;
         }
         _setState(state) {
           this._ready = state;
-          this._emit('readystatechange', new Event('readystatechange'));
+          tell.call(this, new Event('readystatechange'));
         }
         _finishError(type) {
           if (this._ready === 4) return;
-          this._ready = 4;
+          this._letGo();
+          const ended = newID();
+          this._call = ended;
           this._status = 0;
           this._statusText = '';
-          this._emit('readystatechange', new Event('readystatechange'));
-          this._emit(type, new ProgressEvent(type));
-          this._emit('loadend', new ProgressEvent('loadend'));
+          this._setState(4);
+          for (const name of [type, 'loadend']) { if (this._call === ended) tell.call(this, new ProgressEvent(name)); }
         }
-        _emit(type, event) {
-          const handler = this._handlers[type] || this['on' + type];
-          if (typeof handler === 'function') {
-            try { handler.call(this, event); } catch (error) { setTimeout(() => { throw error; }); }
-          }
-          for (const listener of (this._listeners[type] || []).slice()) {
-            try { listener.call(this, event); } catch (error) { setTimeout(() => { throw error; }); }
-          }
-        }
-        addEventListener(type, listener) {
-          const list = this._listeners[type] || (this._listeners[type] = []);
-          if (!list.includes(listener)) list.push(listener);
-        }
-        removeEventListener(type, listener) {
-          const list = this._listeners[type];
-          if (!list) return;
-          const at = list.indexOf(listener);
-          if (at >= 0) list.splice(at, 1);
-        }
-        dispatchEvent(event) { this._emit(event.type, event); return true; }
       }
+      giveHandlers(LocalXHR, xhrEvents);
       for (const [key, value] of Object.entries({ UNSENT: 0, OPENED: 1, HEADERS_RECEIVED: 2, LOADING: 3, DONE: 4 })) {
         LocalXHR[key] = value;
         LocalXHR.prototype[key] = value;
@@ -398,7 +425,7 @@ enum LocalReceiverShim {
       // WebSocket to this Mac, over the same door. The page's own WebSocket stays for everything else.
       const NativeWebSocket = window.WebSocket;
       const sockets = Object.create(null);
-      const held = Symbol('zigzagListeners');
+      const line = Symbol('zigzagLine');
       const wsURL = (value) => {
         try {
           const url = new URL(value, location.href);
@@ -421,20 +448,21 @@ enum LocalReceiverShim {
         const socket = sockets[id];
         if (socket) socket.dispatch(event);
       });
-      class LocalWebSocket {
+      class LocalWebSocket extends EventTarget {
         constructor(url, protocols) {
           const target = wsURL(url);
           if (!target) return new NativeWebSocket(url, protocols);
+          super();
           this.url = target.href;
           this.readyState = 0;
           this.protocol = '';
           this.extensions = '';
           this.bufferedAmount = 0;
           this.binaryType = 'blob';
-          this.onopen = this.onmessage = this.onerror = this.onclose = null;
-          this[held] = Object.create(null);
-          const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
-            : String(Date.now()) + String(Math.random()).slice(2);
+          // What it sends, one after another: a message goes before the close asked for after it, however long it
+          // takes to read.
+          this[line] = Promise.resolve();
+          const id = newID();
           this.id = id;
           const list = protocols == null ? [] : (typeof protocols === 'string' ? [protocols] : Array.from(protocols));
           sockets[id] = this;
@@ -444,77 +472,64 @@ enum LocalReceiverShim {
               if (this.readyState !== 0) return;
               this.protocol = answer.protocol || '';
               this.readyState = 1;
-              this.emit('open', new Event('open'));
+              tell.call(this, new Event('open'));
             })
             .catch(() => this.fail());
         }
-        emit(type, event) {
-          const on = this['on' + type];
-          if (typeof on === 'function') {
-            try { on.call(this, event); } catch (error) { setTimeout(() => { throw error; }); }
-          }
-          const list = this[held][type];
-          if (!list) return;
-          for (const listener of list.slice()) {
-            try { listener.call(this, event); } catch (error) { setTimeout(() => { throw error; }); }
-          }
-        }
         dispatch(event) {
           if (event.type === 'message') {
+            // Closing already: what still comes in isn't the page's any more.
+            if (this.readyState > 1) return;
             const data = event.text != null ? event.text : binaryFor(this, event.base64 || '');
-            this.emit('message', new MessageEvent('message', { data }));
-          } else if (event.type === 'error') {
-            this.emit('error', new Event('error'));
+            tell.call(this, new MessageEvent('message', { data, origin: new URL(this.url).origin }));
           } else if (event.type === 'close') {
             if (this.readyState === 3) return;
             // A socket that never opened gets error before close, as WebKit's does.
-            if (this.readyState === 0) this.emit('error', new Event('error'));
+            if (this.readyState === 0) tell.call(this, new Event('error'));
             this.readyState = 3;
             delete sockets[this.id];
-            this.emit('close', new CloseEvent('close', { code: event.code || 1006, reason: event.reason || '',
-                                                         wasClean: event.clean === true }));
+            tell.call(this, new CloseEvent('close', { code: event.code || 1006, reason: event.reason || '',
+                                                      wasClean: event.clean === true }));
           }
         }
         fail() {
           if (this.readyState === 3) return;
-          if (this.readyState !== 0) this.emit('error', new Event('error'));
+          if (this.readyState !== 0) tell.call(this, new Event('error'));
           this.dispatch({ type: 'close', code: 1006, reason: '', clean: false });
         }
-        addEventListener(type, listener) {
-          const list = this[held][type] || (this[held][type] = []);
-          if (!list.includes(listener)) list.push(listener);
-        }
-        removeEventListener(type, listener) {
-          const list = this[held][type];
-          if (!list) return;
-          const at = list.indexOf(listener);
-          if (at >= 0) list.splice(at, 1);
-        }
-        dispatchEvent(event) { this.emit(event.type, event); return true; }
         send(data) {
           if (this.readyState === 0) throw new DOMException('Still connecting', 'InvalidStateError');
           if (this.readyState !== 1) return;
-          encodeData(data).then((payload) => {
-            door().postMessage({ kind: 'socket-send', id: this.id, text: payload.text, base64: payload.base64 })
-              .catch(() => this.fail());
-          }).catch(() => this.fail());
+          // Read now, so a buffer the page changes next goes as it was.
+          const payload = encodeData(data);
+          payload.catch(() => {});
+          this.after(() => payload, ({ text, base64 }) => ({ kind: 'socket-send', id: this.id, text, base64 }));
         }
         close(code, reason) {
-          if (this.readyState === 3) return;
-          if (this.readyState === 0) { this.readyState = 2; return; }
+          if (this.readyState > 1) return;
           this.readyState = 2;
-          door().postMessage({ kind: 'socket-close', id: this.id, code, reason })
-            .catch(() => this.fail());
+          this.after(() => null, () => ({ kind: 'socket-close', id: this.id, code, reason }));
+        }
+        // Posts in the order asked, without waiting for each answer.
+        after(read, message) {
+          this[line] = this[line].then(read).then((made) => {
+            door().postMessage(message(made)).then((answer) => { if (!answer || answer.error) this.fail(); }, () => this.fail());
+          }).catch(() => this.fail());
         }
       }
+      giveHandlers(LocalWebSocket, ['open', 'message', 'error', 'close']);
       const binaryFor = (socket, text) => {
         const bytes = decode(text);
         return socket.binaryType === 'arraybuffer' ? bytes.buffer : new Blob([bytes]);
       };
       for (const key of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) {
-        LocalWebSocket[key] = NativeWebSocket[key];
+        LocalWebSocket[key] = LocalWebSocket.prototype[key] = NativeWebSocket[key];
       }
       window.WebSocket = LocalWebSocket;
+      // Back on a page kept for Back: what it had open ended as it left, and it hears so now, as WebKit's own would.
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) Object.values(sockets).forEach((socket) => socket.fail());
+      }, true);
     })();
     """#
 }
@@ -524,9 +539,23 @@ enum LocalReceiverShim {
 final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
     private weak var tab: Tab?
     private var sockets: [String: LocalReceiverSocket] = [:]
+    /// The page's calls an app hasn't answered yet, by the page's own id for each.
+    private var calls: [String: (origin: String, task: Task<Void, Never>)] = [:]
+    private var switches: [SignalToken] = []
 
     init(tab: Tab) {
         self.tab = tab
+        super.init()
+        switches = [SitePermissions.changed.observe { [weak self] in self?.endWhatIsOff() },
+                    LocalReceivers.switched.observe { [weak self] in self?.endWhatIsOff() }]
+    }
+
+    /// A switch was turned off: what a page has open to an app ends now, and the page hears so.
+    private func endWhatIsOff() {
+        guard let tab, !sockets.isEmpty || !calls.isEmpty else { return }
+        let isOff = { (origin: String) in !LocalReceivers.allowsSite(origin: origin, profile: tab.profile.id) }
+        for socket in Array(sockets.values) where isOff(socket.origin) { socket.end() }
+        for call in Array(calls.values) where isOff(call.origin) { call.task.cancel() }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
@@ -545,6 +574,9 @@ final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
         switch body["kind"] as? String {
         case "fetch":
             fetch(body, from: origin, webView: message.webView, reply: replyHandler)
+        case "fetch-cancel":
+            if let id = body["id"] as? String { calls[id]?.task.cancel() }
+            replyHandler(["ok": true], nil)
         case "socket-open":
             openSocket(body, from: origin, webView: message.webView, reply: replyHandler)
         case "socket-send":
@@ -566,10 +598,12 @@ final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
         }
     }
 
-    /// Ends every socket this page opened: a page that is going away has nothing left to talk to.
-    func closeAllSockets() {
+    /// The page is gone: every socket and call it had ends, as there's nobody left to tell.
+    func pageLeft() {
         for socket in sockets.values { socket.cancelForNavigation() }
         sockets.removeAll()
+        for call in calls.values { call.task.cancel() }
+        calls.removeAll()
     }
 
     private func openSocket(_ body: [String: Any], from origin: String, webView: WKWebView?,
@@ -591,6 +625,7 @@ final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
     }
 
     var openSocketCount: Int { sockets.count }
+    var openCallCount: Int { calls.count }
 
     /// The most sockets one page keeps open at once.
     static let maxSockets = 64
@@ -612,7 +647,10 @@ final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
                                              headers: Self.headers(body["headers"]),
                                              body: (body["body"] as? String).flatMap { Data(base64Encoded: $0) },
                                              credentials: credentials)
-        Task { @MainActor in
+        let id = body["id"] as? String ?? UUID().uuidString
+        let profile = tab?.profile.id
+        let task = Task { @MainActor [weak self] in
+            defer { self?.calls[id] = nil }
             // The same store the page's own WebKit requests use, so a helper sees one set of cookies however it is
             // reached, and what it sets is kept for the page and the next call.
             let store = webView?.configuration.websiteDataStore
@@ -621,12 +659,18 @@ final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
             }
             do {
                 let answer = try await LocalReceivers.send(request, as: .site(origin: origin))
+                // Turned off while the app was answering.
+                guard let profile, LocalReceivers.allowsSite(origin: origin, profile: profile) else {
+                    reply(["error": "denied"], nil)
+                    return
+                }
                 if credentials.sendsCookies { await LocalReceivers.store(answer, for: url, in: store) }
                 reply(Self.reply(answer, to: request), nil)
             } catch {
                 reply(["error": "failed"], nil)
             }
         }
+        calls[id] = (origin, task)
     }
 
     /// The page's headers, without the ones only native code may set. The page's `Origin` is not its to choose.
@@ -681,17 +725,26 @@ final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
 @MainActor
 final class LocalReceiverSocket: NSObject, URLSessionWebSocketDelegate {
     private let id: String
+    /// The site whose page opened it.
+    let origin: String
     private weak var webView: WKWebView?
     private var session: URLSession?
     private var task: URLSessionWebSocketTask?
     private var reply: (@MainActor @Sendable (Any?, String?) -> Void)?
     private var opened = false
     private var closed = false
+    /// Messages handed over and not yet written out.
+    private var sending = 0
+    /// The page's close, kept until what it sent first has gone.
+    private var closing: (code: URLSessionWebSocketTask.CloseCode, reason: String)?
+    /// The longest a close waits for that, for an app that has stopped reading.
+    static let closeWait: TimeInterval = 5
     var onClose: ((String) -> Void)?
 
     init(id: String, url: URL, protocols: [String], origin: String, webView: WKWebView?,
          reply: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
         self.id = id
+        self.origin = origin
         self.webView = webView
         self.reply = reply
         super.init()
@@ -712,19 +765,45 @@ final class LocalReceiverSocket: NSObject, URLSessionWebSocketDelegate {
     }
 
     func send(text: String?, base64: String?) {
-        guard !closed else { return }
+        guard !closed, closing == nil, let task else { return }
+        let message: URLSessionWebSocketTask.Message
         if let text {
-            task?.send(.string(text)) { _ in }
+            message = .string(text)
         } else if let base64, let data = Data(base64Encoded: base64) {
-            task?.send(.data(data)) { _ in }
+            message = .data(data)
+        } else {
+            return
+        }
+        sending += 1
+        task.send(message) { [weak self] _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.sent() } }
         }
     }
 
+    private func sent() {
+        sending -= 1
+        if sending == 0, closing != nil { closeNow() }
+    }
+
+    /// The page closed it: what it sent before goes first. One still connecting never opens, which isn't a clean end.
     func close(code: Int?, reason: String?) {
-        guard !closed else { return }
-        let closeCode = code.flatMap { URLSessionWebSocketTask.CloseCode(rawValue: $0) } ?? .normalClosure
-        task?.cancel(with: closeCode, reason: reason?.data(using: .utf8))
-        finish(code: closeCode.rawValue, reason: reason ?? "", clean: closeCode == .normalClosure)
+        guard !closed, closing == nil else { return }
+        guard opened else { return end() }
+        closing = (code.flatMap { URLSessionWebSocketTask.CloseCode(rawValue: $0) } ?? .normalClosure, reason ?? "")
+        guard sending > 0 else { return closeNow() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.closeWait) { [weak self] in self?.closeNow() }
+    }
+
+    private func closeNow() {
+        guard !closed, let closing else { return }
+        task?.cancel(with: closing.code, reason: closing.reason.data(using: .utf8))
+        finish(code: closing.code.rawValue, reason: closing.reason, clean: true, sendsClose: true)
+    }
+
+    /// Ends the connection at once and tells the page, as when it drops.
+    func end() {
+        task?.cancel(with: .goingAway, reason: nil)
+        finish(code: 1006, reason: "", clean: false)
     }
 
     /// The page is navigating away: no close frame to send, just the connection ended.
@@ -797,10 +876,11 @@ final class LocalReceiverSocket: NSObject, URLSessionWebSocketDelegate {
         }
     }
 
-    private func finish(code: Int, reason: String, clean: Bool) {
+    /// `sendsClose`: the app is still to get the close, so the connection isn't cut under it.
+    private func finish(code: Int, reason: String, clean: Bool, sendsClose: Bool = false) {
         guard !closed else { return }
         closed = true
-        session?.invalidateAndCancel()
+        if sendsClose { session?.finishTasksAndInvalidate() } else { session?.invalidateAndCancel() }
         if !opened {
             reply?(["error": "failed"], nil)
             reply = nil

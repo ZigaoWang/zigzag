@@ -1,5 +1,6 @@
 import Foundation
 import JavaScriptCore
+import Network
 import Testing
 import WebKit
 @testable import Zigzag
@@ -105,7 +106,10 @@ struct LocalReceiversTests {
                                                             "access-control-allow-methods": "GET",
                                                             "access-control-allow-headers": "content-type"],
                                                   body: Data())
-        #expect(!LocalReceivers.allowsPreflight(wrongMethod, for: post, as: site))
+        // GET, HEAD and POST pass unlisted, as browsers have it; any other method has to be there.
+        #expect(LocalReceivers.allowsPreflight(wrongMethod, for: post, as: site))
+        let put = LocalReceivers.Request(url: answerURL, method: "PUT", headers: ["Content-Type": "application/json"], body: Data("{}".utf8))
+        #expect(!LocalReceivers.allowsPreflight(wrongMethod, for: put, as: site))
 
         let missingHeader = LocalReceivers.Response(url: answerURL, status: 204,
                                                     headers: ["access-control-allow-origin": page,
@@ -478,6 +482,10 @@ struct LocalReceiversTests {
         messages.track(LocalReceiverSocket(id: "a", url: URL(string: "ws://127.0.0.1:9")!, protocols: [], origin: allowed,
                                            webView: nil, reply: { _, _ in }), id: "a")
         #expect(messages.openSocketCount == 1)
+        // Asked to leave isn't gone: the link may be a download, or the load stopped.
+        #expect(LocalReceiverShim.sync(controller: controller, tab: nil, origin: "https://elsewhere.example", isPrivate: false,
+                                       current: messages, leaving: true) === messages)
+        #expect(messages.openSocketCount == 1 && controller.userScripts.isEmpty)
         let left = LocalReceiverShim.sync(controller: controller, tab: nil, origin: "https://elsewhere.example",
                                           isPrivate: false, current: messages)
         #expect(left == nil)
@@ -487,7 +495,7 @@ struct LocalReceiversTests {
     /// A page can't take over an id still in use, nor open sockets without end.
     @MainActor @Test func socketIdsAreNotReusedAndCapped() {
         let messages = LocalReceiverMessages(tab: Tab(url: nil, spaceID: UUID()))
-        defer { messages.closeAllSockets() }
+        defer { messages.pageLeft() }
         func socket(_ id: String) -> LocalReceiverSocket {
             LocalReceiverSocket(id: id, url: URL(string: "ws://127.0.0.1:9")!, protocols: [], origin: "https://creator.zerowork.io",
                                 webView: nil, reply: { _, _ in })
@@ -498,7 +506,7 @@ struct LocalReceiversTests {
         for n in 1..<LocalReceiverMessages.maxSockets { messages.track(socket("\(n)"), id: "\(n)") }
         #expect(messages.openSocketCount == LocalReceiverMessages.maxSockets)
         #expect(!messages.admits("one more"))
-        messages.closeAllSockets()
+        messages.pageLeft()
         #expect(messages.openSocketCount == 0 && messages.admits("a"))
     }
 
@@ -514,6 +522,12 @@ struct LocalReceiversTests {
         #expect(context.exception == nil)
         #expect(context.evaluateScript("got[0]")?.toString() == id)
         #expect(context.evaluateScript("got[1]")?.toString() == "open")
+    }
+
+    /// A local model can think for minutes before its first word.
+    @Test func aSlowAppHasMinutesToAnswer() {
+        #expect(LocalReceivers.urlRequest(for: LocalReceivers.Request(url: answerURL), as: site).timeoutInterval >= 300)
+        #expect(LocalReceivers.totalLimit > LocalReceivers.idleLimit)
     }
 
     private func expect(_ failure: LocalReceivers.Failure, _ body: () async throws -> Void) async {
@@ -533,4 +547,327 @@ private actor Recorder {
 
     func record(_ request: URLRequest) { requests.append(request) }
     func all() -> [URLRequest] { requests }
+}
+
+/// A page allowed to talk to an app on this Mac, as its own scripts see it.
+@MainActor
+@Suite(.serialized)
+struct LocalAppPageTests {
+    private let origin = "https://creator.zerowork.io"
+
+    private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// Both switches on for `origins`, kept apart from the real ones.
+    private func withSwitches(on origins: [String], _ body: () async throws -> Void) async throws {
+        let name = "LocalAppPageTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        let before = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer {
+            SitePermissions.defaults = before
+            defaults.removeScratchSuite(name)
+        }
+        LocalReceivers.isEnabled = true
+        for origin in origins { SitePermissions.setLocalReceivers(true, origin: origin, profile: Profile.defaultID) }
+        try await body()
+    }
+
+    private func withPage(_ body: (WKWebView, LocalReceiverMessages) async throws -> Void) async throws {
+        try await withSwitches(on: [origin]) {
+            let tab = Tab(url: nil, spaceID: UUID())
+            let configuration = WKWebViewConfiguration()
+            configuration.websiteDataStore = .nonPersistent()
+            let messages = try #require(LocalReceiverShim.sync(controller: configuration.userContentController, tab: tab, origin: origin, isPrivate: false))
+            let page = WKWebView(frame: .zero, configuration: configuration)
+            defer {
+                messages.pageLeft()
+                configuration.userContentController.removeAllScriptMessageHandlers()
+            }
+            page.loadHTMLString("<title>page</title>", baseURL: URL(string: origin + "/"))
+            #expect(await until { page.title == "page" && !page.isLoading })
+            try await body(page, messages)
+            withExtendedLifetime(tab) {}
+        }
+    }
+
+    private func run(_ script: String, in page: WKWebView, _ arguments: [String: Any] = [:]) async throws -> [AnyHashable] {
+        let result = try await page.callAsyncJavaScript(script, arguments: arguments, contentWorld: .page)
+        return try #require(result as? [AnyHashable])
+    }
+
+    /// Opens `window.ws` to `port` and keeps what it hears in `window.heard`.
+    private static let open = """
+        window.heard = [];
+        window.ws = new WebSocket(`ws://127.0.0.1:${port}/`);
+        for (const type of ['open', 'message', 'error', 'close']) {
+          ws.addEventListener(type, (event) => heard.push(type === 'close' ? `close ${event.code}` : type));
+        }
+        """
+
+    private func heard(in page: WKWebView) async throws -> [AnyHashable] { try await run("return heard;", in: page) }
+
+    /// What a page sends arrives in the order it was sent, whatever took longer to read, and before the close.
+    @Test func whatIsSentBeforeACloseArrives() async throws {
+        let server = try LocalSocketServer(), port = try await server.start()
+        defer { server.stop() }
+        try await withPage { page, messages in
+            let end = try await run("""
+                const ws = new WebSocket(`ws://127.0.0.1:${port}/`);
+                await new Promise((done) => { ws.onopen = done; ws.onerror = done; });
+                ws.send(new Blob(['first']));
+                ws.send('second');
+                ws.send('last');
+                ws.close(4001, 'bye');
+                const end = await new Promise((done) => { ws.onclose = done; });
+                return [end.code, end.reason, end.wasClean, ws.readyState];
+                """, in: page, ["port": port])
+            #expect(end == [4001, "bye", true, 3])
+            #expect(await until { server.heard.count == 4 })
+            #expect(server.heard == ["data first", "text second", "text last", "close 4001"])
+            #expect(messages.openSocketCount == 0)
+        }
+    }
+
+    /// A page that gives up while still connecting hears it's over, and the connection is never made.
+    @Test func aSocketClosedWhileItConnectsNeverOpens() async throws {
+        let server = try LocalSocketServer(), port = try await server.start()
+        defer { server.stop() }
+        try await withPage { page, messages in
+            _ = try await run(Self.open + "ws.close(); return [];", in: page, ["port": port])
+            #expect(await until { messages.openSocketCount == 0 })
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(try await heard(in: page) == ["error", "close 1006"])
+            #expect(server.heard.allSatisfy { !$0.hasPrefix("text") })
+        }
+    }
+
+    /// The socket and its events are what a page expects of WebKit's: the constants on the socket, a target, `once`
+    /// and an object with `handleEvent`.
+    @Test func aSocketsEventsAreRealOnes() async throws {
+        let server = try LocalSocketServer(echoes: true), port = try await server.start()
+        defer { server.stop() }
+        try await withPage { page, _ in
+            let result = try await run("""
+                const ws = new WebSocket(`ws://127.0.0.1:${port}/`), seen = [];
+                let once = 0;
+                ws.addEventListener('message', () => { once += 1; }, { once: true });
+                await new Promise((done) => {
+                  ws.addEventListener('message', { handleEvent(event) { seen.push(event.data); if (seen.length === 2) done(); } });
+                  ws.onopen = (event) => {
+                    if (event.target.readyState !== event.target.OPEN) return done();
+                    event.target.send('a');
+                    event.target.send('b');
+                  };
+                });
+                return [once, ...seen, ws.CLOSED];
+                """, in: page, ["port": port])
+            #expect(result == [1, "a", "b", 3])
+        }
+    }
+
+    /// Either switch turned off ends what a page has open there and then, and the page hears so.
+    @Test func turningASwitchOffEndsWhatIsOpen() async throws {
+        let server = try LocalSocketServer(), port = try await server.start()
+        defer { server.stop() }
+        let web = try LocalPageServer { _, _ in LocalPageServer.Reply(delay: 30) }
+        let base = try await web.start()
+        defer { web.stop() }
+        try await withPage { page, messages in
+            let origin = origin
+            let switches: [(Bool) -> Void] = [{ SitePermissions.setLocalReceivers($0, origin: origin, profile: Profile.defaultID) },
+                                              { LocalReceivers.isEnabled = $0 }]
+            for turn in switches {
+                _ = try await run(Self.open + "window.call = fetch(slow).then(() => 'answered', () => 'failed'); return [];", in: page,
+                                  ["port": port, "slow": base.absoluteString])
+                #expect(await until { messages.openSocketCount == 1 && messages.openCallCount == 1 })
+                for _ in 0..<200 where try await heard(in: page).isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+                #expect(try await heard(in: page) == ["open"])
+                turn(false)
+                #expect(await until { messages.openSocketCount == 0 && messages.openCallCount == 0 })
+                #expect(try await run("return [await call];", in: page) == ["failed"])
+                #expect(try await heard(in: page) == ["open", "close 1006"])
+                turn(true)
+            }
+        }
+    }
+
+    /// Back on a page WebKit kept: its socket ended as it left, and it hears so, to connect again.
+    @Test func aPageComeBackToHearsItsSocketEnded() async throws {
+        let server = try LocalSocketServer(), port = try await server.start()
+        defer { server.stop() }
+        try await withPage { page, messages in
+            _ = try await run(Self.open + "await new Promise((done) => ws.addEventListener('open', done)); return [];", in: page, ["port": port])
+            messages.pageLeft()
+            #expect(try await heard(in: page) == ["open"])
+            _ = try await run("window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); return [];", in: page)
+            #expect(try await heard(in: page) == ["open", "error", "close 1006"])
+        }
+    }
+
+    /// A page that stops waiting hears so at once, with its own reason, and the call to the app ends.
+    @Test func aPageCanStopWaitingForAnApp() async throws {
+        let web = try LocalPageServer { _, _ in LocalPageServer.Reply(delay: 30) }
+        let base = try await web.start()
+        defer { web.stop() }
+        try await withPage { page, messages in
+            let result = try await run("""
+                const why = [];
+                try { await fetch(url, { signal: AbortSignal.timeout(200) }); } catch (error) { why.push(error.name); }
+                const stop = new AbortController();
+                setTimeout(() => stop.abort('enough'), 100);
+                try { await fetch(url, { signal: stop.signal }); } catch (error) { why.push(error); }
+                const xhr = new XMLHttpRequest();
+                xhr.open('GET', url);
+                xhr.timeout = 100;
+                xhr.send();
+                why.push(await new Promise((done) => { xhr.onloadend = xhr.ontimeout = (event) => done(event.type); }));
+                return why;
+                """, in: page, ["url": base.absoluteString])
+            #expect(result == ["TimeoutError", "enough", "timeout"])
+            #expect(await until(3) { messages.openCallCount == 0 })
+        }
+    }
+
+    /// One request object used again: only the answer to its last request is its own, and a type chosen before `open`
+    /// counts.
+    @Test func aRequestUsedAgainGetsItsOwnAnswer() async throws {
+        let origin = origin
+        let web = try LocalPageServer { _, path in
+            LocalPageServer.Reply(headers: ["Access-Control-Allow-Origin": origin, "Content-Type": "application/json"],
+                                  body: Data(#"{"path":"\#(path)"}"#.utf8), delay: path == "/slow" ? 0.6 : 0)
+        }
+        let base = try await web.start()
+        defer { web.stop() }
+        try await withPage { page, _ in
+            let result = try await run("""
+                const xhr = new XMLHttpRequest(), got = [];
+                const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+                xhr.onload = (event) => got.push(event.target.response.path);
+                xhr.onabort = () => got.push('abort');
+                xhr.responseType = 'json';
+                xhr.open('GET', new URL('/slow', url));
+                xhr.send();
+                await wait(100);
+                xhr.abort();
+                xhr.open('GET', new URL('/next', url));
+                xhr.send();
+                await wait(1200);
+                return got;
+                """, in: page, ["url": base.absoluteString])
+            #expect(result == ["abort", "/next"])
+        }
+    }
+
+    /// A link that turns out to be a download, or a load that's stopped, leaves the page and its socket as they are;
+    /// a page that takes its place ends it.
+    @Test func onlyAPageThatLeavesLosesItsSocket() async throws {
+        let server = try LocalSocketServer(), port = try await server.start()
+        defer { server.stop() }
+        let web = try LocalPageServer { _, path in
+            var reply = LocalPageServer.Reply.html("<!doctype html><title>\(path)</title>")
+            if path == "/never" { reply.delay = 30 }
+            return reply
+        }
+        let base = try await web.start()
+        defer { web.stop() }
+        var parts = try #require(URLComponents(url: base, resolvingAgainstBaseURL: false))
+        // The same server by its other name: another site.
+        parts.host = parts.host == "localhost" ? "127.0.0.1" : "localhost"
+        let elsewhere = try #require(parts.url)
+        try await withSwitches(on: [try #require(SiteOrigin.of(base))]) {
+            let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+            defer { manager.invalidate() }
+            let tab = manager.newTab(url: base.appendingPathComponent("first"), select: true)
+            let page = tab.ensureWebView()
+            #expect(await until { page.title == "/first" && !page.isLoading })
+            _ = try await run(Self.open + "await new Promise((done) => ws.addEventListener('open', done)); return [];", in: page, ["port": port])
+            page.load(URLRequest(url: elsewhere.appendingPathComponent("never")))
+            try await Task.sleep(for: .milliseconds(400))
+            _ = try await run("ws.send('leaving'); return [];", in: page)
+            page.stopLoading()
+            #expect(await until { !page.isLoading })
+            _ = try await run("ws.send('stayed'); return [];", in: page)
+            #expect(await until { server.heard == ["text leaving", "text stayed"] }, "\(server.heard)")
+            #expect(try await heard(in: page) == ["open"])
+            page.load(URLRequest(url: elsewhere.appendingPathComponent("second")))
+            #expect(await until { page.title == "/second" })
+            #expect(await until { server.heard.count == 3 }, "the connection ended with its page")
+        }
+    }
+}
+
+/// An app on this Mac with a WebSocket: what it heard, in order, and how each connection ended.
+nonisolated private final class LocalSocketServer: @unchecked Sendable {
+    private let listener: NWListener
+    private let echoes: Bool
+    private let queue = DispatchQueue(label: "zigzag.tests.local-socket-server")
+    private let lock = NSLock()
+    private var connections: [NWConnection] = []
+    private var notes: [String] = []
+
+    var heard: [String] { lock.withLock { notes } }
+
+    init(echoes: Bool = false) throws {
+        self.echoes = echoes
+        let parameters = NWParameters.tcp
+        parameters.defaultProtocolStack.applicationProtocols.insert(NWProtocolWebSocket.Options(), at: 0)
+        listener = try NWListener(using: parameters, on: .any)
+        listener.newConnectionHandler = { [weak self] connection in
+            guard let self else { return }
+            lock.withLock { connections.append(connection) }
+            connection.start(queue: queue)
+            next(on: connection)
+        }
+    }
+
+    func start() async throws -> Int {
+        listener.start(queue: queue)
+        for _ in 0..<250 {
+            if let port = listener.port?.rawValue, port != 0 { return Int(port) }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        throw CocoaError(.fileNoSuchFile)
+    }
+
+    func stop() {
+        listener.cancel()
+        lock.withLock { connections }.forEach { $0.cancel() }
+    }
+
+    private func next(on connection: NWConnection) {
+        connection.receiveMessage { [weak self] data, context, _, error in
+            guard let self else { return }
+            let metadata = context?.protocolMetadata(definition: NWProtocolWebSocket.definition) as? NWProtocolWebSocket.Metadata
+            guard error == nil, let metadata else { return note("gone") }
+            let text = String(decoding: data ?? Data(), as: UTF8.self)
+            switch metadata.opcode {
+            case .text:
+                note("text \(text)")
+                if echoes {
+                    let context = NWConnection.ContentContext(identifier: "echo", metadata: [NWProtocolWebSocket.Metadata(opcode: .text)])
+                    connection.send(content: data, contentContext: context, isComplete: true, completion: .contentProcessed { _ in })
+                }
+            case .binary: note("data \(text)")
+            case .close: return note("close \(Self.number(of: metadata.closeCode))")
+            default: break
+            }
+            next(on: connection)
+        }
+    }
+
+    private static func number(of code: NWProtocolWebSocket.CloseCode) -> Int {
+        switch code {
+        case .protocolCode(let code): Int(code.rawValue)
+        case .applicationCode(let code), .privateCode(let code): Int(code)
+        @unknown default: 0
+        }
+    }
+
+    private func note(_ text: String) { lock.withLock { notes.append(text) } }
 }

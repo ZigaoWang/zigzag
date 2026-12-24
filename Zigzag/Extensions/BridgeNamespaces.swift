@@ -1656,6 +1656,7 @@ final class BridgeExtensionFetch: BridgeNamespace {
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         if fn == "cancel", let text = args.string(0), let id = UUID(uuidString: text) {
             requests.cancel(id, extensionID: extensionID)
+            if let call = localCalls[id], call.extensionID == extensionID { call.task.cancel() }
             return nil
         }
         guard fn == "fetch" else { throw BridgeError.unsupported(Self.name, fn) }
@@ -1676,7 +1677,11 @@ final class BridgeExtensionFetch: BridgeNamespace {
             if local.credentials.sendsCookies, let cookie = await LocalReceivers.cookies(for: url, in: store, crossSite: false) {
                 local.headers["Cookie"] = cookie
             }
-            let answer = try await LocalReceivers.send(local, as: .webExtension(id: extensionID))
+            // Kept while it runs: an app may take minutes, and the extension may give up sooner.
+            let call = Task { [local] in try await LocalReceivers.send(local, as: .webExtension(id: extensionID)) }
+            localCalls[requestID] = (extensionID, call)
+            defer { localCalls[requestID] = nil }
+            let answer = try await call.value
             if local.credentials.sendsCookies { await LocalReceivers.store(answer, for: url, in: store) }
             return Self.localReceiverAnswer(answer)
         }
@@ -1717,6 +1722,8 @@ final class BridgeExtensionFetch: BridgeNamespace {
     }
 
     private let sameSiteCookies = SameSiteCookieCheck()
+    /// Calls to an app on this Mac that are still running.
+    private var localCalls: [UUID: (extensionID: String, task: Task<LocalReceivers.Response, Error>)] = [:]
 
     /// A Chrome extension whose pages are at WebKit's address (added before #668): its requests to sites it has no
     /// access to go out from Chrome's address, as they would at Chrome's, so a server's CORS answer for it applies (#1011).

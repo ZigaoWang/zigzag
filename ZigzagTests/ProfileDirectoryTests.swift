@@ -865,7 +865,7 @@ struct NothingOfYoursTests {
                 let controller = WKUserContentController()
                 let messages = LocalReceiverShim.sync(controller: controller, tab: tab, origin: origin, isPrivate: false)
                 #expect((messages != nil) == gets)
-                messages?.closeAllSockets()
+                messages?.pageLeft()
                 controller.removeAllScriptMessageHandlers()
             }
         }

@@ -1383,8 +1383,8 @@ final class Tab: NSObject {
         webView.snapshots.removeAll()
         dropSessionScript(from: webView)
         Autofill.shared.forget(webView)
-        // A socket the page opened to this Mac ends with it.
-        localReceivers?.closeAllSockets()
+        // What the page had open to an app on this Mac ends with it.
+        localReceivers?.pageLeft()
         // Tabs that shared the rule keep their images.
         PageImages.set(false, in: webView)
         setPDFViewer(nil)
@@ -3502,7 +3502,7 @@ extension Tab: WKNavigationDelegate {
         // in place before that page's own code runs; a page without its switch keeps WebKit's own networking.
         if decidesMainFrame {
             localReceivers = LocalReceiverShim.sync(webView, tab: self, origin: navigationAction.request.url.flatMap(SiteOrigin.of),
-                                                    isPrivate: isPrivate, owns: ownsPageScripts, current: localReceivers)
+                                                    isPrivate: isPrivate, owns: ownsPageScripts, current: localReceivers, leaving: true)
         }
         return (.allow, preferences)
     }
@@ -3681,7 +3681,7 @@ extension Tab: WKNavigationDelegate {
         // A redirect may land on another origin: the door follows the address that is really going to be shown.
         if navigationResponse.isForMainFrame, navigationResponse.canShowMIMEType, let landed = response.url {
             localReceivers = LocalReceiverShim.sync(webView, tab: self, origin: SiteOrigin.of(landed),
-                                                    isPrivate: isPrivate, owns: ownsPageScripts, current: localReceivers)
+                                                    isPrivate: isPrivate, owns: ownsPageScripts, current: localReceivers, leaving: true)
         }
         // A site that asks to be reached only securely gets no "Visit anyway" on a certificate warning later.
         StrictTransport.note(response, in: webView.configuration.websiteDataStore)
@@ -3984,8 +3984,6 @@ extension Tab: WKNavigationDelegate {
         hoveredLinkChanged(nil)
         isLeavingPage = true
         extensionWait = nil
-        // The page is going: a socket it opened to this Mac goes with it.
-        localReceivers?.closeAllSockets()
         // Ended while the page is still in its process: the next page may get a new one (#348).
         if Passkeys.available { Passkeys.endRequests(in: webView) {} }
     }
@@ -4093,6 +4091,8 @@ extension Tab: WKNavigationDelegate {
             if webView.url?.withoutFragment != committedURL?.withoutFragment { setArticle(false) }
         }
         if !showsExtensionPage { ContentBlocker.pageArrived(in: webView, at: webView.url) }
+        // The page before is gone, and what it had open to apps on this Mac goes with it.
+        localReceivers?.pageLeft()
         // The page that landed is the page the door is for: it stays for an allowed origin, and a page that went
         // somewhere else has it taken out, so the dev page it became keeps its own fetch, XHR and HMR socket.
         if let landed = webView.url {
