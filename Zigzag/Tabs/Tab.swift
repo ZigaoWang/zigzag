@@ -1345,6 +1345,7 @@ final class Tab: NSObject {
         isLoading = false
         isLeavingPage = false
         isPlayingAudio = false
+        reloadWhenShown = false
         forgetPageErrors()
     }
 
@@ -3677,6 +3678,8 @@ extension Tab: WKNavigationDelegate {
         if webView === self.webView {
             asksAboutError = false
             awaitsReload = restoredPage == .reloads
+            // Loaded again since it stopped: only an error page is still asked for again as the tab is shown.
+            if !isErrorPage { reloadWhenShown = false }
             revealAsked = false
             if !awaitsReload { if isErrorPage { placingCommit = nil } else { putBackPlace(in: webView) } }
             if !restoresPageState { place = nil }

@@ -259,6 +259,22 @@ struct WokenPageTests {
         }
     }
 
+    /// Its page stopped out of sight and was loaded again there (Reload Page on its row): going to it loads nothing more.
+    @Test func aStoppedPageLoadedAgainIsntReloadedAsYouGoToIt() async throws {
+        let html = Self.longPage
+        try await leaving(typing: false, page: { _ in .html(html) }) { manager, tab, _ in
+            try await stop(tab)
+            let stopped = tab.documentCommits
+            tab.reload()
+            #expect(await until { tab.documentCommits > stopped && tab.webView?.isLoading == false })
+            let commits = tab.documentCommits
+            manager.select(tab)
+            #expect(tab.pageShows && tab.webView?.isLoading == false, "taken away as you went to it")
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(tab.documentCommits == commits, "loaded again as you went to it")
+        }
+    }
+
     private nonisolated final class Counter: @unchecked Sendable {
         private let lock = NSLock()
         private var count = 0
