@@ -4,8 +4,13 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 새로운 기능
+- 웹 링크에서 찾아보기를 사용하면(Mac의 트랙패드 설정에 따라 세게 클릭하거나 세 손가락으로 탭) 링크 옆에 페이지 미리보기가 나타납니다. 미리보기를 클릭하면 탭에서 열립니다. 설정 › Zigzag Mini의 ‘링크 미리보기’에서 페이지 위의 Mini나 Mini 윈도우에 표시할 수도 있고, ‘미리보기를 클릭하면’에서 그 자리에서 페이지를 사용하도록 할 수 있습니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
 ### 변경 사항
 - 아이콘으로 접은 사이드바에 포인터를 올리면 이제 사이드바 버튼, 뒤로, 앞으로, 다시 로드와 주소가 열린 사이드바와 같은 자리에 나타납니다. 사이드바 버튼은 윈도우 버튼 바로 다음에, 나머지 셋은 반대쪽 끝에 있습니다. 전체 화면에서도 같습니다. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- 페이지 위에 Mini가 열려 있을 때 방문 기록의 처음에서 뒤로 가면 이제 Mini가 닫힙니다. 버튼, 단축키, 쓸어넘기기 모두 같습니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 트랙패드로 쓸어넘겨 뒤로 또는 앞으로 갈 때, 빠르게 쓸어넘긴 뒤 손가락을 멈춰도 이제 준비 상태가 유지되고 손을 떼면 이동합니다. 되돌리면 취소됩니다. 트랙패드 진동은 한 번 쓸어넘길 때 한 번입니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

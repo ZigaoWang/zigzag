@@ -6,13 +6,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### New
-- Use the macOS Look Up gesture on a web link to preview it beside the link, in an in-page Mini or in a Mini window. In Settings › Zigzag Mini, choose whether clicking opens a tab or interacts with the preview.
+- Use Look Up on a web link, with a force click or a three-finger tap as your Mac’s trackpad settings have it, to preview its page beside the link. Click the preview to open it in a tab. In Settings › Zigzag Mini, Link preview can show it in a Mini over the page or in a Mini window instead, and Clicking a preview can let you use the page right there. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Changed
 - With the sidebar folded to icons, pointing at it now shows the sidebar button, Back, Forward, Reload and the address where the open sidebar has them: the sidebar button right after the window buttons, the other three at the far end. In full screen too. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
-
-### Fixed
-- A trackpad swipe to go back or forward gives one tap when you can lift your fingers. Pausing after a flick keeps it ready, and pulling back cancels it.
+- With a Mini open over the page, Back at the start of its history now closes it, by button, shortcut or swipe. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Going back or forward with a trackpad swipe, a quick flick now stays ready while your fingers pause, and letting go goes. Pull back to cancel it. The trackpad taps once per swipe. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

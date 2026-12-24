@@ -12,8 +12,13 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 新功能
+- 在网页链接上使用“查询”（按 Mac 触控板设置，用力点按或三指轻点），链接旁边就会出现它的网页预览。点按预览即可在标签页中打开。在“设置 › Zigzag Mini”中，“链接预览”可以改为在页面上的 Mini 或 Mini 窗口中显示，“点按预览时”可以让你直接在预览里操作网页。感谢 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
 ### 更改
 - 指针移到折叠成图标的边栏上时，边栏按钮、后退、前进、重新载入和地址现在都和展开的边栏里的位置一样：边栏按钮紧跟在窗口按钮后面，另外三个在另一端。全屏时也一样。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- 页面上开着 Mini 时，在它的历史记录开头后退，现在会关闭它，用按钮、快捷键或轻扫都一样。感谢 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 在触控板上轻扫后退或前进时，快速一扫之后手指停住，现在也会保持就绪，松手就会前往。往回拉可以取消。每次轻扫触控板只轻震一次。感谢 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

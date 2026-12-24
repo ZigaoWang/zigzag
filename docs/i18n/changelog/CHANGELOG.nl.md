@@ -4,8 +4,13 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Gebruik Zoek op bij een weblink, met een harde klik of een tik met drie vingers volgens de trackpadinstellingen van je Mac, om naast de link een voorvertoning van de pagina te zien. Klik op de voorvertoning om die in een tabblad te openen. In Instellingen › Zigzag Mini kan ‘Linkvoorvertoning’ die ook in een Mini over de pagina of in een Mini-venster tonen, en met ‘Klikken op een voorvertoning’ gebruik je de pagina daar meteen. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
 ### Gewijzigd
 - Wijs je de tot pictogrammen ingeklapte navigatiekolom aan, dan staan de navigatiekolomknop, Terug, Vooruit, Laad opnieuw en het adres nu waar de geopende navigatiekolom ze heeft: de navigatiekolomknop direct na de vensterknoppen, de andere drie aan het andere uiteinde. Ook in de schermvullende weergave. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Met een Mini open over de pagina sluit Terug aan het begin van de geschiedenis ervan nu de Mini, met de knop, de toetscombinatie of een veeg. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Bij terug- of vooruitgaan met een veeg op het trackpad blijft een snelle veeg nu klaarstaan terwijl je vingers stilhouden, en bij loslaten ga je. Trek terug om te annuleren. Het trackpad tikt één keer per veeg. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

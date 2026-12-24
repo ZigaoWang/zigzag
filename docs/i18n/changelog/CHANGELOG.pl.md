@@ -4,8 +4,13 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- Użyj funkcji Sprawdź na linku, mocnym kliknięciem lub stuknięciem trzema palcami, zależnie od ustawień gładzika Maca, aby zobaczyć podgląd strony obok linku. Kliknij podgląd, aby otworzyć go w karcie. W Ustawieniach › Zigzag Mini „Podgląd linków” może pokazywać go w Mini nad stroną lub w oknie Mini, a „Kliknięcie podglądu” pozwala korzystać ze strony od razu w podglądzie. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
 ### Zmieniono
 - Po najechaniu wskaźnikiem na pasek boczny zwinięty do ikon przycisk paska bocznego, Wstecz, Dalej, Wczytaj ponownie i adres są teraz tam, gdzie ma je otwarty pasek boczny: przycisk paska bocznego zaraz za przyciskami okna, a pozostałe trzy na drugim końcu. Także na pełnym ekranie. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Gdy Mini jest otwarte nad stroną, Wstecz na początku jego historii teraz je zamyka: przyciskiem, skrótem lub przesunięciem. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Przy przechodzeniu wstecz lub dalej przesunięciem na gładziku szybki ruch pozostaje teraz gotowy, gdy palce się zatrzymają, a ich podniesienie zmienia stronę. Cofnij palce, aby anulować. Gładzik stuka raz na przesunięcie. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

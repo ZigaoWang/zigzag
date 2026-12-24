@@ -4,8 +4,13 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+- Bir web bağlantısında Araştır’ı kullanın (Mac’inizin izleme dörtgeni ayarlarına göre kuvvetli tıklama veya üç parmakla dokunma); sayfasının önizlemesi bağlantının yanında açılır. Sekmede açmak için önizlemeyi tıklayın. Ayarlar › Zigzag Mini’deki “Bağlantı önizlemesi” onu sayfanın üzerindeki bir Mini’de veya bir Mini penceresinde gösterebilir, “Önizlemeyi tıklayınca” ise sayfayı orada kullanmanızı sağlar. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
 ### Değişiklikler
 - İmleci simgelere daraltılan kenar çubuğuna getirince kenar çubuğu düğmesi, Geri, İleri, Yeniden Yükle ve adres artık açık kenar çubuğundaki yerlerinde duruyor: kenar çubuğu düğmesi pencere düğmelerinin hemen ardında, diğer üçü öbür uçta. Tam ekranda da öyle. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Sayfanın üzerinde bir Mini açıkken geçmişinin başında Geri artık onu kapatıyor; düğmeyle, kestirmeyle veya kaydırarak. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- İzleme dörtgeninde kaydırarak geri veya ileri giderken hızlı bir hareket artık parmaklarınız dururken hazır kalıyor ve bıraktığınızda sayfa değişiyor. İptal etmek için geri çekin. İzleme dörtgeni her kaydırmada bir kez titrer. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

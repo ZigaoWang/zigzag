@@ -4,8 +4,13 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Nuevo
+- Usa Consultar en un enlace web, con un clic fuerte o un toque con tres dedos según los ajustes del trackpad de tu Mac, para ver una vista previa de su página junto al enlace. Haz clic en la vista previa para abrirla en una pestaña. En Ajustes › Zigzag Mini, «Vista previa de enlaces» puede mostrarla en un Mini sobre la página o en una ventana Mini, y «Al hacer clic en una vista previa» te permite usar la página ahí mismo. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
 ### Cambios
 - Al llevar el puntero a la barra lateral plegada en iconos, el botón de la barra lateral, Atrás, Adelante, Recargar y la dirección aparecen ahora donde los tiene la barra lateral abierta: el botón de la barra lateral justo después de los botones de la ventana y los otros tres en el otro extremo. También en pantalla completa. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Con un Mini abierto sobre la página, Atrás al principio de su historial ahora lo cierra, con el botón, el atajo o un deslizamiento. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Al ir atrás o adelante deslizando en el trackpad, un gesto rápido ahora sigue listo mientras los dedos se detienen, y al soltar se cambia de página. Retrocede con los dedos para cancelarlo. El trackpad da un solo toque por deslizamiento. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

@@ -9,8 +9,13 @@
 
 ## [Unreleased]
 
+### 新功能
+- 在網頁連結上使用「查詢」（依 Mac 觸控式軌跡板設定，用力按一下或三指點一下），連結旁邊就會出現它的網頁預覽。按一下預覽即可在分頁中開啟。在「設定 › Zigzag Mini」中，「連結預覽」可以改為在頁面上的 Mini 或 Mini 視窗中顯示，「按一下預覽時」可以讓你直接在預覽裡操作網頁。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
 ### 變更
 - 指標移到摺疊成圖示的側邊欄上時，側邊欄按鈕、上一頁、下一頁、重新載入和網址現在都和展開的側邊欄裡的位置一樣：側邊欄按鈕緊接在視窗按鈕後面，另外三個在另一端。全螢幕時也一樣。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- 頁面上開著 Mini 時，在它的瀏覽記錄開頭回上一頁，現在會關閉它，用按鈕、快速鍵或輕掃都一樣。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 在觸控式軌跡板上輕掃回上一頁或下一頁時，快速一掃之後手指停住，現在也會保持就緒，放開就會前往。往回拉可以取消。每次輕掃觸控式軌跡板只輕震一次。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

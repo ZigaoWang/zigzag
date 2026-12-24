@@ -4,8 +4,13 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Neu
+- Mit „Nachschlagen“ auf einem Weblink, per kräftigem Klick oder Tippen mit drei Fingern, je nach Trackpad-Einstellungen deines Mac, siehst du eine Vorschau der Seite neben dem Link. Ein Klick auf die Vorschau öffnet sie in einem Tab. In Einstellungen › Zigzag Mini kann „Linkvorschau“ sie stattdessen in einem Mini über der Seite oder in einem Mini-Fenster zeigen, und mit „Klick auf eine Vorschau“ kannst du die Seite direkt dort benutzen. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
 ### Geändert
 - Zeigst du auf die auf Symbole eingeklappte Seitenleiste, stehen die Seitenleistentaste, Zurück, Vorwärts, Neu laden und die Adresse jetzt dort, wo die geöffnete Seitenleiste sie hat: die Seitenleistentaste direkt nach den Fenstertasten, die anderen drei am anderen Ende. Auch im Vollbildmodus. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Ist ein Mini über der Seite geöffnet, schließt „Zurück“ am Anfang seines Verlaufs es jetzt, per Taste, Kurzbefehl oder Streichen. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Beim Zurück- oder Vorwärtsgehen per Trackpad bleibt ein schnelles Streichen jetzt bereit, während deine Finger ruhen, und beim Loslassen wird gewechselt. Zieh zurück, um abzubrechen. Das Trackpad tippt einmal pro Streichen. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

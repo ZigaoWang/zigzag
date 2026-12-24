@@ -4,8 +4,13 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Novità
+- Usa Cerca su un link web, con un clic deciso o un tocco con tre dita secondo le impostazioni del trackpad del Mac, per vedere un’anteprima della sua pagina accanto al link. Fai clic sull’anteprima per aprirla in un pannello. In Impostazioni › Zigzag Mini, “Anteprima dei link” può mostrarla in un Mini sopra la pagina o in una finestra Mini, e “Clic su un’anteprima” ti permette di usare la pagina lì. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
 ### Modifiche
 - Portando il puntatore sulla barra laterale ridotta a icone, il pulsante della barra laterale, Indietro, Avanti, Ricarica e l’indirizzo ora stanno dove li ha la barra laterale aperta: il pulsante della barra laterale subito dopo i pulsanti della finestra, gli altri tre all’estremità opposta. Anche a tutto schermo. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Con un Mini aperto sopra la pagina, Indietro all’inizio della sua cronologia ora lo chiude, con il pulsante, l’abbreviazione o uno scorrimento. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Andando indietro o avanti con uno scorrimento sul trackpad, un gesto veloce ora resta pronto mentre le dita si fermano, e lasciando si cambia pagina. Torna indietro con le dita per annullare. Il trackpad dà un solo tocco per scorrimento. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 

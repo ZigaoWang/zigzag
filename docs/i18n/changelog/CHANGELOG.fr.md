@@ -4,8 +4,13 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Nouveautés
+- Utilisez Rechercher sur un lien web, avec un clic forcé ou un toucher à trois doigts selon les réglages du trackpad de votre Mac, pour voir un aperçu de sa page à côté du lien. Cliquez sur l’aperçu pour l’ouvrir dans un onglet. Dans Réglages › Zigzag Mini, « Aperçu des liens » peut l’afficher dans un Mini au-dessus de la page ou dans une fenêtre Mini, et « Clic sur un aperçu » permet d’utiliser la page sur place. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
 ### Modifications
 - Quand le pointeur passe sur la barre latérale repliée en icônes, le bouton de la barre latérale, Précédent, Suivant, Recharger et l’adresse se trouvent maintenant là où la barre latérale ouverte les place : le bouton de la barre latérale juste après les boutons de la fenêtre, les trois autres à l’autre bout. En plein écran aussi. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+- Quand un Mini est ouvert au-dessus de la page, Précédent au début de son historique le ferme désormais, avec le bouton, le raccourci ou un balayage. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Pour revenir en arrière ou avancer d’un balayage sur le trackpad, un geste rapide reste désormais prêt pendant que vos doigts s’arrêtent, et relâcher change de page. Revenez en arrière avec les doigts pour annuler. Le trackpad ne donne qu’une impulsion par balayage. Merci à [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ## [1.1.0] - 2026-12-18
 
