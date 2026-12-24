@@ -1262,6 +1262,9 @@
 - Drag several picked tabs to another window, or out of every window → they move in order and the first is shown; the window they left goes straight on to the tab below them. The rest come as they were: asleep or not loaded, they stay so until you go to them, and ⌘Z brings them back the same way.
   Test: OwnWindowTabsTests.pickedTabsMoveToAWindowWithoutLoading
   Test: OwnWindowTabsTests.aSplitAmongPickedTabsStaysASplit
+- Let several picked rows go among another window's tabs → they land together where its line was, in their own order, whatever mix of tabs, pinned pages and folders they are. Tabs alone go back with one ⌘Z.
+  Test: SidebarPostTestFixTests.pickedTabsLandWhereTheOtherWindowsLineWas
+  Test: SidebarPostTestFixTests.aPickedTabAndPinnedPageLandTogetherInTheOtherWindow
 - The same with one of them in the mini player → its video plays on in the other window's mini player.
   Test: MiniPlayerDockTests.theVideoGoesAlongWhenItsTabMovesWithOthers
 - Drag a tab's row out of every window → it moves into a new browser window there, a split or tile group whole; one ⌘Z in that window sends it back where it was.

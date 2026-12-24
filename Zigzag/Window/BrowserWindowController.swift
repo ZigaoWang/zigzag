@@ -5033,7 +5033,7 @@ extension BrowserWindowController: SidebarDelegate {
             guard case .tabGroup(let id) = item else { return nil }
             return tabManager.tabs(inGroup: id).flatMap(tabManager.panes(of:))
         }.flatMap { $0 }
-        let open = tabs + groups
+        let open = tabs.flatMap(tabManager.panes(of:)) + groups
             + tabManager.loadedKept(markedPinPages(pins) + folders.flatMap { Library.shared.allBookmarkIDs(inFolder: $0) })
         confirmProfileCrossing(open, to: spaceID) { [weak self] in
             self?.movePickedSidebarSetNow(all, to: spaceID, name: name)
@@ -5078,7 +5078,8 @@ extension BrowserWindowController: SidebarDelegate {
         movePickedToTabs(all, at: tabManager.tabs(in: tabManager.currentSpaceID).count, in: tabManager.currentSpaceID)
     }
 
-    private func movePickedToTabs(_ items: [SidebarItem], at index: Int, in space: UUID) {
+    /// `place`: where the next one goes, asked again as the list shifts under them; without it, from `index` on.
+    private func movePickedToTabs(_ items: [SidebarItem], at index: Int, in space: UUID, place: (() -> Int)? = nil) {
         pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")) { [self] in
             // A folder dropped among the tabs opens its pages there, in its own order, and leaves Pinned.
             let rows = items.map { item -> (item: SidebarItem, pins: [UUID]) in
@@ -5097,14 +5098,21 @@ extension BrowserWindowController: SidebarDelegate {
             // One redraw for them all, not one for each row.
             tabManager.together {
                 Library.shared.together {
-                    var at = index
+                    var next = index
+                    var at: Int { place?() ?? next }
                     for (item, pins) in rows {
                         if case .tab(let id) = item, let tab = tabManager.tab(with: id) {
-                            if tab.spaceID == space { tabManager.move(tab, to: at) } else { tabManager.move(tab, to: at, in: space) }
-                            at += 1
+                            if tab.spaceID == space {
+                                // `place` counts the tab still in the list; a move within the list counts without it.
+                                let to = at, isAbove = place != nil && tabManager.tabs(in: space).prefix(to).contains { $0 === tab }
+                                tabManager.move(tab, to: isAbove ? to - 1 : to)
+                            } else {
+                                tabManager.move(tab, to: at, in: space)
+                            }
+                            next += 1
                         }
                         for id in pins {
-                            if tabManager.unbookmark(id, toIndex: at) != nil { at += 1 }
+                            if tabManager.unbookmark(id, toIndex: at) != nil { next += 1 }
                         }
                         if case .folder(let id) = item { Library.shared.removeFolder(id) }
                     }
@@ -5131,8 +5139,17 @@ extension BrowserWindowController: SidebarDelegate {
                 guard case .tab(let id) = item else { return nil }
                 return source.tabManager.tab(with: id)
             }
+            // Among the tabs, they go in front of the first one at the line that isn't coming along itself.
+            let listed = self.tabManager.tabs(in: space), coming = Set(tabs.flatMap(source.tabManager.panes(of:)).map(\.id))
+            let next = drop.section == .tabs ? listed.dropFirst(drop.index).first { !coming.contains($0.id) } : nil
+            let place = { [tabManager = self.tabManager] in
+                let now = tabManager.tabs(in: space)
+                return next.flatMap { tab in now.firstIndex { $0 === tab } } ?? now.count
+            }
             if self.tabManager.store !== source.tabManager.store, !tabs.isEmpty {
-                source.move(tabs, to: self, at: 0)
+                source.move(tabs, to: self, at: drop.section == .tabs ? place() : 0)
+                // Tabs alone are where they go with that, in one change.
+                if drop.section == .tabs, tabs.count == items.count, tabs.allSatisfy({ $0.spaceID == space }) { return }
             }
             // The open pages behind picked pinned pages come along too, so unpinning turns the same tab into a regular
             // tab here and leaves no copy behind in the other window. A page open in both is kept here only.
@@ -5165,7 +5182,7 @@ extension BrowserWindowController: SidebarDelegate {
                     self.registerPinnedUndo(name: name, before: before, with: source)
                 }
             } else {
-                self.movePickedToTabs(items, at: drop.index, in: space)
+                self.movePickedToTabs(items, at: drop.index, in: space, place: place)
             }
         }
         return landingRow(for: dragged)
