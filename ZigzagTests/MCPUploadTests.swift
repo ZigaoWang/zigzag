@@ -271,6 +271,15 @@ struct MCPUploadTests {
 
     private final class Access { var isOn = true }
 
+    /// Every permission question in the window, up or waiting its turn.
+    private func cards(in controller: BrowserWindowController) -> [PermissionPrompt] {
+        controller.promptOverlay.subviews.compactMap { $0 as? PermissionPrompt }.filter { !$0.dismissing }
+    }
+
+    private func file(_ name: String, in folder: URL) -> MCPUploadFiles.File {
+        MCPUploadFiles.File(url: folder.appendingPathComponent(name), name: name, size: 5, type: "text/plain")
+    }
+
     private func said(_ result: MCPToolResult) -> String {
         result.content.compactMap { $0["text"]?.string }.joined() + (result.structured?.text ?? "")
     }
@@ -487,6 +496,38 @@ struct MCPUploadTests {
             #expect(!control.mayUpload(app, to: origin))
             let seen = try await tab.webView?.evaluateJavaScript("seen") as? [String]
             #expect(seen == [])
+        }
+    }
+
+    /// The app lost the tab before its question was asked, or while it waited behind another: no card comes up for it.
+    @Test func noQuestionOnceTheAppLostTheTab() async throws {
+        let server = try PageServer(MCPUploadPageTests.form)
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager, folder in
+            let tab = await front(base, in: manager)
+            let origin = try #require(SiteOrigin.of(base))
+            let access = Access()
+            @MainActor func ask(_ name: String, wait: TimeInterval) async -> MCPUpload.Answer {
+                await MCPUpload.ask(client: app, origin: origin, site: "127.0.0.1", files: [file(name, in: folder)], tab: tab, in: controller,
+                                    wait: wait) { access.isOn }
+            }
+            let first = Task { await ask("a.txt", wait: 30) }
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            let second = Task { await ask("b.txt", wait: 30) }
+            #expect(await until { cards(in: controller).count == 2 })
+            let behind = try #require(cards(in: controller).first { $0.isHidden })
+            access.isOn = false
+            PermissionPrompt.debugAnswer(nil, in: controller)
+            #expect(behind.isHidden)
+            #expect(await first.value == .declined)
+            #expect(await second.value == .declined)
+
+            var asked = false
+            let waiting = PermissionPrompt.waitingChanged.observe { if PermissionPrompt.questionsWaiting(in: controller) > 0 { asked = true } }
+            defer { waiting.cancel() }
+            #expect(await ask("c.txt", wait: 1) == .declined)
+            #expect(!asked)
         }
     }
 

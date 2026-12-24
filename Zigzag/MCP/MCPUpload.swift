@@ -198,7 +198,9 @@ enum MCPUpload {
                                                 title: MCPUploadWords.question(app: client.name, site: site, files: names),
                                                 actions: [.deny, .allow], canRemember: true, rememberTitle: MCPUploadWords.remember,
                                                 detail: MCPUploadWords.detail(files: names), showsEveryLine: true,
-                                                cancellation: cancellation, hasDefault: false, allowDelay: SignInCard.allowDelay)
+                                                cancellation: cancellation, hasDefault: false, allowDelay: SignInCard.allowDelay,
+                                                // Lost before it was asked, or while it waited behind another: no card.
+                                                answered: { mayUse() ? nil : PermissionAnswer(action: PermissionAction.deny.id, remember: false) })
         guard mayUse() else { return .declined }
         guard let answer else {
             guard cancellation.isCancelled else { return .declined }

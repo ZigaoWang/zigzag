@@ -77,8 +77,9 @@ In every choice but their own window, in the background.
   Test: MCPUploadTests.deniedUploadSendsNothing
 - A page that was slow to load → the question waits only what's left of the minute a call may take, and the app is told how long that was.
   Test: MCPUploadTests.theQuestionNeverOutlastsTheCall
-- Stop, Take Back or AI apps off while the question waits → it goes at once, nothing is uploaded, and nothing pressed on it is kept.
+- Stop, Take Back or AI apps off while the question waits → it goes at once, nothing is uploaded, and nothing pressed on it is kept. One not up yet never comes up.
   Test: MCPUploadTests.theQuestionGoesWithStopAndTakeBack
+  Test: MCPUploadTests.noQuestionOnceTheAppLostTheTab
 - Stop, Take Back or AI apps off after Allow, while the files are read → nothing reaches the page.
   Test: MCPUploadTests.takenBackDuringTheReadUploadsNothing
 - Don't ask again for this site until Zigzag quits, checked → that app uploads to that site without asking until its session ends, Stop, Reset Key, AI apps off or quitting.
