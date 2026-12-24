@@ -6380,8 +6380,9 @@ extension BrowserWindowController {
         other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: favorite ? page.sidebarItem : nil, joining: page)
         let local = other == nil ? window.convertPoint(fromScreen: point) : nil
         // A tile carried whole is its own grid's to place. In the other grid it would be kept there: a favorite
-        // pinned among the tiles (#539), a tile a favorite.
-        let own: FavoritesView? = pulled ? nil : favorite ? sidebar.favorites : sidebar.pinnedTiles
+        // pinned among the tiles (#539), a tile a favorite. So would a pinned tile in the tiles of a space it isn't in,
+        // opened while it's carried.
+        let own: FavoritesView? = pulled ? nil : favorite ? sidebar.favorites : sidebar.pinnedTiles.tile(for: page.id) == nil ? nil : sidebar.pinnedTiles
         let overFavorites = own !== sidebar.favorites && dragOverFavoritesGrid(at: local, carrying: page)
         let overTiles = own !== sidebar.pinnedTiles && dragOverPinnedTiles(at: overFavorites ? nil : local, carrying: page)
         let overOwn = local.map { own?.takes($0) == true } ?? false

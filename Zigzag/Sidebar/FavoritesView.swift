@@ -575,11 +575,15 @@ final class FavoritesView: NSView {
             let point = window.convertPoint(fromScreen: last)
             // The rest of the sidebar first: the first favorite's place opening or going moves this grid.
             copy.showsAlternate = self.onDragMove?(favorite, last) ?? false
-            inside = self.takes(point)
-            if inside { self.aim(at: self.convert(point, from: nil), carried: carried, moving: tile) } else { self.clearAim() }
-            self.scrollNearEdge(at: inside ? point : nil) { [weak self] in
-                guard let self, let window = self.window else { return }
-                self.aim(at: self.convert(window.convertPoint(fromScreen: last), from: nil), carried: carried, moving: tile)
+            // Showing another space's tiles by now, or another profile's favorites, this grid has no place of the
+            // tile's: it takes it as it takes a row (`isDropTarget`), and the bar is that drop's.
+            inside = self.tile(for: favorite.id) != nil && self.takes(point)
+            if !self.isDropTarget {
+                if inside { self.aim(at: self.convert(point, from: nil), carried: carried, moving: tile) } else { self.clearAim() }
+                self.scrollNearEdge(at: inside ? point : nil) { [weak self] in
+                    guard let self, let window = self.window else { return }
+                    self.aim(at: self.convert(window.convertPoint(fromScreen: last), from: nil), carried: carried, moving: tile)
+                }
             }
             // Over the tree's line, the card keeps its fixed lead, so the line's indent shows and the card stays on screen.
             if let (_, list) = SidebarListView.list(at: last), list.lineScreenRect != nil {
@@ -589,7 +593,7 @@ final class FavoritesView: NSView {
             self.isDragging = false
             self.scrollNearEdge(at: nil)
             let split = self.splitTarget, index = self.dropIndex
-            self.clearAim()
+            if !self.isDropTarget { self.clearAim() }
             var landing: NSView? = tile
             if released == nil {
                 copy.showsAlternate = false

@@ -286,6 +286,56 @@ import Testing
         }
     }
 
+    /// A pinned tile carried to another space, opened meanwhile, lands among that space's tiles where the bar shows,
+    /// and one ⌘Z brings it back.
+    @Test func aPinnedTileCarriedIntoAnotherSpacesTilesLandsThere() throws {
+        try inWindow { controller, space in
+            let window = try #require(controller.window), library = Library.shared
+            let carried = try make(1, at: .pinned, named: "c", in: controller, space)[0]
+            library.showAsTile(true, [carried.id])
+            let other = library.addSpace(name: "Tiles there").id
+            let there = ["one", "two"].compactMap { library.addBookmark(url: URL(string: "https://example.com/\($0)")!, title: $0, to: other)?.id }
+            library.showAsTile(true, there)
+            window.orderFront(nil)
+            let sidebar = controller.sidebar, grid = sidebar.pinnedTiles
+            func settle(_ shown: UUID) {
+                sidebar.reloadSpaces(current: shown)
+                sidebar.layoutSubtreeIfNeeded()
+                grid.layoutSubtreeIfNeeded()
+            }
+            settle(space)
+            let tile = try #require(grid.tile(for: carried.id) as? FavoriteTile)
+            func center(_ view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil) }
+            let start = center(tile)
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { TouchCarry.starting = nil }
+            #expect(tile.onDragStart?(down) == true)
+            finger.move(to: start)
+            // Held on the other space's dot, it opens.
+            controller.tabManager.showSpaceKeepingPage(other)
+            settle(other)
+            let first = try #require(grid.tile(for: there[0])), second = try #require(grid.tile(for: there[1]))
+            #expect(grid.tile(for: carried.id) == nil)
+            let between = NSPoint(x: (center(first).x + center(second).x) / 2, y: center(first).y)
+            finger.move(to: between)
+            #expect(grid.isDropTarget && grid.dropIndex == 1, "\(grid.dropIndex ?? -1)")
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+            finger.release(at: between)
+            undo.endUndoGrouping()
+            #expect(!grid.isDropTarget)
+            #expect(library.bookmarks(in: other).map(\.id) == [there[0], carried.id, there[1]])
+            #expect(!library.bookmarks(in: space).contains { $0.id == carried.id })
+            #expect(library.pinnedTiles(in: other).map(\.0.id) == [there[0], carried.id, there[1]], "a tile there too")
+            undo.undo()
+            #expect(library.bookmarks(in: space).contains { $0.id == carried.id } && library.bookmarks(in: other).map(\.id) == there)
+        }
+    }
+
     /// A favorite group grown to four by drops is written and read back, travels by sync and comes back from a backup
     /// with every page and line, in the records there already were.
     @Test func aFavoriteGroupGrownToFourIsKeptSyncedAndBackedUp() throws {
