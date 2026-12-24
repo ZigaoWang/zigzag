@@ -366,6 +366,24 @@ struct BookmarksPageTests {
         withExtendedLifetime(window) {}
     }
 
+    /// Without a name, the toast says the site its row did.
+    @Test func deletingOneWithoutANameSaysItsSite() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let bare = BookmarkItem.page(URL(string: "https://www.nameless.example.com/page")!, title: "")
+        let named = BookmarkItem.page(URL(string: "https://www.named.example.com/page")!, title: "Named")
+        BookmarkStore.shared.update(controller.bookmarkProfile) { tree in
+            tree.add(bare, to: tree.other)
+            tree.add(named, to: tree.other)
+        }
+        func toast() -> String? { controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing }?.label.stringValue }
+        controller.deleteBookmarks([bare.id])
+        #expect(toast()?.contains("“nameless.example.com”") == true, "\(toast() ?? "no toast")")
+        controller.deleteBookmarks([named.id])
+        #expect(toast()?.contains("“Named”") == true, "\(toast() ?? "no toast")")
+    }
+
     /// After Delete the next row has the keyboard as well as the choice, so the keys carry on from it (#1057).
     @Test func deletingCarriesOnFromTheNextRow() async throws {
         await BookmarkStoreTests.loaded()

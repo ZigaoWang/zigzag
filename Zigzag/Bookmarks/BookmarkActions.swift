@@ -107,7 +107,7 @@ extension BrowserWindowController {
         let name = String(localized: "Delete Bookmarks", comment: "Undo action name, shown in the Edit menu as Undo Delete Bookmarks.")
         bookmarkChange(name) { $0.remove(gone) }
         let text = gone.count == 1
-            ? String(localized: "bookmarks.deleted-one", defaultValue: "Deleted “\(tree[gone[0]]?.title ?? "")”", comment: "Toast after a bookmark or a bookmarks folder is deleted. The placeholder is its name.")
+            ? String(localized: "bookmarks.deleted-one", defaultValue: "Deleted “\(tree[gone[0]]?.shownName ?? "")”", comment: "Toast after a bookmark or a bookmarks folder is deleted. The placeholder is its name.")
             : String(localized: "Deleted \(gone.count) bookmarks", comment: "Toast after several bookmarks or bookmarks folders are deleted, two or more.")
         Toast.show(text, symbol: "trash", action: (String(localized: "Undo", comment: "Button in a toast: takes back what was just done."), { [weak self] in
             guard let undo = self?.sidebarUndo, undo.canUndo, undo.undoActionName == name else { return }

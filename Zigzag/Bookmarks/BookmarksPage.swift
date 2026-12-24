@@ -120,7 +120,7 @@ enum BookmarksPage {
                 row["url"] = url.absoluteString
                 // Without a name, its host in the secondary color, the address beside it as on every row.
                 if item.title.isEmpty {
-                    row["title"] = url.host().map { $0.withoutWWW } ?? CommandRanker.displayURL(url)
+                    row["title"] = item.shownName
                     row["nameless"] = true
                 }
             } else {

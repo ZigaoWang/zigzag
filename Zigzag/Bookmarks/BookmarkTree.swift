@@ -13,6 +13,12 @@ nonisolated struct BookmarkItem: Codable, Sendable, Equatable, Identifiable {
 
     var isFolder: Bool { children != nil }
 
+    /// Its name, or its host while it has none; its address when that has no host.
+    @MainActor var shownName: String {
+        guard title.isEmpty, let url else { return title }
+        return url.host().map { $0.withoutWWW } ?? CommandRanker.displayURL(url)
+    }
+
     static func page(_ url: URL, title: String) -> BookmarkItem { BookmarkItem(title: title, url: url) }
     static func folder(_ name: String) -> BookmarkItem { BookmarkItem(title: name, children: []) }
 }

@@ -121,6 +121,8 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.aBookmarkWithoutANameShowsItsHostQuietly
 - In the command bar → named by its host, its address under it.
   Test: BookmarkStoreTests.theCommandBarNamesABookmarkWithoutANameByItsHost
+- Deleted → the toast names it by its host.
+  Test: BookmarksPageTests.deletingOneWithoutANameSaysItsSite
 - The panel Bookmark Page… opens, and Edit… → the name field empty with the address as its placeholder; left empty, the bookmark keeps no name. Changed in 1.0: an emptied name was put back, or replaced with the address.
   Test: BookmarkEditorTests.aBookmarkWithoutANameHasAnEmptyNameField
 
