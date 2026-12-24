@@ -747,9 +747,10 @@ final class BrowserWebView: WKWebView {
         return Self.lookUpTitle(lookUp.title, names: text) ? text : nil
     }
 
-    /// Matches Look Up “example.com” or a truncated “A long sel…”.
+    /// Matches Look Up “example.com” or a truncated “A long sel…”, in the quote marks of any of the app's languages.
     nonisolated static func lookUpTitle(_ title: String, names text: String) -> Bool {
-        guard let open = title.firstIndex(of: "“"), let close = title.lastIndex(of: "”"), open < close else { return false }
+        guard let open = title.firstIndex(where: { "“„«「‘'".contains($0) }),
+              let close = title.lastIndex(where: { "”“»」’'".contains($0) }), open < close else { return false }
         let named = String(title[title.index(after: open)..<close]).trimmingCharacters(in: .whitespacesAndNewlines)
         let squeezed = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         if named == squeezed || named == text { return true }

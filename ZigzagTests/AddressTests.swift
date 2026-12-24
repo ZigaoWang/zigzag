@@ -63,6 +63,18 @@ struct AddressTests {
         #expect(!BrowserWebView.lookUpTitle("Look Up", names: "example.com"))
     }
 
+    /// WebKit's Look Up item in each of the app's languages, French's non-breaking spaces included.
+    @Test(arguments: ["Look Up “%@”", "„%@“ nachschlagen", "Consultar “%@”", "Chercher «\u{A0}%@\u{A0}»", "Cerca info su “%@”",
+                      "“%@”を調べる", "찾아보기: ‘%@’", "Zoek '%@' op", "Sprawdź „%@”", "Pesquisar “%@”", "Найти «%@»",
+                      "Araştır: “%@”", "查询“%@”", "查詢「%@」"])
+    func theSelectionIsReadInEveryLanguagesLookUp(_ format: String) {
+        func title(_ text: String) -> String { format.replacingOccurrences(of: "%@", with: text) }
+        #expect(BrowserWebView.lookUpTitle(title("example.com"), names: "example.com"))
+        #expect(BrowserWebView.lookUpTitle(title("https://example.com/a-v…"), names: "https://example.com/a-very-long-path"))
+        #expect(BrowserWebView.lookUpTitle(title("example.com/it's"), names: "example.com/it's"))
+        #expect(!BrowserWebView.lookUpTitle(title("example"), names: "example.com"))
+    }
+
     /// Any number can be pinned (#596); the address bar shows three, and the rest are in Site Controls.
     @Test func anyNumberArePinnedAndThreeShow() {
         #expect(ExtensionPins.limit == 3)
