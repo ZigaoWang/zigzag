@@ -1194,8 +1194,9 @@ final class BridgeSpeech: BridgeNamespace {
     private var lines = 0
     private let deadline: TimeInterval
     private let makeVoice: @Sendable (_ heard: @escaping @Sendable (SpeechHeard) -> Void) -> SpeechVoice
-    /// The utterance speaking, with the extension, the ID its script gave it for `onEvent`, and the line it's on.
-    private var speaking: [ObjectIdentifier: (extensionID: String, id: String, line: Int)] = [:]
+    /// The utterances speaking or waiting, each with its extension, the ID its script gave it if it listens
+    /// (`onEvent`), and the line it's on.
+    private var speaking: [ObjectIdentifier: (extensionID: String, id: String?, line: Int)] = [:]
     /// Tests hear each event sent to an extension here.
     var sent: ((_ extensionID: String, _ id: String, _ event: [String: Any]) -> Void)?
 
@@ -1312,10 +1313,9 @@ final class BridgeSpeech: BridgeNamespace {
             utterance.volume = Float(min(max(options.number("volume") ?? 1, 0), 1))
             utterance.voice = voice
             let line = currentLine()
-            if let id = options.string("__utterance") {
-                speaking[ObjectIdentifier(utterance)] = (extensionID, id, line.number)
-                kept[ObjectIdentifier(utterance)] = utterance
-            }
+            // One its script doesn't listen to is kept too, so it stops with its extension.
+            speaking[ObjectIdentifier(utterance)] = (extensionID, options.string("__utterance"), line.number)
+            kept[ObjectIdentifier(utterance)] = utterance
             let carried = Carried(value: utterance)
             _ = await onLine(line) { voice in
                 if !enqueue { voice.stop() }
@@ -1355,7 +1355,8 @@ final class BridgeSpeech: BridgeNamespace {
         kept = [:]
     }
 
-    private func tell(_ extensionID: String, _ id: String, _ event: [String: Any]) {
+    private func tell(_ extensionID: String, _ id: String?, _ event: [String: Any]) {
+        guard let id else { return }
         sent?(extensionID, id, event)
         host?.bridge.emit("tts.utterance", [id, event], to: extensionID)
     }
@@ -3069,7 +3070,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
         let change = shared.update(SoundSource.all(capturing: webView, extensionHost: host), now: now)
         if let failure = shared.failure {
             ExtensionLog.write("tab capture for \(name): hearing WebKit's sound failed: \(failure)")
-            Diagnostics.note("Tab capture sound failed", site: webView.url?.host(), "\(failure)")
+            Diagnostics.note("Tab capture sound failed", site: webView.url?.host(), "\(failure)", isPrivate: tab.isPrivate)
             self.host?.bridge.emit("tabCapture.onStatusChanged", [["tabId": tab.id.hashValue & 0x7fffffff, "status": "error", "fullscreen": false] as [String: Any]], to: tap.extensionID)
             stopUnavailableCapture(id, because: failure)
             return

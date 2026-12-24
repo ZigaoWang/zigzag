@@ -728,11 +728,12 @@ struct ExtensionSpeechTests {
     /// 10 s, so a regression fails rather than hangs). The rest say each utterance started. Nothing is heard.
     nonisolated private final class Voices: @unchecked Sendable {
         let gate = DispatchSemaphore(value: 0)
-        private let state = OSAllocatedUnfairLock(initialState: (made: 0, spoken: 0, offMain: true))
+        private let state = OSAllocatedUnfairLock(initialState: (made: 0, spoken: 0, stopped: 0, offMain: true))
         private let stuck: Int
         init(stuck: Int) { self.stuck = stuck }
         var made: Int { state.withLock { $0.made } }
         var spoken: Int { state.withLock { $0.spoken } }
+        var stopped: Int { state.withLock { $0.stopped } }
         var calledOffMain: Bool { state.withLock { $0.offMain } }
 
         func make(_ heard: @escaping @Sendable (SpeechHeard) -> Void) -> SpeechVoice {
@@ -742,6 +743,7 @@ struct ExtensionSpeechTests {
 
         func called() { state.withLock { $0.offMain = $0.offMain && !Thread.isMainThread } }
         func spoke() { state.withLock { $0.spoken += 1 } }
+        func wasStopped() { state.withLock { $0.stopped += 1 } }
         func release() { for _ in 0..<8 { gate.signal() } }
     }
 
@@ -759,7 +761,7 @@ struct ExtensionSpeechTests {
             voices.spoke()
             heard(SpeechHeard(utterance: ObjectIdentifier(utterance), type: "start"))
         }
-        func stop() { answer() }
+        func stop() { answer(); voices.wasStopped() }
         func pause() { answer() }
         func resume() { answer() }
         var isSpeaking: Bool { answer(); return false }
@@ -804,6 +806,26 @@ struct ExtensionSpeechTests {
         #expect(voices.spoken == 2)
         #expect(events.count == 2)
         #expect(voices.calledOffMain)
+        speech.shutDown()
+    }
+
+    /// An extension that never asked how its speech goes is stopped too when it's turned off, removed or updated, and
+    /// hears nothing of it.
+    @Test func speechNobodyListensToStopsWithItsExtension() async throws {
+        let voices = Voices(stuck: 0)
+        let speech = BridgeSpeech(host: Profiles.shared.default.extensions, deadline: 2) { voices.make($0) }
+        var events = 0
+        speech.sent = { _, _, _ in events += 1 }
+        _ = try await speech.call("speak", args: ["Hello", ["enqueue": true]], extensionID: "a")
+        await until(2) { voices.spoken == 1 }
+        #expect(voices.stopped == 0)
+        speech.release("b")
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(voices.stopped == 0)
+        speech.release("a")
+        await until(2) { voices.stopped == 1 }
+        #expect(voices.stopped == 1)
+        #expect(events == 0)
         speech.shutDown()
     }
 }
