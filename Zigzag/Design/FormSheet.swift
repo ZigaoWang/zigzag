@@ -83,6 +83,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
             // An empty label only keeps the column: VoiceOver has nothing to read there.
             if row.label == "" { label?.setAccessibilityElement(false) }
             content.addSubview(row.view)
+            Self.nameControl(of: row)
             row.view.isHidden = row.isHidden
             label?.isHidden = row.isHidden
             // Typing in any field of the row can change whether it validates, including a field nested beside a Choose…
@@ -171,13 +172,35 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     /// file extensions to catch).
     func setLabel(_ label: String?, forRow index: Int) {
         guard rows.indices.contains(index), rows[index].label != label else { return }
+        let old = rows[index].label
         rows[index].label = label
+        Self.nameControl(of: rows[index], was: old)
         labels[index]?.stringValue = label ?? ""
         labels[index]?.isHidden = label == nil || rows[index].isHidden
         needsLayout = true
         layoutSubtreeIfNeeded()
         panel.needsLayout = true
         panel.layoutSubtreeIfNeeded()
+    }
+
+    /// VoiceOver calls a row's control by the label before it, or a field with none by its placeholder. One the caller
+    /// named keeps its name.
+    private static func nameControl(of row: Row, was old: String? = nil) {
+        guard let control = control(in: row.view) else { return }
+        let given = if let drawn = control as? InteractiveView { drawn.givenAccessibilityLabel } else { control.accessibilityLabel() }
+        guard (given ?? "").isEmpty || given == old else { return }
+        let placeholder = (control.superview as? FilledField)?.placeholder
+        let name = (row.label ?? "").isEmpty ? placeholder : row.label
+        if let name { control.setAccessibilityLabel(name) }
+    }
+
+    /// What a row's label is for: its field, menu or switch, alone or beside a button.
+    private static func control(in view: NSView) -> NSView? {
+        switch view {
+        case let filled as FilledField: filled.field
+        case is InteractiveView, is SlidingSwitch, is MultilineField: view
+        default: view.subviews.compactMap { control(in: $0) }.first
+        }
     }
 
     /// What a key does while a form is up.

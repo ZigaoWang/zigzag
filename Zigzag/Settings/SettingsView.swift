@@ -1202,6 +1202,7 @@ enum ExtensionSiteAccessRows {
     static func addSite(id: String, name: String, installs: ExtensionInstalls, in host: NSView, added: @escaping (String) -> Void,
                         list: List) -> FormSheet {
         let field = FilledField(placeholder: "github.com")
+        field.field.setAccessibilityLabel(String(localized: "Address", comment: "VoiceOver name of the field in a sheet from Settings that asks for a site's address."))
         let title = list == .excluded
             ? String(localized: "Turn Off \(name) on a Site", comment: "Title of the sheet that adds a site to an extension's Excluded sites, from Settings › Extensions. The placeholder is the extension's name.")
             : String(localized: "Add a Site for \(name)", comment: "Title of the sheet that adds a site an extension may use, from Settings › Extensions. The placeholder is the extension's name.")

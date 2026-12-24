@@ -210,6 +210,9 @@
   Test: DialogFitTests.aPageDialogInAShortPane
 - A menu open with a site's question, Save password? or a page's own dialog up, the question's own dropdown too → Return, Esc and the arrows are the menu's.
   Test: PermissionPromptTests.anOpenMenuKeepsItsKeys
+- VoiceOver on a field, a menu or a switch in a form → its label, or for a field with none its placeholder; a menu's choice is its value.
+  Test: AccessibilityTests.aFormsControlsTakeTheirLabels
+  Test: AccessibilityTests.theSheetsFieldsAreNamed
 - A form or a question over Settings, and the keyboard in the new tab bar, the sidebar or the page beside it → keys go there; back in Settings, or after a click on the sheet or around it, they're the sheet's.
   Test: MenuShortcutsTests.sheetsOverSettingsLeaveTheNewTabBarItsKeys
   Test: MenuShortcutsTests.aClickOnASheetOverSettingsBringsTheKeyboardBack

@@ -307,6 +307,8 @@ enum ProfileSheets {
         }
         if Profiles.shared.removalBlock(id) == .inUse { tellInUse(); return }
         let typed = FilledField(placeholder: name)
+        let request = String(localized: "Type \(name) to confirm", comment: "Over the field in the sheet that deletes a profile. The placeholder is the profile's name.")
+        typed.field.setAccessibilityLabel(request)
         // What goes, what moves, what stays, and last that it's for good.
         var message = String(localized: "Its sign-ins, history, favorites, bookmarks and extensions are deleted, with everything the extensions hold, wallets included.",
                              comment: "Message of the sheet that deletes a profile. More sentences may follow.")
@@ -319,7 +321,7 @@ enum ProfileSheets {
         message = Words.sentences(message, String(localized: "Saved passwords stay.", comment: "Added to the message of the sheet that deletes a profile: the passwords Zigzag saved, which every profile shares, aren't deleted with it."))
         message = Words.sentences(message, String(localized: "Write down any recovery phrases first. This can’t be undone.", comment: "Ends the message of the sheet that deletes a profile: a wallet extension's recovery phrase is the only way back to it."))
         let rows = [
-            FormSheet.Row.note(String(localized: "Type \(name) to confirm", comment: "Over the field in the sheet that deletes a profile. The placeholder is the profile's name.")),
+            FormSheet.Row.note(request),
             FormSheet.Row(label: nil, view: typed),
         ]
         FormSheet.show(in: host, title: String(localized: "Delete \(name)?", comment: "Title of the sheet that deletes a profile. The placeholder is the profile's name."),

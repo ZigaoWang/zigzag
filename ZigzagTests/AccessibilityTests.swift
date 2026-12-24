@@ -198,4 +198,50 @@ struct AccessibilityTests {
             #expect(controls(under: settings).contains { role($0) == .checkBox || role($0) == .popUpButton }, "\(pane)")
         }
     }
+
+    /// What VoiceOver calls each field, menu and switch in a form, top to bottom, without the words a menu shows.
+    private func names(in sheet: FormSheet) -> [String] {
+        sheet.selfAndDescendants(of: NSView.self).compactMap { view -> String? in
+            if let filled = view as? FilledField { return filled.field.accessibilityLabel() ?? "" }
+            guard view is DropdownButton || view is Toggle else { return nil }
+            return (view as? InteractiveView)?.givenAccessibilityLabel ?? ""
+        }
+    }
+
+    @Test func aFormsControlsTakeTheirLabels() {
+        let site = FilledField(placeholder: "github.com"), app = FilledField(placeholder: "Choose an app…"), new = FilledField(placeholder: "New Folder")
+        let folder = DropdownButton(), match = DropdownButton(), named = Toggle(isOn: false), arguments = MultilineField(text: "")
+        for menu in [folder, match] { menu.options = [DropdownButton.Option(title: "First"), DropdownButton.Option(title: "Second")] }
+        named.setAccessibilityLabel("Its own")
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 700))
+        let sheet = FormSheet.show(in: host, title: "Edit",
+                                   rows: [.init(label: "Address", view: site), .init(label: "Folder", view: folder),
+                                          .init(label: "App", view: NSStackView(views: [app, PillButton(title: "Choose…")])),
+                                          .init(label: "Match", view: NSStackView(views: [match, IconButton(symbol: "info.circle", toolTip: "About")])),
+                                          .init(label: "Enabled", view: named), .init(label: "Arguments", view: arguments, height: 96),
+                                          .init(label: "", view: new)],
+                                   confirmTitle: "Save") { _ in }
+        defer { sheet.close() }
+        #expect(names(in: sheet) == ["Address", "Folder", "App", "Match", "Its own", "New Folder"])
+        #expect(arguments.accessibilityLabel() == "Arguments")
+        // A menu still says its choice.
+        #expect(folder.accessibilityValue() as? String == "First")
+        // The label changes, and the name with it, but never one the caller gave.
+        sheet.setLabel("File extensions", forRow: 0)
+        sheet.setLabel("On", forRow: 4)
+        #expect(names(in: sheet) == ["File extensions", "Folder", "App", "Match", "Its own", "New Folder"])
+    }
+
+    @Test func theSheetsFieldsAreNamed() throws {
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 900))
+        let page = SavePath.Page(url: try #require(URL(string: "https://example.com/")), title: "Example")
+        let sheets = [SiteSearchSheet.show(.builtIn(SiteSearch.builtIn[0]), in: host), SavePlaceSheet.show(page: page, spaceID: Library.shared.spaces[0].id, in: host) { _ in },
+                      PageSizeSheet.add(in: host), KeptCookiesSheet.add(in: host, profile: Profiles.shared.default.id)]
+        defer { sheets.forEach { $0.close() } }
+        for sheet in sheets {
+            let said = names(in: sheet)
+            #expect(!said.isEmpty && !said.contains(""), "\(said)")
+            #expect(Set(said).count == said.count, "\(said)")
+        }
+    }
 }

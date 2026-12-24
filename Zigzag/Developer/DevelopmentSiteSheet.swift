@@ -5,6 +5,7 @@ enum DevelopmentSiteSheet {
     @discardableResult
     static func add(in host: NSView) -> FormSheet {
         let field = FilledField(placeholder: "app.localtest.me")
+        field.field.setAccessibilityLabel(String(localized: "Address", comment: "VoiceOver name of the field in a sheet from Settings that asks for a site's address."))
         return FormSheet.show(in: host, title: String(localized: "Add a Site to Developer Mode", comment: "Title of the sheet that turns Developer Mode on for a site, from Settings › Developer."), symbol: DeveloperTool.modeSymbol,
                               message: String(localized: "The developer tools show on this site, on every port and on its subdomains.", comment: "Under the title of the sheet that turns Developer Mode on for a site, from Settings › Developer."),
                               rows: [FormSheet.Row(label: nil, view: field)],
@@ -22,6 +23,7 @@ enum TrustedCertificateSheet {
     @discardableResult
     static func add(in host: NSView, open: @escaping (URL) -> Void) -> FormSheet {
         let field = FilledField(placeholder: "https://10.0.0.10:8443")
+        field.field.setAccessibilityLabel(String(localized: "Address", comment: "VoiceOver name of the field in a sheet from Settings that asks for a site's address."))
         return FormSheet.show(in: host, title: String(localized: "Add a Local Server", comment: "Title of the sheet that opens a local server so its certificate can be trusted, from Settings › Developer › Trusted Certificates."),
                               symbol: "lock",
                               message: String(localized: "Zigzag opens the server in a new tab. If its certificate isn’t trusted, choose Visit this site anyway on the warning. Only servers on this Mac or your network can be added.",

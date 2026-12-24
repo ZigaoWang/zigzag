@@ -794,6 +794,9 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         return .button
     }
 
+    /// The label it was given, if any.
+    var givenAccessibilityLabel: String? { super.accessibilityLabel() }
+
     /// The given label, else the tooltip without its shortcut, else the shown text.
     override func accessibilityLabel() -> String? {
         if let own = super.accessibilityLabel(), !own.isEmpty { return own }
