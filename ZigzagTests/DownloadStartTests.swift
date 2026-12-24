@@ -453,6 +453,7 @@ struct DownloadStartTests {
     nonisolated private static func inParts(_ gate: Gate) -> @Sendable (String, String) -> LocalPageServer.Reply? {
         { _, path in
             if gate.ignores() { return nil }
+            if path == "/page" { return .html("<!doctype html><title>page</title>") }
             let name = (path as NSString).lastPathComponent
             var reply = LocalPageServer.Reply(headers: ["Content-Type": "application/octet-stream",
                                                         "Content-Disposition": "attachment; filename=\"\(name)\""],
@@ -467,7 +468,6 @@ struct DownloadStartTests {
                 reply.headers["Content-Range"] = "bytes \(heldBytes)-\(partBody.count - 1)/\(partBody.count)"
                 reply.body = partBody.dropFirst(heldBytes)
             }
-            if path.hasPrefix("/late/") { reply.delay = 0.5 }
             if path.hasPrefix("/paced/") { reply.pace = (bytes: 20_000, every: 0.3) }
             // Could go on from where it stopped, so WebKit leaves its part.
             if path.hasPrefix("/resumable/") {
@@ -479,8 +479,7 @@ struct DownloadStartTests {
         }
     }
 
-    /// A folder of its own as Save downloads to, and a server that sends files whole, whole after half a second, a piece
-    /// at a time, or stops partway.
+    /// A folder of its own as Save downloads to, and a server that sends files whole, a piece at a time, or stops partway.
     private final class Parts {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("DownloadParts-\(UUID().uuidString)", isDirectory: true)
         let gate = Gate()
@@ -505,11 +504,12 @@ struct DownloadStartTests {
         var names: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted() }
         var file: URL { folder.appendingPathComponent(name) }
 
-        func download(_ kind: String) async -> DownloadItem {
+        /// From a page of its own, or from `page` in `window`.
+        func download(_ kind: String, on page: WKWebView? = nil, in window: NSWindow? = nil) async -> DownloadItem {
             let url = site.appendingPathComponent(kind + "/" + name)
             let item = await withCheckedContinuation { done in
-                webView.startDownload(using: URLRequest(url: url)) { download in
-                    done.resume(returning: DownloadManager.shared.track(download, window: nil))
+                (page ?? webView).startDownload(using: URLRequest(url: url)) { download in
+                    done.resume(returning: DownloadManager.shared.track(download, window: window))
                 }
             }
             items.append(item)
@@ -839,19 +839,36 @@ struct DownloadStartTests {
         #expect(!manager.items.contains { $0 === cleared })
     }
 
+    private final class ClosedPage {
+        weak var webView: WKWebView?
+        init(_ webView: WKWebView) { self.webView = webView }
+    }
+
+    /// A download from the page of a private window, which closes once some of the file is here.
+    private func downloadOutlivingItsPrivateWindow(_ parts: Parts) async throws -> (DownloadItem, ClosedPage) {
+        let controller = WindowManager.shared.newWindow(url: parts.site.appendingPathComponent("page"), showCommandBar: false,
+                                                        isPrivate: true, placement: .behind)
+        defer { controller.window?.close() }
+        try await parts.wait { controller.selectedWebView?.title == "page" }
+        let page = try #require(controller.selectedWebView)
+        let item = await parts.download("paced", on: page, in: controller.window)
+        try await parts.wait { item.completedBytes > 0 }
+        #expect(item.isPrivate)
+        #expect(DownloadManager.shared.items(isPrivate: true).map(\.id) == [item.id])
+        return (item, ClosedPage(page))
+    }
+
     /// The last private window closed while its download comes in: a new private window neither lists it nor says it's
-    /// done, its file is saved, and it's gone from the list.
+    /// done. With its page gone too, the file still comes in whole, and then it's off the list.
     @Test func aPrivateDownloadThatOutlivesItsWindowIsListedNowhere() async throws {
-        let parts = try await Parts(isPrivate: true)
+        let parts = try await Parts()
         defer { parts.end() }
         let manager = DownloadManager.shared
         let others = manager.debugReplaceItems(with: [])
         defer { manager.debugReplaceItems(with: others) }
         DockProgress.shared.start()
         defer { DockProgress.shared.debugStop() }
-        let item = await parts.download("late")
-        #expect(manager.items(isPrivate: true).map(\.id) == [item.id])
-        manager.forgetPrivate()
+        let (item, page) = try await downloadOutlivingItsPrivateWindow(parts)
 
         let window = WindowManager.shared.newWindow(showCommandBar: false, isPrivate: true, placement: .behind)
         defer { window.window?.close() }
@@ -861,12 +878,48 @@ struct DownloadStartTests {
         #expect(item.state == .downloading)
         #expect(manager.items(isPrivate: true).isEmpty)
         #expect(manager.quittingDownloads.losing == 1)
+        try await parts.wait { page.webView == nil }
+        #expect(page.webView == nil, "the closed window's page is still held")
         try await parts.wait { item.state == .finished }
         #expect(item.state == .finished)
         #expect(shown == 0)
         #expect(!window.root.overlay.subviews.contains { $0 is ToastView })
         #expect(manager.items.isEmpty)
         #expect(parts.names == [parts.name])
+        #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+    }
+
+    /// Tried again just as the last private window closes: the new attempt shows in no window and no private list.
+    @Test func aPrivateDownloadTriedAgainAsItsWindowClosesIsListedNowhere() async throws {
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        let item = await parts.download("held")
+        try await parts.wait { item.completedBytes > 0 }
+        manager.cancel(item)
+        try await parts.wait { item.state == .cancelled }
+        #expect(item.state == .cancelled)
+        parts.gate.isHolding = false
+
+        var again: DownloadItem?, listed = false, shown = 0
+        let changes = manager.changed.observe { _ in
+            again = again ?? manager.items.first { $0 !== item }
+            if !manager.items(isPrivate: true).isEmpty { listed = true }
+        }
+        let started = manager.started.observe { _ in shown += 1 }
+        defer {
+            changes.cancel()
+            started.cancel()
+        }
+        #expect(manager.retry(item))
+        manager.forgetPrivate()
+        try await parts.wait { again != nil }
+        #expect(again?.isPrivate == true)
+        try await parts.wait(3) { manager.items.isEmpty }
+        #expect(!listed)
+        #expect(shown == 0)
     }
 
     /// Cut off instead: it's gone from the list, and so is its part.

@@ -258,6 +258,28 @@ struct HandoffPanelTests {
         #expect(!reloaded.items.contains { $0.filename == name })
     }
 
+    /// A private window's link still being handed off as the last private window closes: no private window after it lists
+    /// it or marks its Downloads button. One handed off since is listed as ever.
+    @Test func aPrivateHandoffThatOutlivesItsWindowIsListedNowhere() throws {
+        let manager = DownloadManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        var completed: [DownloadItem] = []
+        let token = manager.handoffCompleted.observe { completed.append($0) }
+        defer { token.cancel() }
+        let link = try #require(URL(string: "https://example.com/clip.mp4"))
+        let early = DownloadHandoff.Request(url: link, isPrivate: true), everyday = DownloadHandoff.Request(url: link)
+        manager.forgetPrivate()
+        manager.recordHandoff(urlRule(), request: early)
+        #expect(manager.items.isEmpty)
+        #expect(completed.isEmpty)
+        let yours = manager.recordHandoff(urlRule(), request: everyday)
+        let since = manager.recordHandoff(urlRule(), request: DownloadHandoff.Request(url: link, isPrivate: true))
+        #expect(manager.items(isPrivate: false).map(\.id) == [yours.id])
+        #expect(manager.items(isPrivate: true).map(\.id) == [since.id])
+        #expect(completed.map(\.id) == [yours.id, since.id])
+    }
+
     /// A handed-off file's row says where its file went, in the very words the notice over the page uses, rather than
     /// a second phrasing that could drift from it.
     @Test func aHandedOffDownloadSaysWhereItWentInTheToastsWords() throws {

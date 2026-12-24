@@ -301,6 +301,9 @@
   Test: QuitDownloadsTests.anotherAppsFileUnderAPartsNameStays
 - A private download still coming in when the last private window closes → it goes on and its file is saved, but no later private window lists it or shows it as done.
   Test: DownloadStartTests.aPrivateDownloadThatOutlivesItsWindowIsListedNowhere
+- A private download tried again, or a private link being handed off, as the last private window closes → no private window opened later lists it.
+  Test: DownloadStartTests.aPrivateDownloadTriedAgainAsItsWindowClosesIsListedNowhere
+  Test: HandoffPanelTests.aPrivateHandoffThatOutlivesItsWindowIsListedNowhere
 - A download rule → runs in private windows only when allowed there.
   Test: DownloadRuleTests.privateWindowsRunOnlyTheRulesLetIn
 - Allow with Remember on a private window's download question → holds for that page; nothing is kept for the site.

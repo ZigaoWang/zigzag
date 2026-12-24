@@ -90,7 +90,7 @@ final class DownloadItem {
     fileprivate weak var dataStore: WKWebsiteDataStore?
     /// From a private window: listed only in private windows, and forgotten when the last one closes.
     let isPrivate: Bool
-    /// Still coming in as the last private window closed: it goes on to its end, listed in no window.
+    /// Still under way as the last private window closed: it goes on to its end, listed in no window.
     fileprivate(set) var isForgotten = false
     /// The profile it was downloaded in: only that profile's extensions see it (BridgeDownloads).
     let profile: UUID
@@ -336,9 +336,13 @@ final class DownloadManager: NSObject {
         items.filter { $0.isPrivate == isPrivate && !$0.isForAIApps && !$0.waitsForSheet && !$0.isForgotten }
     }
 
+    /// Goes up as the last private window closes: what was asked for before that shows in no private window after it.
+    private(set) var privateSession = 0
+
     /// The last private window closed: its downloads leave the list. Finished files stay in Downloads; the parts of
     /// ones that stopped go. One still coming in goes on, and leaves once it ends.
     func forgetPrivate() {
+        privateSession += 1
         let mine = items.filter(\.isPrivate)
         guard !mine.isEmpty else { return }
         for item in mine {
@@ -581,7 +585,7 @@ final class DownloadManager: NSObject {
 @discardableResult
     func track(_ download: WKDownload, window: NSWindow?, saveTo destination: URL? = nil, replacing owned: FileIdentity? = nil,
                openedByRule: Bool = false, rulesAlreadyDeclined: Bool = false,
-               addonsFile: ExtensionStore.PublishedAddonsFile? = nil, profile: UUID? = nil) -> DownloadItem {
+               addonsFile: ExtensionStore.PublishedAddonsFile? = nil, profile: UUID? = nil, isForgotten: Bool = false) -> DownloadItem {
         let identifier = ObjectIdentifier(download)
         if let addonsFile { addonsFiles[identifier] = addonsFile } else { addonsFiles.removeValue(forKey: identifier) }
         if openedByRule { ruleOpenedDownloads.insert(identifier) } else { ruleOpenedDownloads.remove(identifier) }
@@ -597,6 +601,7 @@ final class DownloadManager: NSObject {
                                 sourceURL: download.webView == nil ? nil : download.originalRequest?.url,
                                 isPrivate: isPrivate, profile: profile ?? Profiles.shared.profile(ofPage: download.webView).id)
         item.dataStore = download.webView?.configuration.websiteDataStore
+        item.isForgotten = isForgotten
         item.waitsForSheet = addonsFile == nil && destination == nil && Self.asksWhereToSave
         attach(download, to: item)
         items.insert(item, at: 0)
@@ -609,7 +614,7 @@ final class DownloadManager: NSObject {
 
     private func announce(_ item: DownloadItem, in window: NSWindow?) {
         item.announced = true
-        started.send((item, window))
+        if !item.isForgotten { started.send((item, window)) }
     }
 
     /// Runs `then` on the next turn once `download` no longer waits for Ask Each Time's save sheet: answered,
@@ -950,14 +955,16 @@ final class DownloadManager: NSObject {
 
     /// The new attempt takes the old row's place, keeping the hidden page it runs on (if any) until it's done.
     private func replace(_ item: DownloadItem, from webView: WKWebView, in window: NSWindow?) -> @MainActor (WKDownload) -> Void {
-        { [weak self, weak window] download in
+        let session = privateSession
+        return { [weak self, weak window] download in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let helper = self.helpers.removeValue(forKey: item.id)
                 // Started over: the part a failed or cancelled attempt left goes, so its name is free again.
                 if [.failed, .cancelled].contains(item.state) { self.discardPartial(item) }
                 self.items.removeAll { $0 === item }
-                let new = self.track(download, window: window ?? webView.window)
+                // The last private window may have closed before WebKit answered.
+                let new = self.track(download, window: window ?? webView.window, isForgotten: item.isPrivate && session != self.privateSession)
                 if let helper { self.helpers[new.id] = helper }
             }
         }
@@ -1521,10 +1528,11 @@ extension DownloadManager: WKDownloadDelegate {
             record.state = .handedOff
             record.handoffLine = line
             record.window = request.window
-            items.insert(record, at: 0)
+            record.isForgotten = request.isPrivate && request.privateSession != privateSession
+            if !record.isForgotten { items.insert(record, at: 0) }
         }
         changed.send(record)
-        handoffCompleted.send(record)
+        if !record.isForgotten { handoffCompleted.send(record) }
         DockProgress.requestHandoffAttention()
         return record
     }

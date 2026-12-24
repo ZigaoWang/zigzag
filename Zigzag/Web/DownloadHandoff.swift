@@ -31,6 +31,8 @@ enum DownloadHandoff {
         /// False for pop-ups: no page store of their own and their window can sit behind the browser's, so they never
         /// ask. A kept page answer is still read.
         var mayAsk = true
+        /// The private session it was asked in: once that has ended, no private window lists it.
+        var privateSession = DownloadManager.shared.privateSession
     }
 
     enum Outcome: Equatable {
