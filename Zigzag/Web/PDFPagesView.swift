@@ -166,8 +166,8 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     var onSwipe: ((NSEvent, (left: Bool, right: Bool)) -> Bool)?
     /// The page at the top changed, or may have.
     var onPageChanged: (() -> Void)?
-    /// A web link in the PDF was clicked.
-    var onOpenURL: ((URL) -> Void)?
+    /// A web link in the PDF was clicked, and the click's own event.
+    var onOpenURL: ((URL, NSEvent) -> Void)?
     /// A picture of a page came in for the sidebar's thumbnails.
     var onThumbnail: ((Int) -> Void)?
 
@@ -1110,10 +1110,19 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         defer { pressPoint = nil; pressedLink = nil }
         guard !dragged, let link = pressedLink, self.link(at: point)?.rect == link.rect else { return }
         if let url = link.url {
-            onOpenURL?(url)
+            onOpenURL?(url, event)
         } else if let page = link.page {
             go(toPage: page, y: link.y, animated: true)
         }
+    }
+
+    /// The middle button opens web links and does nothing else.
+    fileprivate func middleMouseDown(at point: CGPoint) { pressedLink = link(at: point) }
+
+    fileprivate func middleMouseUp(_ event: NSEvent, at point: CGPoint) {
+        defer { pressedLink = nil }
+        guard let link = pressedLink, let url = link.url, self.link(at: point)?.rect == link.rect else { return }
+        onOpenURL?(url, event)
     }
 
     fileprivate func mouseMoved(at point: CGPoint) {
@@ -1294,6 +1303,12 @@ private final class PDFCanvas: NSView {
     override func mouseDown(with event: NSEvent) { owner?.mouseDown(event, at: point(event)) }
     override func mouseDragged(with event: NSEvent) { owner?.mouseDragged(event, at: point(event)) }
     override func mouseUp(with event: NSEvent) { owner?.mouseUp(event, at: point(event)) }
+    override func otherMouseDown(with event: NSEvent) {
+        if event.buttonNumber == 2 { owner?.middleMouseDown(at: point(event)) } else { super.otherMouseDown(with: event) }
+    }
+    override func otherMouseUp(with event: NSEvent) {
+        if event.buttonNumber == 2 { owner?.middleMouseUp(event, at: point(event)) } else { super.otherMouseUp(with: event) }
+    }
     override func mouseMoved(with event: NSEvent) { owner?.mouseMoved(at: point(event)) }
     override func magnify(with event: NSEvent) { owner?.magnify(event) }
     override func smartMagnify(with event: NSEvent) { owner?.smartMagnify(event) }

@@ -214,6 +214,8 @@
   Test: TabCloseSelectionTests.linksOpenedBehindFromAPinnedPageOrFavoriteKeepTheirOrder
 - ⌘-click or middle-click a link → a background tab; ⇧⌘-click → in front; ⇧-click → Zigzag Mini; in a frame only ⌘ and middle-click.
   Test: PageLinkTests.aClicksModifierDecidesWhereALinkOpens
+- The same clicks on a web link in a PDF → the same places; a plain click opens it in the tab.
+  Test: MiniPDFTests.aPDFsLinksOpenWhereAPagesDo
 - ⌘-click or middle-click a link a page took off on purpose, its address kept in `data-zigzag-href` → opens that address as the link would; a plain, ⇧ or ⌥ click stays the page's, and only web addresses are put back.
   Test: CommandClickedLinksTests.aCommandClickOnADelinkedAnchorOpensItsAddress
   Test: CommandClickedLinksTests.aMiddleClickOnADelinkedAnchorOpensItsAddress

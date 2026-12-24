@@ -61,8 +61,8 @@ final class PDFViewerView: NSView {
     private var showsSidebar = false
     private var saveWork: DispatchWorkItem?
 
-    /// Links in the PDF open like links on a page: web links here, other apps' links through `onExternalLink`.
-    var onOpenLink: ((URL) -> Void)?
+    /// Links in the PDF open like links on a page: web links here, with their click; other apps' through `onExternalLink`.
+    var onOpenLink: ((URL, NSEvent) -> Void)?
     var onExternalLink: ((URL) -> Void)?
     /// The helper failed on this PDF after it showed: WebKit's viewer takes over.
     var onFail: (() -> Void)?
@@ -107,7 +107,7 @@ final class PDFViewerView: NSView {
         pdfView.bottomInset = Self.barHeight + Tokens.Space.x4
         pdfView.alphaValue = 0
         pdfView.onPageChanged = { [weak self] in self?.pageChanged() }
-        pdfView.onOpenURL = { [weak self] url in self?.openLink(url) }
+        pdfView.onOpenURL = { [weak self] url, click in self?.openLink(url, click: click) }
         pdfView.onThumbnail = { [weak self] page in self?.thumbnails.thumbnailArrived(page) }
         addSubview(pdfView)
 
@@ -308,9 +308,9 @@ final class PDFViewerView: NSView {
     }
 
     /// Never a file on your Mac: a local PDF's relative links would otherwise reach the files beside it.
-    private func openLink(_ url: URL) {
+    private func openLink(_ url: URL, click: NSEvent) {
         switch Reader.route(for: url) {
-        case .browse: onOpenLink?(url)
+        case .browse: onOpenLink?(url, click)
         case .externalApp: onExternalLink?(url)
         case .ignore: break
         }

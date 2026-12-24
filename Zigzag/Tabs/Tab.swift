@@ -3290,12 +3290,8 @@ extension Tab: WKNavigationDelegate {
                 return (.cancel, preferences)
             }
             switch activation {
-            case .newTab(let inFront):
-                host?.tab(self, openURL: url, disposition: inFront ? .foregroundTab : .backgroundTab)
-                return (.cancel, preferences)
-            case .mini:
-                if host?.tab(self, openInPageMini: url, configuration: nil, by: .page) == true { return (.cancel, preferences) }
-                host?.tab(self, openURL: url, disposition: .mini)
+            case .newTab, .mini:
+                openApart(url, as: activation)
                 return (.cancel, preferences)
             case .download:
                 if DownloadManager.shared.bringForwardStarting(url, in: webView) { return (.cancel, preferences) }
@@ -3379,6 +3375,35 @@ extension Tab: WKNavigationDelegate {
             return .page
         }
         return followed ?? .page
+    }
+
+    /// Opens a clicked link in its new tab or Zigzag Mini.
+    private func openApart(_ url: URL, as activation: LinkActivation) {
+        switch activation {
+        case .newTab(let inFront):
+            host?.tab(self, openURL: url, disposition: inFront ? .foregroundTab : .backgroundTab)
+        case .mini:
+            if host?.tab(self, openInPageMini: url, configuration: nil, by: .page) == true { return }
+            host?.tab(self, openURL: url, disposition: .mini)
+        case .page, .download:
+            break
+        }
+    }
+
+    /// A web link clicked in a PDF: ⌘, ⇧ and the middle button open it where they do on a page; any other click opens
+    /// it in this tab.
+    func openPDFLink(_ url: URL, click: NSEvent) {
+        let activation = Self.linkActivation(type: .linkActivated, isMainFrame: true, modifiers: click.modifierFlags,
+                                             buttonNumber: click.buttonNumber == 2 ? 4 : 0)
+        switch activation {
+        case .newTab(let inFront):
+            if host?.tab(self, routesLink: url, arrival: .linkNewTab, inBackground: !inFront) == true { return }
+            openApart(url, as: activation)
+        case .mini:
+            openApart(url, as: activation)
+        case .page, .download:
+            load(url, by: .page)
+        }
     }
 
     /// A ⇧-click the page handled itself: no web view comes back for WebKit's configuration to belong to, so the Mini
@@ -4573,7 +4598,7 @@ extension Tab {
         // A quiet blank over WebKit's own viewer at once, so it never shows before ours.
         let viewer = PDFViewerView(url: url, isPrivate: self.isPrivate, profile: self.profile.id)
         viewer.serverName = pdfNames[url.withoutFragment]
-        viewer.onOpenLink = { [weak self] link in self?.load(link, by: .page) }
+        viewer.onOpenLink = { [weak self] link, click in self?.openPDFLink(link, click: click) }
         viewer.onExternalLink = { [weak webView] link in
             if let webView { ExternalLinks.open(link, isMainFrame: true, isClick: true, from: webView, fromPDF: true) }
         }

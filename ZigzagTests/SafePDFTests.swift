@@ -15,7 +15,8 @@ import WebKit
 
     /// A PDF drawn with CoreGraphics: a red square at each page's top left, a line of text, a web link over the text
     /// on page 1 and a link to page 2, and contents. Pages 300 by 400 points.
-    static func pdf(pages: Int = 2, title: String? = "Zigzag Test", text: String = "Hello world") -> Data {
+    static func pdf(pages: Int = 2, title: String? = "Zigzag Test", text: String = "Hello world",
+                    link: URL = URL(string: "https://example.com/a")!) -> Data {
         let data = NSMutableData()
         var box = CGRect(x: 0, y: 0, width: 300, height: 400)
         var info: [CFString: Any] = [:]
@@ -32,7 +33,7 @@ import WebKit
             context.textPosition = CGPoint(x: 40, y: 260)
             CTLineDraw(second, context)
             if page == 0 {
-                context.setURL(URL(string: "https://example.com/a")! as CFURL, for: CGRect(x: 40, y: 295, width: 100, height: 25))
+                context.setURL(link as CFURL, for: CGRect(x: 40, y: 295, width: 100, height: 25))
                 context.setDestination("second" as CFString, for: CGRect(x: 40, y: 100, width: 100, height: 40))
             }
             if page == 1 { context.addDestination("second" as CFString, at: CGPoint(x: 0, y: 200)) }

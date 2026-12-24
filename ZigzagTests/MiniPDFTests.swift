@@ -255,6 +255,77 @@ struct MiniPDFTests {
         }
     }
 
+    /// A tab host that notes where links open.
+    private final class LinkHost: TabHost {
+        var opened: [OpenDisposition] = []
+        var routed = 0
+        var miniInPage = false
+        var hostWindow: NSWindow? { nil }
+        func tab(_ tab: Tab, openURL url: URL, disposition: OpenDisposition, by sender: Tab.LoadSender) { opened.append(disposition) }
+        func tab(_ tab: Tab, openInPageMini url: URL, configuration: WKWebViewConfiguration?, by sender: Tab.LoadSender) -> Bool { miniInPage }
+        func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool) -> Bool { routed += 1; return false }
+        func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, features: WKWindowFeatures) -> WKWebView? { nil }
+        func tabDidRequestClose(_ tab: Tab) {}
+        func tabWantsToReturnToOpener(_ tab: Tab) {}
+        func tab(_ tab: Tab, hoveringLink url: URL?) {}
+        func tabWantsToBeShown(_ tab: Tab) {}
+    }
+
+    /// ⌘, ⇧ and the middle button on a PDF's web link open it where they do on a page; a plain click stays in the tab.
+    @Test func aPDFsLinksOpenWhereAPagesDo() async throws {
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("MiniPDFTests-\(UUID().uuidString).pdf").resolvingSymlinksInPath()
+            try SafePDFTests.pdf(link: site.url("page")).write(to: file)
+            defer { try? FileManager.default.removeItem(at: file) }
+            let host = LinkHost()
+            let tab = Tab(url: file, spaceID: Library.shared.spaces[0].id)
+            tab.host = host
+            defer { tab.close() }
+            let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            let card = PageCardView(frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+            window.contentView = card
+            card.show(tab.ensureWebView())
+            window.layoutIfNeeded()
+            let pages = try await viewer(in: tab).pdfView
+            let canvas = try #require(pages.scrollView.documentView)
+            @MainActor func click(_ flags: NSEvent.ModifierFlags = [], middle: Bool = false) throws {
+                // The link's middle: 90 points into page 1 and 92 down it.
+                let point = canvas.convert(NSPoint(x: canvas.bounds.midX + (90 - 150) * pages.scale, y: PDFLayout.margin + 92 * pages.scale), to: nil)
+                for down in [true, false] {
+                    let type: NSEvent.EventType = middle ? (down ? .otherMouseDown : .otherMouseUp) : (down ? .leftMouseDown : .leftMouseUp)
+                    let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: down ? 1 : 0))
+                    if middle {
+                        let cg = try #require(event.cgEvent)
+                        cg.setIntegerValueField(.mouseEventButtonNumber, value: 2)
+                        let press = try #require(NSEvent(cgEvent: cg))
+                        if down { canvas.otherMouseDown(with: press) } else { canvas.otherMouseUp(with: press) }
+                    } else if down { canvas.mouseDown(with: event) } else { canvas.mouseUp(with: event) }
+                }
+            }
+            // The page's links come with its text, a moment after its picture.
+            for _ in 0..<100 where host.opened.isEmpty { try click(.command); try await Task.sleep(for: .milliseconds(50)) }
+            try click([.command, .shift])
+            try click(middle: true)
+            #expect(host.opened == [.backgroundTab, .foregroundTab, .backgroundTab])
+            // Each was offered to the site routes first, as a page's new-tab link is.
+            #expect(host.routed == 3)
+            try click(.shift)
+            #expect(host.opened.last == .mini && host.opened.count == 4)
+            host.miniInPage = true
+            try click(.shift)
+            #expect(host.opened.count == 4 && host.routed == 3)
+            #expect(tab.pdfViewer?.pdfView === pages)
+            try click()
+            for _ in 0..<200 where tab.webView?.url?.path != "/page" { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(tab.webView?.url?.path == "/page" && host.opened.count == 4)
+        }
+    }
+
     /// An installed app's page is outside a tab list too, and gets the viewer all the same.
     @Test func aPDFInAnInstalledAppsPage() async throws {
         try await withLibrary {
