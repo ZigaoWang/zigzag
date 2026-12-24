@@ -64,7 +64,16 @@ enum SiteCookiePolicy {
     }
     /// Pages open in the profile, whose top sites are told again after statistics are cleared; tests use their own.
     static var openTopSites: (UUID) -> [URL] = { profile in
-        WindowManager.shared.everyOpenTab.filter { !$0.isPrivate && $0.profile.id == profile }.compactMap(\.url)
+        topSites(of: WindowManager.shared.everyOpenTab, profile: profile)
+    }
+
+    /// Ordinary http and https pages open in `profile`, whose top sites WebKit needs to hear about again.
+    static func topSites(of tabs: [Tab], profile: UUID) -> [URL] {
+        tabs.filter { tab in
+            guard !tab.isPrivate, !tab.isClosed, tab.profile.id == profile, let url = tab.url,
+                  let scheme = url.scheme?.lowercased() else { return false }
+            return scheme == "http" || scheme == "https"
+        }.compactMap(\.url)
     }
 
     /// A profile's choices changed, from Site Controls or Settings.
@@ -158,27 +167,34 @@ enum SiteCookiePolicy {
 
     /// Settings › Privacy › Sites › Reset All. Clears the profile's choices, revoking an allow exception if there
     /// was one, and refreshes its rules.
-    static func forgetAll(in profile: UUID = Profile.defaultID) {
+    @discardableResult
+    static func forgetAll(in profile: UUID = Profile.defaultID) -> Bool {
         let choices = all(in: profile)
-        guard !choices.isEmpty else { return }
+        guard !choices.isEmpty else { return false }
         let hadAllow = choices.values.contains(.allowSignIn)
         defaults.removeObject(forKey: key(in: profile))
         if hadAllow { revokeAllowance(in: profile) }
         changed.send(profile)
         refreshRules(for: profile)
+        return true
     }
 
     // MARK: WebKit side effects
 
     /// Tells the store about sites whose sign-in exception is on. Called when a profile's store is first made.
     static func applyAllowances(to store: WKWebsiteDataStore, in profile: UUID) {
-        for site in allowSites(in: profile).sorted() { logSite(site, in: store) }
+        let sites = allowSites(in: profile).sorted()
+        if !sites.isEmpty {
+            enqueueEffect(profile) {
+                for site in sites { await logSite(site, in: store) }
+            }
+        }
         refreshRules(for: profile)
     }
 
-    private static func logSite(_ site: String, in store: WKWebsiteDataStore) {
+    private static func logSite(_ site: String, in store: WKWebsiteDataStore) async {
         guard let url = URL(string: "https://\(site)") else { return }
-        logInteraction(url, store) {}
+        await waitForLog(url, in: store)
     }
 
     private static func waitForLog(_ url: URL, in store: WKWebsiteDataStore) async {
@@ -221,9 +237,12 @@ enum SiteCookiePolicy {
 
     /// Waits for queued interaction logging, strict-rule compilation and allow-exception revocation for the profile.
     static func waitUntilApplied(profile: UUID) async {
-        let effects = effectTasks[profile], rules = ruleTasks[profile]
-        await effects?.value
-        await rules?.value
+        while true {
+            let effects = effectTasks[profile], rules = ruleTasks[profile]
+            guard effects != nil || rules != nil else { return }
+            await effects?.value
+            await rules?.value
+        }
     }
 
     /// Runs `action` once this profile's latest interaction log, rules and revocation are in place, or at once when
@@ -232,8 +251,7 @@ enum SiteCookiePolicy {
         let effects = effectTasks[profile], rules = ruleTasks[profile]
         guard effects != nil || rules != nil else { action(); return }
         Task { @MainActor in
-            await effects?.value
-            await rules?.value
+            await waitUntilApplied(profile: profile)
             action()
         }
     }
@@ -417,7 +435,7 @@ enum SiteCookiePolicy {
     /// still be compiling the first time a choice is used; the load waits so a strict site's first frame is blocked.
     static func prepareRules(in webView: WKWebView, profile: UUID) async {
         refreshRules(for: profile)
-        await ruleTasks[profile]?.value
+        await waitUntilApplied(profile: profile)
         syncRules(on: webView.configuration.userContentController, profile: profile)
     }
 

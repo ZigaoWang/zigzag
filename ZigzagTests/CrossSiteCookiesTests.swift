@@ -74,6 +74,115 @@ nonisolated private final class TestPort: @unchecked Sendable {
 }
 
 extension CrossSiteCookiesTests {
+    /// Scratch policy defaults and seams, restored after `body`.
+    private func withScratchPolicy(_ body: (_ profile: UUID) async throws -> Void) async throws {
+        let suite = "CrossSiteCookiesTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let savedDefaults = SiteCookiePolicy.defaults, savedRuleStore = SiteCookiePolicy.ruleStore
+        let savedLog = SiteCookiePolicy.logInteraction, savedClear = SiteCookiePolicy.clearStatistics
+        let savedOpen = SiteCookiePolicy.openTopSites, savedStoreIfMade = SiteCookiePolicy.storeIfMade
+        let savedRevoke = SiteCookiePolicy.storeForRevoke
+        SiteCookiePolicy.defaults = defaults
+        SiteCookiePolicy.ruleStore = nil
+        SiteCookiePolicy.storeIfMade = { _ in nil }
+        SiteCookiePolicy.storeForRevoke = { _ in nil }
+        SiteCookiePolicy.logInteraction = { _, _, done in done() }
+        SiteCookiePolicy.clearStatistics = { _ in }
+        SiteCookiePolicy.openTopSites = { _ in [] }
+        defer {
+            SiteCookiePolicy.defaults = savedDefaults
+            SiteCookiePolicy.ruleStore = savedRuleStore
+            SiteCookiePolicy.logInteraction = savedLog
+            SiteCookiePolicy.clearStatistics = savedClear
+            SiteCookiePolicy.openTopSites = savedOpen
+            SiteCookiePolicy.storeIfMade = savedStoreIfMade
+            SiteCookiePolicy.storeForRevoke = savedRevoke
+            defaults.removeScratchSuite(suite)
+        }
+        try await body(UUID())
+    }
+
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    @Test func prepareRulesWaitsForQueuedAllowanceLog() async throws {
+        try await withScratchPolicy { profile in
+            let store = WKWebsiteDataStore.nonPersistent()
+            var pending: [(URL, () -> Void)] = []
+            SiteCookiePolicy.logInteraction = { url, _, done in pending.append((url, done)) }
+            #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "login.example.com", in: profile))
+            SiteCookiePolicy.applyAllowances(to: store, in: profile)
+            let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 100, height: 100), configuration: WKWebViewConfiguration())
+            var finished = false
+            let run = Task { @MainActor in
+                await SiteCookiePolicy.prepareRules(in: webView, profile: profile)
+                finished = true
+            }
+            #expect(await until { pending.count == 1 })
+            try? await Task.sleep(for: .milliseconds(50))
+            #expect(!finished)
+            #expect(pending.first?.0.absoluteString == "https://login.example.com")
+            pending.removeFirst().1()
+            await run.value
+            #expect(finished)
+        }
+    }
+
+    @Test func forgettingBlockOnlyChoicesDoesNotClearStatistics() async throws {
+        try await withScratchPolicy { profile in
+            let store = WKWebsiteDataStore.nonPersistent()
+            var cleared = 0
+            SiteCookiePolicy.storeForRevoke = { _ in store }
+            SiteCookiePolicy.clearStatistics = { _ in cleared += 1 }
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "example.com", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(SiteCookiePolicy.forgetAll(in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(cleared == 0)
+        }
+    }
+
+    @Test func topSitesKeepsOnlyHTTPPagesOfTheProfile() throws {
+        let space = UUID()
+        let example = Tab(url: URL(string: "https://example.com/")!, title: "Example", spaceID: space)
+        let sub = Tab(url: URL(string: "http://sub.example.com/")!, title: "Sub", spaceID: space)
+        let settings = Tab(url: URL(string: "zigzag://settings")!, title: "Settings", spaceID: space)
+        let privateTab = Tab(url: URL(string: "https://example.com/")!, title: "Private", spaceID: space)
+        privateTab.privateStore = .nonPersistent()
+        defer { [example, sub, settings, privateTab].forEach { $0.close() } }
+        let sites = SiteCookiePolicy.topSites(of: [example, sub, settings, privateTab], profile: Profile.defaultID)
+        #expect(sites.map(\.absoluteString) == ["https://example.com/", "http://sub.example.com/"])
+    }
+
+    @Test func settingTheSameChoiceDoesNothing() async throws {
+        try await withScratchPolicy { profile in
+            let store = WKWebsiteDataStore.nonPersistent()
+            var logged: [String] = [], cleared = 0
+            SiteCookiePolicy.storeIfMade = { _ in store }
+            SiteCookiePolicy.storeForRevoke = { _ in store }
+            SiteCookiePolicy.logInteraction = { url, _, done in logged.append(url.absoluteString); done() }
+            SiteCookiePolicy.clearStatistics = { _ in cleared += 1 }
+            #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "login.example.com", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            let loggedAfterAllow = logged
+            #expect(!SiteCookiePolicy.set(.allowSignIn, forSite: "login.example.com", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(logged == loggedAfterAllow)
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "login.example.com", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            let clearedAfterBlock = cleared
+            #expect(!SiteCookiePolicy.set(.blockThirdParty, forSite: "login.example.com", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(cleared == clearedAfterBlock)
+        }
+    }
+
     @Test func choicesAreKeptPerProfileAndCoverSubdomains() throws {
         let suite = "CrossSiteCookiesTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
