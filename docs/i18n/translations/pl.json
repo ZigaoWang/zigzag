@@ -2161,6 +2161,46 @@
         }
       }
     },
+    "%lld passwords from %@ couldn’t be opened. Export your passwords from %@’s Passwords page as a CSV file, then choose it here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Nie udało się otworzyć %#@passwords@ z %2$@. Wyeksportuj swoje hasła ze strony haseł w %3$@ jako plik CSV, a następnie wybierz go tutaj."
+      },
+      "substitutions": {
+        "passwords": {
+          "argNum": 1,
+          "formatSpecifier": "lld",
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%arg hasła"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%arg haseł"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%arg haseł"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%arg hasła"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld passwords from %@ couldn’t be opened. Quit %@, then try again.": {
       "stringUnit": {
         "state": "translated",

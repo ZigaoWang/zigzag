@@ -51624,6 +51624,415 @@
         }
       }
     },
+    "%lld passwords from %@ couldn’t be opened. Export your passwords from %@’s Passwords page as a CSV file, then choose it here." : {
+      "comment" : "Problem in the Import window: how many passwords couldn't be opened, then a browser's name, like Firefox.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag konnte %#@passwords@ aus %2$@ nicht öffnen. Exportiere deine Passwörter auf der Passwortseite von %3$@ als CSV-Datei und wähle sie dann hier aus."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Passwort"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Passwörter"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@passwords@ from %2$@ couldn’t be opened. Export your passwords from %3$@’s Passwords page as a CSV file, then choose it here."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg password"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg passwords"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@passwords@ de %2$@. Exporta tus contraseñas como archivo CSV desde la página Contraseñas de %3$@ y elígelo aquí."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "No se pudieron abrir %arg contraseñas"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "No se pudo abrir %arg contraseña"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "No se pudieron abrir %arg contraseñas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ouvrir %#@passwords@ depuis %2$@. Dans %3$@, exportez vos mots de passe dans un fichier CSV depuis la page Mots de passe, puis choisissez ce fichier ici."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg mot de passe"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg mots de passe"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile aprire %#@passwords@ da %2$@. Esporta le tue password dalla pagina Password di %3$@ come file CSV, poi scegli il file qui."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg password"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg password"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@passwords@を%2$@から開けませんでした。%3$@の「パスワード」ページからパスワードをCSVファイルとして書き出してから、ここで選択してください。"
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg件のパスワード"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@의 %#@passwords@를 열 수 없습니다. %3$@의 암호 페이지에서 암호를 CSV 파일로 내보낸 다음 여기에서 선택하세요."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "암호 %arg개"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Openen van %#@passwords@ uit %2$@ is mislukt. Exporteer je wachtwoorden vanaf de pagina Wachtwoorden van %3$@ als CSV-bestand en kies dat hier."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wachtwoord"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wachtwoorden"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się otworzyć %#@passwords@ z %2$@. Wyeksportuj swoje hasła ze strony haseł w %3$@ jako plik CSV, a następnie wybierz go tutaj."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg haseł"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg haseł"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg hasła"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg hasła"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível abrir %#@passwords@ de %2$@. Exporte suas senhas da página Senhas de %3$@ como arquivo CSV e escolha-o aqui."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg senhas"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg senha"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg senhas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть %#@passwords@ из %2$@. Экспортируйте свои пароли на странице «Пароли» в %3$@ в файл CSV и выберите его здесь."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg пароля"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg паролей"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg пароль"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg пароля"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ tarayıcısından %#@passwords@ açılamadı. Parolalarınızı %3$@ tarayıcısının Parolalar sayfasından CSV dosyası olarak dışa aktarın, sonra buradan seçin."
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg parola"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg parola"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ 中有 %#@passwords@无法打开。请在 %3$@ 的“密码”页面将密码导出为 CSV 文件，然后在这里选择。"
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg 个密码"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ 中有 %#@passwords@無法開啟。請在 %3$@ 的「密碼」網頁將密碼匯出為 CSV 檔案，然後在這裡選取。"
+          },
+          "substitutions" : {
+            "passwords" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg 個密碼"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld passwords from %@ couldn’t be opened. Quit %@, then try again." : {
       "comment" : "Problem in the Import window: how many passwords couldn't be opened, then a browser's name, like Chrome.",
       "localizations" : {

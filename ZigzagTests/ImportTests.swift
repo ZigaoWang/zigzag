@@ -176,7 +176,7 @@ struct CSVImportTests {
     }
 }
 
-/// Against a profile built outside Zigzag by scripts/make_firefox_fixture.py from NSS's formats.
+/// Against profiles built outside Zigzag by scripts/make_firefox_fixture.py from NSS's formats.
 struct FirefoxDecryptionTests {
     var profile: URL {
         get throws {
@@ -185,27 +185,124 @@ struct FirefoxDecryptionTests {
         }
     }
 
+    private static let fixtures: URL = {
+        let repo = ProcessInfo.processInfo.environment["ZZ_REPO"].map { URL(fileURLWithPath: $0) }
+            ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        return repo.appendingPathComponent("ZigzagTests/Fixtures", isDirectory: true)
+    }()
+
+    /// Firefox's folder with copies of these profiles in it, each one's logins.json passed through `change`.
+    private func makeRoot(_ names: [String], change: (String, inout [[String: Any]]) -> Void = { _, _ in }) throws -> URL {
+        let root = try FileManager.default.scratchFolder("FirefoxDecryptionTests")
+        var ini = ""
+        for (i, name) in names.enumerated() {
+            let folder = root.appendingPathComponent(name)
+            try FileManager.default.copyItem(at: Self.fixtures.appendingPathComponent(name), to: folder)
+            // Only a folder with one is a profile in use.
+            try Data().write(to: folder.appendingPathComponent("places.sqlite"))
+            let file = folder.appendingPathComponent("logins.json")
+            var json = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            var logins = try #require(json["logins"] as? [[String: Any]])
+            change(name, &logins)
+            json["logins"] = logins
+            try JSONSerialization.data(withJSONObject: json).write(to: file)
+            ini += "[Profile\(i)]\nName=\(name)\nIsRelative=1\nPath=\(name)\n\n"
+        }
+        try Data(ini.utf8).write(to: root.appendingPathComponent("profiles.ini"))
+        return root
+    }
+
+    private func read(_ root: URL, primaryPassword: String = "") throws -> ImportBatch {
+        let firefox = try #require(FirefoxImporter.browsers.first { $0.name == "Firefox" })
+        return FirefoxImporter.read(firefox, [.passwords], primaryPassword: primaryPassword, in: root)
+    }
+
+    /// A field with one encrypted byte changed, this many from its end. In the last block it breaks the padding, before
+    /// it only the text.
+    private func damaged(_ field: Any?, fromEnd: Int = 1) throws -> String {
+        var data = try #require((field as? String).flatMap { Data(base64Encoded: $0) })
+        data[data.count - fromEnd] ^= 0xFF
+        return data.base64EncodedString()
+    }
+
     @Test func unwrapsTheLoginKeyWithNoPrimaryPassword() throws {
-        guard case .success(let key) = FirefoxImporter.key(in: try profile, primaryPassword: "") else { Issue.record("no key"); return }
-        #expect(key == Data(100..<124))
+        guard case .success(let keys) = FirefoxImporter.keys(in: try profile, primaryPassword: "") else { Issue.record("no key"); return }
+        #expect(keys.map(\.value) == [Data(100..<124)])
     }
 
     @Test func decryptsALogin() throws {
-        guard case .success(let key) = FirefoxImporter.key(in: try profile, primaryPassword: "") else { Issue.record("no key"); return }
+        guard case .success(let keys) = FirefoxImporter.keys(in: try profile, primaryPassword: "") else { Issue.record("no key"); return }
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: try profile.appendingPathComponent("logins.json"))) as? [String: Any]
         let login = try #require((json?["logins"] as? [[String: Any]])?.first)
-        let user = try #require(FirefoxImporter.decryptField(login["encryptedUsername"] as! String, key: key))
-        let password = try #require(FirefoxImporter.decryptField(login["encryptedPassword"] as! String, key: key))
+        let user = try #require(FirefoxImporter.decryptField(login["encryptedUsername"] as! String, keys: keys))
+        let password = try #require(FirefoxImporter.decryptField(login["encryptedPassword"] as! String, keys: keys))
         #expect(user.matches(SecretString("octocat")))
         #expect(password.matches(SecretString("zigzag-firefox-test")))
     }
 
     /// One primary password is typed for every profile; a profile without one still opens, whatever was typed.
     @Test func aProfileWithoutAPrimaryPasswordOpensWhateverWasTyped() throws {
-        guard case .success(let key) = FirefoxImporter.key(in: try profile, primaryPassword: "another profile's") else {
+        guard case .success(let keys) = FirefoxImporter.keys(in: try profile, primaryPassword: "another profile's") else {
             Issue.record("a profile with no primary password must open"); return
         }
-        #expect(key == Data(100..<124))
+        #expect(keys.map(\.value) == [Data(100..<124)])
+    }
+
+    /// Updated to Firefox 144: its AES key was added after the 3DES one, under the same id, with a certificate's key
+    /// of the same length between them. A login deleted with Sync on has nothing to bring over.
+    @Test func bothKeysOfAnUpdatedProfileOpenTheirLogins() throws {
+        let root = try makeRoot(["firefox-two-keys"])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let batch = try read(root)
+        #expect(batch.logins.map(\.url.absoluteString) == ["https://older.example", "https://newer.example"])
+        #expect(batch.logins.map(\.username) == ["octocat", "hubot"])
+        #expect(batch.logins.first?.password.matches(SecretString("zigzag-3des-test")) == true)
+        #expect(batch.logins.last?.password.matches(SecretString("zigzag-aes-test")) == true)
+        #expect(batch.problems.isEmpty)
+    }
+
+    /// NSS tries its other keys when the one a login names isn't there.
+    @Test func aLoginNamingNoKeyOfTheProfileStillOpens() throws {
+        guard case .success(let keys) = FirefoxImporter.keys(in: Self.fixtures.appendingPathComponent("firefox-two-keys"), primaryPassword: "") else {
+            Issue.record("no key"); return
+        }
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.fixtures.appendingPathComponent("firefox-two-keys/logins.json"))) as? [String: Any]
+        let field = try #require((json?["logins"] as? [[String: Any]])?[1]["encryptedPassword"] as? String)
+        let renamed = keys.map { FirefoxImporter.Key(id: Data([1]) + $0.id, value: $0.value) }
+        #expect(FirefoxImporter.decryptField(field, keys: renamed)?.matches(SecretString("zigzag-aes-test")) == true)
+    }
+
+    @Test func passwordsThatWontOpenAreCountedAcrossProfiles() throws {
+        let root = try makeRoot(["firefox-profile", "firefox-two-keys"]) { name, logins in
+            logins[0]["encryptedPassword"] = try? damaged(logins[0]["encryptedPassword"], fromEnd: name == "firefox-profile" ? 1 : 24)
+        }
+        defer { try? FileManager.default.removeItem(at: root) }
+        let batch = try read(root)
+        #expect(batch.logins.map(\.username) == ["hubot"])
+        #expect(batch.problems.map(\.fix) == [.exportFromApplePasswords])
+        #expect(batch.problems.first?.message.contains("2") == true)
+    }
+
+    @Test func noPasswordOpeningIsSaidOnce() throws {
+        let root = try makeRoot(["firefox-profile", "firefox-two-keys"]) { _, logins in
+            for i in logins.indices where logins[i]["encryptedPassword"] != nil {
+                logins[i]["encryptedPassword"] = try? damaged(logins[i]["encryptedPassword"])
+            }
+        }
+        defer { try? FileManager.default.removeItem(at: root) }
+        let batch = try read(root)
+        #expect(batch.logins.isEmpty)
+        #expect(batch.problems.map(\.fix) == [.exportFromApplePasswords])
+    }
+
+    /// CCCrypt would read past the end of a short IV.
+    @Test func aFieldWithAShortIVIsRefused() throws {
+        // (key id, (3DES, a 4-byte IV), 8 bytes).
+        let field = Data([0x30, 0x1F, 0x04, 0x01, 0x01, 0x30, 0x10, 0x06, 0x08, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x03, 0x07,
+                          0x04, 0x04, 0, 0, 0, 0, 0x04, 0x08, 0, 0, 0, 0, 0, 0, 0, 0])
+        let key = FirefoxImporter.Key(id: Data([1]), value: Data(100..<124))
+        #expect(NSSDER.parse(field)?.children.count == 3)
+        #expect(FirefoxImporter.decryptField(field.base64EncodedString(), keys: [key]) == nil)
     }
 }
 

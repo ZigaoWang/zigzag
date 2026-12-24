@@ -26,3 +26,10 @@
   Test: ImportStopTests.undoWithNothingToTakeBackSaysSo
 - Stopping also ends what is still waiting: browsers not started yet are not run, and extensions being prepared or downloaded are discarded rather than added.
   Test: ExtensionImportQueueTests.stoppingWhilePreparingThrowsAwayReadyAndInFlightAndStopsTheRest
+
+## Passwords from Firefox and Zen
+- A profile with the key Firefox 144 added beside its older one → the passwords saved under either key come over.
+  Test: FirefoxDecryptionTests.bothKeysOfAnUpdatedProfileOpenTheirLogins
+- Some passwords won't open → the others come over, and the browser's row says how many didn't and to export a CSV file from its Passwords page. When none open, it says their format can't be read, once. Ones deleted there aren't counted.
+  Test: FirefoxDecryptionTests.passwordsThatWontOpenAreCountedAcrossProfiles
+  Test: FirefoxDecryptionTests.noPasswordOpeningIsSaidOnce
