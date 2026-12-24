@@ -340,6 +340,14 @@ struct NowPlayingTests {
         }
     }
 
+    /// Paused before the page said what it plays: it counts as a file, so a press in the page doesn't start it again.
+    @Test func aPageThatHasntSaidWhatItPlaysCountsAsAFile() {
+        let webView = WKWebView()
+        var file = false
+        CaptureSound.shared.hold(in: webView) { file = true }
+        #expect(file)
+    }
+
     /// A file the page plays through Web Audio: a press beside its Play starts nothing, not even its audio context, and
     /// Play brings both back.
     @Test func aFilePlayedThroughWebAudioStaysPausedWithItsContext() async throws {

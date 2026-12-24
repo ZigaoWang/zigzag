@@ -727,8 +727,9 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
     }
 
     /// The tab is being paused from its Now Playing card: each frame keeps what it plays live, for `goOn`. `playsFile`
-    /// is called if one plays a file too, which the page has a Play for.
+    /// is called if one plays a file too, which the page has a Play for, or if the page hasn't said yet what it plays.
     func hold(in webView: WKWebView, playsFile: @escaping () -> Void) {
+        guard entries[ObjectIdentifier(webView)]?.webView === webView else { playsFile(); return }
         run("hold()", in: webView) { if $0 as? Bool == true { playsFile() } }
     }
 
