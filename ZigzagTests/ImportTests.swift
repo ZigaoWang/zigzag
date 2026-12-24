@@ -307,6 +307,13 @@ struct FirefoxDecryptionTests {
         #expect(batch.problems.isEmpty)
     }
 
+    /// Firefox saves a password with a tab in it, so one isn't taken for damaged.
+    @Test func aPasswordWithATabStillOpens() {
+        let field = "MDoEEPgAAAAAAAAAAAAAAAAAAAEwFAYIKoZIhvcNAwcECAABAgMEBQYHBBA6w/ZB8pAKmN9B7UvJ1QNq"
+        let key = FirefoxImporter.Key(id: Data([1]), value: Data(100..<124))
+        #expect(FirefoxImporter.decryptField(field, keys: [key])?.matches(SecretString("zigzag\ttab-test")) == true)
+    }
+
     /// CCCrypt would read past the end of a short IV.
     @Test func aFieldWithAShortIVIsRefused() throws {
         // (key id, (3DES, a 4-byte IV), 8 bytes).

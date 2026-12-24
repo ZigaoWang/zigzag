@@ -207,10 +207,12 @@ nonisolated enum FirefoxImporter {
         // The key it names, then the others, as NSS does. A certificate's key can be as long as an AES one.
         let id = root.children[0].bytes
         for key in keys.filter({ $0.id == id }) + keys.filter({ $0.id != id }) where key.value.count == cipher.keyLength {
-            // The wrong key can still end in valid padding; a username or password is always UTF-8.
-            if let plain = crypt(CCAlgorithm(cipher.algorithm), key: key.value, iv: iv, data: ciphertext), String(data: plain, encoding: .utf8) != nil {
-                return SecretString(data: plain)
-            }
+            guard var plain = crypt(CCAlgorithm(cipher.algorithm), key: key.value, iv: iv, data: ciphertext) else { continue }
+            defer { plain.resetBytes(in: 0..<plain.count) }
+            // The wrong key can still end in valid padding; a username or password is always UTF-8. Checked byte by byte,
+            // so it never becomes a String; control characters are fine, Firefox saves them.
+            let damaged = transcode(plain.makeIterator(), from: UTF8.self, to: UTF8.self, stoppingOnError: true) { _ in }
+            if !damaged { return SecretString(data: plain) }
         }
         return nil
     }
@@ -243,10 +245,12 @@ nonisolated enum FirefoxImporter {
                         d.baseAddress, data.count, o.baseAddress, outCount, &moved)
             } } }
         }
+        defer { out.resetBytes(in: 0..<out.count) }
         // The padding is checked here: CCCrypt also succeeds with the wrong key.
         guard status == kCCSuccess, let pad = out.last, (1...block).contains(Int(pad)),
               out.suffix(Int(pad)).allSatisfy({ $0 == pad }) else { return nil }
-        return out.dropLast(Int(pad))
+        // A copy of its own, so clearing `out` doesn't clear what's handed back.
+        return Data(out.dropLast(Int(pad)))
     }
 
     // MARK: Bookmarks and history
