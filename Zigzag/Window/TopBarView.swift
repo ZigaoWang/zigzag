@@ -257,7 +257,8 @@ final class TopBarView: NSView {
         let first = leads ? next() : nil
         let rects = (0..<buttons).map { _ in next() }
         let last = sidebarButton && onRight ? trailingToggle(width: width) : nil
-        let start = x + Tokens.Space.x2, h = Tokens.Sidebar.addressHeight
+        // The gap is after what stands before it: with nothing there, the tools start at the inset they end at.
+        let start = x + (leads || buttons > 0 || trafficLightsWidth > 0 ? Tokens.Space.x2 : 0), h = Tokens.Sidebar.addressHeight
         let end = min(width - trailingInset, last.map { $0.minX - Tokens.Space.x2 } ?? .infinity)
         let tools = accessory > 0 ? NSRect(x: max(start, end - accessory), y: 0, width: min(accessory, max(0, end - start)), height: height) : nil
         let addressEnd = tools.map { $0.minX - Tokens.Space.x2 } ?? end
@@ -299,10 +300,11 @@ final class TopBarView: NSView {
     /// `onCard`: the bar is the top of the page's card, in the page's color. The card's right edge is then an edge
     /// the address has to keep clear of too, framed as well: it ends `Sidebar.edge` before it. (The first button
     /// needs nothing more: its glyph sits that far inside its target.) On the plain bar, over Settings or a PDF,
-    /// there's no such edge beside the address, and the frame's own inset is all the room it needs.
-    static func insets(bar: NSRect, page: NSRect, window: NSRect, onCard: Bool = false) -> (leading: CGFloat, trailing: CGFloat) {
+    /// there's no such edge beside the address, and the frame's own inset is all the room it needs. `toolsLead`: on
+    /// that card with the address in the sidebar, the page's tools come first and keep that far from its left edge too.
+    static func insets(bar: NSRect, page: NSRect, window: NSRect, onCard: Bool = false, toolsLead: Bool = false) -> (leading: CGFloat, trailing: CGFloat) {
         let inset = edgeInset(page: page, window: window)
-        return (page.minX - bar.minX + inset, bar.maxX - page.maxX + (onCard ? Tokens.Sidebar.edge : inset))
+        return (page.minX - bar.minX + (toolsLead ? Tokens.Sidebar.edge : inset), bar.maxX - page.maxX + (onCard ? Tokens.Sidebar.edge : inset))
     }
 
     // MARK: Split view
@@ -364,6 +366,8 @@ final class TopBarView: NSView {
     /// Each control showing here and where it goes.
     private var places: [(view: NSView, frame: NSRect)] {
         let holdsAddress = self.holdsAddress
+        // They come and go with the address.
+        let buttons = holdsAddress ? self.buttons : []
         // A path can run on for the whole bar; a site's name alone never has.
         let fitting = pill.full == nil ? pill.fittingWidth : min(pill.fittingWidth, PaneHeaderView.addressMaxWidth)
         func frames(accessory: CGFloat, alone: Bool = false) -> Frames {

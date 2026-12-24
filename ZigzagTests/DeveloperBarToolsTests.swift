@@ -124,6 +124,38 @@ struct DeveloperBarToolsTests {
         #expect((right.accessory?.maxX ?? 0) < (right.sidebarButton?.minX ?? 0))
     }
 
+    /// With the address in the sidebar nothing stands before the tools: they start as far in as they end.
+    @Test func toolsAloneKeepOneInsetFromBothEnds() throws {
+        let edge = Tokens.Sidebar.edge
+        let alone = try #require(TopBarView.frames(width: 900, buttons: 0, trafficLightsWidth: 0, trailingInset: edge, accessory: 900).accessory)
+        #expect(alone.minX == edge && alone.maxX == 900 - edge)
+        // After Back, Forward and Reload, or the traffic lights, there's a gap.
+        let after = TopBarView.frames(width: 900, buttons: 3, trafficLightsWidth: 0, trailingInset: edge, accessory: 900)
+        #expect(after.accessory?.minX == after.buttons[2].maxX + Tokens.Space.x2)
+        let lit = TopBarView.frames(width: 900, buttons: 0, trafficLightsWidth: 52, trailingInset: edge, accessory: 900)
+        #expect((lit.accessory?.minX ?? 0) >= Tokens.Sidebar.lightsX + 52 + Tokens.Space.x2)
+        // Framed, on the page's card, that's from the card's edges.
+        let window = NSRect(x: 0, y: 0, width: 1200, height: 800)
+        let bar = BrowserRootView.topBarFrame(in: window, sidebarVisible: true, sidebarWidth: 240)
+        let page = BrowserRootView.pageArea(in: window, sidebarVisible: true, sidebarWidth: 240, edgeToEdge: false, borderless: false, topBar: true)
+        let ends = TopBarView.insets(bar: bar, page: page, window: window, onCard: true, toolsLead: true)
+        #expect(bar.minX + ends.leading == page.minX + edge && bar.maxX - ends.trailing == page.maxX - edge)
+    }
+
+    /// The address going back to the sidebar takes its buttons with it, and leaves no room for them before the tools.
+    @Test func theToolsTakeTheRoomTheAddressLeaves() {
+        let bar = TopBarView(frame: NSRect(x: 0, y: 0, width: 1200, height: TopBarView.height))
+        let buttons = [NSView(), NSView(), NSView()], address = NSView()
+        bar.hold(buttons: buttons, address: address)
+        let tools = DeveloperBarTools()
+        bar.accessory = tools
+        bar.layoutSubtreeIfNeeded()
+        (buttons + [address]).forEach { $0.removeFromSuperview() }
+        bar.needsLayout = true
+        bar.layoutSubtreeIfNeeded()
+        #expect(tools.frame.minX == Tokens.Sidebar.edge && tools.frame.maxX == 1200 - Tokens.Sidebar.edge)
+    }
+
     @Test func theAddressKeepsItsRoomBesideTheTools() {
         let bar = TopBarView(frame: NSRect(x: 0, y: 0, width: 440, height: TopBarView.height))
         let address = NSView()

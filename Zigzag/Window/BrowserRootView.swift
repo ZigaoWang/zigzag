@@ -3568,7 +3568,8 @@ final class BrowserRootView: SpaceFrameView {
         topBar.frame = bar
         // Mid-slide the controls sit where the bar will be; moved by Autohide, they go with the bar.
         topBar.rowTop = barOffset > 0 ? 0 : topBarFrame.minY - bar.minY
-        (topBar.leadingInset, topBar.trailingInset) = TopBarView.insets(bar: bar, page: pageAreaFrame, window: bounds, onCard: addressEndsOnCard)
+        (topBar.leadingInset, topBar.trailingInset) = TopBarView.insets(bar: bar, page: pageAreaFrame, window: bounds, onCard: addressEndsOnCard,
+                                                                        toolsLead: paintsTopBar && !topBar.holdsAddress)
         // Center the site pill over the page, as in split panes.
         topBar.addressCenter = pageAreaFrame.midX - bar.minX
         let frames = tileFrames
