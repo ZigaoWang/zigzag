@@ -591,4 +591,41 @@ struct FolderRowClickTests {
         #expect(list.externalDropTarget == folder)
         list.externalHover(at: nil)
     }
+
+    /// Something carried from elsewhere taps the trackpad at each new place that takes it, as a row of this list does.
+    @Test func eachNewTargetTapsForSomethingFromElsewhere() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.addSpace(name: "Taps").id
+        let pages = Library.shared.appendBookmarks(
+            (0..<3).map { (URL(string: "http://127.0.0.1:9/taps/\($0)")!, "Page \($0)") }, to: space, folders: [[], [], []])
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let host = Host(manager)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 400), styleMask: [.borderless],
+                              backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let list = SidebarListView(frame: NSRect(x: 0, y: 0, width: 240, height: 400))
+        window.contentView?.addSubview(list)
+        list.delegate = host
+        list.reload(animated: false)
+        SidebarDragTiming.reset()
+        SidebarDragTiming.measured = true
+        defer { SidebarDragTiming.measured = false; SidebarDragTiming.reset() }
+
+        let carried = TabManager.RowPage.pinned(pages[2].id)
+        func hover(over index: Int) throws {
+            let row = try #require(list.bookmarkRow(pages[index].id))
+            let point = window.convertPoint(toScreen: row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil))
+            list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(pages[2].id), joining: carried)
+        }
+        try hover(over: 0)
+        #expect(SidebarDragTiming.taps == 1)
+        try hover(over: 0)
+        #expect(SidebarDragTiming.taps == 1)
+        try hover(over: 1)
+        #expect(SidebarDragTiming.taps == 2)
+        list.externalHover(at: nil)
+    }
 }

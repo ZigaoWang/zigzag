@@ -2766,6 +2766,7 @@ final class SidebarListView: NSView {
     func externalHover(at screenPoint: NSPoint?, allowsPinned: Bool = false, allowsTabs: Bool = true,
                        carrying: SidebarItem? = nil, joining: TabManager.RowPage? = nil, leaving: Bool = false) -> SidebarDrop? {
         lastExternalHover = (screenPoint, allowsPinned, allowsTabs, carrying, joining, leaving)
+        moveTick &+= 1
         var split: SplitDrop?
         if let joining, let screenPoint, let window {
             split = middle(at: convert(window.convertPoint(fromScreen: screenPoint), from: nil), for: joining, leaving: leaving)
