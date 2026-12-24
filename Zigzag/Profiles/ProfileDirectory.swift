@@ -274,6 +274,8 @@ nonisolated enum ProfileKey: String, CaseIterable {
     case sitePermissions = "SitePermissions"
     /// The answers that aren't yes or no: a pop-up's destination, a handoff's choice, a screen picker's (#802).
     case sitePermissionActions = "SitePermissionActions"
+    /// One-day grants: the action and its expiry, per profile (#1018).
+    case sitePermissionTemporary = "SitePermissionTemporary"
     /// Certificates a site is always sent, per profile (#802).
     case clientCertificateChoices = "ClientCertificateChoices"
     /// The profile's proxy setting, Settings › Network (#996). Stays on this Mac.

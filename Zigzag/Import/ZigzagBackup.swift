@@ -580,13 +580,14 @@ struct ZigzagBackup {
         "ReaderFace", "ReaderSize", "ReaderTheme", "ReaderWidth",
         // Per site
         "SiteBoosts", "ZoomLevels", "DarkPagesOnSites", "DarkPagesOffSites", "DarkPagesForcedSites", "SitePermissions", "SitePermissionActions",
+        "SitePermissionTemporary",
         "UserAgentSites", "KeepAwakeSites", "FullScreenPageSites", "FullScreenScreenSites", "SiteIcons",
         // Developer
         "DeveloperTools", "DeveloperToolsInBar", "DeveloperPageSizes", "DevelopmentSites",
     ]
 
     /// Per-profile choices a backup carries.
-    static let profileSettingKeys: Set<ProfileKey> = [.extensionsOffSites, .sitePermissions, .sitePermissionActions, .offersToSavePasswords, .fillsPasswords, .keptCookieSites, .clearsCookiesOnQuit]
+    static let profileSettingKeys: Set<ProfileKey> = [.extensionsOffSites, .sitePermissions, .sitePermissionActions, .sitePermissionTemporary, .offersToSavePasswords, .fillsPasswords, .keptCookieSites, .clearsCookiesOnQuit]
 
     /// Whether `key` is a setting a backup carries, and whose: nil for Zigzag's own, a profile's ID for a profile's.
     static func settingOwner(_ key: String) -> (carried: Bool, profile: UUID?) {
@@ -614,14 +615,18 @@ struct ZigzagBackup {
     @discardableResult
     static func apply(_ settings: Settings, to defaults: UserDefaults, profiles: Set<UUID>, icons: [String: String] = [:]) -> Int {
         var count = 0
+        var appliedTemporary = false
+        let temporaryKey = ProfileKey.sitePermissionTemporary.rawValue
         for (key, value) in settings.values {
             let owner = settingOwner(key)
             guard owner.carried, owner.profile.map(profiles.contains) ?? true else { continue }
             var value = value
             if key == "SiteIcons", case .dictionary(let sites) = value { value = .dictionary(remapped(sites, icons: icons)) }
             defaults.set(value.object, forKey: key)
+            if key == temporaryKey || key.hasPrefix(temporaryKey + ".") { appliedTemporary = true }
             count += 1
         }
+        if appliedTemporary { SitePermissions.rescheduleTemporaryExpiry() }
         return count
     }
 

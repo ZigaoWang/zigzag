@@ -36,6 +36,19 @@ nonisolated struct PermissionAction {
     }
 }
 
+/// How long a site's permission answer holds: for this page, for one day, or for the site until changed.
+nonisolated enum PermissionScope: Equatable {
+    case page, oneDay, site
+
+    var title: String {
+        switch self {
+        case .page: String(localized: "This time", comment: "Duration choice on a site's permission question: the answer holds for this page only.")
+        case .oneDay: String(localized: "For One Day", comment: "Duration choice on a site's permission question: the answer holds for this site for 24 hours, then asks again.")
+        case .site: String(localized: "Always on this site", comment: "Duration choice on a site's permission question: the answer is remembered for this site.")
+        }
+    }
+}
+
 /// The chosen action, and whether it's kept for the site or only the current page.
 nonisolated struct PermissionAnswer {
     let action: String
@@ -46,12 +59,16 @@ nonisolated struct PermissionAnswer {
     /// Index of the chosen duration when more than two are offered. Zero is This time, so existing answers keep their
     /// meaning.
     let scopeIndex: Int
+    /// The duration chosen on a question with a scope dropdown, or nil when the answer came from a Remember checkbox
+    /// or a caller that doesn't use one.
+    let scope: PermissionScope?
 
-    init(action: String, remember: Bool, scopeIndex: Int = 0, choice: String? = nil) {
+    init(action: String, remember: Bool, scopeIndex: Int = 0, choice: String? = nil, scope: PermissionScope? = nil) {
         self.action = action
         self.remember = remember
         self.scopeIndex = scopeIndex
         self.choice = choice
+        self.scope = scope
     }
 }
 
