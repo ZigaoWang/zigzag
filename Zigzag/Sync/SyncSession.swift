@@ -231,6 +231,8 @@ final class SyncSession {
     var onZoneGone: (() -> Void)?
     /// Called when the server's version of something is needed before it can be sent again.
     var onNeedsFetch: (() -> Void)?
+    /// Called when a fetch is needed once `folderMoveWait` is over.
+    var onNeedsLaterFetch: (() -> Void)?
     /// Called while the first sync waits for another Mac's to finish going up: read again on the retry schedule.
     var onWaiting: (() -> Void)?
     /// Called when sync starts over here as a first sync (this Mac's claim was taken over).
@@ -607,8 +609,9 @@ final class SyncSession {
     /// When this Mac's own saves went through, by record name, this launch.
     private var ownSaves: [String: Date] = [:]
 
-    /// A fetch is done: the first sync merges, later ones settle what came.
-    func fetchFinished() {
+    /// A fetch is done: the first sync merges, later ones settle what came. `zoneRead`: it read all there is, so what
+    /// didn't come isn't in iCloud yet.
+    func fetchFinished(zoneRead: Bool = true) {
         guard !isClosed else { return }
         if !state.merged {
             firstSyncOrWait()
@@ -620,7 +623,7 @@ final class SyncSession {
                 decideGone(name)
             }
             state.goneAsked = []
-            followFolders()
+            if zoneRead { followFolders() }
         }
         state.lastSynced = now()
         onChange?()
@@ -630,17 +633,25 @@ final class SyncSession {
     private var waiting: Set<String> = []
     /// Pages and folders in another space than their folder once the last fetch was done, as they'd be in its space.
     private var strays: [String: SyncItem] = [:]
+    /// Since when `strays` has been the same.
+    private var straysSince = Date.distantPast
 
-    /// A page or folder whose folder is in another space waits one fetch for the rest of a move read halfway. Still so
-    /// after the next, it was pinned or changed there while the folder moved elsewhere: it goes where its folder is.
+    /// How long pages wait for the rest of their folder's move, with no more of it arriving.
+    static let folderMoveWait: TimeInterval = 60
+
+    /// A page or folder whose folder is in another space waits for the rest of a move read halfway. Still so a minute
+    /// later, it was pinned or changed there while the folder moved elsewhere: it goes where its folder is.
     private func followFolders() {
         guard !waiting.isEmpty, host.read().choices.spaces else { strays = [:]; return }
         // What changed here first, so laying out doesn't undo it.
         localChanged()
         let found = SyncMapping.strays(state.base.filter { !state.heldNames.contains($0.key) }, held: waiting, unsent: state.unsent,
                                        kept: keptNames, gone: gone)
-        // All together: a page put right without the folder it's in would fall out of it.
-        guard !found.isEmpty, found == strays else { strays = found; return }
+        // All together: a page put right without the folder it's in would fall out of it. The clock may have been set back.
+        let now = now()
+        if found != strays || now < straysSince { (strays, straysSince) = (found, now) }
+        guard !strays.isEmpty else { return }
+        guard now.timeIntervalSince(straysSince) >= Self.folderMoveWait else { onNeedsLaterFetch?(); return }
         strays = [:]
         follow(found)
         layOut()

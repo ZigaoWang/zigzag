@@ -342,7 +342,9 @@
 - A folder moved to another space, read before its pages → the pages wait until they've moved too; nothing is left behind or sent back.
   Test: SyncTests.aFolderMovedToAnotherSpaceAndReadInPartsKeepsItsPages
   Test: SyncTests.aFolderMovedToAnotherSpaceAndReadAfterItsPagesKeepsThem
-- A page pinned in a folder, or a folder put in it, while another Mac moves that folder to another space → after one more fetch it's in the folder, in its new space, on every Mac. The page's own later move still wins. A page an earlier Zigzag left hidden this way comes back the same way.
+- The rest of a folder's move doesn't come within a minute (the other Mac went to sleep halfway) → its pages follow the folder here. While more of it keeps coming, or the zone can't be read, they wait.
+  Test: SyncTests.aFoldersMoveStillArrivingIsntPutRightHalfway
+- A page pinned in a folder, or a folder put in it, while another Mac moves that folder to another space → a minute or so after the move is read, it's in the folder, in its new space, on every Mac. The page's own later move still wins. A page an earlier Zigzag left hidden this way comes back the same way.
   Test: SyncTests.aPagePinnedInAFolderWhileAnotherMacMovesItGoesWithIt
   Test: SyncTests.aFolderChangedWhileItsPageWaitsWithItKeepsThePage
   Test: SyncTests.aPageLeftHiddenByItsFoldersMoveComesBackInIt

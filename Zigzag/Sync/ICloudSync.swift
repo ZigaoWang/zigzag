@@ -239,6 +239,7 @@ final class ICloudSync {
     private let settledSaveDebouncer = Debouncer(delay: 30, maxWait: 30)
     private var mergedSaved = false
     private let pushDebouncer = Debouncer(delay: 1, maxWait: 5)
+    private let laterFetchDebouncer = Debouncer(delay: SyncSession.folderMoveWait + 5)
     private var timer: Timer?
     private var lastFetch = Date.distantPast
     private var connecting = false
@@ -518,6 +519,9 @@ final class ICloudSync {
         session.onNeedsFetch = { [weak self] in
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self?.pushDebouncer.call { self?.fetchSoon(after: 0) } }
         }
+        session.onNeedsLaterFetch = { [weak self] in
+            self?.laterFetchDebouncer.call { self?.fetchSoon(after: 0) }
+        }
         self.session = session
         watchLibrary()
         session.checkAfterLaunch()
@@ -541,6 +545,7 @@ final class ICloudSync {
         timer = nil
         network?.cancel()
         network = nil
+        laterFetchDebouncer.cancel()
         retry.reset()
         refused = [:]
         typeRetries.values.forEach { $0() }
@@ -1693,7 +1698,8 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
         case .didFetchChanges:
             fetchStarted = nil
             guard session.state.merged else { break }
-            session.fetchFinished()
+            // This says nothing of a fetch that failed: only `fetchZone` knows it read everything.
+            session.fetchFinished(zoneRead: false)
             owner?.retry.succeeded()
             owner?.engineEvent(.synced(session.state.lastSynced))
         case .didSendChanges:

@@ -171,6 +171,12 @@ import Testing
         }
     }
 
+    /// A sync once the wait for the rest of a folder's move is over.
+    func syncLater() {
+        clock += SyncSession.folderMoveWait
+        sync()
+    }
+
     /// A sync that throws while iCloud refuses it.
     func trySync() throws {
         if failing > 0 {
@@ -2586,10 +2592,11 @@ extension SyncTests {
         a.edit { $0.moveFolder("F", from: "One", to: "Two") }
         a.sync()
         let changes = cloud.changes(since: before)
-        // B reads the page, and another fetch ends before the folder comes.
+        // B reads the page, and the folder doesn't come for a minute.
         b.clock = a.clock + 5
         b.session.fetched(changes.records.filter { !$0.name.hasPrefix("folder.") }, deleted: changes.deleted)
         b.session.fetchFinished()
+        b.clock += SyncSession.folderMoveWait
         b.session.fetchFinished()
         b.clock += 1
         b.session.fetched(changes.records.filter { $0.name.hasPrefix("folder.") }, deleted: [])
@@ -2599,6 +2606,33 @@ extension SyncTests {
             #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
             #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f"], "\(n)")
         }
+    }
+
+    @Test func aFoldersMoveStillArrivingIsntPutRightHalfway() throws {
+        let pages = ["f1", "f2", "f3"].map { Sample.page($0) }
+        let (cloud, a, b) = twoMacs(oneAndTwo([BookmarkFolder(name: "F", bookmarkIDs: pages.map(\.id))], pages))
+        let before = cloud.changes(since: 0).token
+        a.edit { $0.moveFolder("F", from: "One", to: "Two") }
+        a.sync()
+        let changes = cloud.changes(since: before).records
+        let moved = changes.filter { $0.name.hasPrefix("page.") }
+        try #require(moved.count == 3)
+        // B reads the folder, then a page of it each minute; each catch-up ends two fetches, one right after the other.
+        b.clock = a.clock + 5
+        for part in [changes.filter { $0.name.hasPrefix("folder.") }, [moved[0]], [moved[1]]] {
+            b.session.fetched(part, deleted: [])
+            b.session.fetchFinished()
+            b.session.fetchFinished()
+            #expect(b.saves.isEmpty, "\(b.saves)")
+            b.clock += SyncSession.folderMoveWait
+        }
+        // A fetch that couldn't read the zone says nothing about the last page.
+        b.session.fetchFinished(zoneRead: false)
+        #expect(b.saves.isEmpty, "\(b.saves)")
+        b.session.fetched([moved[2]], deleted: [])
+        b.session.fetchFinished()
+        #expect(b.saves.isEmpty, "\(b.saves)")
+        #expect(b.library.titles(inFolder: "F", of: "Two") == ["f1", "f2", "f3"])
     }
 
     @Test func aPagePinnedInAFolderWhileAnotherMacMovesItGoesWithIt() {
@@ -2612,7 +2646,7 @@ extension SyncTests {
         b.edit { $0.pin(Sample.page("deeper"), inFolder: "Inner", of: "One") }
         b.edit { $0.editSpace("One") { $0.folders?.append(BookmarkFolder(name: "Made", parentID: folder.id)) } }
         b.edit { $0.pin(Sample.page("made"), inFolder: "Made", of: "One") }
-        b.sync(); a.sync(); b.sync(); a.sync()
+        b.sync(); a.sync(); b.sync(); a.syncLater(); b.sync()
         for (n, mac) in [("a", a), ("b", b)] {
             #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
             #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f", "i", "new", "deeper", "made"], "\(n)")
@@ -2637,8 +2671,9 @@ extension SyncTests {
         // While both wait on A, B folds the new folder: only the page is as A last saw it.
         b.edit { $0.editSpace("One") { space in if let i = space.folders?.firstIndex(where: { $0.name == "Made" }) { space.folders?[i].isOpen = false } } }
         b.send()
+        a.clock += SyncSession.folderMoveWait
         a.fetch()
-        a.sync(); b.sync(); a.sync(); b.sync()
+        a.syncLater(); b.sync()
         for (n, mac) in [("a", a), ("b", b)] {
             #expect(mac.library.titles(inFolder: "Made", of: "Two") == ["made"], "\(n)")
             #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f", "made"], "\(n)")
@@ -2662,7 +2697,7 @@ extension SyncTests {
             if case .saved(let record) = cloud.save(moved) { a.session.saved([record]) } else { Issue.record("the page wasn't saved") }
             if case .failed(let failure) = cloud.save(refused) { a.session.saveFailed(folderName, failure) } else { Issue.record("the folder was saved") }
         }
-        a.sync(); b.sync(); a.sync(); b.sync()
+        a.sync(); b.sync(); a.syncLater(); b.sync()
         for (n, mac) in [("a", a), ("b", b)] {
             #expect(mac.library.titles(inFolder: "F", of: "One") == ["f"], "\(n)")
             #expect(mac.library.space(named: "One")?.folders?.first?.isOpen == false, "\(n)")
@@ -2692,17 +2727,22 @@ extension SyncTests {
         let (_, b) = try twoMacsWithAPageLeftBehind()
         b.library.choices.spaces = false
         let sent = b.sent
-        for _ in 0..<3 { b.sync() }
+        for _ in 0..<3 { b.syncLater() }
         #expect(b.sent == sent)
     }
 
     @Test func aPageLeftHiddenByItsFoldersMoveComesBackInIt() throws {
         let (a, b) = try twoMacsWithAPageLeftBehind()
-        // The rest of a move may still be on its way: nothing is sent after one fetch.
+        // The rest of a move may still be on its way: nothing is sent for a minute, and then another fetch is asked for.
         let sent = a.sent
+        var asked = 0
+        a.session.onNeedsLaterFetch = { asked += 1 }
         a.sync()
-        #expect(a.sent == sent)
-        a.sync(); b.sync()
+        a.clock += SyncSession.folderMoveWait - 5
+        a.sync()
+        #expect(a.sent == sent && asked == 2)
+        a.syncLater(); b.sync()
+        #expect(asked == 2)
         for (n, mac) in [("a", a), ("b", b)] {
             #expect(mac.library.titles(inFolder: "F", of: "Two") == ["f"], "\(n)")
             #expect(mac.library.urls(in: "One") == ["o"], "\(n)")
@@ -2718,7 +2758,7 @@ extension SyncTests {
         // B takes the page out of the folder, and A puts it in the folder's new space before that arrives.
         b.edit { $0.editSpace("One") { $0.folders?[0].bookmarkIDs.removeLast() } }
         a.clock = b.clock + 10
-        a.sync()
+        a.sync(); a.syncLater()
         #expect(a.library.titles(inFolder: "F", of: "Two") == ["f", "new"])
         b.sync(); a.sync(); b.sync()
         for (n, mac) in [("a", a), ("b", b)] {
