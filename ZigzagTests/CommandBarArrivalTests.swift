@@ -102,7 +102,7 @@ import Testing
 
     /// Among other results an open tab says Switch to Tab without being chosen, so it's told apart from a page to
     /// open; the key is the chosen row's alone. With nothing typed they're all open tabs, and only the chosen one
-    /// says it (#1057).
+    /// says it; so too in New Split View, which brings the tab beside the page (#1057).
     @Test func anOpenTabSaysSoAmongOtherResults() {
         let space = Library.shared.spaces[0].id
         let manager = TabManager(spaceID: space)
@@ -128,6 +128,9 @@ import Testing
         #expect(saysSo() == [false, true, true, true] && showsKey() == [true, false, false, false])
         bar.step(1)
         #expect(saysSo() == [false, true, true, true] && showsKey() == [false, true, false, false])
+        bar.show(mode: .split)
+        bar.debugType("quillwort")
+        #expect(saysSo() == [false, false, false, false] && showsKey() == [true, false, false, false])
     }
 
     /// A long title takes the room a short address leaves, the address still whole; a long address leaves the title its

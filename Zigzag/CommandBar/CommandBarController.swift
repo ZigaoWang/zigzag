@@ -934,9 +934,10 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             panel.addSubview(row)
         }
         while rows.count > results.count { rows.removeLast().removeFromSuperview() }
-        // Before anything's typed they're all open tabs: saying so on each would tell nothing apart.
-        let mixed = results.contains { !$0.isOpenPage }
-        for (row, result) in zip(rows, results) { row.isCompact = isAnchored; row.configure(result, namesAction: mixed && result.isOpenPage) }
+        // Before anything's typed they're all open tabs: saying so on each would tell nothing apart. New Split View
+        // brings one beside the page rather than switching to it.
+        let namesOpenPages = mode != .split && results.contains { !$0.isOpenPage }
+        for (row, result) in zip(rows, results) { row.isCompact = isAnchored; row.configure(result, namesAction: namesOpenPages && result.isOpenPage) }
         selectedIndex = min(selectedIndex, max(0, results.count - 1))
         if !results.isEmpty { selectedIndex = 0 }
         updateSelection()
