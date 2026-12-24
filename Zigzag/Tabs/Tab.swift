@@ -4109,7 +4109,7 @@ extension Tab: WKNavigationDelegate {
             self.titleWaits = false
             guard !self.pageArrived || self.stoppedFor != nil else { self.takeTitle(of: webView); return }
             self.stoppedFor = nil
-            self.restoresPageState = false
+            self.keptState = nil
             ErrorPage.show(error: NSError(domain: ErrorPage.formDomain, code: 1), url: target, in: webView)
         }
     }
