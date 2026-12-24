@@ -229,6 +229,8 @@ struct ProfileChoiceTests {
         #expect(ProfileKey.sitePermissionActions.name(in: work) == "SitePermissionActions.\(work.uuidString)")
         #expect(ProfileKey.clientCertificateChoices.name(in: Profile.defaultID) == "ClientCertificateChoices")
         #expect(ProfileKey.clientCertificateChoices.name(in: work) == "ClientCertificateChoices.\(work.uuidString)")
+        #expect(ProfileKey.trustedCertificates.name(in: Profile.defaultID) == "TrustedCertificates")
+        #expect(ProfileKey.trustedCertificates.name(in: work) == "TrustedCertificates.\(work.uuidString)")
     }
 
     @Test func aRemovedProfileLeavesNoChoiceBehindAndTheFirstKeepsIts() throws {

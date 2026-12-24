@@ -626,6 +626,26 @@ extension CertificateTrustTests {
         }
     }
 
+    /// A profile that's deleted takes the servers trusted in it along; the first profile's stay.
+    @Test func aDeletedProfileLeavesNoTrustedServer() {
+        let library = Library.shared
+        let info = library.addProfile(name: "Certificate trust test")
+        let other = Profiles.shared.profile(info.id), first = Profiles.shared.default
+        defer {
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        withDefaults { defaults in
+            defer { CertificateExceptions.forgetRemembered(host: "10.0.0.12", port: 8443, of: first.id) }
+            #expect(CertificateExceptions.allow("10.0.0.12", port: 8443, certificate: Data([1]), in: first.store))
+            #expect(CertificateExceptions.allow("10.0.0.11", port: 8443, certificate: Data([2]), in: other.store))
+            #expect(defaults.dictionary(forKey: "TrustedCertificates.\(info.id.uuidString)")?.count == 1)
+            ProfileKey.forget(info.id, in: defaults)
+            #expect(defaults.object(forKey: "TrustedCertificates.\(info.id.uuidString)") == nil)
+            #expect(CertificateExceptions.rememberedSites(in: first.id).map(\.name) == ["10.0.0.12:8443"])
+        }
+    }
+
     /// A choice kept before there were profiles, app-wide, is still the first profile's choice.
     @Test func aChoiceKeptBeforeProfilesIsTheFirstProfiles() {
         withDefaults { defaults in

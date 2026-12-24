@@ -321,12 +321,6 @@ final class SharedQuestion {
     /// chose to trust, not whatever that host shows next.
     private static let trusted = NSMapTable<WKWebsiteDataStore, NSMutableDictionary>.weakToStrongObjects()
 
-    /// Local servers whose certificate you chose to trust for good, by host and port, as base64. A private window
-    /// never reads or writes them, so its choices still go with it. Kept per profile, as Chromium and Firefox keep
-    /// theirs: a choice in one profile is never another's. The first profile's are where they were kept before there
-    /// were profiles, so a choice made then is still the first profile's and no other's.
-    private static let rememberedKey = "TrustedCertificates"
-
     /// A local server whose certificate is trusted across launches: one web address, not one host with every port.
     struct RememberedSite: Equatable {
         let host: String
@@ -346,11 +340,11 @@ final class SharedQuestion {
         return (host.contains(":") ? "[\(host)]" : host) + ":\(port)"
     }
 
-    /// Where a profile keeps its remembered choices. The first profile's are where they were kept before profiles
-    /// existed, so an older choice is the first profile's and never a second profile's.
-    private static func rememberedKey(for profile: UUID) -> String {
-        profile == Profile.defaultID ? rememberedKey : "\(rememberedKey).\(profile.uuidString)"
-    }
+    /// Where a profile keeps the local servers whose certificate you chose to trust for good, by host and port, as
+    /// base64. A private window never reads or writes them, so its choices still go with it. Kept per profile, as
+    /// Chromium and Firefox keep theirs. The first profile's are where they were kept before profiles existed, so an
+    /// older choice is the first profile's and never a second profile's.
+    private static func rememberedKey(for profile: UUID) -> String { ProfileKey.trustedCertificates.name(in: profile) }
 
     /// The profile a store's choices are kept for. A private window's store is no profile's, and never remembers; a
     /// store that isn't a profile's at all (as in tests) reads the first profile's.
@@ -371,7 +365,7 @@ final class SharedQuestion {
     private static func shareOldChoices() {
         guard !defaults.bool(forKey: sharedOldChoicesKey) else { return }
         defaults.set(true, forKey: sharedOldChoicesKey)
-        guard let old = defaults.dictionary(forKey: rememberedKey), !old.isEmpty else { return }
+        guard let old = defaults.dictionary(forKey: rememberedKey(for: Profile.defaultID)), !old.isEmpty else { return }
         for id in Library.shared.profiles.map(\.id) where id != Profile.defaultID {
             let key = rememberedKey(for: id)
             if defaults.object(forKey: key) == nil { defaults.set(old, forKey: key) }

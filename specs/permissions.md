@@ -229,6 +229,8 @@
   Test: CertificateTrustTests.certificateProceedKeepsTheAddressAsWritten
 - A choice made in one profile → never read in another profile.
   Test: CertificateTrustTests.aRememberedChoiceIsTheProfilesOwn
+- A profile deleted → the servers trusted in it are forgotten with it.
+  Test: CertificateTrustTests.aDeletedProfileLeavesNoTrustedServer
 - A choice kept before there were profiles → still the first profile's choice.
   Test: CertificateTrustTests.aChoiceKeptBeforeProfilesIsTheFirstProfiles
 - A choice kept when choices were one list for every profile → every profile there was then keeps it, so nobody is asked again; a profile made later starts with none.

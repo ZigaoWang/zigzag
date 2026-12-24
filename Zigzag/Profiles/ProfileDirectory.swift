@@ -276,6 +276,8 @@ nonisolated enum ProfileKey: String, CaseIterable {
     case sitePermissionActions = "SitePermissionActions"
     /// Certificates a site is always sent, per profile (#802).
     case clientCertificateChoices = "ClientCertificateChoices"
+    /// Local servers whose certificate you chose to trust, per profile (#810).
+    case trustedCertificates = "TrustedCertificates"
     /// The profile's proxy setting, Settings › Network (#996). Stays on this Mac.
     case proxy = "Proxy"
     /// The profile's Secure DNS, Settings › Network (#996). Stays on this Mac.
