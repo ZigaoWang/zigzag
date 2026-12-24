@@ -1324,7 +1324,7 @@ extension PopupWindowController: FindBarHost {
     var focusedPaneFrame: NSRect { overlay.bounds }
     var findBarHeaderHeight: CGFloat { 0 }
     var findBarOverlay: NSView { overlay }
-    var findBarIsCovered: Bool { false }
+    var findBarIsCovered: Bool { MenuPanel.isOpen(in: window) }
     var findableWebView: WKWebView? { webView }
     var findablePDF: PDFViewerView? { nil }
 }

@@ -3374,7 +3374,7 @@ extension MiniWindowController: FindBarHost {
 
     var findBarHeaderHeight: CGFloat { promptTopRoom(for: nil) }
     var findBarOverlay: NSView { overlay }
-    var findBarIsCovered: Bool { commandBar.isVisible }
+    var findBarIsCovered: Bool { commandBar.isVisible || SitePanel.isOpen(in: window) || MenuPanel.isOpen(in: window) }
     var findableWebView: WKWebView? { movedOut ? nil : tab.webView }
     var findablePDF: PDFViewerView? { movedOut ? nil : tab.pdfViewer }
 }

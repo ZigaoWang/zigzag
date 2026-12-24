@@ -110,7 +110,7 @@ protocol FindBarHost: AnyObject {
     var findBarHeaderHeight: CGFloat { get }
     /// View the bar is added to.
     var findBarOverlay: NSView { get }
-    /// Something over the page (the command bar, the bookmark panel) gets Esc first.
+    /// Something over the page (the command bar, a panel, a menu) gets Esc first.
     var findBarIsCovered: Bool { get }
     var findableWebView: WKWebView? { get }
     /// Zigzag's PDF viewer, which searches the PDF itself.
@@ -130,7 +130,7 @@ extension BrowserWindowController: FindBarHost {
         return (root.card.showsHeader && !overFile ? PaneHeaderView.height : 0) + promptTopRoom(for: nil)
     }
     var findBarOverlay: NSView { root.overlay }
-    var findBarIsCovered: Bool { commandBar.isVisible || BookmarkPanel.isOpen(in: window) }
+    var findBarIsCovered: Bool { hasFloatingPanel || MenuPanel.isOpen(in: window) }
     var findablePDF: PDFViewerView? { selectedTab?.pdfViewer }
 }
 
@@ -264,13 +264,18 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
         guard escapeMonitor == nil else { return }
         escapeMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard let self, event.keyCode == 53, self.isVisible, event.window === self.window?.window,
-                  event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
-                  // Something else in front (the address bar) takes its own Esc first.
+                  // Caps Lock on doesn't count.
+                  event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
+                  // Mid-word in a Chinese or Japanese input method, Esc belongs to it.
+                  !Self.isComposing(event.window?.firstResponder),
+                  // Something else in front (the address bar, a panel, a menu) takes its own Esc first.
                   self.window?.findBarIsCovered != true else { return event }
             self.hide()
             return nil
         }
     }
+
+    private static func isComposing(_ responder: NSResponder?) -> Bool { (responder as? NSTextInputClient)?.hasMarkedText() == true }
 
     /// What you were finding in each tab: switching away puts the bar away, and coming back brings it back.
     private let remembered = NSMapTable<WKWebView, NSString>.weakToStrongObjects()
