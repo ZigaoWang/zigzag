@@ -94,6 +94,12 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         if let opener { openerJavaScriptChoices = opener.javaScriptHere }
         return openerJavaScriptChoices
     }
+    /// Same for the opener's page being without ad blocking (`ContentBlocker`).
+    private var openerIsUnblocked = false
+    private var goesUnblockedWithOpener: Bool {
+        if let opener { openerIsUnblocked = !ContentBlocker.blocks(on: opener.url) }
+        return openerIsUnblocked
+    }
     /// The strip at the top with the traffic lights and whose page it is.
     static let headerHeight = Tokens.Space.x8 + Tokens.Space.x1
     private var lastCrash: Date?
@@ -242,6 +248,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         self.opener = opener
         openerWebRTCChoices = opener?.webRTCHere ?? [:]
         openerJavaScriptChoices = opener?.javaScriptHere ?? [:]
+        openerIsUnblocked = opener.map { !ContentBlocker.blocks(on: $0.url) } ?? false
         let placed = Self.frame(for: NSSize(width: max(320, pageSize.width), height: max(240, pageSize.height) + Self.headerHeight), origin: origin, parent: parent)
         let size = placed.size
         let origin = placed.origin
@@ -795,6 +802,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             let mainFrame = navigationAction.targetFrame?.isMainFrame ?? true
             SiteJavaScript.apply(to: preferences, for: mainFrame ? navigationAction.request.url : webView.url, here: javaScriptChoices,
                                  errorPage: mainFrame && ErrorPage.isLoad(navigationAction))
+            // No ad blocking where the site has it off, nor where the page that opened this does. For this window's
+            // page alone: the lists are the opener's.
+            if mainFrame, goesUnblockedWithOpener || !ContentBlocker.blocks(on: navigationAction.request.url) {
+                ContentBlocker.leaveOut(of: preferences)
+            }
         }
         return (policy, preferences)
     }

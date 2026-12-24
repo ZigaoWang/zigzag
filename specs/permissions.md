@@ -310,6 +310,8 @@
 - A page without ad blocking (Compatibility mode, or Ad blocking off for its site) that opens another site in a new tab, or downloads a file from one → stays without it until it's reloaded; the new tab follows its own site.
   Test: ContentBlockerTests.aTabAPageOpensLeavesThePagesOwnBlocking
   Test: PageDownloadsTests.anotherSitesFileLeavesThePagesOwnBlocking
+- A pop-up window → without ad blocking where its own site has it off, as in a tab, and where the page that opened it does.
+  Test: ContentBlockerTests.aPopUpWindowFollowsItsSiteAndItsOpener
 - Turned off again → the site's own choices for each come back exactly as they were; none of them changed while it was on.
   Test: SiteCompatibilityTests.offRestoresTheChoicesExactly
 - Turned off on a subdomain of a site it's on for → off for that site too, as allowing ads is.

@@ -194,6 +194,28 @@ struct ContentBlockerTests {
         }
     }
 
+    /// A pop-up window has no Site Controls of its own: it goes without ad blocking where its site does, and where the
+    /// page that opened it does.
+    @Test(arguments: [nil, "localhost", "127.0.0.1"])
+    func aPopUpWindowFollowsItsSiteAndItsOpener(allowed: String?) async throws {
+        let server = try Self.pages()
+        let site = try await server.start(), pay = try Self.localhost(site).appending(path: "pay")
+        defer { server.stop() }
+        try await TestLists.using(allowed: Set([allowed].compactMap { $0 })) {
+            let shop = try await Self.tab(at: site.appending(path: "shop"))
+            defer { shop.close() }
+            let page = PopupWindowController.open(configuration: shop.ensureWebView().configuration, features: WKWindowFeatures(),
+                                                  parent: nil, opener: shop)
+            let popup = try #require(PopupWindowController.all.first { $0.webView === page })
+            defer { popup.window?.close() }
+            page.load(URLRequest(url: pay))
+            try await Self.arrived(pay, in: page)
+            #expect(try await TestLists.loadsAds(in: page) == (allowed != nil))
+            // The page behind keeps its own.
+            #expect(try await TestLists.loadsAds(in: shop.ensureWebView()) == (allowed == "127.0.0.1"))
+        }
+    }
+
     /// The lists reach people only with a release, so scripts/release.sh warns when they're over two weeks old.
     @Test func aReleaseHearsOfOldLists() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
