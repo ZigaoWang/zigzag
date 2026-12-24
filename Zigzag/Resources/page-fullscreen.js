@@ -27,7 +27,7 @@
   const H = window.HTMLElement && HTMLElement.prototype;
   const showPopover = H && H.showPopover, hidePopover = H && H.hidePopover;
   const Watcher = window.MutationObserver;
-  const scrollPage = window.scrollTo, scrollBox = Element.prototype.scrollTo;
+  const scrollBox = Element.prototype.scrollTo;
 
   // A recent user gesture, which WebKit full screen requires.
   const activated = () => {
@@ -138,21 +138,31 @@
   let scrolled = null;
   const readScroll = (el) => {
     const around = (a) => a.assignedSlot || parentOf(a);
-    const boxes = [];
-    for (let a = around(el); a && a !== document.documentElement; a = around(a)) {
-      if (a.scrollLeft || a.scrollTop) boxes.push([a, a.scrollLeft, a.scrollTop]);
-    }
-    return { left: window.scrollX, top: window.scrollY, boxes, width: window.innerWidth, height: window.innerHeight, address: location.href };
+    const boxes = new Set([document.scrollingElement || document.documentElement]);
+    for (let a = around(el); a; a = around(a)) boxes.add(a);
+    const places = [...boxes].map((box) => ({ box, left: box.scrollLeft, top: box.scrollTop })).filter((at) => at.left || at.top);
+    return { places, width: window.innerWidth, height: window.innerHeight, address: location.href };
+  };
+  // Where each one is now (x, y).
+  const settle = (was) => { for (const at of was.places) { at.x = at.box.scrollLeft; at.y = at.box.scrollTop; } };
+  // Drops the places the page or you scrolled away from since. A page too short for one only takes it along.
+  const forgetMoved = (was) => {
+    const within = (at, room) => Math.sign(at) * Math.min(Math.abs(at), room);
+    was.places = was.places.filter((at) => {
+      at.x = within(at.x, at.box.scrollWidth - at.box.clientWidth);
+      at.y = within(at.y, at.box.scrollHeight - at.box.clientHeight);
+      return Math.abs(at.box.scrollLeft - at.x) <= 2 && Math.abs(at.box.scrollTop - at.y) <= 2;
+    });
   };
   const scrollBack = (was) => {
-    try { call(scrollPage, window, { left: was.left, top: was.top, behavior: 'instant' }); } catch (e) {}
-    for (const [box, left, top] of was.boxes) { try { call(scrollBox, box, { left, top, behavior: 'instant' }); } catch (e) {} }
+    for (const { box, left, top } of was.places) { try { call(scrollBox, box, { left, top, behavior: 'instant' }); } catch (e) {} }
+    settle(was);
   };
   // After The Whole Screen the window gets its old size back a moment later, and until then the page can be too short:
-  // scrolled back once more at that size, unless you scroll or press something first.
+  // scrolled back once more at that size, unless it was scrolled or you pressed something first.
   const scrollBackAtOldSize = (was) => {
     const isOldSize = () => window.innerWidth === was.width && window.innerHeight === was.height;
-    if (current || isOldSize()) return;
+    if (isOldSize()) return;
     const uses = ['wheel', 'keydown', 'pointerdown'];
     const stop = () => {
       window.removeEventListener('resize', resized);
@@ -161,9 +171,11 @@
     // An Esc still held down is no new press.
     const used = (event) => { if (!event.repeat) stop(); };
     const resized = () => {
-      if (!current && !isOldSize()) return;
+      if (current) { stop(); return; }
+      forgetMoved(was);
+      if (!isOldSize()) return;
       stop();
-      if (!current) scrollBack(was);
+      scrollBack(was);
     };
     window.addEventListener('resize', resized);
     for (const type of uses) window.addEventListener(type, used, { capture: true, passive: true });
@@ -312,12 +324,11 @@
       const was = scrolled;
       scrolled = null;
       // An element that went with the page it was on: the one there now has its own place.
-      const samePage = el.isConnected || location.href === was.address;
-      if (samePage) scrollBack(was);
-      const top = window.scrollY;
+      if (el.isConnected || location.href === was.address) {
+        scrollBack(was);
+        scrollBackAtOldSize(was);
+      }
       changed(el, video, false);
-      // Not once the page has scrolled itself as it left.
-      if (samePage && window.scrollY === top) scrollBackAtOldSize(was);
     }
     report();
   }

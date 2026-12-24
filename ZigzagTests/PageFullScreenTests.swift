@@ -330,7 +330,7 @@ struct PageFullScreenTests {
     /// common reset), the page is too short to stay there once the player is lifted out of it.
     private static let article = """
     <!doctype html><html><head><style>html,body{height:100%;margin:0} html{scroll-behavior:smooth} .gap{height:1800px}
-    .short .gap{height:700px} #box{height:400px;overflow:auto} #player{width:640px;height:360px}</style></head><body>
+    .short .gap{height:700px} .shorter .gap{height:500px} #box{height:400px;overflow:auto} #player{width:640px;height:360px}</style></head><body>
     <div class="gap"></div><div id="box"><div style="height:700px"></div><div id="player"></div></div><div class="gap"></div></body></html>
     """
 
@@ -352,30 +352,35 @@ struct PageFullScreenTests {
     }
 
     /// After The Whole Screen the window has its old size only a moment later, and the page can be too short until then:
-    /// it is scrolled back once more, unless you scrolled or pressed something first.
-    @Test(arguments: [("", 1500.0), ("window.dispatchEvent(new WheelEvent('wheel'))", 1100.0),
-                      ("document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))", 1100.0)])
-    func thePageIsScrolledBackOnceTheWindowHasItsOldSize(used: String, top: Double) async throws {
+    /// it is scrolled back once more, unless you scrolled or pressed something first. What the page scrolls itself, a
+    /// moment after it hears it left, stays there.
+    @Test(arguments: [("", [1500.0, 600.0]), ("window.dispatchEvent(new WheelEvent('wheel'))", [700.0, 600.0]),
+                      ("document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))", [700.0, 600.0]),
+                      ("window.scrollTo({ top: 300, behavior: 'instant' })", [300.0, 600.0]),
+                      ("box.scrollTo({ top: 100, behavior: 'instant' })", [1500.0, 100.0])])
+    func thePageIsScrolledBackOnceTheWindowHasItsOldSize(used: String, places: [Double]) async throws {
         let webView = await load(Self.article)
         let result = try await page("""
-        let width = innerWidth;
+        const box = document.getElementById('box');
+        let width = innerWidth, left = 0;
         Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => width });
-        const sized = (to, short) => {
+        const sized = (to, gaps) => {
           width = to;
-          document.body.classList.toggle('short', short);
+          document.body.className = gaps;
           window.dispatchEvent(new Event('resize'));
         };
         window.scrollTo({ top: 1500, behavior: 'instant' });
+        box.scrollTo({ top: 600, behavior: 'instant' });
         await document.getElementById('player').requestFullscreen();
-        sized(1600, true);
+        sized(1600, 'short');
+        document.addEventListener('fullscreenchange', () => Promise.resolve().then(() => { left = scrollY; \(used); }));
         await document.exitFullscreen();
-        const left = scrollY;
-        \(used);
-        sized(1000, false);
-        return [left, scrollY]
+        sized(1300, 'shorter');
+        sized(1000, '');
+        return [left, scrollY, box.scrollTop]
         """, in: webView) as? [Double]
-        // At the screen's size it is 700 + 400 + 700 high, seen through 700.
-        #expect(result == [1100, top])
+        // At the screen's size it is 700 + 400 + 700 high, seen through 700, and on the way back only 500 + 400 + 500.
+        #expect(result == [1100] + places)
     }
 
     /// The next lesson's player put in, a single-page site gone back: full screen ends with the element, without the page

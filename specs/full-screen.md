@@ -73,7 +73,7 @@ page is the one hand-off to WebKit's own full screen.
   Test: PageFullScreenTests.escLeavesAndSoDoesZigzag
 - The page leaves → it is scrolled to where it was before it filled, and so is a box around the element. After The
   Whole Screen it is scrolled back once more when the window has its old size, unless you scroll or press something
-  first.
+  first, or the page scrolls itself.
   Test: PageFullScreenTests.leavingGoesBackToWhereThePageWasScrolled
   Test: PageFullScreenTests.thePageIsScrolledBackOnceTheWindowHasItsOldSize
 - The page takes out what fills it, or puts it somewhere else → its full screen ends, as in Safari and Chrome.
