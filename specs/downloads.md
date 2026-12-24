@@ -46,6 +46,9 @@
   Test: DownloadStartTests.aDownloadThatNeedsASignInAsks
   Test: DownloadStartTests.aResumedDownloadThatNeedsASignInAsks
   Test: DownloadStartTests.anAIAppsDownloadNeverAsksToSignIn
+- A download that doesn't get the sign-in it needs → saves nothing, never the site's error page under the file's name: canceled in the sheet it's canceled, and one that couldn't ask fails, both with Try Again.
+  Test: DownloadStartTests.aDownloadCanceledAtItsSignInSavesNothing
+  Test: DownloadStartTests.anAIAppsDownloadNeverAsksToSignIn
 - An extension's "overwrite" → replaces only the file that same extension saved itself, and only while that file is still the one there; a file that took the name since (its download failed, or you made one) keeps its place, and the download is saved under a new name beside it.
   Test: ExtensionDownloadOwnershipTests.onlyAFinishedDownloadsFileIsItsOwn
   Test: DownloadBesideTests.aFileThatTookTheNameMeanwhileKeepsItsPlace

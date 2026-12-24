@@ -1194,15 +1194,34 @@ extension DownloadManager: WKDownloadDelegate {
     /// Certificates and sign-ins are answered as they are for a page; without this WebKit turns each one down. An AI
     /// app's download asks nobody and goes by its page, so none of your saved sign-ins are offered to it.
     func download(_ download: WKDownload, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-        guard let webView = download.webView else { return (.performDefaultHandling, nil) }
-        let item = item(for: download), store = webView.configuration.websiteDataStore
-        if item?.isForAIApps == true { return await AuthenticationPrompt.respond(to: challenge, window: nil, store: store, page: webView) }
+        guard let webView = download.webView, let item = item(for: download) else { return (.performDefaultHandling, nil) }
+        let space = challenge.protectionSpace, store = webView.configuration.websiteDataStore
+        let isOnItsSite = AuthenticationPrompt.mayAnswer(pageHost: webView.url?.host() ?? "", askingHost: space.host)
         // Started again on another site's page: the download asks, not that page.
-        if item?.startedAgain == true,
-           !AuthenticationPrompt.mayAnswer(pageHost: webView.url?.host() ?? "", askingHost: challenge.protectionSpace.host) {
-            return await AuthenticationPrompt.respond(to: challenge, window: item?.window ?? webView.window, store: store)
+        let asksForItself = item.startedAgain && !item.isForAIApps && !isOnItsSite
+        let window = item.isForAIApps ? nil : asksForItself ? item.window ?? webView.window : webView.window
+        let answer = await AuthenticationPrompt.respond(to: challenge, window: window, store: store, page: asksForItself ? nil : webView)
+        // Only a sign-in is answered so. WebKit would go on without it and save the site's error page as the file.
+        if answer.0 == .cancelAuthenticationChallenge {
+            await stopUnsigned(download, item, wasAsked: window != nil && (isOnItsSite || asksForItself || space.isProxy()))
         }
-        return await AuthenticationPrompt.respond(to: challenge, window: webView.window, store: store, page: webView)
+        return answer
+    }
+
+    /// Stops a download that has no sign-in. One you went on with is paused again; a new one is canceled, or failed when
+    /// nobody could be asked.
+    private func stopUnsigned(_ download: WKDownload, _ item: DownloadItem, wasAsked: Bool) async {
+        let data = await download.cancel()
+        guard item.download === download, item.state == .downloading else { return }
+        // It has its file only when it was started before. With its private window gone, nobody could go on with it.
+        if item.destination != nil, !item.isForgotten {
+            markPaused(item)
+            stopped(item, resumeData: data)
+            changed.send(item)
+            return
+        }
+        if wasAsked { item.state = .cancelled }
+        self.download(download, didFailWithError: URLError(.userAuthenticationRequired), resumeData: nil)
     }
 
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {

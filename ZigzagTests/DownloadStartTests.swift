@@ -500,7 +500,6 @@ struct DownloadStartTests {
         let site: URL
         let webView: WKWebView
         let name = "cut-\(UUID().uuidString.prefix(8)).dmg"
-        private var items: [DownloadItem] = []
 
         /// `isPrivate`: downloads from a page on a store of its own, as a private window's, fetched again on a hidden page.
         /// `identity`: the server is on https, with a certificate no Mac trusts by itself.
@@ -517,17 +516,17 @@ struct DownloadStartTests {
 
         var names: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted() }
         var file: URL { folder.appendingPathComponent(name) }
+        /// Its downloads, one started again included.
+        var rows: [DownloadItem] { DownloadManager.shared.items.filter { $0.sourceURL?.lastPathComponent == name } }
 
         /// From a page of its own, or from `page` in `window`.
         func download(_ kind: String, on page: WKWebView? = nil, in window: NSWindow? = nil, profile: UUID? = nil) async -> DownloadItem {
             let url = site.appendingPathComponent(kind + "/" + name)
-            let item = await withCheckedContinuation { done in
+            return await withCheckedContinuation { done in
                 (page ?? webView).startDownload(using: URLRequest(url: url)) { download in
                     done.resume(returning: DownloadManager.shared.track(download, window: window, profile: profile))
                 }
             }
-            items.append(item)
-            return item
         }
 
         func wait(_ seconds: Double = 10, until done: () -> Bool) async throws {
@@ -535,7 +534,7 @@ struct DownloadStartTests {
         }
 
         func end() {
-            items.forEach { DownloadManager.shared.remove($0) }
+            rows.forEach { DownloadManager.shared.remove($0) }
             server.stop()
             DownloadManager.folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
             try? FileManager.default.removeItem(at: folder)
@@ -851,35 +850,59 @@ struct DownloadStartTests {
         #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
     }
 
-    /// A window with the page of `parts` in it, on the server's own site, and how often it was asked to sign in: an
-    /// extension answers in the sheet's place.
-    private func signingIn(_ parts: Parts, _ body: (NSWindow, () -> Int) async throws -> Void) async throws {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: true)
+    /// What an extension answers in the sign-in sheet's place, and how often it was asked. With `.none` the sheet asks.
+    private final class SignIns {
+        var answer = BridgeWebRequest.Answer.credentials(username: "me", password: "secret")
+        var asked = 0
+    }
+
+    /// A window out of sight with the page of `parts` in it, on the server's own site.
+    private func signingIn(_ parts: Parts, _ body: (NSWindow, SignIns) async throws -> Void) async throws {
+        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = parts.webView
+        window.orderBack(nil)
         defer { window.close() }
         parts.webView.loadHTMLString("<title>files</title>", baseURL: parts.site)
         try await parts.wait { parts.webView.title == "files" }
-        var asked = 0
+        let signIns = SignIns()
         AuthenticationPrompt.debugExtensions = {
-            asked += 1
-            return .credentials(username: "me", password: "secret")
+            signIns.asked += 1
+            return signIns.answer
         }
         defer { AuthenticationPrompt.debugExtensions = nil }
-        try await body(window) { asked }
+        try await body(window, signIns)
     }
 
     /// A file behind a sign-in asks for it, as its page would.
     @Test func aDownloadThatNeedsASignInAsks() async throws {
         let parts = try await Parts(isPrivate: true)
         defer { parts.end() }
-        try await signingIn(parts) { window, asked in
+        try await signingIn(parts) { window, signIns in
             parts.gate.lockOnce()
             let item = await parts.download("whole", in: window)
             try await parts.wait { item.state == .finished }
-            #expect(asked() == 1)
+            #expect(signIns.asked == 1)
             #expect(item.state == .finished)
             #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+        }
+    }
+
+    /// Canceled at the sign-in, nothing is saved: never the site's error page under the file's name.
+    @Test func aDownloadCanceledAtItsSignInSavesNothing() async throws {
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        try await signingIn(parts) { window, signIns in
+            signIns.answer = .cancel
+            parts.gate.lockOnce()
+            let item = await parts.download("whole", in: window)
+            try await parts.wait { item.state != .downloading }
+            #expect(signIns.asked == 1)
+            #expect(item.state == .cancelled)
+            #expect(DownloadManager.shared.canRetry(item))
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(item.state == .cancelled)
+            #expect(parts.names.isEmpty)
         }
     }
 
@@ -887,23 +910,23 @@ struct DownloadStartTests {
     @Test func aResumedDownloadThatNeedsASignInAsks() async throws {
         let parts = try await Parts(isPrivate: true)
         defer { parts.end() }
-        try await signingIn(parts) { window, asked in
+        try await signingIn(parts) { window, signIns in
             let item = await parts.download("held", in: window)
             try await parts.wait { DownloadManager.shared.canPause(item) }
             DownloadManager.shared.pause(item)
             try await Task.sleep(for: .milliseconds(300))
-            #expect(asked() == 0)
+            #expect(signIns.asked == 0)
             parts.gate.isHolding = false
             parts.gate.lockOnce()
             DownloadManager.shared.resume(item)
             try await parts.wait { item.state == .finished }
-            #expect(asked() == 1)
+            #expect(signIns.asked == 1)
             #expect(item.state == .finished)
             #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
         }
     }
 
-    /// An AI app's download asks nobody.
+    /// An AI app's download asks nobody: it fails, and nothing is saved.
     @Test func anAIAppsDownloadNeverAsksToSignIn() async throws {
         let library = Library.shared
         let hadAIApps = library.directory.headless != nil
@@ -917,14 +940,15 @@ struct DownloadStartTests {
         }
         let parts = try await Parts(isPrivate: true)
         defer { parts.end() }
-        try await signingIn(parts) { window, asked in
+        try await signingIn(parts) { window, signIns in
             parts.gate.lockOnce()
             let item = await parts.download("whole", in: window, profile: aiApps.id)
             #expect(item.isForAIApps)
             try await parts.wait { item.state != .downloading }
-            #expect(item.state != .downloading)
-            #expect(asked() == 0)
-            if let file = item.destination { try? FileManager.default.removeItem(at: file) }
+            #expect(item.state == .failed)
+            #expect(item.failure == DownloadManager.reason(for: URLError(.userAuthenticationRequired)))
+            #expect(item.destination == nil)
+            #expect(signIns.asked == 0)
         }
     }
 
