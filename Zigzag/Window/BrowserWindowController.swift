@@ -6096,7 +6096,8 @@ extension BrowserWindowController: CommandBarHost {
     }
 
     func commandBarRestoreFocus() {
-        if let selectedWebView { window?.makeFirstResponder(selectedWebView) }
+        // Reader's article, while it covers the page.
+        if let page = findableWebView { window?.makeFirstResponder(page) }
     }
 
     /// The Whole Screen's bar came down for the command bar; it goes with it.

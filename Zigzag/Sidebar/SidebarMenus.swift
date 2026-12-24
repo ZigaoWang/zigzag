@@ -870,6 +870,7 @@ final class RenamePanel: FloatingPanelView, NSTextFieldDelegate {
         monitor = nil
         if commit, name != nameBefore { done?(name) }
         done = nil
+        giveKeyboardBack()
         dismiss()
     }
 }

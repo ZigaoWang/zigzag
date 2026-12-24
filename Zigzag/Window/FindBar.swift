@@ -1023,6 +1023,13 @@ class FloatingPanelView: NSView {
     /// Counts the times it's been sent off, so only the latest going takes it away.
     private var exits = 0
 
+    /// Before a panel over the window leaves: if it has the keyboard, the page gets it back, as after the command bar.
+    func giveKeyboardBack() {
+        guard let controller = window?.windowController as? BrowserWindowController, superview === controller.root.overlay,
+              (window?.firstResponder as? NSView)?.isDescendant(of: self) == true else { return }
+        controller.commandBarRestoreFocus()
+    }
+
     /// The one way a panel leaves: back the way it came, quicker and quieter, from wherever it is on screen.
     /// `instantly`: gone at once, for what arrived at once (the command bar from a key, the switchers).
     func dismiss(instantly: Bool = false, completion: (() -> Void)? = nil) {

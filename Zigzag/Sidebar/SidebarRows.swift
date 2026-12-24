@@ -164,6 +164,20 @@ class SidebarRowView: InteractiveView {
         for view in fadingViews { (animated ? view.animator() : view).alphaValue = visible }
     }
 
+    // MARK: Typing a name
+
+    /// Whether typing ended with a key (Return, Tab), not because another view is taking the keyboard.
+    static func endedByKey(_ ended: Notification) -> Bool {
+        (ended.userInfo?[NSText.movementUserInfoKey] as? Int).map { $0 != NSTextMovement.other.rawValue } ?? false
+    }
+
+    /// The keyboard once a name is typed. `toPage`: back to the page, as after the command bar; not while another view
+    /// is taking it, or the page would never hear that it lost it.
+    func giveKeyboardBack(toPage: Bool) {
+        window?.makeFirstResponder(window?.contentView)
+        if toPage { (window?.windowController as? BrowserWindowController)?.commandBarRestoreFocus() }
+    }
+
     // MARK: Used again
 
     /// Set while a row set aside by the list is set up for its next place: nothing on it turns into place.
@@ -485,7 +499,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         field.currentEditor()?.selectAll(nil)
     }
 
-    private func endRename(commit: Bool) {
+    private func endRename(commit: Bool, toPage: Bool = true) {
         guard let field = renameField else { return }
         renameField = nil
         let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -500,7 +514,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         renamingPage = nil
         renamingBookmarkID = nil
         renamingPart = 0
-        window?.makeFirstResponder(window?.contentView)
+        giveKeyboardBack(toPage: toPage)
     }
 
     /// Each part's icon and title, in `half(at:)`'s order.
@@ -1526,7 +1540,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         field.frame = NSRect(x: x, y: y, width: max(0, bounds.width - x - Self.inset), height: height)
     }
 
-    func controlTextDidEndEditing(_ obj: Notification) { endRename(commit: true) }
+    func controlTextDidEndEditing(_ obj: Notification) { endRename(commit: true, toPage: Self.endedByKey(obj)) }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         if selector == #selector(NSResponder.cancelOperation(_:)) { endRename(commit: false); return true }
@@ -2158,17 +2172,17 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
         field.currentEditor()?.selectAll(nil)
     }
 
-    private func endRename(commit: Bool) {
+    private func endRename(commit: Bool, toPage: Bool = true) {
         guard let field = renameField else { return }
         renameField = nil
         let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         field.removeFromSuperview()
         title.isHidden = false
         if commit, !name.isEmpty, name != nameBefore { onRename?(name) }
-        window?.makeFirstResponder(window?.contentView)
+        giveKeyboardBack(toPage: toPage)
     }
 
-    func controlTextDidEndEditing(_ obj: Notification) { endRename(commit: true) }
+    func controlTextDidEndEditing(_ obj: Notification) { endRename(commit: true, toPage: Self.endedByKey(obj)) }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         if selector == #selector(NSResponder.cancelOperation(_:)) { endRename(commit: false); return true }

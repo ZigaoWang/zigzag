@@ -160,6 +160,7 @@
   Test: MenuShortcutsTests.aClickOnASheetOverSettingsBringsTheKeyboardBack
 - A form or a question over Settings, and the keyboard nowhere (after a rename in the sidebar) → the keys are the sheet's.
   Test: MenuShortcutsTests.sheetsOverSettingsHaveTheKeysAfterARename
+  Test: MenuShortcutsTests.aFormOverSettingsHasTheKeysOnceANameIsTyped
 - Zigzag asking before it quits, over a form, the sheet that adds an extension, Capture, Downloads, Site Controls or the Zigzag Minis list → Return and Esc answer the question; what's under it stays as it was.
   Test: QuitDownloadsTests.theQuitSheetHasTheKeysOverOtherSheets
   Test: QuitDownloadsTests.theQuitSheetTakesEscBeforeThePanelUnderIt

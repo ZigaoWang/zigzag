@@ -1028,6 +1028,9 @@
   Test: PageItemTests.aNameLeftAsItWasRenamesNothing
 - ⌘Z after renaming a tab → the name it had before, or its page's title, is back, also once the tab was closed and brought back; ⇧⌘Z gives it the new one again.
   Test: PageItemTests.renamingATabUndoes
+- Return or Esc in a name typed in the sidebar, a favorite's name saved or left, or the icon choices closed after typing in them → the page has the keyboard again, or Reader's article over it.
+  Test: PageItemTests.thePageHasTheKeyboardAgainAfterARename
+  Test: ReaderInSplitTests.theKeyboardComesBackToTheArticle
 
 ## Picked rows
 - ⌘-click a row → it alone is picked. The row of the page you're on does not join the pick. A plain click selects and opens a row without picking it. ⌘-click toggles a picked row, and Shift-click extends from the anchor or clicked row.

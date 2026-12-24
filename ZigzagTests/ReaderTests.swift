@@ -503,6 +503,23 @@ struct ReaderInSplitTests {
         }
     }
 
+    /// After a rename in the sidebar, and after the command bar, typing goes to the article, not the page under it.
+    @Test func theKeyboardComesBackToTheArticle() async throws {
+        try await inWindow(split: false) { shown in
+            let controller = shown.controller
+            let reader = try #require(shown.reader), window = try #require(controller.window)
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            controller.sidebar.list.beginRenaming(tab: shown.story.id)
+            let editor = try #require(window.firstResponder as? NSTextView)
+            editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            #expect(window.firstResponder === reader.webView)
+            window.makeFirstResponder(nil)
+            controller.commandBarRestoreFocus()
+            #expect(window.firstResponder === reader.webView)
+        }
+    }
+
     /// A page dropped on the left, the two swapped, and one of them closed: the same article is always over its own
     /// page, and once you're in it, it keeps the keyboard.
     @Test func readerGoesWhereItsPageGoes() async throws {

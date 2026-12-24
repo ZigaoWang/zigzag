@@ -539,6 +539,7 @@ final class IconPickerPanel: FloatingPanelView {
     func close() {
         if let monitor { TouchPress.removeMonitor(monitor) }
         monitor = nil
+        giveKeyboardBack()
         dismiss()
         if IconPickerPanel.current === self { IconPickerPanel.current = nil }
     }

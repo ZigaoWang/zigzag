@@ -584,6 +584,50 @@ import Testing
         }
     }
 
+    /// The page has the keyboard again once a tab's or folder's name is typed, by Return or Esc, a favorite's is saved, or
+    /// the icon choices close after typing in them; what takes the keyboard from a name being typed keeps it.
+    @Test func thePageHasTheKeyboardAgainAfterARename() throws {
+        try inWindow { controller, space in
+            let window = try #require(controller.window)
+            let tab = Tab(url: URL(string: "about:blank#page")!, title: "Page", spaceID: space)
+            controller.tabManager.adopt([tab], in: space)
+            controller.tabManager.select(tab)
+            let folder = try #require(Library.shared.addFolder(named: "Folder", with: [], in: space)).id
+            let favorite = try make(1, at: .favorites, named: "f", in: controller, space)[0].id
+            let list = laidOutList(controller, space)
+            let page = tab.ensureWebView()
+            if page.window !== window { window.contentView?.addSubview(page) }
+            #expect(controller.selectedWebView === page)
+            for key in [#selector(NSResponder.insertNewline(_:)), #selector(NSResponder.cancelOperation(_:))] {
+                list.beginRenaming(tab: tab.id)
+                try finish(list.row(for: tab), typing: "Mine", key: key)
+                #expect(window.firstResponder === page, "a tab, \(key)")
+                list.renameFolder(folder)
+                try finish(list.row(forFolder: folder), typing: "Mine", key: key)
+                #expect(window.firstResponder === page, "a folder, \(key)")
+            }
+            BookmarkEditor.edit(favorite, in: controller)
+            #expect(window.firstResponder !== page)
+            let panel = try #require(controller.root.overlay.subviews.lazy.compactMap { $0 as? RenamePanel }.first)
+            #expect(try #require(descendants(of: panel, PillButton.self).first).accessibilityPerformPress())
+            #expect(window.firstResponder === page)
+
+            controller.chooseIcon(for: tab)
+            let picker = try #require(IconPickerPanel.current)
+            let search = try #require(descendants(of: picker, FilledField.self).first?.field)
+            #expect(window.makeFirstResponder(search) && search.currentEditor() != nil)
+            picker.close()
+            #expect(window.firstResponder === page)
+
+            let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 22))
+            window.contentView?.addSubview(field)
+            defer { field.removeFromSuperview() }
+            list.beginRenaming(tab: tab.id)
+            window.makeFirstResponder(field)
+            #expect((list.row(for: tab) as? TabRowView)?.isRenaming == false && field.currentEditor() != nil)
+        }
+    }
+
     /// Remove from Split View takes out the page whose menu it is, in Pinned and in Favorites, and ⌘Z puts it back.
     @Test(arguments: [Place.pinned, .folder, .favorites], [0, 1, 2]) func removeFromSplitViewTakesOutThePageClicked(place: Place, part: Int) throws {
         try inWindow { controller, space in

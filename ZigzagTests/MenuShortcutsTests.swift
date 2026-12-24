@@ -410,6 +410,27 @@ import Testing
         }
     }
 
+    /// The same once a name was typed in the sidebar, with the keyboard back in Settings under the form.
+    @Test func aFormOverSettingsHasTheKeysOnceANameIsTyped() async throws {
+        try await inWindow([nil]) { controller, _ in
+            SettingsPage.open(in: controller)
+            #expect(await until { controller.tabManager.selectedTab?.settingsView?.window != nil })
+            let tab = try #require(controller.tabManager.selectedTab), window = try #require(controller.window)
+            let enter = try NSEvent.key(36, typed: "\r", in: window)
+            var answers: [Bool] = []
+            let form = FormSheet.show(in: try #require(tab.settingsView), title: "Add a Site", rows: [.init(label: nil, view: FilledField(placeholder: "Name"))],
+                                      confirmTitle: "Add") { answers.append($0) }
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            controller.sidebar.list.beginRenaming(tab: tab.id)
+            let editor = try #require(window.firstResponder as? NSTextView)
+            #expect(!editor.isDescendant(of: form))
+            editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            #expect(form.handle(enter, in: window) == nil)
+            #expect(answers == [true])
+        }
+    }
+
     /// ⌃⇧= is New Split View, as in Arc (#931): it opens the command bar, and again closes it. Where it isn't offered,
     /// the item is off and the keys do nothing, as with the other items.
     @Test func controlShiftEqualsOpensNewSplitView() async throws {
