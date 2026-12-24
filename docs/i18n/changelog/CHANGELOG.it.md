@@ -19,6 +19,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - «Apri sezione in Zigzag Mini» mostra la parte scelta sullo sfondo che ha nella sua pagina, al posto giusto fin dall’inizio, e non salta più mentre ridimensioni la finestra. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - Con un solo spazio, scorrere di lato sulla barra laterale non la sposta più. Resta ferma, aperta, ripiegata o dal bordo dello schermo. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 - Un pannello in stop a cui torni mostra un’immagine nitida della sua pagina, senza lampi bianchi, e la pagina riappare dov’eri, anche dopo aver riaperto Zigzag. Se scorri, fai clic o scrivi prima che sia pronta, resta dove l’hai messa. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
+- Un clic con il pulsante centrale su una pagina nel menu di una cartella della barra dei segnalibri ora la apre in un pannello dietro quello attuale, come sulla barra stessa. Vale anche per le cartelle dentro le cartelle e per il menu » alla fine della barra. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
 
 ## [1.1.0] - 2026-12-18
 

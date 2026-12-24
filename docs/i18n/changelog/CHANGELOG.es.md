@@ -19,6 +19,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - «Abrir sección en Zigzag Mini» muestra la parte elegida sobre el fondo que tiene en su página, en su sitio desde el principio, y ya no salta mientras cambias el tamaño de la ventana. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - Con un solo espacio, deslizar hacia los lados en la barra lateral ya no la mueve. Se queda quieta, tanto abierta como plegada o desde el borde de la pantalla. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 - Al volver a una pestaña dormida, se ve una imagen nítida de su página, sin destello blanco, y la página aparece donde la dejaste, también después de reabrir Zigzag. Si te desplazas, haces clic o escribes antes de que esté lista, se queda donde la pusiste. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
+- Al hacer clic con el botón central en una página del menú de una carpeta de la barra de marcadores, ahora se abre en una pestaña detrás de la actual, como en la propia barra. También en las carpetas dentro de carpetas y en el menú » al final de la barra. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
 
 ## [1.1.0] - 2026-12-18
 

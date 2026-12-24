@@ -326,10 +326,12 @@ final class BookmarksBarView: NSView {
             if child.isFolder {
                 list.append(.item(MenuPanel.Item(title: child.title, symbol: "folder", submenu: entries(for: child.id)) {}))
             } else if let url = child.url {
-                list.append(.item(MenuPanel.Item(title: child.title.isEmpty ? CommandRanker.displayURL(url) : child.title,
-                                                 image: BookmarkIcons.shared.icon(for: url) ?? MenuPanel.placeholder, isQuiet: child.title.isEmpty) { [weak self] in
+                var item = MenuPanel.Item(title: child.title.isEmpty ? CommandRanker.displayURL(url) : child.title,
+                                          image: BookmarkIcons.shared.icon(for: url) ?? MenuPanel.placeholder, isQuiet: child.title.isEmpty) { [weak self] in
                     self?.controller?.openBookmark(url, BrowserWindowController.bookmarkDisposition(for: NSApp.currentEvent))
-                }))
+                }
+                item.middleAction = { [weak self] in self?.controller?.openBookmark(url, .backgroundTab) }
+                list.append(.item(item))
             }
         }
         if children.count > Self.menuLimit {

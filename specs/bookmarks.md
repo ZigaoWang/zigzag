@@ -68,6 +68,8 @@ bookmarks and folders in your order.
   Test: BookmarksBarTests.aFolderOpensItsMenu
 - More bookmarks than fit → the rest go in a » menu at the bar's end, in order.
   Test: BookmarksBarTests.whatDoesntFitIsInTheChevronMenu
+- A bookmark in one of those menus, in a folder inside a folder too → a click, a ⌘-click, ⇧⌘-click or a middle-click opens it as in the bar; a middle-click on a folder or on Open All in Tabs does nothing.
+  Test: BookmarksBarTests.aMiddleClickInAMenuOpensATabBehind
 - Drag a bookmark along the bar → it stays faint where it was, a line marks where it goes, and let go it moves there, or into a folder let go on its middle; a link or an address dropped on the bar is bookmarked there; one ⌘Z each.
   Test: BookmarksBarTests.dropsReorderAndBookmark
 - A tab or pinned page carried from the sidebar onto the bar → its page is bookmarked where the line shows, and it stays where it was in the sidebar; off the bar, the drag goes on as before.

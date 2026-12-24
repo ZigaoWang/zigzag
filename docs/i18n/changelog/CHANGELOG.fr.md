@@ -19,6 +19,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - « Ouvrir la section dans Zigzag Mini » affiche la partie choisie sur le fond qu’elle a dans sa page, au bon endroit dès le début, et elle ne saute plus quand vous redimensionnez la fenêtre. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - Avec un seul espace, balayer latéralement la barre latérale ne la fait plus glisser. Elle reste immobile, ouverte, repliée ou sortie du bord de l’écran. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 - Un onglet en veille auquel vous revenez montre une image nette de sa page, sans flash blanc, et la page apparaît là où vous étiez, même après un redémarrage de Zigzag. Si vous faites défiler, cliquez ou tapez avant qu’elle soit prête, elle reste là où vous l’avez mise. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
+- Un clic du milieu sur une page dans le menu d’un dossier de la barre de signets l’ouvre maintenant dans un onglet derrière l’onglet actuel, comme sur la barre elle-même. C’est aussi le cas dans les dossiers imbriqués et le menu » au bout de la barre. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
 
 ## [1.1.0] - 2026-12-18
 

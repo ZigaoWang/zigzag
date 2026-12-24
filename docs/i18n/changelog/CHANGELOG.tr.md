@@ -19,6 +19,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - «Bölümü Zigzag Mini’de Aç», seçtiğiniz bölümü sayfasındaki arka planıyla ve baştan doğru yerinde gösteriyor; pencereyi yeniden boyutlandırırken artık sıçramıyor. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - Tek bir Space varken kenar çubuğunda yana kaydırmak artık onu oynatmıyor. Açıkken, daraltılmışken ve ekran kenarından çıktığında yerinde kalıyor. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 - Geri döndüğünüz uyuyan bir sekme, beyaz parlama olmadan sayfasının net bir resmini gösteriyor ve sayfa, Zigzag yeniden açıldıktan sonra da, kaldığınız yerde beliriyor. Hazır olmadan kaydırır, tıklar veya yazarsanız sayfa sizin getirdiğiniz yerde kalıyor. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
+- Yer işaretleri çubuğundaki bir klasörün menüsünde bir sayfaya orta tuşla tıklamak artık onu, çubuğun kendisinde olduğu gibi, bulunduğunuz sekmenin arkasında bir sekmede açıyor. Klasör içindeki klasörlerde ve çubuğun sonundaki » menüsünde de böyle. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
 
 ## [1.1.0] - 2026-12-18
 

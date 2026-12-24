@@ -145,6 +145,68 @@ struct BookmarksBarTests {
         if case .item(let inner) = entries[1] { #expect(inner.submenu != nil) } else { Issue.record("no submenu") }
     }
 
+    /// The middle button on a menu's pages, in a folder inside the folder and in the » menu too (#1054).
+    @Test func aMiddleClickInAMenuOpensATabBehind() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { MenuPanel.current?.close(animated: false); done() }
+        let window = try #require(controller.window)
+        // On screen's list, so an event made for it keeps its window.
+        window.orderBack(nil)
+        let tab = controller.tabManager.newTab(url: URL(string: "http://127.0.0.1:9/start")!, select: true)
+        BookmarkStore.shared.update(controller.bookmarkProfile) { tree in
+            let folder = tree.folder(named: "Reading", in: tree.bar)
+            tree.add(.page(URL(string: "http://127.0.0.1:9/r/1")!, title: "One"), to: folder)
+            let inner = tree.folder(named: "Inner", in: folder)
+            tree.add(.page(URL(string: "http://127.0.0.1:9/r/2")!, title: "Two"), to: inner)
+        }
+        Self.fill(controller, 20)
+        let bar = controller.root.bookmarksBar
+        @MainActor func middle(_ menu: MenuPanel, _ index: Int) throws {
+            menu.window?.layoutIfNeeded()
+            let point = menu.debugItemPoint(index)
+            for type in [NSEvent.EventType.otherMouseDown, .otherMouseUp] {
+                let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)?.cgEvent)
+                event.setIntegerValueField(.mouseEventButtonNumber, value: 2)
+                window.sendEvent(try #require(NSEvent(cgEvent: event)))
+            }
+        }
+        @MainActor func opened() -> [String] { controller.tabManager.currentTabs.compactMap { $0.url?.path }.filter { $0 != "/start" } }
+
+        bar.activate(bar.chips[0], event: nil)
+        let menu = try #require(MenuPanel.current)
+        // A folder and Open All in Tabs take no middle-click, as a folder in the bar doesn't: the menu stays.
+        try middle(menu, 1)
+        try middle(menu, 2)
+        #expect(MenuPanel.current === menu)
+        #expect(opened().isEmpty)
+        try middle(menu, 0)
+        #expect(MenuPanel.current == nil)
+        #expect(opened() == ["/r/1"])
+        #expect(controller.tabManager.selectedTab === tab && tab.url?.path == "/start")
+
+        // The folder inside the folder, from its own submenu.
+        bar.activate(bar.chips[0], event: nil)
+        let again = try #require(MenuPanel.current)
+        again.debugOpenSubmenu("Inner")
+        try middle(try #require(again.openSubmenu), 0)
+        #expect(MenuPanel.current == nil)
+        #expect(Set(opened()) == ["/r/1", "/r/2"])
+
+        let click = try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0))
+        bar.overflow.onClick?(click)
+        let rest = try #require(MenuPanel.current)
+        rest.layoutSubtreeIfNeeded()
+        let shown = bar.shownCount, at = rest.debugItemPoint(0)
+        let under = window.contentView?.superview?.hitTest(at).map { "\(type(of: $0)) \($0.frame)" } ?? "nothing"
+        try middle(rest, 0)
+        #expect(opened().count == 3 && opened().contains("/bar/\(shown - 1)"), "\(opened()), \(shown) shown, \(under) at \(at), menu \(rest.frame)")
+        #expect(controller.tabManager.selectedTab === tab)
+    }
+
     @Test func whatDoesntFitIsInTheChevronMenu() async throws {
         #expect(BookmarksBarView.fit([100, 100, 100], in: 400) == 3)
         #expect(BookmarksBarView.fit([100, 100, 100, 100], in: 300) == 2)

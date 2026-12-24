@@ -20,6 +20,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Open Section in Zigzag Mini shows the part you picked on the background it has on its page, in the right place from the start, and it no longer jumps around while you resize the window. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - With only one space, swiping sideways on the sidebar no longer slides it. It stays still, open, folded or out from the screen edge. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 - A sleeping tab you go back to shows a sharp picture of its page, with no white flash, and the page takes over where you were, after a relaunch too. If you scroll, click or type before it's ready, it stays where you put it. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
+- Middle-clicking a page in a bookmarks bar folder's menu now opens it in a tab behind the one you're on, as on the bar itself. Folders inside folders and the » menu at the bar's end too. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
 
 ## [1.1.0] - 2026-12-18
 

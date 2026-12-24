@@ -19,6 +19,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Abschnitt in Zigzag Mini öffnen“ zeigt den gewählten Teil auf dem Hintergrund, den er auf seiner Seite hat, von Anfang an an der richtigen Stelle, und er springt beim Ändern der Fenstergröße nicht mehr umher. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - Mit nur einem Space verschiebt seitliches Streichen die Seitenleiste nicht mehr. Sie bleibt stehen, ob geöffnet, eingeklappt oder vom Bildschirmrand aus. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 - Ein schlafender Tab, zu dem du zurückkehrst, zeigt ein scharfes Bild seiner Seite, ohne weißes Aufblitzen, und die Seite erscheint dort, wo du warst, auch nach einem Neustart von Zigzag. Scrollst, klickst oder tippst du, bevor sie bereit ist, bleibt sie dort, wo du sie hinbewegt hast. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
+- Ein Klick mit der mittleren Maustaste auf eine Seite im Menü eines Ordners der Lesezeichenleiste öffnet sie jetzt in einem Tab hinter dem aktuellen, wie in der Leiste selbst. Das gilt auch für Ordner in Ordnern und das »-Menü am Ende der Leiste. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
 
 ## [1.1.0] - 2026-12-18
 

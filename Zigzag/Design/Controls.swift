@@ -2251,6 +2251,8 @@ final class MenuPanel: FloatingPanelView {
         var isQuiet = false
         /// The one you're in, of a list of places (the spaces): its icon and title in the accent, with no check.
         var isCurrent = false
+        /// What a middle-click on it does (a bookmark opens in a tab behind); nil for items a middle-click leaves alone.
+        var middleAction: (() -> Void)?
         var action: () -> Void
 
         init(title: String, image: NSImage? = nil, symbol: String? = nil, isChecked: Bool = false, isDestructive: Bool = false,
@@ -2396,6 +2398,7 @@ final class MenuPanel: FloatingPanelView {
                 let row = Row(item, reservesIcon: hasImages, leadsCheck: leadsCheck)
                 let index = rows.count
                 row.onClick = { [weak self] _ in self?.choose(index) }
+                row.onMiddleClick = { [weak self] in self?.choose(index, middle: true) }
                 row.hoverChanged = { [weak self] hovered in
                     guard let self else { return }
                     if hovered {
@@ -2754,13 +2757,14 @@ final class MenuPanel: FloatingPanelView {
         Tokens.Motion.present(self, from: .point(growsFrom), entering: false) { [weak self] in self?.removeFromSuperview() }
     }
 
-    private func choose(_ index: Int) {
-        guard rows.indices.contains(index), rows[index].item.isEnabled else { return }
+    private func choose(_ index: Int, middle: Bool = false) {
+        guard rows.indices.contains(index), rows[index].item.isEnabled, !middle || rows[index].item.middleAction != nil else { return }
         if rows[index].item.submenu != nil {
             openChild(index, fromKey: Tokens.Motion.isFromKey)
             return
         }
-        let action = rows[index].item.action
+        let item = rows[index].item
+        let action = middle ? item.middleAction ?? item.action : item.action
         // From the screen edge's sidebar, the browser window comes forward to do it, unless it is done in the panel.
         let fromEdge = EdgeSidebar.shared.isPanel(window) && !rows[index].item.staysInEdgePanel
         close()
