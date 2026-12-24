@@ -66,6 +66,14 @@
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
 - Press a row while a switch still slides the lists → it's the row of the space you went to, never one of the list sliding away.
   Test: SpaceSwitchLookTests.aPressMidSwitchLandsInTheSpaceYouWentTo
+- Drag a row while a switch still slides the lists → the switch lands and the row is carried and dropped as usual.
+  Test: SpaceSwitchLookTests.aRowPickedUpMidSwitchIsCarried
+- Switch by key with the fingers still down mid-swipe → the buttons, dots and favorites take the new space's look at once.
+  Test: SpaceSwitchLookTests.aSwitchByKeyMidSwipeEndsTheBlend
+- Swipe sideways on a private window's sidebar → nothing moves: it stays in its one space.
+  Test: SpaceSwitchLookTests.aSwipeInAPrivateWindowPullsNothingIn
+- More rows than fit → the last ones fade at the list's foot, in every layout, until you've scrolled to the end.
+  Test: SpaceSwitchLookTests.theListFadesAtItsFootWhileMoreRunOnUnderIt
 - Switch spaces → the window takes the new space's color before its page shows.
   Test: SpaceSwitchLookTests.aSwitchSaysTheSpaceBeforeThePage
 - A space's row in Settings › Spaces → says how many pinned and open tabs it has, counted in every window but private ones, and Empty only when it has none.

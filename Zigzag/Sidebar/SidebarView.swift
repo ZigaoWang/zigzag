@@ -1575,6 +1575,8 @@ final class SidebarView: NSView {
         layer?.masksToBounds = true
         for pane in [main, panes.left, panes.right] {
             pane.list.unfoldForRename = { [weak self] item in self?.unfoldForRename(item) }
+            // Picked up while the lists slide: the switch lands first, so the row is carried in the sidebar's own list.
+            pane.list.onDragWillStart = { [weak self] in self?.endHandOff(showing: nil) }
             pane.list.onTileFocus = { [weak self] _, tile, focused in self?.tileFocused(tile, focused) }
         }
 
@@ -3188,8 +3190,11 @@ final class SidebarView: NSView {
         landingPane = nil
         if let started { from = started.offset }
         // Switched some other way under the fingers: the window's swipe pictures go back too.
-        if swipeState == .tracking { onSwipeLook?(nil, 0, 0) }
-        if swipeState == .tracking { swipeState = .finished }
+        if swipeState == .tracking {
+            onSwipeLook?(nil, 0, 0)
+            endChromeBlend()
+            swipeState = .finished
+        }
         swipeEndWork?.cancel()
         swipeOffset = 0
         landFoldedKey(from: old, curve: landing == nil ? Tokens.Motion.spaceSwitch : Tokens.Motion.swipeSettle)
@@ -3319,10 +3324,7 @@ final class SidebarView: NSView {
         guard let scroll = shown.enclosingScrollView, !scroll.isHidden, let layer = scroll.layer else { return nil }
         let slide = Tokens.Motion.shownSlide(layer) ?? 0
         let drawn = scroll.frame.offsetBy(dx: slide, dy: 0)
-        guard let mask = layer.mask, mask.name == Self.columnMask else { return (drawn, drawn) }
-        let back = Tokens.Motion.shownSlide(mask) ?? 0
-        let column = mask.frame.offsetBy(dx: drawn.minX + back, dy: 0).intersection(drawn)
-        return (drawn, column)
+        return (drawn, self.layer?.masksToBounds == true ? bounds.intersection(drawn) : drawn)
     }
     #endif
 
@@ -3486,36 +3488,10 @@ final class SidebarView: NSView {
     private var listScrolls: [(NSScrollView, SidebarListView)] {
         [(scrollView, list), (panes.left.scroll, panes.left.list), (panes.right.scroll, panes.right.list)]
     }
-    private static let columnMask = "listColumn"
 
     /// Mid-switch the lists slide over the window's own color as it blends from one space's to the next, one surface
-    /// (#649): each is clipped to the sidebar, so a list going out slides off the window's edge or under the page.
+    /// (#649), clipped by the sidebar, so a list going out slides off the window's edge or under the page.
     private func followLists() {
-        let column = bounds
-        for (scroll, _) in listScrolls where !scroll.isHidden {
-            guard let layer = scroll.layer else { continue }
-            let mask: CALayer
-            if let shown = layer.mask, shown.name == Self.columnMask {
-                mask = shown
-            } else {
-                mask = CALayer()
-                mask.name = Self.columnMask
-                mask.backgroundColor = NSColor.black.cgColor
-                layer.mask = mask
-            }
-            // In the scroll view's own terms, taller than it so nothing above or below is cut.
-            Tokens.Motion.withoutAnimation {
-                mask.frame = NSRect(x: column.minX - scroll.frame.minX, y: -column.height, width: column.width, height: scroll.frame.height + column.height * 2)
-            }
-            // A slide moves the list by its transform: the mask moves back by as much, so the column stays put.
-            if let running = layer.animation(forKey: "slide") as? CABasicAnimation, let back = running.copy() as? CABasicAnimation {
-                if let from = back.fromValue as? NSNumber { back.fromValue = -from.doubleValue }
-                if let to = back.toValue as? NSNumber { back.toValue = -to.doubleValue }
-                mask.add(back, forKey: "slide")
-            } else {
-                mask.removeAnimation(forKey: "slide")
-            }
-        }
         inkChromeOverLists()
     }
 
@@ -3572,7 +3548,8 @@ final class SidebarView: NSView {
         guard let space, share > 0, let window else { endChromeBlend(); return }
         if chromeBlend?.space != space {
             let from = chromeBlend?.from ?? NSAppearance(named: window.effectiveAppearance.isDark ? .darkAqua : .aqua) ?? window.effectiveAppearance
-            let to = Library.shared.space(space)?.windowAppearance ?? NSApp.effectiveAppearance
+            // Theirs opens its own window: this one keeps its look.
+            let to = Library.shared.space(space)?.windowAppearance ?? from
             let picked = selectedFavorite?(space)
             var blend = ChromeBlend(space: space, from: from, to: to, tab: selectedTab?(space),
                                     favorite: picked != favorites.selectedID ? .some(picked) : .none,
@@ -3950,7 +3927,7 @@ final class SidebarView: NSView {
 
     /// One side per turn of the run loop, so neither holds up a scroll that has just started.
     private func prepareNeighbors(next index: Int) {
-        guard handOff == nil, swipeState != .tracking, let current = currentSpaceID else { return }
+        guard !isPrivate, handOff == nil, swipeState != .tracking, let current = currentSpaceID else { return }
         guard index < 2 else {
             // Once their rows, filled a few a turn, are all made.
             let work = DispatchWorkItem { [weak self] in self?.drawNeighborsAhead(step: 0) }
@@ -4301,10 +4278,10 @@ final class SidebarView: NSView {
         onSwipeMayStart?([swipeNeighbors.left, swipeNeighbors.right].compactMap { $0 })
     }
 
-    /// The spaces either side of the one in front now.
+    /// The spaces either side of the one in front now. A private window switches to none.
     private func findNeighbors() {
-        guard let current = currentSpaceID else { swipeNeighbors = (nil, nil); return }
-        swipeNeighbors = Self.neighbors(of: current, in: listedSpaces().map(\.id), theirs: !isPrivate && showsTheirSpace())
+        guard !isPrivate, let current = currentSpaceID else { swipeNeighbors = (nil, nil); return }
+        swipeNeighbors = Self.neighbors(of: current, in: listedSpaces().map(\.id), theirs: showsTheirSpace())
     }
 
     /// The spaces either side of `current`; past your last one, theirs while it's in the row.
@@ -4374,6 +4351,14 @@ final class SidebarView: NSView {
 
     /// The folded column's key for the space `id`: its icon, or its name's first letter.
     private func dressFoldedKey(_ key: SpaceDotView, for id: UUID) {
+        if id == Headless.spaceID {
+            key.spaceID = id
+            key.color = .gray
+            key.icon = Headless.spaceSymbol
+            key.initialOf = nil
+            key.isSelected = false
+            return
+        }
         guard let space = Library.shared.space(id) else { return }
         key.spaceID = id
         key.color = space.swatch

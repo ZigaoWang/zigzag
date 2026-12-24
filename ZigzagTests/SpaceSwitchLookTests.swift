@@ -464,6 +464,103 @@ struct SpaceSwitchLookTests {
         }
     }
 
+    /// A row picked up while the lists still slide is carried in the sidebar's own list, where it can be dropped: the
+    /// switch lands first.
+    @Test func aRowPickedUpMidSwitchIsCarried() throws {
+        let spaces = ["One", "Two"].map { Library.shared.addSpace(name: $0, color: .sky) }
+        defer { spaces.forEach { Library.shared.removeSpace($0.id) }; HoverHold.release() }
+        let manager = TabManager(spaceID: spaces[0].id)
+        defer { manager.invalidate() }
+        for space in spaces {
+            manager.adopt(["A", "B", "C"].map { Tab(url: nil, title: "\($0) in \(space.name)", spaceID: space.id) }, in: space.id)
+        }
+        let picked = manager.tabs(in: spaces[1].id)[0], names = manager.tabs(in: spaces[1].id).map(\.id)
+        manager.select(picked)
+        manager.switchToSpace(spaces[0].id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window), sidebar = controller.sidebar
+        window.contentView?.layoutSubtreeIfNeeded()
+        manager.switchToSpace(spaces[1].id)
+        try #require(sidebar.debugIsHandingOff)
+        sidebar.layoutSubtreeIfNeeded()
+        let row = try #require(sidebar.debugShownPane?.row(for: picked) as? InteractiveView)
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        defer { finger.cancel() }
+        let point = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        #expect(row.onDragStart?(down) == true)
+        #expect(!sidebar.debugIsHandingOff && sidebar.list.isDragging)
+        let last = try #require(sidebar.list.row(for: manager.tabs(in: spaces[1].id)[2]))
+        let end = last.convert(NSPoint(x: last.bounds.midX, y: last.isFlipped ? last.bounds.maxY - 1 : 1), to: nil)
+        finger.move(to: end)
+        finger.release(at: end)
+        #expect(manager.tabs(in: spaces[1].id).map(\.id) == [names[1], names[2], names[0]])
+        #expect(manager.currentSpaceID == spaces[1].id)
+    }
+
+    /// A private window switches to no space, so a sideways swipe on its sidebar pulls none in.
+    @Test func aSwipeInAPrivateWindowPullsNothingIn() throws {
+        let spaces = ["One", "Two", "Three"].map { Library.shared.addSpace(name: $0, color: .sky) }
+        defer { spaces.forEach { Library.shared.removeSpace($0.id) }; HoverHold.release() }
+        let manager = TabManager(spaceID: spaces[1].id, isPrivate: true)
+        defer { manager.invalidate() }
+        manager.adopt([Tab(url: nil, title: "Private", spaceID: spaces[1].id)], in: spaces[1].id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: 0.5)
+        #expect(sidebar.debugShownPane == nil && sidebar.debugChromeBlendShare == nil)
+        #expect(controller.root.debugSwipeIncoming == nil)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        #expect(manager.currentSpaceID == spaces[1].id)
+    }
+
+    /// Switched by key with the fingers still down mid-swipe: the buttons are in the window's own look at once.
+    @Test func aSwitchByKeyMidSwipeEndsTheBlend() throws {
+        let spaces = ["Day", "Night"].map { Library.shared.addSpace(name: $0, color: .sky) }
+        let third = Library.shared.addSpace(name: "Black", color: .ink)
+        defer { (spaces + [third]).forEach { Library.shared.removeSpace($0.id) }; HoverHold.release() }
+        let manager = TabManager(spaceID: spaces[1].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: 0.5)
+        try #require(sidebar.debugChromeBlendShare != nil)
+        manager.switchToSpace(spaces[0].id)
+        #expect(sidebar.debugChromeBlendShare == nil && sidebar.reloadButton.inkShown == nil)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        #expect(sidebar.debugChromeBlendShare == nil && manager.currentSpaceID == spaces[0].id)
+    }
+
+    /// More rows than fit fade at the list's foot, and don't once scrolled to the end.
+    @Test func theListFadesAtItsFootWhileMoreRunOnUnderIt() throws {
+        let space = Library.shared.addSpace(name: "Long", color: .sky)
+        defer { Library.shared.removeSpace(space.id) }
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        manager.adopt((0..<40).map { Tab(url: nil, title: "Tab \($0)", spaceID: space.id) }, in: space.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let scroll = try #require(controller.sidebar.list.enclosingScrollView)
+        func foot() throws -> CGFloat {
+            let mask = try #require(scroll.layer?.mask as? CAGradientLayer)
+            return try #require(mask.colors?.last.map { ($0 as! CGColor).alpha })
+        }
+        #expect(try foot() == 0)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: controller.sidebar.list.frame.height - scroll.contentView.bounds.height))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        #expect(try foot() == 1)
+    }
+
     /// From an empty light space to a black one with tabs, as the owner swiped: each list on its own color all the way,
     /// the black space's page sliding in with the fingers, its titles drawn the moment it lands, and no row lighting up
     /// or opening a preview while the list moves under a still pointer.

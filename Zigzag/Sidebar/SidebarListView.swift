@@ -1419,6 +1419,8 @@ final class SidebarListView: NSView {
     }
     /// Folded (#1010): the whole sidebar brought out, and the row to rename in (set by the sidebar).
     var unfoldForRename: ((SidebarItem) -> NSView?)?
+    /// A row is about to be carried (set by the sidebar).
+    var onDragWillStart: (() -> Void)?
     /// Folded: a tile took or lost keyboard focus, which brings the whole sidebar out (set by the sidebar, #1010).
     var onTileFocus: ((SidebarItem, NSView, Bool) -> Void)?
 
@@ -2874,6 +2876,7 @@ final class SidebarListView: NSView {
     /// ⌥ the row is carried whole.
     private func dragPart(of item: SidebarItem, row: TabRowView, event: NSEvent) -> Bool {
         guard event.modifierFlags.contains(.option), allowsDragging, row.isSplit, !(marked.count > 1 && marked.contains(item)) else { return false }
+        onDragWillStart?()
         let point = row.convert(event.locationInWindow, from: nil)
         let part = row.half(at: point)
         let page: TabManager.RowPage?
@@ -2889,6 +2892,7 @@ final class SidebarListView: NSView {
 
     private func beginDrag(_ item: SidebarItem, view: NSView, event: NSEvent) -> Bool {
         guard allowsDragging, let window, let manager, item.isDraggable else { return false }
+        onDragWillStart?()
         delegate?.listHover(nil, row: nil, bookmark: nil)
         delegate?.listHoverFolder(nil, row: nil)
         // Dragging one of several picked rows carries them all, landing together in list order.
