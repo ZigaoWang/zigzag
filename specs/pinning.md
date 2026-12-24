@@ -215,7 +215,12 @@
 - Separate from Pinned Tab, or Separate from Favorite → the page it wandered to becomes a tab of its own and the pinned page or favorite stays, unloaded; one ⌘Z puts the page back in it, and in its split.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - The × on a pinned tab that wandered off → it says Back to Pinned Page and goes back; a middle-click still unloads.
-  No test yet.
+  Test: EverydayFlowsTests.aPinsRowFollowsItsPageInTheBackground
+- A site that sends a pinned page on as it loads (calendar.google.com) → that's its page too: its row never says it wandered.
+  Test: EverydayFlowsTests.aPinSentOnAsItLoadsHasntWandered
+- A pinned tab wanders off its address, or gets back to it, while you're on another tab → its row and its × say so at once.
+  Test: EverydayFlowsTests.aPinsRowFollowsItsPageInTheBackground
+  Test: EverydayFlowsTests.aPinnedSplitsRowFollowsItsPagesInTheBackground
 - Unpin Tab → it goes back among the tabs, at the top; Remove Pinned Page → it's gone and its page closes, with Undo on the toast.
   No test yet.
 - Unpin a page of a pinned group → the whole group comes back as a group of tabs.

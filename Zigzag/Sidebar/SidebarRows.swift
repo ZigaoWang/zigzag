@@ -875,6 +875,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// The part of a split or tile group the pointer moved onto, for the edge sidebar's preview.
     var onHoverPart: ((Tab?) -> Void)?
     private var reportedPart: Int?
+    /// Something about one of the row's pages changed, and the row shows it.
+    var onPageChange: (() -> Void)?
     /// The page under the pointer: the part of a split or tile group, or the row's own page.
     var pageUnderPointer: Tab? {
         guard let window else { return tab }
@@ -1099,6 +1101,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                     // `.webView`: it went to sleep or woke, which its icon shows.
                     guard change == .title || change == .favicon || change == .loading || change == .url || change == .audio || change == .capture || change == .webView || change == .developer else { return }
                     if i == 0 { self?.refreshPartner() } else { self?.refreshExtras() }
+                    self?.onPageChange?()
                 }
             }
         }
@@ -1298,6 +1301,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     override func resetForReuse() {
         super.resetForReuse()
         onHoverPart = nil
+        onPageChange = nil
         if !parts.isEmpty { configure(parts: []) }
         partTokens = []
         token = nil
@@ -1335,7 +1339,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     private func tabChanged(_ change: Tab.Change) {
         switch change {
-        case .title, .url, .favicon, .loading, .audio, .capture, .themeColor, .webView, .activity, .developer: refresh()
+        case .title, .url, .favicon, .loading, .audio, .capture, .themeColor, .webView, .activity, .developer:
+            refresh()
+            onPageChange?()
         default: break
         }
     }

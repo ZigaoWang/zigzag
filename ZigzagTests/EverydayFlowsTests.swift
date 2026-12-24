@@ -877,6 +877,81 @@ import WebKit
         }
     }
 
+    // MARK: A pinned page that moves on in the background (specs/pinning.md)
+
+    /// pinning.md: "A pinned tab wanders off its address, or gets back to it, while you're on another tab → its row and
+    /// its × say so at once."
+    @Test func aPinsRowFollowsItsPageInTheBackground() async throws {
+        try await inWindow(["A", "B"], addressed: [1]) { controller, tabs in
+            let manager = controller.tabManager
+            manager.bookmarkTab(tabs[1], in: space)
+            let pin = try #require(tabs[1].bookmarkID)
+            await settle()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let row = try #require(controller.sidebar.list.row(forBookmark: pin) as? TabRowView)
+            #expect(!row.isAway && row.closeButton.toolTip == "Unload Page")
+            tabs[1].load(URL(string: "http://127.0.0.1:9/elsewhere")!)
+            await settle()
+            #expect(row.isAway && row.pinName == "B" && row.closeButton.toolTip == "Back to Pinned Page")
+            row.onClose?()
+            await settle()
+            #expect(!row.isAway && row.pinName == nil && row.closeButton.toolTip == "Unload Page")
+            #expect(manager.bookmarkTab(for: pin) === tabs[1] && manager.selectedTab === tabs[0])
+        }
+    }
+
+    /// The same for a later page of a pinned split.
+    @Test func aPinnedSplitsRowFollowsItsPagesInTheBackground() async throws {
+        try await inWindow(["A", "B", "C"], addressed: [1, 2]) { controller, tabs in
+            let manager = controller.tabManager
+            manager.makeGroup([tabs[1], tabs[2]], shape: TileShape(regions: [.left, .right]))
+            manager.bookmarkTab(tabs[1], in: space)
+            let pin = try #require(tabs[1].bookmarkID)
+            manager.select(tabs[0])
+            await settle()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let row = try #require(controller.sidebar.list.row(forBookmark: pin) as? TabRowView)
+            #expect(row.awayParts == [false, false])
+            tabs[2].load(URL(string: "http://127.0.0.1:9/elsewhere")!)
+            await settle()
+            #expect(row.awayParts == [false, true])
+            tabs[2].load(URL(string: "http://127.0.0.1:9/everyday/2")!)
+            await settle()
+            #expect(row.awayParts == [false, false])
+        }
+    }
+
+    /// pinning.md: "A site that sends a pinned page on as it loads → …": its row never says it wandered.
+    @Test func aPinSentOnAsItLoadsHasntWandered() async throws {
+        try await inWindow(["A"]) { controller, _ in
+            let manager = controller.tabManager
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/everyday/mail")!, title: "Mail", to: space)).id
+            let tab = Tab(url: nil, title: "Mail", spaceID: space)
+            manager.adoptBookmarkTab(tab, bookmarkID: pin)
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let row = try #require(controller.sidebar.list.row(forBookmark: pin) as? TabRowView)
+            #expect(row.tab === tab)
+            var wandered = false
+            let token = tab.changed.observe { _ in
+                Task {
+                    await settle()
+                    if row.isAway { wandered = true }
+                }
+            }
+            defer { token.cancel() }
+            tab.ensureWebView().loadHTMLString("<title>Mail</title><script>history.replaceState(null, '', '/inbox')</script>Mail",
+                                               baseURL: URL(string: "http://127.0.0.1:9/everyday/mail")!)
+            let loading = await until { tab.isLoading }
+            #expect(loading)
+            tab.settleLandingIfLoading()
+            let landed = await until(10) { !tab.isLoading && tab.pinnedLanding?.path == "/inbox" }
+            #expect(landed && tab.url?.path == "/inbox")
+            await settle()
+            #expect(!wandered && !row.isAway)
+        }
+    }
+
     // MARK: Split view (specs/splits.md)
 
     private func menuItem(_ title: String, in menu: NSMenu) -> NSMenuItem? {

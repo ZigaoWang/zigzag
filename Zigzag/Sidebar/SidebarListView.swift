@@ -1716,9 +1716,18 @@ final class SidebarListView: NSView {
             // Away from its page, the button says "Back to Pinned Page", and does that. Otherwise the × unloads the page,
             // in a split the part's alone, as a middle-click there does.
             row.onClose = { [weak self, weak row] in
-                guard let self, let page = row?.closingPage else { return }
-                if let pin = page.bookmarkID, let manager = self.manager, manager.isAway(pin) { manager.resetBookmarkTab(pin); return }
-                self.delegate?.listClose(page)
+                guard let self, let row, let page = row.closingPage else { return }
+                guard row.closingAway, let pin = page.bookmarkID else { self.delegate?.listClose(page); return }
+                self.manager?.resetBookmarkTab(pin)
+            }
+            // Away from its pinned page or back on it, in front or not, the row shows it: a turn later, as a page that has
+            // just loaded notes where it landed.
+            row.onPageChange = { [weak self, weak row] in
+                DispatchQueue.main.async { [weak self, weak row] in
+                    guard let self, let row, self.rows[item] === row else { return }
+                    let away = ([row.tab] + row.parts.map(\.page)).map { self.isAway($0) }
+                    if away != row.awayParts { self.configure(row, for: item) }
+                }
             }
             row.onMiddleClick = { [weak self, weak row] in
                 guard let row, let page = row.isSplit ? Self.pointer(in: row).flatMap(row.partPage(at:)) : row.tab else { return }
@@ -1805,7 +1814,7 @@ final class SidebarListView: NSView {
             row.bookmarkIcon = bookmark.displayIcon
             if row.bookmarkIcon == nil { FaviconStore.shared.prefetch(for: bookmark.url) }
             // Moved on from its pinned page: the row shows where it is now, and its button goes back.
-            let away = manager.isAway(id)
+            let away = isAway(tab)
             row.isAway = away
             row.fixedTitle = away ? nil : bookmark.title
             row.pinName = away ? bookmark.title : nil
@@ -1816,9 +1825,10 @@ final class SidebarListView: NSView {
             // Split beside a tab, it carries that tab too: the page shows once, in its own place.
             let beside = riders.isEmpty ? tab.flatMap(manager.partner(of:)) : nil
             let parts = riders.map {
-                TabRowView.Part(page: manager.bookmarkTab(for: $0.id), name: $0.title, icon: $0.displayIcon, bookmarkID: $0.id, isAway: manager.isAway($0.id))
+                TabRowView.Part(page: manager.bookmarkTab(for: $0.id), name: $0.title, icon: $0.displayIcon, bookmarkID: $0.id,
+                                isAway: isAway(manager.bookmarkTab(for: $0.id)))
             }
-                + [beside].compactMap { $0.map { TabRowView.Part(page: $0, bookmarkID: $0.bookmarkID, isAway: $0.bookmarkID.map(manager.isAway) ?? false) } }
+                + [beside].compactMap { $0.map { TabRowView.Part(page: $0, bookmarkID: $0.bookmarkID, isAway: isAway($0)) } }
             configureGroup(row, own: tab, parts: parts,
                            partnerLeads: beside != nil && tab.flatMap(manager.split(for:))?.left == beside?.id, selected: selected)
             row.setAccessibilityDisclosureLevel(rowDepth[item] ?? 0)
@@ -1828,6 +1838,12 @@ final class SidebarListView: NSView {
             break
         }
         dressStack(view)
+    }
+
+    /// Whether a page has moved on from its pinned one. One still loading goes where its site sends it, and hasn't yet.
+    private func isAway(_ page: Tab?) -> Bool {
+        guard let page, !page.isLanding, let pin = page.bookmarkID else { return false }
+        return manager?.isAway(pin) == true
     }
 
     /// What a split's or tile group's row shows besides its own page, the same in the tab list and among the pinned

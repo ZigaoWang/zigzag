@@ -634,6 +634,8 @@ final class Tab: NSObject {
     /// calendar.google.com) counts as the pinned page, so it's never "moved on" before you've done anything.
     var landingUntil: Date?
     var pinnedLanding: URL?
+    /// Still on its way to where it ends up on its own.
+    var isLanding: Bool { isLoading && landingUntil.map { Date() < $0 } ?? false }
 
     /// Pinned while loading: the final URL after redirects (e.g. en.wikipedia.org to its Main Page) also counts as the
     /// saved page, until the load ends plus the usual grace period.
