@@ -576,6 +576,8 @@ import WebKit
             // One that looks like a key or token is left out (#1057), unless it's the search itself.
             ("https://forum.test/", "https://forum.test/search.php?keywords=cats&sid=3f9a7c", "cats", .text,
              "https://forum.test/search.php?keywords=%s"),
+            ("https://forum.test/", "https://forum.test/search.php?PHPSESSID=3f9a7c&keywords=cats", "cats", .text,
+             "https://forum.test/search.php?keywords=%s"),
             ("https://shop.test/?lang=en", "https://shop.test/search?csrf_token=ab12&lang=en&q=cats&t=\(String(repeating: "a", count: 65))#results", "cats", .text,
              "https://shop.test/search?lang=en&q=%s#results"),
             ("https://shop.test/", "https://shop.test/search?key=cats&sort=new", "cats", .text,
@@ -852,7 +854,7 @@ import WebKit
         #expect(try await read("search", prepare: "document.querySelector('#search select').value = 'b'") == nil)
 
         // Zigzag's side: hidden fields that carry a key, or that are long, keep a form out.
-        for (name, value) in [("csrf_token", "abc"), ("sessionid", "1"), ("key", "x"), ("ref", String(repeating: "a", count: 65))] {
+        for (name, value) in [("csrf_token", "abc"), ("sessionid", "1"), ("PHPSESSID", "1"), ("key", "x"), ("ref", String(repeating: "a", count: 65))] {
             #expect(SiteSearchLearning.formTemplate(Submission(action: URL(string: "https://www.taobao.com/s"), pairs: [("q", nil), (name, value)]), domain: "taobao.com") == nil)
         }
         #expect(SiteSearchLearning.formTemplate(Submission(action: URL(string: "https://www.taobao.com/s"), pairs: [("q", nil), ("q2", nil)]), domain: "taobao.com") == nil)

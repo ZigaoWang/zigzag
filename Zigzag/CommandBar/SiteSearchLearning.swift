@@ -177,7 +177,7 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
     // MARK: - Forms
 
     /// Fields that carry who you are or a one-time key: a form with one is never kept, and an address is kept without it.
-    private static let secretWords = ["token", "csrf", "xsrf", "nonce", "session", "secret", "signature", "auth", "password", "passwd",
+    private static let secretWords = ["token", "csrf", "xsrf", "nonce", "session", "sessid", "secret", "signature", "auth", "password", "passwd",
                                       "apikey", "api_key", "ticket", "otp", "jwt"]
     private static let secretNames: Set<String> = ["sid", "sig", "key", "state", "code"]
 
