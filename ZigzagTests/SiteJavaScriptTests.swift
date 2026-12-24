@@ -110,6 +110,28 @@ struct SiteJavaScriptTests {
         }
     }
 
+    /// A private tab's choice covers the site's subdomains as a kept one does, and the most specific of the two wins.
+    @Test func aPrivateTabsChoiceCoversSubdomains() async throws {
+        try await withDefaults {
+            let parent = URL(string: "https://example.com"), other = URL(string: "https://notexample.com")
+            let tab = Tab(url: parent, title: "Example", spaceID: UUID())
+            tab.privateStore = .nonPersistent()
+            SiteJavaScript.choose(false, for: parent, in: tab)
+            #expect(!SiteJavaScript.allows(URL(string: site), in: tab))
+            #expect(SiteJavaScript.isOwn(URL(string: site), in: tab))
+            #expect(SiteJavaScript.allows(other, in: tab) && !SiteJavaScript.isOwn(other, in: tab))
+            // One kept for the parent gives way to the private one; one kept for the subdomain doesn't.
+            SiteJavaScript.setChoice(true, forSite: "example.com")
+            #expect(!SiteJavaScript.allows(URL(string: site), in: tab))
+            SiteJavaScript.setChoice(true, forSite: "news.example.com")
+            #expect(SiteJavaScript.allows(URL(string: site), in: tab))
+            #expect(!SiteJavaScript.allows(URL(string: "https://shop.example.com"), in: tab))
+            // Chosen on the subdomain itself, the private one comes first again.
+            SiteJavaScript.choose(false, for: URL(string: site), in: tab)
+            #expect(!SiteJavaScript.allows(URL(string: site), in: tab))
+        }
+    }
+
     @Test func zigzagsOwnPagesAlwaysRunTheirs() async throws {
         try await withDefaults {
             SiteJavaScript.isAllowed = false

@@ -48,12 +48,21 @@ enum SiteJavaScript {
         here ?? kept ?? setting
     }
 
+    private static func covers(_ name: String, _ site: String) -> Bool { site == name || site.hasSuffix("." + name) }
+
     /// The most specific match wins, so news.example.com beats example.com.
     static func kept(site: String) -> Bool? {
-        let covering = { (sites: Set<String>) in sites.filter { site == $0 || site.hasSuffix("." + $0) }.map(\.count).max() }
+        let covering = { (sites: Set<String>) in sites.filter { covers($0, site) }.map(\.count).max() }
         let on = covering(sitesOn), off = covering(sitesOff)
         guard on != nil || off != nil else { return nil }
         return (on ?? -1) > (off ?? -1)
+    }
+
+    /// A private tab's choice for the site or one it's part of, unless one is kept for a more specific site.
+    private static func here(_ site: String, in choices: [String: Bool]) -> Bool? {
+        guard let closest = choices.filter({ covers($0.key, site) }).max(by: { $0.key.count < $1.key.count }),
+              !sitesOn.union(sitesOff).contains(where: { covers($0, site) && $0.count > closest.key.count }) else { return nil }
+        return closest.value
     }
 
     /// Only the choice under this exact name, for Settings › Privacy › Sites.
@@ -65,7 +74,7 @@ enum SiteJavaScript {
     static func allows(_ url: URL?, here choices: [String: Bool]?, errorPage: Bool = false) -> Bool {
         guard follows(url), !errorPage else { return true }
         let site = site(of: url)
-        return allows(setting: isAllowed, kept: site.flatMap(kept(site:)), here: site.flatMap { choices?[$0] })
+        return allows(setting: isAllowed, kept: site.flatMap(kept(site:)), here: site.flatMap { here($0, in: choices ?? [:]) })
     }
 
     static func allows(_ url: URL?, in tab: Tab?) -> Bool { allows(url, here: tab?.javaScriptHere) }
@@ -73,7 +82,7 @@ enum SiteJavaScript {
     /// Kept, or chosen in this private tab.
     static func isOwn(_ url: URL?, in tab: Tab?) -> Bool {
         guard let site = site(of: url) else { return false }
-        return tab?.javaScriptHere[site] != nil || kept(site: site) != nil
+        return here(site, in: tab?.javaScriptHere ?? [:]) != nil || kept(site: site) != nil
     }
 
     /// Nil forgets it. Parent and subdomain choices are untouched; the most specific wins (`kept(site:)`).
