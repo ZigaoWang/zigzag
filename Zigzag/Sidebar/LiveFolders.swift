@@ -351,6 +351,8 @@ final class LiveFolders {
         var next: Date?
         var failures = 0
         var problem: LiveProblem?
+        /// The folder's count when its pages were last fetched whole.
+        var count: Int?
     }
 
     /// Fires when unread pages or a folder's state change.
@@ -469,17 +471,25 @@ final class LiveFolders {
         changed.send()
         let before = state(folderID)
         let space = library.spaces.first { $0.folders?.contains { $0.id == folderID } == true }?.id
-        let outcome = await LiveRefresh.run(live.source, validators: before.validators, limit: live.limit,
+        // At another count now, a 304 would leave the folder with the pages it had.
+        let validators = before.count == live.limit ? before.validators : .init()
+        let outcome = await LiveRefresh.run(live.source, validators: validators, limit: live.limit,
                                             fetcher: fetcher(for: space.map(library.profileID(ofSpace:))), now: now())
         running.remove(folderID)
-        // Edited or deleted while it was fetching: what came is for a source it no longer has.
-        guard let current = library.folder(folderID)?.live, current.source == live.source else { changed.send(); return }
+        // Edited or deleted while it was fetching: what came is for a source or a count it no longer has.
+        guard let current = library.folder(folderID)?.live, current.source == live.source, current.limit == live.limit else {
+            changed.send()
+            await refresh(folderID)
+            return
+        }
         apply(outcome, to: folderID)
     }
 
     func apply(_ outcome: LiveRefresh.Outcome, to folderID: UUID) {
         guard let live = library.folder(folderID)?.live else { return }
         var state = self.state(folderID)
+        // Lowered since, the folder has let go of pages: set back, it needs them all again.
+        if state.count != live.limit { state.count = nil }
         let now = now()
         switch outcome {
         case .unchanged:
@@ -493,6 +503,7 @@ final class LiveFolders {
                                  feedTitle: title, foundFeed: feed)
             (state.unread, state.seen) = LiveSchedule.unread(state.unread, seen: state.seen, keys: kept.map(\.key))
             state.validators = validators
+            state.count = live.limit
             state.failures = 0
             state.problem = nil
             state.checked = now

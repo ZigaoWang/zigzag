@@ -31,9 +31,11 @@ struct LiveFoldersTests {
                 return Self.answers[url.absoluteString]
             } ?? Answer(status: 404)
             if let error = answer.error { client?.urlProtocol(self, didFailWithError: URLError(error)); return }
-            let response = HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: "HTTP/1.1", headerFields: answer.headers)!
+            // The tag the last answer had: not modified.
+            let unchanged = answer.headers["ETag"].map { $0 == request.value(forHTTPHeaderField: "If-None-Match") } ?? false
+            let response = HTTPURLResponse(url: url, statusCode: unchanged ? 304 : answer.status, httpVersion: "HTTP/1.1", headerFields: answer.headers)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            var sent = 0
+            var sent = unchanged ? answer.body.count : 0
             while sent < answer.body.count {
                 let end = min(sent + 256_000, answer.body.count)
                 client?.urlProtocol(self, didLoad: answer.body.subdata(in: sent..<end))
@@ -164,6 +166,33 @@ struct LiveFoldersTests {
             #expect(Library.shared.snapshot == pins)
             #expect(titles(folder.id) == ["One"])
             #expect(live.state(folder.id).problem == nil)
+        }
+    }
+
+    /// Its count raised, the folder is fetched whole, as a 304 would leave it with the pages it had; set back to a
+    /// count it had before, too.
+    @Test func aRaisedCountFillsTheFolderAtOnce() async throws {
+        let feed = URL(string: "https://example.com/count.xml")!
+        try await withFolder(.feed(feed, found: feed), limit: 10) { live, folder, _ in
+            Server.answer(feed.absoluteString, .init(headers: ["ETag": "\"c\""], body: Self.rss((1...60).map { ("\($0)", "P\($0)") })))
+            func shown() -> Int { Library.shared.allBookmarkIDs(inFolder: folder.id).count }
+            func edit(_ limit: Int) { Library.shared.updateLiveFolder(folder.id, name: "Feed", namedByFeed: false, source: .feed(feed, found: feed), limit: limit) }
+            await live.refresh(folder.id)
+            #expect(shown() == 10)
+            edit(50)
+            await live.refresh(folder.id)
+            #expect(shown() == 50)
+            // Nothing new at the same count: only what changed is asked for.
+            await live.refresh(folder.id)
+            #expect(Server.requests.last?.value(forHTTPHeaderField: "If-None-Match") == "\"c\"")
+            #expect(shown() == 50)
+            // Lowered while offline, then raised again.
+            edit(10)
+            #expect(shown() == 10)
+            live.apply(.offline, to: folder.id)
+            edit(50)
+            await live.refresh(folder.id)
+            #expect(shown() == 50)
         }
     }
 
