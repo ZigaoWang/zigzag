@@ -230,9 +230,10 @@ struct SiteSignInTests {
         try await body(window, tabs)
     }
 
-    private func signIn(on page: WKWebView, in window: NSWindow, realm: String = "Test Area", proxy: Bool = false) -> Task<URLSession.AuthChallengeDisposition, Never> {
+    private func signIn(on page: WKWebView, in window: NSWindow, realm: String = "Test Area", proxy: Bool = false,
+                        failures: Int = 0) -> Task<URLSession.AuthChallengeDisposition, Never> {
         Task {
-            await AuthenticationPrompt.respond(to: challenge(realm: realm, proxy: proxy), window: window,
+            await AuthenticationPrompt.respond(to: challenge(realm: realm, proxy: proxy, failures: failures), window: window,
                                                store: page.configuration.websiteDataStore, page: page).0
         }
     }
@@ -241,7 +242,8 @@ struct SiteSignInTests {
     static func press(_ button: String, on page: WKWebView, filling values: [String] = []) throws {
         // Over a page that hasn't drawn yet, it's beside it.
         let over = page.superview?.subviews.filter { $0.frame.intersects(page.frame) } ?? []
-        let sheet = try #require((page.subviews + over).first { $0 is PageDialogSheet })
+        // The newest: one just answered fades out under it.
+        let sheet = try #require((page.subviews + over).last { $0 is PageDialogSheet })
         for (field, value) in zip(sheet.selfAndDescendants(of: FilledField.self), values) { field.stringValue = value }
         try #require(sheet.selfAndDescendants(of: PillButton.self).first { $0.title == button }).onClick?(NSEvent())
     }
@@ -456,6 +458,50 @@ struct SiteSignInTests {
             #expect(PageDialogSheet.isShowing(in: window))
             try Self.press("Sign In", on: second, filling: ["me", "secret"])
             for answer in answers { #expect(await answer.value == .useCredential) }
+        }
+    }
+
+    /// An extension that says nothing until it's let go.
+    @MainActor private final class Pause {
+        private var waiting: CheckedContinuation<Void, Never>?
+        var isAsked: Bool { waiting != nil }
+        func ask() async -> BridgeWebRequest.Answer {
+            await withCheckedContinuation { waiting = $0 }
+            return .none
+        }
+        func end() {
+            waiting?.resume()
+            waiting = nil
+        }
+    }
+
+    /// What you enter goes to a tab still getting ready to ask, and the site refuses it. That tab doesn't hand it back to
+    /// the one you entered it in, which asks again.
+    @Test func aRefusedPasswordIsntSentAgainUnasked() async throws {
+        try await Self.sideBySide { window, tabs in
+            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            second.removeFromSuperview()
+            let refused = signIn(on: first, in: window)
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            let pause = Pause()
+            AuthenticationPrompt.debugExtensions = { await pause.ask() }
+            defer {
+                AuthenticationPrompt.debugExtensions = nil
+                pause.end()
+            }
+            let secondAnswer = signIn(on: second, in: window)
+            #expect(try await Self.until { pause.isAsked })
+            AuthenticationPrompt.debugExtensions = nil
+            try Self.press("Sign In", on: first, filling: ["me", "old"])
+            #expect(await refused.value == .useCredential)
+            let again = signIn(on: first, in: window, failures: 1)
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            pause.end()
+            #expect(await secondAnswer.value == .useCredential)
+            try await Task.sleep(for: .milliseconds(200))
+            try #require(PageDialogSheet.isUp(on: first), "sent the refused password again")
+            try Self.press("Sign In", on: first, filling: ["me", "secret"])
+            #expect(await again.value == .useCredential)
         }
     }
 

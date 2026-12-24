@@ -14,6 +14,8 @@ final class PageDialogSheet: NSView {
 
     enum Result {
         case confirmed([String])
+        /// Answered another way (`answer(tag:with:)`), with these values.
+        case given([String])
         case cancelled
         /// Nobody answered: the page or window it was about went, the load it was about was stopped, or it was settled
         /// elsewhere.
@@ -320,12 +322,12 @@ final class PageDialogSheet: NSView {
     /// Where typing goes once it's answered: the page, which hands it on to a viewer over it, or Reader's article.
     private var typingPlace: NSView? { pageTab?.readerWebView ?? page }
 
-    /// Answered another way (an extension gave the sign-in it asks for): the sheet tagged so goes, with these values.
-    /// Whether one was up to answer.
+    /// Answered another way (an extension gave the sign-in it asks for, or another page's sheet did): the sheets tagged
+    /// so go, with these values. Whether one was up to answer.
     @discardableResult
     static func answer(tag: String, with values: [String]) -> Bool {
         let tagged = open.compactMap(\.sheet).filter { $0.answers == tag && $0.isUp }
-        tagged.forEach { $0.finish(.confirmed(values)) }
+        tagged.forEach { $0.finish(.given(values)) }
         open = open.filter { $0.sheet?.isUp == true }
         return !tagged.isEmpty
     }

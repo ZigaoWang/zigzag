@@ -189,6 +189,8 @@
   Test: SiteSignInTests.tabsAtTheBackEachAskOnceShown
   Test: SiteSignInTests.cancelInFrontLeavesTheTabAtTheBackAsking
   Test: SiteSignInTests.closingTheTabThatAsksLeavesTheOtherToAsk
+- The site refuses what you entered → each of them asks again; none sends the refused one again by itself.
+  Test: SiteSignInTests.aRefusedPasswordIsntSentAgainUnasked
 - Stop while an extension is still being asked, then Reload → the new load asks for itself, with its own sheet.
   Test: SiteSignInTests.reloadAfterStopAsksAgain
 - Stop with a second sign-in waiting behind the first, or behind a message from the page → it never shows; the message stays.
