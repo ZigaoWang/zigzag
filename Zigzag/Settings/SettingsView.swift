@@ -1959,6 +1959,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }()
     /// The address kept as the field last showed it.
     private var customSearchShown = ""
+    /// The address last refused: its toast isn't shown again as the field is left.
+    private var customSearchRefused: String?
     private lazy var customSearchRow = FormRow(title: String(localized: "Search address", comment: "A setting in Settings › Search, shown when the search engine is Custom."),
                                                detail: String(localized: "Put %s where the words you search for go.",
                                                               comment: "Explanation under “Search address” in Settings › Search. Keep %s as it is: it's what the address uses."),
@@ -6058,12 +6060,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         customSearchShown = SearchEngine.customTemplate
         customSearch.stringValue = customSearchShown
         customSearch.isInvalid = false
+        customSearchRefused = nil
     }
 
     /// The field left without Return: its address is kept too, but an emptied field shows the one kept again.
     @objc private func customSearchLeft(_ notification: Notification) {
         guard notification.userInfo?[NSText.movementUserInfoKey] as? Int != NSTextMovement.return.rawValue else { return }
-        if customSearch.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { showCustomSearch() } else { customSearchChanged() }
+        let text = customSearch.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { showCustomSearch() } else if text != customSearchRefused { customSearchChanged() }
     }
 
     /// Return: an address Zigzag can't use is marked and not kept, as the proxy's are.
@@ -6075,6 +6079,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         guard !customSearch.isInvalid else {
             // Not once another engine is chosen or Settings is closed.
             guard window != nil, Library.shared.searchEngine == .custom else { return }
+            customSearchRefused = text
             Toast.show(String(localized: "Use a web address with %s where the words go.",
                               comment: "Toast when the custom search address in Settings › Search isn't valid. Keep %s as it is."),
                        symbol: "exclamationmark.triangle", duration: 3, over: self, area: bounds)
@@ -6082,6 +6087,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         SearchEngine.customTemplate = text
         customSearchShown = text
+        customSearchRefused = nil
         // Its name and icon come from the address.
         FaviconStore.shared.prefetch(for: SearchEngine.custom.homeURL)
         refreshEngines()

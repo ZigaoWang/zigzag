@@ -274,7 +274,8 @@ struct SettingsPageTests {
 
     /// An address typed for a custom search engine is kept when its field is left, as with Return; one Zigzag can't use
     /// is marked and not kept. Emptied, it's cleared with Return alone. One changed in another window's Settings shows
-    /// here, and an unedited field left puts nothing back over it (#1057).
+    /// here, and an unedited field left puts nothing back over it. A refused one is said once, and again only for Return
+    /// (#1057).
     @Test func aCustomSearchAddressIsKeptWhenItsFieldIsLeft() throws {
         let library = Library.shared
         let engine = library.searchEngine, template = UserDefaults.standard.object(forKey: "CustomSearchTemplate")
@@ -303,6 +304,17 @@ struct SettingsPageTests {
         try enter("no words here")
         #expect(window.makeFirstResponder(nil))
         #expect(SearchEngine.customTemplate == first && field.isInvalid && field.stringValue == "no words here")
+        #expect(Toast.showsAnother(over: settings))
+        Toast.hide(over: settings)
+        #expect(window.makeFirstResponder(field.field))
+        #expect(window.makeFirstResponder(nil))
+        #expect(!Toast.showsAnother(over: settings) && field.isInvalid)
+        #expect(window.makeFirstResponder(field.field))
+        try #require(field.field.currentEditor() as? NSTextView).insertNewline(nil)
+        #expect(Toast.showsAnother(over: settings))
+        Toast.hide(over: settings)
+        #expect(window.makeFirstResponder(nil))
+        #expect(!Toast.showsAnother(over: settings) && field.isInvalid)
         try enter("")
         #expect(window.makeFirstResponder(nil))
         #expect(SearchEngine.customTemplate == first && !field.isInvalid && field.stringValue == first)
