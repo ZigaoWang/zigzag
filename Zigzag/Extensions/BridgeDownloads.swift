@@ -273,29 +273,79 @@ final class BridgeDownloads: BridgeNamespace {
         return visible(to: extensionID).first { $0.id == id }
     }
 
+    /// Every filter given is applied or fails the search: one passed over would have `erase` take downloads it wasn't
+    /// asked to.
     private func search(_ query: [String: Any], for extensionID: String) async throws -> [DownloadItem] {
+        var left = query.filter { !($0.value is NSNull) }
+        func asked<Value>(_ key: String) throws -> Value? {
+            guard let given = left.removeValue(forKey: key) else { return nil }
+            guard let value = given as? Value else { throw BridgeError("Invalid \(key)") }
+            return value
+        }
+        func askedTime(_ key: String) throws -> Double? {
+            guard let given: Any = try asked(key) else { return nil }
+            guard let time = Self.time(given) else { throw BridgeError("Invalid \(key)") }
+            return time
+        }
         var found = visible(to: extensionID)
-        if let id = query.number("id").map(Int.init(saturating:)) { found = found.filter { number(for: $0) == id } }
-        if let state = query.string("state") { found = found.filter { Self.state($0) == state } }
-        if let url = query.string("url") { found = found.filter { $0.sourceURL?.absoluteString == url } }
-        if let text = query.string("query") ?? (query["query"] as? [String])?.joined(separator: " ") {
+        if let id: Double = try asked("id") { found = found.filter { number(for: $0) == Int(saturating: id) } }
+        if let state: String = try asked("state") { found = found.filter { Self.state($0) == state } }
+        if let paused: Bool = try asked("paused") { found = found.filter { ($0.state == .paused) == paused } }
+        if let error: String = try asked("error") { found = found.filter { Self.error($0) == error } }
+        if let danger: String = try asked("danger"), danger != "safe" { found = [] }
+        for key in ["url", "finalUrl"] {
+            if let url: String = try asked(key) { found = found.filter { $0.sourceURL?.absoluteString == url } }
+        }
+        if let filename: String = try asked("filename") { found = found.filter { Self.path($0) == filename } }
+        if let time = try askedTime("startTime") { found = found.filter { Self.milliseconds($0.started) == time } }
+        if let time = try askedTime("startedBefore") { found = found.filter { Self.milliseconds($0.started) < time } }
+        if let time = try askedTime("startedAfter") { found = found.filter { Self.milliseconds($0.started) > time } }
+        if let bytes: Double = try asked("bytesReceived") { found = found.filter { Double($0.completedBytes) == bytes } }
+        if let bytes: Double = try asked("fileSize") { found = found.filter { Double(Self.fileSize($0)) == bytes } }
+        if let bytes: Double = try asked("totalBytes") { found = found.filter { Double(Self.totalBytes($0)) == bytes } }
+        // A size the server didn't say is neither over nor under.
+        if let bytes: Double = try asked("totalBytesGreater") { found = found.filter { $0.totalBytes > 0 && Double($0.totalBytes) > bytes } }
+        if let bytes: Double = try asked("totalBytesLess") { found = found.filter { $0.totalBytes > 0 && Double($0.totalBytes) < bytes } }
+        if let given: Any = try asked("query") {
+            guard let text = given as? String ?? (given as? [String])?.joined(separator: " ") else { throw BridgeError("Invalid query") }
             let words = text.lowercased().split(separator: " ").map(String.init)
             found = found.filter { item in words.allSatisfy { item.filename.lowercased().contains($0) || (item.sourceURL?.absoluteString.lowercased().contains($0) ?? false) } }
         }
-        if let pattern = query.string("filenameRegex") {
+        for (key, text) in [("filenameRegex", Self.path), ("urlRegex", Self.address), ("finalUrlRegex", Self.address)] {
+            guard let pattern: String = try asked(key) else { continue }
             // Like Chrome, an invalid pattern is an error, not an empty list.
-            guard Self.isValidPattern(pattern) else { throw BridgeError("Invalid filenameRegex") }
-            guard let matched = await Self.matching(pattern, in: found.map { $0.destination?.path ?? $0.filename }) else {
-                throw BridgeError("filenameRegex took too long")
-            }
+            guard Self.isValidPattern(pattern) else { throw BridgeError("Invalid \(key)") }
+            guard let matched = await Self.matching(pattern, in: found.map { text($0) }) else { throw BridgeError("\(key) took too long") }
             found = matched.sorted().map { found[$0] }
         }
-        if (query["orderBy"] as? [String])?.first == "startTime" { found.sort { $0.started < $1.started } }
-        if let limit = query.number("limit").map(Int.init(saturating:)), limit > 0 { found = Array(found.prefix(limit)) }
+        // Last of the filters: it reads the disk.
+        if let exists: Bool = try asked("exists") { found = found.filter { $0.fileIsMissing != exists } }
+        if (left.removeValue(forKey: "orderBy") as? [String])?.first == "startTime" { found.sort { $0.started < $1.started } }
+        if let limit = try (asked("limit") as Double?).map(Int.init(saturating:)), limit > 0 { found = Array(found.prefix(limit)) }
+        if let other = left.keys.sorted().first { throw BridgeError("Zigzag can't search downloads by “\(other)”") }
         return found
     }
 
-    /// Whether `filenameRegex` compiles.
+    /// A time as an extension gives it, in whole milliseconds since 1970: that number, the same as text, or ISO 8601 text.
+    private static func time(_ given: Any) -> Double? {
+        if let number = given as? Double ?? (given as? String).flatMap(Double.init) { return number.isFinite ? number.rounded() : nil }
+        guard let text = given as? String else { return nil }
+        // A day alone is its midnight in UTC, as in JavaScript.
+        let full = text.count == 10 ? text + "T00:00:00Z" : text
+        return (times.date(from: full) ?? ISO8601DateFormatter().date(from: full)).map { milliseconds($0) }
+    }
+
+    /// To the millisecond, as `times` writes it, so a download's own startTime finds it again.
+    private static func milliseconds(_ date: Date) -> Double { (date.timeIntervalSince1970 * 1000).rounded() }
+
+    /// Chrome gives times as ISO 8601 text with milliseconds, not as a number.
+    private static let times: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions.insert(.withFractionalSeconds)
+        return formatter
+    }()
+
+    /// Whether a filter's pattern compiles.
     nonisolated static func isValidPattern(_ pattern: String) -> Bool { (try? NSRegularExpression(pattern: pattern)) != nil }
 
     /// Extension patterns can be catastrophic, so matching runs off the main thread and gives up after `timeout`. Returns
@@ -328,27 +378,39 @@ final class BridgeDownloads: BridgeNamespace {
         }
     }
 
+    // What an extension is told of a download, and what its filters compare.
+    private static func address(_ item: DownloadItem) -> String { item.sourceURL?.absoluteString ?? "" }
+    private static func path(_ item: DownloadItem) -> String { item.destination?.path ?? item.filename }
+    private static func totalBytes(_ item: DownloadItem) -> Int64 { item.totalBytes > 0 ? item.totalBytes : -1 }
+    private static func fileSize(_ item: DownloadItem) -> Int64 { item.state == .finished ? item.totalBytes : -1 }
+    private static func error(_ item: DownloadItem) -> String? {
+        switch item.state {
+        case .cancelled: "USER_CANCELED"
+        case .failed: "NETWORK_FAILED"
+        case .downloading, .paused, .finished, .handedOff: nil
+        }
+    }
+
     private func describe(_ item: DownloadItem) -> [String: Any] {
         var described: [String: Any] = [
             "id": number(for: item),
-            "url": item.sourceURL?.absoluteString ?? "",
-            "finalUrl": item.sourceURL?.absoluteString ?? "",
-            "filename": item.destination?.path ?? item.filename,
+            "url": Self.address(item),
+            "finalUrl": Self.address(item),
+            "filename": Self.path(item),
             "state": Self.state(item),
             "paused": item.state == .paused,
             "canResume": item.state == .paused || (item.state == .failed && manager.canRetry(item)),
             "bytesReceived": item.completedBytes,
-            "totalBytes": item.totalBytes > 0 ? item.totalBytes : -1,
-            "fileSize": item.state == .finished ? item.totalBytes : -1,
+            "totalBytes": Self.totalBytes(item),
+            "fileSize": Self.fileSize(item),
             "exists": !item.fileIsMissing,
             "danger": "safe",
             "mime": "",
             "incognito": item.isPrivate,
-            // Chrome gives these as ISO 8601 text, not milliseconds.
-            "startTime": ISO8601DateFormatter().string(from: item.started),
+            "startTime": Self.times.string(from: item.started),
         ]
-        if let seconds = item.secondsLeft { described["estimatedEndTime"] = ISO8601DateFormatter().string(from: Date(timeIntervalSinceNow: seconds)) }
-        if item.state == .cancelled { described["error"] = "USER_CANCELED" } else if item.state == .failed { described["error"] = "NETWORK_FAILED" }
+        if let seconds = item.secondsLeft { described["estimatedEndTime"] = Self.times.string(from: Date(timeIntervalSinceNow: seconds)) }
+        if let error = Self.error(item) { described["error"] = error }
         return described
     }
 

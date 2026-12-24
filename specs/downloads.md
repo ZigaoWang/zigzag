@@ -298,3 +298,8 @@
   Test: ExtensionDownloadsTests.aSingleFileStyleSaveFinishesAndSaysSo
 - An extension → sees only its own profile's downloads, and a private window's only when allowed there.
   Test: ExtensionBridgeTests.privateDownloadsOnlyToAnExtensionAllowedThere
+- An extension's search or erase → takes only the downloads every filter it gives matches, so clearing old ones leaves today's and paused ones.
+  Test: ExtensionDownloadListTests.eraseTakesOnlyWhatItsFiltersMatch
+  Test: ExtensionDownloadListTests.searchGoesByEachFilterGiven
+- A filter Zigzag has nothing to go by (when a download ended, its type) or can't read → the search or erase fails and names it, and nothing leaves the list.
+  Test: ExtensionDownloadListTests.aFilterZigzagCantApplyErasesNothing

@@ -233,6 +233,151 @@ struct ExtensionDownloadsTests {
     var done = false
 }
 
+/// What an extension's calls on the download list reach and what it hears of it: only its own profile's downloads, and
+/// only the ones it asked for.
+@MainActor
+@Suite(.serialized)
+struct ExtensionDownloadListTests {
+    /// Downloads listed in a profile no list knows, and its `chrome.downloads`.
+    private final class Listed {
+        let profile = Profile(id: UUID())
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-ext-list-\(UUID().uuidString)", isDirectory: true)
+        let bridge: BridgeDownloads
+        private var added: [DownloadItem] = []
+
+        init() throws {
+            bridge = BridgeDownloads(host: profile.extensions)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+
+        func cleanUp() {
+            bridge.shutDown()
+            added.forEach { DownloadManager.shared.debugRemove($0) }
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.removeItem(at: profile.folder)
+        }
+
+        /// A download listed with its file on disk, or without one (`onDisk` false).
+        func add(_ name: String, _ state: DownloadItem.State, from host: String = "example.com", daysAgo: Double = 0,
+                 bytes: Int64 = 0, of total: Int64 = 0, onDisk: Bool = true) throws -> DownloadItem {
+            let item = DownloadItem(filename: name, sourceURL: URL(string: "https://\(host)/\(name)"), isPrivate: false, profile: profile.id)
+            item.started = Date(timeIntervalSinceNow: -daysAgo * 86_400)
+            let file = folder.appendingPathComponent(name)
+            if onDisk { try Data("file".utf8).write(to: file) }
+            DownloadManager.shared.debugSetDestination(file, of: item)
+            DownloadManager.shared.debugSetProgress(bytes, of: total, on: item)
+            DownloadManager.shared.debugSetState(state, of: item)
+            DownloadManager.shared.debugInsert(item)
+            added.append(item)
+            return item
+        }
+
+        /// One call, its argument as JSON carries it from the extension.
+        @discardableResult
+        func call(_ fn: String, _ argument: Any) async throws -> Any? {
+            let args = try JSONSerialization.jsonObject(with: JSONSerialization.data(withJSONObject: [argument])) as? [Any]
+            return try await bridge.call(fn, args: args ?? [], extensionID: "saver@example.com")
+        }
+
+        /// What it's told of the downloads a search finds, by name.
+        func told(_ query: [String: Any]) async throws -> [String: [String: Any]] {
+            let found = try #require(try await call("search", query) as? [[String: Any]])
+            return Dictionary(uniqueKeysWithValues: found.map { (($0["filename"] as? String ?? "").components(separatedBy: "/").last ?? "", $0) })
+        }
+
+        func found(_ query: [String: Any]) async throws -> Set<String> { Set(try await told(query).keys) }
+
+        func lists(_ item: DownloadItem) -> Bool { DownloadManager.shared.items.contains { $0 === item } }
+    }
+
+    /// Clearing downloads older than a week leaves today's and paused ones, and the part a paused one has.
+    @Test func eraseTakesOnlyWhatItsFiltersMatch() async throws {
+        let listed = try Listed()
+        defer { listed.cleanUp() }
+        let old = try listed.add("old.pdf", .finished, daysAgo: 10)
+        let today = try listed.add("today.pdf", .finished)
+        let paused = try listed.add("paused.zip", .paused, bytes: 100, of: 5000)
+        let lastWeek = Date(timeIntervalSinceNow: -7 * 86_400)
+
+        // The ways an extension writes a time: text with milliseconds or without, a number, and that number as text.
+        let milliseconds = (lastWeek.timeIntervalSince1970 * 1000).rounded()
+        let times: [Any] = [Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(lastWeek), lastWeek.ISO8601Format(),
+                            String(lastWeek.ISO8601Format().prefix(10)), milliseconds, String(Int(milliseconds))]
+        for time in times {
+            #expect(try await listed.found(["startedBefore": time]) == ["old.pdf"], "\(time)")
+            #expect(try await listed.found(["startedAfter": time]) == ["today.pdf", "paused.zip"], "\(time)")
+        }
+
+        let number = try #require(try await listed.told(["startedBefore": lastWeek.ISO8601Format()])["old.pdf"]?["id"] as? Int)
+        #expect(try await listed.call("erase", ["startedBefore": lastWeek.ISO8601Format()]) as? [Int] == [number])
+        #expect(!listed.lists(old))
+        #expect(listed.lists(today))
+        #expect(listed.lists(paused))
+        #expect(FileManager.default.fileExists(atPath: listed.folder.appendingPathComponent("paused.zip").path), "the part already downloaded stays")
+    }
+
+    /// Asked by something Zigzag doesn't keep, or in a way it can't read, a search or erase fails and says which.
+    @Test func aFilterZigzagCantApplyErasesNothing() async throws {
+        let listed = try Listed()
+        defer { listed.cleanUp() }
+        let items = [try listed.add("today.pdf", .finished), try listed.add("paused.zip", .paused, bytes: 100, of: 5000)]
+        let refused: [(String, Any)] = [("endedBefore", Date().ISO8601Format()), ("endedAfter", Date().ISO8601Format()), ("mime", "application/pdf"),
+                                        ("startedBefore", "last week"), ("startedAfter", "2026-12-17T10:00"), ("paused", "yes"), ("state", 5),
+                                        ("query", 5), ("urlRegex", "(unclosed")]
+        for (key, value) in refused {
+            for fn in ["search", "erase"] {
+                do {
+                    try await listed.call(fn, [key: value])
+                    Issue.record("\(fn) by \(key) answered")
+                } catch let error as BridgeError {
+                    #expect(error.message.contains(key))
+                }
+            }
+        }
+        #expect(items.allSatisfy { listed.lists($0) })
+        // Null is a filter left out, as in Chrome.
+        #expect(try await listed.found(["endedBefore": NSNull(), "paused": NSNull()]) == ["today.pdf", "paused.zip"])
+    }
+
+    @Test func searchGoesByEachFilterGiven() async throws {
+        let listed = try Listed()
+        defer { listed.cleanUp() }
+        _ = try listed.add("report.pdf", .finished, daysAgo: 10, bytes: 2000, of: 2000)
+        _ = try listed.add("gone.zip", .finished, from: "files.example.com", bytes: 500, of: 500, onDisk: false)
+        _ = try listed.add("half.bin", .paused, bytes: 100, of: 5000)
+        _ = try listed.add("broken.mov", .failed)
+        let all: Set<String> = ["report.pdf", "gone.zip", "half.bin", "broken.mov"]
+        #expect(try await listed.found([:]) == all)
+
+        #expect(try await listed.found(["exists": false]) == ["gone.zip"])
+        #expect(try await listed.found(["exists": true]) == all.subtracting(["gone.zip"]))
+        #expect(try await listed.found(["paused": true]) == ["half.bin"])
+        #expect(try await listed.found(["paused": false]) == all.subtracting(["half.bin"]))
+        #expect(try await listed.found(["filename": listed.folder.appendingPathComponent("report.pdf").path]) == ["report.pdf"])
+        #expect(try await listed.found(["finalUrl": "https://files.example.com/gone.zip"]) == ["gone.zip"])
+        #expect(try await listed.found(["urlRegex": #"^https://files\."#]) == ["gone.zip"])
+        #expect(try await listed.found(["finalUrlRegex": #"\.(pdf|mov)$"#]) == ["report.pdf", "broken.mov"])
+        #expect(try await listed.found(["bytesReceived": 100]) == ["half.bin"])
+        #expect(try await listed.found(["totalBytes": 500]) == ["gone.zip"])
+        #expect(try await listed.found(["fileSize": 2000]) == ["report.pdf"])
+        #expect(try await listed.found(["totalBytesGreater": 1000]) == ["report.pdf", "half.bin"])
+        #expect(try await listed.found(["totalBytesLess": 1000]) == ["gone.zip"], "one whose size isn't known isn't under it")
+        #expect(try await listed.found(["error": "NETWORK_FAILED"]) == ["broken.mov"])
+        #expect(try await listed.found(["danger": "safe"]) == all)
+        #expect(try await listed.found(["danger": "file"]) == [])
+
+        // The startTime a download is told with finds that download, and is neither before nor after itself.
+        let started = try #require(try await listed.told([:])["report.pdf"]?["startTime"] as? String)
+        #expect(try await listed.found(["startTime": started]) == ["report.pdf"])
+        #expect(try await listed.found(["startedBefore": started]) == [])
+        #expect(try await listed.found(["startedAfter": started]) == all.subtracting(["report.pdf"]))
+
+        // Several at once: only what matches them all.
+        #expect(try await listed.found(["state": "complete", "exists": true]) == ["report.pdf"])
+        #expect(try await listed.found(["state": "complete", "startedAfter": started]) == ["gone.zip"])
+    }
+}
+
 /// A profile's extensions stop watching downloads once the profile is gone: its host lives on in its namespaces, and
 /// kept watching, each change to any download read the disk on the main thread for the gone profile's downloads.
 @MainActor
