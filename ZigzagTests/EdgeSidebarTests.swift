@@ -794,8 +794,10 @@ struct EdgeSidebarTests {
         let mini = try #require(EdgeSidebar.shared.pagePreview)
         #expect(mini.tab === tabs[1] && mini.asleepCardTitle == nil)
         #expect(!TabManager.mayStillSleep(tabs[1]))
-        // As a crash or a busy page's sleep would, without asking whether it may.
         tabs[1].suspend(because: EnergyWatch.sleepReason)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!tabs[1].isAsleep)
+        tabs[1].debugSleepNow()
         #expect(await until { tabs[1].isAsleep && !tabs[1].isLoaded })
         #expect(await until { mini.asleepCardTitle == tabs[1].displayTitle })
     }

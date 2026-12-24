@@ -171,15 +171,16 @@ final class TabStore {
         windows.forEach { $0.storeChanged() }
     }
 
-    /// A duplicate pinned page from another window: an ordinary tab at the top of its space if it navigated away, else
-    /// closed (the pin reopens it).
+    /// A duplicate pinned page from another window: an ordinary tab at the top of its space if it navigated away or holds
+    /// something closing it would lose (sound, a call, text you typed), else closed (the pin reopens it).
     private func setAside(_ tab: Tab, from bookmark: UUID) {
         let away: Bool = {
             guard let url = tab.url, let mark = Library.shared.bookmark(bookmark) else { return false }
             let here = TabManager.normalize(url)
             return here != TabManager.normalize(mark.url) && here != tab.pinnedLanding.map(TabManager.normalize)
         }()
-        guard away, Library.shared.space(tab.spaceID) != nil else {
+        let holds = tab.staysAwake != nil || tab.isInUse || tab.pageState?.hasTypedText == true || tab.pageState?.hasChosenFile == true
+        guard away || holds, Library.shared.space(tab.spaceID) != nil else {
             if #available(macOS 15.4, *) { ExtensionCenter.tabClosed(tab) }
             tab.close()
             return

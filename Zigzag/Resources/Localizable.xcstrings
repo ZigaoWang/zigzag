@@ -71587,6 +71587,89 @@
         }
       }
     },
+    "Not put to sleep while it shares your screen" : {
+      "comment" : "Toast after Suspend Page in a tab's menu: the page stays awake because it's sharing or recording your screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht im Ruhezustand, solange sie deinen Bildschirm teilt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se suspende mientras comparte tu pantalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non mise en veille, car elle partage votre écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non sospesa perché condivide il tuo schermo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面を共有中のためスリープしませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면을 공유하는 중이어서 잠자기 상태로 전환하지 않음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet in de slaapstand gezet omdat je scherm wordt gedeeld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie uśpiono, bo udostępnia ekran"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua ativa enquanto compartilha sua tela"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница не переведена в спящий режим: она показывает ваш экран"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekranınızı paylaşırken uykuya alınmadı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它在共享你的屏幕，没有休眠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它在分享你的螢幕，沒有休眠"
+          }
+        }
+      }
+    },
     "Not put to sleep while it uses the camera or microphone" : {
       "comment" : "Toast after Suspend Page in a tab's menu: the page stays awake because it's in a call.",
       "localizations" : {

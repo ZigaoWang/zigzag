@@ -767,6 +767,9 @@
   Test: TabSleepTests.neverSleepsNoTabForTimeButMemoryAndCrowdsStillDo
 - A tab holding typed text, or one in use → it never sleeps on its own.
   Test: TabSleepTests.typedTextAndTabsInUseNeverSleep
+- In use → in a call, sharing your screen, in the mini player or Picture in Picture, used by an AI app, or with a pop-up it opened still open (a sign-in window that reports back to it). Clear and the Archive leave it alone too.
+  Test: UnloadedTabTests.aTabStaysAwakeWhileAPopUpItOpenedIsOpen
+  Test: UnloadedTabTests.aPageSharingTheScreenIsKnown
 - Text typed in an editor in a frame inside the page, or in a field in a web component → it counts too, until you send or clear it; what it says isn't kept.
   Test: WokenPageTests.textInAnEmbeddedEditorKeepsTheTabAwake
 - A tab holding a file you picked, perhaps uploading → it stays awake too, so a sleep doesn't reload the page and cut the upload short, for half an hour from when the file was first seen; memory running short puts it to sleep anyway.
@@ -776,6 +779,11 @@
   Test: LeavePageTests.aSleepingTabNeverAsks
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
   Test: SidebarRowMenuTests.theTabYoureOnGoesOutOfSightAsItSleeps
+- Suspend Page on one that stays awake → a toast says what for: a call, your screen, Picture in Picture, the mini player when its video is there, sound, text you typed or a file you picked. One you just paused sleeps.
+  Test: UnloadedTabTests.aPageInTheMiniPlayerStaysAwakeAndSaysWhy
+  Test: UnloadedTabTests.aPageKeptForItsSoundIsntCalledTheMiniPlayers
+- With tabs shared between windows, a tab another window shows → Suspend Page isn't offered.
+  Test: SharedTabsTests.aTabAnotherWindowShowsCantBeSuspendedHere
 - Suspend Page on a pinned page or favorite whose page is loaded, in its menu or the menu bar → it sleeps as a tab does and stays kept, its row or tile there; Unload Page is beside it.
   Test: SidebarRowMenuTests.aPinnedPageSleepsAndStaysPinned
   Test: ItemConsistencyTests.everyActionComesOutTheSame

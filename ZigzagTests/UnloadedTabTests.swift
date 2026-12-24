@@ -81,6 +81,40 @@ import WebKit
         tab.close()
     }
 
+    /// A page kept in the window for its sound isn't in the mini player: it says it plays sound, and paused it sleeps.
+    @Test func aPageKeptForItsSoundIsntCalledTheMiniPlayers() {
+        let tab = restored()
+        tab.ensureWebView()
+        tab.isInMiniPlayer = true
+        tab.isKeptForSound = true
+        #expect(tab.isInUse)
+        #expect(tab.staysAwake == nil)
+        tab.suspend(because: "test")
+        #expect(tab.isLoaded, "it never sleeps on its own while it's kept")
+        var refused: [Tab.StaysAwake] = []
+        tab.suspend(because: "test", chosen: true) { refused.append($0) }
+        #expect(refused.isEmpty && tab.isAsleep)
+        tab.close()
+    }
+
+    /// The page a sign-in window reports back to stays awake while that window is open.
+    @Test func aTabStaysAwakeWhileAPopUpItOpenedIsOpen() {
+        let tab = restored()
+        tab.ensureWebView()
+        #expect(!tab.isInUse)
+        let popup = PopupWindowController.open(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(), parent: nil, opener: tab)
+        #expect(tab.isInUse)
+        popup.window?.close()
+        #expect(!tab.isInUse)
+        tab.close()
+    }
+
+    /// WebKit still says whether a page shares the screen.
+    @Test func aPageSharingTheScreenIsKnown() {
+        #expect(WKWebView.instancesRespond(to: WKWebView.displayCaptureSelector))
+        #expect(!WKWebView(frame: .zero, configuration: WKWebViewConfiguration()).isSharingScreen)
+    }
+
     @Test func aPageHoldingAPickedFileSaysWhy() {
         #expect(Tab.StaysAwake.chosenFile.note == "Not put to sleep while it has a file you picked")
     }
@@ -375,7 +409,8 @@ import WebKit
 
     /// Gone back to as it goes to sleep, once its page has answered: it stays awake, its page as it was. The window is
     /// one of `WindowManager`'s, which knows the tabs you see.
-    @Test func aTabGoneBackToAsItGoesToSleepStaysAwake() async throws {
+    @Test(arguments: [TabSleep.memoryReason, EnergyWatch.sleepReason])
+    func aTabGoneBackToAsItGoesToSleepStaysAwake(reason: String) async throws {
         // Earlier systems wait for nothing between the page's answer and its sleep.
         guard #available(macOS 26.0, *) else { return }
         let server = try VersionServer()
@@ -391,7 +426,7 @@ import WebKit
         #expect(await until { sleeper.webView?.title == "v1" && sleeper.webView?.isLoading == false })
         let awake = try #require(sleeper.webView)
         manager.newTab(url: URL(string: "about:blank"), select: true)
-        sleeper.suspend(because: TabSleep.memoryReason)
+        sleeper.suspend(because: reason)
         // Answered right after what it's asked as it goes to sleep.
         var went = false
         sleeper.readPageState { _ in

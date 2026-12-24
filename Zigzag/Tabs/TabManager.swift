@@ -3652,7 +3652,7 @@ final class TabManager {
     /// Whether Suspend Page is offered for a page, a tab's or a kept one's: its page is running, and, while you're on
     /// it, there's another tab to go to.
     func maySuspend(_ tab: Tab) -> Bool {
-        guard tab.isLoaded, !tab.isClosed, tab.url != nil else { return false }
+        guard tab.isLoaded, !tab.isClosed, tab.url != nil, !isShownElsewhere(tab) else { return false }
         guard let selected = selectedTab, panes(of: selected).contains(where: { $0 === tab }) else { return true }
         return panes(of: selected).count > 1 || awayTarget(from: selected, leaving: [tab]) != nil
     }

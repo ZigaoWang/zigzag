@@ -237,6 +237,39 @@ import Testing
         }
     }
 
+    /// A pinned page open in both windows: the copy put away stays as a tab while it holds something closing it loses.
+    @Test(arguments: [true, false]) func aPinnedPageInUseInBothWindowsIsntClosedAsTheyShare(inUse: Bool) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let pinned = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/shared/player")!, title: "Player", to: space))
+        try own { a, b in
+            a.openBookmark(pinned)
+            b.openBookmark(pinned)
+            let kept = try #require(a.bookmarkTab(for: pinned.id)), other = try #require(b.bookmarkTab(for: pinned.id))
+            b.newTab(url: nil, spaceID: space)
+            other.isInMiniPlayer = inUse
+            defer { other.isInMiniPlayer = false }
+            TabStore.share([a, b])
+            #expect(!kept.isClosed && a.bookmarkTab(for: pinned.id) === kept)
+            #expect(other.isClosed == !inUse)
+            #expect(a.tabs(in: space).contains { $0 === other } == inUse)
+        }
+    }
+
+    /// Suspend Page is only offered where it would do something.
+    @Test func aTabAnotherWindowShowsCantBeSuspendedHere() {
+        shared { a, b in
+            let one = a.newTab(url: URL(string: "http://127.0.0.1:9/shared/one"), spaceID: space, select: false)
+            let two = a.newTab(url: nil, spaceID: space), three = b.newTab(url: nil, spaceID: space)
+            one.ensureWebView()
+            a.select(two)
+            b.select(three)
+            #expect(a.maySuspend(one))
+            b.select(one)
+            #expect(a.isShownElsewhere(one) && !a.maySuspend(one))
+        }
+    }
+
     @Test func turningSharingOffGivesEachWindowItsTabsAndLosesNone() {
         shared { a, b in
             let tabs = (0..<5).map { _ in a.newTab(url: nil, spaceID: space, select: false) }

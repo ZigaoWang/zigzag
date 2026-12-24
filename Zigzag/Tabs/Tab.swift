@@ -405,14 +405,18 @@ final class Tab: NSObject {
     /// Its profile's extensions. In a private tab, only those allowed in private windows run (ExtensionHost).
     @available(macOS 15.4, *)
     var extensionHost: ExtensionHost? { profile.extensions }
-    /// In a call, in Picture in Picture or the mini player, or used by an AI app: never slept or archived.
+    /// In a call, sharing your screen, in Picture in Picture or the mini player, waiting on a pop-up it opened, or used
+    /// by an AI app: never slept or archived.
     var isInUse: Bool {
         if AgentControl.shared.isUsing(id) { return true }
         guard let webView else { return false }
         return isInMiniPlayer || webView.cameraCaptureState != .none || webView.microphoneCaptureState != .none || webView.isPictureInPictureActive
+            || webView.isSharingScreen || PopupWindowController.isOpener(self)
     }
-    /// Its video is playing in the window's mini player, its page with it.
+    /// Its video is playing in the window's mini player, its page with it, or its page is kept in the window for its sound.
     var isInMiniPlayer = false
+    /// `isInMiniPlayer`, but only for its sound: no card or minimized video has it.
+    var isKeptForSound = false
     /// Its page fills the page's area with something in full screen (PageFullScreen): The Page with the chrome, or
     /// The Whole Screen with the browser in its own space. Esc in the window leaves it.
     var isInPageFullScreen = false {
@@ -988,13 +992,14 @@ final class Tab: NSObject {
 
     /// What keeps its page awake when you'd put it to sleep (Suspend Page), as it keeps it from sleeping on its own.
     enum StaysAwake: Equatable {
-        case sound, call, miniPlayer, pictureInPicture, typedText, chosenFile
+        case sound, call, screenSharing, miniPlayer, pictureInPicture, typedText, chosenFile
 
         /// Said in the toast when it stays awake.
         var note: String {
             switch self {
             case .sound: String(localized: "Not put to sleep while it plays sound", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because it's playing sound.")
             case .call: String(localized: "Not put to sleep while it uses the camera or microphone", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because it's in a call.")
+            case .screenSharing: String(localized: "Not put to sleep while it shares your screen", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because it's sharing or recording your screen.")
             case .miniPlayer: String(localized: "Not put to sleep while it plays in the mini player", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because its video plays in the window's mini player.")
             case .pictureInPicture: String(localized: "Not put to sleep while its video is in Picture in Picture", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because its video floats in Picture in Picture.")
             case .typedText: String(localized: "Not put to sleep while it has text you typed", comment: "Toast after Suspend Page in a tab's menu: the page stays awake so what you typed into it isn't lost.")
@@ -1006,9 +1011,10 @@ final class Tab: NSObject {
     /// Why it can't be put to sleep now, nil when it can. Text you typed is known only once the page is asked.
     var staysAwake: StaysAwake? {
         guard let webView else { return nil }
-        if isInMiniPlayer { return .miniPlayer }
         if webView.cameraCaptureState != .none || webView.microphoneCaptureState != .none { return .call }
+        if webView.isSharingScreen { return .screenSharing }
         if webView.isPictureInPictureActive { return .pictureInPicture }
+        if isInMiniPlayer, !isKeptForSound { return .miniPlayer }
         if isPlayingAudio { return .sound }
         return nil
     }
@@ -1019,7 +1025,7 @@ final class Tab: NSObject {
     func suspend(because reason: String? = nil, chosen: Bool = false, refused: ((StaysAwake) -> Void)? = nil) {
         guard let webView else { return }
         if chosen, let why = staysAwake { refused?(why); return }
-        guard !isPlayingAudio, !isInMiniPlayer else { return }
+        guard chosen || (!isPlayingAudio && !isInMiniPlayer) else { return }
         sleepTicket += 1
         let ticket = sleepTicket
         readPageState(includingSession: true) { [weak self] state in
@@ -1082,25 +1088,27 @@ final class Tab: NSObject {
         }
         // Let a loading page finish (a redirect after wake, #305); retry next time. Not one stuck in a loop.
         guard !webView.isLoading || chosen || reason == EnergyWatch.sleepReason else { return }
-        guard mayGoOnToSleep(because: reason, chosen: chosen) else { return }
+        // Not once it's shown again since it was to sleep.
+        guard TabManager.mayStillSleep(self) else { return }
         // WebKit's copy of every origin's and frame's sessionStorage comes from its network process, so a page too busy
         // to answer still keeps it (#502).
         let sleep = { [weak self] (whole: Data?) in
             guard let self, self.webView === webView else { return }
             self.captureSnapshot { [weak self] in
-                guard let self, self.webView === webView, self.mayGoOnToSleep(because: reason, chosen: chosen) else { return }
+                guard let self, self.webView === webView, TabManager.mayStillSleep(self) else { return }
                 self.goToSleep(webView, state: state, whole: whole, because: reason, chosen: chosen)
             }
         }
         if hasLoadedOnce { WholeSession.fetch(webView, sleep) } else { sleep(nil) }
     }
 
-    /// Not once it's shown again since it was to sleep (while its page was asked, or its last picture taken), unless its
-    /// page is stuck in a loop.
-    private func mayGoOnToSleep(because reason: String?, chosen: Bool) -> Bool {
-        if !chosen, reason == EnergyWatch.sleepReason { return true }
-        return TabManager.mayStillSleep(self)
+    #if DEBUG
+    /// Asleep at once, without asking whether it may.
+    func debugSleepNow() {
+        guard let webView else { return }
+        goToSleep(webView, state: pageState, whole: nil, because: nil, chosen: false)
     }
+    #endif
 
     private func goToSleep(_ webView: BrowserWebView, state: PageState?, whole: Data?, because reason: String?, chosen: Bool) {
         pendingInteractionState = webView.interactionState as? Data
@@ -5267,6 +5275,14 @@ extension WKWebView {
         typealias MutedState = @convention(c) (AnyObject, Selector) -> Int
         return unsafeBitCast(method(for: get), to: MutedState.self)(self, get)
     }
+
+    /// Whether the page is sharing or recording the screen or a window, muted or not (WebKit's `_displayCaptureState`).
+    var isSharingScreen: Bool {
+        guard responds(to: Self.displayCaptureSelector) else { return false }
+        typealias CaptureState = @convention(c) (AnyObject, Selector) -> Int
+        return unsafeBitCast(method(for: Self.displayCaptureSelector), to: CaptureState.self)(self, Self.displayCaptureSelector) != 0
+    }
+    static let displayCaptureSelector = NSSelectorFromString("_displayCaptureState")
 
     /// `_WKMediaAudioMuted`: the page's sound. The other flags are its capture devices and screen capture.
     nonisolated static let audioMutedFlag = 1

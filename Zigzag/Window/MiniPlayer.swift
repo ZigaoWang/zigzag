@@ -351,6 +351,7 @@ final class MiniPlayer {
     private func keepInWindow(_ webView: BrowserWebView, of tab: Tab) {
         guard let holder = tab.pageHolder else { return }
         park(webView, of: tab, frame: nil)
+        tab.isKeptForSound = true
         parking.park(holder)
         parkedPageReported(webView)
     }
@@ -840,6 +841,7 @@ final class MiniPlayer {
         card.adopt(holder)
         card.needsLayout = true
         tab.isInMiniPlayer = true
+        tab.isKeptForSound = false
         isLive = true
         showsLive = false
         place()
@@ -1070,6 +1072,7 @@ final class MiniPlayer {
         ]
         parked.append(Parked(tab: tab, webView: webView, holder: tab.pageHolder, frame: frame, tokens: tokens))
         tab.isInMiniPlayer = true
+        tab.isKeptForSound = false
     }
 
     /// A parked page stopped playing (paused from Now Playing, ended): with nothing playing again for a while, long
@@ -1108,8 +1111,11 @@ final class MiniPlayer {
             entry.stopped?.cancel()
             entry.card?.release()
             if let holder = entry.holder { parking.release(holder) }
+            if entry.tab?.id != model.tab {
+                entry.tab?.isInMiniPlayer = false
+                entry.tab?.isKeptForSound = false
+            }
             guard let webView = entry.webView else { continue }
-            if entry.tab?.id != model.tab { entry.tab?.isInMiniPlayer = false }
             if let frame = entry.frame { Task { _ = await PageVideos.shared.run("restore", in: frame, of: webView) } }
         }
     }

@@ -15,6 +15,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     static var all: [PopupWindowController] { Array(open) }
     /// The one showing `webView`, while it's open.
     static func showing(_ webView: WKWebView) -> PopupWindowController? { open.first { $0.webView === webView && !$0.isClosed } }
+    /// Whether a pop-up the tab opened is still open.
+    static func isOpener(_ tab: Tab) -> Bool { open.contains { $0.opener === tab && !$0.isClosed } }
     /// The private pop-ups that close with `window`, and with them the ones they opened.
     static func closing(with window: NSWindow) -> [PopupWindowController] {
         open.filter { $0.parentObserver != nil && $0.parentWindow === window }
