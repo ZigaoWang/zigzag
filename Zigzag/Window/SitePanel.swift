@@ -66,6 +66,8 @@ final class SitePanel: FloatingPanelView {
     private var alignsTrailing = false
     /// Opened from a strip's Site Controls button (Zigzag Mini, an app): its right edge on the button's.
     private var isAlongButton = false
+    /// Opened with the sidebar folded, where no address shows: in the page's corner beside the column.
+    private var isAtPage = false
 
     private let icon = FaviconView()
     private let siteName = Label("", font: Tokens.Font.voice(20), color: Tokens.Color.textPrimary)
@@ -317,7 +319,12 @@ final class SitePanel: FloatingPanelView {
         panel.anchor = anchor
         panel.isFromPane = Self.paneStrip(of: anchor) != nil
         let overlay = controller.root.overlay
-        let anchorFrame = anchor.convert(anchor.bounds, to: overlay)
+        let root = controller.root
+        // Folded, the address is in the column, out of sight: the panel is at the page's corner beside it.
+        let atPage = root.isFolded && !root.isSidebarFloatingVisible && anchor === controller.sidebar.address && !anchor.isDescendant(of: root.topBar)
+        let page = root.cardFrame, margin = Tokens.Space.x3, gap: CGFloat = 4
+        let anchorFrame = atPage ? NSRect(x: page.minX + margin, y: page.minY + margin - gap, width: page.width - margin * 2, height: 0)
+            : anchor.convert(anchor.bounds, to: overlay)
         // Fixed width, independent of the sidebar (#335).
         let pane = Self.paneStrip(of: anchor) != nil
         let aboveThePage = anchor.isDescendant(of: controller.root.topBar)
@@ -328,12 +335,13 @@ final class SitePanel: FloatingPanelView {
             panel.recedes = [controller.sidebar.list]
         }
         // Aligned with the address field's outer edge.
-        let alongAddress = !aboveThePage && !pane && anchorFrame.minX >= 0
+        let alongAddress = !aboveThePage && !pane && !atPage && anchorFrame.minX >= 0
         panel.isAlongAddress = alongAddress
+        panel.isAtPage = atPage
         panel.alignsTrailing = alongAddress && controller.root.sidebarOnRight
-        let x = aboveThePage || pane || panel.alignsTrailing ? anchorFrame.maxX - panel.width : anchorFrame.minX
+        let x = aboveThePage || pane || panel.alignsTrailing || (atPage && root.sidebarOnRight) ? anchorFrame.maxX - panel.width : anchorFrame.minX
         panel.frame.origin = NSPoint(x: SitePanelSizing.x(x, alongAddress: alongAddress, inset: inset, width: panel.width, overlayWidth: overlay.bounds.width),
-                                     y: anchorFrame.maxY + 4)
+                                     y: anchorFrame.maxY + gap)
         // Never past the window's bottom: what doesn't fit scrolls.
         panel.maxHeight = SitePanelSizing.maxHeight(overlayHeight: overlay.bounds.height, top: panel.frame.minY)
         panel.frame.size = NSSize(width: panel.width, height: panel.fittedHeight)
@@ -343,7 +351,9 @@ final class SitePanel: FloatingPanelView {
         // pane's ⋯, out of ⋯.
         let opener = (anchor as? PaneAddressView)?.siteControls ?? (anchor as? IconButton) ?? controller.sidebar.address.siteControlsButton
         panel.opener = opener
-        if panel.frame.width > 0 {
+        if atPage {
+            panel.growsFrom = CGPoint(x: root.sidebarOnRight ? 1 : 0, y: 0)
+        } else if panel.frame.width > 0 {
             let b = opener.convert(opener.bounds, to: controller.root.overlay)
             panel.growsFrom = CGPoint(x: min(max((b.midX - panel.frame.minX) / panel.frame.width, 0), 1), y: 0)
         } else {
@@ -682,6 +692,10 @@ final class SitePanel: FloatingPanelView {
         } else if isAlongButton, let anchor, anchor.window === window {
             frame.origin.x = SitePanelSizing.x(underButton: anchor.convert(anchor.bounds, to: superview), width: width,
                                                overlayWidth: superview.bounds.width)
+        } else if isAtPage, let root = controller?.root {
+            let page = root.cardFrame, margin = Tokens.Space.x3
+            frame.origin.x = SitePanelSizing.x(root.sidebarOnRight ? page.maxX - margin - width : page.minX + margin, alongAddress: false,
+                                               inset: inset, width: width, overlayWidth: superview.bounds.width)
         } else {
             frame.origin.x = max(inset, min(frame.minX, superview.bounds.width - inset - width))
         }

@@ -33,7 +33,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         root.bringTopBarDown()
         if editsWidenedAddress() { return }
         // With neither the bar nor the sidebar showing the address, a split pane's own strip has it (#733).
-        if !root.chromeBarShown, !(root.chromeSidebarShown && !root.isSidebarFloatingVisible), root.tiles != nil,
+        if !root.chromeBarShown, !root.showsWholeSidebar, root.tiles != nil,
            let card = root.paneCards.first(where: \.isFocusedPane), card.showsHeader, !card.liftsHeader, !card.header.address.isHidden {
             card.revealStripFromKey()
             commandBar.show(mode: .editCurrent, anchor: card.header.address)

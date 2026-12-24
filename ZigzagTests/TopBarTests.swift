@@ -1558,6 +1558,13 @@ struct TopBarTests {
             let shown = root.card.debugSurface.layer?.backgroundColor
             #expect((shown?.alpha ?? 0) > 0.99, "the bar's band must not be see-through")
             #expect(root.topBar.pageColor?.alphaComponent ?? 0 > 0.99)
+            // From light to dark it's another color, so what's drawn on the bar changes with it.
+            let looks = [false, true].map { dark -> NSColor? in
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                return root.topBar.pageColor
+            }
+            controller.window?.appearance = nil
+            #expect(looks[0] != nil && looks[0] != looks[1])
         }
         withBorderless(true) {
             root.setSidebarVisible(false, animated: false)

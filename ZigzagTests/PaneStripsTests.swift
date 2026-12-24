@@ -139,16 +139,16 @@ struct PaneStripsTests {
         }
     }
 
-    /// With no bar and the sidebar hidden, ⌘L edits the address in the strip of the pane you're in, which comes out
-    /// for it and goes once the bar closes (#733).
-    @Test func openLocationWithNoOtherAddressEditsThePanesStrip() throws {
+    /// With no bar and the sidebar hidden, or folded to its icons, ⌘L edits the address in the strip of the pane you're
+    /// in, which comes out for it and goes once the bar closes (#733).
+    @Test(arguments: [false, true]) func openLocationWithNoOtherAddressEditsThePanesStrip(folded: Bool) throws {
         let place = BrowserRootView.addressBarPlace
         defer { BrowserRootView.addressBarPlace = place }
         try inSplit { controller, cards in
             BrowserRootView.addressBarPlace = .off
             controller.placeAddress()
             PaneStrips.shown = false
-            controller.root.setSidebarVisible(false, animated: false)
+            if folded { controller.root.setSidebarForm(.folded, animated: false) } else { controller.root.setSidebarVisible(false, animated: false) }
             settle(controller)
             let card = try #require(cards.first { $0.isFocusedPane })
             controller.openLocation(nil)

@@ -17,6 +17,8 @@
   Test: CertificateDetailsTests.theCertificatePageHasNoEmptyLine
 - View › Site Controls… or the command bar's Site Controls… on a web page → the panel opens for the page in front, as from the button by its address; off on a page that isn't on the web.
   Test: MenuShortcutsTests.siteControlsOpensFromTheMenuAndTheCommandBar
+- The same with the sidebar folded to its icons, where no address shows → the panel opens in the page's corner beside the column, on either side.
+  Test: MenuShortcutsTests.siteControlsOpensBesideTheFoldedSidebar
 
 ## More for This Site
 - Keep tabs awake, User agent, Keep full screen in the window, Apps on this Mac, Open in and Compatibility mode while it's off → on More for This Site, a page of the panel with a way back, its line on the first page whenever one of them applies.

@@ -2902,7 +2902,8 @@ final class BrowserRootView: SpaceFrameView {
     }
     private func barColor(over pageColor: NSColor?) -> NSColor? {
         if let pageColor, pageColor.alphaComponent > 0.01 { return pageColor }
-        return topBarInset > 0 ? Tokens.Color.cardBackground : nil
+        // For the look it's in now, so a change from light to dark is a change of color to what draws on it.
+        return topBarInset > 0 ? Tokens.Color.cardBackground.resolved(in: effectiveAppearance) : nil
     }
 
     /// The bar's color for its ink and fills, and its own ground while it comes down over a page in The Whole Screen:
@@ -2911,7 +2912,7 @@ final class BrowserRootView: SpaceFrameView {
         topBar.look = effectiveAppearance
         bookmarksBar.look = effectiveAppearance
         if isImmersive {
-            let ground = pageColor.flatMap { $0.alphaComponent > 0.99 ? $0 : nil } ?? Tokens.Color.cardBackground
+            let ground = pageColor.flatMap { $0.alphaComponent > 0.99 ? $0 : nil } ?? Tokens.Color.cardBackground.resolved(in: effectiveAppearance)
             topBar.pageColor = ground
             topBar.ground = ground
         } else {

@@ -883,4 +883,34 @@ import Testing
             #expect(!SitePanel.isOpen(in: controller.window))
         }
     }
+
+    /// With the sidebar folded to its icons, where no address shows, Site Controls opens in the page's corner beside the
+    /// column, whichever side it's on, inside the page.
+    @Test(arguments: [false, true]) func siteControlsOpensBesideTheFoldedSidebar(onRight: Bool) async throws {
+        let side = BrowserRootView.sidebarOnRight, place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.sidebarOnRight = side; BrowserRootView.addressBarPlace = place }
+        BrowserRootView.sidebarOnRight = onRight
+        BrowserRootView.addressBarPlace = .off
+        try await inWindow([URL(string: "https://site-controls-menu.example.com/")]) { controller, _ in
+            let root = controller.root
+            root.setSidebarOnRight(onRight, animated: false)
+            controller.placeAddress()
+            root.setSidebarForm(.folded, animated: false)
+            root.layoutSubtreeIfNeeded()
+            controller.showSiteControls(nil)
+            let panel = try #require(SitePanel.shown), page = root.cardFrame, margin = Tokens.Space.x3
+            defer { SitePanel.closeCurrent() }
+            #expect(panel.frame.minY == page.minY + margin)
+            #expect(onRight ? panel.frame.maxX == page.maxX - margin : panel.frame.minX == page.minX + margin, "\(panel.frame) in \(page)")
+            // It keeps to that corner as the window is resized.
+            let width = root.frame.width
+            for change in [CGFloat(-160), 90] {
+                root.frame.size.width = width + change
+                root.layoutSubtreeIfNeeded()
+                let page = root.cardFrame
+                #expect(onRight ? panel.frame.maxX == page.maxX - margin : panel.frame.minX == page.minX + margin, "\(panel.frame) in \(page)")
+            }
+            root.frame.size.width = width
+        }
+    }
 }

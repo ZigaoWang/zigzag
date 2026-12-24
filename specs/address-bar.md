@@ -12,7 +12,7 @@
 - Autohide turned off with the bar away → it comes straight back.
   Test: TopBarTests.turningAutohideOffBringsTheBarBack
 - ⌘L, whichever the choice → the address opens for editing where it shows, with the URL selected: in the bar, or in
-  the sidebar; Off with the sidebar hidden, in the strip of the split pane you're in, or else at the top of the page
+  the sidebar; Off with the sidebar hidden or folded to its icons, in the strip of the split pane you're in, or else at the top of the page
   where the bar's address would be, a page's own tools in the bar (localhost) or not.
   Test: TopBarTests.commandLEditsTheAddressWhereItShows
   Test: AddressTests.popupsOpenWhereTheAddressIs
