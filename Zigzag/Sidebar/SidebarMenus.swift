@@ -1006,7 +1006,7 @@ extension BrowserWindowController {
     private func moveMarkedNow(_ items: [SidebarItem], tabs: [Tab], pins: [UUID], to spaceID: UUID, name: String) {
         pageChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")) { [tabManager] in
             Library.shared.together {
-                for tab in tabs.reversed() { tabManager.moveTabToSpace(tab, spaceID: spaceID, at: 0) }
+                tabManager.leaveTogether { for tab in tabs.reversed() { tabManager.moveTabToSpace(tab, spaceID: spaceID, at: 0) } }
                 var at = 0
                 for id in pins {
                     Library.shared.moveBookmark(id, to: at, in: spaceID)

@@ -1845,6 +1845,34 @@ final class TabManager {
         structureChanged()
     }
 
+    /// Set while several tabs leave the list in one change (`leaveTogether`), and how the one to show next is chosen
+    /// once they've all gone.
+    private var isLeavingTogether = false
+    private var nextChoice: (() -> Void)?
+
+    /// Many tabs moving away at once: the window goes on to the tab to show next once, never through ones about to
+    /// leave too.
+    func leaveTogether(_ leave: () -> Void) {
+        guard !isLeavingTogether else { leave(); return }
+        isLeavingTogether = true
+        together(leave)
+        isLeavingTogether = false
+        let choose = nextChoice
+        nextChoice = nil
+        choose?()
+    }
+
+    /// The tab you're on has left its place, `index` in `list`: `choose` picks what shows next from that place, now or
+    /// once the rest have left too.
+    private func chooseNext(at index: Int, in list: [Tab], _ choose: @escaping (Int) -> Void) {
+        guard isLeavingTogether else { choose(index); return }
+        let above = list.prefix(index), space = currentSpaceID
+        nextChoice = { [unowned self] in
+            let staying = Set(tabs(in: space).map(\.id))
+            choose(above.filter { staying.contains($0.id) }.count)
+        }
+    }
+
     /// Set while Clear closes the last tabs: the space is left empty rather than opening a pinned page you
     /// visited earlier, which would look like a tab from nowhere.
     private var leavesSpaceEmpty = false
@@ -2136,10 +2164,12 @@ final class TabManager {
         let wasSelected = panes(of: tab).contains { selectedTab === $0 }
         // A kept page beside it stays, and stays on screen.
         let staying = partner(of: tab).flatMap { $0.bookmarkID == nil ? nil : $0 }
-        let oldIndex = tabs(in: tab.spaceID).firstIndex { $0 === tab } ?? 0
+        let list = tabs(in: tab.spaceID)
         move(tab, to: index, in: spaceID, grouping: grouping)
         guard wasSelected else { return }
-        if let staying { selectQuietly(staying) } else { selectAfterClosing(Tab(url: nil, spaceID: currentSpaceID), index: oldIndex) }
+        chooseNext(at: list.firstIndex { $0 === tab } ?? 0, in: list) { [self] index in
+            if let staying { selectQuietly(staying) } else { selectAfterClosing(Tab(url: nil, spaceID: currentSpaceID), index: index) }
+        }
     }
 
     // MARK: Duplicates
@@ -3468,7 +3498,7 @@ final class TabManager {
             return
         }
         let wasSelected = members.contains { selectedTab === $0 }
-        let oldIndex = tabs(in: from).firstIndex { $0 === members[0] } ?? 0
+        let list = tabs(in: from)
         let ids = Set(members.map(\.id))
         // A split partly outside the group can't span spaces: unsplit it.
         splits.removeAll { pair in pair.ids.contains(where: ids.contains) && !pair.ids.allSatisfy(ids.contains) }
@@ -3480,7 +3510,10 @@ final class TabManager {
         tabsBySpace[target, default: []].append(contentsOf: members)
         applyTree(TabGroups.moving(members.map(\.id), to: index, in: treeNodes(in: target), groups: groupIDs(in: target)), in: target)
         structureChanged()
-        if wasSelected { selectAfterClosing(Tab(url: nil, spaceID: currentSpaceID), index: oldIndex) }
+        guard wasSelected else { return }
+        chooseNext(at: list.firstIndex { $0 === members[0] } ?? 0, in: list) { [self] index in
+            selectAfterClosing(Tab(url: nil, spaceID: currentSpaceID), index: index)
+        }
     }
 
     // MARK: Suspension

@@ -1174,6 +1174,8 @@
   Test: FolderRowClickTests.aClickOnAGroupsRowLetsGoOfPickedRows
 - Esc while the picked rows hold the keys → they let go.
   Test: SidebarDeleteKeyTests.escLetsGoOfPickedRows
+- Picked tabs sent to another space with the one you're on → the window goes straight on to the next tab that stays, and none of the others opens or loads on the way.
+  Test: SidebarPostTestFixTests.pickedTabsGoToAnotherSpaceWithoutOpeningOnTheWay
 - A plain click on a row with rows picked → they let go, and that row's page is selected and shown.
   Test: EverydayFlowsTests.aPlainClickOnARowGoesToJustThatOne
 - Drag picked rows onto the middle of a tab's or a pinned page's row → the line shows on that side of it, and they all land there, in order. Only one page alone is offered a split there.

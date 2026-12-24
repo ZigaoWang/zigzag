@@ -105,6 +105,49 @@ struct SidebarPostTestFixTests {
     }
 
 
+    /// How a picked set goes to another space.
+    enum WayThere: String, CaseIterable { case dot, menu, menuWithMore }
+
+    /// tabs.md: many picked tabs sent to another space with the one you're on. The window goes straight on to the next
+    /// tab that stays, and none of the others loads, there or back with ⌘Z.
+    @Test(arguments: WayThere.allCases, [true, false])
+    func pickedTabsGoToAnotherSpaceWithoutOpeningOnTheWay(way: WayThere, staysBelow: Bool) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let other = Library.shared.addSpace(name: "Sent").id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        let tabs = try (0..<24).map { i in Tab(url: try #require(URL(string: "http://127.0.0.1:9/sent/\(i)")), title: "Sent \(i)", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[12])
+        // Up to the last, or with some left below.
+        let picked = Array(staysBelow ? tabs[4..<20] : tabs[4...])
+        let next = staysBelow ? tabs[20] : tabs[3]
+        let undo = controller.sidebarUndo
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        let items = picked.map { SidebarItem.tab($0.id) }
+        switch way {
+        case .dot: controller.listMovePickedToSpace(items, spaceID: other)
+        case .menu: controller.moveMarked(items, to: other)
+        case .menuWithMore: controller.movePickedSidebarSet(items, to: other)
+        }
+        undo.endUndoGrouping()
+
+        #expect(manager.tabs(in: other).map(\.id) == picked.map(\.id), "all there, in order")
+        #expect(manager.tabs(in: space).map(\.id) == tabs.filter { !picked.contains($0) }.map(\.id))
+        #expect(manager.currentSpaceID == space && manager.selectedTab === next)
+        func loaded() -> [String] { tabs.filter { $0.webView != nil }.map(\.title) }
+        #expect(Set(loaded()) == [tabs[12].title, next.title], "only the one you were on and the one you're on now")
+        undo.undo()
+        #expect(manager.tabs(in: space).map(\.id) == tabs.map(\.id))
+        #expect(manager.selectedTab === tabs[12])
+        #expect(Set(loaded()) == [tabs[12].title, next.title])
+    }
+
     /// A picked set let go on another space's dot moves every folder there as one undoable change.
     @Test func aPickedSetDroppedOnAnotherSpaceDotMovesBothFoldersInOneUndo() throws {
         let before = Library.shared.snapshot
