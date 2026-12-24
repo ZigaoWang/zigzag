@@ -349,8 +349,9 @@
   Test: ExtensionSidePanelTests.aFileChosenReachesThePage
 - A site its page opens in a new window at your click → opens in a tab, as a link there does.
   Test: ExtensionSidePanelTests.aSiteOpenedInANewWindowOpensInATab
-- Close the panel while its page asks → the page hears Cancel.
+- Close the panel, or its window, while its page asks → the page hears Cancel, and again for whatever it asks after that.
   Test: ExtensionSidePanelTests.outOfItsWindowThePageHearsCancel
+  Test: ExtensionSidePanelTests.afterItsWindowClosesThePageHearsCancelEachTime
 
 ## Sign-in windows
 - An extension's sign-in window (`identity.launchWebAuthFlow`) from a window in full screen → opens over it in the same Space, as a site's own sign-in pop-up does.

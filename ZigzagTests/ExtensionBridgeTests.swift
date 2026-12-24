@@ -2172,4 +2172,16 @@ struct ExtensionSidePanelTests {
             #expect(!asked)
         }
     }
+
+    /// The window closes with the panel open: what is up hears Cancel, and so does what the page asks next.
+    @Test func afterItsWindowClosesThePageHearsCancelEachTime() async throws {
+        try await panel { controller, page in
+            page.evaluateJavaScript("const first = confirm('Delete chat?'); document.title = first + ' ' + confirm('Delete them all?')", completionHandler: nil)
+            #expect(await until { PageDialogSheet.isUp(on: page) })
+            controller.window?.close()
+            #expect(controller.root.sidePanel.webView == nil && page.window == nil)
+            #expect(await until { page.title == "false false" })
+            #expect(!PageDialogSheet.isUp(on: page))
+        }
+    }
 }

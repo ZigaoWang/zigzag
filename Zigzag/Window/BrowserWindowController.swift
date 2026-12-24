@@ -4072,6 +4072,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         zoomEscMonitor = nil
         if let monitor = autohidePointerMonitor { EventMonitors.remove(monitor) }
         autohidePointerMonitor = nil
+        // An extension's page in the side panel would go on asking in the closed window, with no one to answer.
+        root.sidePanel.clear()
         pinnedTilesToken.map(NotificationCenter.default.removeObserver)
         pinnedTilesToken = nil
         privatePinsToken.map(NotificationCenter.default.removeObserver)
