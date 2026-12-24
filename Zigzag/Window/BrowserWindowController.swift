@@ -6298,7 +6298,7 @@ extension BrowserWindowController {
         let selected = tabManager.selectedTab?.bookmarkID.flatMap { ids.contains($0) ? $0 : nil }
         bothSidebars {
             $0.pinnedTiles.reload(favorites: tiles, selectedID: selected, tabs: tabs)
-            $0.needsLayout = true
+            $0.tilesReloaded(for: tabManager.currentSpaceID)
         }
     }
 

@@ -259,6 +259,42 @@ struct SidebarSlideTests {
         #expect(layer.animationKeys() == ["backgroundColor"])
     }
 
+    /// The tab list glides as a row of favorites comes or goes above it, or a row or card under it; another space's
+    /// tiles are in place at once.
+    @Test func theListGlidesAsRowsAroundItComeAndGo() throws {
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false }
+        try inWindow { controller in
+            let library = Library.shared, sidebar = controller.sidebar, space = controller.tabManager.currentSpaceID
+            let scroll = try #require(sidebar.list.enclosingScrollView), layer = try #require(scroll.layer)
+            /// Whether `change` moved the list, and whether it glided there.
+            func moved(_ change: () -> Void) -> (moved: Bool, glided: Bool) {
+                sidebar.layoutSubtreeIfNeeded()
+                layer.removeAllAnimations()
+                let before = scroll.frame
+                change()
+                sidebar.layoutSubtreeIfNeeded()
+                return (scroll.frame != before, layer.animationKeys()?.isEmpty == false)
+            }
+            func favorite(_ count: Int) {
+                let pages = (0..<count).compactMap { library.addBookmark(url: URL(string: "https://example.com/tile/\($0)")!, title: "\($0)", to: space) }
+                for page in pages { library.makeFavorite(page.id, in: library.profileID(ofSpace: space)) }
+                controller.reloadPinnedTiles()
+            }
+            let first = moved { favorite(1) }
+            #expect(first.moved && first.glided, "the first row")
+            let tab = try #require(controller.tabManager.selectedTab)
+            let playing = moved { sidebar.setNowPlaying([(tab: tab, paused: false)]) }
+            #expect(playing.moved && playing.glided, "a playing row")
+            #expect(!moved { sidebar.setNowPlaying([(tab: tab, paused: true)]) }.moved, "the same row")
+            let card = moved { sidebar.setUpdateCard(.ready(version: "9.9")) }
+            #expect(card.moved && card.glided, "the update card")
+            let other = library.addSpace(name: "Tiles").id
+            let elsewhere = moved { sidebar.tilesReloaded(for: other) }
+            #expect(!elsewhere.glided)
+        }
+    }
+
     /// The update card's bar slides only while it shows, waiting for a size; hidden, as it is in every window until
     /// an update downloads, it holds still.
     @Test func theUpdateBarSlidesOnlyWhileItShows() {

@@ -73,7 +73,7 @@ final class FavoritesView: NSView {
             dropTile.isHidden = !(isDropTarget && tiles.isEmpty)
             if !dropTile.isHidden { dropTile.stateDidChange(animated: false) }
             if tiles.isEmpty {
-                onHeightChange?()
+                onHeightChange?(false)
                 relayout(gliding: false)
             }
         }
@@ -255,7 +255,8 @@ final class FavoritesView: NSView {
         if subviews.last !== dropBar { addSubview(dropBar, positioned: .above, relativeTo: nil) }
     }
 
-    var onHeightChange: (() -> Void)?
+    /// Whether what's below glides to its new place, as the tiles do.
+    var onHeightChange: ((_ gliding: Bool) -> Void)?
     /// A tile is being carried: where the pointer is, in screen points. Returns true while it's over the tab list,
     /// where it would become a tab again.
     var onDragMove: ((Bookmark, NSPoint) -> Bool)?
@@ -282,7 +283,7 @@ final class FavoritesView: NSView {
             guard foldedSide != oldValue else { return }
             for tile in tiles + [dropTile] { tile.stacks = foldedSide != nil }
             relayout(gliding: false)
-            onHeightChange?()
+            onHeightChange?(false)
         }
     }
     /// Folded and widened over the page (#1010): each tile a row across the view, its icon where it was and its
@@ -346,15 +347,15 @@ final class FavoritesView: NSView {
         perRowObserver = NotificationCenter.default.addObserver(forName: Self.perRowChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.onHeightChange?()
                 self.relayout(gliding: true)
+                self.onHeightChange?(true)
             }
         }
         // Settings › Sidebar › Sidebar size: the tiles take their new height and icons at once.
         sizeObserver = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.onHeightChange?()
+                self.onHeightChange?(false)
                 self.relayout(gliding: false)
                 self.tiles.forEach { $0.needsLayout = true }
             }

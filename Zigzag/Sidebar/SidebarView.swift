@@ -1603,10 +1603,10 @@ final class SidebarView: NSView {
         favoritesScroll.layer?.mask = favoritesFade
         addSubview(favoritesScroll)
         NotificationCenter.default.addObserver(self, selector: #selector(favoritesScrolled), name: NSView.boundsDidChangeNotification, object: favoritesScroll.contentView)
-        favorites.onHeightChange = { [weak self] in self?.needsLayout = true }
+        favorites.onHeightChange = { [weak self] in self?.tilesHeightChanged(gliding: $0) }
         // Inside the favorites' grid, so the two scroll as one.
         pinnedTiles.isHidden = true
-        pinnedTiles.onHeightChange = { [weak self] in self?.needsLayout = true }
+        pinnedTiles.onHeightChange = { [weak self] in self?.tilesHeightChanged(gliding: $0) }
         pinnedLine.isHidden = true
         favorites.addSubview(pinnedLine)
         favorites.addSubview(pinnedTiles)
@@ -2817,8 +2817,15 @@ final class SidebarView: NSView {
         if show {
             Tokens.Motion.settle(updateCard)
             updateCard.isHidden = false
-            needsLayout = true
-            layoutSubtreeIfNeeded()
+            if isFolded {
+                needsLayout = true
+                layoutSubtreeIfNeeded()
+            } else {
+                // It starts where it goes, as a Now Playing row does; the others move.
+                let target = bottomFrames(dock: dockShows).update
+                Tokens.Motion.withoutAnimation { updateCard.frame = target }
+                makeRoom()
+            }
             // Scale up slightly while fading in (fade only with Reduce Motion).
             Tokens.Motion.present(updateCard, from: .point(CGPoint(x: 0.5, y: 0.5)), entering: true)
             return
@@ -2831,7 +2838,7 @@ final class SidebarView: NSView {
             self.updateCard.isHovered = false
             Tokens.Motion.settle(self.updateCard)
             self.updateCard.alphaValue = 1
-            self.needsLayout = true
+            self.makeRoom()
         }
         if hiding {
             if Tokens.Motion.isFromKey { done(); return }
@@ -2872,14 +2879,40 @@ final class SidebarView: NSView {
             if !card.isLeaving { dismissNowPlaying(card, hiding: hiding != nil && card.tab?.id == hiding) }
         }
         nowPlayingCards = cards
-        needsLayout = true
+        // A row more: the rows and the video above it move up. Folded, there are none.
+        if !isFolded, cards.contains(where: { $0.frame == .zero }) { makeRoom() } else { needsLayout = true }
     }
 
     /// The docked video came, went, folded or changed shape: the rows make room, or take it back.
     func dockChanged(animated: Bool) {
+        if animated { makeRoom() } else { needsLayout = true }
+    }
+
+    /// Something came or went, or changed its height: the rest of the sidebar moves to make room, or takes it back.
+    private func makeRoom() {
         needsLayout = true
-        guard animated, window != nil else { return }
+        guard window != nil else { return }
         Tokens.Motion.animate(Tokens.Motion.snappy, moves: true) { self.layoutSubtreeIfNeeded() }
+    }
+
+    private func tilesHeightChanged(gliding: Bool) {
+        if gliding { makeRoom() } else { needsLayout = true }
+        tilesShown = tilesShown.map { ($0.space, tilesHeight) }
+    }
+
+    /// How tall the favorites and pinned tiles were as last put up, and in which space.
+    private var tilesShown: (space: UUID, height: CGFloat)?
+    private var tilesHeight: CGFloat {
+        let width = bounds.width - Tokens.Sidebar.edge * 2
+        return favorites.preferredHeight(for: width) + pinnedTiles.preferredHeight(for: width)
+    }
+
+    /// The favorites or pinned tiles of `space` were put up again. A row of them more or less moves the list there;
+    /// another space's are in place at once.
+    func tilesReloaded(for space: UUID) {
+        let height = tilesHeight, last = tilesShown
+        tilesShown = (space, height)
+        if let last, last.space == space, abs(last.height - height) > 0.5 { makeRoom() } else { needsLayout = true }
     }
 
     /// Where the docked card goes, in the sidebar's own terms: its slot as it would be laid out showing.
@@ -2927,7 +2960,7 @@ final class SidebarView: NSView {
             guard let self, let card, card.isLeaving, card.leaves == leave else { return }
             card.removeFromSuperview()
             self.nowPlayingCards.removeAll { $0 === card }
-            self.needsLayout = true
+            self.makeRoom()
         }
         if hiding {
             if Tokens.Motion.isFromKey { done(); return }

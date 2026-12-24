@@ -359,6 +359,8 @@
   Test: AppearanceSwitchesTests.onPagesOutsideFoldersAreTilesUnderTheFavorites
 - The favorites look the same in every space, however many tiles the space has: each group fills the row by its own count, Favorites per row the most in a row.
   Test: AppearanceSwitchesTests.theFavoritesKeepTheirLookWhateverTheSpacesTiles
+- A row of favorites or pinned tiles added or gone → the list below glides to its new place, as it does when a playing row, the docked video or the update card comes or goes under it.
+  Test: SidebarSlideTests.theListGlidesAsRowsAroundItComeAndGo
 - A tile → a click opens it, × or a middle-click unloads the page it's on, and right-click has the pinned tab's menu.
   Test: AppearanceSwitchesTests.aTileOpensUnloadsAndHasThePinnedTabsMenu
 - Drag a tile among the tiles → it moves among the pinned pages, in one ⌘Z; out of the grid it goes into a folder, among the tabs, into Favorites, onto a space or another window, as its row would.
