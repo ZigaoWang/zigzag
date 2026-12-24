@@ -103,6 +103,72 @@ struct FolderRankTests {
         #expect(rows(space.id) == ["A", "B", "C", "1", "2", "[Last]"], "\(rows(space.id))")
     }
 
+    /// A space with A, folders G and H, B, folder F holding C, and D, every folder at a place of its own. G's and H's
+    /// are numbers that adding and taking 1 rounds. The library is restored after.
+    private func inPlacedSpace(_ body: (UUID, [String: UUID]) throws -> Void) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        var space = SpaceInfo(name: "Rank undo \(UUID().uuidString)", color: .sky)
+        space.bookmarks = ["A", "B", "C", "D"].map { title in
+            Bookmark(url: URL(string: "http://127.0.0.1:9/rank/\(title)")!, title: title)
+        }
+        space.folders = [("G", 1.0 / 3), ("H", 2.0 / 3), ("F", 1.5)].map { name, rank in
+            var folder = BookmarkFolder(name: name)
+            folder.rank = rank
+            return folder
+        }
+        space.folders?[2].bookmarkIDs = [space.bookmarks[2].id]
+        var contents = Library.shared.contents
+        contents.spaces = [space]
+        Library.shared.replaceContents(contents)
+        try #require(rows(space.id) == ["A", "[G]", "[H]", "B", "[F]", "C", "D"], "\(rows(space.id))")
+        try body(space.id, Dictionary(space.bookmarks.map { ($0.title, $0.id) }, uniquingKeysWith: { a, _ in a }))
+    }
+
+    /// ⌘Z after removing pinned pages: the pages and every folder are on the rows they had, the library as it was, so
+    /// the step before undoes too.
+    @Test(arguments: [["A"], ["B"], ["C"], ["D"], ["A", "B"], ["A", "C", "D"], ["A", "B", "C", "D"]])
+    func pagesPutBackLeaveEveryFolderOnItsRow(_ removed: [String]) throws {
+        try inPlacedSpace { space, ids in
+            let before = Library.shared.snapshot, was = rows(space)
+            Library.shared.removeBookmarks(try removed.map { try #require(ids[$0]) })
+            try #require(Library.shared.snapshot != before)
+            Library.shared.putBack(before, removedBy: Library.shared.snapshot)
+            #expect(rows(space) == was, "\(rows(space))")
+            #expect(Library.shared.snapshot == before)
+        }
+    }
+
+    /// A page pinned at the top since stays there, and the one put back is still on its side of each folder.
+    @Test func aPagePutBackAfterAnotherWasPinnedKeepsItsSideOfAFolder() throws {
+        try inPlacedSpace { space, ids in
+            let before = Library.shared.snapshot
+            Library.shared.removeBookmark(try #require(ids["B"]))
+            let after = Library.shared.snapshot
+            _ = Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/rank/above")!, title: "Above", to: space, at: 0)
+            Library.shared.putBack(before, removedBy: after)
+            #expect(rows(space) == ["Above", "A", "[G]", "[H]", "B", "[F]", "C", "D"], "\(rows(space))")
+        }
+    }
+
+    /// ⌘Z after Delete Live Folder: its pages come back above F, and F stays on its row.
+    @Test func aLiveFolderPutBackKeepsOtherFoldersOnTheirRow() throws {
+        try inSpace { space, _, _ in
+            let live = try #require(Library.shared.addLiveFolder(named: "Feed", source: .feed(URL(string: "https://example.com/feed")!),
+                                                                 limit: 10, namedByFeed: false, in: space))
+            Library.shared.setLiveItems(["l1", "l2", "l3"].map { key in
+                LiveItem(key: key, url: URL(string: "https://example.com/\(key)")!, title: key.uppercased(), bookmarkID: UUID())
+            }, ofFolder: live.id)
+            let before = Library.shared.snapshot, was = rows(space)
+            try expectTheSameRow(space)
+            Library.shared.removeFolder(live.id)
+            try expectTheSameRow(space)
+            Library.shared.putBack(before, removedBy: Library.shared.snapshot)
+            #expect(rows(space) == was, "\(rows(space))")
+            #expect(Library.shared.snapshot == before)
+        }
+    }
+
     /// An empty folder dropped at the gap above R6, inside Reading, lands between R5 and R6. The place transaction
     /// sets its rank on the page line, and the row after it is still R6.
     @Test func anEmptyFolderDroppedBelowR5LandsBetweenR5AndR6() throws {

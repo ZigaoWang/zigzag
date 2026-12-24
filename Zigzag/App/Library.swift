@@ -2762,6 +2762,7 @@ final class Library {
             let returning = Set(old.bookmarks.map(\.id).filter { !doneIDs.contains($0) && !held.contains($0) })
             let gone = (old.folders ?? []).filter { folder in !doneFolders.contains(folder.id) && !folders.contains { $0.id == folder.id } }
             guard !returning.isEmpty || !gone.isEmpty else { continue }
+            let places = Dictionary((old.folders ?? []).compactMap { f in f.rank.map { (f.id, $0) } }, uniquingKeysWith: { a, _ in a })
             // Each page just after the one before it that's still there.
             var list = spaces[s].bookmarks
             for (i, page) in old.bookmarks.enumerated() where returning.contains(page.id) {
@@ -2769,6 +2770,14 @@ final class Library {
                 let at = previous.flatMap { p in list.firstIndex { $0.id == p.id } }.map { $0 + 1 } ?? 0
                 list.insert(page, at: at)
                 held.insert(page.id)
+                // The folders below it move down with the pages; one right where it goes in stays on the side it was on.
+                for f in folders.indices {
+                    guard let rank = folders[f].rank, rank > Double(at) - 1 else { continue }
+                    let was = places[folders[f].id] ?? -.infinity
+                    guard rank > Double(at) || was > Double(i) else { continue }
+                    // Back at its old place, it's that number exactly, whatever adding and taking 1 rounded.
+                    folders[f].rank = abs(rank + 1 - was) < 1e-9 ? was : rank + 1
+                }
             }
             spaces[s].bookmarks = list
             let here = Set(list.map(\.id))
@@ -2791,8 +2800,8 @@ final class Library {
             }
             if spaces[s].folders != nil || !folders.isEmpty { spaces[s].folders = folders }
             var splits = spaces[s].pinnedSplits ?? []
-            for split in old.pinnedSplits ?? [] where split.ids.contains(where: returning.contains) && split.ids.allSatisfy(here.contains) {
-                if !splits.contains(where: { !Set($0.ids).isDisjoint(with: split.ids) }) { splits.append(split) }
+            for (i, split) in (old.pinnedSplits ?? []).enumerated() where split.ids.contains(where: returning.contains) && split.ids.allSatisfy(here.contains) {
+                if !splits.contains(where: { !Set($0.ids).isDisjoint(with: split.ids) }) { splits.insert(split, at: min(i, splits.count)) }
             }
             spaces[s].pinnedSplits = splits.isEmpty ? nil : splits
             tidyFolders(s)

@@ -229,6 +229,11 @@
   Test: EverydayFlowsTests.aPinnedSplitsRowFollowsItsPagesInTheBackground
 - Unpin Tab → it goes back among the tabs, at the top; Remove Pinned Page → it's gone and its page closes, with Undo on the toast.
   No test yet.
+- ⌘Z after pinned pages leave (Unpin Tab, Remove Pinned Page, Delete Live Folder) → they come back where they were, every folder and pinned split in the place it had, and ⌘Z again takes back the step before.
+  Test: FolderRankTests.pagesPutBackLeaveEveryFolderOnItsRow
+  Test: FolderRankTests.aPagePutBackAfterAnotherWasPinnedKeepsItsSideOfAFolder
+  Test: FolderRankTests.aLiveFolderPutBackKeepsOtherFoldersOnTheirRow
+  Test: SidebarRowMenuTests.theStepBeforeARemovedSplitStillUndoes
 - Unpin a page of a pinned group → the whole group comes back as a group of tabs.
   Test: PinnedGroupTests.pinningAGroupOfTabsKeepsItWholeAsOneFolder
 - The pinned section folded with the chevron by the space's name → only the pinned pages that are open and the page you're on show, each under the folders on its way; one asleep or not loaded since Zigzag reopened doesn't.

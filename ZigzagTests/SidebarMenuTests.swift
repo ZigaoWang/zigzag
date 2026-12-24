@@ -593,6 +593,24 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// A pinned split removed and put back is where it was among the splits, so the step before undoes too.
+    @Test func theStepBeforeARemovedSplitStillUndoes() throws {
+        try inWindow(["A"]) { controller, _, space in
+            let undo = controller.sidebarUndo, pages = pins(["v", "w", "x", "y", "z"], in: space)
+            for (page, onto) in [(1, 0), (3, 2)] {
+                Library.shared.joinKept(try #require(Library.shared.bookmark(pages[page].id)), onto: pages[onto].id, .pair(onRight: true))
+            }
+            try #require(Library.shared.pinnedSplits(in: space).count == 2)
+            oneStep(undo) { controller.setIconWithUndo("star", forBookmark: pages[4].id) }
+            oneStep(undo) { controller.removePinnedWithUndo([pages[0].id]) }
+            try #require(Library.shared.pinnedSplits(in: space).count == 1)
+            undo.undo()
+            #expect(Library.shared.pinnedSplits(in: space).map(\.left) == [pages[0].id, pages[2].id])
+            undo.undo()
+            #expect(Library.shared.bookmark(pages[4].id)?.icon == nil)
+        }
+    }
+
     /// ⌫ on a picked tab and an open pinned page is one step: one ⌘Z brings back both, the page open.
     @Test func aPickedTabAndAnOpenPinComeBackWithOneUndo() throws {
         try inWindow(["A", "B"]) { controller, tabs, space in
