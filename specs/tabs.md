@@ -305,6 +305,8 @@
 - Close another tab whose page would ask while a Mini with changes it may lose is over the page you're on → the Mini asks first, then the tab, one question at a time; Stay on the Mini's keeps both.
   Test: LeavePageTests.closingAnotherTabThatAsksAsksTheMiniFirst
   Test: LeavePageTests.leavingTheTabOfAMiniThatIsAskingComesBackToTheQuestion
+- Go to another tab or space while the Mini asks because another tab is closing → Stay goes back to the tab the Mini is over.
+  Test: LeavePageTests.leavingWhileAMiniAsksForAnotherTabGoesBackOnStay
 - A page asks “Leave this page?” as it closes, with a Mini over it → the Mini closes, asking first if its own page has changes it may lose, and the question shows.
   Test: LeavePageTests.aPageThatAsksUnderAMiniShowsItsQuestion
 - Esc closes the Mini only while the page has the keys: rows picked in the sidebar, its fields and the command bar keep Esc for themselves.

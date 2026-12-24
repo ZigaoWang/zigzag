@@ -822,6 +822,27 @@ import WebKit
         }
     }
 
+    /// Gone elsewhere while a Mini asks before another tab may: Stay goes back to the tab the Mini is over.
+    @Test func leavingWhileAMiniAsksForAnotherTabGoesBackOnStay() async throws {
+        try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager
+            try await use([tabs[1]], in: manager)
+            let elsewhere = Library.shared.addSpace(name: "Elsewhere", profile: Library.shared.profileID(ofSpace: space)).id
+            let mini = try await openMini(from: tabs[0], in: controller)
+            for go in [{ manager.select(tabs[2]) }, { manager.switchToSpace(elsewhere) }] {
+                controller.closeWithUndo(tabs[1])
+                #expect(await until { asking(mini) })
+                go()
+                #expect(manager.selectedTab !== tabs[0])
+                PageDialogSheet.debugCancel()
+                #expect(await until { manager.selectedTab === tabs[0] }, "Stay goes back")
+                try await Task.sleep(for: .milliseconds(300))
+                #expect(mini.isDockedInPage && !mini.tab.isClosed && !tabs[1].isClosed)
+                #expect(PageDialogSheet.debugState().isEmpty, "asked once")
+            }
+        }
+    }
+
     /// Asked already, by Esc or a click on the dim: the question stays in front, over the tab it's about.
     @Test func leavingTheTabOfAMiniThatIsAskingComesBackToTheQuestion() async throws {
         try await inWindow(["/plain", "/plain"]) { controller, tabs in
