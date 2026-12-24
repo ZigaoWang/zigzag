@@ -1841,7 +1841,6 @@ final class Tab: NSObject {
         // `url` can already be the awaited load's.
         guard let url = addressWaits ? WebKitPrivateAPI.committedURL(of: wv) ?? wv.url : wv.url else { return }
         let siteChanged = FaviconStore.siteKey(for: url) != self.url.flatMap { FaviconStore.siteKey(for: $0) }
-        if url != self.url, wv.isLoading { self.setArticle(false) }
         // Not loading: a route of the same page, which a translated page keeps translating.
         leavePage(for: url, sameDocument: !wv.isLoading)
         let changedPage = url != self.url
@@ -1854,7 +1853,8 @@ final class Tab: NSObject {
         // Its language too, once the new page has drawn: it never finishes loading to be read then (#218).
         if changedPage, !wv.isLoading { self.checkLanguage(of: wv, after: 1.5) }
         // Whether it's an article as well. Until it's read, Reader stays as it was: it may only be a section of the page.
-        if changedPage, !wv.isLoading { self.checkArticleAgain(in: wv) }
+        // Back within the page says it's loading; a page that does load is read once it's here.
+        if changedPage { self.checkArticleAgain(in: wv) }
         // Another site: never the last site's icon. Its own if it's known, otherwise none until the page offers one.
         if siteChanged {
             self.favicon = FaviconStore.shared.cachedIcon(for: url)
@@ -3978,6 +3978,11 @@ extension Tab: WKNavigationDelegate {
         // Before the address updates, so a pinned page isn't marked as moved on.
         noteLanding(webView.url)
         if webView.url != url { followAddress(of: webView) }
+        if webView === self.webView {
+            articleCheck?.cancel()
+            // The same page loaded again keeps its Reader button until it's read.
+            if webView.url?.withoutFragment != committedURL?.withoutFragment { setArticle(false) }
+        }
         // The page that landed is the page the door is for: it stays for an allowed origin, and a page that went
         // somewhere else has it taken out, so the dev page it became keeps its own fetch, XHR and HMR socket.
         if let landed = webView.url {

@@ -2909,23 +2909,50 @@ import WebKit
         }
     }
 
-    /// address-bar.md: Reader stays offered on a section of an article, and follows a site that changes pages without loading.
+    /// address-bar.md: Reader stays offered on a section of an article, back from it and as the page loads again; it follows
+    /// a site that changes pages without loading, Back and Forward too, and goes as the next page comes.
     @Test func readerIsOfferedOnSectionsAndRoutes() async throws {
         let paragraph = "<p>" + String(repeating: "Reading a long article about rivers and the towns along them, one sentence after another. ", count: 12) + "</p>"
-        let html = "<title>Rivers</title><article><h1>Rivers</h1>" + String(repeating: paragraph, count: 3) + "<h2 id='towns'>Towns</h2></article>"
-        let server = try LocalPageServer { _, _ in .html(html) }
+        let html = """
+        <title>Rivers</title><article><h1>Rivers</h1>\(String(repeating: paragraph, count: 3))<h2 id='towns'>Towns</h2></article>
+        <script>
+        const article = document.querySelector('article')
+        onpopstate = () => location.pathname == '/list' ? article.remove() : document.body.append(article)
+        function go(path) { history.pushState(null, '', path); onpopstate() }
+        </script>
+        """
+        // The next page says a few words and is never all here.
+        let next = LocalPageServer.Reply(body: Data(("<title>Next</title><p>next" + String(repeating: " ", count: 2000)).utf8), sendsOnly: 1000)
+        let server = try LocalPageServer { _, path in path == "/next" ? next : .html(html) }
         let base = try await server.start()
         defer { server.stop() }
         try await pageWindow(base.appendingPathComponent("rivers")) { _, tab in
             #expect(await until(10) { tab.isArticle })
             let page = try #require(tab.webView)
+            var went = 0
+            let watch = tab.changed.observe { if $0 == .reader, !tab.isArticle { went += 1 } }
             _ = try await page.evaluateJavaScript("location.hash = 'towns'; ''")
-            #expect(await until { tab.url?.fragment() == "towns" })
-            #expect(tab.isArticle, "still the article")
-            _ = try await page.evaluateJavaScript("window.kept = document.querySelector('article'); kept.remove(); history.pushState(null, '', '/list'); ''")
-            #expect(await until { !tab.isArticle }, "a list isn't one")
-            _ = try await page.evaluateJavaScript("document.body.append(kept); history.pushState(null, '', '/lakes'); ''")
-            #expect(await until { tab.isArticle }, "the next article")
+            #expect(await until { tab.url?.fragment() == "towns" && tab.canGoBack })
+            tab.goBack()
+            #expect(await until { tab.url?.fragment() == nil })
+            // Longer than it waits to read the page again.
+            try await Task.sleep(for: .seconds(2))
+            #expect(tab.isArticle && went == 0, "still the article")
+            let commits = tab.documentCommits
+            tab.reload()
+            #expect(await until(10) { tab.documentCommits > commits && !page.isLoading })
+            #expect(tab.isArticle && went == 0, "the article loaded again")
+            watch.cancel()
+            _ = try await page.evaluateJavaScript("go('/list'); ''")
+            #expect(await until(10) { !tab.isArticle }, "a list isn't one")
+            _ = try await page.evaluateJavaScript("go('/lakes'); ''")
+            #expect(await until(10) { tab.isArticle }, "the next article")
+            tab.goBack()
+            #expect(await until(10) { !tab.isArticle }, "back at the list")
+            tab.goForward()
+            #expect(await until(10) { tab.isArticle }, "forward to the article")
+            tab.load(base.appendingPathComponent("next"), by: .you)
+            #expect(await until(10) { !tab.isArticle }, "the next page")
         }
     }
 

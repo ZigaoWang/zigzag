@@ -43,8 +43,8 @@
   Test: SecurityFixesTests.theAddressIsThePagesUntilAnotherArrives
   Test: SecurityFixesTests.theAddressWaitsForALoadDoneForThePage
   Test: SecurityFixesTests.aPageChangingItsAddressKeepsTheNextOneWaiting
-- An article → the Reader button in the address. It stays when you follow a link to a section of the page, and comes
-  and goes on a site that changes pages without loading them.
+- An article → the Reader button in the address. It stays when you follow a link to a section of the page, go back from
+  it or reload, and comes and goes on a site that changes pages without loading them, Back and Forward too.
   Test: EverydayFlowsTests.readerIsOfferedOnSectionsAndRoutes
 - Clicking the address, ⌘L and copying it → the whole address, as before, whatever it shows.
   No test yet.
