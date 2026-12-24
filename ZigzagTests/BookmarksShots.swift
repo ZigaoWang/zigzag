@@ -3,9 +3,9 @@ import Testing
 import WebKit
 @testable import Zigzag
 
-/// Pictures of the bookmarks bar, the Bookmark Page… panel and the Bookmarks page, light and dark, for review, and the bar's
-/// geometry measured from them. Drawn from the window's layers, never captured; written to build/test-logs/shots as
-/// `bookmarks-<what>-<light|dark>.png`.
+/// Pictures of the bookmarks bar, the Bookmark Page… panel, the Import Bookmarks sheet and the Bookmarks page, light and
+/// dark, for review, and the bar's geometry measured from them. Drawn from the window's layers, never captured; written
+/// to build/test-logs/shots as `bookmarks-<what>-<light|dark>.png`.
 @MainActor @Suite(.serialized)
 struct BookmarksShots {
     private static var shots: URL {
@@ -187,6 +187,44 @@ struct BookmarksShots {
         try png.write(to: Self.shots.appendingPathComponent("bookmarks-layouts-sheet.png"))
     }
 
+    /// A closed dropdown's icon and its title's first capital, as they're drawn in `picture` of `content`.
+    private func iconAndCapital(of dropdown: DropdownButton, in content: NSView, _ picture: NSBitmapImageRep) throws -> (icon: NSRect, capital: NSRect) {
+        let button = dropdown.convert(dropdown.bounds, to: content)
+        let top = content.isFlipped ? button.minY : content.bounds.height - button.maxY
+        let slot = NSRect(x: button.minX + DropdownButton.textInset, y: top + Tokens.Space.x1, width: DropdownButton.iconSide, height: button.height - Tokens.Space.x2)
+        let gap = NSPoint(x: slot.maxX + Tokens.Space.x1, y: slot.midY)
+        let ground = try #require(picture.colorAt(x: Int(gap.x * 2), y: Int(gap.y * 2))?.usingColorSpace(.deviceRGB))
+        let icon = try #require(PanelPolishShots.inkBox(picture, slot.insetBy(dx: -2, dy: 0), origin: .zero, ground: ground, threshold: 0.3))
+        let word = NSRect(x: button.minX + dropdown.debugTitleX + Label.inset, y: slot.minY, width: 8, height: slot.height)
+        let capital = try #require(PanelPolishShots.inkBox(picture, word, origin: .zero, ground: ground, threshold: 0.3))
+        return (icon, capital)
+    }
+
+    /// Import Bookmarks… with Bookmarks File… chosen: its icon fits the slot it's drawn in, level with its name.
+    @Test func theImportSheet() async throws {
+        await BookmarkStoreTests.loaded()
+        func find<T: NSView>(_ type: T.Type, in view: NSView) -> [T] { view.subviews.flatMap { (($0 as? T).map { [$0] } ?? []) + find(type, in: $0) } }
+        for dark in [false, true] {
+            let (controller, done) = BookmarkStoreTests.window()
+            defer { done() }
+            controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 720)
+            BookmarkExchange.askToImport(in: controller)
+            let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? FormSheet }.last)
+            defer { sheet.close() }
+            let choice = try #require(find(DropdownButton.self, in: sheet).first)
+            choice.selectedIndex = choice.options.count - 1
+            pump(0.5)
+            let content = try #require(controller.window?.contentView)
+            let picture = try render(content)
+            try save(picture, "import-\(dark ? "dark" : "light")")
+            let image = try #require(choice.debugShownImage)
+            #expect(image.size.height <= DropdownButton.iconSide, "\(image.size)")
+            let (icon, capital) = try iconAndCapital(of: choice, in: content, picture)
+            #expect(abs(icon.midY - capital.midY) <= 0.5, "\(icon) beside \(capital)")
+        }
+    }
+
     @Test func thePanelAndThePage() async throws {
         await BookmarkStoreTests.loaded()
         for dark in [false, true] {
@@ -201,14 +239,7 @@ struct BookmarksShots {
             let picture = try render(content)
             try save(picture, "panel-\(dark ? "dark" : "light")")
             // The folder's icon as the bar draws it, 15.5 by 12.5pt, level with its name's first capital.
-            let button = panel.folder.convert(panel.folder.bounds, to: content)
-            let top = content.isFlipped ? button.minY : content.bounds.height - button.maxY
-            let slot = NSRect(x: button.minX + DropdownButton.textInset, y: top + Tokens.Space.x1, width: DropdownButton.iconSide, height: button.height - Tokens.Space.x2)
-            let gap = NSPoint(x: slot.maxX + Tokens.Space.x1, y: slot.midY)
-            let ground = try #require(picture.colorAt(x: Int(gap.x * 2), y: Int(gap.y * 2))?.usingColorSpace(.deviceRGB))
-            let icon = try #require(PanelPolishShots.inkBox(picture, slot.insetBy(dx: -2, dy: 0), origin: .zero, ground: ground, threshold: 0.3))
-            let word = NSRect(x: button.minX + panel.folder.debugTitleX + Label.inset, y: slot.minY, width: 8, height: slot.height)
-            let capital = try #require(PanelPolishShots.inkBox(picture, word, origin: .zero, ground: ground, threshold: 0.3))
+            let (icon, capital) = try iconAndCapital(of: panel.folder, in: content, picture)
             #expect(abs(icon.width - 15.5) <= 1 && abs(icon.height - 12.5) <= 1, "\(icon)")
             #expect(abs(icon.midY - capital.midY) <= 0.5, "\(icon) beside \(capital)")
             // Concentric: its controls inside the panel's padding.
