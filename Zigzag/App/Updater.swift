@@ -860,14 +860,15 @@ nonisolated enum UpdateBackup {
     static func updatedFromBuild(defaults: UserDefaults = .standard) -> String? { defaults.string(forKey: updatedFromKey) }
 
     /// Named for when it was made and the version it was made from, when that's known. Whole or not at all: a
-    /// file that can't be copied leaves no backup. The last three of each kind are kept.
+    /// file that can't be copied leaves no backup, but for the bookmarks, which a restore only adds from. The last
+    /// three of each kind are kept.
     @discardableResult
     static func make(from version: String?, beforeRestoring: Bool = false, in root: URL = Paths.support) -> URL? {
         let name = [stamp.string(from: Date()), version, beforeRestoring ? beforeRestore : nil].compactMap { $0 }.joined(separator: " ")
         let target = folder(in: root).appendingPathComponent(name, isDirectory: true)
         let manager = FileManager.default
         guard (try? manager.createDirectory(at: target, withIntermediateDirectories: true)) != nil else { return nil }
-        for name in files + [bookmarksFile] + profileFiles(in: root) {
+        for name in files + profileFiles(in: root) {
             let source = root.appendingPathComponent(name)
             guard manager.fileExists(atPath: source.path) else { continue }
             let copy = target.appendingPathComponent(name)
@@ -877,6 +878,8 @@ nonisolated enum UpdateBackup {
                 return nil
             }
         }
+        let bookmarks = target.appendingPathComponent(bookmarksFile)
+        if (try? manager.copyItem(at: root.appendingPathComponent(bookmarksFile), to: bookmarks)) == nil { try? manager.removeItem(at: bookmarks) }
         // A backup a restore is waiting to put back is never the one that goes.
         let asked = try? String(contentsOf: folder(in: root).appendingPathComponent(restoreMarker), encoding: .utf8)
         let sameKind = all(in: root).filter { $0.lastPathComponent.hasSuffix(beforeRestore) == beforeRestoring && $0.lastPathComponent != asked }

@@ -1418,6 +1418,17 @@ struct UpdateBackupTests {
         #expect(try bookmarks(in: root) == [Profile.defaultID: tree])
     }
 
+    /// Spaces and history are still backed up when the bookmarks can't be copied.
+    @Test func bookmarksThatCantBeCopiedDontCostTheBackup() throws {
+        let root = try makeRoot(bookmarks: [Profile.defaultID: BookmarkTree()])
+        let file = root.appendingPathComponent("Bookmarks.json")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        let backup = try #require(UpdateBackup.make(from: "1.0.0", in: root))
+        #expect(read(backup.appendingPathComponent("Library.json")) == "spaces")
+        #expect(!FileManager.default.fileExists(atPath: backup.appendingPathComponent("Bookmarks.json").path))
+    }
+
     /// Bookmarks in the backup that can't be read are said, and today's stay.
     @Test func aBackupsDamagedBookmarksAreSaid() throws {
         var tree = BookmarkTree()
