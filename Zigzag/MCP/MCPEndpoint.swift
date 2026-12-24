@@ -488,17 +488,19 @@ nonisolated final class MCPEndpoint: @unchecked Sendable {
         return .success(result ?? .error("\(name) took longer than \(Int(Self.toolTimeout)) seconds and was given up."))
     }
 
-    /// The work's result, or nil once `seconds` pass first. The work isn't stopped; its answer just isn't waited for.
+    /// The work's result, or nil once `seconds` pass first: the work is cancelled then, and its answer isn't waited for.
     static func withTimeout<T: Sendable>(_ seconds: TimeInterval, _ work: @escaping @Sendable () async -> T) async -> T? {
         let once = Once<T?>()
         return await withCheckedContinuation { continuation in
-            Task {
+            let running = Task {
                 let value = await work()
                 if once.claim() { continuation.resume(returning: value) }
             }
             Task {
                 try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-                if once.claim() { continuation.resume(returning: nil) }
+                guard once.claim() else { return }
+                running.cancel()
+                continuation.resume(returning: nil)
             }
         }
     }

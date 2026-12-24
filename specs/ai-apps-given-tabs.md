@@ -73,6 +73,8 @@ then reach only tabs you give them and the tabs they open.
 ## In every choice
 - list_tabs and every tool's answer → only websites and empty tabs; never a file, a viewer showing one or Zigzag's own pages, nor their titles or addresses.
   Test: ListedTabsTests.onlyWebPagesAreListed
+- A tool that takes longer than a minute → given up, the app told, and nothing is done in the page after.
+  Test: GivenTabsTests.aToolGivenUpNeverActsLater
 
 ## Uploading files (#666)
 In every choice but their own window, in the background.

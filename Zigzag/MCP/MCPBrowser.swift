@@ -261,7 +261,7 @@ enum MCPBrowser {
             let site = host.withoutWWW
             let wait = MCPUploadFiles.answerTime(since: start)
             let answer = await MCPUpload.ask(client: client, origin: origin, site: site, files: files, tab: tab, in: found.controller, wait: wait) {
-                refusal(for: tab, webView: webView, since: generation) == nil
+                refusal(for: tab, webView: webView, since: generation, givenUp: false) == nil
             }
             // Answered after a wait: still allowed, on a page a tool may use?
             if let refusal = refusal(for: tab, webView: webView, since: generation) { return .error(MCPSafety.message(refusal)) }
@@ -303,7 +303,7 @@ enum MCPBrowser {
             guard let webView, tab.webView === webView else { return "The tab went to sleep while waiting, so the wait ended." }
             if !MCPService.isOn { return MCPWait.stoppedMessage }
             // Stopped, or now on a page no tool may use (the load it waited for went to one).
-            if let refusal = refusal(for: tab, webView: webView, since: generation) {
+            if let refusal = refusal(for: tab, webView: webView, since: generation, givenUp: false) {
                 return MCPSafety.message(refusal)
             }
             return nil
@@ -538,9 +538,10 @@ enum MCPBrowser {
     }
 
     /// Why a tool can't go on with the tab's page now, after a wait: checked again each time one ends.
-    private static func refusal(for tab: Tab, webView: WKWebView, since generation: Int) -> MCPSafety.Refusal? {
+    /// `givenUp`: its call ran out of time (`MCPEndpoint.withTimeout`), which only the call's own task can say.
+    private static func refusal(for tab: Tab, webView: WKWebView, since generation: Int, givenUp: Bool = Task.isCancelled) -> MCPSafety.Refusal? {
         MCPSafety.refusal(url: webView.url ?? tab.url, isPrivate: tab.isPrivate,
-                          stopped: AgentControl.shared.isStopped(tab.id) || AgentControl.shared.stopped(since: generation, on: tab.id),
+                          stopped: givenUp || AgentControl.shared.isStopped(tab.id) || AgentControl.shared.stopped(since: generation, on: tab.id),
                           errorPage: tab.showsErrorPage, on: MCPService.isOn, outsideHeadless: outsideHeadless(tab), notGiven: notGiven(tab))
     }
 
@@ -558,7 +559,7 @@ enum MCPBrowser {
                                     grace: TimeInterval = 1.5, expectStart: Bool = false) async {
         let start = Date()
         var started = false
-        while Date().timeIntervalSince(start) < loadTimeout {
+        while !Task.isCancelled, Date().timeIntervalSince(start) < loadTimeout {
             let item = tab.webView?.backForwardList.currentItem
             let begun = navigation.map(tab.hasStarted) ?? tab.isLoading
             if begun || (before != nil && item !== before) { started = true }

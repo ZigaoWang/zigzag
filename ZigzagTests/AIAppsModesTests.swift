@@ -643,6 +643,30 @@ struct GivenTabsTests {
         }
     }
 
+    /// A call given up on after its time does nothing in the page later, so an app that tries again doesn't act twice.
+    @Test func aToolGivenUpNeverActsLater() async throws {
+        let server = try LocalPageServer { _, _ in
+            .html("<title>Order</title><button id=\"buy\" onclick=\"document.title = 'Bought'\">Buy</button>")
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager in
+            let tab = manager.newTab(url: base, select: false)
+            AgentControl.shared.give(tab, isPrivate: false)
+            let page = tab.ensureWebView()
+            try #require(await until { !page.isLoading && page.title == "Order" })
+            defer { PageDialogSheet.debugConfirm() }
+            page.evaluateJavaScript("confirm('Go on?')", completionHandler: nil)
+            try #require(await until { PageDialogSheet.isUp(on: page) })
+            let click = MCPCommand.click(id(tab), .selector("#buy")), client = app
+            let result = await MCPEndpoint.withTimeout(0.3) { await MCPBrowser.run(click, client: client) }
+            #expect(result == nil)
+            PageDialogSheet.debugConfirm()
+            try #require(await until { AgentControl.shared.activity[tab.id]?.running == 0 })
+            #expect(try await page.evaluateJavaScript("document.title") as? String == "Order")
+        }
+    }
+
     /// Take Back is for that tab only: a tool waiting in another one goes on.
     @Test func takingOneTabBackLeavesTheOthers() async throws {
         let server = try LocalPageServer { _, _ in .html("<title>Page</title><p>Not yet</p>") }

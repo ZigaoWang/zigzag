@@ -85,7 +85,7 @@ has ended (after Reset Key, say) gets 404 and starts over with `initialize`. MCP
 Zigzag takes the protocol versions from 2025-03-26 to 2025-11-25 this way. An app on version 2026-07-28 skips
 `initialize` and sessions, and sends the version, method and tool name in its headers with every request instead.
 
-A tool that takes longer than 60 seconds is given up, and the app gets an error saying so.
+A tool that takes longer than 60 seconds is given up and does nothing more in the page, and the app gets an error saying so.
 
 A request without the right key, from a web page or to the wrong path is answered and its connection closed. Zigzag
 keeps at most 64 connections open, and only a few of them may be ones that haven't sent the key yet, so connections
