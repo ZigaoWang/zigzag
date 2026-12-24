@@ -486,6 +486,8 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
 
     /// A frame said what it plays.
     let changed = Signal<WKWebView>()
+    /// WebKit refused to play what the page asked for on a press of yours.
+    let refused = Signal<WKWebView>()
 
     /// What a frame plays, as it last said.
     nonisolated enum Heard: String {
@@ -504,7 +506,7 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
     (() => {
       const calls = \(PageCalls.runtime);
       if (calls.find('captureSound') || typeof AudioNode === 'undefined') return;
-      calls.offer('captureSound', Object.freeze({ hold: () => hold(), goOn: () => goOn() }));
+      calls.offer('captureSound', Object.freeze({ hold: () => hold(), goOn: (withRefused) => goOn(withRefused) }));
       const apply = Reflect.apply, call = Function.prototype.call.bind(Function.prototype.call);
       const has = WeakSet.prototype.has, add = WeakSet.prototype.add, get = WeakMap.prototype.get, put = WeakMap.prototype.set;
       const then = Promise.prototype.then, push = Array.prototype.push, wait = setTimeout, listen = EventTarget.prototype.addEventListener;
@@ -582,11 +584,12 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
       };
       // What plays live, a stream or Web Audio, as the tab is paused from its Now Playing card.
       const play = HTMLMediaElement.prototype.play, resume = AudioContext.prototype.resume;
-      let live = [];
+      let live = [], refused = null;
       const start = (how, what) => { try { call(then, call(how, what), null, () => {}); } catch (e) {} };
       const hold = () => {
         let file = false;
         live = [];
+        refused = null;
         each(contexts, (c) => { if (c.state === 'running') call(push, live, () => start(resume, c)); });
         media((m) => {
           if (m.paused || m.ended) return;
@@ -595,9 +598,11 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         });
         return file;
       };
-      const goOn = () => {
+      const goOn = (withRefused) => {
         for (let i = 0; i < live.length; i++) live[i]();
+        if (withRefused && refused) start(play, refused);
         live = [];
+        refused = null;
       };
       const say = (heard) => {
         if (heard === last || !post) return;
@@ -669,6 +674,11 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
       wrap(AudioNode.prototype, 'connect', (self, args, result) => { note(self, args[0]); return result; });
       wrap(HTMLMediaElement.prototype, 'play', (self, args, result) => {
         if (!call(has, seen, self)) { call(add, seen, self); keep(played, self); }
+        // Refused on a press of yours, as while the tab is paused from its card.
+        if (self.paused && navigator.userActivation?.isActive && post) {
+          refused = self;
+          try { call(post, handler, { id, refused: true }); } catch (e) {}
+        }
         schedule();
         return result;
       });
@@ -686,12 +696,13 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == Self.messageName, let webView = message.webView, let body = message.body as? [String: Any],
               let id = body["id"] as? String else { return }
-        let heard = Heard(rawValue: body["heard"] as? String ?? "other") ?? .other
+        let wasRefused = body["refused"] as? Bool == true
         entries = entries.filter { $0.value.webView != nil }
         var entry = entries[ObjectIdentifier(webView)].flatMap { $0.webView === webView ? $0 : nil } ?? Entry(webView: webView)
+        let heard: Heard = wasRefused ? entry.frames[id]?.heard ?? .nothing : Heard(rawValue: body["heard"] as? String ?? "other") ?? .other
         entry.frames[id] = (message.frameInfo.isMainFrame, heard, message.frameInfo)
         entries[ObjectIdentifier(webView)] = entry
-        changed.send(webView)
+        if wasRefused { refused.send(webView) } else { changed.send(webView) }
     }
 
     /// What each frame plays, as it last said: main frame first.
@@ -706,8 +717,8 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         run("hold()", in: webView) { if $0 as? Bool == true { playsFile() } }
     }
 
-    /// What played live when the tab was paused from its card plays again.
-    func goOn(in webView: WKWebView) { run("goOn()", in: webView) }
+    /// What played live when the tab was paused from its card plays again, `withRefused` also what the page was refused.
+    func goOn(in webView: WKWebView, withRefused: Bool) { run("goOn(\(withRefused))", in: webView) }
 
     /// In each frame that has said what it plays.
     private func run(_ command: String, in webView: WKWebView, answered: @escaping (Any?) -> Void = { _ in }) {

@@ -1930,13 +1930,14 @@ final class Tab: NSObject {
     }
 
     /// You pressed in the page: a file its Now Playing card paused stays paused, and the page can play it again, before
-    /// it gets the press. A call or a game has no Play on its page, so its sound goes on.
-    func givePlaybackBack() {
+    /// it gets the press. A call or a game has no Play on its page, so its sound goes on. `refused`: the page had the
+    /// press already, and couldn't play what it asked to.
+    func givePlaybackBack(refused: Bool = false) {
         guard isPlaybackPaused, let webView else { return }
         // Paused first, or WebKit plays the file again on resuming. That stops what's live too, so it's started after.
         if pausedFile { webView.pauseAllMediaPlayback(completionHandler: nil) }
         setPlaybackPaused(false)
-        if pausedFile { CaptureSound.shared.goOn(in: webView) }
+        if pausedFile || refused { CaptureSound.shared.goOn(in: webView, withRefused: refused) }
     }
 
     // MARK: Camera and microphone
@@ -2805,7 +2806,13 @@ final class Tab: NSObject {
             guard let self, let webView, page === webView, self.webView === webView else { return }
             self.refreshCaptureOnly()
         }
-        captureSoundTokens = [CaptureSound.shared.changed.observe(heard), PageVideos.shared.reported.observe(heard)]
+        // VoiceOver presses a page's button without a click on the web view.
+        let refused = { [weak self, weak webView] (page: WKWebView) in
+            guard let self, let webView, page === webView, self.webView === webView, webView.window != nil else { return }
+            self.givePlaybackBack(refused: true)
+        }
+        captureSoundTokens = [CaptureSound.shared.changed.observe(heard), PageVideos.shared.reported.observe(heard),
+                              CaptureSound.shared.refused.observe(refused)]
         watchVideos(of: webView)
     }
 

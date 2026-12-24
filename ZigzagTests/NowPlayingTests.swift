@@ -353,6 +353,18 @@ struct NowPlayingTests {
         }
     }
 
+    /// VoiceOver presses the page's Play inside the page: the web view gets no click.
+    @Test func aPressThatIsntAClickPlaysATabPausedFromItsCard() async throws {
+        try await pausedFromItsCard { controller, tab, _, webView in
+            controller.tabManager.select(tab)
+            try await wait("its page shows") { webView.window != nil }
+            // Run with a user gesture, as VoiceOver's press is.
+            _ = try await webView.evaluateJavaScript("document.querySelector('button').click(); 1")
+            try await wait("the page's Play plays it") { try await !isPaused(webView) }
+            #expect(!tab.isPlaybackPaused)
+        }
+    }
+
     /// Out of the tab list there's no card at all: one click on the page's Play plays it.
     @Test func aTabPausedFromItsCardPlaysInZigzagMini() async throws {
         try await pausedFromItsCard { controller, tab, _, webView in

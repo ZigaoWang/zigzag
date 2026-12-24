@@ -661,6 +661,8 @@
 - Click or press a key in a page paused from its card, in its tab, a split or Zigzag Mini → what was playing stays paused and the page's own Play plays it, with that same click too; from then on the card comes back only once the page plays again.
   Test: NowPlayingTests.aTabPausedFromItsCardPlaysAgainFromItsPage
   Test: NowPlayingTests.aTabPausedFromItsCardPlaysInZigzagMini
+- VoiceOver's press on that page's Play → plays it too.
+  Test: NowPlayingTests.aPressThatIsntAClickPlaysATabPausedFromItsCard
 - The same in a page whose sound has no Play of its own (a call, one you only listen to too, or a game's Web Audio) → it goes on with that click or key; a song or video beside it stays paused.
   Test: NowPlayingCaptureTests.whatHasNoPlayOnItsPageGoesOnOnceYouPressInIt
 - A page whose only sound is its own camera or microphone (recording, a level meter, playing itself back), even run through Web Audio, while it uses the device → no Now Playing card, and its video doesn't follow into the mini player; its row keeps the speaker WebKit gives it, so a page playing the microphone back can be muted. A file, a game's sound, a call's remote audio or any sound in another frame beside it keeps the card, and so does a page that only says so.
