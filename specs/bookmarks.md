@@ -220,6 +220,8 @@ bookmarks and folders in your order.
   Test: BookmarkStoreTests.aDeletionIsntDoneWhileItsBookmarksAreInTheFile
   Test: BookmarkStoreTests.redoBringsBackNothingOfADeletedProfile
   Test: BookmarkStoreTests.theDeleteSheetSaysBookmarksGo
+- The space you're in moved to another profile → the bar shows that profile's bookmarks at once.
+  Test: BookmarksBarTests.theBarFollowsItsSpaceToAnotherProfile
 
 ## iCloud
 - Bookmarks → stay on this Mac for now; Sync with iCloud doesn't carry them.

@@ -61,6 +61,28 @@ struct BookmarksBarTests {
         #expect(root.bookmarksBar.isHidden)
     }
 
+    /// The space you're in moved to another profile: that profile's bookmarks at once, no other space needed.
+    @Test func theBarFollowsItsSpaceToAnotherProfile() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let library = Library.shared, work = library.addProfile(name: "Bar at Work")
+        defer { library.removeProfile(work.id); library.finishedRemovingProfile(work.id) }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        Self.fill(controller, 2)
+        let page = BookmarkItem.page(URL(string: "http://127.0.0.1:9/bar/work")!, title: "Work's")
+        BookmarkStore.shared.update(work.id) { tree in tree.add(page, to: tree.bar) }
+        let bar = controller.root.bookmarksBar
+        #expect(!bar.chips.contains { $0.itemID == page.id })
+        library.setProfile(work.id, forSpace: controller.tabManager.currentSpaceID)
+        #expect(controller.bookmarkProfile == work.id)
+        #expect(bar.chips.map(\.itemID) == [page.id])
+        // Its menus change what the bar shows.
+        controller.deleteBookmarks([page.id])
+        #expect(bar.chips.isEmpty)
+    }
+
     /// A bookmark without a name: just its icon, as Chrome, Firefox and Zen show one (#630).
     @Test func aBookmarkWithoutANameIsJustItsIcon() async throws {
         await BookmarkStoreTests.loaded()

@@ -157,7 +157,9 @@ final class BookmarksBarView: NSView {
     func attach(to controller: BrowserWindowController) {
         self.controller = controller
         tokens.append(controller.tabManager.changed.observe { [weak self] change in
-            if change == .space { self?.reload() }
+            guard let self, let controller = self.controller else { return }
+            // Its space can move to another profile too.
+            if change == .space || controller.bookmarkProfile != self.profile { self.reload() }
         })
         shownObserver = NotificationCenter.default.addObserver(forName: BookmarksBar.shownChanged, object: nil, queue: .main) { [weak controller] _ in
             MainActor.assumeIsolated { controller?.root.showsBookmarksBar = BookmarksBar.isShown }
