@@ -4,17 +4,18 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
-### 변경 사항
-- 페이지 안 Mini의 방문 기록 처음에서 뒤로 가면 이제 Mini가 닫힙니다. 링크를 ⇧-클릭해 연 Mini도 마찬가지입니다. 뒤로 버튼, 단축키, 쓸어넘기기 모두 됩니다. 전에는 아무 일도 일어나지 않았습니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### 새로운 기능
 - 웹 링크에서 찾아보기를 사용하면(Mac의 트랙패드 설정에 따라 세게 클릭하거나 세 손가락으로 탭) 링크 옆에 페이지 미리보기가 나타납니다. 미리보기를 클릭하면 탭에서 열립니다. 설정 › Zigzag Mini의 ‘링크 미리보기’에서 페이지 위의 Mini나 Mini 윈도우에 표시할 수도 있고, ‘미리보기를 클릭하면’에서 그 자리에서 페이지를 사용하도록 할 수 있습니다. ‘끔’을 선택하면 Mac의 기본 미리보기를 그대로 씁니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### 변경 사항
+- 페이지 안 Mini의 방문 기록 처음에서 뒤로 가면 이제 Mini가 닫힙니다. 링크를 ⇧-클릭해 연 Mini도 마찬가지입니다. 뒤로 버튼, 단축키, 쓸어넘기기 모두 됩니다. 전에는 아무 일도 일어나지 않았습니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### 수정 사항
 - 화면 가장자리에서 나오는 사이드바 옆의 페이지를 클릭한 뒤 포인터를 치워도, 페이지가 사라질 때 브라우저 창이 앞으로 나오지 않고 제자리에 있습니다. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - 미니 플레이어가 저절로 사라지거나 직접 닫거나 최소화했을 때, 다른 데스크탑이나 Dock에 있는 Zigzag 창이 다시 나타나지 않고 그대로 있습니다. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - 좁은 Zigzag Mini의 막대에도 이제 항상 드래그할 빈 자리가 있고, ‘…에서 열기’ 버튼이 눌려 빈칸이 되지 않습니다. 들어가지 않는 버튼은 막대 끝의 ⋯ 메뉴로 옮겨집니다. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - ‘Zigzag Mini에서 섹션 열기’로 고른 부분이 원래 페이지의 배경 위에, 처음부터 올바른 위치에 나타납니다. 윈도우 크기를 바꾸는 동안 더 이상 이리저리 튀지 않습니다. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
+- 스페이스가 하나뿐일 때 사이드바를 옆으로 쓸어넘겨도 더 이상 밀리지 않습니다. 열려 있든 접혀 있든 화면 가장자리에서 나왔든 그대로 있습니다. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 
 ## [1.1.0] - 2026-12-18
 

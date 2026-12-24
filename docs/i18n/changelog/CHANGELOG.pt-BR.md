@@ -4,17 +4,18 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Alterado
-- Voltar no início do histórico de um Mini na página agora fecha o Mini, inclusive um que você abriu com ⇧-clique em um link. O botão Voltar, o atalho dele e deslizar fazem isso. Antes, Voltar não fazia nada ali. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### Novo
 - Use Buscar em um link da web, com um clique forte ou um toque com três dedos conforme os ajustes do trackpad do seu Mac, para pré-visualizar a página ao lado do link. Clique na pré-visualização para abri-la em uma aba. Em Ajustes › Zigzag Mini, “Pré-visualização de links” pode mostrá-la em um Mini sobre a página ou em uma janela Mini, e “Ao clicar em uma pré-visualização” permite usar a página ali mesmo. Escolha “Desativado” ali para manter a pré-visualização do próprio Mac. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### Alterado
+- Voltar no início do histórico de um Mini na página agora fecha o Mini, inclusive um que você abriu com ⇧-clique em um link. O botão Voltar, o atalho dele e deslizar fazem isso. Antes, Voltar não fazia nada ali. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Corrigido
 - Ao tirar o ponteiro da barra lateral pela borda da tela depois de clicar na página ao lado, a janela do navegador fica onde estava em vez de vir para a frente quando a página some. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Quando o mini player some, sozinho ou porque você o fechou ou minimizou, uma janela do Zigzag em outra mesa ou no Dock fica lá em vez de reaparecer. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - Um Zigzag Mini estreito sempre tem na barra um espaço livre para arrastá-lo, e “Abrir em” não é mais espremido até virar um botão vazio. Os botões que não cabem vão para um menu ⋯ no fim da barra. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - “Abrir seção no Zigzag Mini” mostra a parte escolhida sobre o fundo que ela tem na página, no lugar certo desde o início, e ela não pula mais enquanto você redimensiona a janela. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
+- Com apenas um espaço, deslizar para os lados na barra lateral não a move mais. Ela fica parada, aberta, recolhida ou vinda da borda da tela. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 
 ## [1.1.0] - 2026-12-18
 

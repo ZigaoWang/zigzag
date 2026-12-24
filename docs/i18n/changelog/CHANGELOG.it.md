@@ -4,17 +4,18 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Modifiche
-- Indietro all’inizio della cronologia di un Mini nella pagina ora chiude il Mini, anche uno aperto con ⇧-clic su un link. Lo fanno il pulsante Indietro, la sua abbreviazione e uno scorrimento. Prima, lì Indietro non faceva nulla. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### Novità
 - Usa Cerca su un link web, con un clic deciso o un tocco con tre dita secondo le impostazioni del trackpad del Mac, per vedere un’anteprima della sua pagina accanto al link. Fai clic sull’anteprima per aprirla in un pannello. In Impostazioni › Zigzag Mini, “Anteprima dei link” può mostrarla in un Mini sopra la pagina o in una finestra Mini, e “Clic su un’anteprima” ti permette di usare la pagina lì. Scegli “No” per tenere l’anteprima del Mac. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### Modifiche
+- Indietro all’inizio della cronologia di un Mini nella pagina ora chiude il Mini, anche uno aperto con ⇧-clic su un link. Lo fanno il pulsante Indietro, la sua abbreviazione e uno scorrimento. Prima, lì Indietro non faceva nulla. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Correzioni
 - Spostando il puntatore fuori dalla barra laterale dal bordo dello schermo dopo aver fatto clic nella pagina accanto, la finestra del browser resta dov'era invece di venire in primo piano quando la pagina se ne va. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Quando il mini player scompare, da solo o perché lo hai chiuso o ridotto a icona, una finestra di Zigzag su un'altra scrivania o nel Dock resta lì invece di ricomparire. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - Un Zigzag Mini stretto ha sempre nella barra uno spazio libero per trascinarlo, e «Apri in» non viene più schiacciato in un pulsante vuoto. I pulsanti che non ci stanno passano in un menu ⋯ alla fine della barra. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - «Apri sezione in Zigzag Mini» mostra la parte scelta sullo sfondo che ha nella sua pagina, al posto giusto fin dall’inizio, e non salta più mentre ridimensioni la finestra. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
+- Con un solo spazio, scorrere di lato sulla barra laterale non la sposta più. Resta ferma, aperta, ripiegata o dal bordo dello schermo. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 
 ## [1.1.0] - 2026-12-18
 

@@ -4,17 +4,18 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Gewijzigd
-- Terug aan het begin van de geschiedenis van een Mini in de pagina sluit nu de Mini, ook een die je met ⇧-klik op een link hebt geopend. De knop Terug, de toetscombinatie ervan en een veeg doen dat allemaal. Eerder deed Terug daar niets. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### Nieuw
 - Gebruik Zoek op bij een weblink, met een harde klik of een tik met drie vingers volgens de trackpadinstellingen van je Mac, om naast de link een voorvertoning van de pagina te zien. Klik op de voorvertoning om die in een tabblad te openen. In Instellingen › Zigzag Mini kan ‘Linkvoorvertoning’ die ook in een Mini over de pagina of in een Mini-venster tonen, en met ‘Klikken op een voorvertoning’ gebruik je de pagina daar meteen. Kies daar ‘Uit’ om de voorvertoning van je Mac zelf te houden. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### Gewijzigd
+- Terug aan het begin van de geschiedenis van een Mini in de pagina sluit nu de Mini, ook een die je met ⇧-klik op een link hebt geopend. De knop Terug, de toetscombinatie ervan en een veeg doen dat allemaal. Eerder deed Terug daar niets. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Opgelost
 - Haal je de aanwijzer van de zijbalk vanaf de schermrand nadat je in de pagina ernaast hebt geklikt, dan blijft het browservenster waar het was in plaats van naar voren te komen als de pagina verdwijnt. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Verdwijnt de minispeler, vanzelf of omdat je hem sluit of minimaliseert, dan blijft een Zigzag-venster op een ander bureaublad of in het Dock daar in plaats van weer tevoorschijn te komen. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - Een smalle Zigzag Mini heeft in zijn balk altijd een vrije plek om hem aan te verslepen, en ‘Open in’ wordt niet meer tot een lege knop geperst. Knoppen die niet passen gaan naar een ⋯-menu aan het eind van de balk. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - ‘Open sectie in Zigzag Mini’ toont het gekozen deel op de achtergrond die het op de pagina heeft, meteen op de juiste plek, en het verspringt niet meer terwijl je het venster vergroot of verkleint. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
+- Met maar één space verschuift de navigatiekolom niet meer als je er zijwaarts op veegt. Hij blijft staan, open, ingeklapt of vanaf de schermrand. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 
 ## [1.1.0] - 2026-12-18
 

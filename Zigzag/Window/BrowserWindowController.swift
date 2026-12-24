@@ -5775,6 +5775,7 @@ extension BrowserWindowController {
         mirror.onSwipeSpace = { [weak self, weak mirror] offset in
             self?.swipeSpace(by: offset, from: mirror) ?? false
         }
+        mirror.listedSpaces = { [weak tabManager] in tabManager?.listedSpaces ?? Library.shared.yourSpaces }
         mirror.showsTheirSpace = { [weak self] in self.map { Headless.switcherShowsTheirSpace(in: $0.tabManager) } ?? false }
         mirror.onShowTheirSpace = { [weak self] in Headless.showWindow(over: self) }
         mirror.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }

@@ -4,17 +4,18 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Cambios
-- Atrás al principio del historial de un Mini en la página ahora cierra el Mini, también uno que abriste con ⇧-clic en un enlace. Lo hacen el botón Atrás, su atajo y un deslizamiento. Antes, Atrás no hacía nada ahí. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### Nuevo
 - Usa Consultar en un enlace web, con un clic fuerte o un toque con tres dedos según los ajustes del trackpad de tu Mac, para ver una vista previa de su página junto al enlace. Haz clic en la vista previa para abrirla en una pestaña. En Ajustes › Zigzag Mini, «Vista previa de enlaces» puede mostrarla en un Mini sobre la página o en una ventana Mini, y «Al hacer clic en una vista previa» te permite usar la página ahí mismo. Elige «Desactivado» ahí para mantener la vista previa propia del Mac. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### Cambios
+- Atrás al principio del historial de un Mini en la página ahora cierra el Mini, también uno que abriste con ⇧-clic en un enlace. Lo hacen el botón Atrás, su atajo y un deslizamiento. Antes, Atrás no hacía nada ahí. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Correcciones
 - Al apartar el puntero de la barra lateral desde el borde de la pantalla después de hacer clic en la página de al lado, la ventana del navegador se queda donde estaba en vez de pasar al frente cuando la página se va. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Cuando el minirreproductor desaparece, por sí solo o porque lo cerraste o minimizaste, una ventana de Zigzag en otro escritorio o en el Dock se queda allí en vez de volver a aparecer. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - Un Zigzag Mini estrecho siempre tiene en su barra un sitio libre del que arrastrarlo, y «Abrir en» ya no se aplasta hasta quedar en blanco. Los botones que no caben pasan a un menú ⋯ al final de la barra. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - «Abrir sección en Zigzag Mini» muestra la parte elegida sobre el fondo que tiene en su página, en su sitio desde el principio, y ya no salta mientras cambias el tamaño de la ventana. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
+- Con un solo espacio, deslizar hacia los lados en la barra lateral ya no la mueve. Se queda quieta, tanto abierta como plegada o desde el borde de la pantalla. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 
 ## [1.1.0] - 2026-12-18
 

@@ -4112,6 +4112,8 @@ final class SidebarView: NSView {
     private var swipeSamples: [(time: TimeInterval, dx: CGFloat)] = []
     /// The spaces on either side of the one this gesture started in.
     private var swipeNeighbors: (left: UUID?, right: UUID?) = (nil, nil)
+    /// False with one space: a swipe is still followed, so the list never drifts, but nothing moves (#1052).
+    private var swipeHasSomewhereToGo: Bool { swipeNeighbors.left != nil || swipeNeighbors.right != nil }
     /// Where the list was when these fingers picked it up: home, or partway in from a swipe still landing.
     private var swipeBase: CGFloat = 0
     /// Set while a swipe lands, so the new list carries on at the fingers' speed.
@@ -4150,8 +4152,9 @@ final class SidebarView: NSView {
     /// swipe, it's picked up from where it is on screen.
     private func startTracking() {
         swipeState = .tracking
-        holdHover()
         swipeSamples = []
+        guard swipeHasSomewhereToGo else { return }
+        holdHover()
         var shown = Self.shownSlide(scrollView)
         if let pending = handOff {
             // Still sliding in from the last switch: the space coming in is the one picked up, from where it is.
@@ -4171,6 +4174,7 @@ final class SidebarView: NSView {
     }
 
     private func moveSwipe() {
+        guard swipeHasSomewhereToGo else { return }
         swipeTarget = SpaceSwipe.offset(forTravel: swipeTravel, width: bounds.width,
                                         hasLeft: swipeNeighbors.left != nil, hasRight: swipeNeighbors.right != nil)
         if swipeCrossing.update(offset: swipeTarget, width: bounds.width,
@@ -4329,6 +4333,7 @@ final class SidebarView: NSView {
         swipeEndWork?.cancel()
         guard swipeState == .tracking else { return }
         swipeState = .finished
+        guard swipeHasSomewhereToGo else { return }
         let direction = cancelled ? 0 : SpaceSwipe.landing(offset: swipeTarget, velocity: velocity, width: bounds.width,
                                                            moved: swipeTarget - swipeBase)
         let neighbor = direction < 0 ? swipeNeighbors.left : direction > 0 ? swipeNeighbors.right : nil

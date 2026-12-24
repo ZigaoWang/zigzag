@@ -32,6 +32,10 @@
 - Swipes in a row: one started while the last is still landing picks the window up from where it is, with no jump, and a flick moves a space the way the fingers went, so quick swipes in a row move through several spaces, one each. At the first or last space a swipe gives a little and comes back.
   Test: SpaceSwipeShots.swipesInARowEachMoveASpace
   Test: BookmarkFolderTests.swipeLandsPastAThirdOrOnAFlick
+- With one space there's nothing to swipe to → a sideways swipe on the sidebar moves nothing, open, folded or out from the screen edge. AI Apps' space beside yours is one to swipe to.
+  Test: OneSpaceSwipeTests.theOpenSidebarStaysStill
+  Test: OneSpaceSwipeTests.theFoldedSidebarStaysStill
+  Test: EdgeSidebarTests.withOneSpaceASwipeOnThePanelMovesNothing
 - On a Force Touch trackpad a swipe taps once as the fingers pass the point where letting go would switch, and once more going clearly back under it; none at the first or last space, and none again as it lands.
   Test: BookmarkFolderTests.swipeTapsOnceAtTheLandingPoint
 - On screen, every corner of the window stays as round as at rest through a swipe, glass or solid, and where a sliding page meets the sidebar its corners stay round as the resting page's.

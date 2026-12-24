@@ -1379,6 +1379,18 @@ struct EdgeSidebarTests {
 
     // MARK: Switching spaces
 
+    /// One space: a sideways swipe on the screen-edge sidebar moves nothing (#1052).
+    @Test func withOneSpaceASwipeOnThePanelMovesNothing() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let (controller, manager, _, done) = panelWithTabs(["about:blank", "about:blank"])
+        defer { done() }
+        let mirror = try #require(controller.edgeSidebar), space = manager.currentSpaceID
+        mirror.listedSpaces = { [Library.shared.space(space)].compactMap { $0 } }
+        #expect(await until(5) { manager.tabs(in: space).allSatisfy { !$0.isLoading } })
+        try await Task.sleep(for: .seconds(1))
+        try await OneSpaceSwipeTests.expectStill(mirror, "screen edge")
+    }
+
     /// A space switch while a page is out: the page goes back to its tab at once and the sidebar stays out with the
     /// new space's list. A row of the space left, reported late or still under the pointer, brings nothing out; the
     /// next rest on one of the new space's rows brings its page out as before.

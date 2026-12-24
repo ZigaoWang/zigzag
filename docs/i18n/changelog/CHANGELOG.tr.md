@@ -4,17 +4,18 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Değişiklikler
-- Sayfa içindeki bir Mini’nin geçmişinin başında Geri artık Mini’yi kapatıyor; bir bağlantıyı ⇧ ile tıklayarak açtığınız Mini’yi de. Geri düğmesi, kestirmesi ve kaydırma aynı işi yapıyor. Önceden Geri orada hiçbir şey yapmıyordu. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### Yeni Özellikler
 - Bir web bağlantısında Araştır’ı kullanın (Mac’inizin izleme dörtgeni ayarlarına göre kuvvetli tıklama veya üç parmakla dokunma); sayfasının önizlemesi bağlantının yanında açılır. Sekmede açmak için önizlemeyi tıklayın. Ayarlar › Zigzag Mini’deki “Bağlantı önizlemesi” onu sayfanın üzerindeki bir Mini’de veya bir Mini penceresinde gösterebilir, “Önizlemeyi tıklayınca” ise sayfayı orada kullanmanızı sağlar. Mac’in kendi önizlemesini korumak için orada “Kapalı”yı seçin. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### Değişiklikler
+- Sayfa içindeki bir Mini’nin geçmişinin başında Geri artık Mini’yi kapatıyor; bir bağlantıyı ⇧ ile tıklayarak açtığınız Mini’yi de. Geri düğmesi, kestirmesi ve kaydırma aynı işi yapıyor. Önceden Geri orada hiçbir şey yapmıyordu. [ghostflyby](https://github.com/ghostflyby)’ye teşekkürler. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Düzeltmeler
 - Ekran kenarından gelen kenar çubuğunun yanındaki sayfaya tıkladıktan sonra imleci çekince, sayfa giderken tarayıcı penceresi öne gelmiyor, olduğu yerde kalıyor. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Mini oynatıcı kendiliğinden ya da siz kapattığınız veya küçülttüğünüz için gittiğinde, başka bir masaüstündeki veya Dock’taki Zigzag penceresi yeniden ortaya çıkmıyor, orada kalıyor. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - Dar bir Zigzag Mini'nin çubuğunda artık her zaman sürüklemek için boş bir yer var ve «Şurada Aç» düğmesi sıkışıp boş kalmıyor. Sığmayan düğmeler çubuğun sonundaki ⋯ menüsüne geçiyor. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - «Bölümü Zigzag Mini’de Aç», seçtiğiniz bölümü sayfasındaki arka planıyla ve baştan doğru yerinde gösteriyor; pencereyi yeniden boyutlandırırken artık sıçramıyor. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
+- Tek bir Space varken kenar çubuğunda yana kaydırmak artık onu oynatmıyor. Açıkken, daraltılmışken ve ekran kenarından çıktığında yerinde kalıyor. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 
 ## [1.1.0] - 2026-12-18
 

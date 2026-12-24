@@ -4,17 +4,18 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Zmieniono
-- Wstecz na początku historii Mini na stronie teraz zamyka to Mini, także otwarte przez ⇧-kliknięcie linku. Działa tak przycisk Wstecz, jego skrót i przesunięcie. Wcześniej Wstecz nic tam nie robiło. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
-
 ### Nowe
 - Użyj funkcji Sprawdź na linku, mocnym kliknięciem lub stuknięciem trzema palcami, zależnie od ustawień gładzika Maca, aby zobaczyć podgląd strony obok linku. Kliknij podgląd, aby otworzyć go w karcie. W Ustawieniach › Zigzag Mini „Podgląd linków” może pokazywać go w Mini nad stroną lub w oknie Mini, a „Kliknięcie podglądu” pozwala korzystać ze strony od razu w podglądzie. Wybierz tam „Wyłączone”, aby zostawić podgląd samego Maca. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+
+### Zmieniono
+- Wstecz na początku historii Mini na stronie teraz zamyka to Mini, także otwarte przez ⇧-kliknięcie linku. Działa tak przycisk Wstecz, jego skrót i przesunięcie. Wcześniej Wstecz nic tam nie robiło. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 
 ### Naprawiono
 - Gdy po kliknięciu strony obok panelu bocznego z krawędzi ekranu odsuniesz wskaźnik, okno przeglądarki zostaje tam, gdzie było, zamiast wychodzić na wierzch, kiedy strona znika. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Gdy miniodtwarzacz znika, sam albo dlatego, że go zamkniesz lub zminimalizujesz, okno Zigzag na innym biurku lub w Docku tam zostaje, zamiast się znowu pojawiać. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - Wąskie Zigzag Mini ma na pasku zawsze wolne miejsce, za które można je przeciągnąć, a „Otwórz w” nie jest już ściskane do pustego przycisku. Przyciski, które się nie mieszczą, trafiają do menu ⋯ na końcu paska. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - „Otwórz sekcję w Zigzag Mini” pokazuje wybraną część na tle, które ma na swojej stronie, od razu we właściwym miejscu, i nie przeskakuje już podczas zmiany rozmiaru okna. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
+- Gdy jest tylko jedna przestrzeń, przesuwanie palcami w bok po pasku bocznym już go nie przesuwa. Pozostaje nieruchomy, otwarty, zwinięty i wysunięty z krawędzi ekranu. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))
 
 ## [1.1.0] - 2026-12-18
 
