@@ -1240,7 +1240,8 @@ extension DownloadManager: WKDownloadDelegate {
         // Comes in under a temporary name, so a file cut off partway never looks finished.
         var partial = Self.partialFile(for: destination)
         if let replacing {
-            partial = replacing.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString)-\(replacing.lastPathComponent).download")
+            partial = replacing.deletingLastPathComponent()
+                .appendingPathComponent(Self.fitting(".\(UUID().uuidString)-\(replacing.lastPathComponent)", extension: "download"))
             destination = partial
         }
         if let item = item(for: download) {

@@ -19,6 +19,8 @@
   Test: DownloadRuleTests.aCaseOnlyCollisionFollowsTheVolume
 - A name at the file system's limit → shortened to fit with its extension whole and the counter included, never cutting a character in half.
   Test: DownloadRuleTests.aNameAtTheLimitIsShortenedToFit
+- Replace in the save sheet, for a file with a name near that limit → replaces it as any other; the old file stays until the new one is done.
+  Test: DownloadBesideTests.aFileWithALongNameCanBeReplaced
 - A name that starts with a dot → saved without it, as other browsers do, so a site can't leave a hidden file; a name of only dots is never made.
   Test: DownloadRuleTests.aLeadingDotIsDroppedAndOnlyDotsAreNeverMade
 - A download still coming in, paused or stopped partway → saved under its name with ".download" added ("report.pdf.download"), so a file cut off partway never looks finished; done, it takes its own name, marked as downloaded with where it came from. One left by a crash stays as it is, and the same download comes in beside it.

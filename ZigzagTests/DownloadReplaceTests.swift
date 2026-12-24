@@ -142,6 +142,40 @@ struct DownloadBesideTests {
             .forEach(DownloadManager.shared.remove)
     }
 
+    /// A file whose name is near the file system's limit can be replaced: the hidden name the new one comes in under
+    /// is shortened to fit, and the old file stays until it's done.
+    @Test func aFileWithALongNameCanBeReplaced() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zz-long-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let target = folder.appendingPathComponent(String(repeating: "上海", count: 40) + ".pdf")
+        try Data("mine".utf8).write(to: target)
+        let server = try LocalPageServer { _, _ in
+            LocalPageServer.Reply(headers: ["Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=\"a.pdf\""],
+                                  body: Data(repeating: 7, count: 200_000), sendsOnly: 50_000)
+        }
+        let site = try await server.start()
+        let webView = WKWebView(frame: .zero)
+        let item = await withCheckedContinuation { done in
+            webView.startDownload(using: URLRequest(url: site.appendingPathComponent("a.pdf"))) { download in
+                done.resume(returning: DownloadManager.shared.track(download, window: nil, saveTo: target))
+            }
+        }
+        defer {
+            DownloadManager.shared.remove(item)
+            server.stop()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        for _ in 0..<200 where item.completedBytes == 0 && item.state == .downloading { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(item.state == .downloading)
+        #expect(item.completedBytes > 0)
+        #expect(item.filename == target.lastPathComponent)
+        let hidden = try #require(item.destination)
+        #expect(hidden != target)
+        #expect(hidden.lastPathComponent.utf8.count <= 255)
+        #expect(FileManager.default.fileExists(atPath: hidden.path))
+        #expect(try Data(contentsOf: target) == Data("mine".utf8))
+    }
+
     /// An extension's claim on a file is checked again when the server answers and again when the bytes have come: a
     /// file that took the name meanwhile keeps its place, and the download is saved beside it (#815).
     @Test func aFileThatTookTheNameMeanwhileKeepsItsPlace() async throws {
