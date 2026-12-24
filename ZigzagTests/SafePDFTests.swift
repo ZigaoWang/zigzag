@@ -900,6 +900,85 @@ import WebKit
         #expect(!ZigzagPDFView.isShown(in: other))
     }
 
+    // MARK: VoiceOver
+
+    /// VoiceOver finds every page and keeps them as the pages move, and reads a page out of sight once it looks inside.
+    @Test @MainActor func voiceOverReadsEveryPageAndItsLinks() async throws {
+        let document = SafePDF(data: Self.pdf(pages: 3))
+        let info = try #require(await document.open())
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = ZigzagPDFView()
+        view.frame = CGRect(x: 0, y: 0, width: 300, height: 200)
+        window.contentView?.addSubview(view)
+        view.show(document, info: info, startPage: 0)
+        @MainActor func until(_ met: @MainActor () -> Bool) async throws {
+            for _ in 0..<100 where !met() { try await Task.sleep(for: .milliseconds(50)) }
+        }
+        @MainActor func parts(_ page: NSAccessibilityElement) -> [NSAccessibilityElement] { page.accessibilityChildren() as? [NSAccessibilityElement] ?? [] }
+
+        let pages = try #require(view.accessibilityChildren() as? [NSAccessibilityElement])
+        #expect(view.isAccessibilityElement())
+        #expect(pages.map { $0.accessibilityLabel() } == ["Page 1 of 3", "Page 2 of 3", "Page 3 of 3"])
+        #expect(pages.allSatisfy { $0.accessibilityParent() as? NSView === view })
+        try await until { (parts(pages[2]).first?.accessibilityValue() as? String)?.isEmpty == false }
+        let last = parts(pages[2]).first?.accessibilityValue() as? String
+        #expect(last?.contains("Hello world 3") == true && last?.contains("Second line") == true)
+
+        // Zoomed, the same pages, each where it now is.
+        let small = pages[0].accessibilityFrame()
+        view.zoomIn()
+        #expect(pages[0].accessibilityFrame().width > small.width)
+        #expect((view.accessibilityChildren() as? [NSAccessibilityElement])?.elementsEqual(pages, by: ===) == true)
+
+        // Links by the words they're on, or where they go, and pressed as a click would.
+        try await until { parts(pages[0]).count == 3 }
+        let links = parts(pages[0]).filter { $0.accessibilityRole() == .link }
+        let web = try #require(links.first { $0.accessibilityLabel()?.hasPrefix("Hello") == true })
+        let inside = try #require(links.first { $0.accessibilityLabel() == "Page 2 of 3" })
+        var opened: URL?
+        view.onOpenURL = { url, _ in opened = url }
+        #expect(web.accessibilityPerformPress())
+        #expect(opened == URL(string: "https://example.com/a"))
+        let over = web.accessibilityFrame()
+        #expect(view.accessibilityHitTest(CGPoint(x: over.midX, y: over.midY)) as? NSAccessibilityElement === web)
+        #expect(inside.accessibilityPerformPress())
+        try await until { view.currentPage == 1 }
+        #expect(view.currentPage == 1)
+
+        // Going to a page out of sight scrolls to it.
+        pages[0].perform(NSSelectorFromString("accessibilityPerformAction:"), with: "AXScrollToVisible")
+        #expect(view.currentPage == 0)
+    }
+
+    /// The sidebar's pages are buttons for VoiceOver, the one you're on selected.
+    @Test @MainActor func voiceOverPressesThePagesInTheSidebar() async throws {
+        let document = SafePDF(data: Self.pdf(pages: 3))
+        let info = try #require(await document.open())
+        let view = ZigzagPDFView()
+        view.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
+        view.show(document, info: info, startPage: 0)
+        let sidebar = PDFThumbnailsView(frame: CGRect(x: 0, y: 0, width: 180, height: 300))
+        sidebar.pages = view
+        sidebar.layoutSubtreeIfNeeded()
+        sidebar.markCurrent(0)
+        let list = try #require(sidebar.subviews.compactMap { ($0 as? NSScrollView)?.documentView }.first)
+        #expect(list.isAccessibilityElement() && list.accessibilityLabel() == "Pages")
+        let pages = try #require(list.accessibilityChildren() as? [NSAccessibilityElement])
+        #expect(pages.map { $0.accessibilityLabel() } == ["Page 1 of 3", "Page 2 of 3", "Page 3 of 3"])
+        #expect(pages.map { $0.isAccessibilitySelected() } == [true, false, false])
+        var picked: Int?
+        sidebar.onPick = { picked = $0 }
+        #expect(pages[2].accessibilityPerformPress())
+        #expect(picked == 2)
+        // Dark pages draw the sidebar again: the same buttons.
+        sidebar.reload()
+        sidebar.markCurrent(2)
+        #expect(pages.map { $0.isAccessibilitySelected() } == [false, false, true])
+        #expect((list.accessibilityChildren() as? [NSAccessibilityElement])?.elementsEqual(pages, by: ===) == true)
+    }
+
     // MARK: Find
 
     @Test func findLooksThroughEveryPageAndAnOlderSearchStops() async {

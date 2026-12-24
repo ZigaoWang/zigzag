@@ -219,6 +219,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: scrollView.contentView)
         NotificationCenter.default.addObserver(self, selector: #selector(clipResized), name: NSView.frameDidChangeNotification, object: scrollView.contentView)
         applyBackdrop()
+        setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel(String(localized: "PDF", comment: "VoiceOver label of the pages in the PDF viewer."))
     }
@@ -244,6 +245,8 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     func show(_ document: SafePDF, info: SafePDF.Info, startPage: Int) {
         self.document = document
         pageSizes = info.pageSizes
+        pageElements = []
+        textsWanted = []
         allowsCopying = info.allowsCopying
         autoScales = true
         layoutSubtreeIfNeeded()
@@ -388,14 +391,19 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     /// Scrolls so a rect on a page (in its points) shows, if it doesn't already.
     func reveal(_ rect: CGRect, onPage page: Int) {
         guard pageLayout.frames.indices.contains(page) else { return }
-        let frame = pageLayout.frames[page]
-        let shown = CGRect(x: frame.minX + rect.minX * scale, y: frame.minY + rect.minY * scale, width: rect.width * scale, height: rect.height * scale)
+        let shown = inCanvas(rect, onPage: page)
         let room = visible.insetBy(dx: 0, dy: min(80, visible.height / 4))
         guard !room.contains(shown) else { return }
         var origin = visible.origin
         origin.y = shown.midY - visible.height / 2
         if shown.minX < visible.minX || shown.maxX > visible.maxX { origin.x = shown.midX - visible.width / 2 }
         scroll(to: origin)
+    }
+
+    /// Where a rect on a page (in its points) is among the pages.
+    private func inCanvas(_ rect: CGRect, onPage page: Int) -> CGRect {
+        let frame = pageLayout.frames[page]
+        return CGRect(x: frame.minX + rect.minX * scale, y: frame.minY + rect.minY * scale, width: rect.width * scale, height: rect.height * scale)
     }
 
     /// Whether the pages can scroll further left or right.
@@ -702,6 +710,8 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         for page in thumbnailsWanted where pageSizes.indices.contains(page) && (thumbnails[ThumbKey(page: page, dark: dark)]?.backing ?? 0) < backing {
             add(.thumbnail(page: page, dark: dark))
         }
+        // The pages VoiceOver asked for last come first.
+        for page in textsWanted.suffix(4).reversed() { add(.text(page: page)) }
         queue = jobs
         pump()
         checkReady()
@@ -1132,6 +1142,10 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     fileprivate func mouseUp(_ event: NSEvent, at point: CGPoint) {
         defer { pressPoint = nil; pressedLink = nil }
         guard !dragged, let link = pressedLink, self.link(at: point)?.rect == link.rect else { return }
+        open(link, event)
+    }
+
+    private func open(_ link: SafePDF.Link, _ event: NSEvent) {
         if let url = link.url {
             onOpenURL?(url, event)
         } else if let page = link.page {
@@ -1168,6 +1182,124 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     /// A page's text came in: a match waiting on it is shown.
     private func textArrived(_ page: Int) {
         if pendingFind?.page == page { revealCurrentMatch() }
+        textsWanted.removeAll { $0 == page }
+        if pageElements.indices.contains(page), !pageElements[page].isRead {
+            fill(page)
+            if let body = pageElements[page].parts.first { NSAccessibility.post(element: body, notification: .valueChanged) }
+            NSAccessibility.post(element: pageElements[page], notification: .layoutChanged)
+        }
+    }
+
+    // MARK: VoiceOver
+
+    /// One for each page, made when VoiceOver first asks and kept while the document is open: its place on a page stays
+    /// as text comes in and the pages move.
+    private var pageElements: [PDFElement] = []
+    /// Pages out of sight whose text VoiceOver asked for.
+    private var textsWanted: [Int] = []
+
+    static func name(ofPage page: Int, of count: Int) -> String {
+        String(localized: "Page \(page) of \(count)", comment: "VoiceOver name of a page in the PDF viewer.")
+    }
+
+    override func accessibilityChildren() -> [Any]? {
+        if pageElements.count != pageCount { pageElements = (0..<pageCount).map(pageElement) }
+        return pageElements
+    }
+
+    private func pageElement(_ page: Int) -> PDFElement {
+        let element = PDFElement(.group, in: self)
+        element.setAccessibilityLabel(Self.name(ofPage: page + 1, of: pageCount))
+        element.place = { [weak self] in self?.onScreen(nil, page: page) ?? .zero }
+        element.reveal = { [weak self] in self?.revealPage(page) }
+        element.willRead = { [weak self] in self?.read(page) }
+        element.parts = [textElement(in: element, page: page)]
+        return element
+    }
+
+    private func textElement(in parent: PDFElement, page: Int) -> PDFElement {
+        let element = PDFElement(.staticText, in: parent)
+        element.place = { [weak self] in self?.onScreen(nil, page: page) ?? .zero }
+        element.reveal = { [weak self] in self?.revealPage(page) }
+        return element
+    }
+
+    /// Fills a page in once VoiceOver looks inside it, or asks the helper for its text.
+    private func read(_ page: Int) {
+        guard pageElements.indices.contains(page), !pageElements[page].isRead else { return }
+        if texts[page] != nil { fill(page); return }
+        guard !textsWanted.contains(page) else { return }
+        textsWanted.append(page)
+        refresh()
+    }
+
+    /// A page's text, then its links.
+    private func fill(_ page: Int) {
+        guard let text = texts[page] else { return }
+        let element = pageElements[page]
+        let body = element.parts.first ?? textElement(in: element, page: page)
+        let string = (text.string as String).trimmingCharacters(in: .whitespacesAndNewlines)
+        body.setAccessibilityValue(string)
+        let area = text.boxes.filter { !$0.isEmpty }.reduce(CGRect.null) { $0.union($1) }
+        if !area.isNull { body.place = { [weak self] in self?.onScreen(area, page: page) ?? .zero } }
+        let links = text.links.map { link in
+            let part = PDFElement(.link, in: element)
+            part.setAccessibilityLabel(name(of: link, in: text))
+            part.place = { [weak self] in self?.onScreen(link.rect, page: page) ?? .zero }
+            part.reveal = { [weak self] in self?.reveal(link.rect, onPage: page) }
+            part.press = { [weak self] in self?.press(link, page: page) }
+            return part
+        }
+        element.parts = (string.isEmpty ? [] : [body]) + links
+        element.isRead = true
+    }
+
+    /// The words a link is on, or where it goes when it's on a picture.
+    private func name(of link: SafePDF.Link, in text: SafePDF.PageText) -> String {
+        let boxes = text.boxes.prefix(text.string.length)
+        func isUnder(_ box: CGRect) -> Bool { !box.isEmpty && link.rect.contains(CGPoint(x: box.midX, y: box.midY)) }
+        if let first = boxes.firstIndex(where: isUnder), let last = boxes.lastIndex(where: isUnder) {
+            // A space may have no box of its own.
+            let units = (first...last).filter { boxes[$0].isEmpty || isUnder(boxes[$0]) }.map(text.string.character(at:))
+            let words = String(decoding: units, as: UTF16.self).split(whereSeparator: \.isWhitespace)
+            if !words.isEmpty { return words.joined(separator: " ") }
+        }
+        if let url = link.url { return url.host() ?? url.absoluteString }
+        return link.page.map { Self.name(ofPage: $0 + 1, of: pageCount) } ?? ""
+    }
+
+    /// A link pressed with VoiceOver opens as a plain click on it does.
+    private func press(_ link: SafePDF.Link, page: Int) {
+        guard let window, pageLayout.frames.indices.contains(page) else { return }
+        let rect = canvas.convert(inCanvas(link.rect, onPage: page), to: nil)
+        guard let click = NSEvent.mouseEvent(with: .leftMouseUp, location: CGPoint(x: rect.midX, y: rect.midY), modifierFlags: [],
+                                             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                             context: nil, eventNumber: 0, clickCount: 1, pressure: 0) else { return }
+        open(link, click)
+    }
+
+    private func revealPage(_ page: Int) {
+        if currentPage != page { go(toPage: page, y: nil, animated: false) }
+    }
+
+    /// Where a rect on a page, or the whole page, is on the screen.
+    private func onScreen(_ rect: CGRect?, page: Int) -> CGRect {
+        guard pageLayout.frames.indices.contains(page) else { return .zero }
+        return NSAccessibility.screenRect(fromView: canvas, rect: rect.map { inCanvas($0, onPage: page) } ?? pageLayout.frames[page])
+    }
+
+    nonisolated override func accessibilityHitTest(_ point: NSPoint) -> Any? {
+        nonisolated(unsafe) var found: Any?
+        MainActor.assumeIsolated { found = element(at: point) ?? self }
+        return found
+    }
+
+    private func element(at point: NSPoint) -> PDFElement? {
+        guard let window, let pages = accessibilityChildren() as? [PDFElement] else { return nil }
+        let inPages = canvas.convert(window.convertPoint(fromScreen: point), from: nil)
+        guard let page = pageLayout.page(at: inPages), pageLayout.frames[page].contains(inPages), pages.indices.contains(page) else { return nil }
+        // Links lie over the text.
+        return pages[page].parts.last { $0.accessibilityFrame().contains(point) } ?? pages[page]
     }
 
     /// The selected text, every page of it: asked of the helper for pages whose text isn't here.
@@ -1316,6 +1448,57 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     }
 }
 
+/// Part of a PDF for VoiceOver: a page, its text, a link on it, or a page in the sidebar. Where it is gets worked out each
+/// time VoiceOver asks, as the pages move.
+nonisolated private final class PDFElement: NSAccessibilityElement {
+    var place: (@MainActor () -> CGRect)?
+    var press: (@MainActor () -> Void)?
+    /// Scrolls it into sight.
+    var reveal: (@MainActor () -> Void)?
+    /// VoiceOver is about to look inside it.
+    var willRead: (@MainActor () -> Void)?
+    var parts: [PDFElement] = []
+    /// A page's text and links are in `parts`.
+    var isRead = false
+
+    init(_ role: NSAccessibility.Role, in parent: Any) {
+        super.init()
+        setAccessibilityRole(role)
+        setAccessibilityParent(parent)
+    }
+
+    override func accessibilityFrame() -> NSRect {
+        let place = place
+        return MainActor.assumeIsolated { place?() ?? .zero }
+    }
+
+    override func accessibilityChildren() -> [Any]? {
+        let willRead = willRead
+        MainActor.assumeIsolated { willRead?() }
+        return parts
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard let press else { return false }
+        MainActor.assumeIsolated { press() }
+        return true
+    }
+
+    /// VoiceOver scrolls with this action, which only the older methods take.
+    private static let scrollToVisible = NSAccessibility.Action(rawValue: "AXScrollToVisible")
+
+    @available(macOS, deprecated: 10.10)
+    override func accessibilityActionNames() -> [NSAccessibility.Action] {
+        super.accessibilityActionNames() + (reveal == nil ? [] : [Self.scrollToVisible])
+    }
+
+    @available(macOS, deprecated: 10.10)
+    override func accessibilityPerformAction(_ action: NSAccessibility.Action) {
+        guard action == Self.scrollToVisible, let reveal else { super.accessibilityPerformAction(action); return }
+        MainActor.assumeIsolated { reveal() }
+    }
+}
+
 /// The pages' scrolling surface: its layers are the pages (`ZigzagPDFView`); it passes the pointer on.
 private final class PDFCanvas: NSView {
     weak var owner: ZigzagPDFView?
@@ -1439,13 +1622,54 @@ private final class ThumbnailList: NSView {
         didSet {
             if let old = cellFrame(oldValue) { setNeedsDisplay(old) }
             if let new = cellFrame(current) { setNeedsDisplay(new) }
+            for page in [oldValue, current] where elements.indices.contains(page) { elements[page].setAccessibilitySelected(page == current) }
         }
     }
     private var cells: [CGRect] = []
     private(set) var contentHeight: CGFloat = 0
     private let label = Tokens.Font.small(.medium)
+    /// The pages for VoiceOver, made when it first asks.
+    private var elements: [PDFElement] = []
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.list)
+        setAccessibilityLabel(String(localized: "Pages", comment: "Switch in the PDF viewer's sidebar: shows the pages as thumbnails."))
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
+
+    override func accessibilityChildren() -> [Any]? {
+        if elements.count != cells.count {
+            elements = cells.indices.map { page in
+                let element = PDFElement(.button, in: self)
+                element.setAccessibilityLabel(ZigzagPDFView.name(ofPage: page + 1, of: cells.count))
+                element.setAccessibilitySelected(page == current)
+                element.place = { [weak self] in
+                    guard let self, let cell = cellFrame(page) else { return .zero }
+                    return NSAccessibility.screenRect(fromView: self, rect: cell)
+                }
+                element.press = { [weak self] in self?.onPick?(page) }
+                element.reveal = { [weak self] in
+                    guard let self, let cell = cellFrame(page) else { return }
+                    scrollToVisible(cell)
+                }
+                return element
+            }
+        }
+        return elements
+    }
+
+    nonisolated override func accessibilityHitTest(_ point: NSPoint) -> Any? {
+        nonisolated(unsafe) var found: Any?
+        MainActor.assumeIsolated {
+            found = (accessibilityChildren() as? [PDFElement])?.first { $0.accessibilityFrame().contains(point) } ?? self
+        }
+        return found
+    }
 
     func reload() {
         guard let pages else { cells = []; return }

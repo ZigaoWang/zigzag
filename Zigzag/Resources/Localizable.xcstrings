@@ -150765,7 +150765,7 @@
       }
     },
     "Page %lld of %lld" : {
-      "comment" : "VoiceOver label of the page number in the PDF viewer's toolbar.",
+      "comment" : "VoiceOver name of a page in the PDF viewer.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

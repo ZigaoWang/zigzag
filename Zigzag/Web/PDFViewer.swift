@@ -920,7 +920,7 @@ private final class PageNumberButton: InteractiveView, NSTextFieldDelegate {
         self.page = page
         self.count = count
         label.stringValue = String(localized: "\(page) of \(count)", comment: "The page you're on in the PDF viewer's toolbar, like “3 of 12”.")
-        setAccessibilityLabel(String(localized: "Page \(page) of \(count)", comment: "VoiceOver label of the page number in the PDF viewer's toolbar."))
+        setAccessibilityLabel(ZigzagPDFView.name(ofPage: page, of: count))
     }
 
     func fittingWidth(pages: Int) -> CGFloat {
