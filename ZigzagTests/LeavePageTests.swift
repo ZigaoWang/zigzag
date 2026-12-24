@@ -574,6 +574,30 @@ import WebKit
         }
     }
 
+    /// The page still showing while Back asks isn't pictured as the one gone to.
+    @Test func askingOnTheWayBackLeavesTheSwipesPicture() async throws {
+        let wasTracking = SwipeNavigator.swipeTrackingOverride, wasOn = SwipeNavigator.isOn
+        SwipeNavigator.swipeTrackingOverride = true
+        SwipeNavigator.isOn = true
+        defer {
+            SwipeNavigator.swipeTrackingOverride = wasTracking
+            SwipeNavigator.isOn = wasOn
+        }
+        try await afterAForm { controller, tab, _, _ in
+            let page = try await goOn(tab, to: "/next")
+            let sent = ObjectIdentifier(try #require(page.backForwardList.backItem))
+            let taken = try #require(page.snapshots.entries[sent]?.taken, "not pictured as it was left")
+            // Pictures of one page closer together than 0.25 s are one.
+            try await Task.sleep(for: .milliseconds(300))
+            tab.goBack()
+            #expect(await until { asking(controller) })
+            // The last picture after a page loads comes 1.2 s later.
+            try await Task.sleep(for: .milliseconds(1300))
+            #expect(page.snapshots.entries[sent]?.taken == taken)
+            PageDialogSheet.debugCancel()
+        }
+    }
+
     /// Esc, pressed in `window`.
     private func pressEsc(in window: NSWindow) throws {
         NSApp.sendEvent(try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,

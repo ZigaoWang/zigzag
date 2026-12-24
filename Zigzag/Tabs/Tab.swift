@@ -2057,7 +2057,8 @@ final class Tab: NSObject {
 
     // MARK: Snapshots
 
-    /// Pictures the page as it is after each of `delays`, unless a swipe is under way or the page is loading then.
+    /// Pictures the page as it is after each of `delays`, unless a swipe is under way, the page is loading or it asks
+    /// something then: asking on the way back, WebKit's history is already at the page gone to.
     func refreshPictureForSwipes(after delays: TimeInterval...) {
         pictureRefresh.forEach { $0.cancel() }
         guard SwipeNavigator.anyOn else { pictureRefresh = []; return }
@@ -2067,7 +2068,7 @@ final class Tab: NSObject {
         pictureRefresh = delays.map { delay in
             let work = DispatchWorkItem { [weak self] in
                 guard let self, let webView = self.webView as? BrowserWebView, webView.window != nil, !webView.isLoading,
-                      !webView.swipeNavigator.isBusy else { return }
+                      !webView.swipeNavigator.isBusy, !PageDialogSheet.isUp(on: webView) else { return }
                 self.keepPictureForSwipes()
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
@@ -3027,8 +3028,9 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, preferences: WKWebpagePreferences) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
         // The page about to be left is pictured as it is now, before anything of the next one shows. Back and Forward
-        // picture it before going: by now WebKit's history is already at the page gone to (#611).
-        if navigationAction.targetFrame?.isMainFrame == true, navigationAction.navigationType != .backForward { keepPictureForSwipes() }
+        // picture it before going: by now WebKit's history is already at the page gone to (#611). One that would send a
+        // form again comes here as that instead.
+        if navigationAction.targetFrame?.isMainFrame == true, ![.backForward, .formResubmitted].contains(navigationAction.navigationType) { keepPictureForSwipes() }
         if webView === self.webView, navigationAction.targetFrame?.isMainFrame == true { goesBackForward = navigationAction.navigationType == .backForward }
         // The last session's session cookies go back in before its first request, and those an ended network process took.
         let dataStore = webView.configuration.websiteDataStore
