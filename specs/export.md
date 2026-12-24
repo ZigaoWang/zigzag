@@ -19,8 +19,9 @@
 ## Zigzag backup
 - A backup → reads back with its spaces, favorites, icons, history and settings as they were written.
   Test: ExportTests.aBackupReadsBackAsItWasWritten
-- Settings, History, a new tab or a file pinned or in Favorites → in the backup and back from it like any page, each new tab counted for itself.
+- Settings, History, a new tab or a file pinned or in Favorites → in the backup and back from it like any page. Of several new tabs, the ones gone since come back where they were, and the ones still here aren't doubled.
   Test: ExportTests.everyPinAndFavoriteComesBack
+  Test: ExportTests.theNewTabsThatAreGoneComeBack
 - A backup with History on → each profile's pages, newest first, read a page at a time.
   Test: ExportTests.historyCarriesTheNewestPagesUpToTheLimit
 - History read for a backup → a page at a time, so Cancel stops it between pages.

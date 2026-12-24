@@ -451,12 +451,46 @@ import Testing
         #expect(restored.folders?.first?.bookmarkIDs == [file.id])
         #expect(restored.pinnedSplits?.first?.ids == [second.id, beside.id])
         #expect(merge.contents.favorites.map(\.url) == backup.favorites.map(\.url))
-        // Again: nothing twice. With one new tab unpinned since, only that one comes back.
+        // Again: nothing twice.
         let again = read.backup.merged(into: merge.contents)
         #expect(again.pinned == 0 && again.favorites == 0)
-        var fewer = merge.contents
-        fewer.spaces[0].bookmarks.removeAll { $0.id == second.id }
-        #expect(read.backup.merged(into: fewer).pinned == 1)
+    }
+
+    /// Of several new tabs, the ones gone since the backup come back, in the folder or split they were in, and the ones
+    /// still here aren't doubled. On another Mac, where none has the backup's ID, they're told apart by how many.
+    @Test func theNewTabsThatAreGoneComeBack() {
+        func newTab(_ icon: String? = nil) -> Bookmark { Bookmark(url: Bookmark.emptyTab, title: "New Tab", icon: icon) }
+        let inside = newTab(), loose = newTab(), paired = newTab(), beside = page("beside", "Beside")
+        var space = SpaceInfo(name: "Work", color: .sky)
+        space.bookmarks = [inside, loose, paired, beside]
+        space.folders = [BookmarkFolder(name: "Drafts", bookmarkIDs: [inside.id])]
+        space.pinnedSplits = [PinnedSplit(left: paired.id, right: beside.id)]
+        var backup = ZigzagBackup()
+        backup.spaces = [space]
+        backup.favorites = [newTab("star"), newTab("leaf")]
+
+        // Drafts, the split and the first favorite were deleted; the loose new tab and the second favorite are here.
+        var here = space
+        here.bookmarks = [loose]
+        here.folders = nil
+        here.pinnedSplits = nil
+        var library = contents([here])
+        library.favorites = [backup.favorites[1]]
+        let merge = backup.merged(into: library)
+        let restored = merge.contents.spaces[0]
+        #expect(restored.bookmarks.map(\.id) == [loose.id, inside.id, paired.id, beside.id])
+        #expect(restored.folders?.map(\.bookmarkIDs) == [[inside.id]])
+        #expect(restored.pinnedSplits?.map(\.ids) == [[paired.id, beside.id]])
+        #expect(Set(merge.contents.favorites.map(\.id)) == Set(backup.favorites.map(\.id)))
+        #expect(merge.contents.favorites.count == 2)
+
+        // Three other new tabs here: the backup's are taken as those.
+        here.bookmarks = [newTab(), newTab(), newTab(), beside]
+        library.spaces = [here]
+        #expect(backup.merged(into: library).pinned == 0)
+        here.bookmarks.removeFirst()
+        library.spaces = [here]
+        #expect(backup.merged(into: library).pinned == 1)
     }
 
     /// A header with no sections is not a backup; a missing or null section is counted while the rest still reads.

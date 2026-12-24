@@ -106,11 +106,12 @@ extension ZigzagBackup {
             routeSites.insert(site)
         }
 
-        var knownFavorites = Dictionary(grouping: contents.favorites) { directory.profileID(ofFavorite: $0.id) }.mapValues(KnownPages.init)
+        var knownFavorites = Dictionary(grouping: contents.favorites) { directory.profileID(ofFavorite: $0.id) }
+            .mapValues { KnownPages($0, backup: favorites) }
         var favoriteIDs: [UUID: UUID] = [:]
         for favorite in favorites {
             let profile = profileHere(favoriteProfiles[favorite.id.uuidString])
-            guard knownFavorites[profile, default: KnownPages([])].add(favorite) else { continue }
+            guard knownFavorites[profile, default: KnownPages([], backup: [])].add(favorite) else { continue }
             var copy = favorite
             copy.id = Self.fresh(favorite.id, in: &pageIDs)
             copy.icon = icon(favorite.icon)
@@ -153,21 +154,26 @@ extension ZigzagBackup {
         var match: SiteRoutes.Match
     }
 
-    /// The pages a space or a profile's favorites have, by address; empty tabs, which all share one, by how many.
+    /// The pages a space or a profile's favorites have, by address. Empty tabs all share one, so they go by ID, and the
+    /// ones here the backup doesn't know by how many.
     private struct KnownPages {
         private var keys: Set<String>
-        private var emptyTabs: Int
+        private var emptyTabs: Set<UUID>
+        private var otherEmptyTabs: Int
 
-        init(_ pages: [Bookmark]) {
+        init(_ pages: [Bookmark], backup: [Bookmark]) {
             keys = Set(pages.map { TabManager.pinnedKey($0.url) })
-            emptyTabs = pages.count(where: { $0.url == Bookmark.emptyTab })
+            let empty = Set(pages.filter { $0.url == Bookmark.emptyTab }.map(\.id))
+            emptyTabs = empty.intersection(backup.map(\.id))
+            otherEmptyTabs = empty.count - emptyTabs.count
         }
 
         /// Counts in a page of the backup's; false when it's already here.
         mutating func add(_ page: Bookmark) -> Bool {
             guard page.url == Bookmark.emptyTab else { return keys.insert(TabManager.pinnedKey(page.url)).inserted }
-            guard emptyTabs > 0 else { return true }
-            emptyTabs -= 1
+            guard !emptyTabs.contains(page.id) else { return false }
+            guard otherEmptyTabs > 0 else { return true }
+            otherEmptyTabs -= 1
             return false
         }
     }
@@ -220,7 +226,7 @@ extension ZigzagBackup {
         }
 
         // A page in a live folder is its feed's: the same address pinned beside it is a page of its own.
-        var known = KnownPages(here.bookmarks.filter { !feedPagesHere.contains($0.id) })
+        var known = KnownPages(here.bookmarks.filter { !feedPagesHere.contains($0.id) }, backup: source.bookmarks)
         var added: [UUID: UUID] = [:]
         var list = here.bookmarks
         for page in source.bookmarks where feedPagesThere.contains(page.id) ? !outdated.contains(page.id) : known.add(page) {
