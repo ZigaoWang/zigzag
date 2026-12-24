@@ -190,6 +190,9 @@
   Test: ReaderInSplitTests.everyPlaceSaysReaderIsOnInTheOtherPane
 - Show All Tabs (⇧⌘\) → a split's card shows each page as it rests in the window, scaled down: its strip as its card has it (none with the bars off), the page under it, and the gap and corners between them; the strips there are only pictures.
   Test: SpaceSwitchLookTests.theOverviewDrawsASplitsStripsAsTheyRest
+- ⌘-click or ⇧-click either page of a split's card there → the whole card is picked; a plain click with nothing picked opens the page clicked.
+  Test: TabSwitcherGridTests.eitherHalfOfASplitsCardPicksTheCard
+  Test: TabSwitcherGridTests.aPlainClickOnASplitsCardOpensTheHalfClicked
 
 ## Closing and suspending one page
 - Close one page of a split of two (⌘W, or × on its strip or row part) → the one left takes the split row's place as a plain tab.

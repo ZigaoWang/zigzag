@@ -136,3 +136,70 @@ struct TabSwitcherGridTests {
         #expect(median < 100, "warm open \(median) ms")
     }
 }
+
+/// Picking, closing and carrying cards in Show All Tabs.
+extension TabSwitcherGridTests {
+    /// The overview up in a window of its own, on the first of the tabs at `sites`; with `split`, the second and third
+    /// share a card.
+    private func inOverview(_ sites: [String], split: Bool = false, _ body: (BrowserWindowController, [Tab]) async throws -> Void) async throws {
+        let space = Library.shared.addSpace(name: "Cards", color: .sky)
+        defer { Library.shared.removeSpace(space.id) }
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        let tabs = sites.map { Tab(url: URL(string: "https://\($0).invalid/"), title: $0, spaceID: space.id) }
+        manager.adopt(tabs, in: space.id)
+        if split { manager.makeSplit(tabs[1], with: tabs[2]) }
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        controller.desk.show()
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        try await body(controller, tabs)
+    }
+
+    private func cardView(_ tab: Tab, in controller: BrowserWindowController) throws -> TabThumbnailView {
+        func cards(in view: NSView) -> [TabThumbnailView] { (view as? TabThumbnailView).map { [$0] } ?? view.subviews.flatMap { cards(in: $0) } }
+        return try #require(cards(in: controller.root.overlay).first { $0.tab === tab })
+    }
+
+    private func mouse(_ type: NSEvent.EventType, at point: NSPoint, flags: NSEvent.ModifierFlags = [], in controller: BrowserWindowController) throws -> NSEvent {
+        try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                                        windowNumber: controller.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+    }
+
+    /// Clicks a card `across` its picture, from its left.
+    private func click(_ card: TabThumbnailView, across: CGFloat = 0.5, flags: NSEvent.ModifierFlags = [], in controller: BrowserWindowController) throws {
+        let picture = card.imageClip.bounds
+        let point = card.imageClip.convert(NSPoint(x: picture.width * across, y: picture.midY), to: nil)
+        card.onClick?(try mouse(.leftMouseUp, at: point, flags: flags, in: controller))
+    }
+
+    /// ⌘- or ⇧-clicking either half of a split's card picks the card, both its pages.
+    @Test func eitherHalfOfASplitsCardPicksTheCard() async throws {
+        try await inOverview(["first", "left", "right", "last"], split: true) { controller, tabs in
+            let first = try cardView(tabs[0], in: controller), split = try cardView(tabs[1], in: controller), last = try cardView(tabs[3], in: controller)
+            for across in [0.25, 0.75] {
+                try click(split, across: across, flags: .command, in: controller)
+                #expect(split.isSelected && !first.isSelected && !last.isSelected, "⌘-click \(across) across")
+                try click(split, across: 1 - across, flags: .command, in: controller)
+                #expect(!split.isSelected, "⌘-click on the other half lets go")
+            }
+            controller.desk.debugKey("left")
+            try click(split, across: 0.75, flags: .shift, in: controller)
+            #expect(first.isSelected && split.isSelected && !last.isSelected, "⇧-click picks the run")
+            controller.desk.closeFocused()
+            #expect(tabs.map(\.isClosed) == [true, true, true, false])
+        }
+    }
+
+    /// A plain click on a split's card opens the page under it.
+    @Test func aPlainClickOnASplitsCardOpensTheHalfClicked() async throws {
+        try await inOverview(["first", "left", "right"], split: true) { controller, tabs in
+            try click(try cardView(tabs[1], in: controller), across: 0.75, in: controller)
+            #expect(!controller.desk.isVisible)
+            for _ in 0..<100 where controller.tabManager.selectedTab !== tabs[2] { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(controller.tabManager.selectedTab === tabs[2])
+        }
+    }
+}

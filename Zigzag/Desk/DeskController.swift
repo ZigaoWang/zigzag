@@ -1110,7 +1110,7 @@ final class DeskController {
             card.configure(tab, partners: partners(of: tab), shape: shape(of: tab), resting: resting(of: tab))
             card.onClick = { [weak self, weak tab, weak card] event in
                 guard let self, let tab else { return }
-                self.cardClicked(card?.tab(at: event) ?? tab, event: event)
+                self.cardClicked(tab.id, page: card?.tab(at: event) ?? tab, event: event)
             }
             // The ×, or a middle-click anywhere on the card, as on a tab in the sidebar.
             card.onClose = { [weak self, weak tab] in
@@ -1289,22 +1289,23 @@ final class DeskController {
 
     // MARK: Selection
 
-    private func cardClicked(_ tab: Tab, event: NSEvent) {
+    /// Picks are whole cards; `page` is the one under the pointer, which a plain click opens.
+    private func cardClicked(_ id: UUID, page: Tab, event: NSEvent) {
         let anchor = focused
-        if let id = cards.first(where: { $0.value.pages.contains { $0 === tab } })?.key { setFocus(id, scroll: false) }
+        setFocus(id, scroll: false)
         // ⇧-click picks every card from the one you were on to here, as in the sidebar and Finder; ⌘-click one.
         let order = orderedCardIDs
-        if event.modifierFlags.contains(.shift), let anchor, let a = order.firstIndex(of: anchor), let b = order.firstIndex(of: tab.id) {
+        if event.modifierFlags.contains(.shift), let anchor, let a = order.firstIndex(of: anchor), let b = order.firstIndex(of: id) {
             selection.formUnion(order[min(a, b)...max(a, b)])
             updateSelection()
         } else if event.modifierFlags.contains(.command) || event.modifierFlags.contains(.shift) {
-            if selection.contains(tab.id) { selection.remove(tab.id) } else { selection.insert(tab.id) }
+            if selection.contains(id) { selection.remove(id) } else { selection.insert(id) }
             updateSelection()
         } else if !selection.isEmpty {
-            selection = [tab.id]
+            selection = [id]
             updateSelection()
         } else {
-            hide(openingTab: tab)
+            hide(openingTab: page)
         }
     }
 
