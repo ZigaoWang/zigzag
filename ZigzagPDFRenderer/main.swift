@@ -136,12 +136,13 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
         }
     }
 
-    func strings(reply: @escaping @Sendable (RemotePDFStrings?, Bool) -> Void) {
+    func strings(from first: Int, count: Int, budget left: Int, reply: @escaping @Sendable (RemotePDFStrings?, Bool) -> Void) {
         run(PDFLimits.stringsTime) { [self] in
             guard let document else { reply(nil, false); return }
-            var budget = PDFLimits.TextBudget()
-            guard let strings = PDFLimits.documentStrings(count: sizes.count, budget: &budget, page: { index in
-                document.page(at: index).map(Self.string(of:)) ?? ""
+            guard first >= 0, (1...PDFLimits.stringsBatch).contains(count), first <= sizes.count - count else { reply(nil, true); return }
+            var budget = PDFLimits.TextBudget(limit: min(left, PDFLimits.maxDocumentText))
+            guard let strings = PDFLimits.documentStrings(count: count, budget: &budget, page: { index in
+                document.page(at: first + index).map(Self.string(of:)) ?? ""
             }) else { reply(RemotePDFStrings.tooMuch, true); return }
             reply(RemotePDFStrings(strings), true)
         }

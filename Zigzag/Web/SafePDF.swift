@@ -155,16 +155,26 @@ final class SafePDF {
         return Self.pageText(from: text, pageSize: info.pageSizes[page])
     }
 
-    /// Every page's text, for find. Nil when the helper sends none, including when it has too much for its
-    /// document budget: that is a limit, not a malformed reply, and the PDF stays open.
+    /// Every page's text, for find: some pages at a time, so pictures of the pages you scroll to go in between. Nil when
+    /// the helper sends none, including when it has too much for its document budget: that is a limit, not a malformed
+    /// reply, and the PDF stays open.
     func strings() async -> [String]? {
         guard let info, !hasTooMuchText else { return nil }
-        let reply: RemotePDFStrings? = await ask(PDFLimits.stringsTime, .find) { proxy, reply in proxy.strings(reply: reply) }
-        guard let reply else { return nil }
-        guard reply.isWellFormed(pages: info.pageSizes.count) else { reject(); return nil }
-        // Not asked again: each search would read it all once more.
-        if reply.tooMuchText { hasTooMuchText = true }
-        return reply.strings
+        let pages = info.pageSizes.count
+        var strings: [String] = [], left = PDFLimits.maxDocumentText
+        while strings.count < pages {
+            let first = strings.count, count = min(PDFLimits.stringsBatch, pages - first), budget = left
+            let reply: RemotePDFStrings? = await ask(PDFLimits.stringsTime, .find) { proxy, reply in
+                proxy.strings(from: first, count: count, budget: budget, reply: reply)
+            }
+            guard let reply else { return nil }
+            guard reply.isWellFormed(pages: count, maxText: left) else { reject(); return nil }
+            // Not asked again: each search would read it all once more.
+            guard let some = reply.strings else { hasTooMuchText = true; return nil }
+            left -= some.reduce(0) { $0 + $1.utf16.count }
+            strings += some
+        }
+        return strings
     }
 
     private var hasTooMuchText = false

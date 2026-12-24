@@ -25,8 +25,9 @@ import Foundation
                 reply: @escaping @Sendable (RemotePDFTile?, Bool) -> Void)
     /// A page's text, where each of its characters is, and its links.
     func text(page: Int, reply: @escaping @Sendable (RemotePageText?, Bool) -> Void)
-    /// Every page's text, without positions: what find searches.
-    func strings(reply: @escaping @Sendable (RemotePDFStrings?, Bool) -> Void)
+    /// The text of `count` pages from page `first`, without positions: what find searches. `budget`: how much text the
+    /// document has left (`PDFLimits.maxDocumentText`).
+    func strings(from first: Int, count: Int, budget: Int, reply: @escaping @Sendable (RemotePDFStrings?, Bool) -> Void)
 }
 
 /// How a dark page shows its pictures. A light page shows them as they are.
@@ -51,7 +52,7 @@ nonisolated enum PDFService {
         allow(RemotePDFInfo.self, #selector(PDFRendering.open(_:reply:)))
         allow(RemotePDFTile.self, #selector(PDFRendering.render(page:x:y:width:height:scale:dark:pictures:reply:)))
         allow(RemotePageText.self, #selector(PDFRendering.text(page:reply:)))
-        allow(RemotePDFStrings.self, #selector(PDFRendering.strings(reply:)))
+        allow(RemotePDFStrings.self, #selector(PDFRendering.strings(from:count:budget:reply:)))
         return interface
     }
 }
@@ -74,8 +75,10 @@ nonisolated enum PDFLimits {
     static let maxTilePixels = 4096 * 4096
     static let maxScale = 16.0
     static let maxPageText = 500_000
-    /// All of a document's text together, in UTF-16 units like page text: about 32 MB, for each find request.
+    /// All of a document's text together, in UTF-16 units like page text: about 32 MB.
     static let maxDocumentText = 16 * 1024 * 1024
+    /// How many pages' text find asks for at a time. Pictures of the pages go in between.
+    static let stringsBatch = 50
     static let maxLinks = 5_000
     static let maxOutline = 10_000
     /// UTF-16 units, like page text, so stacked combining marks can't exceed it.
@@ -433,7 +436,7 @@ nonisolated extension Data {
     }
 }
 
-/// Every page's text, without positions, for find: one string a page. Read as an array of strings and nothing else;
+/// Some pages' text, without positions, for find: one string a page. Read as an array of strings and nothing else;
 /// anything else sent (an array inside it, another class) leaves `strings` nil, which isn't well formed.
 @objc(ZigzagRemotePDFStrings) nonisolated final class RemotePDFStrings: NSObject, NSSecureCoding, @unchecked Sendable {
     let strings: [String]?

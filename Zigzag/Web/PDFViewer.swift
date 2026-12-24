@@ -602,6 +602,9 @@ final class PDFViewerView: NSView {
     }
     var debugHasDownload: Bool { barItems.contains { $0 === saveButton } && saveButton.superview != nil }
     var debugHeader: FileHeaderView? { header }
+    /// The headings that have a row in Contents now, and the one marked.
+    var debugContents: (titles: [String], marked: String?) { (contents.debugTitles, contents.debugMarked) }
+    func debugScrollContents(to index: Int) { contents.debugScroll(to: index) }
 
     /// DebugBridge's `pdf` command: the bar's buttons, a page, or a search, from a test copy.
     func debug(_ command: String) {
@@ -698,8 +701,13 @@ final class PDFViewerView: NSView {
     /// The PDF opened in the helper. Nil when the helper can't read it (not a PDF, behind a password, or it failed),
     /// or the open budget is full: WebKit's viewer, which asks for a password, shows it instead.
     static func open(_ data: Data, from url: URL? = nil) async -> (SafePDF, SafePDF.Info)? {
-        let document = SafePDF(data: data, source: url)
-        guard let info = await document.open() else { return nil }
+        await open(SafePDF(data: data, source: url))
+    }
+
+    static func open(_ document: SafePDF) async -> (SafePDF, SafePDF.Info)? {
+        // Its tab closed meanwhile: the next PDF doesn't wait for this one.
+        let info = await withTaskCancellationHandler { await document.open() } onCancel: { Task { @MainActor in document.close() } }
+        guard let info else { return nil }
         return (document, info)
     }
 }
@@ -781,15 +789,23 @@ nonisolated final class CappedDownload: NSObject, URLSessionDataDelegate, @unche
 }
 
 /// The PDF's own table of contents, indented by level. Click a heading to go there; the one you're reading is marked.
+/// Only the headings near the ones in view have a row: a long manual has thousands.
 private final class PDFContentsView: NSView {
     private let scroll = NSScrollView()
     private let stack = FlippedView()
-    private var rows: [(row: ContentsRow, page: Int?)] = []
+    /// By the heading's place in the outline.
+    private var rows: [Int: ContentsRow] = [:]
+    private var current: Int?
     var onPick: ((SafePDF.OutlineItem) -> Void)?
-    var hasEntries: Bool { !rows.isEmpty }
+    var hasEntries: Bool { !outline.isEmpty }
 
     var outline: [SafePDF.OutlineItem] = [] {
-        didSet { rebuild() }
+        didSet {
+            rows.values.forEach { $0.removeFromSuperview() }
+            rows = [:]
+            current = nil
+            needsLayout = true
+        }
     }
 
     override init(frame: NSRect) {
@@ -799,44 +815,80 @@ private final class PDFContentsView: NSView {
         scroll.scrollerStyle = .overlay
         scroll.autohidesScrollers = true
         scroll.documentView = stack
+        scroll.contentView.postsBoundsChangedNotifications = true
         addSubview(scroll)
+        NotificationCenter.default.addObserver(self, selector: #selector(fillNear), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
 
-    private func rebuild() {
-        rows.forEach { $0.row.removeFromSuperview() }
-        rows = []
-        for item in outline {
-            let row = ContentsRow(title: item.title, level: item.level)
-            row.onClick = { [weak self] _ in self?.onPick?(item) }
-            stack.addSubview(row)
-            rows.append((row, item.page))
-        }
-        needsLayout = true
+    /// The section you're reading: the first heading on this page, or the last one before it.
+    func markCurrent(_ page: Int) {
+        let now = outline.firstIndex { $0.page == page } ?? outline.lastIndex { $0.page.map { $0 < page } ?? false }
+        guard now != current else { return }
+        if let current { rows[current]?.isSelected = false }
+        if let now { rows[now]?.isSelected = true }
+        current = now
     }
 
-    /// The section you're reading: the first heading on this page, or the last one before it.
-    func markCurrent(_ index: Int) {
-        let placed = rows.compactMap { row, page in page.map { (row, $0) } }
-        let current = placed.first { $0.1 == index }?.0 ?? placed.last { $0.1 < index }?.0
-        rows.forEach { $0.row.isSelected = $0.row === current }
+    // The sidebar's rhythm: rows 8pt in from the edges, a hairline apart.
+    private static let step = Tokens.Metric.rowHeight + Tokens.Metric.rowGap
+
+    private func rowFrame(_ index: Int) -> NSRect {
+        let pad = Tokens.Metric.sidebarPadding
+        return NSRect(x: pad, y: Tokens.Space.x1 + CGFloat(index) * Self.step, width: bounds.width - pad * 2, height: Tokens.Metric.rowHeight)
     }
 
     override func layout() {
         super.layout()
         scroll.frame = bounds
-        // The sidebar's rhythm: rows 8pt in from the edges, a hairline apart.
-        let pad = Tokens.Metric.sidebarPadding
-        var y = Tokens.Space.x1
-        for (row, _) in rows {
-            row.frame = NSRect(x: pad, y: y, width: bounds.width - pad * 2, height: Tokens.Metric.rowHeight)
-            y += Tokens.Metric.rowHeight + Tokens.Metric.rowGap
-        }
-        stack.frame = NSRect(x: 0, y: 0, width: bounds.width, height: max(y + Tokens.Space.x2, bounds.height))
+        let height = Tokens.Space.x1 + CGFloat(outline.count) * Self.step + Tokens.Space.x2
+        stack.frame = NSRect(x: 0, y: 0, width: bounds.width, height: max(height, bounds.height))
+        for (index, row) in rows { row.frame = rowFrame(index) }
+        fillNear()
     }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        fillNear()
+    }
+
+    /// Rows for the headings in view and as many again either side; those farther away go. None while the list is out
+    /// of sight.
+    @objc private func fillNear() {
+        guard hasEntries, !isHiddenOrHasHiddenAncestor else { return }
+        let seen = scroll.contentView.bounds.insetBy(dx: 0, dy: -scroll.contentView.bounds.height)
+        let first = Int((seen.minY / Self.step).rounded(.down)), last = Int((seen.maxY / Self.step).rounded(.up))
+        let near = (first..<last + 1).clamped(to: outline.indices)
+        // One being pressed or typed at stays until it's let go.
+        for (index, row) in rows where !near.contains(index) && !row.isPressed && window?.firstResponder !== row {
+            row.removeFromSuperview()
+            rows[index] = nil
+        }
+        // From the last one up, each behind the one after it, so VoiceOver reads them in order.
+        var next = rows.keys.filter { $0 >= near.upperBound }.min().flatMap { rows[$0] }
+        for index in near.reversed() {
+            if let row = rows[index] { next = row; continue }
+            let item = outline[index], row = ContentsRow(title: item.title, level: item.level)
+            row.onClick = { [weak self] _ in self?.onPick?(item) }
+            row.isSelected = index == current
+            row.frame = rowFrame(index)
+            stack.addSubview(row, positioned: next == nil ? .above : .below, relativeTo: next)
+            rows[index] = row
+            next = row
+        }
+    }
+
+    #if DEBUG
+    var debugTitles: [String] { stack.subviews.compactMap { $0.accessibilityLabel() } }
+    var debugMarked: String? { stack.subviews.first { ($0 as? ContentsRow)?.isSelected == true }?.accessibilityLabel() }
+    func debugScroll(to index: Int) {
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: rowFrame(index).minY))
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+    #endif
 }
 
 /// "3 of 42" in the bar. Click it and type a page number to go there.

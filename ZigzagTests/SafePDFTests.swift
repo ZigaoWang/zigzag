@@ -834,6 +834,34 @@ import WebKit
         #expect(helper.log == ["open", "render", "render", "text", "strings"])
     }
 
+    /// Find reads a long PDF some pages at a time: a page you scroll to is drawn before it goes on.
+    @Test @MainActor func picturesGoBetweenALongFindsPages() async throws {
+        let helper = FakePDFHelper(stringsTime: 0.3, pages: 120)
+        let document = SafePDF(data: Data("%PDF-fake".utf8)) { FakePDFLink(helper) }
+        _ = try #require(await document.open())
+        let find = Task { await document.strings() }
+        for _ in 0..<100 where !helper.log.contains("strings") { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(await document.render(page: 90, rect: CGRect(x: 0, y: 0, width: 10, height: 10), scale: 1, dark: false) != nil)
+        #expect(await find.value == (0..<120).map { $0 == 0 ? "" : "page \($0)" })
+        #expect(helper.log == ["open", "strings", "render", "strings", "strings"])
+    }
+
+    /// A tab closed while its PDF opens lets the helper go at once, and the next PDF has its turn.
+    @Test @MainActor func aPDFClosedAsItOpensGivesItsTurnBack() async throws {
+        let budget = PDFBudget(maxOpenBytes: PDFLimits.maxOpenBytes, maxDocuments: 10, maxConcurrentOpens: 1)
+        let link = SilentPDFLink()
+        let stuck = Task { @MainActor in
+            await PDFViewerView.open(SafePDF(data: Data("%PDF-stuck".utf8), budget: budget) { link }) == nil
+        }
+        for _ in 0..<100 where !link.wasAsked { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(link.wasAsked)
+        stuck.cancel()
+        #expect(await stuck.value)
+        let next = SafePDF(data: Data("%PDF-fake".utf8), budget: budget) { FakePDFLink(FakePDFHelper()) }
+        #expect(await next.open() != nil)
+        next.close()
+    }
+
     /// A piece the helper draws nothing for isn't asked for again and again.
     @Test @MainActor func aPieceThatComesBackEmptyIsntAskedForAgain() async throws {
         let helper = FakePDFHelper(drawsNothing: true)
@@ -1124,6 +1152,39 @@ import WebKit
         #expect(pages.thumbnailsWanted.contains(9) && !pages.thumbnailsWanted.contains(29), "\(pages.thumbnailsWanted)")
     }
 
+    /// A manual's thousands of headings: only those near the ones in view have a row, and none until Contents shows.
+    @Test @MainActor func aLongContentsMakesOnlyTheRowsInView() async throws {
+        let outline = (0..<10_000).map { RemoteOutlineEntry(title: "Heading \($0)", level: $0 % 10 == 0 ? 0 : 1, page: $0 / 10, y: .nan) }
+        let document = SafePDF(data: Data("%PDF-fake".utf8)) { FakePDFLink(FakePDFHelper(pages: 1000, outline: outline)) }
+        let info = try #require(await document.open())
+        let shown = PDFViewerView(url: URL(string: "https://example.com/manual.pdf")!, isPrivate: true)
+        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = shown
+        defer { window.close() }
+        shown.show(document, info: info)
+        window.layoutIfNeeded()
+        #expect(shown.debugContents.titles.isEmpty)
+        shown.debug("sidebar")
+        window.layoutIfNeeded()
+        #expect(shown.debugContents.titles.isEmpty)
+        try #require(shown.subviews.flatMap(\.subviews).compactMap { $0 as? SlidingSwitch }.first).onChange?(1)
+        window.layoutIfNeeded()
+        var (titles, marked) = shown.debugContents
+        #expect(titles.first == "Heading 0" && marked == "Heading 0")
+        #expect(titles.count > 20 && titles.count < 120, "\(titles.count)")
+        shown.debugScrollContents(to: 5000)
+        shown.pdfView.go(toPage: 500, y: nil, animated: false)
+        (titles, marked) = shown.debugContents
+        #expect(titles.contains("Heading 5000") && titles.contains("Heading 5015") && !titles.contains("Heading 0"))
+        #expect(titles.count < 120, "\(titles.count)")
+        #expect(marked == "Heading 5000")
+        // Back up a little: in order still, for VoiceOver.
+        shown.debugScrollContents(to: 4980)
+        let numbers = shown.debugContents.titles.compactMap { Int($0.dropFirst("Heading ".count)) }
+        #expect(numbers == numbers.sorted() && numbers.contains(4980))
+    }
+
     /// The saved places in PDFs, put back as they were after `body`.
     @MainActor private func withPlaces(_ body: () async throws -> Void) async rethrows {
         let before = PDFViewerView.takePlaces()
@@ -1330,16 +1391,21 @@ nonisolated private final class FakePDFHelper: NSObject, PDFRendering, @unchecke
     private let stringsTime: TimeInterval
     private let drawsNothing: Bool
     private let tooMuchText: Bool
+    private let pages: Int
+    private let outline: [RemoteOutlineEntry]
 
     var log: [String] { lock.withLock { noted } }
     /// The most requests that were in it at once, waiting or worked on.
     var most: Int { lock.withLock { mostInside } }
 
-    init(renderTime: TimeInterval = 0, stringsTime: TimeInterval = 0, drawsNothing: Bool = false, tooMuchText: Bool = false) {
+    init(renderTime: TimeInterval = 0, stringsTime: TimeInterval = 0, drawsNothing: Bool = false, tooMuchText: Bool = false,
+         pages: Int = 1, outline: [RemoteOutlineEntry] = []) {
         self.renderTime = renderTime
         self.stringsTime = stringsTime
         self.drawsNothing = drawsNothing
         self.tooMuchText = tooMuchText
+        self.pages = pages
+        self.outline = outline
     }
 
     func ownInstance() {}
@@ -1354,9 +1420,9 @@ nonisolated private final class FakePDFHelper: NSObject, PDFRendering, @unchecke
     }
 
     func open(_ data: Data, reply: @escaping @Sendable (RemotePDFInfo?) -> Void) {
-        run("open") {
-            let sizes = [300.0, 400.0].withUnsafeBytes { Data($0) }
-            reply(RemotePDFInfo(pageCount: 1, sizes: sizes, title: nil, outline: [], allowsCopying: true))
+        run("open") { [pages, outline] in
+            let sizes = (0..<pages).flatMap { _ in [300.0, 400.0] }.withUnsafeBytes { Data($0) }
+            reply(RemotePDFInfo(pageCount: pages, sizes: sizes, title: nil, outline: outline, allowsCopying: true))
         }
     }
 
@@ -1380,10 +1446,10 @@ nonisolated private final class FakePDFHelper: NSObject, PDFRendering, @unchecke
         }
     }
 
-    func strings(reply: @escaping @Sendable (RemotePDFStrings?, Bool) -> Void) {
+    func strings(from first: Int, count: Int, budget: Int, reply: @escaping @Sendable (RemotePDFStrings?, Bool) -> Void) {
         run("strings") { [stringsTime, tooMuchText] in
             Thread.sleep(forTimeInterval: stringsTime)
-            reply(tooMuchText ? RemotePDFStrings.tooMuch : RemotePDFStrings([""]), true)
+            reply(tooMuchText ? RemotePDFStrings.tooMuch : RemotePDFStrings((first..<first + count).map { $0 == 0 ? "" : "page \($0)" }), true)
         }
     }
 }
@@ -1410,7 +1476,7 @@ nonisolated enum LooseReply: CaseIterable, Sendable {
     func render(page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool, pictures: Int,
                 reply: @escaping @Sendable (NSObject?, Bool) -> Void)
     func text(page: Int, reply: @escaping @Sendable (NSObject?, Bool) -> Void)
-    func strings(reply: @escaping @Sendable (NSObject?, Bool) -> Void)
+    func strings(from first: Int, count: Int, budget: Int, reply: @escaping @Sendable (NSObject?, Bool) -> Void)
 }
 
 /// Sent as a `RemotePDFStrings`, holding an array of arrays where its strings go.
@@ -1450,7 +1516,7 @@ nonisolated private final class LooseAnswers: NSObject, LoosePDFRendering, @unch
         }
     }
 
-    func strings(reply: @escaping @Sendable (NSObject?, Bool) -> Void) {
+    func strings(from first: Int, count: Int, budget: Int, reply: @escaping @Sendable (NSObject?, Bool) -> Void) {
         switch self.reply {
         case .stringsWrapperOfArrays: reply(StringsOfArrays(), true)
         case .stringsWithData: reply(NSData(), true)
@@ -1480,7 +1546,7 @@ nonisolated private final class LoosePDFHelper: NSObject, NSXPCListenerDelegate,
         let anything = NSSet(array: [NSArray.self, NSString.self, NSData.self, RemotePDFInfo.self, RemotePDFTile.self,
                                      RemotePageText.self, RemotePDFStrings.self, StringsOfArrays.self]) as! Set<AnyHashable>
         for selector in [#selector(PDFRendering.open(_:reply:)), #selector(PDFRendering.render(page:x:y:width:height:scale:dark:pictures:reply:)),
-                         #selector(PDFRendering.text(page:reply:)), #selector(PDFRendering.strings(reply:))] {
+                         #selector(PDFRendering.text(page:reply:)), #selector(PDFRendering.strings(from:count:budget:reply:))] {
             interface.setClasses(anything, for: selector, argumentIndex: 0, ofReply: true)
         }
         connection.exportedInterface = interface
@@ -1498,6 +1564,21 @@ nonisolated private final class MisclassedPDFLink: PDFLink, @unchecked Sendable 
         request(unsafeBitCast(answers as AnyObject, to: PDFRendering.self))
     }
     func invalidate() {}
+}
+
+/// A helper that never answers; its requests fail once the connection ends.
+nonisolated private final class SilentPDFLink: PDFLink, @unchecked Sendable {
+    private let lock = NSLock()
+    private var waiting: [@Sendable (Bool) -> Void] = []
+    private var asked = false
+    var wasAsked: Bool { lock.withLock { asked } }
+    func send(_ request: @escaping @Sendable (PDFRendering) -> Void, failed: @escaping @Sendable (Bool) -> Void) {
+        lock.withLock { asked = true; waiting.append(failed) }
+    }
+    func invalidate() {
+        let failed = lock.withLock { defer { waiting = [] }; return waiting }
+        for fail in failed { fail(false) }
+    }
 }
 
 /// A fake helper's link that counts what's sent and notes when it ends.

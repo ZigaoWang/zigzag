@@ -130,6 +130,12 @@
   Test: PDFPagesAtRestTests.aNewHeightAloneShowsMoreOrLessOfThePages
 - A PDF's Pages and Contents sidebar → opens with the page you're on in sight, and so does Pages when you come back from Contents.
   Test: SafePDFTests.theSidebarOpensAtThePageYoureOn
+- A PDF with thousands of headings → opens without a pause, and Contents scrolls through all of them.
+  Test: SafePDFTests.aLongContentsMakesOnlyTheRowsInView
+- Find or Select All in a long PDF → pages you scroll to are drawn while the rest is still being read.
+  Test: SafePDFTests.picturesGoBetweenALongFindsPages
+- A tab closed while its PDF is still opening → the next PDF opens without waiting for it.
+  Test: SafePDFTests.aPDFClosedAsItOpensGivesItsTurnBack
 - At the end of a PDF → its last page is the one you're on, in the bar and the sidebar, even with pages before it still in view; ← from there goes to the nearest page before it that the view can still scroll up to.
   Test: SafePDFTests.theEndOfAPDFIsItsLastPage
 - The pointer on a PDF's bar, the find bar or anything else over its pages → that bar's own, whatever text or link lies under it.
