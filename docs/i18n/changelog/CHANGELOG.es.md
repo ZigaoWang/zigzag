@@ -517,6 +517,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si Zigzag se abre con el Mac bloqueado, por ejemplo tras una actualización nocturna de macOS, los sitios en los que tenías la sesión iniciada ahora vuelven unos segundos después de desbloquearlo. Antes podías quedarte sin sesión hasta salir de Zigzag y volver a abrirlo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Al activar la sincronización de iCloud se conservan tus Split View fijadas y los favoritos que tienes lado a lado, aunque iCloud ya tenga el mismo espacio o perfil. Antes, las páginas se quedaban, pero separadas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Con las pestañas fijadas como mosaicos, uno que llevas a otro espacio y sueltas entre los mosaicos de ese espacio ahora se queda allí. Antes podía quedarse donde estaba o cambiar de sitio en su propio espacio. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Si reduces una ventana con los Ajustes del sitio o las opciones de texto y colores del Lector abiertos, ahora se quedan dentro. En macOS 27 quedaban en parte fuera de la vista. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

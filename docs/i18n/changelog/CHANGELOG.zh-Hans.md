@@ -525,6 +525,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 如果 Zigzag 在 Mac 锁定时启动，例如夜间更新 macOS 之后，解锁几秒后，之前登录的网站就会恢复登录。以前可能一直是退出登录的状态，要退出 Zigzag 再打开才行。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 打开 iCloud 同步时，即使 iCloud 里已经有同样的空间或个人资料，固定的分屏浏览和并排放着的收藏也会保留。以前页面还在，但会被拆开。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 固定标签页显示为方块时，把一个方块带到另一个空间，放在那边的方块之间，现在会真的留在那里。以前可能会留在原处，或者在原来的空间里换了位置。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 打开网站设置或阅读器的文字和颜色选项时缩小窗口，它们现在会留在窗口里。以前在 macOS 27 上，会有一部分看不到。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

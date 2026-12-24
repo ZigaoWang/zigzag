@@ -517,6 +517,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si Zigzag s’ouvre alors que votre Mac est verrouillé, par exemple après une mise à jour nocturne de macOS, vos connexions aux sites reviennent désormais quelques secondes après le déverrouillage. Avant, vous pouviez rester déconnecté jusqu’à ce que vous quittiez puis rouvriez Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Activer la synchronisation iCloud conserve vos Split View épinglées et les favoris placés côte à côte, même quand iCloud a déjà le même espace ou le même profil. Avant, les pages restaient mais étaient séparées. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quand les onglets épinglés sont affichés en vignettes, une vignette déposée entre celles d’un autre espace y va désormais. Avant, elle pouvait rester où elle était ou changer de place dans son propre espace. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Si vous réduisez une fenêtre alors que les Réglages du site ou les choix de texte et de couleurs du Lecteur sont ouverts, ils restent à l’intérieur. Sous macOS 27, ils se retrouvaient en partie hors de vue. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -517,6 +517,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Zigzag, Mac’iniz kilitliyken açılırsa, örneğin gece yapılan bir macOS güncellemesinden sonra, sitelerdeki oturumlarınız artık kilidi açtıktan birkaç saniye sonra geri geliyor. Eskiden Zigzag’i kapatıp yeniden açana kadar oturumunuz kapalı kalabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - iCloud eşzamanlamasını açmak, iCloud’da aynı Space ya da profil zaten olsa bile sabitlenmiş Bölünmüş Görünümlerinizi ve yan yana tuttuğunuz favorileri koruyor. Eskiden sayfalar kalıyor ama ayrılıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Sabitlenmiş sekmeler kutucuk olarak gösterilirken, başka bir Space’e taşıyıp oradaki kutucukların arasına bıraktığınız kutucuk artık oraya gidiyor. Eskiden olduğu yerde kalabiliyor ya da kendi Space’inde yer değiştirebiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Site Ayarları veya Okuyucu’nun metin ve renk seçenekleri açıkken pencereyi küçülttüğünüzde artık pencerenin içinde kalıyorlar. macOS 27’de bir bölümü görünmez oluyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

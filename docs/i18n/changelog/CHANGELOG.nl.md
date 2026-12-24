@@ -517,6 +517,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Start Zigzag terwijl je Mac is vergrendeld, bijvoorbeeld na een nachtelijke macOS-update, dan ben je een paar seconden na het ontgrendelen weer ingelogd op je sites. Voorheen kon je uitgelogd blijven tot je Zigzag stopte en opnieuw opende. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als je iCloud-synchronisatie aanzet, blijven je vastgezette Split Views en favorieten die je naast elkaar hebt behouden, ook als iCloud dezelfde space of hetzelfde profiel al heeft. Voorheen bleven de pagina’s wel, maar los van elkaar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Staan vastgezette tabbladen als tegels, dan komt een tegel die je naar een andere space sleept en tussen de tegels daar neerzet, nu ook daar terecht. Voorheen kon die blijven waar hij was of in zijn eigen space van plaats wisselen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Maak je een venster kleiner terwijl de Website-instellingen of de tekst- en kleurkeuzes van Reader open zijn, dan blijven ze erbinnen. In macOS 27 vielen ze deels buiten beeld. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
