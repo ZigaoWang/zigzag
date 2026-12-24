@@ -3931,6 +3931,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.topBar.slideControls(from: old, curve: Tokens.Motion.gentle)
     }
 
+    /// Where a window opened from this one goes: a step on from it, like every Mac app. From full screen, from where it
+    /// was before.
+    var nextWindowFrame: NSRect? {
+        guard let window else { return nil }
+        let frame = window.styleMask.contains(.fullScreen) ? windowedFrame : window.frame
+        return frame.map { WindowPlace.next(after: $0, in: WindowPlace.areas) }
+    }
+
     /// The window's place before it went full screen: what's saved, so leaving full screen after a relaunch gives
     /// back the window you had, not one the size of the screen.
     private(set) var windowedFrame: NSRect?
@@ -5286,9 +5294,9 @@ extension BrowserWindowController: SidebarDelegate {
     func listSetNestedTabsCollapsed(_ tab: Tab, _ collapsed: Bool) { tabManager.setNestedTabsCollapsed(tab, collapsed) }
     /// A tab in a window of its own, a little down and to the right of this one, so both stay in view.
     func moveToNewWindow(_ tab: Tab) {
-        guard !tabManager.isPrivate, let frame = window?.frame else { return }
+        guard !tabManager.isPrivate, window != nil else { return }
         let target = WindowManager.shared.newWindow(spaceID: tab.spaceID, showCommandBar: false)
-        target.window?.setFrame(frame.offsetBy(dx: 30, dy: -30), display: true)
+        if let frame = nextWindowFrame { target.window?.setFrame(frame, display: true) }
         move([tab], to: target, at: 0)
     }
 
@@ -5419,8 +5427,9 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     /// An item, or one page of its split or group (`alone`), let go outside every window: a new browser window,
-    /// roughly where it was let go, shows it. A tab moves there, with the tabs picked with it (`tabs`); a pinned page
-    /// or favorite opens there and stays kept where it is. One ⌘Z in the new window puts everything back.
+    /// roughly where it was let go and whole on that display, shows it. A tab moves there, with the tabs picked with
+    /// it (`tabs`); a pinned page or favorite opens there and stays kept where it is. One ⌘Z in the new window puts
+    /// everything back.
     @discardableResult
     func openInNewWindow(_ page: TabManager.RowPage, alone: Bool = false, along tabs: [Tab] = [], at screenPoint: NSPoint) -> Bool {
         let page = tabManager.resolved(page)
@@ -5432,6 +5441,9 @@ extension BrowserWindowController: SidebarDelegate {
         if let window = target.window {
             var frame = window.frame
             frame.origin = NSPoint(x: screenPoint.x - 120, y: screenPoint.y - frame.height + 40)
+            if let screen = NSScreen.screens.first(where: { NSMouseInRect(screenPoint, $0.frame, false) }) {
+                frame = WindowPlace.fitted(frame, in: screen.visibleFrame)
+            }
             window.setFrame(frame, display: true)
         }
         if let tab {

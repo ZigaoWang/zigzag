@@ -386,14 +386,8 @@ final class WindowManager {
         if let shared, let front = (keyController.flatMap { $0.tabManager.store === shared ? $0 : nil }) ?? controllers.first(where: { $0.tabManager.store === shared }) {
             manager.startSelection(from: front.tabManager)
         }
-        var frame: NSRect?
         let inFront = keyController?.window
-        if let key = keyController, let window = key.window {
-            // Cascade from the current window, like every Mac app. From full screen, from where it was before.
-            let fullScreen = window.styleMask.contains(.fullScreen)
-            frame = (fullScreen ? key.windowedFrame : window.frame)?.offsetBy(dx: Tokens.Space.x6, dy: -Tokens.Space.x6)
-        }
-        let controller = makeController(manager: manager, frame: frame, sidebarVisible: keyController?.root.isSidebarShown ?? true,
+        let controller = makeController(manager: manager, frame: keyController?.nextWindowFrame, sidebarVisible: keyController?.root.isSidebarShown ?? true,
                                         sidebarFolded: keyController?.root.showsFolded, sidebarWidth: keyController?.root.preferredSidebarWidth)
         let firstLaunch = url == nil && !isPrivate && Self.needsOnboarding && WelcomeWindowController.shared == nil
         if firstLaunch {

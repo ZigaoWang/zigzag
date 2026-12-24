@@ -8,6 +8,9 @@
   Test: MenuShortcutsTests.controlShiftEqualsOpensNewSplitView
 - ⌘N → a new window; with no window open, the last closed one comes back instead.
   No test yet.
+- A new window, or one a tab is moved to from its menu, opens a step down and to the right of the one it came from, always whole on a display: with no room to the right it starts again at the left edge, with none below at the top.
+  Test: WindowPlaceTests.aNewWindowIsAStepOnAndStartsAgainWhereThereIsNoRoom
+  Test: WindowPlaceTests.newWindowsOpenWhole
 - ⇧⌘N → a new private window.
   No test yet.
 - ⌘W → closes the command bar, the overview card, floating content or the picked rows if one is up, else the tab (undoable); ⇧⌘W closes the window, ⌥⌘W the other tabs.

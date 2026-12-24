@@ -341,6 +341,60 @@ struct PageWindowFrameTests {
         #expect(WindowPlace.restored(WindowPlace.numbers(screen.visibleFrame), savedOn: saved) == screen.visibleFrame)
     }
 
+    @Test func aNewWindowIsAStepOnAndStartsAgainWhereThereIsNoRoom() {
+        func next(_ frame: NSRect, in areas: [NSRect]? = nil) -> NSRect { WindowPlace.next(after: frame, in: areas ?? [laptop.area]) }
+        #expect(next(NSRect(x: 100, y: 100, width: 1200, height: 800)) == NSRect(x: 124, y: 76, width: 1200, height: 800))
+        // No room to the right: at the left edge.
+        #expect(next(NSRect(x: 300, y: 200, width: 1200, height: 700)) == NSRect(x: 0, y: 176, width: 1200, height: 700))
+        // None below: at the top.
+        #expect(next(NSRect(x: 100, y: 10, width: 1200, height: 700)) == NSRect(x: 124, y: 244, width: 1200, height: 700))
+        #expect(next(NSRect(x: 0, y: 0, width: 756, height: 944)) == NSRect(x: 24, y: 0, width: 756, height: 944))
+        // The size of the display, or bigger.
+        #expect(next(laptop.area) == laptop.area)
+        #expect(next(big.area) == laptop.area)
+        // Across two displays is in view too.
+        #expect(next(NSRect(x: 1000, y: 100, width: 1000, height: 700), in: [laptop.area, right.area]) == NSRect(x: 1024, y: 76, width: 1000, height: 700))
+        // However many in a row, each is whole and none is exactly over the one before.
+        var frame = NSRect(x: 116, y: 62, width: 1280, height: 820)
+        for _ in 0..<60 {
+            let after = next(frame)
+            #expect(laptop.area.contains(after) && after.origin != frame.origin && after.size == frame.size)
+            frame = after
+        }
+    }
+
+    /// specs/shortcuts.md: ⌘N; specs/tabs.md: a tab dragged out of every window, and Move Tab to New Window.
+    @Test func newWindowsOpenWhole() throws {
+        let windows = WindowManager.shared, space = Library.shared.spaces[0].id
+        let from = windows.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        windows.debugTarget = from
+        var made = [from]
+        defer {
+            windows.debugTarget = nil
+            made.forEach { $0.window?.close() }
+            windows.forgetClosedForTesting()
+        }
+        let area = try #require(NSScreen.screens.first).visibleFrame
+        let size = NSSize(width: min(1000, area.width), height: min(700, area.height))
+        let corner = NSRect(x: area.maxX - size.width, y: area.minY, width: size.width, height: size.height)
+        from.window?.setFrame(corner, display: false)
+        let tabs = from.tabManager
+        _ = tabs.newTab(url: nil, spaceID: space)
+        let new = windows.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        made.append(new)
+
+        let before = Set(windows.controllers.map(ObjectIdentifier.init))
+        from.moveToNewWindow(tabs.newTab(url: nil, spaceID: space, select: false))
+        #expect(from.openInNewWindow(.tab(tabs.newTab(url: nil, spaceID: space, select: false).id), at: NSPoint(x: area.maxX - 10, y: area.minY + 10)))
+        let moved = windows.controllers.filter { !before.contains(ObjectIdentifier($0)) }
+        made += moved
+        #expect(moved.count == 2)
+        for controller in [new] + moved {
+            let frame = try #require(controller.window?.frame)
+            #expect(WindowPlace.isWhole(frame, in: WindowPlace.areas), "\(frame)")
+        }
+    }
+
     /// Zigzag Mini too, through an update's restart.
     @Test func aMiniFromABiggerDisplayComesBackWhole() throws {
         let off = try mostlyOff(NSSize(width: 500, height: 600))
