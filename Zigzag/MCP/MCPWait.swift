@@ -160,6 +160,8 @@ final class MCPWait {
                 return
             }
             switch result {
+            case .failure(let error) where !self.wentAway(result):
+                self.finish(.failed(error.message))
             case .failure(let error):
                 // The page went while it watched (its script world with it): said as leaving the page.
                 if self.webView.isLoading || error.message == "The page gave no answer." {
