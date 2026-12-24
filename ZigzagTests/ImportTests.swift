@@ -1356,12 +1356,25 @@ struct WelcomeStepTests {
 
     /// The line about the Mac's password shows only for what macOS will ask about: Chrome's and its kin's passwords
     /// and sign-ins, never a file's, Safari's or Firefox's.
-    @Test func thePasswordLineShowsOnlyWhereMacOSAsks() throws {
-        let (view, window) = Self.open(.bring)
-        defer { window.close() }
-        view.debugBring(Self.missing())
-        #expect(Self.button("Importing…", in: view) != nil)
-        #expect(!Self.says("macOS will ask for your Mac’s password", in: view))
+    @Test func thePasswordLineShowsOnlyWhereMacOSAsks() async throws {
+        let line = "macOS will ask for your Mac’s password", id = UUID().uuidString
+        // Like Chrome, with no folder on this Mac: without its passwords, nothing asks the Keychain.
+        let browser = ChromiumImporter.Browser(name: "Made Up", bundleID: "none.\(id)", root: "zigzag-none-\(id)",
+                                               keychainService: "Zigzag Test \(id)", keychainAccount: "None")
+        let chrome = ImportCoordinator.Source(kind: .chromium(browser), name: "Made Up", bundleID: nil)
+        for (source, asks) in [(chrome, true), (ImportCoordinator.fileSource(Self.missing()), false)] {
+            let (view, window) = Self.open(.bring, sources: [source])
+            defer { window.close() }
+            view.debugChoose(source.name, on: true)
+            view.debugChoose("Passwords", on: false)
+            #expect(!Self.says(line, in: view))
+            view.debugCommit()
+            #expect(Self.button("Importing…", in: view) != nil)
+            #expect(Self.says(line, in: view) == asks)
+            let ended = await Self.ended(view)
+            #expect(ended)
+            #expect(!Self.says(line, in: view))
+        }
 
         func source(_ name: String) throws -> ImportCoordinator.Source {
             ImportCoordinator.Source(kind: .chromium(try #require(ChromiumImporter.browsers.first { $0.name == name })), name: name, bundleID: nil)
