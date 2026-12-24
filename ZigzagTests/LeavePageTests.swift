@@ -971,8 +971,7 @@ import WebKit
             tab.reload()
             #expect(await until { asking(controller) })
             PageDialogSheet.debugConfirm()
-            #expect(await until { forms.count == 2 && !tab.isLoading })
-            #expect(tab.webView?.title == "sent")
+            #expect(await until { forms.count == 2 && !tab.isLoading && tab.webView?.title == "sent" })
         }
     }
 
