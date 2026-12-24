@@ -407,6 +407,21 @@ struct WebAppWindowTests {
         #expect(small.isVisible && !popup.isClosed)
     }
 
+    /// Quit from its Dock icon: the pop-ups you hid with the app go with it instead of coming back.
+    @Test func quittingAHiddenAppFromTheDockClosesThePopUpsHiddenWithIt() async throws {
+        let app = try openApp(), popup = try popUp(over: app.window, opener: app.tab)
+        // Another window in sight, so Zigzag itself doesn't hide.
+        let other = try openApp(name: "GitHub"), others = try popUp(over: other.window, opener: other.tab)
+        defer { close([popup, others], [app, other]) }
+        popup.hideWebApp(nil)
+        app.launcherQuit()
+        #expect(await until { popup.isClosed && !isOpen(app) })
+        // One in sight stays, as when the window closes.
+        other.launcherQuit()
+        #expect(await until { !isOpen(other) })
+        #expect(!others.isClosed && others.window?.isVisible == true)
+    }
+
     /// Activating Zigzag raises only the pop-up in front, so the app's window asks to come over the app you're in too.
     @Test func aHiddenAppComesBackOverTheAppInFrontWithItsPopUp() throws {
         let app = try openApp(), popup = try popUp(over: app.window, opener: app.tab)

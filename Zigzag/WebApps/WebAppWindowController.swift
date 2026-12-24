@@ -329,11 +329,12 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
 
     /// Quit from a pop-up over this window: the pop-ups go with the app, once every page has agreed; Stay on any keeps
     /// them all.
-    func quitWithPopups() {
-        let popups = popups
+    func quitWithPopups() { quit(with: popups) }
+
+    private func quit(with popups: [PopupWindowController], stays: @escaping () -> Void = {}) {
         let pages: [any AsksToLeave] = popups.reversed()
         Tab.askToLeave(pages + [tab]) { [weak self] leaves in
-            guard leaves else { return }
+            guard leaves else { stays(); return }
             popups.filter { !$0.isClosed }.forEach { $0.window?.close() }
             if let self, !isClosing { window?.close() }
         }
@@ -422,22 +423,27 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Its small app was quit and the page is being asked whether it may go.
-    private var isLauncherQuitting = false
+    private(set) var isLauncherQuitting = false
 
-    /// The small app was quit (its Dock icon, or Q in ⌘Tab): the window closes, asking first as the red light does. Stay
-    /// starts the small app again, so the window has its Dock icon back.
+    /// The small app was quit (its Dock icon, or Q in ⌘Tab): the window closes, asking first as the red light does, and
+    /// pop-ups hidden with it go too. Stay starts the small app again, so the window has its Dock icon back.
     func launcherQuit() {
         isLauncherQuitting = true
-        tab.askToLeave { [weak self] leaves in
+        quit(with: popups.filter { hiddenPopups.contains(ObjectIdentifier($0)) }) { [weak self] in
             guard let self, !isClosing else { return }
             isLauncherQuitting = false
-            if leaves { window?.close() } else { WebAppInstaller.relaunch(for: self) }
+            if !hiddenPopups.isEmpty {
+                bringForward()
+                // The small app asks for the window once more when it has started again.
+                returnedPopups?.until = Date().addingTimeInterval(10)
+            }
+            WebAppInstaller.relaunch(for: self)
         }
     }
 
     func windowWillClose(_ notification: Notification) {
         isClosing = true
-        // Closed while hidden (quit from the Dock, removed in Settings): nothing else would bring them back.
+        // Closed while hidden (removed in Settings): nothing else would bring them back.
         showHiddenPopups()
         if SitePanel.isOpen(in: window) { SitePanel.closeCurrent() }
         Self.closedAt[app.id] = Date()

@@ -1375,6 +1375,46 @@ import WebKit
         #expect(popup?.isClosed == true && controller.tab.isClosed)
     }
 
+    /// Quit from its Dock icon while hidden: a pop-up hidden with it is asked too, and Stay brings both back.
+    @Test func quittingAHiddenAppFromItsDockIconAsksItsPopUpAndStayBringsBothBack() async throws {
+        let space = self.space, profile = Library.shared.profileID(ofSpace: space)
+        func open(_ id: String) throws -> WebAppWindowController {
+            WebAppWindowController.show(WebApp(id: id, name: "Draft", url: URL(string: "http://127.0.0.1:9/app")!, profileID: profile, spaceID: space,
+                                               bundlePath: "/nonexistent/Draft.app", created: Date()))
+            return try #require(WebAppWindowController.controller(for: id))
+        }
+        // Another window in sight, so Zigzag itself doesn't hide.
+        let app = try open("0000000000000579"), other = try open("0000000000000580")
+        defer { for controller in [app, other] where !controller.tab.isClosed { controller.window?.close() } }
+        let saved = WebAppInstaller.isLauncherRunning
+        defer { WebAppInstaller.isLauncherRunning = saved }
+        var restarts = 0, inSightAtEachQuit: [Bool] = []
+        WebAppInstaller.isLauncherRunning = { id in
+            if id == app.app.id { restarts += 1 }
+            return false
+        }
+        var popup: PopupWindowController?
+        try await expectClosingAsks(open: { url in
+            let webView = PopupWindowController.open(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(), parent: app.window, opener: app.tab)
+            webView.load(URLRequest(url: url))
+            popup = PopupWindowController.all.first { $0.webView === webView }
+            return (popup?.window, { popup?.webView })
+        }, closing: { window in
+            inSightAtEachQuit.append(app.window?.isVisible == true && window.isVisible)
+            if restarts == 1 {
+                // The small app, started again, asks for the window: the pop-up stays in front.
+                WebAppWindowController.show(app.app)
+                #expect(StayBehind.madeKey === window)
+            }
+            popup?.hideWebApp(nil)
+            WebAppStore.handle(WebAppLink.make(.close, id: app.app.id))
+            return popup?.isClosed ?? true
+        }, isGone: { popup?.isClosed ?? true || app.tab.isClosed })
+        #expect(inSightAtEachQuit == [true, true], "Stay brings both back")
+        #expect(popup?.isClosed == true && app.tab.isClosed)
+        #expect(restarts == 1)
+    }
+
     @Test func quittingAnInstalledAppWhosePageDoesntAskClosesIt() async throws {
         let space = self.space
         let server = try LocalPageServer(Self.respond)

@@ -133,6 +133,9 @@
   Test: WebAppWindowTests.hidingFromAPopUpHidesTheAppAndChoosingItBringsBothBack
   Test: WebAppWindowTests.hiddenPopUpsComeBackInTheirOrder
   Test: WebAppWindowTests.aHiddenAppComesBackOverTheAppInFrontWithItsPopUp
+- Quit the app from its Dock icon, or with Q in ⌘Tab, while it's hidden that way → its hidden pop-ups close with it; a page with changes it may lose asks first, and Stay brings them all back.
+  Test: WebAppWindowTests.quittingAHiddenAppFromTheDockClosesThePopUpsHiddenWithIt
+  Test: LeavePageTests.quittingAHiddenAppFromItsDockIconAsksItsPopUpAndStayBringsBothBack
 - Press the Quit key with another of Zigzag's questions up (Clear history, Restore…) → that one closes unanswered, as with Esc, and “Quit Zigzag?” is asked.
   Test: QuitDownloadsTests.quittingOverAnotherQuestionCancelsItAndAsks
 - Press the Quit key again while “Quit Zigzag?” is up → Zigzag quits.

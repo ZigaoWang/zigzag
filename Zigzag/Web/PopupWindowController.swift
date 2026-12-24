@@ -765,7 +765,10 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                  completionHandler: @escaping (Bool) -> Void) {
         // Asked as it closes: the window comes to the front, so the question isn't asked out of sight.
         leaving.pageAsks()
-        if leaving.isAsking, !PageDialogs.areBlocked(webView) { window?.makeKeyAndOrderFront(nil) }
+        if leaving.isAsking, !PageDialogs.areBlocked(webView), let window {
+            // Its app quit from its Dock icon with another app in front: the question comes over that app.
+            if webApp?.isLauncherQuitting == true { AppDelegate.bringForwardToAsk(window) } else { window.makeKeyAndOrderFront(nil) }
+        }
         Task { @MainActor in
             let leaves = await PageDialogs.leave(webView, window: window)
             completionHandler(leaves)
