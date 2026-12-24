@@ -126,6 +126,8 @@ final class SignInCard: FloatingPanelView {
         guard let request else { return }
         bodyLabel.stringValue = Self.body(app: request.client.name, site: request.site, profile: chosenName)
         needsLayout = true
+        // Another profile's name can take the text to one more line.
+        place()
     }
 
     override init(frame: NSRect) {
@@ -180,12 +182,22 @@ final class SignInCard: FloatingPanelView {
             })
         }
         monitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
-            guard let self, self.isUp, event.window === self.window else { return event }
-            // Escape is Don't Allow; Return isn't an answer at all, so it goes where it would have.
-            guard event.keyCode == 53, event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return event }
-            self.answer(allow: false)
-            return nil
+            guard let self else { return event }
+            return self.handle(event)
         }
+    }
+
+    /// A key while it's up: Escape is Don't Allow; Return isn't an answer at all, so it goes where it would have. Nil when
+    /// the card took it.
+    func handle(_ event: NSEvent) -> NSEvent? {
+        guard isUp, let window, event.window === window,
+              event.keyCode == 53, event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return event }
+        // What's in front of it takes Escape first: What's New, the command bar, a menu (the card's own too), or a word
+        // being composed.
+        if WhatsNewSheet.isShowing(in: window) || controller?.promptIsCovered == true || MenuPanel.isOpen(in: window)
+            || (window.firstResponder as? NSTextInputClient)?.hasMarkedText() == true { return event }
+        answer(allow: false)
+        return nil
     }
 
     /// Its window came in front: Allow's second starts over.
@@ -265,8 +277,15 @@ final class SignInCard: FloatingPanelView {
         guard let controller else { return }
         let area = controller.root.cardFrame
         let width = min(Self.width, area.width - Tokens.Space.x6)
-        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + Tokens.Space.x3, width: width, height: height(for: width))
-        autoresizingMask = [.minXMargin, .maxXMargin]
+        // Under an AI app's strip or a file's bar on any page it's over.
+        let room = controller.root.paneCards.filter { !$0.isHidden }.map { $0.aiStripRoom + $0.fileBarRoom }.max() ?? 0
+        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + room + Tokens.Space.x3, width: width, height: height(for: width))
+    }
+
+    /// The sidebar, the window or what's at the page's top changed: the card goes with the page, as a question does.
+    static func reposition(in controller: BrowserWindowController, slide: TimeInterval? = nil, timing: CAMediaTimingFunction = Tokens.Motion.drawer) {
+        guard let card = controller.root.overlay.subviews.lazy.compactMap({ $0 as? SignInCard }).first(where: \.isUp) else { return }
+        card.rePlace(slide: slide, timing: timing) { card.place() }
     }
 
     private func layoutContent() {

@@ -77,6 +77,10 @@ then work in an unseen window of their own, on the AI Apps profile.
   Test: SignInGrantTests.oneProfileHasNoFromRow
 - Allow → never the default: Return does nothing, Escape is Don't Allow, and Allow takes no click for its first second.
   Test: SignInGrantTests.allowWaitsASecond
+- Escape while the command bar, What's New or a menu is in front of the card, or a word is being composed → theirs; the next Escape is Don't Allow.
+  Test: SignInGrantTests.escapeGoesToTheCommandBarFirst
+- The sidebar or the window changes, or another profile is picked → the card stays in the middle of the page, inside it, and as tall as its text.
+  Test: SignInGrantTests.theCardStaysOnThePage
 - Allow → only that site's cookies, with its subdomains', are copied from the chosen profile into the AI Apps profile, as they are; never passwords, passkeys, certificates, storage or other sites.
   Test: SignInGrantTests.copiesOnlyThatSite
 - A public suffix, an IP address, localhost, a non-web address or Zigzag's own pages → refused, with no card.

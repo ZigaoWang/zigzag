@@ -1235,6 +1235,72 @@ struct SignInGrantTests {
         #expect(card.acceptsAllow)
     }
 
+    /// A window off screen with the card up for `profiles`.
+    private func withCard(profiles: [Profile], _ body: (BrowserWindowController, SignInRequests.Pending, SignInCard) async throws -> Void) async throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 600))
+        defer { controller.window?.close() }
+        controller.window?.orderBack(nil)
+        controller.root.layoutSubtreeIfNeeded()
+        let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Test"), site: "github.com", reason: nil,
+                                             sources: profiles.map { (profile: $0, cookies: 2) })
+        SignInRequests.shared.debugAdd(request)
+        defer { SignInRequests.shared.debugReset() }
+        try await body(controller, request, try #require(SignInCard.show(request, in: controller)))
+    }
+
+    /// Escape in the command bar closes the bar and leaves the card alone; the next one is Don't Allow.
+    @Test func escapeGoesToTheCommandBarFirst() async throws {
+        try await withCard(profiles: [Profiles.shared.default]) { controller, request, card in
+            let window = try #require(controller.window)
+            let escape = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                                       context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
+            controller.newTab(nil)
+            try #require(controller.commandBar.isVisible)
+            #expect(card.handle(escape) === escape)
+            #expect(card.isUp && request.answer == nil)
+            controller.commandBar.dismiss(restoringFocus: false)
+            #expect(card.handle(escape) == nil)
+            for _ in 0..<100 where request.answer == nil { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(request.answer == .declined)
+        }
+    }
+
+    /// The card stays in the middle of the page and inside it as the sidebar and the window change, and grows with its
+    /// text when another profile's name takes a line more.
+    @Test func theCardStaysOnThePage() async throws {
+        let library = Library.shared, before = library.snapshot
+        defer { library.restore(before) }
+        let long = library.addProfile(name: String(repeating: "Long profile name ", count: 6))
+        try await withCard(profiles: [Profiles.shared.default, Profiles.shared.profile(long.id)]) { controller, _, card in
+            func check(_ what: String) {
+                controller.root.layoutSubtreeIfNeeded()
+                let area = controller.root.cardFrame
+                #expect(abs(card.frame.midX - area.midX) <= 1, "\(what)")
+                #expect(card.frame.minX >= area.minX && card.frame.maxX <= area.maxX, "\(what)")
+                #expect(card.frame.height == card.height(for: card.frame.width), "\(what)")
+            }
+            check("shown")
+            let short = card.frame.height
+            for visible in [false, true] {
+                controller.root.setSidebarVisible(visible, animated: false)
+                check("sidebar \(visible)")
+            }
+            let menu = try #require(card.selfAndDescendants(of: DropdownButton.self).first)
+            menu.selectedIndex = 1
+            menu.onSelect?(1)
+            check("long name")
+            #expect(card.frame.height > short)
+            card.layoutSubtreeIfNeeded()
+            for button in card.selfAndDescendants(of: PillButton.self) {
+                #expect(card.bounds.contains(button.convert(button.bounds, to: card)), "\(button.title)")
+            }
+            controller.window?.setFrame(NSRect(x: -6000, y: 200, width: 620, height: 600), display: true)
+            check("narrow window")
+        }
+    }
+
     /// Reset Key cuts every app off: a card still up is answered Don't Allow.
     @Test func resetKeyDeclinesACardStillUp() {
         let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Test"), site: "github.com", reason: nil,

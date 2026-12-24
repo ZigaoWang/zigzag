@@ -120,6 +120,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self.miniPlayer.place()
             PermissionPrompt.reposition(in: self)
             NoticeCard.reposition(in: self)
+            SignInCard.reposition(in: self)
             Toast.reposition(in: self)
             self.newTabNote.reposition()
             if self.floatingDownloads.superview != nil {
@@ -155,6 +156,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 guard let self else { return }
                 PermissionPrompt.reposition(in: self, slide: slide, timing: timing)
                 NoticeCard.reposition(in: self, slide: slide, timing: timing)
+                SignInCard.reposition(in: self, slide: slide, timing: timing)
                 Toast.reposition(in: self, slide: slide, timing: timing)
                 self.findBar.reposition()
             }
@@ -164,6 +166,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self.sidebarSliding(duration)
             PermissionPrompt.reposition(in: self, slide: duration, timing: timing)
             NoticeCard.reposition(in: self, slide: duration, timing: timing)
+            SignInCard.reposition(in: self, slide: duration, timing: timing)
             Toast.reposition(in: self, slide: duration, timing: timing)
             self.newTabNote.reposition()
             self.placeFloatingUpdate()

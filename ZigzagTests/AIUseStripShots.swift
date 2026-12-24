@@ -217,8 +217,32 @@ struct AIUseStripShots {
                 #expect(strip(controller)?.debugText == "Test App is reading the page")
                 AgentControl.shared.release(app)
                 #expect(strip(controller)?.debugText == AIUseWords.done("Test App") && !card.isUsedByApp)
+                #expect(strip(controller)?.stopButton.isHidden == false)
                 try await waitUntil(3) { card.aiStrip == nil }
             }
+        }
+    }
+
+    /// Stop turns the setting off, which resets everything: the strip still says the app is done for a moment, without
+    /// Stop, then goes. Pressed as an app's session has just ended, Stop still cuts the apps off.
+    @Test(arguments: [false, true]) func stopSaysDoneThenGoes(sessionEnded: Bool) async throws {
+        try await withWindow(.allTabs) { controller, _, front in
+            AgentControl.shared.idleAfter = 30
+            AgentControl.shared.doneFor = 0.8
+            let onStop = AgentControl.shared.onStop
+            defer { AgentControl.shared.onStop = onStop }
+            var stopped: [MCPClient] = []
+            AgentControl.shared.onStop = {
+                stopped.append($0)
+                AgentControl.shared.reset()
+            }
+            _ = await MCPBrowser.run(.read(nil, maxChars: 100), client: app)
+            if sessionEnded { AgentControl.shared.release(app) }
+            click(try #require(strip(controller)?.stopButton))
+            #expect(stopped == [app])
+            #expect(strip(controller)?.debugText == AIUseWords.done("Test App"))
+            #expect(strip(controller)?.stopButton.isHidden == true && !controller.root.card.isUsedByApp)
+            try await waitUntil(3) { strip(controller) == nil }
         }
     }
 

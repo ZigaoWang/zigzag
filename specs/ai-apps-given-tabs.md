@@ -143,6 +143,7 @@ In every choice. It replaces the bar that floated over the page.
   Test: AIUseStripShots.aPressOnAPointerPicksItsPage
 - No tool for 10 seconds, the app's session ending, or Stop → the strip says “*App* is done”, the edge and the row's pointer go, and a moment later the strip slides away and the page takes its room back; after the 10 seconds the tab stays in use for the five minutes, so nothing puts it away.
   Test: AIUseStripShots.doneThenGone
+  Test: AIUseStripShots.stopSaysDoneThenGoes
 - Stop, and Take Back on a tab you gave → on the strip whenever it shows, while it says done too.
   Test: AIUseStripShots.stopAndTakeBackFromTheStrip
 - Split view → the strip is on the pane whose tab is in use; sidebar left, right or hidden, it stays on its card.
