@@ -336,7 +336,7 @@ enum Shortcuts {
     }
 
     /// The ways a menu item may write a pressed key, as typed first: ⇧2 on a US keyboard types "@", and the menu bar's
-    /// own items say 2 with ⇧. The menu takes either with ⌘ held, and only the key without ⇧ otherwise.
+    /// own items say 2 with ⇧. The menu takes either with ⇧⌘ alone, and only the key without ⇧ with ⌃ or ⌥.
     static func spellings(of event: NSEvent) -> [Combo] {
         combo(from: event).map { spellings(typed: $0, withoutShift: event.characters(byApplyingModifiers: [])) } ?? []
     }
