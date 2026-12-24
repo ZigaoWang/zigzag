@@ -340,6 +340,8 @@ enum PopupNotice {
                 noteSetAside(origin: origin)
                 return
             }
+            // Your answer, so where it opens is yours too, even while an AI app works in the page.
+            if let page = tab?.webView { PageInput.notePress(in: page) }
             guard held?.isClosed != true else { return }
             if let key {
                 remember(answer, url: url, key: key, tab: tab, isPrivate: isPrivate, profile: profile)
@@ -413,7 +415,7 @@ enum PopupNotice {
                 guard let configuration = configuration ?? tab.webView?.configuration else { return nil }
                 return PopupWindowController.open(configuration: configuration, features: features, parent: host.window, opener: tab)
             }
-            openInWindow(url, disposition: .foregroundTab, from: tab, in: host)
+            OpenInZigzag.open(url, at: .newTab, from: tab, in: host, configuration: configuration, by: .page)
             return nil
         case .thisTab:
             OpenInZigzag.open(url, at: .thisTab, from: tab, in: host, configuration: configuration, by: .page)
@@ -429,18 +431,6 @@ enum PopupNotice {
             }
             OpenInZigzag.open(url, at: .mini, from: tab, in: host, configuration: configuration, by: .page)
             return nil
-        }
-    }
-
-    /// Opens via the asking tab's host, so browser windows, Zigzag Mini and installed app windows all work. With no
-    /// tab (a pop-up's child), uses the window it came from, or that window's single page's host.
-    private static func openInWindow(_ url: URL, disposition: OpenDisposition, from tab: Tab?, in host: PromptHost) {
-        if let tab, let opener = tab.host {
-            opener.tab(tab, openURL: url, disposition: disposition)
-        } else if let browser = host as? BrowserWindowController {
-            browser.open(url, disposition: disposition, opener: nil, allowSwitch: false, by: .page)
-        } else if let page = host.promptFrontTab, let opener = page.host {
-            opener.tab(page, openURL: url, disposition: disposition)
         }
     }
 }

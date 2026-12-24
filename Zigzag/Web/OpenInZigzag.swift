@@ -81,7 +81,12 @@ nonisolated enum OpenInZigzag {
     private static func inWindow(_ url: URL, disposition: OpenDisposition, from tab: Tab?, in host: PromptHost,
                                  configuration: WKWebViewConfiguration?, by sender: Tab.LoadSender) {
         if let tab, let opener = tab.host {
-            opener.tab(tab, openURL: url, disposition: disposition, by: sender)
+            if disposition == .foregroundTab, tab.keepsToAIApps, !AgentControl.shared.opensBehind(tab), let browser = opener as? BrowserWindowController {
+                // Asked for by a page on the AI Apps profile: it opens there, as a window WebKit makes for one does.
+                browser.open(url, disposition: disposition, opener: tab, allowSwitch: false, by: sender, keepsToAIApps: true)
+            } else {
+                opener.tab(tab, openURL: url, disposition: disposition, by: sender)
+            }
         } else if let browser = host as? BrowserWindowController {
             browser.open(url, disposition: disposition, opener: nil, allowSwitch: false, by: sender)
         } else if let page = host.promptFrontTab, let opener = page.host {

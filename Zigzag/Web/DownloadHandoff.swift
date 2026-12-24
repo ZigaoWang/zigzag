@@ -223,6 +223,8 @@ enum DownloadHandoff {
                 return nil
             })
         guard let answer else { return Decision(gate: .browser, declined: true) }
+        // Your answer, so what opens is yours too, even while an AI app works in the page.
+        if let page = tab?.webView { PageInput.notePress(in: page) }
         let action: String
         switch answer.action {
         case "handOff": action = "handOff"
@@ -498,6 +500,7 @@ enum DownloadHandoff {
             chooser: OpenInZigzag.Choice.destinations.map { .alternate($0.rawValue, $0.title) },
             canRemember: false)
         guard let answer, let choice = OpenInZigzag.Choice(rawValue: answer.choice ?? "") else { return nil }
+        if let page = request.tab?.webView { PageInput.notePress(in: page) }
         // Re-read the rule: its question may have just saved an answer.
         let current = DownloadRulesStore.shared.rules.first { $0.id == rule.id } ?? rule
         if let kept = ruleToKeep(current, choice: choice, always: answer.action != "once") {

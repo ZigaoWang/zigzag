@@ -4087,7 +4087,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// page's link (⌘-click, Reader) is `.page`. `httpFallback`: `url` is https for a scheme-less address, retried over
     /// http if unreachable (`CommandRanker.Destination`); Zigzag Mini and new windows don't fall back.
     func open(_ url: URL, disposition: OpenDisposition = .foregroundTab, opener: Tab? = nil, allowSwitch: Bool = true, by sender: Tab.LoadSender = .zigzag,
-              httpFallback: Bool = false) {
+              httpFallback: Bool = false, keepsToAIApps: Bool = false) {
         // A page that comes to the front, say a link from Mail, isn't left under the command bar the empty window opened with.
         if disposition == .foregroundTab || disposition == .currentTab, commandBar.isVisible { commandBar.dismiss(restoringFocus: false) }
         if allowSwitch, disposition == .foregroundTab, let existing = tabManager.existingTab(for: url) {
@@ -4103,7 +4103,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 tabManager.newTab(url: url, by: sender, httpFallback: httpFallback)
             }
         case .foregroundTab:
-            tabManager.newTab(url: url, opener: opener, by: sender, httpFallback: httpFallback)
+            tabManager.newTab(url: url, opener: opener, by: sender, httpFallback: httpFallback, keepsToAIApps: keepsToAIApps)
         case .backgroundTab:
             let tab = tabManager.newTab(url: url, select: false, opener: opener, by: sender, httpFallback: httpFallback)
             // Background link with the sidebar hidden: show a note. Not for tabs Zigzag opened itself (guide, restore).

@@ -366,6 +366,56 @@ struct GivenTabsTests {
         }
     }
 
+    /// A page that opens a window by itself once told to, as one does too long after a click for WebKit to count it.
+    private func lateServer() throws -> LocalPageServer {
+        try LocalPageServer { _, path in
+            guard path == "/" else { return .html("<title>Next</title>") }
+            return .html("""
+            <title>Late</title><script>
+            setInterval(() => { if (window.opensNow) { window.opensNow = false; window.open('/next', '_blank', window.itsSize) } }, 50)
+            </script>
+            """)
+        }
+    }
+
+    private func opensWindow(_ tab: Tab, sized: Bool = false) async throws {
+        let webView = try #require(tab.webView)
+        _ = try await webView.evaluateJavaScript("window.itsSize = '\(sized ? "width=400,height=300" : "")'; window.opensNow = true; 1")
+    }
+
+    /// The question is the page's and the answer yours, even while an app works there: what you pick comes in front.
+    @Test func yourAnswerToAPagesQuestionIsYours() async throws {
+        let server = try lateServer()
+        let base = try await server.start()
+        defer { server.stop() }
+        let origin = try #require(SiteOrigin.of(base))
+        try await withWindow { controller, manager in
+            let given = manager.newTab(url: base)
+            AgentControl.shared.give(given, isPrivate: false)
+            #expect(!(await MCPBrowser.run(.openTab(base, background: true), client: app)).isError)
+            let own = try #require(manager.allTabs.first { AgentControl.shared.isOpenedByApps($0.id) })
+            for tab in [given, own] {
+                manager.select(tab)
+                try #require(await until { tab.webView?.title == "Late" })
+                PopupNotice.forgetAnswers(origin: origin)
+                AgentControl.shared.began(.clicking(nil), on: tab, by: app)
+                defer { AgentControl.shared.ended(on: tab.id) }
+                try await opensWindow(tab)
+                #expect(await until { PermissionPrompt.isShowing(in: controller) })
+                #expect(AgentControl.shared.opensBehind(tab))
+                // The card takes no answer in its first half second.
+                #expect(await until {
+                    PermissionPrompt.debugAnswer(PermissionAnswer(action: "newTab", remember: false), in: controller)
+                    return manager.selectedTab !== tab
+                })
+                let child = try #require(manager.selectedTab)
+                #expect(child.opener === tab && !AgentControl.shared.isGiven(child.id))
+                // From the app's own tab, still never as you.
+                #expect(child.profile === tab.profile && child.keepsToAIApps == tab.keepsToAIApps)
+            }
+        }
+    }
+
     /// Yours is the last click there, or the app isn't acting: what opens is yours to see.
     @Test func yourOwnClickOpensAsAlways() async throws {
         try await withWindow { controller, manager in
