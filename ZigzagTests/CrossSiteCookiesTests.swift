@@ -785,4 +785,41 @@ extension CrossSiteCookiesTests {
             #expect(Set(other) == reverseTop, "\(other)")
         }
     }
+
+    @Test func privatePagesDetachRulesAndScript() async throws {
+        try await withScratchPolicy { _ in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossSiteCookiesTests-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            SiteCookiePolicy.ruleStore = try #require(WKContentRuleListStore(url: folder))
+            let profile = Profile.defaultID
+            defer { SiteCookiePolicy.forgetAll(in: profile) }
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "example.com", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            let configuration = WKWebViewConfiguration()
+            configuration.websiteDataStore = .nonPersistent()
+            SiteCookiePolicy.attach(to: configuration, profile: profile)
+            let controller = configuration.userContentController
+            let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 200, height: 200), configuration: configuration)
+            SiteCookiePolicy.apply(to: webView, profile: profile)
+            @MainActor func hasScript(_ controller: WKUserContentController) -> Bool {
+                controller.userScripts.contains { $0.source.hasPrefix(SiteCookiePolicy.scriptMarker) }
+            }
+            #expect(hasScript(controller) && SiteCookiePolicy.debugRuleInstalled(on: controller))
+            SiteCookiePolicy.detach(from: controller)
+            #expect(!hasScript(controller) && !SiteCookiePolicy.debugRuleInstalled(on: controller))
+
+            let tab = Tab(url: URL(string: "https://example.com/")!, title: "Example", spaceID: UUID())
+            defer { tab.close() }
+            _ = tab.ensureWebView()
+            let everydayController = try #require(tab.webView?.configuration.userContentController)
+            #expect(hasScript(everydayController) && SiteCookiePolicy.debugRuleInstalled(on: everydayController))
+
+            let privateTab = Tab(url: URL(string: "https://example.com/")!, title: "Private", spaceID: UUID())
+            privateTab.privateStore = .nonPersistent()
+            defer { privateTab.close() }
+            _ = privateTab.ensureWebView()
+            let privateController = try #require(privateTab.webView?.configuration.userContentController)
+            #expect(!hasScript(privateController) && !SiteCookiePolicy.debugRuleInstalled(on: privateController))
+        }
+    }
 }

@@ -100,13 +100,33 @@ struct SitePanelLayoutTests {
     private func withStores(_ body: () throws -> Void) throws {
         let suite = "zigzag-site-panel-layout-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
-        let before = (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults)
+        let before = (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults, SiteCookiePolicy.defaults)
+        let savedRuleStore = SiteCookiePolicy.ruleStore
+        let savedIfMade = SiteCookiePolicy.storeIfMade, savedRevoke = SiteCookiePolicy.storeForRevoke
+        let savedLog = SiteCookiePolicy.logInteraction, savedClear = SiteCookiePolicy.clearStatistics
+        let savedOpen = SiteCookiePolicy.openTopSites
+        let savedReload = SiteControl.reload
         SitePermissions.defaults = defaults
         KeepAwake.defaults = defaults
         SiteUserAgents.defaults = defaults
+        SiteCookiePolicy.defaults = defaults
+        SiteCookiePolicy.ruleStore = nil
+        SiteCookiePolicy.storeIfMade = { _ in nil }
+        SiteCookiePolicy.storeForRevoke = { _ in nil }
+        SiteCookiePolicy.logInteraction = { _, _, done in done() }
+        SiteCookiePolicy.clearStatistics = { _ in }
+        SiteCookiePolicy.openTopSites = { _ in [] }
+        SiteControl.reload = { _ in }
         SitePermissions.forgetAsked()
         defer {
-            (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults) = before
+            (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults, SiteCookiePolicy.defaults) = before
+            SiteCookiePolicy.ruleStore = savedRuleStore
+            SiteCookiePolicy.storeIfMade = savedIfMade
+            SiteCookiePolicy.storeForRevoke = savedRevoke
+            SiteCookiePolicy.logInteraction = savedLog
+            SiteCookiePolicy.clearStatistics = savedClear
+            SiteCookiePolicy.openTopSites = savedOpen
+            SiteControl.reload = savedReload
             SitePermissions.forgetAsked()
             defaults.removeScratchSuite(suite)
         }
@@ -178,6 +198,23 @@ struct SitePanelLayoutTests {
             #expect(SiteUserAgents.choice(for: url) == SiteUserAgents.offered(with: nil)[1])
             panel.debugChooseRow("0 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: url) == nil)
+        }
+    }
+
+    /// Choosing Third-party cookies on More for This Site keeps the choice and reloads the page once.
+    @Test func choosingThirdPartyCookiesInSiteControlsReloadsThePage() throws {
+        try withStores {
+            var reloaded: [Tab] = []
+            SiteControl.reload = { reloaded.append($0) }
+            let tab = Tab(url: url, title: "Example", spaceID: UUID())
+            let panel = try #require(SitePanel.forTesting(tab: tab))
+            defer { panel.close() }
+            panel.frame = NSRect(x: 0, y: 0, width: SitePanel.width, height: 900)
+            panel.layoutSubtreeIfNeeded()
+            panel.debugPage("morepage")
+            panel.debugChooseRow("1 \(SiteControl.crossSiteCookies.title)")
+            #expect(SiteCookiePolicy.choice(forSite: "layout-384.example.com") == .allowSignIn)
+            #expect(reloaded.map(ObjectIdentifier.init) == [ObjectIdentifier(tab)])
         }
     }
 

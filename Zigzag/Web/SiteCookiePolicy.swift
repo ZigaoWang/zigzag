@@ -476,4 +476,11 @@ enum SiteCookiePolicy {
             installed.removeObject(forKey: controller)
         }
     }
+
+    #if DEBUG
+    /// For tests: whether `controller` has this policy's compiled strict rule installed.
+    static func debugRuleInstalled(on controller: WKUserContentController) -> Bool {
+        installed.object(forKey: controller) != nil
+    }
+    #endif
 }

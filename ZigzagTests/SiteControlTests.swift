@@ -1,7 +1,26 @@
 import AppKit
 import Foundation
 import Testing
+import WebKit
 @testable import Zigzag
+
+/// Holds an async side effect open until `open()`, for tests about ordering.
+@MainActor
+private final class EffectGate {
+    private(set) var started = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        started = true
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in waiting.append(done) }
+    }
+
+    func open() {
+        let pending = waiting
+        waiting = []
+        for done in pending { done.resume() }
+    }
+}
 
 /// One per-site control model (#860): Site Controls and Settings › Privacy › Sites share each control's availability,
 /// titles, value, write side effects and clearing.
@@ -75,6 +94,15 @@ struct SiteControlTests {
     private func settingsContext(_ site: String? = nil, url address: URL? = nil) -> SiteControl.Context {
         let name = site ?? self.site
         return .settings(site: name, url: address ?? URL(string: "https://\(name)"), profileID: Profile.defaultID)
+    }
+
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
     }
 
     /// Both pages offer a control exactly when Site Controls' row builder does, and Settings lists it only while the
@@ -249,7 +277,7 @@ struct SiteControlTests {
                 (.crossSiteCookies, .crossSiteCookies(.blockThirdParty)),
             ]
             for (control, value) in writes {
-                let reaches = control == .userAgent ? expected : []
+                let reaches = control == .userAgent || control == .crossSiteCookies ? expected : []
                 reloaded = []
                 control.write(value, in: context)
                 #expect(ids() == reaches, "\(control)")
@@ -258,6 +286,128 @@ struct SiteControlTests {
                 #expect(ids() == reaches, "\(control) clear")
             }
         }
+    }
+
+    @Test func resettingAllThirdPartyCookieChoicesReloadsOpenTabs() throws {
+        try withStores {
+            let tab = Tab(url: url, title: "Example", spaceID: UUID())
+            let sub = Tab(url: URL(string: "https://sub.example.com/page")!, title: "Sub", spaceID: UUID())
+            let other = Tab(url: otherURL, title: "Other", spaceID: UUID())
+            let privateTab = Tab(url: url, title: "Private", spaceID: UUID())
+            privateTab.privateStore = .nonPersistent()
+            defer { [tab, sub, other, privateTab].forEach { $0.close() } }
+            _ = tab.ensureWebView()
+            _ = sub.ensureWebView()
+            _ = other.ensureWebView()
+            _ = privateTab.ensureWebView()
+            SiteControl.openTabs = { [tab, sub, other, privateTab] }
+            var reloaded: [Tab] = []
+            SiteControl.reload = { reloaded.append($0) }
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "example.com"))
+            #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "other.com"))
+            SiteControl.forgetAllCrossSiteCookies(in: Profile.defaultID)
+            #expect(SiteCookiePolicy.sites(in: Profile.defaultID).isEmpty)
+            #expect(Set(reloaded.map(ObjectIdentifier.init)) == Set([tab, sub, other].map(ObjectIdentifier.init)))
+            reloaded = []
+            SiteControl.forgetAllCrossSiteCookies(in: Profile.defaultID)
+            #expect(reloaded.isEmpty)
+        }
+    }
+
+    @Test func siteControlsWriteReloadsThePage() throws {
+        try withStores {
+            let tab = Tab(url: url, title: "Example", spaceID: UUID())
+            defer { tab.close() }
+            _ = tab.ensureWebView()
+            var reloaded: [Tab] = []
+            SiteControl.reload = { reloaded.append($0) }
+            SiteControl.crossSiteCookies.write(.crossSiteCookies(.allowSignIn), in: pageContext(), tab: tab)
+            #expect(SiteCookiePolicy.choice(forSite: site) == .allowSignIn)
+            #expect(reloaded.map(ObjectIdentifier.init) == [ObjectIdentifier(tab)])
+            reloaded = []
+            SiteControl.crossSiteCookies.write(.crossSiteCookies(.allowSignIn), in: pageContext(), tab: tab)
+            #expect(reloaded.isEmpty)
+        }
+    }
+
+    @Test func reloadWaitsForQueuedEffectsAndSkipsOtherProfiles() async throws {
+        let library = Library.shared
+        let snapshot = library.snapshot
+        let otherProfile = library.addProfile(name: "Third-party cookies other profile")
+        let otherSpace = library.addSpace(name: "Third-party cookies other space", profile: otherProfile.id).id
+        defer {
+            _ = library.removeProfile(otherProfile.id)
+            library.finishedRemovingProfile(otherProfile.id)
+            library.restore(snapshot)
+        }
+        let suite = "zigzag-site-control-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let savedPolicyDefaults = SiteCookiePolicy.defaults, savedRuleStore = SiteCookiePolicy.ruleStore
+        let savedIfMade = SiteCookiePolicy.storeIfMade, savedRevoke = SiteCookiePolicy.storeForRevoke
+        let savedLog = SiteCookiePolicy.logInteraction, savedClear = SiteCookiePolicy.clearStatistics
+        let savedOpen = SiteCookiePolicy.openTopSites
+        let savedTabs = SiteControl.openTabs, savedReload = SiteControl.reload
+        let storeID = UUID()
+        let store = WKWebsiteDataStore(forIdentifier: storeID)
+        var pendingLogs: [(URL, () -> Void)] = []
+        let clearGate = EffectGate()
+        SiteCookiePolicy.defaults = defaults
+        SiteCookiePolicy.ruleStore = nil
+        SiteCookiePolicy.storeIfMade = { _ in store }
+        SiteCookiePolicy.storeForRevoke = { _ in store }
+        SiteCookiePolicy.logInteraction = { url, _, done in pendingLogs.append((url, done)) }
+        SiteCookiePolicy.clearStatistics = { _ in await clearGate.wait() }
+        SiteCookiePolicy.openTopSites = { _ in [] }
+        defer {
+            SiteCookiePolicy.defaults = savedPolicyDefaults
+            SiteCookiePolicy.ruleStore = savedRuleStore
+            SiteCookiePolicy.storeIfMade = savedIfMade
+            SiteCookiePolicy.storeForRevoke = savedRevoke
+            SiteCookiePolicy.logInteraction = savedLog
+            SiteCookiePolicy.clearStatistics = savedClear
+            SiteCookiePolicy.openTopSites = savedOpen
+            SiteControl.openTabs = savedTabs
+            SiteControl.reload = savedReload
+            defaults.removeScratchSuite(suite)
+            Task { try? await WKWebsiteDataStore.remove(forIdentifier: storeID) }
+        }
+
+        let tab = Tab(url: url, title: "Example", spaceID: UUID())
+        let sub = Tab(url: URL(string: "https://sub.example.com/page")!, title: "Sub", spaceID: UUID())
+        let other = Tab(url: otherURL, title: "Other", spaceID: UUID())
+        let privateTab = Tab(url: url, title: "Private", spaceID: UUID())
+        privateTab.privateStore = .nonPersistent()
+        let otherProfileTab = Tab(url: url, title: "Other profile", spaceID: otherSpace)
+        defer { [tab, sub, other, privateTab, otherProfileTab].forEach { $0.close() } }
+        #expect(otherProfileTab.profile.id == otherProfile.id)
+        _ = tab.ensureWebView()
+        _ = sub.ensureWebView()
+        _ = other.ensureWebView()
+        _ = privateTab.ensureWebView()
+        _ = otherProfileTab.ensureWebView()
+        SiteControl.openTabs = { [tab, sub, other, privateTab, otherProfileTab] }
+        var reloaded: [Tab] = []
+        SiteControl.reload = { reloaded.append($0) }
+
+        SiteControl.crossSiteCookies.write(.crossSiteCookies(.allowSignIn), in: settingsContext(), tab: nil)
+        #expect(await until { pendingLogs.count == 1 })
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(reloaded.isEmpty)
+        pendingLogs.removeFirst().1()
+        #expect(await until { reloaded.count == 2 })
+        #expect(Set(reloaded.map(ObjectIdentifier.init)) == Set([tab, sub].map(ObjectIdentifier.init)))
+        #expect(!reloaded.contains { $0 === other || $0 === privateTab || $0 === otherProfileTab })
+        reloaded = []
+
+        #expect(!clearGate.started)
+        SiteControl.crossSiteCookies.clear(in: settingsContext(), tab: nil)
+        #expect(await until { clearGate.started })
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(reloaded.isEmpty)
+        clearGate.open()
+        #expect(await until { reloaded.count == 2 })
+        #expect(Set(reloaded.map(ObjectIdentifier.init)) == Set([tab, sub].map(ObjectIdentifier.init)))
+        #expect(!reloaded.contains { $0 === other || $0 === privateTab || $0 === otherProfileTab })
     }
 
     /// Off in Settings for a subdomain listed on its own leaves its parent site's compatibility mode on, as before.

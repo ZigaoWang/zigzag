@@ -203,9 +203,11 @@ enum SiteControl: String, CaseIterable {
         case (.userAgent, .userAgent(let choice)):
             writeUserAgent(choice, site: site, in: context, tab: tab)
         case (.crossSiteCookies, .crossSiteCookies(let choice)):
-            SiteCookiePolicy.set(choice, forSite: site, in: context.profileID)
-            for target in reloadTargets(tab: tab) {
-                SiteCookiePolicy.whenApplied(profile: context.profileID) { SiteControl.reload(target) }
+            guard SiteCookiePolicy.set(choice, forSite: site, in: context.profileID) else { return }
+            let targets = tab.map { [$0] } ?? (context.surface == .settings ? Self.crossSiteCookieTargets(for: site, in: context.profileID) : [])
+            guard !targets.isEmpty else { return }
+            SiteCookiePolicy.whenApplied(profile: context.profileID) {
+                for target in targets { SiteControl.reload(target) }
             }
         case (.adBlocking, .adBlocking(let blocked)):
             ContentBlocker.setAllowed(!blocked, on: url)
@@ -248,10 +250,12 @@ enum SiteControl: String, CaseIterable {
         case .userAgent:
             clearUserAgent(site: site, in: context, tab: tab)
         case .crossSiteCookies:
-            guard SiteCookiePolicy.choice(forSite: site, in: context.profileID) != nil else { return }
-            SiteCookiePolicy.clear(forSite: site, in: context.profileID)
-            for target in reloadTargets(tab: tab) {
-                SiteCookiePolicy.whenApplied(profile: context.profileID) { SiteControl.reload(target) }
+            guard SiteCookiePolicy.choice(forSite: site, in: context.profileID) != nil,
+                  SiteCookiePolicy.clear(forSite: site, in: context.profileID) else { return }
+            let targets = tab.map { [$0] } ?? (context.surface == .settings ? Self.crossSiteCookieTargets(for: site, in: context.profileID) : [])
+            guard !targets.isEmpty else { return }
+            SiteCookiePolicy.whenApplied(profile: context.profileID) {
+                for target in targets { SiteControl.reload(target) }
             }
         case .adBlocking:
             var allowed = ContentBlocker.allowedSites
@@ -281,6 +285,37 @@ enum SiteControl: String, CaseIterable {
 
     /// Reloads a page a write changed; tests use their own to see which pages are reached.
     static var reload: (Tab) -> Void = { $0.reload() }
+
+    /// Open, non-private pages of `profile` on `site` or its subdomains, the ones a Settings change or Reset All
+    /// reaches.
+    static func crossSiteCookieTargets(for site: String, in profile: UUID) -> [Tab] {
+        guard let site = SiteCookiePolicy.cleaned(site) else { return [] }
+        var seen = Set<ObjectIdentifier>()
+        return openTabs().filter {
+            guard !$0.isPrivate, !$0.isClosed, $0.webView != nil, $0.profile.id == profile,
+                  let tabSite = ContentBlocker.site(of: $0.webView?.url ?? $0.url) else { return false }
+            let covered = tabSite == site || tabSite.hasSuffix("." + site)
+            return covered && seen.insert(ObjectIdentifier($0)).inserted
+        }
+    }
+
+    /// Settings › Privacy › Sites › Reset All: forgets the profile's third-party cookie choices and reloads the open
+    /// pages they covered once revocations are applied.
+    static func forgetAllCrossSiteCookies(in profile: UUID) {
+        let sites = SiteCookiePolicy.sites(in: profile)
+        guard !sites.isEmpty, SiteCookiePolicy.forgetAll(in: profile) else { return }
+        var seen = Set<ObjectIdentifier>()
+        let targets = openTabs().filter {
+            guard !$0.isPrivate, !$0.isClosed, $0.webView != nil, $0.profile.id == profile,
+                  let tabSite = ContentBlocker.site(of: $0.webView?.url ?? $0.url) else { return false }
+            let covered = sites.contains { tabSite == $0 || tabSite.hasSuffix("." + $0) }
+            return covered && seen.insert(ObjectIdentifier($0)).inserted
+        }
+        guard !targets.isEmpty else { return }
+        SiteCookiePolicy.whenApplied(profile: profile) {
+            for target in targets { SiteControl.reload(target) }
+        }
+    }
 
     private func site(in context: Context) -> String {
         context.site.isEmpty ? (ContentBlocker.site(of: context.url) ?? "") : context.site

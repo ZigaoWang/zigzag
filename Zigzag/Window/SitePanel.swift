@@ -1313,11 +1313,12 @@ final class SitePanel: FloatingPanelView {
                 let control = SiteControl.crossSiteCookies
                 let choices = SiteCookiePolicy.choices
                 let selected = choices.firstIndex(of: control.crossSiteCookieChoice(in: context)) ?? 0
+                let tab = tab
                 rows.append(PanelRow.choice(control.title,
                                             options: choices.map { SiteCookiePolicy.title(for: $0) },
                                             selected: selected,
                                             status: { index in SiteCookiePolicy.detail(for: choices[index]) }) { index in
-                    control.write(.crossSiteCookies(choices[index]), in: context)
+                    control.write(.crossSiteCookies(choices[index]), in: context, tab: tab)
                 })
             case .fullScreenFills:
                 // Full screen in the page's own area instead of the whole screen (#168), for this site alone.
