@@ -234,11 +234,27 @@ struct ExternalLinkAskingTests {
     /// Two quick clicks never stack two questions: one is up, so the second waits for nothing.
     @Test func oneQuestionAtATimeEvenForClicks() {
         var asked = ExternalLinks.Asked()
-        asked.asking.insert(key)
-        let ask1 = asked.mayAsk(key, clickedHere: true, linkClick: true)
+        let tab = UUID()
+        asked.asking.insert(.init(key: key, tab: tab))
+        let ask1 = asked.mayAsk(key, tab: tab, clickedHere: true, linkClick: true)
         #expect(!ask1)
-        let ask2 = asked.mayAsk(key, clickedHere: false, linkClick: false)
+        let ask2 = asked.mayAsk(key, tab: tab, clickedHere: false, linkClick: false)
         #expect(!ask2)
+    }
+
+    /// A question held in one tab silences no other tab, on the same site or another, clicked or not.
+    @Test func aQuestionInOneTabHoldsUpNoOther() {
+        var asked = ExternalLinks.Asked()
+        let held = UUID(), other = UUID()
+        asked.asking.insert(.init(key: key, tab: held))
+        let clicked = asked.mayAsk(key, tab: other, clickedHere: true, linkClick: false)
+        #expect(clicked)
+        let onItsOwn = asked.mayAsk("https://slack.example|slack", tab: other, clickedHere: false, linkClick: false)
+        #expect(onItsOwn)
+        // The tab that has one still waits.
+        let again = asked.mayAsk("https://slack.example|slack", tab: held, clickedHere: false, linkClick: false,
+                                 now: Date().addingTimeInterval(ExternalLinks.Asked.unaskedGap + 1))
+        #expect(!again)
     }
 
     /// Put off: the page on its own waits a minute, but a click of yours asks at once (claude.ai's Open Claude).
@@ -260,7 +276,7 @@ struct ExternalLinkAskingTests {
         let page = "https://a.example"
         let first = asked.mayAsk("https://a.example|zoommtg", page: page, clickedHere: false, linkClick: false, now: now)
         #expect(first)
-        asked.asking.insert("https://a.example|zoommtg")
+        asked.asking.insert(.init(key: "https://a.example|zoommtg", tab: nil))
         let whileUp = asked.mayAsk("https://b.example|zoommtg", page: page, clickedHere: false, linkClick: false, now: now.addingTimeInterval(1))
         #expect(!whileUp)
         asked.asking.removeAll()
@@ -322,6 +338,65 @@ struct ExternalLinkAskingTests {
         #expect(ExternalLinks.page(showing: zoom, asker: "https://ads.example") == zoom)
         // No asker: no page to store an answer under.
         #expect(ExternalLinks.page(showing: link, asker: nil) == nil)
+    }
+}
+
+/// A page's link for another app, up to its question, from real pages in a window never shown.
+@MainActor
+@Suite(.serialized)
+struct AppLinkQuestionTests {
+    /// Every Mac has an app for it. Nothing here opens one.
+    private let link = URL(string: "mailto:someone@example.com")!
+
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// A window with `count` tabs on a local site, the first in front, each loaded.
+    private func inWindow(tabs count: Int = 1, _ body: (BrowserWindowController, [Tab]) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, _ in LocalPageServer.Reply.html("<!doctype html><title>page</title>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = (0..<count).map { _ in Tab(url: nil, spaceID: space) }
+        manager.adopt(tabs, in: space)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        defer { controller.window?.close() }
+        for tab in tabs.reversed() {
+            manager.select(tab)
+            _ = tab.load(site)
+            let page = tab.ensureWebView()
+            #expect(await until { !page.isLoading && page.title == "page" })
+        }
+        try await body(controller, tabs)
+    }
+
+    /// A page opened behind fired its link, and its question waits there unseen: a click on the page in front still
+    /// asks, and the one held comes up in its own tab.
+    @Test func aQuestionHeldInATabBehindLetsThePageInFrontAsk() async throws {
+        try await inWindow(tabs: 2) { controller, tabs in
+            let front = try #require(tabs[0].webView), behind = try #require(tabs[1].webView)
+            ExternalLinks.open(link, isMainFrame: true, isClick: false, from: behind)
+            #expect(await until { PermissionPrompt.questionsWaiting(in: controller) == 1 })
+            #expect(!PermissionPrompt.isShowing(in: controller))
+            ExternalLinks.open(link, isMainFrame: true, isClick: true, linkClick: false, from: front)
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            #expect(PermissionPrompt.questionsWaiting(in: controller) == 2)
+            PermissionPrompt.debugAnswer(nil, in: controller)
+            #expect(await until { PermissionPrompt.questionsWaiting(in: controller) == 1 })
+            controller.tabManager.select(tabs[1])
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            PermissionPrompt.debugAnswer(nil, in: controller)
+            #expect(await until { PermissionPrompt.questionsWaiting(in: controller) == 0 })
+        }
     }
 }
 

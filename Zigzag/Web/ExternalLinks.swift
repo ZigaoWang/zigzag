@@ -13,9 +13,15 @@ enum ExternalLinks {
     private static let everyday: Set<String> = ["mailto", "tel", "facetime", "facetime-audio", "sms"]
     /// What's been asked this session, by site and scheme.
     struct Asked {
-        /// One question at a time: meeting pages fire the same link a few times while they wait, and two quick
-        /// clicks don't stack two questions.
-        var asking: Set<String> = []
+        /// Questions up or waiting, one at a time on a tab: meeting pages fire the same link a few times while they
+        /// wait, and two quick clicks don't stack two questions. Another tab's question doesn't count.
+        var asking: Set<Asking> = []
+        struct Asking: Hashable {
+            /// Site and scheme.
+            let key: String
+            /// The tab the card is on.
+            let tab: UUID?
+        }
         /// Asked and turned down this session: the page doesn't get to ask again until Zigzag restarts, unless you
         /// click a link or button for it.
         var declined: Set<String> = []
@@ -41,19 +47,20 @@ enum ExternalLinks {
         /// click asks even right after a put-off, since the click that dismissed one question (claude.ai asks on
         /// load, then its Open Claude button asks again) mustn't silence the next. Only a link click (`linkClick`)
         /// undoes Don't Open, because page scripts can ride on any click. `page` is the page's site, whose frames
-        /// share the gap (defaults to the key's site).
-        mutating func mayAsk(_ key: String, page: String? = nil, clickedHere: Bool, linkClick: Bool, now: Date = Date()) -> Bool {
-            guard !asking.contains(key) else { return false }
+        /// share the gap (defaults to the key's site). `tab` is the one the card would be on.
+        mutating func mayAsk(_ key: String, tab: UUID? = nil, page: String? = nil, clickedHere: Bool, linkClick: Bool, now: Date = Date()) -> Bool {
+            guard !asking.contains(Asking(key: key, tab: tab)) else { return false }
             if clickedHere {
                 if linkClick { declined.remove(key) } else if declined.contains(key) { return false }
                 putOff[key] = nil
                 return true
             }
             guard !declined.contains(key), putOff[key].map({ now > $0 }) ?? true else { return false }
-            // Unclicked asks: never while another question is up, and not again from the same page's site for a few
-            // seconds, so frames from many sites can't queue questions. Other sites aren't held up.
+            // Unclicked asks: never while the tab has another question, and not again from the same page's site for a
+            // few seconds, so frames from many sites can't queue questions. Other tabs and sites aren't held up.
             let site = page ?? String(key.prefix { $0 != "|" })
-            guard asking.isEmpty, lastOnItsOwn[site].map({ now.timeIntervalSince($0) >= Self.unaskedGap }) ?? true else { return false }
+            guard !asking.contains(where: { $0.tab == tab }),
+                  lastOnItsOwn[site].map({ now.timeIntervalSince($0) >= Self.unaskedGap }) ?? true else { return false }
             if lastOnItsOwn.count > 200 { lastOnItsOwn = lastOnItsOwn.filter { now.timeIntervalSince($0.value) < Self.unaskedGap } }
             lastOnItsOwn[site] = now
             return true
@@ -157,8 +164,11 @@ enum ExternalLinks {
         let pagePromptHost: PromptHost? = (webView.window?.windowController as? PromptHost)
             .flatMap { $0 is BrowserWindowController ? nil : $0 }
             ?? (owner?.host as? PromptHost).flatMap { $0 is BrowserWindowController ? nil : $0 }
-        guard let promptHost = pagePromptHost ?? controller, webView.window != nil || owner?.host != nil,
-              asked.mayAsk(key, page: pageOrigin ?? pageHost, clickedHere: clickedHere, linkClick: linkClick ?? isClick) else { return }
+        guard let promptHost = pagePromptHost ?? controller, webView.window != nil || owner?.host != nil else { return }
+        // The tab `PermissionPrompt.ask` puts the card on.
+        let asking = Asked.Asking(key: key, tab: (tab ?? promptHost.promptFrontTab)?.id)
+        guard asked.mayAsk(key, tab: asking.tab, page: pageOrigin ?? pageHost, clickedHere: clickedHere,
+                           linkClick: linkClick ?? isClick) else { return }
         let name = appName(app)
         // Private windows, popups included, never remember the answer.
         let isPrivate = !webView.configuration.websiteDataStore.isPersistent
@@ -166,7 +176,7 @@ enum ExternalLinks {
         // Nor is it from a PDF: Always Open there would let any PDF on the site open the app.
         let saves = Self.saves(isPrivate: isPrivate, origin: origin, canRemember: canRemember) && !fromPDF
         if !foreign { SitePermissions.noteAsked(.apps, origin: pageOrigin, isPrivate: isPrivate, profile: profile) }
-        asked.asking.insert(key)
+        asked.asking.insert(asking)
         // Ask over the page itself, in Mini or an app window, not a browser window behind it (claude.ai's Open Claude
         // did nothing in Mini). A pop-up's window comes forward so the question isn't hidden.
         if popup != nil { promptHost.window?.makeKeyAndOrderFront(nil) }
@@ -174,7 +184,7 @@ enum ExternalLinks {
             let answer = await ask(app: name, icon: NSWorkspace.shared.icon(forFile: app.path), origin: origin, answerKey: key,
                                    in: promptHost, tab: tab, canRemember: saves,
                                    answered: { stored().map { PermissionAnswer(action: $0.action, remember: $0.remember) } })
-            asked.asking.remove(key)
+            asked.asking.remove(asking)
             guard let answer else {
                 asked.putOff[key] = Date().addingTimeInterval(60)
                 return
