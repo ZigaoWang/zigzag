@@ -203,6 +203,14 @@ the update card, the tab numbers) treats the column as without it.
   pages, favorites and the foot's rows alike, mirrored on the right (#1028).
   Test: SidebarIconsTests.widenedNamesSitOnTheirIconsAndStartAtOneLine
   Test: SidebarIconsTests.widenedTheFootsButtonsAreNamedRows
+- On either side, a split page's speaker and a live folder's chip stay on their icon's corner, a shut live folder with
+  new pages has its dot beside the chevron, and a pinned tab that wandered off has its slash between its two names,
+  gone with them on the way back.
+  Test: SidebarIconsTests.widenedTheMarksStayOnTheirIcons
+  Test: SidebarIconsTests.aLiveFoldersDotIsBackAsTheColumnWidens
+  Test: SidebarIconsTests.widenedAMovedOnRowsSlashGoesWithItsNames
+  Test: RowHoverTests.aMovedOnPinnedRowsSlashStandsBetweenItsNames
+  Test: RowHoverTests.aMovedOnPinnedRowHasItsSlashAgainAfterFolding
 - It stands on the window's own ground, the very surface the column stands on at rest (owner decision, #1010): no
   glass, tint or other layer is made, shown, faded or swapped under it, so its ground is the same on the
   first frame as on the last. The page's cards and the bars over them are cut back to its edge instead, rounded
