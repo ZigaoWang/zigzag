@@ -1266,6 +1266,22 @@ struct DownloadRuleTests {
         #expect(try note(under: parameters).contains("{secret}"))
     }
 
+    /// Opens in's tooltip is about its Ask choice, by the name the menu has.
+    @MainActor @Test func theOpensInTooltipNamesAsk() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        DownloadRuleSheet.show(in: host, kind: .openURL)
+        let sheet = try #require(host.subviews.compactMap { $0 as? FormSheet }.last)
+        defer { sheet.close() }
+        let titles = OpenInZigzag.Choice.allCases.map(\.title)
+        let place = try #require(sheet.selfAndDescendants(of: DropdownButton.self).first { $0.options.map(\.title) == titles })
+        sheet.layoutSubtreeIfNeeded()
+        place.layout()
+        #expect(place.toolTip?.contains(OpenInZigzag.Choice.ask.title) == true)
+    }
+
     /// The Keep in dropdown is only for Open; Save rules keep their folder field.
     @Test func theOpenPlaceChoiceIsOnlyForOpen() {
         #expect(DownloadRuleSheet.showsOpenPlace(for: .openFile))

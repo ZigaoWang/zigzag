@@ -81,6 +81,19 @@ struct PermissionPromptTests {
         #expect(dropdown.toolTip == "Private windows don’t remember answers.")
     }
 
+    /// A dropdown's help is its tooltip, and a choice cut short shows whole instead.
+    @Test func aDropdownsHelpGivesWayToAChoiceCutShort() {
+        let dropdown = DropdownButton()
+        dropdown.help = "Where it opens."
+        dropdown.options = [DropdownButton.Option(title: "Default Browser")]
+        dropdown.frame.size = dropdown.intrinsicContentSize
+        dropdown.layout()
+        #expect(dropdown.toolTip == "Where it opens.")
+        dropdown.frame.size.width = 60
+        dropdown.layout()
+        #expect(dropdown.toolTip == "Default Browser")
+    }
+
     /// Cancel leads, Open last and filled.
     @Test func theAppQuestionPutsCancelFirstAndOpenLast() {
         let (question, actions) = ExternalLinks.question(app: "Lantern", site: "example.com")

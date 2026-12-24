@@ -2133,6 +2133,8 @@ final class DropdownButton: InteractiveView {
     var menuTakesOwnLook = false
     var tint: NSColor? { didSet { stateDidChange(animated: false) } }
     private var menuOpen = false { didSet { stateDidChange(animated: false) } }
+    /// The tooltip while the choice shows whole; layout sets `toolTip` itself.
+    var help: String? { didSet { needsLayout = true } }
 
     static let iconSide: CGFloat = Tokens.Space.x4
     /// From the button's edge to its icon or title: the menu's items line up with it.
@@ -2170,7 +2172,7 @@ final class DropdownButton: InteractiveView {
         label.stringValue = current?.closedTitle ?? ""
         label.isHidden = showsPictureOnly
         if showsPictureOnly { toolTip = current?.closedTitle }
-        else if isEnabled { toolTip = nil }
+        else if isEnabled { toolTip = help }
         // A choice without a picture keeps the picture's space, so its title sits where the others' do.
         reservesIcon = options.contains { $0.image != nil }
         icon.image = current?.image
@@ -2228,7 +2230,7 @@ final class DropdownButton: InteractiveView {
         chevron.frame = NSRect(x: bounds.width - Self.textInset - 10, y: (bounds.height - 14) / 2, width: 10, height: 14)
         label.frame = NSRect(x: x - Label.inset, y: label.centeredY(in: bounds.height), width: max(0, chevron.frame.minX - x - Tokens.Space.x1), height: label.lineHeight)
         // A choice cut short (a long profile name) shows whole under the pointer (#189).
-        if !showsPictureOnly, isEnabled { toolTip = label.frame.width < label.textWidth - Tokens.Space.x1 ? current?.closedTitle : nil }
+        if !showsPictureOnly, isEnabled { toolTip = label.frame.width < label.textWidth - Tokens.Space.x1 ? current?.closedTitle : help }
     }
 
     func openMenu() {

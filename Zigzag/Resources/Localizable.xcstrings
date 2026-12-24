@@ -55724,89 +55724,6 @@
         }
       }
     },
-    "A rule that hasn’t been told asks the first time it fires, and keeps your answer." : {
-      "comment" : "Tooltip on the Open in choice of an Open URL download rule.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine Regel ohne Vorgabe fragt beim ersten Auslösen und merkt sich deine Antwort."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una regla sin respuesta previa pregunta la primera vez que se activa y conserva tu respuesta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une règle sans réponse enregistrée pose la question lors de son premier déclenchement, puis retient votre réponse."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se non le hai ancora dato una risposta, la regola te lo chiede la prima volta che si attiva e la ricorda."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まだ指定していないルールは、最初に実行されるときに確認し、その答えを記憶します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아직 선택하지 않은 규칙은 처음 실행될 때 묻고, 그 선택을 기억합니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Een regel waarvoor je nog niets hebt aangegeven, vraagt het de eerste keer dat hij wordt geactiveerd en onthoudt je antwoord."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reguła bez ustawionej odpowiedzi pyta przy pierwszym uruchomieniu i zapamiętuje odpowiedź."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uma regra que ainda não foi respondida pergunta na primeira vez que for acionada e mantém a sua resposta."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Правило без заданного ответа спрашивает при первом срабатывании и запоминает ваш ответ."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Henüz sorulmamış bir kural, ilk tetiklendiğinde sorar ve yanıtınızı saklar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没指定位置的规则会在第一次触发时询问，并记住你的选择。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還沒指定位置的規則會在第一次觸發時詢問，並記住你的選取。"
-          }
-        }
-      }
-    },
     "A site covers every port and its subdomains: localhost is localhost:3000 and app.localhost too." : {
       "comment" : "Under the list in Settings › Developer.",
       "localizations" : {
@@ -66193,7 +66110,7 @@
       }
     },
     "Ask" : {
-      "comment" : "A choice in a permission's dropdown in Site Controls: the site asks each time.\nChoice in an Open URL download rule's Open in dropdown: the rule asks where to open the first time it fires, and keeps the answer.",
+      "comment" : "A choice in a permission's dropdown in Site Controls: the site asks each time.\nChoice in an Open URL download rule's Open in dropdown: the rule asks where to open each time, until it has a place of its own.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -230649,6 +230566,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有開啟分頁時，網頁上會顯示搜尋欄位和你的收藏。"
+          }
+        }
+      }
+    },
+    "With Ask, you choose where each web address opens." : {
+      "comment" : "Tooltip on the Opens in choice of an Open URL download rule. Ask is that menu's first choice.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit „Fragen“ wählst du für jede Webadresse, wo sie geöffnet wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con «Preguntar», eliges dónde se abre cada dirección web."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec « Demander », vous choisissez où s’ouvre chaque adresse web."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con “Chiedi”, scegli tu dove si apre ogni indirizzo web."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「確認」にすると、Webアドレスごとに開く場所を選べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘묻기’를 선택하면 웹 주소마다 열 위치를 고릅니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met ‘Vraag’ kies je per webadres waar het wordt geopend."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z opcją „Pytaj” wybierasz, gdzie otwiera się każdy adres internetowy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com “Perguntar”, você escolhe onde cada endereço da web abre."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если выбрать «Спрашивать», вы сами решаете, где открывать каждый веб-адрес."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Sor” seçiliyken her web adresinin nerede açılacağını siz seçersiniz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“询问”时，由你决定每个网页地址在哪里打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇「詢問」時，由你決定每個網址在哪裡開啟。"
           }
         }
       }

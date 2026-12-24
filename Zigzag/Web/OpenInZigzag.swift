@@ -44,7 +44,7 @@ nonisolated enum OpenInZigzag {
 
         var title: String {
             switch self {
-            case .ask: String(localized: "Ask", comment: "Choice in an Open URL download rule's Open in dropdown: the rule asks where to open the first time it fires, and keeps the answer. Also a choice in Site Controls' permission dropdown: the site asks each time.")
+            case .ask: String(localized: "Ask", comment: "Choice in an Open URL download rule's Open in dropdown: the rule asks where to open each time, until it has a place of its own. Also a choice in Site Controls' permission dropdown: the site asks each time.")
             case .defaultBrowser: String(localized: "Default Browser", comment: "Choice in an Open URL download rule's Open in dropdown: opens the web address in the Mac's default browser, as these rules did before Zigzag had its own places.")
             case .thisTab, .newTab, .mini: place?.title ?? ""
             }

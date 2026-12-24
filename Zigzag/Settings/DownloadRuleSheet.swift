@@ -146,7 +146,7 @@ enum DownloadRuleSheet {
             let place = DropdownButton()
             place.options = OpenInZigzag.Choice.allCases.map { DropdownButton.Option(title: $0.title) }
             place.selectedIndex = openInChoices.firstIndex(of: action.openIn) ?? 0
-            place.toolTip = String(localized: "A rule that hasn’t been told asks the first time it fires, and keeps your answer.", comment: "Tooltip on the Open in choice of an Open URL download rule.")
+            place.help = String(localized: "With Ask, you choose where each web address opens.", comment: "Tooltip on the Opens in choice of an Open URL download rule. Ask is that menu's first choice.")
             openInField = place
             actionRows.append(FormSheet.Row(label: String(localized: "Opens in", comment: "Label of the choice of where a web address opens, in an Open URL download rule's sheet."),
                                             view: place))
