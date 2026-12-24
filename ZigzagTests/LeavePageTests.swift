@@ -255,14 +255,17 @@ import WebKit
         }
     }
 
-    /// A link that a site without ad blocking sends on to a blocked one is loaded again there, and asks once all the same.
-    @Test func aLinkSentOnAsksOnce() async throws {
-        try await TestLists.using(allowed: ["localhost"]) {
+    /// A link that a site without ad blocking sends on to a blocked one is loaded again there, and asks once all the
+    /// same: as it starts where it's a link of the page's own site, else as it's loaded again, for WebKit doesn't ask
+    /// for a load that goes to another site.
+    @Test(arguments: [false, true]) func aLinkSentOnAsksOnce(byItsOwnSite: Bool) async throws {
+        try await TestLists.using(allowed: [byItsOwnSite ? "127.0.0.1" : "localhost"]) {
             try await inWindow(["/draft"]) { controller, tabs in
                 let tab = tabs[0], page = try #require(tab.webView)
                 try click(tab, y: 150)
                 try await Task.sleep(for: .milliseconds(300))
-                let next = try #require(page.url).deletingLastPathComponent().appending(path: "next")
+                var next = try #require(page.url).deletingLastPathComponent().appending(path: "next")
+                if byItsOwnSite { next = try #require(URL(string: next.absoluteString.replacing("127.0.0.1", with: "localhost"))) }
                 let asked = PageDialogs.leaveQuestions
                 _ = try await page.callAsyncJavaScript("location.href = address", arguments: ["address": TestLists.sending(to: next).absoluteString],
                                                        contentWorld: .page)

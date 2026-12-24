@@ -1605,12 +1605,16 @@ final class Tab: NSObject {
     private var signInRedirects = SignInRedirects()
     /// The last load that started on a site without ad blocking: WebKit leaves the lists out of it to its end.
     private weak var unblockedLoad: WKNavigation?
+    /// Whether the page was asked "Leave this page?" for it. WebKit doesn't ask for a load that goes to another site.
+    private var askedForUnblockedLoad = false
     /// Such a load, refused where it was redirected to a site that's blocked, and the one made there in its place.
     private struct LoadedAgain {
         weak var refused: WKNavigation?
         weak var load: WKNavigation?
         /// Whether a click started it: WebKit doesn't know that of the new load.
         let clicked: Bool
+        /// Whether the page already agreed to go, for the refused load.
+        let hasAsked: Bool
     }
     private var loadedAgain: LoadedAgain?
     /// A click on AMO's file link, from the click until its response.
@@ -3474,7 +3478,8 @@ extension Tab: WKNavigationDelegate {
             DispatchQueue.main.async { [weak self, weak webView] in
                 guard let self, let webView, self.webView === webView else { return }
                 self.pendingLoadWaits = true
-                self.loadedAgain = LoadedAgain(refused: navigation, load: webView.load(request), clicked: userInitiated)
+                self.loadedAgain = LoadedAgain(refused: navigation, load: webView.load(request), clicked: userInitiated,
+                                               hasAsked: self.askedForUnblockedLoad)
             }
             return (.cancel, preferences)
         }
@@ -3487,6 +3492,7 @@ extension Tab: WKNavigationDelegate {
             // going there.
             if !showsExtensionPage, ContentBlocker.prepare(webView, for: url, preferences: preferences) {
                 unblockedLoad = navigation
+                askedForUnblockedLoad = false
             }
             // The site's zapped elements, hidden from document start (`PageBoosts`).
             PageBoosts.prepare(webView, for: showsExtensionPage ? nil : url, privateStore: privateStore,
@@ -4790,7 +4796,7 @@ extension Tab: WKUIDelegate {
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
         // Asked as the load this one replaces started (`loadedAgain`).
-        if !leaving.isAsking, let load = loadedAgain?.load, !hasStarted(load) { return completionHandler(true) }
+        if !leaving.isAsking, let again = loadedAgain, again.hasAsked, let load = again.load, !hasStarted(load) { return completionHandler(true) }
         // With no one there it leaves, as WebKit did without asking, and the app is told.
         noteUnanswered(.leave, message)
         leaving.pageAsks()
@@ -4807,8 +4813,10 @@ extension Tab: WKUIDelegate {
     }
 
     private func askWhetherToLeave(_ webView: WKWebView, _ completionHandler: @escaping (Bool) -> Void) {
+        let isForClose = leaving.isAsking
         Task { @MainActor in
             let leaves = await PageDialogs.leave(webView, window: promptWindow)
+            if leaves, !isForClose { askedForUnblockedLoad = true }
             completionHandler(leaves)
             leaving.answered(leaves)
         }
