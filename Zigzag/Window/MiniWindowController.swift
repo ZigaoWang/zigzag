@@ -1988,6 +1988,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         root.bar.show(bar: PageBar.color(for: tab), page: tab.pageColor, animated: animated)
         strip.appearance = root.bar.inkAppearance
         strip.refreshColors()
+        root.refreshPopupEdge()
     }
 
     /// "Open in Work": what the button and ⌘O's menu item say, with the space the page goes to.
@@ -3423,7 +3424,15 @@ final class MiniRootView: SpaceFrameView {
     private var paintedSpaceGround: NSColor?
     private(set) var chromeRevealed = true
 
+    /// A link preview has no dim behind it: the hairline every floating panel has, light or dark with its page.
+    func refreshPopupEdge() {
+        let edged = isPageOverlay && popupShadow
+        layer?.borderWidth = edged ? Tokens.Metric.hairline : 0
+        layer?.borderColor = edged ? strip.cgColor(Tokens.Color.panelEdge) : nil
+    }
+
     private func applyPageOverlay() {
+        defer { refreshPopupEdge() }
         guard isPageOverlay else {
             // Back in a window of its own: the space's paint again, not the pill's ground.
             if let paintedSpaceGround { layer?.backgroundColor = cgColor(paintedSpaceGround) }
