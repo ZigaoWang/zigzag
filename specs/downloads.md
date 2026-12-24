@@ -104,6 +104,8 @@
   Test: DownloadStartTests.downloadAgainShowsInTheWindowItWasClickedIn
   Test: DownloadStartTests.tryAgainInTheEdgeSidebarAsksOnTheBrowserWindow
   Test: DownloadStartTests.tryAgainOnTheNoticeShowsInItsWindow
+- A download done or failed while no panel in its window shows it → a notice says so once for each try, with Show or Try Again.
+  Test: DownloadStartTests.eachTrySaysHowItEnded
 - A download clicked on a site slow to answer → shown at once (with Ask Each Time, once its place is chosen), before the site sends the file, its row saying Starting…; it isn't shown a second time when its file is chosen.
   Test: DownloadStartTests.aClickedDownloadShowsBeforeTheServerAnswers
 - The same download clicked again in the same tab while it's still starting → no second download; the panel shows the one already coming. In a pop-up window, no second download either.

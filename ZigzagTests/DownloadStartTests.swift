@@ -965,6 +965,39 @@ struct DownloadStartTests {
         #expect(shown.compactMap { $0 }.first === second.window)
     }
 
+    /// A download tried again in its own row says how it ended each time, once for each try.
+    @Test func eachTrySaysHowItEnded() throws {
+        let manager = DownloadManager.shared, windows = WindowManager.shared
+        let others = manager.debugReplaceItems(with: [])
+        defer { manager.debugReplaceItems(with: others) }
+        let controller = windows.newWindow(spaceID: Library.shared.spaces[0].id, showCommandBar: false, placement: .behind)
+        windows.debugTarget = controller
+        defer {
+            windows.debugTarget = nil
+            controller.window?.close()
+            windows.forgetClosedForTesting()
+        }
+        try closeLeftoverPanels(over: controller)
+        DockProgress.shared.start()
+        defer { DockProgress.shared.debugStop() }
+        let item = DownloadItem(filename: "again.dmg", sourceURL: nil, isPrivate: false)
+        manager.debugReplaceItems(with: [item])
+        /// The notice that comes up as the download gets to `state`, if any.
+        func said(at state: DownloadItem.State) -> String? {
+            Toast.hide(in: controller)
+            manager.debugSetState(state, of: item)
+            manager.debugChanged(item)
+            return controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing }?.label.stringValue
+        }
+        #expect(said(at: .failed) == "Couldn’t download again.dmg")
+        #expect(said(at: .failed) == nil)
+        #expect(said(at: .downloading) == nil)
+        #expect(said(at: .failed) == "Couldn’t download again.dmg")
+        #expect(said(at: .downloading) == nil)
+        #expect(said(at: .finished) == "Downloaded again.dmg")
+        #expect(said(at: .finished) == nil)
+    }
+
     /// Pictures of the panel a landing opens, with the sidebar on the left, hidden and on the right, written to
     /// build/test-logs/shots for review.
     @Test func shotsOfTheLandingPanel() async throws {
