@@ -197,6 +197,22 @@ struct SmallSurfaceShots {
         isAlone("after Cancel")
     }
 
+    /// The store bar has the size and insets of the other cards over a page.
+    @Test func webStoreOfferHasTheCardsMeasures() throws {
+        let (controller, _, done) = window(dark: false)
+        defer { WebStoreOffer.hide(); done() }
+        WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller)
+        let offer = try #require(WebStoreOffer.debugCurrent)
+        offer.layoutSubtreeIfNeeded()
+        let pad = CardOverThePage.pad, side = CardOverThePage.iconSide
+        #expect(offer.frame.size == NSSize(width: CardOverThePage.width, height: pad * 2 + side))
+        let picture = try #require(offer.subviews.compactMap { $0 as? NSImageView }.first { !$0.isHidden })
+        #expect(picture.frame == NSRect(x: pad, y: pad, width: side, height: side))
+        #expect(offer.debugName.frame.minX + Label.inset == pad + side + Tokens.Space.x3)
+        let close = try #require(offer.subviews.compactMap { $0 as? IconButton }.first)
+        #expect(close.frame.maxX == offer.bounds.maxX - Tokens.Space.x2)
+    }
+
     /// The store bar offers Try Again only where the store or WebKit could answer differently the next time.
     @Test func webStoreOfferTriesAgainOnlyWhereItCanHelp() throws {
         let (controller, _, done) = window(dark: false)

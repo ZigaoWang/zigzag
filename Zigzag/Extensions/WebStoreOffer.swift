@@ -6,7 +6,7 @@ final class WebStoreOffer: FloatingPanelView {
     private static weak var current: WebStoreOffer?
     private weak var controller: BrowserWindowController?
     private let icon = NSImageView()
-    private let name = Label("", font: Tokens.Font.body(.semibold), color: Tokens.Color.textPrimary)
+    private let name = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
     /// How adding it is going; hidden until you press the button.
     private let line = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     private let add = PillButton(title: String(localized: "Add to Zigzag", comment: "The Chrome Web Store's own button, and the bar over its page: installs the extension."), style: .prominent)
@@ -16,10 +16,6 @@ final class WebStoreOffer: FloatingPanelView {
     private let done = NSImageView(image: Tokens.Symbol.image("checkmark.circle.fill", size: Tokens.TypeSize.display))
     private var tabToken: SignalToken?
     private var frameObservers: [Any] = []
-
-    static let size = NSSize(width: 400, height: 64)
-    /// Widest it grows for a long line before the line wraps.
-    static let maxWidth = CardOverThePage.maxWidth
 
     static func show(_ id: String, in controller: BrowserWindowController) {
         current?.dismiss()
@@ -66,11 +62,11 @@ final class WebStoreOffer: FloatingPanelView {
     private init(id: String, controller: BrowserWindowController) {
         self.id = id
         self.controller = controller
-        super.init(frame: NSRect(origin: .zero, size: Self.size))
+        super.init(frame: .zero)
         radius = Tokens.Radius.panel
-        icon.image = Tokens.Symbol.image("puzzlepiece.extension", size: Tokens.TypeSize.display)
-        icon.contentTintColor = Tokens.Color.textSecondary
-        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.image = Tokens.Symbol.image("puzzlepiece.extension", size: Tokens.TypeSize.heading)
+        icon.contentTintColor = Tokens.Color.textPrimary
+        icon.imageScaling = .scaleNone
         refreshName()
         // With more than one profile, the button says which it's added to: the one of the space you're in.
         if Library.shared.hasManyProfiles, let profile = Library.shared.directory.profile(controller.tabManager.profile.id) {
@@ -191,6 +187,7 @@ final class WebStoreOffer: FloatingPanelView {
                           let image = await SafePictures.shared.decode(data, maxSide: 256)?.nsImage, let self else { return }
                     self.icon.image = image
                     self.icon.contentTintColor = nil
+                    self.icon.imageScaling = .scaleProportionallyUpOrDown
                     // Store icons come square, often on white: set on a rounded tile with a hairline, like an app icon,
                     // so a square one never reads as a pasted box.
                     self.icon.wantsLayer = true
@@ -210,24 +207,29 @@ final class WebStoreOffer: FloatingPanelView {
         frameObservers = []
     }
 
-    private static let pad = Tokens.Space.x4
+    // The measures of the other cards over a page.
+    private static let pad = CardOverThePage.pad
+    private static let iconSide = CardOverThePage.iconSide
     private static let gap = Tokens.Space.x2
-    private static let iconSide = Tokens.Space.x8 + Tokens.Space.x1
+    private static let checkSide = Tokens.Space.x6
 
     /// Where the text starts.
     private var textX: CGFloat { Self.pad + Self.iconSide + Tokens.Space.x3 }
 
-    /// Room from the text's end to the bar's right edge: the button, check or spinner, and the ×.
+    /// Room from the text's end to the bar's right edge: the button, check or spinner, if one shows, and the ×.
     private var rightRoom: CGFloat {
-        let thing = !add.isHidden ? add.fittingWidth : (done.isHidden ? Tokens.Space.x4 + 2 : Tokens.Space.x6)
-        return Tokens.Space.x3 + thing + Self.gap + close.frame.width + Self.pad - Tokens.Space.x1
+        let thing = !add.isHidden ? add.fittingWidth : !done.isHidden ? Self.checkSide : !spinner.isHidden ? Tokens.Metric.favicon : 0
+        return Tokens.Space.x3 + (thing > 0 ? thing + Self.gap : 0) + close.frame.width + Tokens.Space.x2
     }
 
-    /// Height of the name, over the line when there is one, at a text width.
+    /// The name's and the line's frame in a bar this wide.
+    private func labelWidth(in width: CGFloat) -> CGFloat { max(0, width - textX - rightRoom) + Label.inset * 2 }
+
+    /// Height of the name, over the line when there is one, in frames this wide.
     private func block(for width: CGFloat) -> CGFloat {
         guard !line.isHidden else { return name.lineHeight }
         line.fitLines(width)
-        return name.lineHeight + 1 + line.height(forWidth: width)
+        return name.lineHeight + 2 + line.height(forWidth: width)
     }
 
     /// At the top of the page, in the middle: as wide as the name and the line need to stay on one line, up to the
@@ -235,29 +237,28 @@ final class WebStoreOffer: FloatingPanelView {
     private func place() {
         guard let card = controller?.root.cardFrame else { return }
         let fixed = textX + rightRoom
-        let wanted = max(Self.size.width, ceil(fixed + max(name.inkWidth, line.inkWidth) + Label.inset * 2))
-        let width = max(0, min(wanted, Self.maxWidth, card.width - Tokens.Space.x6))
-        let height = max(Self.size.height, ceil(block(for: width - fixed) + Tokens.Space.x3 * 2))
+        let width = max(0, CardOverThePage.width(measured: ceil(fixed + max(name.inkWidth, line.inkWidth)), in: card))
+        let height = Self.pad * 2 + max(Self.iconSide, block(for: labelWidth(in: width)))
         frame = NSRect(x: round(card.midX - width / 2), y: card.minY + Tokens.Space.x3, width: width, height: height)
         needsLayout = true
     }
 
     private func layoutContent() {
-        let h = bounds.height, pad = Self.pad, gap = Self.gap
+        let h = bounds.height, gap = Self.gap
         let iconSide = Self.iconSide
-        icon.frame = NSRect(x: pad, y: (h - iconSide) / 2, width: iconSide, height: iconSide)
+        icon.frame = NSRect(x: Self.pad, y: (h - iconSide) / 2, width: iconSide, height: iconSide)
         icon.layer?.cornerRadius = iconSide * 0.26
         icon.layer?.borderColor = Tokens.Color.textPrimary.withAlphaComponent(0.1).cgColor
         let cb = close.frame.width
-        close.frame.origin = NSPoint(x: bounds.width - pad + Tokens.Space.x1 - cb, y: (h - cb) / 2)
+        close.frame.origin = NSPoint(x: bounds.width - Tokens.Space.x2 - cb, y: (h - cb) / 2)
         let aw = add.fittingWidth, bh = Tokens.Page.controlHeight
         add.frame = NSRect(x: close.frame.minX - gap - aw, y: (h - bh) / 2, width: aw, height: bh)
-        let spin = Tokens.Space.x4 + 2, check = Tokens.Space.x6
+        let spin = Tokens.Metric.favicon, check = Self.checkSide
         spinner.frame = NSRect(x: close.frame.minX - gap - spin, y: (h - spin) / 2, width: spin, height: spin)
         done.frame = NSRect(x: close.frame.minX - gap - check, y: (h - check) / 2, width: check, height: check)
-        let x = textX, w = max(0, bounds.width - x - rightRoom)
+        let x = textX - Label.inset, w = labelWidth(in: bounds.width)
         let top = line.isHidden ? name.centeredY(in: h) : round((h - block(for: w)) / 2)
         name.frame = NSRect(x: x, y: top, width: w, height: name.lineHeight)
-        line.frame = NSRect(x: x, y: name.frame.maxY + 1, width: w, height: line.height(forWidth: w))
+        line.frame = NSRect(x: x, y: name.frame.maxY + 2, width: w, height: line.height(forWidth: w))
     }
 }
