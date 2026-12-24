@@ -728,8 +728,8 @@ final class TabManager {
         if #available(macOS 15.4, *) { ExtensionCenter.tabOpened(tab) }
     }
 
-    /// Adds a tab that already has a page (from another window or Zigzag Mini) at `index` and shows it, unless others
-    /// come after it (`showing`).
+    /// Adds a tab that already has a page (from another window or Zigzag Mini) at `index` and shows it, unless it's one
+    /// of several (`showing`).
     func insert(_ tab: Tab, at index: Int = 0, under parent: UUID?? = nil, showing: Bool = true) {
         tab.host = host
         tab.setSpace(currentSpaceID)
@@ -767,25 +767,25 @@ final class TabManager {
         return lifted.pages
     }
 
-    /// Several tabs, one after another, each to its place as `take` brings one. Only the last is shown, after the page
-    /// that was on screen, if it's among them, and the window they leave goes on to its next tab once they've all gone:
-    /// none of the others loads. `landed` hears each page as it's in, with the place it had there.
-    func take(_ tabs: [(tab: Tab, at: Int)], from other: TabManager, landed: (Tab, Int) -> Void) {
+    /// Several tabs, one after another, each to its place as `take` brings one. The window they leave goes on to its
+    /// next tab once they've all gone, and the last is shown here. Before it, the one whose video was in the other
+    /// window's mini player (`playing`) and the page on screen there, if they're among them: left as when you switch
+    /// tabs, their videos follow you here. None of the others loads. `landed` hears each page as it's in, with the place
+    /// it had there.
+    func take(_ tabs: [(tab: Tab, at: Int)], from other: TabManager, playing: Tab? = nil, landed: (Tab, Int) -> Void) {
         let onScreen = other.selectedTab
         var lifted: [(item: Lifted, at: Int)] = []
         other.leaveTogether {
             for (tab, at) in tabs { if let item = lift(tab, from: other) { lifted.append((item, at)) } }
         }
         together {
-            for (item, at) in lifted.dropLast() {
-                // Shown first, the page you were on is then left as when you switch tabs: its video follows you here.
-                land(item, at: at, showing: item.pages.contains { $0.tab === onScreen })
+            for (item, at) in lifted {
+                land(item, at: at, showing: false)
                 for (page, place) in item.pages { landed(page, place) }
             }
         }
-        guard let last = lifted.last else { return }
-        land(last.item, at: last.at)
-        for (page, place) in last.item.pages { landed(page, place) }
+        for tab in [playing, onScreen, lifted.last?.item.pages.first?.tab].compactMap({ $0 })
+        where self.tab(with: tab.id) === tab && tab !== selectedTab { selectQuietly(tab) }
     }
 
     /// A tab out of another window's list with the pages that go along, not in this one's yet.

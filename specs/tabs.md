@@ -1198,6 +1198,8 @@
 - Drag several picked tabs to another window, or out of every window → they move in order and the first is shown; the window they left goes straight on to the tab below them. The rest come as they were: asleep or not loaded, they stay so until you go to them, and ⌘Z brings them back the same way.
   Test: OwnWindowTabsTests.pickedTabsMoveToAWindowWithoutLoading
   Test: OwnWindowTabsTests.aSplitAmongPickedTabsStaysASplit
+- The same with one of them in the mini player → its video plays on in the other window's mini player.
+  Test: MiniPlayerDockTests.theVideoGoesAlongWhenItsTabMovesWithOthers
 - Drag a tab's row out of every window → it moves into a new browser window there, a split or tile group whole; one ⌘Z in that window sends it back where it was.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - The new window opens around where you let go, moved in as far as it needs to be whole on that display.

@@ -743,6 +743,31 @@ struct MiniPlayerDockTests {
         }
     }
 
+    /// Picked with other tabs and moved to another window, the tab brings its video along into that window's player.
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func theVideoGoesAlongWhenItsTabMovesWithOthers() async throws {
+        for docked in [false, true] {
+            try await withPlayer(docked: docked) { session, player, other in
+                let space = Library.shared.spaces[0].id, blank = URL(string: "about:blank")!
+                let first = session.manager.newTab(url: blank, spaceID: space, select: false)
+                // One stays, so the window it leaves stays too.
+                _ = session.manager.newTab(url: blank, spaceID: space, select: false)
+                let manager = TabManager(spaceID: space)
+                let target = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
+                defer { target.miniPlayer.close(); target.window?.close(); manager.invalidate() }
+                target.window?.orderBack(nil)
+                session.controller.move([first, session.tab, other], to: target, at: 0)
+                #expect(manager.selectedTab === first && !player.isShowing, "\(docked)")
+                // Back to the page you were on first, then the video's.
+                #expect(manager.recentTabs.map(\.id) == [first.id, other.id, session.tab.id], "\(docked)")
+                let there = target.miniPlayer
+                try await wait("\(docked): the video goes along") { there.holds(session.tab) && there.debugShowsLive && !there.debugCardHidden }
+                let plays = (try? await session.webView.callAsyncJavaScript("return !document.getElementById('v').paused", contentWorld: .page)) as? Bool
+                #expect(plays == true && !player.isShowing && there.isDocked == docked, "\(docked)")
+            }
+        }
+    }
+
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func aPlayerMinimizedOrClosedEarlierComesBack() async throws {
         for docked in [false, true] {

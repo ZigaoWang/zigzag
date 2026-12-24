@@ -5397,7 +5397,8 @@ extension BrowserWindowController: SidebarDelegate {
             for (page, place) in target.tabManager.take(tab, from: tabManager, at: index, alone: alone, rejoining: left) { landed(page, place) }
             return
         }
-        target.tabManager.take(tabs, from: tabManager, landed: landed)
+        // A video folded into its row stays out of sight there too.
+        target.tabManager.take(tabs, from: tabManager, playing: miniPlayer.isFolded ? nil : miniPlayer.tab, landed: landed)
         // One playing sound that came along unseen stays in the window, as one you leave playing does.
         target.miniPlayer.soundChanged()
     }
