@@ -99,8 +99,9 @@
   Test: SyncTabsHostTests.aTabClosedElsewhereGoesToRecentlyClosed
 - Many tabs closed one after another between two reads → every close goes to the other Macs, not only the ones Recently Closed still holds.
   Test: SyncTabsHostTests.everyCloseBetweenTwoReadsIsSentPastTheReopenLimit
-- A tab pinned, made a favorite or moved into Zigzag Mini → it's no longer an open tab: closed on the other Macs as a close is, and never opened a second time here; back among the tabs, it's open again everywhere.
+- A tab pinned, made a favorite or moved into Zigzag Mini → it's no longer an open tab: closed on the other Macs as a close is, and never opened a second time here; back among the tabs, it's open again everywhere. Used later on another Mac, it stays open there.
   Test: SyncTabsHostTests.aTabThatLeavesTheListIsClosedElsewhereAndNeverMadeAgainHere
+  Test: SyncEverythingTests.aTabStillPinnedHereAndUsedLaterElsewhereIsntClosedThereAgain
 - A tab archived on one Mac (Archive tabs after) → stays open on the others, where it may be in use; on the Mac that archived it, it isn't laid out again unless it changes elsewhere later.
   Test: SyncTabsHostTests.aTabArchivedHereStaysOpenElsewhereAndIsntLaidOutHereAgain
 - A tab missing on a Mac without being closed (a session that didn't come back, Start fresh, a closed window, a Mac that never had it) → never taken as closed; it comes back from iCloud once a window is up.
@@ -130,7 +131,6 @@
   Test: SyncEverythingTests.tabsChangedOnAMacWhoseClockIsBehindComeAfterWhatItLastSaw
 - A tab closed, open again since, then closed again on either Mac → closes on the others too, as the first time.
   Test: SyncEverythingTests.aTabThatCameBackAfterACloseClosesAgainFromEitherMac
-  Test: SyncEverythingTests.aTabStillPinnedHereAndUsedLaterElsewhereIsntClosedThereAgain
 - Tabs moved on one Mac → the same order on the others; a tab only on one Mac keeps its place after the tab it follows.
   Test: SyncEverythingTests.aMoveOnOneMacReordersTheOther
   Test: SyncTabsHostTests.aMoveElsewhereReordersTheWindow
