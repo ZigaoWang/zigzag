@@ -113,6 +113,22 @@ struct LivePermissionsTests {
         }
     }
 
+    /// An Allow given for the page only, by it or by a frame on it, doesn't come back once the site was blocked.
+    @Test func aBlockEndsTheAnswersGivenOnThePage() throws {
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        tab.ensureWebView()
+        let frame = site + "|embed:https://call.example.net"
+        for key in [site, frame] {
+            tab.permissionAnswers.note(true, key: key, kind: "camera")
+            tab.permissionAnswers.note(true, key: key, kind: "microphone")
+        }
+        LivePermissions.apply(.camera, origin: site, to: try #require(LivePermissions.Page(tab: tab)), allowed: false)
+        for key in [site, frame] {
+            #expect(tab.permissionAnswers.answer(key: key, kind: "camera") == nil)
+            #expect(tab.permissionAnswers.answer(key: key, kind: "microphone") == true)
+        }
+    }
+
     @Test func aBlockClosesTheCallsThatAreUp() async throws {
         guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }
         let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())

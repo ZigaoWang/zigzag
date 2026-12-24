@@ -71,6 +71,8 @@ enum LivePermissions {
 
     static func apply(_ permission: SitePermission, origin: String, to page: Page, allowed: Bool) {
         let webView = page.webView
+        // The answer given on the page goes with a Block, so Ask later asks rather than going back to it.
+        if !allowed { page.tab?.permissionAnswers.forget(permission.primaryKind, on: origin) }
         switch permission {
         case .camera: if !allowed { webView.setCameraCaptureState(.none) { } }
         case .microphone: if !allowed { webView.setMicrophoneCaptureState(.none) { } }

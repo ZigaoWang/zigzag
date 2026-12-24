@@ -84,6 +84,8 @@
   Test: LiveBlockTests.aRememberedDontAllowReachesOtherTabs
   Test: LocationBlockTests.theGuardStopsAPagesWatch
   Test: LocationBlockTests.aBlockEndsAWatchThatIsRunning
+- Allowed for this page only, then changed to Block → the page's own answer goes too, so changed to Ask later it's asked rather than let in.
+  Test: LivePermissionsTests.aBlockEndsTheAnswersGivenOnThePage
 - Allow with Remember for the site, with a Don't Allow kept for something embedded on its pages → the site's open pages get it, and the embedded one stays refused.
   Test: LivePermissionsTests.anEmbeddedFramesNoLeavesTheSitesAllow
 - A kept Block for WebRTC → it wins over any tab's own answer, which goes.

@@ -60,6 +60,13 @@ struct PagePermissionAnswers {
 
     mutating func forget() { answers = [:] }
 
+    /// Forgets the answers for `kind` on `site`'s page, its own and those of frames from elsewhere on it.
+    mutating func forget(_ kind: String, on site: String) {
+        answers = answers.filter { key, _ in
+            key != "\(site)|\(kind)" && !(key.hasPrefix(site + "|embed:") && key.hasSuffix("|" + kind))
+        }
+    }
+
     var isEmpty: Bool { answers.isEmpty }
 }
 
