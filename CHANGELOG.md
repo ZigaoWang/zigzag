@@ -22,6 +22,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A sleeping tab you go back to shows a sharp picture of its page, with no white flash, and the page takes over where you were, after a relaunch too. If you scroll, click or type before it's ready, it stays where you put it. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
 - Middle-clicking a page in a bookmarks bar folder's menu now opens it in a tab behind the one you're on, as on the bar itself. Folders inside folders and the » menu at the bar's end too. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
 - Extensions that put tabs to sleep, like New Tab Suspender, now work: the tab really sleeps, and extensions can tell which tabs are asleep and when you last used each one. A tab on screen, playing sound, in a call or holding text you typed stays awake. Firefox extensions can also keep a setting with a tab, which New Tab Suspender's switches needed. Extensions allowed to see the sites you visit now get every tab's address and title, as in Chrome and Firefox. ([#1043](https://github.com/ZigaoWang/zigzag/issues/1043))
+- With the sidebar folded to icons, pointing at it now shows Clear at the end of the line above your tabs, as in the open sidebar. That line is also centered between the icons above and below it. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

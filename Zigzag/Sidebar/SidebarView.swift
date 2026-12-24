@@ -1348,7 +1348,7 @@ final class SidebarView: NSView {
                 let near = isOnRight ? width - frame.maxX : frame.minX, far = isOnRight ? width - frame.minX : frame.maxX
                 if near >= column / 2 {
                     // A field past the column shrinks with the edge as a fill does, what's in it fading; a button fades whole.
-                    if !(part is IconButton), far <= width - pad + 0.5, !part.subviews.isEmpty, (part.layer?.cornerRadius ?? 0) > 0 {
+                    if !(part is IconButton || part is ClearTabsButton), far <= width - pad + 0.5, !part.subviews.isEmpty, (part.layer?.cornerRadius ?? 0) > 0 {
                         wide.append((part, frame))
                         walk(part)
                     } else {

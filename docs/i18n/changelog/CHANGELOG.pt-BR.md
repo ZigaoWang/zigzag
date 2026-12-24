@@ -21,6 +21,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma aba adormecida à qual você volta mostra uma imagem nítida da página, sem clarão branco, e a página aparece onde você estava, também depois de reabrir o Zigzag. Se você rolar, clicar ou digitar antes de ela ficar pronta, ela fica onde você a deixou. ([#1044](https://github.com/ZigaoWang/zigzag/issues/1044))
 - Clicar com o botão do meio em uma página no menu de uma pasta da barra de marcadores agora a abre em uma aba atrás da atual, como na própria barra. Vale também para pastas dentro de pastas e para o menu » no fim da barra. ([#1054](https://github.com/ZigaoWang/zigzag/issues/1054))
 - Extensões que suspendem abas, como a New Tab Suspender, agora funcionam: a aba é suspensa de verdade, e as extensões sabem quais abas estão adormecidas e quando você usou cada uma pela última vez. Uma aba visível, tocando som, em uma chamada ou com texto que você digitou continua ativa. Extensões do Firefox também podem guardar um ajuste com uma aba, o que os interruptores da New Tab Suspender precisavam. Extensões que podem ver os sites que você visita agora recebem o endereço e o título de cada aba, como no Chrome e no Firefox. ([#1043](https://github.com/ZigaoWang/zigzag/issues/1043))
+- Ao apontar para a barra lateral recolhida em ícones, Limpar agora aparece no fim da linha acima das suas abas, como na barra lateral aberta. Essa linha também fica centralizada entre os ícones de cima e de baixo. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ## [1.1.0] - 2026-12-18
 

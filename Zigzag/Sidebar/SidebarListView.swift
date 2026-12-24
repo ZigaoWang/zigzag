@@ -727,7 +727,13 @@ final class SidebarListView: NSView {
                 self.onTileFocus?(item, row, focused)
             }
         }
-        (view as? SeparatorRowView)?.iconOnly = iconOnly
+        if let separator = view as? SeparatorRowView {
+            separator.iconOnly = iconOnly
+            separator.isWidened = iconOnly && showsTitles
+            separator.clearLeads = iconOnly && showsTitles && iconsTrailing
+            // Clear's fill is over the rows it stands between.
+            separator.layer?.zPosition = iconOnly ? 1 : 0
+        }
         if item == .header { view.isHidden = !showsName }
     }
 
@@ -1422,6 +1428,11 @@ final class SidebarListView: NSView {
         }
     }
     private var hoverArea: NSTrackingArea?
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard let hit = super.hitTest(point) else { return nil }
+        return (rows[.separator] as? SeparatorRowView)?.clear(at: convert(point, from: superview)) ?? hit
+    }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()

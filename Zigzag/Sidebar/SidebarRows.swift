@@ -2278,7 +2278,7 @@ final class SeparatorRowView: NSView {
     var showsClear = false { didSet { if showsClear != oldValue { refreshClear() } } }
     var hasTabs = false { didSet { if hasTabs != oldValue { refreshClear() } } }
     /// Shown under the pointer, after a tap on the label's row, or while Tab has brought keyboard focus to it.
-    private var clearShown: Bool { (showsClear || touchRevealed || clearButton.hasKeyboardFocus) && hasTabs && !iconOnly }
+    private var clearShown: Bool { (showsClear || touchRevealed || clearButton.hasKeyboardFocus) && hasTabs && hasRoomForClear }
     /// When Clear last came into view. A click right as it appears was meant for whatever was under the pointer
     /// a moment before (New Tab, just below), so it counts only once Clear has been there a beat.
     private var clearShownAt = Date.distantPast
@@ -2287,19 +2287,35 @@ final class SeparatorRowView: NSView {
     func rearmClear() { clearShownAt = Date() }
     /// With Full Keyboard Access on, Clear stays in the Tab order while there are tabs to clear, see-through until
     /// focus reaches it; otherwise it's hidden whenever it isn't shown.
-    private var clearInTabOrder: Bool { NSApp.isFullKeyboardAccessEnabled && hasTabs && !iconOnly }
+    private var clearInTabOrder: Bool { NSApp.isFullKeyboardAccessEnabled && hasTabs && hasRoomForClear }
     /// Hover or focus on Clear previews what it would close (true) or stops (false).
     var onPreview: ((Bool) -> Void)?
     var isPreviewingClear: Bool { clearButton.isHovered || clearButton.hasKeyboardFocus }
     private func previewChanged() { onPreview?(isPreviewingClear) }
-    /// In the sidebar folded to icons (#737): a hairline between the pinned pages and the tabs, no label or Clear.
+    /// In the sidebar folded to icons (#737): a hairline between the pinned pages and the tabs, no label, and Clear
+    /// only once it's widened.
     var iconOnly = false {
         didSet {
             guard iconOnly != oldValue else { return }
             showLabelOrLine()
-            if iconOnly { clearButton.isHidden = true }
-            needsLayout = true
+            clearRoomChanged()
         }
+    }
+    /// Folded and widened (#1010): Clear stands at the hairline's end, as in the open sidebar.
+    var isWidened = false { didSet { if isWidened != oldValue { clearRoomChanged() } } }
+    /// Widened on the right the rows are mirrored, so their end is the left.
+    var clearLeads = false { didSet { if clearLeads != oldValue { needsLayout = true } } }
+    private var hasRoomForClear: Bool { !iconOnly || isWidened }
+    private func clearRoomChanged() {
+        if !hasRoomForClear {
+            clearButton.alphaValue = 0
+            clearButton.isHidden = true
+        }
+        refreshClear()
+    }
+    /// Widened, Clear is taller than the gap it stands in, so the list asks for it before the rows beside it.
+    func clear(at point: NSPoint) -> NSView? {
+        iconOnly && clearShown && clearButton.frame.contains(convert(point, from: superview)) ? clearButton : nil
     }
     /// Settings › Sidebar › Tabs label: off, a hairline in the label's place.
     var showsLabel = TabListOptions.showsLabel {
@@ -2396,10 +2412,16 @@ final class SeparatorRowView: NSView {
             line.frame = backingAlignedRect(NSRect(x: start, y: mid, width: max(0, end - start), height: Tokens.Metric.hairline), options: .alignAllEdgesNearest)
             return
         }
-        // Half a section's gap under the row above, which leaves a row's gap; `Space.x1` in from either side.
-        line.frame = backingAlignedRect(NSRect(x: Tokens.Space.x1, y: Tokens.Sidebar.sectionGap / 2 - Tokens.Sidebar.rowGap,
-                                               width: max(0, bounds.width - Tokens.Space.x2), height: Tokens.Metric.hairline),
-                                        options: .alignAllEdgesNearest)
+        // Half a section's gap under the tile above, which leaves the column's gap; `Space.x1` in from either side.
+        let y = Tokens.Sidebar.sectionGap / 2 - Tokens.Sidebar.foldedGap
+        var start = Tokens.Space.x1, end = bounds.width - Tokens.Space.x1
+        let height = Tokens.Sidebar.foldedClear
+        clearButton.frame = backingAlignedRect(NSRect(x: clearLeads ? 0 : bounds.width - cw, y: y + (Tokens.Metric.hairline - height) / 2, width: cw, height: height),
+                                               options: .alignAllEdgesNearest)
+        if clearShown {
+            if clearLeads { start = clearButton.frame.maxX } else { end = clearButton.frame.minX }
+        }
+        line.frame = backingAlignedRect(NSRect(x: start, y: y, width: max(0, end - start), height: Tokens.Metric.hairline), options: .alignAllEdgesNearest)
     }
 }
 

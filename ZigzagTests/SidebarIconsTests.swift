@@ -666,6 +666,67 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Widened with the pointer on the list, Clear stands at the end of the hairline above the tabs, takes its own
+    /// presses and closes tabs; no row moves for it, and the column at rest has none. The hairline is midway between
+    /// the tiles either side.
+    @Test(arguments: [false, true])
+    func widenedClearStandsAtTheHairlinesEnd(_ onRight: Bool) throws {
+        try with(["addressBarPlace": "off", "sidebarOnRight": onRight]) {
+            try window(onRight: onRight) { controller, tabs in
+                _ = Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Pinned")!, title: "Pinned", to: controller.tabManager.currentSpaceID)
+                fold(controller)
+                let root = controller.root, sidebar = controller.sidebar, list = sidebar.list, content = try #require(controller.browserWindow.contentView)
+                defer { root.debugEdgePointer(nil); list.debugHover(false) }
+                // A window that isn't up gets no clicks.
+                controller.window?.orderFrontRegardless()
+                settle(controller)
+                let separator = try #require(list.subviews.compactMap { $0 as? SeparatorRowView }.first)
+                let clear = separator.clearButton
+                @MainActor func rows() -> [NSRect] {
+                    list.subviews.filter { $0 is SidebarRowView && !$0.isHidden && $0.frame.height > 0 }.map(\.frame).sorted { $0.minY < $1.minY }
+                }
+                let line = try #require(separator.subviews.first { $0 is ColorView && !$0.isHidden })
+                @MainActor func isCentered() -> Bool {
+                    let y = line.convert(line.bounds, to: list).midY
+                    guard let above = rows().last(where: { $0.maxY <= y }), let below = rows().first(where: { $0.minY >= y }) else { return false }
+                    return abs((y - above.maxY) - (below.minY - y)) <= 0.5
+                }
+                #expect(isCentered())
+                list.debugHover(true)
+                pump(0.4)
+                #expect(clear.isHidden && clear.alphaValue == 0, "none in the column")
+                let rested = rows().map { [$0.minY, $0.maxY] }
+                rest(on: middle(try #require(list.row(for: tabs[2]))), in: controller)
+                try #require(root.isSidebarFloatingVisible && sidebar.isWidened)
+                list.debugHover(true)
+                settle(controller)
+                #expect(!clear.isHidden && clear.alphaValue == 1)
+                #expect(rows().map { [$0.minY, $0.maxY] } == rested, "nothing moves for it")
+                #expect(isCentered())
+                let frame = clear.convert(clear.bounds, to: list), rule = line.convert(line.bounds, to: list)
+                #expect(abs(frame.midY - rule.midY) <= 0.5, "\(frame) \(rule)")
+                #expect(sidebar.debugWidenedParts.names.contains { $0 === clear }, "it fades with the names going back")
+                #expect(onRight ? frame.minX == 0 && rule.minX >= frame.maxX : frame.maxX == list.bounds.width && rule.maxX <= frame.minX, "\(frame) \(rule)")
+                // All of it is its own, the parts over the rows beside it too.
+                for y in [frame.minY + 1, frame.midY, frame.maxY - 1] {
+                    let point = list.convert(NSPoint(x: frame.midX, y: y), to: nil)
+                    #expect(content.hitTest(content.superview?.convert(point, from: nil) ?? point) === clear, "\(y) in \(frame)")
+                }
+                let manager = controller.tabManager, count = manager.tabs(in: manager.currentSpaceID).count
+                try send(.leftMouseDown, at: middle(clear), in: controller)
+                try send(.leftMouseUp, at: middle(clear), in: controller)
+                // Each page is asked before it closes, once its process is up.
+                let start = Date()
+                while manager.tabs(in: manager.currentSpaceID).count == count, Date().timeIntervalSince(start) < 5 { pump(0.05) }
+                #expect(manager.tabs(in: manager.currentSpaceID).count < count)
+                // Back in the column, none.
+                pointer(at: NSPoint(x: 500, y: 300), in: root)
+                settle(controller)
+                #expect(!sidebar.isWidened && clear.isHidden)
+            }
+        }
+    }
+
     /// Widened, the top row and the address are where the open sidebar has them: the first light, Back, Forward, Reload
     /// and the address on the same lines, the three and the address's far end at the same places across, the toggle
     /// right after the lights in both. On the right the row is mirrored. The first tile stays where it is at rest.
