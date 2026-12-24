@@ -2044,7 +2044,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         // Docked, the pin has nothing to keep on top of: it steps aside rather than explaining itself.
         strip.hidesPin = isDockedInPage
         strip.isDocked = isDockedInPage
-        // Not on a pinned page's or favorite's own page, which stays with the sidebar: it could only do nothing.
+        // The tab of a pinned page or favorite stays with the sidebar, so its page has no Expand.
         strip.expandButton.isHidden = !isDockedInPage || (isBorrowingPage && !canCommitBorrowedPage)
         strip.popupClose.isHidden = !isLinkPopup
         strip.popupExpand.isHidden = !isLinkPopup || source == nil || source?.window !== popupHost?.page.window
