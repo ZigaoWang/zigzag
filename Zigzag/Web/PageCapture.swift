@@ -701,9 +701,9 @@ enum CaptureGeometry {
             height *= scale
         }
         guard width > 0, height > 0 else { return .zero }
-        // A rect with a huge negative origin still overlaps the viewport: keep it touching the viewport instead.
-        let lowestX = width >= viewport.width ? viewport.width - width : -width
-        let lowestY = height >= viewport.height ? viewport.height - height : -height
+        // Cut to size, it still covers the viewport; a whole one keeps its place.
+        let lowestX = width < rect.width ? viewport.width - width : -width
+        let lowestY = height < rect.height ? viewport.height - height : -height
         let x = min(max(rect.minX, lowestX), viewport.width)
         let y = min(max(rect.minY, lowestY), viewport.height)
         return NSRect(x: x, y: y, width: width, height: height)

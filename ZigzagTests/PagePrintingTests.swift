@@ -129,6 +129,9 @@ struct PageCaptureGeometryTests {
         let viewport = NSSize(width: 800, height: 600)
         let normal = NSRect(x: 10, y: 100, width: 700, height: 2000)
         #expect(CaptureGeometry.clamp(normal, viewport: viewport) == normal)
+        // Scrolled near its end, with what follows it in view: still all of it.
+        let ending = NSRect(x: -500, y: -1700, width: 900, height: 2000)
+        #expect(CaptureGeometry.clamp(ending, viewport: viewport) == ending)
         // A page's enormous element is kept to 40 screenfuls across and 40 in area, still over the viewport.
         let huge = CaptureGeometry.clamp(NSRect(x: -10_000_000, y: -10_000_000, width: 20_000_000, height: 20_000_000), viewport: viewport)
         let maxArea = viewport.width * viewport.height * CaptureGeometry.maxViewports
@@ -347,6 +350,7 @@ struct PageCaptureOnPageTests {
         manager.select(tab)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
         defer { controller.window?.close() }
+        controller.window?.orderFrontRegardless()
         #expect(await until { tab.webView?.url == url && tab.webView?.isLoading == false })
         let webView = try #require(tab.webView)
         var sized = false
