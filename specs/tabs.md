@@ -88,6 +88,10 @@
 - Go to another tab or space while a page you closed, or went Back from, is still deciding, and it closes without asking → you stay where you went.
   Test: LeavePageTests.closingASlowPageLeavesYouWhereYouWent
   Test: LeavePageTests.backFromASlowPageLeavesYouWhereYouWent
+- A page stops (a crash, low memory) while “Leave this page?” is up as it closes → the question goes, and its tab, window or pop-up stays, the page loading again.
+  Test: LeavePageTests.aPageThatStopsWhileItAsksStaysOpen
+  Test: LeavePageTests.aPageThatStopsWhileAMiniAsksFirstStaysOpen
+  Test: LeavePageTests.aCloseAfterAQuestionIsCalledOffIsWebKitsOwn
 - Close a page with its own alert, confirm or prompt up → the dialog goes unanswered, as with Cancel, and the page closes, or asks “Leave this page?” if it has changes it may lose.
   Test: LeavePageTests.aPagesOwnDialogsGoAsItCloses
   Test: LeavePageTests.aPopUpsOwnDialogsGoAsItCloses

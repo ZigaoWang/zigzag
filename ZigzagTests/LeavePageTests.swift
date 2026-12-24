@@ -400,6 +400,65 @@ import WebKit
         }
     }
 
+    /// Called off as its process ends, a question for a close still brings WebKit's close; one for a link brings none.
+    @Test func aCloseAfterAQuestionIsCalledOffIsWebKitsOwn() {
+        let page = WKWebView(), leaving = LeaveAsk()
+        var said: [Bool] = []
+        leaving.pageAsks()
+        leaving.answered(false)
+        #expect(!leaving.pageCloses(page), "a link's: the page closes itself")
+        leaving.ask { said.append($0) }
+        leaving.pageAsks()
+        leaving.callOff()
+        leaving.answered(false)
+        #expect(said == [false])
+        #expect(leaving.pageCloses(page), "taken for WebKit's own")
+        #expect(said == [false])
+    }
+
+    private func stop(_ webView: WKWebView?) { webView?.perform(NSSelectorFromString("_killWebContentProcessAndResetState")) }
+
+    @Test func aPageThatStopsWhileItAsksStaysOpen() async throws {
+        try await inWindow(["/draft"]) { controller, tabs in
+            let tab = tabs[0]
+            try click(tab, y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            controller.closeTab(nil)
+            #expect(await until { asking(controller) })
+            stop(tab.webView)
+            #expect(await until { !asking(controller) })
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!tab.isClosed)
+            #expect(await until { tab.pageShows && !tab.isLoading && tab.webView?.title == "draft" }, "loaded again")
+        }
+        try await inPopUp("/draft") { popup, window in
+            #expect(!popup.windowShouldClose(window))
+            #expect(await until { PageDialogSheet.isUp(on: popup.webView) })
+            stop(popup.webView)
+            #expect(await until { !PageDialogSheet.isUp(on: popup.webView) })
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!popup.isClosed)
+        }
+    }
+
+    /// Stopped while a Mini asks before it may: once the Mini goes, the page has nothing left to ask.
+    @Test func aPageThatStopsWhileAMiniAsksFirstStaysOpen() async throws {
+        try await inWindow(["/plain", "/draft"]) { controller, tabs in
+            let draft = tabs[1]
+            try await use([draft], in: controller.tabManager)
+            let mini = try await openMini(from: tabs[0], in: controller)
+            controller.closeWithUndo(draft)
+            #expect(await until { asking(mini) })
+            stop(draft.webView)
+            try await Task.sleep(for: .milliseconds(300))
+            PageDialogSheet.debugConfirm()
+            #expect(await until { mini.tab.isClosed })
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!draft.isClosed && !asking(controller))
+            #expect(controller.tabManager.selectedTab === tabs[0])
+        }
+    }
+
     /// Each page asks in turn; after the last Leave they close together, and one ⌘Z brings them all back.
     @Test func afterTheLastLeaveTheyCloseAsOneUndo() async throws {
         try await inWindow(["/plain", "/draft", "/draft", "/plain"]) { controller, tabs in

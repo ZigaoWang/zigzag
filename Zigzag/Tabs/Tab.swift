@@ -4525,7 +4525,8 @@ extension Tab: WKUIDelegate {
         leaving.pageAsks()
         guard leaving.isAsking, !PageDialogs.areBlocked(webView) else { askWhetherToLeave(webView, completionHandler); return }
         showQuestion { [weak self] cleared in
-            guard let self, cleared else {
+            // Its page may have stopped while the Mini asked: nothing is left to ask about.
+            guard let self, cleared, leaving.isAsking else {
                 completionHandler(false)
                 self?.leaving.answered(false)
                 return
@@ -4863,6 +4864,8 @@ final class LeaveAsk {
     private var stayedAt = -TimeInterval.infinity
     /// Its question is up, or on its way there: for a close, or for a link or a reload.
     private(set) var questionShows = false
+    /// A close waits on that question, or did until it was called off: WebKit's own close may still come after it.
+    private var isForClose = false
     /// WebKit gave up on it: a yes that comes later isn't passed on.
     private var timedOut = false
 
@@ -4896,12 +4899,15 @@ final class LeaveAsk {
     }
 
     /// The page has changes it may lose: its question is about to show.
-    func pageAsks() { questionShows = true }
+    func pageAsks() {
+        questionShows = true
+        isForClose = isAsking
+    }
 
     /// You answered its question. After Leave, WebKit closes the page (`pageCloses`), unless it had given up on it.
     func answered(_ leaves: Bool) {
         guard !leaves || !isAsking || timedOut else { return }
-        if !leaves, isAsking { stayedAt = now }
+        if !leaves, isForClose { stayedAt = now }
         finish(leaves)
     }
 
