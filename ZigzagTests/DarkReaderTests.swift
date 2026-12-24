@@ -918,6 +918,23 @@ struct DarkReaderTests {
         }
     }
 
+    /// The event it's asked for with had a fixed name a page could listen for.
+    @Test func aPageHearsNoOldProxyEvent() async throws {
+        try await withDefaults { () async throws in
+            DarkPages.mode = .always
+            let html = """
+            <html><head><script>window.proxied = false; window.heard = [];
+            document.addEventListener('__darkreader__inlineScriptsAllowed', () => { window.proxied = true; });
+            for (const on of ['00', '01', '10', '11']) document.addEventListener('__zigzag_darkreader_proxy_' + on, () => heard.push(on));</script>
+            </head><body style="background:#fff;color:#111"><p>Light.</p></body></html>
+            """
+            let webView = await page(html)
+            let proxied = await until { (try? await js(webView, "return window.proxied") as? Bool) == true }
+            #expect(proxied)
+            #expect(try await js(webView, "return heard.join()") as? String == "")
+        }
+    }
+
     /// A page whose policy lets no image load a data: URL, with the same picture in two rules (Hacker News's vote
     /// arrows): Dark Reader still gets to look at it, and neither rule loses its background.
     @Test func picturesKeepTheirPlaceUnderAStrictImagePolicy() async throws {

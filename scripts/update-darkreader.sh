@@ -61,10 +61,10 @@ fs.writeFileSync(proxyOut, `// Dark Reader's proxy (https://darkreader.org, MIT;
 ${proxy}
 `);
 
-// Asked for with an event rather than put in as an inline script.
+// Asked for with an event rather than put in as an inline script. DarkPages.swift names it (`zigzagProxyEvent`).
 const inline = /const proxyScript = createOrUpdateScript\("darkreader--proxy"\);\s*proxyScript\.append\(\s*`\(\$\{injectProxy\}\)\(\$\{enableStyleSheetsProxy\}, \$\{enableCustomElementRegistryProxy\}\)`\s*\);\s*document\.head\.insertBefore\([\s\S]*?\);\s*proxyScript\.remove\(\);/;
 if (!inline.test(src)) throw new Error('The proxy is put in another way now: update the patch');
-src = src.replace(inline, 'document.dispatchEvent(new CustomEvent(`__zigzag_darkreader_proxy_${enableStyleSheetsProxy ? 1 : 0}${enableCustomElementRegistryProxy ? 1 : 0}`));');
+src = src.replace(inline, 'document.dispatchEvent(new CustomEvent(`${zigzagProxyEvent}${enableStyleSheetsProxy ? 1 : 0}${enableCustomElementRegistryProxy ? 1 : 0}`));');
 
 // A rule waiting on a picture another rule is already loading got nothing back when that load failed, and dropped the
 // picture from its value: "url(a), linear-gradient(...)" became ", linear-gradient(...)", which isn't a value, so the

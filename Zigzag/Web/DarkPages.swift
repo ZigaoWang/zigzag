@@ -269,6 +269,7 @@ enum DarkPages {
     /// shares, put in before each one's own page script, so that holds only the choices rather than its own copy.
     static let libraryScript = WKUserScript(
         source: scriptMark + "window.__zigzagDarkReader = (Image) => {\nconst module = { exports: {} };\nconst exports = module.exports;\n"
+            + "const zigzagProxyEvent = '\(proxyEvent)';\n"
             + resource("darkreader") + "\nreturn module.exports;\n};",
         injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world)
 
@@ -316,6 +317,10 @@ enum DarkPages {
                      injectionTime: .atDocumentStart, forMainFrameOnly: true, in: world)
     }
 
+    /// The event Dark Reader asks for its proxy with, before its two switches. Named anew each launch: a page's own
+    /// listeners hear it too, so a fixed name would say Zigzag (#591).
+    private static let proxyEvent = PageBridgeName.random()
+
     /// Dark Reader's proxy, in the page's own world: it tells Dark Reader of style the page changes through the CSSOM
     /// (adopted sheets, inserted rules, custom elements), which it can't see from Zigzag's world. Dark Reader asks for it
     /// with an event (scripts/update-darkreader.sh), rather than as an inline script a page's Content-Security-Policy
@@ -326,7 +331,7 @@ enum DarkPages {
         (() => {
         \(proxy)
           for (const a of [0, 1]) for (const b of [0, 1]) {
-            document.addEventListener('__zigzag_darkreader_proxy_' + a + b, () => injectProxy(a === 1, b === 1));
+            document.addEventListener('\(proxyEvent)' + a + b, () => injectProxy(a === 1, b === 1));
           }
         })();
         """

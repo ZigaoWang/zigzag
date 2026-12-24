@@ -8508,7 +8508,7 @@
         );
         document.dispatchEvent(new CustomEvent("__darkreader__cleanUp"));
         {
-            document.dispatchEvent(new CustomEvent(`__zigzag_darkreader_proxy_${enableStyleSheetsProxy ? 1 : 0}${enableCustomElementRegistryProxy ? 1 : 0}`));
+            document.dispatchEvent(new CustomEvent(`${zigzagProxyEvent}${enableStyleSheetsProxy ? 1 : 0}${enableCustomElementRegistryProxy ? 1 : 0}`));
         }
         staticStyleInjector.inject(
             "override",
