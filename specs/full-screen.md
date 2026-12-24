@@ -63,6 +63,10 @@ page is the one hand-off to WebKit's own full screen.
   Test: PageFullScreenTests.thePageScriptAlwaysFillsThePage
 - Esc or exitFullscreen → everything is given back as it was; the page doesn't hear the Esc.
   Test: PageFullScreenTests.escLeavesAndSoDoesZigzag
+- The tab goes to another page, Back and Forward included → the page leaves its full screen: the next one shows with
+  the bar and sidebar, and the Space the page took is given back.
+  Test: PageFullScreenTests.goingToAnotherPageLeavesFullScreen
+  Test: PageFullScreenTests.aNewPageInTheTabIsNeverInFullScreen
 - A video's own full screen button → it fills the same way.
   Test: PageFullScreenTests.aVideosOwnFullScreenFillsThePageToo
 - While a page fills → nothing else on the page draws over the element (a fixed bar, a side column), as in WebKit's

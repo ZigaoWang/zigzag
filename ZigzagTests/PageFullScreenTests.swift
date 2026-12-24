@@ -326,6 +326,34 @@ struct PageFullScreenTests {
         #expect(try await page("return document.fullscreenElement", in: webView) is NSNull)
     }
 
+    /// A page WebKit keeps for Back or Forward never starts again, so it gives everything back as it goes.
+    @Test func goingToAnotherPageLeavesFullScreen() async throws {
+        let heard = Heard()
+        let webView = await load(Self.page, heard: heard)
+        try await page("await document.getElementById('player').requestFullscreen()", in: webView)
+        #expect(heard.said.last == true)
+        let left = try await page("""
+        window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+        const player = document.getElementById('player');
+        return [document.fullscreenElement, player.hasAttribute('data-zigzag-fullscreen'), getComputedStyle(player).position]
+        """, in: webView) as? [Any]
+        let values = try #require(left)
+        #expect(values[0] is NSNull)
+        #expect(values[1] as? Bool == false)
+        #expect(values[2] as? String == "relative")
+        #expect(heard.said.last == false)
+    }
+
+    /// The tab doesn't wait for the page to say so: the one that filled itself may already be asleep in WebKit's cache.
+    @Test func aNewPageInTheTabIsNeverInFullScreen() throws {
+        let tab = Tab(url: URL(string: "http://127.0.0.1:1/video"), spaceID: UUID())
+        let webView = tab.ensureWebView()
+        defer { tab.close() }
+        tab.isInPageFullScreen = true
+        tab.webView(webView, didCommit: nil)
+        #expect(!tab.isInPageFullScreen)
+    }
+
     /// A click or key gives one entry, as the spec's consumed user activation: asked again in the same one, from its
     /// fullscreenchange as Esc leaves, or right after its own exit, the page isn't filled and WebKit isn't asked.
     @Test func eachClickOrKeyFillsThePageOnce() async throws {

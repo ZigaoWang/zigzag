@@ -3762,6 +3762,8 @@ extension Tab: WKNavigationDelegate {
             pageArrived = true
             documentCommits += 1
             pageIsGet = loadIsGet
+            // The page that filled itself is gone; one from the back/forward cache doesn't say it isn't in full screen.
+            isInPageFullScreen = false
         }
         // The picture taken for a tab switch is of the page before.
         if webView === self.webView { forgetPictured() }

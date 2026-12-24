@@ -356,6 +356,8 @@
 
   // A page that starts is never in full screen, whatever the one before it was.
   report();
+  // One WebKit keeps for Back or Forward doesn't start again, so it leaves full screen as it goes.
+  if (isTop) window.addEventListener('pagehide', () => leave());
   calls.offer('fullscreen', Object.freeze({
     exit: () => { if (current) { leave(); return true; } return false; },
     // Zigzag's button: move the page-filling element into real full screen.
