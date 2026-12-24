@@ -288,6 +288,8 @@ enum LiveFolderSheet {
         }
 
         func commit(in controller: BrowserWindowController, parent: UUID?) {
+            // Saved within a moment of typing: the folder's own fetch finds the feed.
+            lookupDelay.cancel()
             guard let chosen = source else { return }
             let typed = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             let limit = LiveFolder.limits[count.selectedIndex]

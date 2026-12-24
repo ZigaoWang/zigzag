@@ -1545,6 +1545,22 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// Saved before its address was looked up, the sheet leaves the feed to the folder's fetch: it's asked for once.
+    @Test func aSavedLiveFolderSheetLooksNothingUp() async throws {
+        try await withLiveFolder("https://example.com/menu/quiet") { controller, _, _ in
+            LiveFoldersTests.Server.gate = nil
+            let address = "https://example.com/menu/once.xml"
+            answerFeed(address, ["One"])
+            controller.newLiveFolder()
+            try saveLiveFolderSheet(address)
+            let made = try #require(Library.shared.liveFolders.first { $0.live?.source.address?.absoluteString == address })
+            try await waitForPages(["One"], in: made.id)
+            // Past the 0.6 seconds a lookup waits.
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(LiveFoldersTests.Server.requests.filter { $0.url?.absoluteString == address }.count == 1)
+        }
+    }
+
     /// ⌘Z takes back a live folder's new source once its feed has come too: the old feed's pages come back, the ones
     /// read still read. ⇧⌘Z changes it again.
     @Test func anEditedLiveFolderIsUndoneOnceItsFeedCame() async throws {
