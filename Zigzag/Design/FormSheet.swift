@@ -17,8 +17,6 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         /// Hidden rows take no room and Tab skips them. Toggle with `setHidden(_:forRow:)` when a choice makes a row
         /// pointless, rather than graying it.
         var isHidden = false
-        /// A dropdown as wide as the fields, not its own width.
-        var fills = false
 
         /// A quiet line of words, wrapped to the form's width.
         static func note(_ text: String) -> Row {
@@ -358,12 +356,6 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         zip(rows, labels).compactMap { row, label in row.view is Toggle ? nil : label?.intrinsicContentSize.width }.max().map { ceil($0) + Tokens.Space.x3 } ?? 0
     }
 
-    /// A control that keeps its own width from the controls' edge; other views fill the row. Switches too, or they'd
-    /// stretch.
-    private func ownWidth(of row: Row) -> CGFloat? {
-        row.fills ? nil : (row.view as? DropdownButton)?.intrinsicContentSize.width ?? (row.view is Toggle ? row.view.intrinsicContentSize.width : nil)
-    }
-
     /// Labels too long to sit beside their controls (a longer language) go over them instead. A dropdown may shrink,
     /// its choice ending in "…" with the whole of it in its tooltip.
     private func labelsAbove(_ inner: CGFloat) -> Bool {
@@ -371,7 +363,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         return zip(rows, labels).contains { row, label in
             guard let label, !row.isHidden else { return false }
             if row.view is Toggle { return ceil(label.intrinsicContentSize.width) + Tokens.Space.x3 + row.view.intrinsicContentSize.width > inner }
-            return column + (ownWidth(of: row).map { min($0, Self.minimumDropdown) } ?? Self.minimumFill) > inner
+            let least = (row.view as? DropdownButton).map { min($0.intrinsicContentSize.width, Self.minimumDropdown) } ?? Self.minimumFill
+            return column + least > inner
         }
     }
 
@@ -431,8 +424,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         let rowsHeight = self.rowsHeight(width: rowsWidth)
         scroll.frame = NSRect(x: pad, y: y, width: inner, height: viewport)
         content.frame = NSRect(x: 0, y: 0, width: rowsWidth, height: max(rowsHeight, viewport))
-        // Labels share a column, and every control starts on its edge; switches sit at the row's end. Whether labels
-        // go above is decided at the full width, so a scroller showing never moves them.
+        // Labels share a column, and every control runs from its edge to the row's end, where switches sit. Whether
+        // labels go above is decided at the full width, so a scroller showing never moves them.
         let labelWidth = labelColumn
         let above = labelsAbove(inner)
         var rowY: CGFloat = 0
@@ -447,7 +440,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
                 if let toggle {
                     row.view.frame = NSRect(x: 0, y: rowY + round((height - toggle.height) / 2), width: toggle.width, height: toggle.height)
                 } else {
-                    row.view.frame = NSRect(x: 0, y: rowY, width: min(ownWidth(of: row) ?? rowsWidth, rowsWidth), height: height)
+                    row.view.frame = NSRect(x: 0, y: rowY, width: rowsWidth, height: height)
                 }
             } else if let label {
                 let lh = ceil(label.intrinsicContentSize.height)
@@ -458,8 +451,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
                 if let toggle {
                     row.view.frame = NSRect(x: rowsWidth - toggle.width, y: rowY + round((height - toggle.height) / 2), width: toggle.width, height: toggle.height)
                 } else {
-                    let width = min(ownWidth(of: row) ?? rowsWidth - labelWidth, rowsWidth - labelWidth)
-                    row.view.frame = NSRect(x: labelWidth, y: rowY, width: width, height: height)
+                    row.view.frame = NSRect(x: labelWidth, y: rowY, width: rowsWidth - labelWidth, height: height)
                 }
             } else if row.view is NSTextField {
                 // Set out by the label inset, so a note's first letter lines up with the labels' and the message's.

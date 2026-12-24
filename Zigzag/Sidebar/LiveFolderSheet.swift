@@ -142,9 +142,9 @@ enum LiveFolderSheet {
             [.init(label: nil, view: kind),
              .init(label: String(localized: "Address", comment: "Label of the address field in the New Live Folder sheet."), view: address, isHidden: isGitHub),
              .init(label: String(localized: "Username", comment: "Label of the GitHub username field in the New Live Folder sheet."), view: user, isHidden: !isGitHub),
-             .init(label: String(localized: "List", comment: "Label of the GitHub list menu in the New Live Folder sheet."), view: list, isHidden: !isGitHub, fills: true),
+             .init(label: String(localized: "List", comment: "Label of the GitHub list menu in the New Live Folder sheet."), view: list, isHidden: !isGitHub),
              .init(label: String(localized: "Name", comment: "Label of the name field in the New Live Folder sheet."), view: name),
-             .init(label: String(localized: "Show", comment: "Label of the menu in the New Live Folder sheet that picks how many pages it shows."), view: count, fills: true),
+             .init(label: String(localized: "Show", comment: "Label of the menu in the New Live Folder sheet that picks how many pages it shows."), view: count),
              .init(label: nil, view: note, height: 0)]
         }
 

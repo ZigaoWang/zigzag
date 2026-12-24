@@ -144,6 +144,17 @@ struct FormSheetTests {
         #expect(sheet.debugEdges.top && !sheet.debugEdges.bottom)
     }
 
+    /// A menu ends where the fields do, however short its choices; a switch keeps its own size.
+    @Test func aMenuIsAsWideAsTheFields() throws {
+        let field = FilledField(placeholder: "Name"), menu = DropdownButton(), toggle = Toggle(isOn: false)
+        menu.options = [DropdownButton.Option(title: "File")]
+        let (window, sheet) = try shown([FormSheet.Row(label: "Name", view: field), FormSheet.Row(label: "Hand off", view: menu),
+                                         FormSheet.Row(label: "Match case", view: toggle)], height: 400)
+        defer { sheet.close(); window.close() }
+        #expect(menu.frame.minX == field.frame.minX && menu.frame.maxX == field.frame.maxX, "\(menu.frame) \(field.frame)")
+        #expect(toggle.frame.size == Tokens.Metric.toggleSize)
+    }
+
     /// A field on the window's frame takes the sidebar address's fill, and the accent ring while typing, as every field.
     @Test func aFieldOnTheFrameKeepsTheSharedRing() throws {
         let field = FilledField.search("Search tabs")

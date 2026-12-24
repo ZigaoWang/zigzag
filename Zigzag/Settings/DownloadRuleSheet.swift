@@ -596,9 +596,9 @@ enum DownloadRuleSheet {
         }
     }
 
-    /// A field with a button beside it (a path and Choose…). Rows are laid out by frame and `NSStackView(views:)`
-    /// disables autoresizing, so without this the stack sizes to its content and the button overflows the row unseen.
-    /// The field shrinks; the button keeps its width.
+    /// A field or menu with a button beside it (a path and Choose…). Rows are laid out by frame and
+    /// `NSStackView(views:)` disables autoresizing, so without this the stack sizes to its content and the button
+    /// overflows the row unseen. The field shrinks; the button keeps its width.
     static func stack(_ field: NSView, _ button: NSView) -> NSStackView {
         let stack = NSStackView(views: [field, button])
         stack.orientation = .horizontal

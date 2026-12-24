@@ -173,7 +173,7 @@ enum BookmarkExchange {
                                      image: Tokens.Symbol.image("doc", size: Tokens.Symbol.row))]
         FormSheet.show(in: controller.root.overlay, title: String(localized: "Import Bookmarks", comment: "Title of the sheet that imports bookmarks from another browser or a file."), symbol: "square.and.arrow.down",
                        message: String(localized: "A browser’s bookmarks bar comes into your Bookmarks Bar and the rest into Other Bookmarks. Nothing already here is added twice.", comment: "Under the title of the sheet that imports bookmarks."),
-                       rows: [FormSheet.Row(label: String(localized: "bookmarks.import-from", defaultValue: "From", comment: "Label of the menu of browsers in the sheet that imports bookmarks: where they come from."), view: choice, fills: true)],
+                       rows: [FormSheet.Row(label: String(localized: "bookmarks.import-from", defaultValue: "From", comment: "Label of the menu of browsers in the sheet that imports bookmarks: where they come from."), view: choice)],
                        confirmTitle: String(localized: "Import", comment: "Button of the sheet that imports bookmarks.")) { [weak controller] confirmed in
             guard confirmed, let controller else { return }
             if found.indices.contains(choice.selectedIndex) {

@@ -223,6 +223,28 @@ struct SiteRoutesTests {
         #expect(library.siteRoutes.first { $0.id == saved.id } == saved)
     }
 
+    /// The sheet's menus start and end where its address field does, Match with its help after it.
+    @Test func theSheetsMenusEndWhereItsAddressDoes() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 700), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        let route = SiteRoutes.Route(site: "example.test", spaceID: try #require(Library.shared.spaces.first?.id))
+        let sheet = SiteRouteSheet.edit(route, in: host, isNew: true)
+        defer { sheet.close() }
+        sheet.layoutSubtreeIfNeeded()
+        let place = { (view: NSView) in view.convert(view.bounds, to: sheet) }
+        let address = place(try #require(sheet.selfAndDescendants(of: FilledField.self).first))
+        let menus = sheet.selfAndDescendants(of: DropdownButton.self)
+        let match = try #require(menus.first), destination = try #require(menus.last)
+        let help = try #require(match.superview?.subviews.compactMap { $0 as? IconButton }.first)
+        #expect(menus.count == 2)
+        #expect(menus.allSatisfy { abs(place($0).minX - address.minX) < 0.5 })
+        #expect(abs(place(destination).maxX - address.maxX) < 0.5)
+        #expect(abs(place(help).maxX - address.maxX) < 0.5)
+        #expect(abs(place(help).minX - place(match).maxX - Tokens.Space.x2) < 0.5)
+    }
+
     @Test func recognizedRulesAndFuturePayloadsSurviveEditingAndRelaunch() throws {
         let known = SiteRoutes.Route(site: "example.test", spaceID: work)
         let other = SiteRoutes.Route(site: "other.test", spaceID: media)

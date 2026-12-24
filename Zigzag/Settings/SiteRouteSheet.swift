@@ -21,10 +21,8 @@ enum SiteRouteSheet {
         destination.options = spaces.map { DropdownButton.Option(title: $0.name) }
         destination.selectedIndex = spaces.firstIndex { $0.id == existing.spaceID } ?? 0
 
-        // On the controls' edge, as the sheet's other menus are, its help after it.
-        let matchControls = NSStackView()
-        matchControls.setViews([match, matchHelpButton()], in: .leading)
-        matchControls.spacing = Tokens.Space.x2
+        // The menu fills its row up to its help.
+        let matchControls = DownloadRuleSheet.stack(match, matchHelpButton())
         let preview = NSTextField.dialogText("", font: Tokens.Font.detail())
         func draft() -> SiteRoutes.Route? {
             guard spaces.indices.contains(destination.selectedIndex) else { return nil }
