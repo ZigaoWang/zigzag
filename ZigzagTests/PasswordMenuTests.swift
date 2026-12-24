@@ -842,7 +842,13 @@ struct PasswordMenuTests {
             #expect(await value("p", in: webView) == "fake-pass")
             try await pressButton(webView)
             try await takeLogin(webView, to: "/home")
-            #expect(await until(10) { PasswordCapture.shared.debugAsks(onClosing: popup) })
+            if saved {
+                // Long enough for the new address to be looked at: it's saved already, so nothing waits to be asked.
+                try await Task.sleep(for: .seconds(2))
+                #expect(!PasswordCapture.shared.debugAsks(onClosing: popup))
+            } else {
+                #expect(await until(10) { PasswordCapture.shared.debugAsks(onClosing: popup) })
+            }
             popup.window?.close()
             if saved {
                 try await Task.sleep(for: .milliseconds(500))
