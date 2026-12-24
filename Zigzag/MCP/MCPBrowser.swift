@@ -99,18 +99,8 @@ enum MCPBrowser {
             let navigation = tab.load(url)
             await waitForLoad(tab, from: before, navigation: navigation)
             return .data(info(tab, in: found.controller))
-        case .goBack:
-            guard tab.canGoBack else { return .error("There's no page to go back to.") }
-            let before = tab.webView?.backForwardList.currentItem
-            tab.goBack()
-            await waitForLoad(tab, from: before)
-            return .data(info(tab, in: found.controller))
-        case .goForward:
-            guard tab.canGoForward else { return .error("There's no page to go forward to.") }
-            let before = tab.webView?.backForwardList.currentItem
-            tab.goForward()
-            await waitForLoad(tab, from: before)
-            return .data(info(tab, in: found.controller))
+        case .goBack: return await go(back: true, in: found, since: generation)
+        case .goForward: return await go(back: false, in: found, since: generation)
         case .reload:
             tab.reload()
             // A document is read again with no page load to wait for.
@@ -228,6 +218,22 @@ enum MCPBrowser {
             return await upload(paths, to: target, in: found, client: client, since: generation)
         case .listTabs, .openTab, .requestSignIn, .releaseTab: return .error("Unexpected.")
         }
+    }
+
+    /// go_back and go_forward. A sleeping tab is woken first: its history comes with its page.
+    private static func go(back: Bool, in found: Found, since generation: Int) async -> MCPToolResult {
+        let tab = found.tab
+        if tab.webView == nil, tab.interactionStateForSaving != nil {
+            let webView = await awake(tab)
+            if let refusal = refusal(for: tab, webView: webView, since: generation, actsOnPage: false) { return .error(MCPSafety.message(refusal)) }
+        }
+        guard let webView = tab.webView, back ? webView.canGoBack : webView.canGoForward else {
+            return .error("There's no page to go \(back ? "back" : "forward") to.")
+        }
+        let before = webView.backForwardList.currentItem
+        if back { tab.goBack() } else { tab.goForward() }
+        await waitForLoad(tab, from: before)
+        return .data(info(tab, in: found.controller))
     }
 
     /// What the page asked for while the tool acted and Zigzag refused: a file panel, a tab past the app's limits.
@@ -537,11 +543,14 @@ enum MCPBrowser {
     }
 
     /// Why a tool can't go on with the tab's page now, after a wait: checked again each time one ends.
-    /// `givenUp`: its call ran out of time (`MCPEndpoint.withTimeout`), which only the call's own task can say.
-    private static func refusal(for tab: Tab, webView: WKWebView, since generation: Int, givenUp: Bool = Task.isCancelled) -> MCPSafety.Refusal? {
+    /// `actsOnPage`: false for one that only takes the tab elsewhere, as from an error page. `givenUp`: its call ran out
+    /// of time (`MCPEndpoint.withTimeout`), which only the call's own task can say.
+    private static func refusal(for tab: Tab, webView: WKWebView, since generation: Int, actsOnPage: Bool = true,
+                                givenUp: Bool = Task.isCancelled) -> MCPSafety.Refusal? {
         MCPSafety.refusal(url: webView.url ?? tab.url, isPrivate: tab.isPrivate,
                           stopped: givenUp || AgentControl.shared.isStopped(tab.id) || AgentControl.shared.stopped(since: generation, on: tab.id),
-                          errorPage: tab.showsErrorPage, on: MCPService.isOn, outsideHeadless: outsideHeadless(tab), notGiven: notGiven(tab))
+                          errorPage: actsOnPage && tab.showsErrorPage, on: MCPService.isOn, outsideHeadless: outsideHeadless(tab),
+                          notGiven: notGiven(tab), needsPage: actsOnPage)
     }
 
     /// The tab's web view, woken if it slept, once its page is done loading (or after a while if it never is).

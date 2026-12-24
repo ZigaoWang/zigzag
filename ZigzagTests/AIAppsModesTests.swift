@@ -688,6 +688,40 @@ struct GivenTabsTests {
         }
     }
 
+    /// go_back and go_forward on a tab that sleeps, or one restored and not opened yet: woken, it goes there.
+    @Test func goingBackWakesASleepingTab() async throws {
+        let server = try LocalPageServer { _, path in .html("<title>\(path)</title>") }
+        let base = try await server.start()
+        defer { server.stop() }
+        try await withWindow { controller, manager in
+            let tab = manager.newTab(url: base.appendingPathComponent("a"), select: false)
+            AgentControl.shared.give(tab, isPrivate: false)
+            try #require(await until { tab.webView?.title == "/a" && !tab.isLoading })
+            tab.load(base.appendingPathComponent("b"))
+            try #require(await until { tab.webView?.title == "/b" && !tab.isLoading })
+            tab.debugSleepNow()
+            let kept = try #require(tab.interactionStateForSaving)
+            let back = await MCPBrowser.run(.goBack(id(tab)), client: app)
+            #expect(!back.isError && tab.webView?.url?.path == "/a")
+            tab.debugSleepNow()
+            let forward = await MCPBrowser.run(.goForward(id(tab)), client: app)
+            #expect(!forward.isError && tab.webView?.url?.path == "/b")
+
+            let space = manager.currentSpaceID
+            let restored = Tab(url: base.appendingPathComponent("b"), spaceID: space, interactionState: kept)
+            let fresh = Tab(url: base.appendingPathComponent("c"), spaceID: space)
+            manager.adopt([restored, fresh], in: space)
+            AgentControl.shared.give(restored, isPrivate: false)
+            let gone = await MCPBrowser.run(.goBack(id(restored)), client: app)
+            #expect(!gone.isError && restored.webView?.url?.path == "/a")
+
+            // One with nothing behind it is told so, and isn't woken for it.
+            AgentControl.shared.give(fresh, isPrivate: false)
+            let refused = await MCPBrowser.run(.goBack(id(fresh)), client: app)
+            #expect(refused.isError && fresh.webView == nil)
+        }
+    }
+
     /// Take Back is for that tab only: a tool waiting in another one goes on.
     @Test func takingOneTabBackLeavesTheOthers() async throws {
         let server = try LocalPageServer { _, _ in .html("<title>Page</title><p>Not yet</p>") }

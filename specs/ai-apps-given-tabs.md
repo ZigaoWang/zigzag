@@ -75,6 +75,8 @@ then reach only tabs you give them and the tabs they open.
   Test: ListedTabsTests.onlyWebPagesAreListed
 - A tab on Zigzag's error or certificate warning page → no tool uses what's on it; navigate, go_back, go_forward and reload still take the tab on.
   Test: GivenTabsTests.anErrorPageCanBeLeftForAnotherAddress
+- go_back or go_forward on a tab that sleeps, or one restored and not opened yet → it's woken and goes there; with nowhere to go, the app is told.
+  Test: GivenTabsTests.goingBackWakesASleepingTab
 - A tool that takes longer than a minute → given up, the app told, and nothing is done in the page after.
   Test: GivenTabsTests.aToolGivenUpNeverActsLater
 
