@@ -7,6 +7,8 @@ import WebKit
 @MainActor
 enum PageInput {
     private static let last = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
+    /// `last` and the presses it leaves out (a middle click, ⌘↩), kept when the page goes to another.
+    private static let pressed = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
     /// How long after your click or key a page may ask for something that needs one (a notification, WebRTC), as
     /// Chrome's transient activation. A pop-up counts for a second instead (`PopupNotice.inputGrace`).
     nonisolated static let questionWindow: TimeInterval = 5
@@ -14,6 +16,18 @@ enum PageInput {
     /// A click or key of yours in this page, at `time` on `ProcessInfo`'s clock.
     static func note(in webView: WKWebView, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         last.setObject(NSNumber(value: time), forKey: webView)
+        notePress(in: webView, at: time)
+    }
+
+    /// Any press of yours in this page, or your answer to its question. It gives the page no permission: it only says
+    /// what the page does next is your doing, not an AI app's (`AgentControl.opensBehind`).
+    static func notePress(in webView: WKWebView, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        pressed.setObject(NSNumber(value: time), forKey: webView)
+    }
+
+    /// Seconds since your last press in this page; nil if none.
+    static func sincePress(in webView: WKWebView, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval? {
+        pressed.object(forKey: webView).map { now - $0.doubleValue }
     }
 
     /// A new document in the web view: input on the page before it doesn't count for this one.
@@ -114,8 +128,7 @@ enum PopupNotice {
     /// A real event on its way in (`ZigzagApplication.sendEvent`): a click or key that lands in a page is noted for it.
     /// AI apps' keys don't count.
     static func noteInput(_ event: NSEvent) {
-        guard countsAsInput(event.type, keyCode: event.type == .keyDown ? event.keyCode : nil, modifiers: event.modifierFlags),
-              !MCPKeyDelivery.isAgentEvent(event),
+        guard isPress(event.type), !MCPKeyDelivery.isAgentEvent(event),
               let window = event.window else { return }
         var view: NSView?
         if event.type == .keyDown {
@@ -124,7 +137,17 @@ enum PopupNotice {
             view = frame.hitTest(event.locationInWindow)
         }
         while let current = view, !(current is WKWebView) { view = current.superview }
-        if let webView = view as? WKWebView { noteInput(in: webView) }
+        guard let webView = view as? WKWebView else { return }
+        if countsAsInput(event.type, keyCode: event.type == .keyDown ? event.keyCode : nil, modifiers: event.modifierFlags) {
+            noteInput(in: webView)
+        } else {
+            PageInput.notePress(in: webView)
+        }
+    }
+
+    /// Everything that can press a link or button, whether or not it counts as input for a pop-up.
+    nonisolated static func isPress(_ type: NSEvent.EventType) -> Bool {
+        [.leftMouseDown, .leftMouseUp, .otherMouseDown, .otherMouseUp, .keyDown].contains(type)
     }
 
     /// A click or a key, as in Chrome: not Esc, which puts a question away (pop-ups' own included), nor a key with ⌘ or

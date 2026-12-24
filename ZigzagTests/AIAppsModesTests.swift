@@ -402,6 +402,33 @@ struct GivenTabsTests {
         }
     }
 
+    /// A middle click and ⌘↩ press a link too, though neither lets a page open a pop-up.
+    @Test func everyPressOfYoursIsYours() async throws {
+        try await withWindow { controller, manager in
+            let given = manager.newTab(url: URL(string: "https://given.example/"))
+            AgentControl.shared.give(given, isPrivate: false)
+            let window = try #require(controller.window), page = try #require(given.webView), control = AgentControl.shared
+            try #require(await until { page.window === window && !page.bounds.isEmpty })
+            window.makeFirstResponder(page)
+            let now = ProcessInfo.processInfo.systemUptime
+            let middle = page.convert(NSPoint(x: page.bounds.midX, y: page.bounds.midY), to: nil)
+            let click = try #require(NSEvent.mouseEvent(with: .otherMouseUp, location: middle, modifierFlags: [], timestamp: now,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0))
+            let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: now,
+                                                    windowNumber: window.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
+                                                    isARepeat: false, keyCode: 36))
+            for press in [click, key] {
+                PageInput.notePress(in: page, at: now - 1)
+                control.began(.clicking(nil), on: given, by: app)
+                #expect(control.opensBehind(given))
+                PopupNotice.noteInput(press)
+                #expect(!control.opensBehind(given), "\(press.type.rawValue)")
+                #expect(PageInput.since(in: page) == nil)
+                control.ended(on: given.id)
+            }
+        }
+    }
+
     /// At most 10 new tabs a minute for all apps together, on top of 10 open at once.
     @Test func newTabsPerMinute() async throws {
         var rate = AgentControl.OpenRate()

@@ -49,8 +49,9 @@ then reach only tabs you give them and the tabs they open.
 - The same from a tab you gave → a tab behind the one you're on, in your profile and not given; a site that always opens in a space opens there, and you stay where you are.
   Test: GivenTabsTests.anAppsClickInATabYouGaveOpensBehindYou
   Test: GivenTabsTests.anAppsClickNeverTakesYouElsewhere
-- You click a link in one of those tabs → it opens as your clicks do anywhere. From an app's own tab, a new tab the link itself asks for stays on the AI Apps profile.
+- You click a link in one of those tabs, middle-click it or press ⌘↩ on it → it opens as it does from any tab, even while an app works there. From an app's own tab, a new tab the link itself asks for stays on the AI Apps profile.
   Test: GivenTabsTests.yourOwnClickOpensAsAlways
+  Test: GivenTabsTests.everyPressOfYoursIsYours
 
 ## When a grant ends
 - Take Back while a tool runs → the tool stops before it acts again, and its answer says nothing of where the tab went.

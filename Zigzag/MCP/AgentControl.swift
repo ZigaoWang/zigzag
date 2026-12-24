@@ -91,12 +91,12 @@ final class AgentControl {
         }
     }
 
-    /// With only tabs you give them, an app acts in the tab, or did a moment ago, and you haven't clicked or typed there
+    /// With only tabs you give them, an app acts in the tab, or did a moment ago, and you haven't pressed anything there
     /// since it began: what the page opens is the app's doing, and stays behind what you're on.
     func opensBehind(_ tab: Tab) -> Bool {
         guard let now = activity[tab.id], let began = now.actBegan, isGiven(tab.id), AIAppsSetting.isGivenOnly,
               now.actEnded.map({ Date().timeIntervalSince($0) < PageInput.questionWindow }) ?? true else { return false }
-        guard let webView = tab.webView, let yours = PageInput.since(in: webView) else { return true }
+        guard let webView = tab.webView, let yours = PageInput.sincePress(in: webView) else { return true }
         return yours > Date().timeIntervalSince(began)
     }
 
