@@ -26,7 +26,7 @@ final class DownloadItem {
     fileprivate(set) weak var window: NSWindow?
     fileprivate weak var download: WKDownload?
     fileprivate var progressObservation: NSKeyValueObservation?
-    fileprivate var resumeData: Data?
+    fileprivate(set) var resumeData: Data?
     /// Paused, and WebKit hasn't answered yet with what's needed to go on.
     fileprivate var isStopping = false
     /// Resume came before that answer: it goes on once it's here.
