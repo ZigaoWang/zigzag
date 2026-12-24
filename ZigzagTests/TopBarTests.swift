@@ -1295,6 +1295,49 @@ struct TopBarTests {
         }
     }
 
+    /// A page pulled past its top and springing back takes the bar along; the page isn't laid out for it, and a new
+    /// page, a split or Autohide turned off finds the bar in its place (#1059).
+    @Test func theBarBouncesWithThePage() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab) = autohideWindow("bounce")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root, webView = try #require(tab.webView)
+        let page = webView.convert(webView.bounds, to: nil), place = root.topBarFrame.minY
+        controller.pageBounced(by: 12)
+        #expect(root.topBar.frame.minY == place + 12 && root.barTop == place + 12)
+        #expect(root.topBar.rowTop == 0, "its buttons go with it")
+        #expect(webView.convert(webView.bounds, to: nil) == page && root.autohideOffset(at: 0) == 0)
+        root.needsLayout = true
+        root.layoutSubtreeIfNeeded()
+        #expect(root.topBar.frame.minY == place + 12, "a layout on the way leaves it there")
+        controller.pageBounced(by: 0)
+        #expect(root.topBar.frame.minY == place)
+        root.setAutohideOffset(root.autohideTravel(at: 0), at: 0)
+        controller.pageBounced(by: 12)
+        #expect(root.barBounce == 0, "a bar that's away stays away")
+        root.setAutohideOffset(0, at: 0)
+
+        controller.pageBounced(by: 12)
+        tab.changed.send(.document)
+        #expect(root.topBar.frame.minY == place, "a new page")
+        controller.pageBounced(by: 12)
+        root.autohidesBar = false
+        #expect(root.topBar.frame.minY == place, "Autohide turned off")
+        controller.pageBounced(by: 12)
+        #expect(root.topBar.frame.minY == place, "a bar that's always there stays")
+        root.autohidesBar = true
+        controller.pageBounced(by: 12)
+        let other = Tab(url: URL(string: "https://example.com/bounce/other")!, title: "B", spaceID: tab.spaceID)
+        manager.adopt([other], in: tab.spaceID)
+        manager.makeSplit(tab, with: other)
+        manager.select(tab)
+        root.setTiles(manager.split(for: tab)?.shape, animated: false)
+        #expect(root.barBounce == 0, "a split")
+        controller.pageBounced(by: 12)
+        #expect(root.barBounce == 0)
+    }
+
     /// The Bookmarks Bar's row, between the bar and the page, slides with them (#1059).
     @Test func theBookmarksBarSlidesWithTheBar() {
         withBorderless(true) {
@@ -1510,6 +1553,10 @@ struct TopBarTests {
         #expect(context.evaluateScript("posted[0].dy").toInt32() == 0, "turned on, the first report is a starting place")
         context.evaluateScript("window.scrollY = 75; handlers.scroll({ target: document }); flush();")
         #expect(context.evaluateScript("posted[1].dy").toInt32() == 15)
+        // Pulled past its top, the page is at its top for the bar's travel, and says how far past it is.
+        context.evaluateScript("window.scrollY = -9; handlers.scroll({ target: document }); flush();")
+        #expect(context.evaluateScript("posted[2].over").toInt32() == 9 && context.evaluateScript("posted[2].y").toInt32() == 0)
+        #expect(context.evaluateScript("posted[1].over").toInt32() == 0)
         context.evaluateScript("window.__zigzagAutohide = false")
         #expect(context.evaluateScript("Object.keys(handlers).length").toInt32() == 0, "off again, the listeners go")
 

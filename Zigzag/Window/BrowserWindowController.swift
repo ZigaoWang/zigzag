@@ -1808,6 +1808,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.setAutohideOffset(step.offset, at: pane)
     }
 
+    /// The page pulled `distance` past its top, or springing back from there: with a page on its own, right under the
+    /// bar, the bar and the window buttons on it go along (#1059).
+    func pageBounced(by distance: CGFloat) {
+        let goesAlong = root.autohidesBar && root.tiles == nil && root.barOffset == 0 && root.card.pageMeetsBand
+        let bounce = goesAlong ? max(0, distance) : 0
+        guard bounce != root.barBounce else { return }
+        root.barBounce = bounce
+        if lightsInBar { layoutTrafficLights() }
+    }
+
     /// Moves a pane's bar when no scroll moved it: the page scrolls back by as much as it can, so what's under the
     /// pointer stays there (#645).
     private func moveBarOnItsOwn(to offset: CGFloat, inPane index: Int, animated: Bool) {
@@ -1925,6 +1935,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// A new page starts at its top, with the bar there (#359).
     private func resetAutohide(animated: Bool) {
         autohidePanes.removeAll()
+        pageBounced(by: 0)
         root.setBarPutAway(false, animated: animated)
         syncScrollReports()
     }

@@ -402,6 +402,8 @@ final class PageCardView: NSView {
     }
     /// How far down the card the page starts, for what lays out against it.
     var pageTop: CGFloat { contentTop }
+    /// The page starts right under the band, with nothing of ours between it and the bar.
+    var pageMeetsBand: Bool { aiStripRoom == 0 && fileHeader == nil && !headerOnCard }
     /// The page's own area as the card last laid it out, without what's docked beside it; whoever says the page's
     /// size hears when it changes.
     private(set) var pageArea = NSSize.zero { didSet { if pageArea != oldValue { onPageArea?(pageArea) } } }

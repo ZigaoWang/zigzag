@@ -1445,6 +1445,7 @@ final class BrowserRootView: SpaceFrameView {
         paneCards.prefix(after).forEach { leavingCards.remove(ObjectIdentifier($0)) }
         // A new group starts with every bar there.
         barOffset = 0
+        barBounce = 0
         paneBarOffsets = Array(repeating: 0, count: after)
         // Like the sidebar, a split moves the window's layout: it animates from the keyboard too.
         // Under a space swipe's picture the panes take their places at once: one still on its way to its half would
@@ -1618,11 +1619,20 @@ final class BrowserRootView: SpaceFrameView {
     var autohidesBar = false {
         didSet {
             guard autohidesBar != oldValue else { return }
-            if !autohidesBar { setBarOffset(0, animated: false) }
+            if !autohidesBar { setBarOffset(0, animated: false); barBounce = 0 }
         }
     }
     /// How far Autohide has moved the bar up with the page: 0 there, `maxBarOffset` away (#359).
     private(set) var barOffset: CGFloat = 0
+    /// How far below its place the bar is, going down with a page pulled past its top (#1059). Only it and the
+    /// Bookmarks Bar move: the page's own pull is what it goes with.
+    var barBounce: CGFloat = 0 {
+        didSet {
+            guard barBounce != oldValue else { return }
+            placeTopBar()
+            if bookmarksBarShown { placeBookmarksBar() }
+        }
+    }
     /// In a split, each pane's own offset, in the panes' order.
     private(set) var paneBarOffsets: [CGFloat] = []
     var autohidePaneCount: Int { max(1, tiles?.regions.count ?? 1) }
@@ -1637,7 +1647,7 @@ final class BrowserRootView: SpaceFrameView {
         return maxBarOffset > 0 && barOffset >= maxBarOffset - 0.5
     }
     /// The top of the bar as it is drawn now: its usual top less how far it has travelled out.
-    var barTop: CGFloat { topBarFrame.minY - barOffset }
+    var barTop: CGFloat { topBarFrame.minY - barOffset + barBounce }
     /// The bar is on screen: there, even if Autohide has begun to take it out.
     var barOnScreen: Bool { chromeBarShown && !barPutAway }
     var showsTopBar = false {
@@ -2722,6 +2732,7 @@ final class BrowserRootView: SpaceFrameView {
     private var topBarPlacementFrame: NSRect {
         var frame = topBarFrame
         if barOffset > 0 { frame.origin.y -= barOffset }
+        frame.origin.y += barBounce
         return frame
     }
 
@@ -2794,7 +2805,7 @@ final class BrowserRootView: SpaceFrameView {
     /// column of what leads the row above, and its » ending where that row's last button does. The column is the
     /// one the bar above the page would have, whether it's there or not, so turning it on moves the chips down only.
     private func placeBookmarksBar() {
-        let frame = bookmarksBarFrame
+        let frame = bookmarksBarFrame.offsetBy(dx: 0, dy: barBounce)
         bookmarksBar.frame = frame
         let underBar = showsTopBar && !isImmersive
         bookmarksBar.rowCenter = underBar ? BookmarksBarView.chipHeight / 2 : BookmarksBarView.heightAlone / 2
@@ -3648,7 +3659,7 @@ final class BrowserRootView: SpaceFrameView {
         let bar = topBarSlideFrame ?? topBarPlacementFrame
         topBar.frame = bar
         // Mid-slide the controls sit where the bar will be; moved by Autohide, they go with the bar.
-        topBar.rowTop = barOffset > 0 ? 0 : topBarFrame.minY - bar.minY
+        topBar.rowTop = barOffset > 0 || barBounce > 0 ? 0 : topBarFrame.minY - bar.minY
         (topBar.leadingInset, topBar.trailingInset) = TopBarView.insets(bar: bar, page: pageAreaFrame, window: bounds, onCard: addressEndsOnCard,
                                                                         toolsLead: paintsTopBar && !topBar.holdsAddress)
         // Center the site pill over the page, as in split panes.

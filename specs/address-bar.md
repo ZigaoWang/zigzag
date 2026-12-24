@@ -172,6 +172,8 @@
 - It slides back in at the page's top → the page slides down with it, from where it was.
   Test: TopBarTests.thePageSlidesDownWithTheBarAtItsTop
   Test: TopBarTests.theBarSlidesInAtTheVeryTop
+- Pull a page on its own past its top → the bar goes down with it and springs back with it.
+  Test: TopBarTests.theBarBouncesWithThePage
 - Scroll up with the pointer near the window's top → the bar follows and comes in under the pointer; stopped part way
   there, it slides all the way in.
   Test: TopBarTests.aPartShownBarUnderThePointerComesAllTheWayIn

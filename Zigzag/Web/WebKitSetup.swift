@@ -434,7 +434,8 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
       const report = (trusted) => {
         if (!on) return;
         const now = y();
-        const next = { y: now, dy: last == null ? 0 : now - last, trusted, key: Date.now() - keyInput < 400, editing: editing(), dragging: pressed };
+        // `over` is how far the page is pulled past its top, springing back: the bar goes down with it (#1059).
+        const next = { y: now, over: Math.max(0, -window.scrollY || 0), dy: last == null ? 0 : now - last, trusted, key: Date.now() - keyInput < 400, editing: editing(), dragging: pressed };
         last = now;
         if (pending) {
           // The last place is the one that counts; a real gesture anywhere in the frame still marks it.
@@ -504,6 +505,9 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
                                 dragging: (body["dragging"] as? Bool) ?? false,
                                 key: (body["key"] as? Bool) ?? false,
                                 inPane: pane, tab: tab)
+        // The page counts in its own pixels, the bar in points.
+        let over = CGFloat((body["over"] as? NSNumber)?.doubleValue ?? 0)
+        controller.pageBounced(by: over * webView.pageZoom * webView.magnification)
     }
 }
 
