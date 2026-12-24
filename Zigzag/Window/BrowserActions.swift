@@ -28,6 +28,8 @@ extension BrowserWindowController: NSMenuItemValidation {
     }
     @objc func openLocation(_ sender: Any?) {
         if commandBar.isVisible && commandBar.mode == .editCurrent { commandBar.dismiss(); return }
+        // The address is where it was once the empty pane is gone.
+        endNewSplit()
         // Autohide's bar comes back first, so the address is edited where it is (#359).
         revealAutohide()
         root.bringTopBarDown()
@@ -493,6 +495,7 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// View › Site Controls…: the panel for the page in front, as the button by its address opens it.
     @objc func showSiteControls(_ sender: Any?) {
         guard let tab = tabManager.selectedTab, Self.isWebPage(tab.url) else { return }
+        endNewSplit()
         if root.stripsInBar, !focusedPaneAddress.isHidden {
             showSiteControls(for: tab, from: focusedPaneAddress)
         } else {
@@ -541,7 +544,8 @@ extension BrowserWindowController: NSMenuItemValidation {
               : String(localized: "Show Tools Above the Page", comment: "View › Developer menu item: shows the bar of developer tools above a page in Developer Mode.")
     }
 
-    /// New Split View (⌃⇧=, #931): the new tab bar, and what you open goes on the right of this page. Again closes it.
+    /// New Split View (⌃⇧=, #931): an empty pane opens beside this page, the new tab bar in it, and what you open goes
+    /// there. Again closes both.
     @objc func newSplitView(_ sender: Any?) {
         if commandBar.isVisible && commandBar.mode == .split { commandBar.dismiss(); return }
         guard let tab = selectedTab, tabManager.takesNewSplit(tab) else { return }

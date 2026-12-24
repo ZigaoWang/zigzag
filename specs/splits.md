@@ -23,9 +23,25 @@
   Test: EverydayFlowsTests.splitViewOpensClosesOnePageAndSeparates
 - Open in Split View in the menu of a pinned page, one in a folder or a favorite that's in no split → there as in a tab's, and it opens on the right of the current page; on the page of a pinned or favorite split, a tab's Open in Split View brings the tab into that split as a drop on its row does, up to four.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
-- View › Split View › New Split View (⌃⇧=) → the command bar opens as for a new tab; what you pick or type opens on the right of the current page, an open tab coming over as Open in Split View brings it. A tab in another split stays there and its page opens instead. Esc, or ⌃⇧= again, closes the bar and nothing changes.
+- View › Split View › New Split View (⌃⇧=) → the page moves aside at once and an empty pane opens on its right, with the command bar centered in it; what you pick or type opens in that pane, and nothing else moves. An open tab comes over as Open in Split View brings it; a tab in another split stays there and its page opens instead.
+  Test: SplitCloseTests.newSplitViewOpensAnEmptyPaneAtOnce
   Test: SplitCloseTests.newSplitViewOpensWhatYouPickOnTheRight
+  Test: SplitCloseTests.newSplitViewTakesAnOpenTabOrAPinnedPageIntoItsPane
+- With a split there already → the empty pane opens where the new page will be, as the lines below have it; pages that aren't part of the new split are off the screen while it's there.
+  Test: SplitCloseTests.newSplitViewOpensAnEmptyPaneAtOnce
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- The empty pane → only on screen: the card of a page that hasn't loaded, with no strip until its page is there; no tab, and nothing in the sidebar, undo or the saved session.
+  Test: SplitCloseTests.newSplitViewOpensAnEmptyPaneAtOnce
+  Test: SplitCloseTests.newSplitViewUnderTheAddressBar
+- Esc, ⌃⇧= again, ⌘W, or a click on a page or its strip → the bar and the empty pane go, and everything is as it was, a zoomed pane zoomed and an Autohide bar away as before.
+  Test: SplitCloseTests.closingNewSplitViewPutsEverythingBack
   Test: SplitCloseTests.newSplitViewEscChangesNothing
+  Test: SplitCloseTests.aZoomedPaneIsBackAfterNewSplitView
+  Test: TopBarTests.newSplitViewLeavesAnAutohideBarAsItWas
+- Go to another tab or space, or close the window, with the empty pane there → the bar and the pane go, and no tab is left of them.
+  Test: SplitCloseTests.newSplitViewGoesWithItsPage
+- New Split View with a Mini docked over the page → the Mini steps aside while the empty pane is there, and comes back with Esc.
+  Test: InPageMiniHostTests.aDockedMiniStepsAsideForNewSplitView
 - New Split View on a page of a split of tabs → the new page joins it as a tab dropped on the right half of the split's row does, up to four; at four, it opens beside the current page as Open in Split View puts it.
   Test: SplitCloseTests.newSplitViewGrowsASplitOfTabs
 - New Split View on a page of a pinned or favorite split → the new page joins it as a tab dropped on the right half of its row or tile does, kept there, up to four; at four the item is off, and the split stays as it is.
@@ -192,6 +208,7 @@
   Test: ReaderInSplitTests.goingBackToItsOwnPaneKeepsReader
 - Reader up over a page whose split is made, swapped, moved or parted → the article goes with its page to the pane it's in now; a page that leaves the screen takes Reader with it.
   Test: ReaderInSplitTests.readerGoesWhereItsPageGoes
+  Test: ReaderInSplitTests.readerStaysOverItsPageBesideNewSplitView
   Test: ReaderInSplitTests.readerLeavesWithItsPage
 - With tabs shared between windows, Reader up and its page, or the one beside it, chosen in another window → Reader closes in the window the page left, and Show Here brings back the page itself.
   Test: ReaderInSplitTests.readerClosesWhereAnotherWindowTakesItsPage

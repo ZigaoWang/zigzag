@@ -2668,6 +2668,16 @@ final class TabManager {
         return !isPrivate && !Library.shared.isLivePage(id) && TileShape.joining(kept.shape.regions, onRight: true) != nil
     }
 
+    /// The split on screen once a new page has come beside `current` (New Split View), `page` standing for it: in the
+    /// split of tabs or the kept split there while it has room, else the two side by side, as `beside` has it.
+    func newSplit(beside current: Tab, holding page: UUID) -> SplitPair {
+        let pair = SplitPair(left: current.id, right: page)
+        guard let shown = split(for: current), let place = TileShape.joining(shown.shape.regions, onRight: true) else { return pair }
+        let isKept = current.bookmarkID.flatMap { Library.shared.pinnedSplit(containing: $0) } != nil
+        guard isKept || panes(of: current).allSatisfy({ $0.bookmarkID == nil && $0.spaceID == current.spaceID }) else { return pair }
+        return shown.adding(page, place) ?? pair
+    }
+
     func dropOnMiddle(_ page: RowPage, onto target: RowPage, onRight: Bool) {
         dropOnMiddle(page, onto: target, at: .half(onRight: onRight))
     }

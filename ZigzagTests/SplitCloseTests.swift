@@ -327,6 +327,239 @@ import Testing
         }
     }
 
+    // MARK: New Split View's empty pane (#1055)
+
+    /// The panes as they show, and the page in each card.
+    private struct Panes: Equatable {
+        var tiles: TileShape?, pages: [UUID?], empty: Int?, zoomed: Int?
+        @MainActor init(_ controller: BrowserWindowController) {
+            let root = controller.root
+            tiles = root.tiles
+            pages = root.paneCards.map { ($0.webView as? BrowserWebView)?.owner?.id }
+            empty = root.emptyPane
+            zoomed = root.zoomedPane
+        }
+    }
+
+    /// What the list, the session and ⌘Z know of.
+    private struct Tabs: Equatable {
+        var tabs: [UUID], selected: UUID?, splits: [TabManager.SplitPair], library: Library.Snapshot, undo: String?
+        @MainActor init(_ controller: BrowserWindowController) {
+            let manager = controller.tabManager
+            tabs = manager.allTabs.map(\.id)
+            selected = manager.selectedTab?.id
+            splits = manager.splits
+            library = Library.shared.snapshot
+            undo = controller.sidebarUndo.canUndo ? controller.sidebarUndo.undoActionName : nil
+        }
+    }
+
+    /// `count` pages of tabs side by side, the first the one you're on, and a tab of its own after them.
+    private func inSplit(of count: Int, _ body: (BrowserWindowController, [Tab]) throws -> Void) throws {
+        try inWindow((0..<count).map { "Page \($0)" } + ["Other"]) { controller, tabs in
+            let manager = controller.tabManager, pages = Array(tabs[0..<count])
+            switch count {
+            case 1: break
+            case 2: manager.makeSplit(pages[0], with: pages[1])
+            case 3: manager.makeGroup(pages, shape: TileShape(regions: [.left, .topRight, .bottomRight], column: 0.4, row: 0.6))
+            default: manager.makeGroup(pages, shape: TileShape(regions: [.topLeft, .topRight, .bottomLeft, .bottomRight]))
+            }
+            manager.select(pages[0])
+            controller.root.layoutSubtreeIfNeeded()
+            try body(controller, tabs)
+        }
+    }
+
+    private func page(inPane index: Int, of controller: BrowserWindowController) -> Tab? {
+        (controller.root.paneCards[index].webView as? BrowserWebView)?.owner
+    }
+
+    /// The page moves aside at once and the pane is there, bare, with no tab for it; what's typed comes into it, and
+    /// nothing else moves.
+    @Test(arguments: [1, 2, 3, 4]) func newSplitViewOpensAnEmptyPaneAtOnce(count: Int) throws {
+        try inSplit(of: count) { controller, tabs in
+            let manager = controller.tabManager, root = controller.root, before = Tabs(controller)
+            var changes = 0
+            controller.onStateChange = { changes += 1 }
+            controller.newSplitView(nil)
+            root.layoutSubtreeIfNeeded()
+            let shape = try #require(root.tiles), empty = try #require(root.emptyPane), card = root.paneCards[empty]
+            #expect(shape.regions.count == (count == TileShape.maxPanes ? 2 : count + 1))
+            #expect(!card.isHidden && card.webView == nil && card.showsSurface && !card.showsHeader)
+            #expect(controller.paneIndex(of: tabs[0]).map { root.paneCards[$0].isFocusedPane && root.paneCards[$0].showsHeader } == true)
+            #expect(Tabs(controller) == before && changes == 0)
+            controller.commandBar.debugType("https://example.com/beside")
+            controller.commandBar.debugEnter()
+            let added = try #require(manager.selectedTab)
+            #expect(added.url?.absoluteString == "https://example.com/beside")
+            #expect(root.tiles == shape && root.emptyPane == nil)
+            #expect(page(inPane: empty, of: controller) === added && card.showsHeader)
+            #expect(manager.split(for: tabs[0])?.ids.firstIndex(of: added.id) == empty)
+        }
+    }
+
+    /// Esc, the keys again, a click beside the bar and ⌘W: the panes, the pages in them, the tabs and ⌘Z are as they were.
+    @Test(arguments: [1, 2, 3, 4]) func closingNewSplitViewPutsEverythingBack(count: Int) throws {
+        try inSplit(of: count) { controller, _ in
+            let panes = Panes(controller), tabs = Tabs(controller), root = controller.root
+            var changes = 0
+            controller.onStateChange = { changes += 1 }
+            let ways: [(String, () -> Void)] = [
+                ("Esc", { controller.commandBar.debugEscape() }),
+                ("⌃⇧=", { controller.newSplitView(nil) }),
+                ("a click", { root.overlay.subviews.compactMap { $0 as? ScrimView }.last?.onClick?() }),
+                ("⌘W", { controller.closeTab(nil) }),
+            ]
+            for (name, close) in ways {
+                controller.newSplitView(nil)
+                #expect(root.emptyPane != nil, "\(name)")
+                close()
+                #expect(!controller.commandBar.isVisible, "\(name)")
+                #expect(Panes(controller) == panes, "\(name)")
+                #expect(Tabs(controller) == tabs && changes == 0, "\(name)")
+            }
+        }
+    }
+
+    /// An open tab and a pinned page come into the pane as a new page does, the pinned one kept where it is.
+    @Test func newSplitViewTakesAnOpenTabOrAPinnedPageIntoItsPane() throws {
+        try inWindow(["A", "B"]) { controller, tabs in
+            let manager = controller.tabManager, root = controller.root
+            @MainActor func pick(_ kind: CommandResult.Kind) -> TileShape? {
+                controller.newSplitView(nil)
+                let shape = root.tiles
+                controller.commandBar.debugActivate(CommandResult(kind: kind, title: "", detail: ""))
+                return shape
+            }
+            #expect(pick(.switchTo(tabs[1].id)) == root.tiles && root.emptyPane == nil)
+            #expect(manager.split(for: tabs[0])?.ids == [tabs[0].id, tabs[1].id] && page(inPane: 1, of: controller) === tabs[1])
+            manager.unsplit(tabs[0])
+            manager.select(tabs[0])
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pinned")!, title: "Pinned", to: manager.currentSpaceID))
+            #expect(pick(.bookmark(pin.id)) == root.tiles && root.emptyPane == nil)
+            let live = try #require(manager.bookmarkTab(for: pin.id))
+            #expect(manager.split(for: tabs[0])?.ids == [tabs[0].id, live.id] && page(inPane: 1, of: controller) === live)
+            #expect(Library.shared.bookmark(pin.id) != nil && Library.shared.pinnedSplit(containing: pin.id) == nil)
+            #expect(manager.currentTabs.count == 2)
+        }
+    }
+
+    /// Another tab, another space or the window closing: the bar and the pane go, and no tab is left of them.
+    @Test func newSplitViewGoesWithItsPage() throws {
+        try inWindow(["A", "B"]) { controller, tabs in
+            let manager = controller.tabManager, root = controller.root, home = manager.currentSpaceID
+            @MainActor func isGone() -> Bool { !controller.commandBar.isVisible && root.tiles == nil && root.emptyPane == nil && manager.splits.isEmpty }
+            controller.newSplitView(nil)
+            manager.select(tabs[1])
+            #expect(isGone() && page(inPane: 0, of: controller) === tabs[1])
+            manager.select(tabs[0])
+            controller.newSplitView(nil)
+            manager.switchToSpace(Library.shared.addSpace(name: "Other", color: .slate).id)
+            #expect(isGone())
+            manager.switchToSpace(home)
+            #expect(manager.selectedTab === tabs[0] && isGone() && page(inPane: 0, of: controller) === tabs[0])
+            // ⌘T over it: the new tab bar, over the page alone.
+            controller.newSplitView(nil)
+            controller.newTab(nil)
+            #expect(controller.commandBar.isVisible && controller.commandBar.mode == .newTab && root.tiles == nil && root.emptyPane == nil)
+            controller.newSplitView(nil)
+            #expect(root.emptyPane == 1)
+            controller.window?.close()
+            #expect(!controller.commandBar.isVisible && manager.allTabs.map(\.id) == tabs.map(\.id) && manager.splits.isEmpty)
+        }
+    }
+
+    /// A zoomed pane gives way to the empty one, and is zoomed again after Esc.
+    @Test func aZoomedPaneIsBackAfterNewSplitView() throws {
+        try inSplit(of: 2) { controller, tabs in
+            controller.toggleZoom(tabs[0])
+            let panes = Panes(controller)
+            #expect(panes.zoomed == 0)
+            controller.newSplitView(nil)
+            #expect(controller.root.zoomedPane == nil && controller.root.emptyPane == 2)
+            controller.commandBar.debugEscape()
+            #expect(Panes(controller) == panes)
+        }
+    }
+
+    /// The bar is in the middle of its pane, whole inside the page at any width, whatever the sidebar's side and form.
+    @Test(arguments: [false, true]) func newSplitViewsBarIsInTheMiddleOfItsPane(onRight: Bool) throws {
+        try AddressOptionsTests.with(["sidebarOnRight": onRight]) {
+            try inWindow(["A", "B"]) { controller, _ in
+                let root = controller.root, bar = controller.commandBar
+                root.setSidebarOnRight(onRight, animated: false)
+                @MainActor func check(_ at: String) throws {
+                    root.layoutSubtreeIfNeeded()
+                    let frame = bar.debugPanelFrame, pane = try #require(controller.commandBarPane), page = root.cardFrame
+                    #expect(frame.minX >= page.minX && frame.maxX <= page.maxX && frame.maxY <= page.maxY, "\(at): \(frame) in \(page)")
+                    #expect(frame.width >= min(CommandBarPlacement.minimumWidth, page.width - CommandBarPlacement.pageMargin * 2), "\(at): \(frame)")
+                    guard pane.width >= CommandBarPlacement.minimumWidth + CommandBarPlacement.edgeMargin * 2 else { return }
+                    #expect(abs(frame.midX - pane.midX) <= 1 && frame.minX >= pane.minX && frame.maxX <= pane.maxX, "\(at): \(frame) in \(pane)")
+                }
+                for form in [BrowserRootView.SidebarForm.full, .folded, .hidden] {
+                    root.setSidebarForm(form, animated: false)
+                    for width in [600, 760, 900, 1200, 1700] as [CGFloat] {
+                        controller.window?.setContentSize(NSSize(width: width, height: 640))
+                        controller.newSplitView(nil)
+                        try check("\(form) \(width)")
+                        // The window resized with the bar open.
+                        controller.window?.setContentSize(NSSize(width: width + 140, height: 560))
+                        try check("\(form) \(width) resized")
+                        bar.debugEscape()
+                    }
+                }
+            }
+        }
+    }
+
+    /// Dragged, it moves for this once: it opens in its pane's middle again, and ⌘T where it did.
+    @Test func draggingNewSplitViewsBarKeepsNoPlace() throws {
+        try inWindow(["A"]) { controller, _ in
+            let bar = controller.commandBar, kept = CommandBarPlacement.load()
+            bar.show(mode: .newTab)
+            let usual = bar.debugPanelFrame
+            bar.dismiss()
+            controller.newSplitView(nil)
+            let rest = bar.debugPanelFrame.origin
+            bar.debugDrag(-60, 90, ending: true)
+            #expect(bar.debugPanelFrame.origin == NSPoint(x: rest.x - 60, y: rest.y + 90))
+            #expect(CommandBarPlacement.load() == kept)
+            // Near its place it snaps back onto it.
+            bar.debugDrag(56, -86, ending: true)
+            #expect(bar.debugPanelFrame.origin == rest)
+            bar.debugDrag(-60, 90, ending: true)
+            bar.dismiss()
+            controller.newSplitView(nil)
+            #expect(bar.debugPanelFrame.origin == rest)
+            controller.newTab(nil)
+            #expect(bar.debugPanelFrame.minX == usual.minX && bar.debugPanelFrame.minY == usual.minY && bar.debugPanelFrame.width == usual.width)
+        }
+    }
+
+    /// Under the address bar the empty pane has no strip in the row until its page comes, a click on the strip there is
+    /// a click beside the bar, and ⌘L edits the address where it is with the page alone.
+    @Test func newSplitViewUnderTheAddressBar() throws {
+        try AddressOptionsTests.with(["addressBarPlace": "always"]) {
+            try inWindow(["A", "B"]) { controller, tabs in
+                let root = controller.root
+                controller.placeAddress()
+                root.layoutSubtreeIfNeeded()
+                controller.newSplitView(nil)
+                root.layoutSubtreeIfNeeded()
+                #expect(root.stripsInBar && root.topBar.strips.map { $0.tab?.id } == [tabs[0].id])
+                let strip = try #require(root.topBar.strips.first)
+                #expect(controller.commandBarClickArea.contains(strip.convert(strip.bounds, to: root)))
+                controller.openLocation(nil)
+                #expect(controller.commandBar.mode == .editCurrent && root.tiles == nil && root.emptyPane == nil && !root.stripsInBar)
+                controller.commandBar.dismiss()
+                controller.newSplitView(nil)
+                controller.commandBar.debugActivate(CommandResult(kind: .switchTo(tabs[1].id), title: "", detail: ""))
+                root.layoutSubtreeIfNeeded()
+                #expect(root.topBar.strips.map { $0.tab?.id } == [tabs[0].id, tabs[1].id])
+            }
+        }
+    }
+
     /// Offered wherever a page can come beside this one, a favorite too: not on a new tab's empty page.
     @Test func newSplitViewIsOfferedWhereOpenInSplitViewIs() throws {
         try inWindow(["A"]) { controller, tabs in

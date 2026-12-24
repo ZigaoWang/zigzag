@@ -489,7 +489,7 @@ final class BrowserRootView: SpaceFrameView {
     var hasInPageMini: Bool { inPageMiniOwner != nil }
     /// Chrome this window draws over the page card has to win over the docked Mini, which is a separate window and is
     /// composited above everything here: the Mini is ordered out while one of these is over the card.
-    var coversInPageMini: Bool { (isSidebarFloatingVisible && (!isFolded || widenedCoversMini)) || topBarRevealed }
+    var coversInPageMini: Bool { (isSidebarFloatingVisible && (!isFolded || widenedCoversMini)) || topBarRevealed || emptyPane != nil }
     /// The docked Mini's frame in this view's terms, if one is docked (set by the window).
     var inPageMiniFrame: (() -> NSRect?)?
     /// The folded column widened would lie over the docked Mini; one clear of it stays as it is (#1010).
@@ -1410,9 +1410,13 @@ final class BrowserRootView: SpaceFrameView {
         }
     }
 
+    /// The pane New Split View opened, with no page and so no strip yet (#1055).
+    var emptyPane: Int? { didSet { if emptyPane != oldValue { needsLayout = true } } }
+
     /// Lays the panes out as `shape` (nil: one page). Panes that stay slide to their new places, new ones fade in
     /// beside, and ones that go stay where they are and fade while the rest grow over their place.
-    func setTiles(_ shape: TileShape?, animated: Bool) {
+    /// `barsOut`: how far out Autohide has each pane's bar, for a layout put back; none given, every bar is there.
+    func setTiles(_ shape: TileShape?, animated: Bool, barsOut: [CGFloat] = []) {
         guard shape != tiles else { return }
         let before = tiles?.regions.count ?? 1, after = shape?.regions.count ?? 1
         let old = paneCards.map(\.frame)
@@ -1421,8 +1425,8 @@ final class BrowserRootView: SpaceFrameView {
         // One that was on its way out and is back stays.
         paneCards.prefix(after).forEach { leavingCards.remove(ObjectIdentifier($0)) }
         // A new group starts with every bar there.
-        barOffset = 0
-        paneBarOffsets = Array(repeating: 0, count: after)
+        barOffset = after == 1 ? barsOut.first ?? 0 : 0
+        paneBarOffsets = after > 1 && barsOut.count == after ? barsOut : Array(repeating: 0, count: after)
         // Like the sidebar, a split moves the window's layout: it animates from the keyboard too.
         // Under a space swipe's picture the panes take their places at once: one still on its way to its half would
         // show through the seam between the picture's panes.
@@ -3408,6 +3412,7 @@ final class BrowserRootView: SpaceFrameView {
         overlay.frame = bounds
         if inPageMiniOwner != nil {
             inPageMiniDim?.frame = cardFrame
+            inPageMiniDim?.isHidden = emptyPane != nil
             onInPageMiniLayout?(cardFrame)
         }
         onLayoutChange?()
@@ -3624,7 +3629,8 @@ final class BrowserRootView: SpaceFrameView {
     /// still and its own controls and the strips cross-fade in place as the panes slide (the first pane's back, forward
     /// and reload come in where the bar's were); anything else changes at once.
     private func placeStrips(animated: Bool) {
-        let cards = cardsForBar
+        let bare = emptyPane.map { paneCards[$0] }
+        let cards = cardsForBar.filter { $0 !== bare }
         // A split's pages each have their own controls: the bar's stay out the whole time, zoomed or not.
         let stepsAside = chromeBarShown && tiles != nil
         guard cards != liftedCards || stepsAside != stripsInBar else { return }

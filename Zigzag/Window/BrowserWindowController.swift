@@ -530,12 +530,15 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             miniPlayer.tabsChanged()
         case .selection:
             if tabManager.selectedTab != nil { commandBar.pageArrived() }
+            // New Split View's empty pane is beside one page: on another, it goes with its bar.
+            if let newPane, newPane.tab.map({ $0 !== tabManager.selectedTab || !tabManager.takesNewSplit($0) }) ?? true { endNewSplit() }
             showSelectedTab()
             // An AI app's bar goes with the tab it's using.
             AgentControl.shared.refresh(self)
             // "Translating…" belongs to its tab: it goes on there quietly, and shows again when you're back.
             translationViewChanged()
         case .space:
+            endNewSplit()
             spaceChanged()
         case .content:
             updateNowPlaying()
@@ -1017,6 +1020,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             root.restPages()
             return
         }
+        endNewSplit()
         swipeLookShown = (id, share)
         for container in [root.sidebarContainer, edgeContainer].compactMap({ $0 }) { container.endLanding() }
         // A fresh picture of the page leaving, for when the fingers lift and the live page turns to the new space.
@@ -1183,7 +1187,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             let before = root.paneCards.enumerated().compactMap { i, card in i == 0 || !card.isHidden ? card.webView : nil }
                 .compactMap { ($0 as? BrowserWebView)?.owner }
             // Not from an unattended window: its video would come up on your screen from pages you never see.
-            if !isUnattended { SwitchSteps.time("mini player") { miniPlayer.switched(from: before, to: tab.map { tabManager.panes(of: $0) } ?? []) } }
+            // Nor as New Split View's page opens: the one it opens beside stays (`changePanes`).
+            if !isUnattended, !isFillingNewPane { SwitchSteps.time("mini player") { miniPlayer.switched(from: before, to: tab.map { tabManager.panes(of: $0) } ?? []) } }
             shownTab = tab
             selectedTabToken = tab?.changed.observe { [weak self] change in self?.selectedTabChanged(change) }
             if let tab, !tabManager.isShownElsewhere(tab), let webView = pageView(of: tab), window?.isKeyWindow == true, pageTakesKeys {
@@ -1565,6 +1570,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// the pane you're in.
     func toggleZoom(_ tab: Tab) {
         guard let pair = tabManager.split(for: tab) else { return }
+        endNewSplit()
         paneZoom.toggle(tab.id, in: pair.ids, places: pair.shape.regions)
         if paneZoom.isZoomed, tabManager.selectedTab !== tab { tabManager.select(tab) } else { showPages() }
         if paneZoom.isZoomed, let webView = tab.webView { window?.makeFirstResponder(webView) }
@@ -1657,10 +1663,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     static let autohideSettleDelay: TimeInterval = 0.2
 
     /// The pane a page is in: its place in the selected tab's group, one page with index 0.
-    func paneIndex(of tab: Tab) -> Int? {
-        guard let selected = tabManager.selectedTab else { return nil }
-        return tabManager.panes(of: selected).firstIndex { $0 === tab }
-    }
+    func paneIndex(of tab: Tab) -> Int? { shownPanes.firstIndex { $0 === tab } }
 
     /// A new gesture may move the bar again after one took it out.
     private func beginAutohideGesture(state: inout AutohidePaneState) {
@@ -1764,8 +1767,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The page shown in a pane: the selected tab, or its group's page there.
     private func shownPage(inPane index: Int) -> Tab? {
-        guard let selected = tabManager.selectedTab else { return nil }
-        let panes = tabManager.panes(of: selected)
+        let panes = shownPanes
         return panes.indices.contains(index) ? panes[index] : nil
     }
 
@@ -1934,7 +1936,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// size is for a page shown on its own: a split's panes share the window as they are.
     private func showPageSize() {
         let tab = tabManager.selectedTab
-        let size = tab.flatMap { tabManager.split(for: $0) } == nil ? tab?.developerInEffect.size : nil
+        let size = shownSplit == nil ? tab?.developerInEffect.size : nil
         // Dragging a grip beside the page gives it that size, as choosing one does.
         if size != nil, root.card.onResizePage == nil { root.card.onResizePage = { [weak self] size in self?.setPageSize(size) } }
         guard root.card.pageSize != size else { return }
@@ -1945,7 +1947,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// Whether a tab has the tools in the bar above its page: Site Controls shows them where it doesn’t.
     func showsDeveloperBarTools(for tab: Tab?) -> Bool {
         DeveloperBarTools.shows(isDevelopment: tab?.isDevelopment == true, showsInBar: DeveloperTools.showsInBar,
-                             inSplit: tab.flatMap { tabManager.split(for: $0) } != nil)
+                             inSplit: newPane != nil || tab.flatMap { tabManager.split(for: $0) } != nil)
     }
 
     /// A bar that comes or goes with the tab is laid out after the leaving pages are off and before the new ones are sized.
@@ -1959,8 +1961,104 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         showDeveloperBarTools()
     }
 
+    // MARK: New Split View's empty pane (#1055)
+
+    /// The pane the next page goes in, there while New Split View's bar is open. It's only on screen: no tab, nothing
+    /// in the list, in undo or in what's saved.
+    private struct NewPane {
+        /// The page it opened beside.
+        weak var tab: Tab?
+        let id: UUID
+        /// The split with `id` in the empty pane's place, as last shown.
+        var split: TabManager.SplitPair
+        /// The split there was, and how far out Autohide had its bars.
+        let before: TabManager.SplitPair?
+        let barsOut: [CGFloat]
+        let autohide: [Int: AutohidePaneState]
+        /// The keyboard was in a Mini docked over the page.
+        let miniHadKeys: Bool
+    }
+    private var newPane: NewPane?
+    /// The picked page is opening: the panes stay as they are until it's there.
+    private var isFillingNewPane = false
+
+    /// The split on screen, New Split View's empty pane in it.
+    private var shownSplit: TabManager.SplitPair? {
+        newPane?.split ?? tabManager.selectedTab.flatMap { tabManager.split(for: $0) }
+    }
+
+    /// The page in each pane on screen, in order; nil for the empty one.
+    private var shownPanes: [Tab?] {
+        if let newPane { return newPane.split.ids.map { tabManager.tab(with: $0) } }
+        return tabManager.selectedTab.map { tabManager.panes(of: $0) } ?? []
+    }
+
+    /// The tabs whose pages are on screen, in order.
+    var tabsOnScreen: [Tab] { shownPanes.compactMap { $0 } }
+
+    var commandBarPane: NSRect? {
+        guard let newPane, let index = newPane.split.ids.firstIndex(of: newPane.id) else { return nil }
+        let frames = root.tileFrames
+        return frames.indices.contains(index) ? frames[index] : nil
+    }
+
+    func commandBarSplits(beside tab: Tab?) {
+        guard !isFillingNewPane else { return }
+        guard let tab else { closeNewPane(); return }
+        guard newPane?.tab !== tab, tabManager.takesNewSplit(tab) else { return }
+        let id = UUID(), mini = inPageMini.record?.controller.window
+        let opened = NewPane(tab: tab, id: id, split: tabManager.newSplit(beside: tab, holding: id), before: tabManager.split(for: tab),
+                             barsOut: root.autohidesBar ? (0..<root.autohidePaneCount).map { root.autohideOffset(at: $0) } : [], autohide: autohidePanes,
+                             miniHadKeys: mini?.isKeyWindow == true)
+        // A docked Mini steps aside for the pane (`coversInPageMini`): the bar is in this window.
+        if opened.miniHadKeys { window?.makeKey() }
+        changePanes { newPane = opened }
+    }
+
+    private func closeNewPane() {
+        guard let closed = newPane else { return }
+        // Another tab is on its way in, or the window is going: nothing to put back.
+        guard !windowClosed, let tab = tabManager.selectedTab, tab === shownTab else { newPane = nil; return }
+        let isBack = tabManager.split(for: tab) == closed.before
+        changePanes(barsOut: isBack ? closed.barsOut : []) { newPane = nil }
+        if isBack { autohidePanes = closed.autohide }
+        if closed.miniHadKeys, window?.isKeyWindow == true { inPageMini.record?.controller.window?.makeKey() }
+    }
+
+    /// Runs `open`, which puts the picked page beside the one New Split View opened beside: it comes into the empty
+    /// pane, and nothing else moves. If none came, the panes close up.
+    func fillNewPane(_ open: () -> Void) {
+        guard newPane != nil else { open(); return }
+        isFillingNewPane = true
+        open()
+        isFillingNewPane = false
+        changePanes { newPane = nil }
+    }
+
+    /// New Split View's bar closes, and its empty pane with it.
+    func endNewSplit() {
+        if commandBar.isVisible, commandBar.mode == .split { commandBar.dismiss(restoringFocus: false) }
+    }
+
+    /// Shows the panes as `change` leaves them. A page that goes off the screen for it is left as going to another tab
+    /// leaves one, and comes back the same way.
+    private func changePanes(barsOut: [CGFloat] = [], _ change: () -> Void) {
+        let before = tabsOnScreen
+        change()
+        let after = tabsOnScreen
+        if !isUnattended, before.map(\.id) != after.map(\.id) { miniPlayer.switched(from: before, to: after) }
+        showPages(barsOut: barsOut)
+        paintTopBar()
+        root.layoutSubtreeIfNeeded()
+        // Under the page's strip, there or gone now.
+        findBar.reposition()
+    }
+
     /// Puts the selected tab in the page card, or the pages of its split or tile group side by side, each in a card.
-    private func showPages() {
+    /// `barsOut`: Autohide's bars, for a layout put back (`BrowserRootView.setTiles`).
+    private func showPages(barsOut: [CGFloat] = []) {
+        guard !isFillingNewPane else { return }
+        if let pane = newPane, let tab = pane.tab { newPane?.split = tabManager.newSplit(beside: tab, holding: pane.id) }
         // Before the page goes on its card, so it never takes the size of the page that was there.
         showPageSize()
         defer { showDeveloperBarTools() }
@@ -1970,17 +2068,22 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Its page was on this card and another window has taken it (#162): Reader closes, not left behind Show Here.
         if let readerTab, readerCard?.shownElsewhere == nil, tabManager.isShownElsewhere(readerTab) { closeReader() }
         let tab = tabManager.selectedTab
-        let pair = tab.flatMap { tabManager.split(for: $0) }
-        let pages = pair.map { $0.ids.compactMap { tabManager.tab(with: $0) } } ?? []
+        let pair = shownSplit
+        let pages: [Tab?] = pair?.ids.map { tabManager.tab(with: $0) } ?? []
+        // Every pane has its page, but for the empty one.
+        let isWhole = pair?.ids.enumerated().allSatisfy { pages[$0] != nil || $1 == newPane?.id } == true
+        let empty = isWhole ? newPane.flatMap { pair?.ids.firstIndex(of: $0.id) } : nil
         let cards = root.paneCards
+        root.emptyPane = empty
         // The zoom lasts while its group is on screen as it was; anything else (a swap, a move, another layout) puts
         // the pane back.
         // Going to another pane of it (a click on its part of the row) puts the zoomed one back too.
         if paneZoom.isZoomed, paneZoom.tabID != tab?.id { paneZoom.clear() }
-        let zoomed = paneZoom.index(in: pages.count == pair?.count ? pair?.ids : nil, places: pair?.shape.regions)
+        // New Split View's empty pane only holds the zoom back.
+        let zoomed = empty == nil ? paneZoom.index(in: isWhole ? pair?.ids : nil, places: pair?.shape.regions) : nil
         // Site Controls opened from a pane's strip sits under it: when the panes move (the split parts, a pane goes,
         // swaps or zooms), it would be left over nothing.
-        let layout = pages.count == pair?.count ? "\(pair?.ids ?? []) \(String(describing: pair?.shape)) \(zoomed ?? -1)" : ""
+        let layout = isWhole ? "\(pair?.ids ?? []) \(String(describing: pair?.shape)) \(zoomed ?? -1)" : ""
         if layout != shownPaneLayout {
             shownPaneLayout = layout
             autohidePanes.removeAll()
@@ -1993,14 +2096,18 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             // An AI app's strip belongs to the page in each pane.
             AgentControl.shared.refresh(self)
         }
-        if let tab, let pair, pages.count == pair.count {
-            root.setTiles(pair.shape, animated: true)
+        if let tab, let pair, isWhole {
+            root.setTiles(pair.shape, animated: true, barsOut: barsOut)
             root.setZoomedPane(zoomed, animated: true)
             root.isEmpty = false
-            let first = pages[0]
+            let first = pages[0] ?? tab
             for (i, card) in cards.enumerated() {
-                guard pages.indices.contains(i) else { clear(card); continue }
-                let page = pages[i]
+                guard pages.indices.contains(i), let page = pages[i] else {
+                    clear(card)
+                    if i == empty { card.isEmptyPane = true }
+                    continue
+                }
+                card.isEmptyPane = false
                 card.header.resetLayout.onClick = { [weak self] _ in self?.resetTileLayout(nil) }
                 card.header.orientation.onClick = { [weak self] _ in self?.toggleSplitOrientationWithUndo(first) }
                 card.header.swap.onClick = { [weak self] _ in self?.tabManager.swapSplit(for: first) }
@@ -2026,7 +2133,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 card.header.dress(for: page, in: pair.shape, vertical: pair.vertical, zoomed: i == zoomed)
                 card.showLoading(of: page)
                 // A split of two ends showing the other page; a tile group's pages part, this one shown.
-                let keep = pair.isGroup ? page : pages[i == 0 ? 1 : 0]
+                let keep = pair.isGroup ? page : pages[i == 0 ? 1 : 0] ?? page
                 card.header.close.onClick = { [weak self] _ in self?.unsplitWithUndo(page, keep: keep) }
                 card.header.closeTab.onClick = { [weak self] _ in self?.closeWithUndo(page) }
                 card.header.zoom.onClick = { [weak self] _ in self?.toggleZoom(page) }
@@ -2040,7 +2147,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             }
         } else {
             root.setZoomedPane(nil, animated: false)
-            root.setTiles(nil, animated: true)
+            root.setTiles(nil, animated: true, barsOut: barsOut)
             root.isEmpty = tab == nil
             if let tab, !tabManager.mayShow(tab) {
                 root.card.showElsewhere(tab) { [weak self] in self?.showHere(tab) }
@@ -2225,7 +2332,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The page you're working in: the whole page area, or in split view the focused pane.
     var focusedPaneFrame: NSRect {
-        guard let tab = tabManager.selectedTab, let pair = tabManager.split(for: tab), root.tiles != nil,
+        guard let tab = tabManager.selectedTab, let pair = shownSplit, root.tiles != nil,
               let index = pair.ids.firstIndex(of: tab.id) else { return root.cardFrame }
         let frames = root.tileFrames
         return frames.indices.contains(index) ? frames[index] : frames[0]
@@ -2248,7 +2355,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// In split view, clicking a pane makes its tab the one you're working in.
     func focusPane(at windowPoint: NSPoint) {
-        guard let tab = tabManager.selectedTab, let pair = tabManager.split(for: tab) else { return }
+        guard let tab = tabManager.selectedTab, let pair = shownSplit else { return }
         // A pane zoomed over the rest is the one you're in; a click beside it puts it back (the scrim's).
         guard !paneZoom.isZoomed else { return }
         // A pane's strip up in the bar above the page is that pane's too.
@@ -3281,7 +3388,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// The panes changed: Reader goes where its page went, and leaves with it.
     private func placeReader() {
         guard let reader else { return }
-        guard let card = readerPane else { closeReader(); return }
+        guard let card = readerPane else {
+            // Its pane is away only while New Split View's bar is open: it waits for it.
+            guard newPane != nil, let readerTab, newPane?.before?.contains(readerTab.id) == true else { closeReader(); return }
+            readerCard?.setOverlay(nil)
+            readerCard = nil
+            return
+        }
         guard card !== readerCard else { return }
         // Its choices hang under the button that is about to move.
         ReaderOptions.close(for: reader)
@@ -6022,6 +6135,10 @@ extension BrowserWindowController {
 extension BrowserWindowController: CommandBarHost {
     var commandBarOverlay: NSView { root.overlay }
     var commandBarPageFrame: NSRect { root.cardFrame }
+    /// With New Split View's empty pane, the pages' strips up in the bar too: they're the panes'.
+    var commandBarClickArea: NSRect {
+        newPane == nil ? root.cardFrame : root.tileTargets.reduce(root.cardFrame) { $0.union($1) }
+    }
     /// A split pane's address when asked for; else the address above the page, or the sidebar's while the sidebar
     /// shows docked; with neither, where the bar's address would be (#733).
     func commandBarAnchor(asked: NSView?) -> NSView? {
@@ -6091,8 +6208,9 @@ extension BrowserWindowController: CommandBarHost {
         if !opensOnWidenedAddress { root.reveal(false) }
     }
 
+    /// To the article, while Reader covers the page.
     func commandBarRestoreFocus() {
-        if let selectedWebView { window?.makeFirstResponder(selectedWebView) }
+        if let page = readerHere?.webView ?? selectedWebView { window?.makeFirstResponder(page) }
     }
 
     /// The Whole Screen's bar came down for the command bar; it goes with it.

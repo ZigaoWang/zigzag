@@ -860,6 +860,22 @@ struct TopBarTests {
         return (controller, manager, tab)
     }
 
+    /// New Split View's strips need the bar that Autohide took out; closed again, it's out as it was (#1055).
+    @Test func newSplitViewLeavesAnAutohideBarAsItWas() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("new-split")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        root.setAutohideOffset(root.maxBarOffset, at: 0)
+        let out = root.barOffset, page = root.cardFrame
+        #expect(out > 0)
+        controller.newSplitView(nil)
+        #expect(root.emptyPane == 1 && root.autohideOffset(at: 0) == 0 && root.autohideOffset(at: 1) == 0)
+        controller.commandBar.debugEscape()
+        #expect(root.tiles == nil && root.barOffset == out && root.cardFrame == page)
+    }
+
     /// The bar's travel takes its part of the scroll: the page scrolls back by it, and that scroll back is not the
     /// person's, so the page's own movement is what moves the bar.
     @Test func thePagesOwnMovementMovesTheBar() {

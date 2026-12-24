@@ -196,6 +196,12 @@ protocol CommandBarHost: AnyObject {
     var commandBarIsPrivate: Bool { get }
     /// The empty page's search field is where the bar opens: the bar takes its place at once, and leaves it at once.
     var commandBarStandsOnField: Bool { get }
+    /// New Split View's bar is open beside `tab`, or (nil) it isn't: the empty pane comes and goes with it (#1055).
+    func commandBarSplits(beside tab: Tab?)
+    /// The empty pane, in the overlay's coordinates; nil with none open.
+    var commandBarPane: NSRect? { get }
+    /// Where a click beside the bar closes it, for a bar over the page.
+    var commandBarClickArea: NSRect { get }
     /// Puts away whatever else floats here before the bar opens.
     func commandBarWillShow()
     /// Typing goes back to the page.
@@ -212,6 +218,9 @@ extension CommandBarHost {
     var commandBarAppearance: NSAppearance? { nil }
     var commandBarIsMovable: Bool { false }
     var commandBarStandsOnField: Bool { false }
+    func commandBarSplits(beside tab: Tab?) {}
+    var commandBarPane: NSRect? { nil }
+    var commandBarClickArea: NSRect { commandBarPageFrame }
     var commandBarBrowser: BrowserWindowController? { self as? BrowserWindowController }
     func commandBarOpen(_ kind: CommandResult.Kind, modifiers: NSEvent.ModifierFlags, editing: Bool) -> Bool { false }
     func commandBarDidHide() {}
@@ -400,28 +409,33 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         if !isVisible || mode != self.mode { isForEmptyWindow = mode == .newTab && host.commandBarTab == nil }
         if mode != .split { splitTab = nil } else if mode != self.mode || !isVisible { splitTab = host.commandBarTab }
+        let turnsSplit = isVisible && (mode == .split) != (self.mode == .split)
         self.mode = mode
         fetcher.isPrivate = host.commandBarIsPrivate
         fetcher.profile = host.commandBarProfile.id
         let opening = !isVisible
         if opening { standsOnField = host.commandBarStandsOnField && !isAnchored }
+        if opening { host.commandBarWillShow() }
+        host.commandBarSplits(beside: splitTab)
+        if turnsSplit {
+            position = movesOnce ? .standard : CommandBarPlacement.load()
+            scrim.frame = clickArea
+        }
         if !isVisible {
-            host.commandBarWillShow()
             isVisible = true
             let sources = CommandBarSources.current
             if sources.favorites || sources.pinnedTabs {
                 _ = CommandBarSearchIndexStore.shared.prepare(profileID: host.commandBarProfile.id)
             }
-            // The host may have made room for the bar: the edge panel widens beside its card (#560).
-            let card = host.commandBarPageFrame
             // The history of the profile the bar is used in. It may have changed since the bar was last open: nothing
             // found then is reused.
             history.use(host.commandBarProfile.history)
             history.reset()
             completionAsked = nil
             // Another window may have moved it.
-            position = standsOnField ? .standard : CommandBarPlacement.load()
-            scrim.frame = isAnchored ? host.commandBarOverlay.bounds : card
+            position = movesOnce ? .standard : CommandBarPlacement.load()
+            // The host may have made room for the bar: the edge panel widens beside its card (#560).
+            scrim.frame = clickArea
             host.commandBarOverlay.addSubview(scrim)
             host.commandBarOverlay.addSubview(panel)
             scrim.show()
@@ -481,6 +495,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         isVisible = false
         dropReturn()
         splitTab = nil
+        host.commandBarSplits(beside: nil)
         // Kept only for the new tab bar; opening something clears it (`activate`). In a keyword, with the keyword.
         unsent = mode == .newTab && !typed.isEmpty ? (keyword.map { "\($0.keyword) \(typed)" } ?? typed, Date()) : nil
         endKeyword()
@@ -508,14 +523,19 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     }
 
     func reposition() {
-        guard isVisible, let host else { return }
-        scrim.frame = isAnchored ? host.commandBarOverlay.bounds : host.commandBarPageFrame
+        guard isVisible, host != nil else { return }
+        scrim.frame = clickArea
         // The window got shorter than the list: drop the rows that no longer fit.
         if results.count > rowsThatFit { refreshResults(animated: false, source: "reposition") }
         panel.frame = panelFrame()
     }
 
     // MARK: Layout
+
+    private var clickArea: NSRect {
+        guard let host else { return .zero }
+        return isAnchored ? host.commandBarOverlay.bounds : host.commandBarClickArea
+    }
 
     private var listHeight: CGFloat {
         guard !results.isEmpty else { return 0 }
@@ -644,14 +664,16 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     static let fullHeight = Tokens.Metric.commandBarFieldHeight + listInset * 2
         + Tokens.Metric.commandBarRowHeight * CGFloat(Tokens.Metric.commandBarMaxRows) + Tokens.Space.x4
 
-    /// Opened from the empty page's field, in its place: dragged from there, it's moved for this once, and where it was
-    /// dragged to over a page stays as it was.
+    /// Opened from the empty page's field, in its place.
     private var standsOnField = false
+    /// In a place of its own, that field's or New Split View's pane: a drag moves it for this once, and where ⌘T opens stays.
+    private var movesOnce: Bool { standsOnField || mode == .split }
 
     private func placement(in host: CommandBarHost) -> CommandBarPlacement {
         CommandBarPlacement(bounds: host.commandBarOverlay.bounds, page: host.commandBarPageFrame,
                             minimumHeight: Tokens.Metric.commandBarFieldHeight + Self.listInset * 2 + Tokens.Metric.commandBarRowHeight * CGFloat(Self.minimumRows),
-                            home: standsOnField ? EmptyPagePlan.fieldFrame(in: host.commandBarPageFrame) : nil)
+                            home: standsOnField ? EmptyPagePlan.fieldFrame(in: host.commandBarPageFrame) : nil,
+                            pane: mode == .split ? host.commandBarPane : nil)
     }
 
     private var isMovable: Bool { isVisible && !isAnchored && host?.commandBarIsMovable == true }
@@ -705,13 +727,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         guard dragStart != nil else { return }
         dragStart = nil
         guides.show(x: nil, y: nil)
-        if !standsOnField { CommandBarPlacement.save(position) }
+        if !movesOnce { CommandBarPlacement.save(position) }
     }
 
     /// Animates back to the default position unless Reduce Motion is on.
     private func resetPosition() {
         position = .standard
-        if !standsOnField { CommandBarPlacement.save(position) }
+        if !movesOnce { CommandBarPlacement.save(position) }
         let from = panel.frame
         refitRows()
         let to = panelFrame()
@@ -1560,6 +1582,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let editing = mode == .editCurrent && host.commandBarTab != nil
         let searchedSite = scope
         let beside = mode == .split ? splitTab : nil
+        let isCommand = if case .action = result.kind { true } else { false }
         // An extension's keyword: the extension decides what happens, told where to open it.
         if case .omnibox(_, let content, _) = result.kind {
             let input = omniboxInput
@@ -1569,6 +1592,15 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             dismiss(restoringFocus: false)
             unsent = nil
             if let controller, let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
+            return
+        }
+        // What's picked opens in the empty pane, which stays until the page is in it.
+        if let beside, let controller, !isCommand {
+            controller.fillNewPane {
+                dismiss(restoringFocus: false)
+                openBeside(beside, result.kind, in: controller, searchedSite: searchedSite)
+            }
+            if let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
             return
         }
         dismiss(restoringFocus: false)
@@ -1581,12 +1613,6 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         if host.commandBarOpen(result.kind, modifiers: modifiers, editing: editing) { return }
         guard let controller else { return }
-        if let beside {
-            if case .action(let id) = result.kind { runAction(id); return }
-            openBeside(beside, result.kind, in: controller, searchedSite: searchedSite)
-            if let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
-            return
-        }
         let manager = controller.tabManager
         let inBackground = modifiers.contains(.command)
         // ⌥↩ on Switch to Tab: a second copy of that page in a new tab instead.

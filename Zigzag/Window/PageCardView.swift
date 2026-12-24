@@ -131,7 +131,9 @@ final class PageCardView: NSView {
     /// size of its own or a section: they stand on plain ground, so their edges show.
     var pageColor: NSColor? { pageSize == nil && !isSection && !showsSurface ? (webView as? BrowserWebView)?.owner?.pageColor : nil }
     /// The page isn't shown yet, or is Zigzag's error page: the card's own ground is in its place (`Tab.showsSpaceSurface`).
-    var showsSurface: Bool { pageSize == nil && !isSection && (webView as? BrowserWebView)?.owner?.showsSpaceSurface == true }
+    var showsSurface: Bool { isEmptyPane || pageSize == nil && !isSection && (webView as? BrowserWebView)?.owner?.showsSpaceSurface == true }
+    /// New Split View's pane with no page yet: the ground a page not shown yet has.
+    var isEmptyPane = false { didSet { if isEmptyPane != oldValue { refreshGround() } } }
     /// The page's colour, unless clear: a card cannot be a hole for the page behind it.
     private var solidPageColor: NSColor? {
         guard let pageColor, pageColor.alphaComponent > 0.01 else { return nil }

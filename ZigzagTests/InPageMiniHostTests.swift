@@ -221,6 +221,25 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// New Split View's empty pane is under a docked Mini, a window over the page: it and its dim step aside, and come
+    /// back with Esc (#1055).
+    @Test func aDockedMiniStepsAsideForNewSplitView() throws {
+        try inWindow { browser, tab in
+            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
+                                                in: browser, by: .page, dockedIn: browser)
+            browser.inPageMini.debugAdopt(mini, from: tab)
+            browser.newSplitView(nil)
+            browser.root.layoutSubtreeIfNeeded()
+            #expect(browser.root.emptyPane == 1)
+            #expect(mini.isCoveredInDock && browser.root.inPageMiniDim?.isHidden == true)
+            browser.commandBar.debugEscape()
+            browser.root.layoutSubtreeIfNeeded()
+            #expect(!mini.isCoveredInDock && browser.root.inPageMiniDim?.isHidden == false)
+            #expect(mini.isDockedInPage && browser.root.tiles == nil)
+            browser.inPageMini.closeShown(animated: false)
+        }
+    }
+
     @Test func thePeekWaitsForTheSidebarToTuckAway() async throws {
         try await inWindowAsync { browser, tab in
             let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,

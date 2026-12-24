@@ -1064,7 +1064,15 @@ import Testing
         let full = item.isKept && item.count == TileShape.maxPanes
         #expect(item.controller.validateMenuItem(key) == !full, "\(item.label): New Split View")
         guard !full else { return }
-        let address = item.base.address("new", 0)
+        let address = item.base.address("new", 0), root = item.controller.root
+        // Closed again, the empty pane leaves the item as it was.
+        let tiles = root.tiles, library = Library.shared.snapshot, open = item.manager.allTabs.map(\.id)
+        item.controller.newSplitView(nil)
+        let widened = root.tiles
+        #expect(root.emptyPane != nil && widened != nil && widened != tiles, "\(item.label): an empty pane opens")
+        item.controller.commandBar.debugEscape()
+        #expect(root.emptyPane == nil && root.tiles == tiles, "\(item.label): and goes")
+        #expect(Library.shared.snapshot == library && item.manager.allTabs.map(\.id) == open, "\(item.label): with nothing changed")
         try item.undoing("New Split View", tabs: false) {
             item.controller.newSplitView(nil)
             #expect(item.controller.commandBar.isVisible && item.controller.commandBar.mode == .split, "\(item.label): the bar opens")
@@ -1074,6 +1082,7 @@ import Testing
             let shown = try #require(item.manager.split(for: page), "\(item.label): side by side")
             let added = try #require(item.manager.selectedTab)
             #expect(added.url == address && shown.contains(added.id), "\(item.label): the new page is in it")
+            #expect(root.tiles == widened && root.emptyPane == nil, "\(item.label): in the empty pane's place")
             let now = try item.now()
             switch item.count {
             case 1:

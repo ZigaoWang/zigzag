@@ -528,6 +528,23 @@ struct ReaderInSplitTests {
         }
     }
 
+    /// New Split View beside it: the article stays over its page, with the empty pane there, closed again and filled (#1055).
+    @Test func readerStaysOverItsPageBesideNewSplitView() async throws {
+        try await inWindow(split: false) { shown in
+            let (controller, manager) = (shown.controller, shown.manager)
+            let reader = try #require(shown.reader)
+            controller.newSplitView(nil)
+            #expect(controller.root.emptyPane == 1 && shown.isOverItsPage)
+            controller.commandBar.debugEscape()
+            #expect(controller.root.tiles == nil && shown.reader === reader && shown.isOverItsPage)
+            #expect(controller.window?.firstResponder === reader.webView)
+            controller.newSplitView(nil)
+            controller.commandBar.debugActivate(CommandResult(kind: .switchTo(shown.other.id), title: "", detail: ""))
+            #expect(manager.split(for: shown.story)?.ids == [shown.story.id, shown.other.id])
+            #expect(controller.isShowingReader && shown.isOverItsPage)
+        }
+    }
+
     /// Its page parted from the split while you're in the other one: Reader goes, and says so.
     @Test func readerLeavesWithItsPage() async throws {
         try await inWindow(split: true) { shown in
