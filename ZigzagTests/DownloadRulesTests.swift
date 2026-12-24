@@ -1262,6 +1262,8 @@ struct DownloadRuleTests {
         }
         #expect(try note(under: handoff).hasPrefix("File saves the download in Zigzag first"))
         #expect(try note(under: parameters).hasPrefix("A JSON array."))
+        // How the Token field's text gets into them.
+        #expect(try note(under: parameters).contains("{secret}"))
     }
 
     /// The Keep in dropdown is only for Open; Save rules keep their folder field.

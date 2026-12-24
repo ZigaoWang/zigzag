@@ -231918,85 +231918,85 @@
         }
       }
     },
-    "A JSON array. Tokens are filled in." : {
-      "comment" : "Under the parameters of a JSON-RPC download rule.",
+    "A JSON array. The tokens listed below are filled in, and {secret} is what’s in the Token field. aria2 over JSON-RPC needs no {secret}." : {
+      "comment" : "Under the parameters of a JSON-RPC download rule. The tokens listed below are placeholders like {link}; Token is the name of the field under this note, for a service's own token. Keep {secret} as it is.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein JSON-Array. Tokens werden ausgefüllt."
+            "value" : "Ein JSON-Array. Die unten aufgeführten Tokens werden ausgefüllt, und {secret} ist der Inhalt des Felds „Token“. aria2 über JSON-RPC braucht kein {secret}."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un array JSON. Los tokens se rellenan."
+            "value" : "Un array JSON. Los tokens de la lista de abajo se rellenan y {secret} es lo que hay en el campo «Token». aria2 por JSON-RPC no necesita {secret}."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un tableau JSON. Les jetons sont remplacés par leur valeur."
+            "value" : "Un tableau JSON. Les jetons de la liste ci-dessous sont remplacés par leur valeur, et {secret} est le contenu du champ « Jeton ». aria2 en JSON-RPC n’a pas besoin de {secret}."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un array JSON. I token vengono compilati."
+            "value" : "Un array JSON. I token elencati sotto vengono compilati e {secret} è il contenuto del campo “Token”. aria2 via JSON-RPC non ha bisogno di {secret}."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "JSON配列です。トークンは置き換えられます。"
+            "value" : "JSON配列です。下に示すトークンは置き換えられ、{secret}には「トークン」欄の内容が入ります。JSON-RPCで使うaria2には{secret}は不要です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "JSON 배열입니다. 토큰이 채워집니다."
+            "value" : "JSON 배열입니다. 아래에 나열된 토큰이 채워지고, {secret}은 ‘토큰’ 필드의 내용입니다. JSON-RPC로 사용하는 aria2에는 {secret}이 필요 없습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een JSON-array. Tokens worden ingevuld."
+            "value" : "Een JSON-array. De tokens hieronder worden ingevuld en {secret} is wat er in het veld ‘Token’ staat. aria2 via JSON-RPC heeft geen {secret} nodig."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tablica JSON. Tokeny są uzupełniane."
+            "value" : "Tablica JSON. Tokeny z listy poniżej są uzupełniane, a {secret} to zawartość pola „Token”. aria2 przez JSON-RPC nie potrzebuje {secret}."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um array JSON. Os tokens são preenchidos."
+            "value" : "Um array JSON. Os tokens listados abaixo são preenchidos, e {secret} é o que está no campo “Token”. O aria2 via JSON-RPC não precisa de {secret}."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Массив JSON. Токены подставляются."
+            "value" : "Массив JSON. Токены из списка ниже подставляются, а {secret} — это содержимое поля «Токен». Для aria2 по JSON-RPC {secret} не нужен."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir JSON dizisi. Belirteçler doldurulur."
+            "value" : "Bir JSON dizisi. Aşağıda listelenen belirteçler doldurulur; {secret} ise “Belirteç” alanındaki değerdir. JSON-RPC üzerinden aria2 için {secret} gerekmez."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一个 JSON 数组。令牌会自动填入。"
+            "value" : "一个 JSON 数组。下面列出的令牌会自动填入，{secret} 是“令牌”栏里的内容。通过 JSON-RPC 使用 aria2 时不需要 {secret}。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一個 JSON 陣列。權杖會自動填入。"
+            "value" : "一個 JSON 陣列。下面列出的權杖會自動填入，{secret} 是「權杖」欄位裡的內容。透過 JSON-RPC 使用 aria2 時不需要 {secret}。"
           }
         }
       }

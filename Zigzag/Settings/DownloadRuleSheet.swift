@@ -235,8 +235,8 @@ enum DownloadRuleSheet {
             parametersView = parameters
             actionRows.append(FormSheet.Row(label: String(localized: "Parameters", comment: "Label of the parameters field in a JSON-RPC download rule's sheet."),
                                             view: parameters, height: 110))
-            actionRows.append(.note(String(localized: "A JSON array. Tokens are filled in.",
-                                           comment: "Under the parameters of a JSON-RPC download rule.")))
+            actionRows.append(.note(String(localized: "A JSON array. The tokens listed below are filled in, and {secret} is what’s in the Token field. aria2 over JSON-RPC needs no {secret}.",
+                                           comment: "Under the parameters of a JSON-RPC download rule. The tokens listed below are placeholders like {link}; Token is the name of the field under this note, for a service's own token. Keep {secret} as it is.")))
             let secret = FilledField(placeholder: String(localized: "Token, if the service asks for one", comment: "Placeholder of the token field in a JSON-RPC download rule's sheet. It's kept in the Keychain."), secure: true)
             secret.stringValue = existing.flatMap { HandoffSecrets.secret(for: $0.id) } ?? ""
             secret.toolTip = String(localized: "Kept in the Keychain", comment: "Tooltip on the token field of a JSON-RPC download rule's sheet.")

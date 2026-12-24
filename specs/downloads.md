@@ -244,7 +244,7 @@
   Test: HandoffPlaceTests.aFileHandoffRowNamesThePlaceInItsOwnSentence
 - Hand off switched in a rule's sheet → Save handoffs to shows for File and hides for URL, at once.
   Test: DownloadRuleTests.switchingHandOffShowsWhereHandoffsAreSaved
-- A rule's sheet → says what File does right under Hand off, and what a service's parameters take right under Parameters.
+- A rule's sheet → says what File does right under Hand off, and what a service's parameters take right under Parameters, `{secret}` for the Token field's text included.
   Test: DownloadRuleTests.theSheetsNotesSitUnderWhatTheyExplain
 - A service rule whose Endpoint has no `http://` or `https://`, or whose Parameters aren't a JSON array → Add and Save stay greyed, following the typing, and their tooltip and the marked field's say what's needed; a rule already saved keeps running as it is until it's edited.
   Test: DownloadRuleTests.aServiceRuleThatCouldNeverWorkIsHeldBack
