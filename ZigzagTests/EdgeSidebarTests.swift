@@ -380,6 +380,40 @@ struct EdgeSidebarTests {
         #expect(Library.shared.spaces.map(\.id) == before)
     }
 
+    /// The bars of a drag in the panel, between the spaces' keys and between favorites, are the accent of the space it
+    /// shows, given a color after it came out: the panel itself is no space's window.
+    @Test func aDragsBarsInThePanelTakeItsSpacesColor() async throws {
+        try await panelWithTiles { controller, manager, space in
+            for name in ["c", "d"] {
+                manager.favoriteTab(manager.newTab(url: URL(string: "https://example.test/bars/\(name)"), spaceID: space), at: 0)
+            }
+            let second = Library.shared.addSpace(name: "Second", color: .sky).id
+            EdgeSidebar.shared.show(on: display, for: controller)
+            let mirror = try #require(controller.edgeSidebar)
+            #expect(await until { mirror.dot(for: space) != nil && mirror.dot(for: second) != nil })
+            mirror.window?.contentView?.layoutSubtreeIfNeeded()
+            Library.shared.setHue(0.33, intensity: 0.8, for: space)
+            let accent = mirror.cgColor(Brand.Theme.of(Library.shared.space(space)).accent)
+            try #require(accent != mirror.cgColor(Brand.Theme.brand.accent))
+            /// The bar on show in a view: two points wide, as nothing else there is.
+            func bar(in view: NSView?) throws -> ColorView {
+                try #require(view?.subviews.first { $0 is ColorView && !$0.isHidden && $0.frame.width == 2 } as? ColorView)
+            }
+            let last = try #require(mirror.dot(for: second))
+            mirror.debugSpaceDrag("begin 0")
+            defer { mirror.debugSpaceDrag("cancel") }
+            mirror.debugSpaceDrag("move \(last.convert(last.bounds, to: nil).maxX)")
+            #expect(try bar(in: last.superview).layer?.backgroundColor == accent)
+            let grid = mirror.favorites
+            let tile = try #require(grid.tileIDs.first.flatMap(grid.tile(for:)))
+            let frame = tile.convert(tile.bounds, to: nil)
+            grid.isDropTarget = true
+            defer { grid.isDropTarget = false }
+            grid.hoverDrop(at: NSPoint(x: frame.maxX + 1, y: frame.midY), carrying: nil)
+            #expect(try bar(in: grid).layer?.backgroundColor == accent)
+        }
+    }
+
     /// Puts a window well away from the test's display, whatever size the real screen is.
     private func moveOff(_ controller: BrowserWindowController) throws {
         let window = try #require(controller.window)

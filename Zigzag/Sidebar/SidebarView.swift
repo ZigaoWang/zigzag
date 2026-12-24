@@ -1590,7 +1590,10 @@ final class SidebarView: NSView {
         favorites.addSubview(pinnedLine)
         favorites.addSubview(pinnedTiles)
         favorites.below = pinnedTiles
-        for grid in [favorites, pinnedTiles] { grid.isInList = { [weak self] point in self?.list.isPointInPinnedSection(point) == true } }
+        for grid in [favorites, pinnedTiles] {
+            grid.isInList = { [weak self] point in self?.list.isPointInPinnedSection(point) == true }
+            grid.dropAccent = { [weak self] in self?.dropAccent }
+        }
         list.pinnedTile = { [weak self] id in self?.pinnedTiles.tile(for: id) }
         // Settings › Sidebar › Sidebar size: the address and favorites take their new heights, the list moves.
         sizeObserver = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
@@ -2650,6 +2653,9 @@ final class SidebarView: NSView {
         drag.copy.land(on: drag.dot)
     }
 
+    /// The accent of the space this sidebar shows. The one from the screen edge is in a panel, which is no space's window.
+    private var dropAccent: NSColor { Brand.Theme.of(currentSpaceID.flatMap { Library.shared.space($0) }).accent }
+
     /// The bar in the gap before dot `slot` (after the last for the end); nil hides it.
     private func placeSpaceDropBar(_ slot: Int?) {
         guard let slot, let first = dots.first, let last = dots.last else { spaceDropBar.isHidden = true; return }
@@ -2657,7 +2663,7 @@ final class SidebarView: NSView {
         let x = slot < dots.count ? dots[slot].frame.minX : last.frame.maxX
         let width: CGFloat = 2, height = max(Tokens.Space.x2, size - 12)
         if spaceDropBar.superview == nil { dotStrip.addSubview(spaceDropBar) }
-        spaceDropBar.color = Brand.Theme.for(self).accent
+        spaceDropBar.color = dropAccent
         let room = spaceDropBar.superview?.bounds.width ?? x
         Tokens.Motion.withoutAnimation {
             spaceDropBar.frame = NSRect(x: min(max(x - width / 2, 0), room - width), y: first.frame.midY - height / 2, width: width, height: height)

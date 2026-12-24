@@ -56,6 +56,8 @@ final class FavoritesView: NSView {
     private let dropTile = FavoriteTile(bookmark: nil)
     /// Where a tab carried over the grid would go between tiles, as the tab list shows it with a line.
     private let dropBar = ColorView()
+    /// The bar's color, from the sidebar this grid is in.
+    var dropAccent: (() -> NSColor?)?
     /// While a tab or pinned page is carried over the grid. As in the tab list, nothing moves: a bar shows where it
     /// would go, and the middle of a tile offers to open the two side by side as one favorite.
     var isDropTarget = false {
@@ -221,7 +223,7 @@ final class FavoritesView: NSView {
 
     /// The bar in the gap before tile `index` (after the last one for the end), the height of its row.
     private func placeBar(at index: Int) {
-        dropBar.color = Brand.Theme.for(self).accent
+        dropBar.color = dropAccent?() ?? Brand.Theme.for(self).accent
         // One column: a line across it between two tiles.
         if foldedSide != nil {
             let above = index > 0 ? tiles[index - 1].frame : nil, below = index < tiles.count ? tiles[index].frame : nil
