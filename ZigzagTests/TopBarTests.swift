@@ -1031,6 +1031,26 @@ struct TopBarTests {
         return try #require(NSEvent(cgEvent: cg))
     }
 
+    /// Fingers put down to stop a gliding page, without moving, hold the bar as moving ones do (#1059).
+    @Test func fingersThatOnlyRestHoldTheBar() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("rest")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let part = root.autohideTravel(at: 0) * 3 / 4
+        controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
+        for phase: Int64 in [1, 4] { controller.noteScrollGesture(try fingers(phase), inPane: 0) }
+        controller.pageScrolled(to: 0, trusted: true, editing: false)
+        controller.pageScrolled(to: part, trusted: true, editing: false)
+        controller.noteScrollGesture(try fingers(128), inPane: 0)
+        controller.settleAutohide()
+        #expect(root.autohideOffset(at: 0) == part, "they rest on the trackpad")
+        controller.noteScrollGesture(try fingers(8), inPane: 0)
+        controller.settleAutohide()
+        #expect(root.autohideOffset(at: 0) == root.autohideTravel(at: 0), "lifted without a scroll")
+    }
+
     /// With the pointer resting near the window's top, the bar follows a scroll up as anywhere else, comes in under
     /// the pointer, isn't taken from under it, and left part way there slides all the way in.
     @Test func aPartShownBarUnderThePointerComesAllTheWayIn() throws {

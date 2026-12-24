@@ -1736,6 +1736,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if event.phase == .began {
             beginAutohideGesture(state: &state)
             state.gestureActive = true
+        } else if event.phase == .mayBegin {
+            // Fingers resting, as they do to stop a page still gliding: no new gesture yet, but they hold the bar (#1059).
+            state.gestureActive = true
         } else if event.phase == .changed, !state.gestureActive {
             // Some devices send a change without a began; treat it as the gesture's start.
             beginAutohideGesture(state: &state)
