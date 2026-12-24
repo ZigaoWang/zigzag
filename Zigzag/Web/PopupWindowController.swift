@@ -1185,9 +1185,14 @@ extension PopupWindowController: PageOverlay, PageOwner {
         let observation = webView.observe(\.url) { _, _ in MainActor.assumeIsolated { body() } }
         return SignalToken { observation.invalidate() }
     }
+    /// The tab that opened it while that's open, else the front one of the window it came from, past any pop-up between.
+    private var tabBehind: Tab? {
+        if let opener, !opener.isClosed { return opener }
+        return parentPopUp?.tabBehind ?? WindowManager.shared.promptHost(for: parentWindow)?.promptFrontTab
+    }
     /// Over the page that opened the pop-up; `PasswordCapture` asks once this window has closed.
     func askToSave(_ kind: SavePasswordPrompt.Kind, origin: Origin, password: SecretString) {
-        guard let tab = opener ?? WindowManager.shared.promptHost(for: parentWindow)?.promptFrontTab, !tab.isClosed, !tab.isPrivate else { return }
+        guard let tab = tabBehind, !tab.isClosed, !tab.isPrivate else { return }
         SavePasswordPrompt.show(kind, origin: origin, password: password, in: tab, fromPopUp: true)
     }
 }

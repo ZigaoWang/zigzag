@@ -462,7 +462,11 @@ struct PasswordMenuTests {
     private func openPopUp(_ site: URL, from tab: Tab, store: WKWebsiteDataStore? = nil) async throws -> PopupWindowController {
         let opener = try await loaded(tab), configuration = opener.configuration
         if let store { configuration.websiteDataStore = store }
-        let webView = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: opener.window, opener: tab)
+        return try await openPopUp(site, configuration: configuration, parent: opener.window, opener: tab)
+    }
+
+    private func openPopUp(_ site: URL, configuration: WKWebViewConfiguration, parent: NSWindow?, opener: Tab?) async throws -> PopupWindowController {
+        let webView = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: parent, opener: opener)
         let popup = try #require(PopupWindowController.showing(webView))
         await load(site.appendingPathComponent("signin"), in: webView)
         return popup
@@ -689,6 +693,22 @@ struct PasswordMenuTests {
             popup.window?.close()
             try await Task.sleep(for: .milliseconds(500))
             #expect(!asksToSave(in: app))
+        }
+    }
+
+    /// A pop-up opened from another one with no tab of its own, and one whose tab has closed since, never asked.
+    @Test(arguments: [false, true]) func aPopUpWithNoOpenTabAsksOverTheWindowItCameFrom(fromAPopUp: Bool) async throws {
+        try await withPopUp(form(password: "current-password", button: "Sign in")) { app, first, _ in
+            let site = try #require(URL(string: "/", relativeTo: first.webView.url)?.absoluteURL)
+            let closed = Tab(url: nil, title: "Closed", spaceID: app.tab.spaceID)
+            closed.close()
+            let popup = try await openPopUp(site, configuration: first.webView.configuration, parent: fromAPopUp ? first.window : app.window,
+                                            opener: fromAPopUp ? nil : closed)
+            defer { popup.window?.close() }
+            try await signIn(popup.webView)
+            popup.webViewDidClose(popup.webView)
+            #expect(await until { asksToSave(in: app) })
+            withExtendedLifetime(closed) {}
         }
     }
 

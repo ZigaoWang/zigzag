@@ -61,6 +61,8 @@
 - Sign in on a site's pop-up window → once the site takes it, or the pop-up closes itself, the same question comes up as the pop-up closes, over the page that opened it, and stays while that page is on its own site.
   Test: PasswordMenuTests.aSignInPopUpThatClosesItselfOffersToSave
   Test: PasswordMenuTests.aPopUpYouCloseOnceSignedInOffersToSave
+- A pop-up no tab opened, or whose tab has closed → the question comes up over the front tab of the window it came from, past any pop-up between.
+  Test: PasswordMenuTests.aPopUpWithNoOpenTabAsksOverTheWindowItCameFrom
 - A pop-up closed by you, or by a Cancel in it or in the page that opened it, before the site answered → nothing is offered.
   Test: PasswordMenuTests.aPopUpClosedBeforeTheSiteAnswersOffersNothing
   Test: PasswordMenuTests.aCancelThatLeadsToAnotherPageOffersNothing
