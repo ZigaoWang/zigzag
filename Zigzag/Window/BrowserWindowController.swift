@@ -2684,7 +2684,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func translationToast(_ tab: Tab, _ text: String, symbol: String, action: (title: String, run: () -> Void)? = nil,
                                   duration: TimeInterval, announces: Bool = true) {
         if let mini = translationMini(tab) {
-            Toast.show(text, symbol: symbol, action: action, duration: duration, over: mini.overlay, area: mini.overlay.bounds, announces: announces, owner: tab.webView)
+            Toast.show(text, symbol: symbol, action: action, duration: duration, over: mini.overlay, area: mini.promptToastPlace.area, announces: announces, owner: tab.webView)
         } else {
             Toast.show(text, symbol: symbol, action: action, duration: duration, owner: tab.webView, announces: announces, in: self)
         }
@@ -2751,7 +2751,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             if let site { self?.translationDeclined.insert(site) }
         }
         if let mini = translationMini(tab) {
-            Toast.show(text, symbol: "translate", action: translate, options: options, duration: 6, closes: true, over: mini.overlay, area: mini.overlay.bounds, onClose: declined)
+            Toast.show(text, symbol: "translate", action: translate, options: options, duration: 6, closes: true, over: mini.overlay, area: mini.promptToastPlace.area, onClose: declined)
             return
         }
         // Another toast, like Undo, stays up: the offer comes once it has gone.

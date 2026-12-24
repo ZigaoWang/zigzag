@@ -496,6 +496,26 @@ struct FileViewerShots {
         #expect(controller.findBarHeaderHeight == 0)
     }
 
+    /// What Translate Page says over a file in Zigzag Mini, which can stay up a while, is under the file's bar too.
+    @Test func translatingAFileInZigzagMiniSpeaksUnderItsBar() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        // Nothing but code, which is never translated: it says so, whatever this Mac's language.
+        let notes = folder.appendingPathComponent("Notes.md")
+        try Data("```\nlet a = 1\n```\n".utf8).write(to: notes)
+        let (controller, _, manager) = try await window(dark: false)
+        defer { controller.window?.close(); manager.invalidate() }
+        let mini = MiniWindowController.open(url: notes)
+        defer { mini.window?.close() }
+        _ = try await shown(in: mini.tab, file: notes)
+        controller.translatePage(tab: mini.tab)
+        func toast() -> ToastView? { mini.overlay.subviews.compactMap { $0 as? ToastView }.first }
+        for _ in 0..<250 where toast() == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(try #require(toast()).frame.minY == FileHeaderView.height + Tokens.Space.x3)
+    }
+
     /// The size of the page's dark ink in WebKit's own picture of it, in points.
     private func ink(_ web: WKWebView) async throws -> CGSize {
         let picture = try await web.takeSnapshot(configuration: nil)
