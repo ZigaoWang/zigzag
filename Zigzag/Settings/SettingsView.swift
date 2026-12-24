@@ -6105,6 +6105,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             javaScript.selectedIndex = SiteJavaScript.isAllowed ? 0 : 1
             cookieBanners.selectedIndex = CookieBanners.Mode.allCases.firstIndex(of: CookieBanners.mode) ?? 0
             privatePinsToggle.isOn = SidebarView.pinsInPrivateWindows
+            downloadsAskToggle.isOn = SitePermissions.asksBeforeDownloads
         }
         if isBuilt(.tabs) {
             controlTabRow?.detailText = Self.controlTabDetail

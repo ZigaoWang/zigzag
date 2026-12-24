@@ -204,8 +204,9 @@ struct SettingsPageTests {
     /// What's chosen in another window's Settings, or on another Mac, shows once this window is in front again (#1057).
     @Test func choicesMadeElsewhereShowOnceTheWindowIsBack() throws {
         let suite = "SettingsPageTests-\(UUID().uuidString)"
-        let launch = LaunchChoice.defaults, standard = UserDefaults.standard
+        let launch = LaunchChoice.defaults, permissions = SitePermissions.defaults, standard = UserDefaults.standard
         LaunchChoice.defaults = try #require(UserDefaults(suiteName: suite))
+        SitePermissions.defaults = LaunchChoice.defaults
         let switches: [(pane: SettingsPane, row: String, key: String)] = [
             (.general, "Install updates automatically", "SUAutomaticallyUpdate"), (.general, "Beta updates", "BetaUpdates"),
             (.privacy, "Show Favorites and pinned tabs in private windows", SidebarView.privatePinsKey),
@@ -216,6 +217,7 @@ struct SettingsPageTests {
             for (key, value) in kept { standard.set(value, forKey: key) }
             LaunchChoice.defaults.removeScratchSuite(suite)
             LaunchChoice.defaults = launch
+            SitePermissions.defaults = permissions
         }
         standard.removeObject(forKey: "TranslateInto")
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -232,16 +234,18 @@ struct SettingsPageTests {
         let toggles: [Toggle] = try switches.map { try control($0.row, in: $0.pane) }
         let onLaunch: DropdownButton = try control("On launch", in: .general)
         let into: DropdownButton = try control("Translate pages into", in: .translation)
+        let asks: Toggle = try control("Ask before a site downloads files", in: .privacy)
         settings.debugShowLanguages([("de", "German"), ("fr", "French")])
-        #expect(onLaunch.selectedIndex == 0 && into.selectedIndex == 0)
+        #expect(onLaunch.selectedIndex == 0 && into.selectedIndex == 0 && !asks.isOn)
 
         let flipped = toggles.map { !$0.isOn }
         for (index, item) in switches.enumerated() { standard.set(flipped[index], forKey: item.key) }
         LaunchChoice.choice = .fresh
         PageTranslator.chosenLanguage = "fr"
+        SitePermissions.asksBeforeDownloads = true
         NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
         #expect(toggles.map(\.isOn) == flipped)
-        #expect(onLaunch.selectedIndex == 1 && into.selectedIndex == 2)
+        #expect(onLaunch.selectedIndex == 1 && into.selectedIndex == 2 && asks.isOn)
     }
 
     /// A space's tabs are counted in every window but a private one, so one open elsewhere never reads Empty (#1057).
