@@ -92,6 +92,44 @@ extension ExtensionScriptTests {
         #expect(context.evaluateScript("window.__zigzagTap === undefined")?.toBool() == true)
     }
 
+    /// Web Audio takes an element once and for good, and hears only silence from a streamed one: paused or still empty
+    /// when the capture begins, it's left to play where it does.
+    @Test func aPausedStreamedVideoIsNeverRouted() throws {
+        let url = try #require(Bundle.main.url(forResource: "tab-capture", withExtension: "js"))
+        let source = try String(contentsOf: url, encoding: .utf8)
+        let context = JSContext()!
+        context.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+        context.evaluateScript("""
+        var HTMLMediaElement = class { constructor(name, address) { this.name = name; this.paused = true; this.currentSrc = address; } };
+        var __streamed = new HTMLMediaElement('streamed', 'blob:https://example.com/media');
+        var __empty = new HTMLMediaElement('empty', ''), __later = new HTMLMediaElement('later', '');
+        var __file = new HTMLMediaElement('file', 'data:audio/wav;base64,AAAA');
+        var __routed = [], __onPlay = null, __answer = '';
+        var window = {};
+        var document = { documentElement: {}, querySelectorAll: () => [__streamed, __empty, __later, __file],
+                         addEventListener: (name, listener) => { __onPlay = listener; }, removeEventListener: () => {} };
+        var MutationObserver = class { observe() {} disconnect() {} };
+        const node = () => ({ connect: () => {}, disconnect: () => {} });
+        var AudioContext = class {
+          constructor() { this.state = 'running'; this.destination = {}; }
+          createGain() { return node(); }
+          createScriptProcessor() { return node(); }
+          createMediaElementSource(element) { __routed.push(element.name); return node(); }
+        };
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+        new AsyncFunction('tap', 'stop', \(Self.quoted(source)))('test', false)
+          .then((answer) => { __answer = JSON.stringify(answer); }, (e) => { __answer = 'failed: ' + e.message; });
+        """)
+        #expect(context.objectForKeyedSubscript("__answer")?.toString() == "{\"tapped\":1,\"streamed\":false}")
+        #expect(context.evaluateScript("__routed.join()")?.toString() == "file")
+        // Played: the streamed one, and an empty one that turned out streamed, still aren't touched.
+        context.evaluateScript("__onPlay({ target: __streamed }); __empty.currentSrc = 'blob:https://example.com/next'; __onPlay({ target: __empty });")
+        #expect(context.evaluateScript("__routed.join()")?.toString() == "file")
+        // An empty one that turned out to be a file is.
+        context.evaluateScript("__later.currentSrc = 'data:audio/wav;base64,AAAA'; __onPlay({ target: __later });")
+        #expect(context.evaluateScript("__routed.join()")?.toString() == "file,later")
+    }
+
     @Test func stoppingTabCaptureRestoresSoundEvenAfterMediaBecomesStreamed() throws {
         let url = try #require(Bundle.main.url(forResource: "tab-capture", withExtension: "js"))
         let source = try String(contentsOf: url, encoding: .utf8)

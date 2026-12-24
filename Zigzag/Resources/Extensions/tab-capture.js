@@ -48,6 +48,9 @@ const attach = (element) => {
   let source = state.sources.get(element);
   if (!source) {
     if (!sameSite(element)) return;
+    // Streamed (above), or with nothing to play yet, which may turn out streamed: looked at again once it plays.
+    const address = element.currentSrc || element.src || '';
+    if (address.startsWith('blob:') || (!address && !element.srcObject)) return;
     // Already taken by the page's own Web Audio (it can only be taken once): the page-world half hears it there.
     try { source = ctx.createMediaElementSource(element); } catch (e) { return; }
     source.connect(ctx.destination);
