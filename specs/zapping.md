@@ -7,6 +7,8 @@
   Test: SiteBoostsTests.aFrameIsZappedRatherThanClicked
 - Zap an element with a class name or id a kept selector can't hold, like Tailwind's `@container` → it's kept by its other names, else its place on the page, and hidden like any other.
   Test: SiteBoostsTests.namesASelectorCantHoldAreLeftOut
+- Click something Zap Element can't keep a selector for → “That can’t be zapped. Try something around it.”
+  Test: SiteBoostsTests.anElementThatCantBeKeptSaysSo
 - Zap an element → it's named by what it says about itself: its aria-label, title or alt, else its heading or first line of text.
   Test: SiteBoostsTests.zapsAreNamedByWhatTheElementSays
 - A zap from before names were kept → named from its selector, like #list › li.

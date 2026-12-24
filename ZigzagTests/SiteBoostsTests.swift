@@ -447,6 +447,45 @@ struct SiteBoostsTests {
         #expect(try await run("document.elementFromPoint(100, 120).id") as? String == "ad")
     }
 
+    /// An element whose selector is too long to keep says it can't be zapped, instead of nothing (#1057).
+    @Test func anElementThatCantBeKeptSaysSo() async throws {
+        try await withDefaults {
+            let name = String(repeating: "panel-", count: 6)
+            let deep = String(repeating: "<div class='\(name)a \(name)b'>", count: 8) + "<b>Deep</b>" + String(repeating: "</div>", count: 8)
+            let html = "<!doctype html><title>deep</title><body><div id='one'>\(deep)</div><div id='two'>\(deep)</div></body>"
+            let server = try LocalPageServer { _, _ in LocalPageServer.Reply.html(html) }
+            defer { server.stop() }
+            let address = try await server.start()
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tab = Tab(url: nil, title: "Deep", spaceID: space)
+            manager.adopt([tab], in: space)
+            manager.select(tab)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+            defer {
+                ZapPicker.current?.stop()
+                controller.window?.close()
+            }
+            _ = tab.load(address)
+            let webView = tab.ensureWebView()
+            let loaded = await waitFor { !webView.isLoading && webView.title == "deep" && !tab.isLoading }
+            #expect(loaded)
+            func says() -> String? {
+                controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing }?.label.stringValue
+            }
+            ZapPicker.start(in: tab, controller: controller)
+            #expect(says() == ZapPicker.hint)
+            _ = try await webView.callAsyncJavaScript("window.__zigzagZap.pick(document.querySelector('#two b')); return true", arguments: [:], in: nil,
+                                                      contentWorld: PageBoosts.world)
+            let said = await waitFor { says()?.hasPrefix("That can’t be zapped.") == true }
+            #expect(said)
+            #expect(SiteBoosts.sites.isEmpty)
+        }
+    }
+
     @Test func zapsAreNamedByWhatTheElementSays() async throws {
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
         await load("""

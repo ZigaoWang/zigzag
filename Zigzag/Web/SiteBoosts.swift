@@ -874,18 +874,19 @@ final class ZapPicker: NSObject, WKScriptMessageHandler {
               let body = message.body as? [String: Any] else { return }
         if body["done"] != nil { stop(); return }
         guard let tab, SiteBoosts.site(of: message.webView?.url) == site else { return }
-        if let selector = body["zap"] as? String {
-            Self.zap(selector, name: body["name"] as? String, site: site, in: tab)
-        } else if body["failed"] != nil, let controller = self.controller {
+        if let selector = body["zap"] as? String, Self.zap(selector, name: body["name"] as? String, site: site, in: tab) { return }
+        if body["zap"] != nil || body["failed"] != nil, let controller = self.controller {
             Toast.show(String(localized: "That can’t be zapped. Try something around it.", comment: "Toast when the element clicked with Zap Element can't be named well enough to hide on later visits."),
                        symbol: "scope", in: controller)
         }
     }
 
-    /// Hides `selector` on the site now and on later visits (in a private window, only there).
-    static func zap(_ selector: String, name: String? = nil, site: String, in tab: Tab) {
-        guard SiteBoosts.zap(selector, name: name, forSite: site, privateStore: tab.privateStore) else { return }
+    /// Hides `selector` on the site now and on later visits (in a private window, only there). False if it can't be kept.
+    @discardableResult
+    static func zap(_ selector: String, name: String? = nil, site: String, in tab: Tab) -> Bool {
+        guard SiteBoosts.zap(selector, name: name, forSite: site, privateStore: tab.privateStore) else { return false }
         PageBoosts.refresh(tab)
+        return true
     }
 
     /// Shows `selector` again on the site now and on later visits (in a private window, only there).
