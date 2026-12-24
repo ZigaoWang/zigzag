@@ -1,10 +1,377 @@
 import AppKit
+import Foundation
 import Testing
 import WebKit
 @testable import Zigzag
 
 @MainActor
+@Suite(.serialized)
 struct PermissionPromptTests {
+    private func withPermissionsDefaults<T>(_ body: () async throws -> T) async throws -> T {
+        try await withIsolatedSitePermissions {
+            let suite = "PermissionPromptTests-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            let before = SitePermissions.defaults
+            SitePermissions.defaults = defaults
+            defer {
+                SitePermissions.defaults = before
+                defaults.removeScratchSuite(suite)
+            }
+            return try await body()
+        }
+    }
+
+    private func prompt(_ host: PromptTestHost, origin: String = "https://prompt.example", subject: String = "camera",
+                        scopes: [PermissionScope]? = [.page, .oneDay, .site], defaultScope: PermissionScope = .site,
+                        canRemember: Bool = true, remembersByDefault: Bool = true,
+                        answered: @escaping () -> PermissionAnswer? = { nil }) -> Task<PermissionAnswer?, Never> {
+        Task { @MainActor in
+            await PermissionPrompt.ask(host: "prompt.example", origin: origin, answerKey: origin, what: "your \(subject)",
+                                       symbol: "video.fill", in: host, tab: host.tab, title: "Use your \(subject)",
+                                       actions: [.deny, .allow], canRemember: canRemember, remembersByDefault: remembersByDefault,
+                                       allowDelay: 0, scopes: scopes, defaultScope: defaultScope, answered: answered)
+        }
+    }
+
+    @Test func aScopeQuestionOffersThisTimeOneDayAndAlways() {
+        #expect(PermissionScope.page.title == "This time")
+        #expect(PermissionScope.oneDay.title == "For One Day")
+        #expect(PermissionScope.site.title == "Always on this site")
+        let oneDay = PermissionPrompt.answer(for: .allow, scope: .oneDay, canRemember: true)
+        #expect(oneDay?.action == "allow")
+        #expect(oneDay?.remember == false)
+        #expect(oneDay?.scope == .oneDay)
+        let site = PermissionPrompt.answer(for: .allow, scope: .site, canRemember: true)
+        #expect(site?.remember == true)
+        #expect(site?.scope == .site)
+        let privateAnswer = PermissionPrompt.answer(for: .allow, scope: .site, canRemember: false)
+        #expect(privateAnswer?.remember == false)
+        #expect(privateAnswer?.scope == .page)
+        let deny = PermissionPrompt.answer(for: .deny, scope: .oneDay, canRemember: true)
+        #expect(deny?.action == "deny")
+        #expect(deny?.remember == false)
+        #expect(deny?.scope == .oneDay)
+        #expect(PermissionPrompt.answer(for: .cancel, scope: .oneDay, canRemember: true) == nil)
+        #expect(PermissionPrompt.answer(for: .cancel, rememberChecked: true, canRemember: true) == nil)
+        let once = PermissionPrompt.answer(for: .allow, rememberChecked: false, canRemember: true)
+        #expect(once?.remember == false)
+        #expect(once?.scope == .page)
+        let always = PermissionPrompt.answer(for: .allow, rememberChecked: true, canRemember: true)
+        #expect(always?.remember == true)
+        #expect(always?.scope == .site)
+    }
+
+    @Test func aScopedCancelAnswersNothing() async throws {
+        #expect(PermissionPrompt.answer(for: .cancel, scope: .oneDay, canRemember: true) == nil)
+        #expect(PermissionPrompt.answer(for: .cancel, rememberChecked: true, canRemember: true) == nil)
+        let host = PromptTestHost()
+        defer { host.close() }
+        let task = prompt(host)
+        #expect(await promptWaitForShowing(in: host))
+        #expect(PermissionPrompt.debugFinish(nil, in: host) == nil)
+        #expect(await task.value == nil)
+    }
+
+    @Test func aOneDayAnswerIsNotRemembered() async throws {
+        try await withPermissionsDefaults {
+            let origin = "https://one-day.example", tab = Tab(url: URL(string: origin), spaceID: UUID())
+            let allowed = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: false, scope: .oneDay),
+                                                          subject: PermissionSubject.media(.camera), origin: origin, tab: tab,
+                                                          isPrivate: false, profile: Profile.defaultID)
+            #expect(allowed)
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: origin, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) != nil)
+            #expect(SitePermissions.choice(.camera, origin: origin, profile: Profile.defaultID) == .allow)
+            #expect(tab.permissionAnswers.answer(key: origin, kind: "camera") == nil)
+        }
+    }
+
+    @Test func aSiteScopeAnswerIsRemembered() async throws {
+        try await withPermissionsDefaults {
+            let origin = "https://site-scope.example"
+            #expect(SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: true, scope: .site),
+                                                   subject: PermissionSubject.media(.camera), origin: origin, tab: nil,
+                                                   isPrivate: false, profile: Profile.defaultID))
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: origin, profile: Profile.defaultID) == "allow")
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) == nil)
+        }
+    }
+
+    @Test func aOneDayDenyIsPageOnly() async throws {
+        try await withPermissionsDefaults {
+            let origin = "https://deny-one-day.example", tab = Tab(url: URL(string: origin), spaceID: UUID())
+            #expect(!SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: false, scope: .oneDay),
+                                                    subject: PermissionSubject.media(.camera), origin: origin, tab: tab,
+                                                    isPrivate: false, profile: Profile.defaultID))
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: origin, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.rowChoice(.camera, origin: origin, profile: Profile.defaultID) == .ask)
+            #expect(tab.permissionAnswers.answer(key: origin, kind: "camera") == false)
+        }
+    }
+
+    @Test func aPrivateOrUnrememberableQuestionKeepsOnlyThisTime() {
+        let site = PermissionPrompt.answer(for: .allow, scope: .site, canRemember: false)
+        #expect(site?.scope == .page)
+        #expect(site?.remember == false)
+        let oneDay = PermissionPrompt.answer(for: .allow, scope: .oneDay, canRemember: false)
+        #expect(oneDay?.scope == .page)
+        #expect(oneDay?.remember == false)
+        let old = PermissionPrompt.answer(for: .allow, rememberChecked: true, canRemember: false)
+        #expect(old?.scope == .page)
+        #expect(old?.remember == false)
+    }
+
+    @Test func aPrivatePromptShowsNoScopeAndKeepsThisTime() async throws {
+        try await withPermissionsDefaults {
+            let host = PromptTestHost(isPrivate: true)
+            defer { host.close() }
+            let task = prompt(host, origin: "https://private-prompt.example", subject: "camera", defaultScope: .site, canRemember: true)
+            #expect(await promptWaitForShowing(in: host))
+            #expect(PermissionPrompt.debugScopeHidden(in: host))
+            #expect(!PermissionPrompt.debugRememberVisible(in: host))
+            try await Task.sleep(for: .milliseconds(10))
+            let pressed = PermissionPrompt.debugPress("Allow", in: host)
+            #expect(pressed?.scope == .page)
+            #expect(pressed?.remember == false)
+            let answer = await task.value
+            #expect(answer?.scope == .page)
+            #expect(answer?.remember == false)
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: "https://private-prompt.example", profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://private-prompt.example", profile: Profile.defaultID) == nil)
+        }
+    }
+
+    @Test func aUnsupportedPromptKeepsRemember() async throws {
+        try await withPermissionsDefaults {
+            let host = PromptTestHost()
+            defer { host.close() }
+            let origin = "https://downloads-prompt.example"
+            let task = Task { @MainActor in
+                await PermissionPrompt.ask(host: "downloads.example", origin: origin, answerKey: origin, what: "files",
+                                           symbol: "arrow.down.circle", in: host, tab: host.tab,
+                                           actions: [.deny, .allow], canRemember: true, remembersByDefault: false,
+                                           allowDelay: 0, scopes: nil, answered: { nil })
+            }
+            #expect(await promptWaitForShowing(in: host))
+            #expect(PermissionPrompt.debugScopeHidden(in: host))
+            #expect(PermissionPrompt.debugRememberVisible(in: host))
+            PermissionPrompt.debugRemember(true, in: host)
+            try await Task.sleep(for: .milliseconds(10))
+            let pressed = PermissionPrompt.debugPress("Allow", in: host)
+            #expect(pressed?.remember == true)
+            #expect(pressed?.scope == .site)
+            let answer = await task.value
+            #expect(answer?.remember == true)
+            #expect(answer?.scope == .site)
+            #expect(SitePermissions.rememberAnswer(answer!, subject: PermissionSubject.downloads, origin: origin,
+                                                   tab: host.tab, isPrivate: false, profile: Profile.defaultID))
+            #expect(SitePermissions.action(PermissionSubject.downloads, origin: origin, profile: Profile.defaultID) == "allow")
+        }
+    }
+
+    @Test func aUnsupportedEarlyAndInFlightRememberPreservesSite() async throws {
+        let host = PromptTestHost()
+        defer { host.close() }
+        let origin = "https://early-remember.example"
+        let early = await prompt(host, origin: origin, subject: "files", scopes: nil, canRemember: true,
+                                 answered: { PermissionAnswer(action: "allow", remember: true) }).value
+        #expect(early?.scope == .site)
+        #expect(early?.remember == true)
+
+        let first = prompt(host, origin: origin, subject: "files", scopes: nil, canRemember: true)
+        #expect(await promptWaitForShowing(in: host))
+        let second = prompt(host, origin: origin, subject: "files", scopes: nil, canRemember: true)
+        let finished = PermissionPrompt.debugFinish(PermissionAnswer(action: "allow", remember: true), in: host)
+        #expect(finished?.scope == .site)
+        #expect(await first.value?.scope == .site)
+        #expect(await second.value?.scope == .site)
+        #expect(await second.value?.remember == true)
+
+        let privateHost = PromptTestHost(isPrivate: true)
+        defer { privateHost.close() }
+        let clamped = await prompt(privateHost, origin: "https://private-early.example", subject: "files", scopes: nil,
+                                   canRemember: true, answered: { PermissionAnswer(action: "allow", remember: true) }).value
+        #expect(clamped?.scope == .page)
+        #expect(clamped?.remember == false)
+    }
+
+    @Test func aRecheckAndInFlightTemporaryAnswerStaysOneDay() async throws {
+        try await withPermissionsDefaults {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            let origin = "https://recheck-temp.example"
+            #expect(SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: false, scope: .oneDay),
+                                                   subject: PermissionSubject.notifications, origin: origin, tab: nil,
+                                                   isPrivate: false, profile: Profile.defaultID))
+            let expiry = start.addingTimeInterval(SitePermissions.temporaryLifetime)
+            #expect(SitePermissions.temporaryGrant(for: .notifications, origin: origin, profile: Profile.defaultID)?.expiresAt == expiry)
+            let recheck = SitePermissions.knownAnswer(
+                site: SitePermissions.permanentNotifications(origin: origin, profile: Profile.defaultID),
+                page: nil,
+                temporary: SitePermissions.temporaryAction(PermissionSubject.notifications, origin: origin, profile: Profile.defaultID) != nil)
+            #expect(recheck?.scope == .oneDay)
+            #expect(recheck?.remember == false)
+
+            let host = PromptTestHost()
+            defer { host.close() }
+            let answer = { SitePermissions.knownAnswer(
+                site: SitePermissions.permanentNotifications(origin: origin, profile: Profile.defaultID),
+                page: nil,
+                temporary: SitePermissions.kept(SitePermissions.temporaryAction(PermissionSubject.notifications, origin: origin, profile: Profile.defaultID), for: host.tab) != nil) }
+            let early = await prompt(host, origin: origin, subject: "notifications", answered: answer).value
+            #expect(early?.scope == .oneDay)
+            #expect(early?.remember == false)
+
+            let first = prompt(host, origin: origin, subject: "notifications", scopes: [.page, .oneDay, .site], defaultScope: .site)
+            #expect(await promptWaitForShowing(in: host))
+            let second = prompt(host, origin: origin, subject: "notifications", scopes: [.page, .oneDay, .site], defaultScope: .site)
+            #expect(PermissionPrompt.debugSelectScope(.oneDay, in: host))
+            try await Task.sleep(for: .milliseconds(10))
+            let pressed = PermissionPrompt.debugPress("Allow", in: host)
+            #expect(pressed?.scope == .oneDay)
+            let firstAnswer = await first.value
+            let secondAnswer = await second.value
+            #expect(firstAnswer?.scope == .oneDay)
+            #expect(firstAnswer?.remember == false)
+            #expect(secondAnswer?.scope == .oneDay)
+            #expect(secondAnswer?.remember == false)
+            if let secondAnswer {
+                #expect(SitePermissions.rememberAnswer(secondAnswer, subject: PermissionSubject.notifications, origin: origin,
+                                                       tab: host.tab, isPrivate: false, profile: Profile.defaultID))
+            }
+            #expect(SitePermissions.temporaryGrant(for: .notifications, origin: origin, profile: Profile.defaultID)?.expiresAt == expiry)
+        }
+    }
+
+    @Test func aHeadlessPromptRecheckIgnoresTemporaryGrant() async throws {
+        try await withPermissionsDefaults {
+            let library = Library.shared
+            let space = library.headlessSpace()
+            let profile = try #require(library.directory.headless)
+            defer {
+                _ = library.removeProfile(profile.id)
+                library.finishedRemovingProfile(profile.id)
+            }
+            let origin = "https://headless-prompt.example"
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            let suiteDefaults = SitePermissions.defaults
+            suiteDefaults.set(["\(origin)|notifications": ["action": "allow", "expiresAt": start.addingTimeInterval(3600).timeIntervalSince1970]],
+                              forKey: ProfileKey.sitePermissionTemporary.name(in: profile.id))
+            let tab = Tab(url: URL(string: origin), spaceID: space.id)
+            #expect(tab.profile.getsYourData == false)
+            #expect(SitePermissions.notifications(origin: origin, tab: tab, profile: profile.id) == nil)
+            let known = { SitePermissions.knownAnswer(
+                site: SitePermissions.permanentNotifications(origin: origin, profile: profile.id),
+                page: nil,
+                temporary: SitePermissions.kept(SitePermissions.temporaryAction(PermissionSubject.notifications, origin: origin, profile: profile.id), for: tab) != nil) }
+            #expect(known() == nil)
+
+            let host = PromptTestHost(tab: tab)
+            defer { host.close() }
+            let task = prompt(host, origin: origin, subject: "notifications", answered: known)
+            #expect(await promptWaitForShowing(in: host))
+            PermissionPrompt.debugAnswer(PermissionAnswer(action: "deny", remember: false), in: host)
+            #expect(await task.value?.action == "deny")
+
+            #expect(SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: false, scope: .oneDay),
+                                                   subject: PermissionSubject.notifications, origin: "https://headless-fallback.example",
+                                                   tab: tab, isPrivate: false, profile: profile.id))
+            #expect(suiteDefaults.dictionary(forKey: ProfileKey.sitePermissionTemporary.name(in: profile.id))?["https://headless-fallback.example|notifications"] == nil)
+        }
+    }
+
+    @Test func aScopeDropdownIsVisibleWithDefaultAndHidesRemember() async throws {
+        let host = PromptTestHost()
+        defer { host.close() }
+        let siteTask = prompt(host, origin: "https://scope-default-site.example", subject: "camera", defaultScope: .site)
+        #expect(await promptWaitForShowing(in: host))
+        #expect(!PermissionPrompt.debugScopeHidden(in: host))
+        #expect(PermissionPrompt.debugScopeTitles(in: host) == ["This time", "For One Day", "Always on this site"])
+        #expect(PermissionPrompt.debugSelectedScope(in: host) == .site)
+        #expect(!PermissionPrompt.debugRememberVisible(in: host))
+        PermissionPrompt.debugFinish(nil, in: host)
+        _ = await siteTask.value
+
+        let screenTask = prompt(host, origin: "https://scope-default-screen.example", subject: "screen", defaultScope: .page)
+        #expect(await promptWaitForShowing(in: host))
+        #expect(PermissionPrompt.debugSelectedScope(in: host) == .page)
+        #expect(PermissionPrompt.debugScopeTitles(in: host) == ["This time", "For One Day", "Always on this site"])
+        PermissionPrompt.debugFinish(nil, in: host)
+        _ = await screenTask.value
+    }
+
+    @Test func aScopeSurvivesPressAndFinish() async throws {
+        let host = PromptTestHost()
+        defer { host.close() }
+        let first = prompt(host, origin: "https://scope-press.example", subject: "camera")
+        #expect(await promptWaitForShowing(in: host))
+        #expect(PermissionPrompt.debugSelectScope(.oneDay, in: host))
+        try await Task.sleep(for: .milliseconds(10))
+        let pressed = PermissionPrompt.debugPress("Allow", in: host)
+        #expect(pressed?.scope == .oneDay)
+        #expect(pressed?.remember == false)
+        let firstAnswer = await first.value
+        #expect(firstAnswer?.scope == .oneDay)
+        #expect(firstAnswer?.remember == false)
+
+        let second = prompt(host, origin: "https://scope-finish.example", subject: "camera")
+        #expect(await promptWaitForShowing(in: host))
+        #expect(PermissionPrompt.debugSelectScope(.oneDay, in: host))
+        let finished = PermissionPrompt.debugFinish(PermissionAnswer(action: "allow", remember: false, scope: .oneDay), in: host)
+        #expect(finished?.scope == .oneDay)
+        #expect(finished?.remember == false)
+        #expect(await second.value?.scope == .oneDay)
+
+        let third = prompt(host, origin: "https://scope-site.example", subject: "camera")
+        #expect(await promptWaitForShowing(in: host))
+        #expect(PermissionPrompt.debugSelectScope(.site, in: host))
+        try await Task.sleep(for: .milliseconds(10))
+        let sitePressed = PermissionPrompt.debugPress("Allow", in: host)
+        #expect(sitePressed?.scope == .site)
+        #expect(sitePressed?.remember == true)
+        #expect(await third.value?.scope == .site)
+
+        let privateHost = PromptTestHost(isPrivate: true)
+        defer { privateHost.close() }
+        let privateTask = prompt(privateHost, origin: "https://scope-private.example", subject: "camera")
+        #expect(await promptWaitForShowing(in: privateHost))
+        try await Task.sleep(for: .milliseconds(10))
+        let privatePressed = PermissionPrompt.debugPress("Allow", in: privateHost)
+        #expect(privatePressed?.scope == .page)
+        #expect(await privateTask.value?.scope == .page)
+    }
+
+    @Test func aKnownTemporaryAnswerKeepsItsScope() {
+        let answer = SitePermissions.knownAnswer(site: nil, page: nil, temporary: true)
+        #expect(answer?.action == "allow")
+        #expect(answer?.remember == false)
+        #expect(answer?.scope == .oneDay)
+        let kept = SitePermissions.knownAnswer(site: true, page: false, temporary: true)
+        #expect(kept?.action == "allow")
+        #expect(kept?.remember == true)
+        #expect(kept?.scope == .site)
+        let blocked = SitePermissions.knownAnswer(site: false, page: true, temporary: true)
+        #expect(blocked?.action == "deny")
+        #expect(blocked?.remember == true)
+        #expect(blocked?.scope == .site)
+    }
+
+    @Test func aScopeDropdownKeepsFocusAndFits() async throws {
+        let host = PromptTestHost()
+        defer { host.close() }
+        let task = prompt(host, origin: "https://scope-fit.example", subject: "location")
+        #expect(await promptWaitForShowing(in: host))
+        let frames = PermissionPrompt.debugFrames(in: host)
+        #expect(frames["scope"] != "hidden")
+        #expect(frames["scope"] != nil)
+        #expect(PermissionPrompt.debugScopeTitles(in: host).count == 3)
+        #expect(PermissionPrompt.debugSelectedScope(in: host) == .site)
+        PermissionPrompt.debugFinish(nil, in: host)
+        _ = await task.value
+    }
+
     @Test func denyComesFirstAndTheProminentYesLast() {
         let ordered = PermissionPrompt.actions(for: [.allow, .alternate("browser", "Open in Browser"), .deny])
         #expect(ordered.map(\.id) == ["deny", "browser", "allow"])
@@ -322,4 +689,49 @@ struct PermissionPromptTests {
         #expect(PermissionPrompt.menuAnswer(choices, index: 0, accepts: false, remember: true, scopeIndex: 0) == nil)
         #expect(PermissionPrompt.menuAnswer(choices, index: 3, accepts: true, remember: false, scopeIndex: 0) == nil)
     }
+}
+
+@MainActor
+final class PromptTestHost: PromptHost {
+    let window: NSWindow?
+    let overlay = FlippedView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+    let tab: Tab?
+    let privateWindow: Bool
+
+    init(isPrivate: Bool = false, tab: Tab? = nil) {
+        privateWindow = isPrivate
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = overlay
+        self.window = window
+        self.tab = tab ?? Tab(url: URL(string: "https://prompt.example"), spaceID: UUID())
+    }
+
+    func close() {
+        window?.close()
+    }
+
+    var promptOverlay: NSView { overlay }
+    func pageFrame(showing tab: Tab) -> NSRect? { NSRect(x: 100, y: 100, width: 600, height: 400) }
+    var focusedPaneFrame: NSRect { NSRect(x: 100, y: 100, width: 600, height: 400) }
+    var promptFrontTab: Tab? { tab }
+    func promptHolds(_ tab: Tab) -> Bool { tab === self.tab }
+    func promptShows(_ tab: Tab) -> Bool { tab === self.tab }
+    var promptIsPrivate: Bool { privateWindow }
+    var promptAccent: NSColor { .controlAccentColor }
+    func observePromptTabs(_ body: @escaping () -> Void) -> SignalToken? { nil }
+    var promptPageViews: [NSView] { [] }
+    func clearForPrompt() {}
+    var promptIsCovered: Bool { false }
+    var promptAnchor: NSView? { nil }
+}
+
+@MainActor
+func promptWaitForShowing(in host: PromptHost, timeout: Double = 5) async -> Bool {
+    for _ in 0..<Int(timeout / 0.02) {
+        if PermissionPrompt.isShowing(in: host) { return true }
+        try? await Task.sleep(for: .milliseconds(20))
+    }
+    return PermissionPrompt.isShowing(in: host)
 }

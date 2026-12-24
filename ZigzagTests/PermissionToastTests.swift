@@ -25,4 +25,13 @@ struct PermissionToastTests {
         #expect(PermissionToast.symbol("popups") == nil)
         #expect(PermissionToast.symbol("apps") == nil)
     }
+
+    @Test func aOneDayAnswerSaysItCanBeChanged() {
+        #expect(PermissionToast.line(remembered: false, temporary: true) == "Allowed for one day. You can change this in Site Controls.")
+    }
+
+    @Test func aExistingToastLinesStillCompileAndMatch() {
+        #expect(PermissionToast.line(remembered: true) == "Allowed. You can change this in Site Controls.")
+        #expect(PermissionToast.line(remembered: false) == "Allowed for this page. You can change this in Site Controls.")
+    }
 }

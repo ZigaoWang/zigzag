@@ -17,9 +17,13 @@ enum PermissionToast {
         }
     }
 
-    /// Remembered: kept for the site. Otherwise for this page only. Both name Site Controls, where it's changed.
-    static func line(remembered: Bool) -> String {
-        remembered
+    /// Remembered for the site, allowed for one day, or for this page only. All name Site Controls, where it's changed.
+    static func line(remembered: Bool, temporary: Bool = false) -> String {
+        if temporary {
+            return String(localized: "Allowed for one day. You can change this in Site Controls.",
+                          comment: "Toast after a site's permission question is answered Allow for one day. Its symbol shows which permission (camera, microphone, location).")
+        }
+        return remembered
             ? String(localized: "Allowed. You can change this in Site Controls.",
                      comment: "Toast after a site's permission question is answered Allow with Remember checked. Its symbol shows which permission (camera, microphone, location).")
             : String(localized: "Allowed for this page. You can change this in Site Controls.",
@@ -27,11 +31,11 @@ enum PermissionToast {
     }
 
     /// Shows it, if the grant has a window to show it over. Private windows say nothing, since they keep nothing.
-    static func show(_ subject: String, remembered: Bool, origin: String, tab: Tab?) {
+    static func show(_ subject: String, remembered: Bool, temporary: Bool = false, origin: String, tab: Tab?) {
         guard let symbol = symbol(subject), !(tab?.isPrivate ?? false) else { return }
         guard let controller = tab.flatMap(WindowManager.shared.window(of:))
             ?? WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
         if let tab, !controller.promptShows(tab) { return }
-        Toast.show(line(remembered: remembered), symbol: symbol, duration: 3, owner: controller.root.overlay, in: controller)
+        Toast.show(line(remembered: remembered, temporary: temporary), symbol: symbol, duration: 3, owner: controller.root.overlay, in: controller)
     }
 }

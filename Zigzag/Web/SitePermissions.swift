@@ -600,7 +600,8 @@ enum SitePermissions {
         }
         // Allowed: say where to take it back (#545). Blocking needs no note; the page simply doesn't get it.
         if answer.action != "deny" {
-            PermissionToast.show(subject, remembered: answer.remember && !keepsNothing, origin: origin, tab: tab)
+            PermissionToast.show(subject, remembered: scope == .site && !keepsNothing, temporary: scope == .oneDay && !keepsNothing,
+                                 origin: origin, tab: tab)
         }
         return answer.action != "deny"
     }
@@ -1229,7 +1230,8 @@ enum SitePermissions {
         tab?.profile.getsYourData == false ? nil : answer()
     }
 
-    /// Asked like the camera, Remember checked to start. A private window never shows them anyway.
+    /// Asked like the camera, with This time, For One Day or Always on this site to start. A private window never shows
+    /// them anyway.
     static func requestNotifications(origin: String, window: NSWindow?, isPrivate: Bool, tab: Tab? = nil,
                                      profile: UUID) async -> Bool? {
         if let known = notifications(origin: origin, tab: tab, profile: profile) { return known }
@@ -1238,9 +1240,11 @@ enum SitePermissions {
                                                 title: String(localized: "Show notifications", comment: "A site's permission question, without its question mark. The site wants to show notifications."),
                                                 actions: [.deny, .allow], canRemember: true,
                                                 remembersByDefault: remembersByDefault(PermissionSubject.notifications),
+                                                scopes: [.page, .oneDay, .site], defaultScope: .site,
                                                 answered: {
-                                                    knownAnswer(site: kept(notifications(origin: origin, profile: profile), for: tab),
-                                                                page: tab?.permissionAnswers.answer(key: origin, kind: "notifications"))
+                                                    knownAnswer(site: kept(permanentNotifications(origin: origin, profile: profile), for: tab),
+                                                                page: tab?.permissionAnswers.answer(key: origin, kind: "notifications"),
+                                                                temporary: kept(temporaryAction(PermissionSubject.notifications, origin: origin, profile: profile), for: tab) != nil)
                                                 })
         guard let answer else { return nil }
         return rememberAnswer(answer, subject: PermissionSubject.notifications, origin: origin, tab: tab, isPrivate: isPrivate,
@@ -1273,10 +1277,12 @@ enum SitePermissions {
                                                 title: String(localized: "Use your location", comment: "A site's permission question, without its question mark."),
                                                 actions: [.deny, .allow], canRemember: key != nil,
                                                 remembersByDefault: remembersByDefault(PermissionSubject.location),
+                                                scopes: key != nil ? [.page, .oneDay, .site] : nil, defaultScope: .site,
                                                 answered: {
                                                     key.flatMap { key in
-                                                        knownAnswer(site: kept(location(origin: key, profile: profile), for: tab),
-                                                                    page: tab?.permissionAnswers.answer(key: key, kind: "location"))
+                                                        knownAnswer(site: kept(permanentLocation(origin: key, profile: profile), for: tab),
+                                                                    page: tab?.permissionAnswers.answer(key: key, kind: "location"),
+                                                                    temporary: kept(temporaryAction(PermissionSubject.location, origin: key, profile: profile), for: tab) != nil)
                                                     }
                                                 })
         guard let answer else { return .deny }
@@ -1338,10 +1344,12 @@ enum SitePermissions {
                                                     symbol: type == .microphone ? "mic.fill" : "video.fill", in: controller, tab: tab, title: title,
                                                     actions: [.deny, .allow], canRemember: key != nil,
                                                     remembersByDefault: remembersByDefault(PermissionSubject.media(type)),
+                                                    scopes: key != nil ? [.page, .oneDay, .site] : nil, defaultScope: .site,
                                                     answered: {
                                                         key.flatMap { key in
-                                                            knownAnswer(site: kept(decision(origin: key, type: type, profile: profile), for: tab),
-                                                                        page: tab?.permissionAnswers.answer(key: key, kind: kind(type)))
+                                                            knownAnswer(site: kept(permanentDecision(origin: key, type: type, profile: profile), for: tab),
+                                                                        page: tab?.permissionAnswers.answer(key: key, kind: kind(type)),
+                                                                        temporary: kept(temporaryAction(PermissionSubject.media(type), origin: key, profile: profile), for: tab) != nil)
                                                         }
                                                     })
             // Esc or a closed window means "not now".
@@ -1362,7 +1370,14 @@ enum SitePermissions {
     static func requestDisplayCapture(origin securityOrigin: WKSecurityOrigin, window: NSWindow?, tab: Tab?,
                                       isPrivate inPrivate: Bool = false, pageSite: String? = nil,
                                       profile: UUID) async -> DisplayCaptureChoice {
-        let frame = SiteOrigin.of(securityOrigin), page = pageSite ?? page(of: tab, frame: frame)
+        let frame = SiteOrigin.of(securityOrigin)
+        return await displayCapture(frame: frame, page: pageSite ?? page(of: tab, frame: frame), window: window,
+                                    tab: tab, isPrivate: inPrivate, profile: profile)
+    }
+
+    private static func displayCapture(frame: String?, page: String?, window: NSWindow?, tab: Tab?,
+                                       isPrivate inPrivate: Bool, profile: UUID,
+                                       allowDelay: TimeInterval = 0.5) async -> DisplayCaptureChoice {
         // Same key as other questions: the page's site, or a cross-site frame scoped to that page.
         let key = answerKey(frame: frame, page: page)
         let isPrivate = inPrivate || tab?.isPrivate == true
@@ -1380,20 +1395,33 @@ enum SitePermissions {
         let answer = await PermissionPrompt.ask(host: askerName(frame: frame, page: page), origin: page, answerKey: key, what: "your screen", symbol: "rectangle.on.rectangle",
                                                 in: controller, tab: tab, title: DisplayCaptureChoice.title,
                                                 actions: DisplayCaptureChoice.actions, canRemember: canRemember,
+                                                allowDelay: allowDelay,
+                                                scopes: canRemember ? [.page, .oneDay, .site] : nil, defaultScope: .page,
                                                 answered: {
                                                     key.flatMap { screenAnswer(key: $0, tab: tab, profile: profile) }
                                                 })
         guard let answer else { return .deny }
         let choice = DisplayCaptureChoice(answer)
         if let key {
-            _ = SitePermissions.rememberAnswer(PermissionAnswer(action: choice.action, remember: answer.remember),
+            let scope: PermissionScope = (isPrivate || !canRemember) ? .page : (answer.scope ?? (answer.remember ? .site : .page))
+            _ = SitePermissions.rememberAnswer(PermissionAnswer(action: choice.action, remember: answer.remember && !isPrivate && canRemember,
+                                                               scopeIndex: answer.scopeIndex, choice: answer.choice, scope: scope),
                                               subject: PermissionSubject.screen, origin: key, tab: tab,
                                               isPrivate: isPrivate, profile: profile)
         }
         return choice
     }
 
-    /// The site's kept choice, then the page's.
+    #if DEBUG
+    static func debugRequestDisplayCapture(frame: String?, page: String? = nil, window: NSWindow?, tab: Tab?,
+                                           isPrivate: Bool = false, pageSite: String? = nil,
+                                           profile: UUID, allowDelay: TimeInterval = 0.5) async -> DisplayCaptureChoice {
+        await displayCapture(frame: frame, page: pageSite ?? page, window: window, tab: tab, isPrivate: isPrivate,
+                             profile: profile, allowDelay: allowDelay)
+    }
+    #endif
+
+    /// The site's kept choice, then an active one-day grant, then the page's.
     private static func screenAnswer(key: String, tab: Tab?, profile: UUID) -> PermissionAnswer? {
         if let site = kept(DisplayCaptureChoice(action: permanentScreenAction(origin: key, profile: profile)), for: tab) {
             return PermissionAnswer(action: site.action, remember: true, scope: .site)
@@ -1662,6 +1690,13 @@ final class PermissionPrompt: FloatingPanelView {
     /// Keeps the answer for the site; hidden where nothing can be kept.
     private let remember = Checkbox()
     private var remembers = false
+    /// How long the answer holds when a question offers This time, For One Day or Always on this site.
+    private let scopePicker = DropdownButton()
+    private var scopeOptions: [PermissionScope] = []
+    private var offersScopes = false
+    private var selectedScope: PermissionScope {
+        scopeOptions.indices.contains(scopePicker.selectedIndex) ? scopeOptions[scopePicker.selectedIndex] : .page
+    }
     private let closeButton = IconButton(symbol: "xmark", toolTip: String(localized: "Not Now", comment: "Tooltip of the × on a site's permission question."))
     /// Only for a caller's own durations (a download rule's): one dropdown under the question.
     private let duration = DropdownButton()
@@ -1772,11 +1807,14 @@ final class PermissionPrompt: FloatingPanelView {
                     durations: [String]? = nil,
                     canRemember: Bool = true, remembersByDefault: Bool = false, rememberTitle: String? = nil, detail: String? = nil,
                     showsEveryLine: Bool = false, cancellation: QuestionCancellation? = nil, hasDefault: Bool = true, allowDelay: TimeInterval = 0.5,
+                    scopes: [PermissionScope]? = nil, defaultScope: PermissionScope = .page,
                     answered: @escaping () -> PermissionAnswer? = { nil },
                     onAnswer: @escaping (PermissionAnswer) -> Void = { _ in }) async -> PermissionAnswer? {
         let remembers = canRemember && !controller.promptIsPrivate
         if let known = answered() {
-            return PermissionAnswer(action: known.action, remember: known.remember && remembers, scopeIndex: known.scopeIndex, choice: known.choice)
+            let scope = Self.resolvedScope(known.scope, remember: known.remember, scopes: scopes, remembers: remembers)
+            return PermissionAnswer(action: known.action, remember: scope == .site, scopeIndex: known.scopeIndex,
+                                    choice: known.choice, scope: scope)
         }
         let request = title ?? String(localized: "Use \(what)", comment: "A site's permission question, without its question mark. Only for a request no caller words itself; the placeholder is in English.")
         let asking = tab ?? controller.promptFrontTab
@@ -1787,7 +1825,11 @@ final class PermissionPrompt: FloatingPanelView {
         if let before = inFlight[sharedKey] {
             let known = await before.task.value
             guard cancellation?.isCancelled != true else { return nil }
-            return known.map { PermissionAnswer(action: $0.action, remember: $0.remember && remembers, scopeIndex: $0.scopeIndex, choice: $0.choice) }
+            return known.map {
+                let scope = Self.resolvedScope($0.scope, remember: $0.remember, scopes: scopes, remembers: remembers)
+                return PermissionAnswer(action: $0.action, remember: scope == .site, scopeIndex: $0.scopeIndex,
+                                        choice: $0.choice, scope: scope)
+            }
         }
         // Counts as waiting from the moment it's asked, so the tab marker and the card's count include it. Cards take
         // turns in `PageQuestions`.
@@ -1801,7 +1843,7 @@ final class PermissionPrompt: FloatingPanelView {
             let answer = await show(host: host, request: request,
                                   symbol: symbol, icon: icon, actions: actions, menu: menu, chooser: chooser,
                                   canRemember: remembers, remembersByDefault: remembersByDefault, rememberTitle: rememberTitle, detail: detail,
-                                  showsEveryLine: showsEveryLine, durations: durations,
+                                  showsEveryLine: showsEveryLine, durations: durations, scopes: scopes, defaultScope: defaultScope,
                                   origin: origin, in: controller, tab: tab, cancellation: cancellation,
                                   hasDefault: hasDefault, allowDelay: allowDelay, answered: answered, onAnswer: onAnswer)
             PendingQuestions.answer(questionID)
@@ -1828,7 +1870,7 @@ final class PermissionPrompt: FloatingPanelView {
     private static func show(host: String, request: String, symbol: String, icon: NSImage?, actions: [PermissionAction],
                              menu: [PermissionAction], chooser: [PermissionAction], canRemember: Bool, remembersByDefault: Bool = false,
                              rememberTitle: String?, detail: String?, showsEveryLine: Bool,
-                             durations: [String]? = nil,
+                             durations: [String]? = nil, scopes: [PermissionScope]? = nil, defaultScope: PermissionScope = .page,
                              origin: String?, in controller: PromptHost, tab: Tab?,
                              cancellation: QuestionCancellation? = nil, hasDefault: Bool = true, allowDelay: TimeInterval = 0.5,
                              answered: @escaping () -> PermissionAnswer? = { nil },
@@ -1874,7 +1916,18 @@ final class PermissionPrompt: FloatingPanelView {
                 prompt.picture.contentTintColor = Tokens.Color.textPrimary
             }
             prompt.remembers = canRemember && durations == nil
-            prompt.remember.isHidden = !prompt.remembers
+            if canRemember, let scopes, !scopes.isEmpty, durations == nil {
+                prompt.scopeOptions = scopes
+                prompt.offersScopes = true
+                prompt.scopePicker.options = scopes.map { DropdownButton.Option(title: $0.title) }
+                prompt.scopePicker.selectedIndex = scopes.firstIndex(of: defaultScope) ?? 0
+                prompt.scopePicker.isHidden = false
+            } else {
+                prompt.scopeOptions = []
+                prompt.offersScopes = false
+                prompt.scopePicker.isHidden = true
+            }
+            prompt.remember.isHidden = !prompt.remembers || prompt.offersScopes
             prompt.remember.isOn = prompt.remembers && remembersByDefault
             prompt.remember.title = rememberTitle ?? String(localized: "Remember for this site", comment: "Checkbox on a site's permission question: keeps the answer for the site instead of only this page.")
             prompt.remember.tint = accent
@@ -1893,7 +1946,7 @@ final class PermissionPrompt: FloatingPanelView {
             let row = ordered.map { action -> PillButton in
                 let button = PillButton(title: action.title, style: action.isProminent ? .prominent : .plain)
                 if action.isProminent { button.tint = accent }
-                button.onClick = { [weak prompt] _ in prompt?.press(action) }
+                button.onClick = { [weak prompt] _ in _ = prompt?.press(action) }
                 return button
             }
             prompt.orderedActions = ordered
@@ -2070,11 +2123,14 @@ final class PermissionPrompt: FloatingPanelView {
         request.usesSingleLineMode = false
         request.maximumNumberOfLines = 2
         closeButton.onClick = { [weak self] _ in self?.finish(nil) }
+        scopePicker.isHidden = true
+        scopePicker.menuTakesOwnLook = true
+        scopePicker.setAccessibilityLabel(String(localized: "Allow for", comment: "VoiceOver label of the duration choice on a site's permission question: how long the answer holds."))
         duration.isHidden = true
         duration.menuTakesOwnLook = true
         answerMenu.menuTakesOwnLook = true
         answerSplit.menuTakesOwnLook = true
-        [picture, request, asker, closeButton, remember, duration].forEach { addSubview($0) }
+        [picture, request, asker, closeButton, remember, scopePicker, duration].forEach { addSubview($0) }
         onLayout = { [weak self] in self?.layoutContent() }
     }
 
@@ -2097,7 +2153,29 @@ final class PermissionPrompt: FloatingPanelView {
     static func answer(for action: PermissionAction, rememberChecked: Bool, canRemember: Bool,
                        scopeIndex: Int = 0, choice: String? = nil) -> PermissionAnswer? {
         guard !action.isCancel else { return nil }
-        return PermissionAnswer(action: action.id, remember: canRemember && rememberChecked, scopeIndex: scopeIndex, choice: choice)
+        let scope: PermissionScope = canRemember && rememberChecked ? .site : .page
+        return PermissionAnswer(action: action.id, remember: canRemember && rememberChecked, scopeIndex: scopeIndex,
+                                choice: choice, scope: scope)
+    }
+
+    /// What a button's press answers when the question offers This time, For One Day or Always on this site; nowhere
+    /// the site can't remember, the answer is only for this page.
+    static func answer(for action: PermissionAction, scope: PermissionScope, canRemember: Bool,
+                       scopeIndex: Int = 0, choice: String? = nil) -> PermissionAnswer? {
+        guard !action.isCancel else { return nil }
+        let resolved: PermissionScope = canRemember ? scope : .page
+        return PermissionAnswer(action: action.id, remember: resolved == .site, scopeIndex: scopeIndex,
+                                choice: choice, scope: resolved)
+    }
+
+    /// Keeps an answer's scope when the prompt still offers it and can remember; clamps private/unrememberable
+    /// answers to this page and preserves Remember-based unsupported prompts.
+    static func resolvedScope(_ scope: PermissionScope?, remember: Bool, scopes: [PermissionScope]?,
+                              remembers: Bool) -> PermissionScope {
+        guard remembers else { return .page }
+        guard let scopes else { return scope == .site || remember ? .site : .page }
+        if let scope, scopes.contains(scope) { return scope }
+        return remember && scopes.contains(.site) ? .site : .page
     }
 
     enum KeyAction: Equatable {
@@ -2118,10 +2196,27 @@ final class PermissionPrompt: FloatingPanelView {
         }
     }
 
-    private func press(_ action: PermissionAction) {
-        guard action.isDeny || acceptsAllow else { return }
-        finish(Self.answer(for: action, rememberChecked: remember.isOn, canRemember: remembers,
-                           scopeIndex: duration.isHidden ? 0 : duration.selectedIndex, choice: chosenChoice))
+    private func normalizedAnswer(_ answer: PermissionAnswer) -> PermissionAnswer {
+        let scope = Self.resolvedScope(answer.scope, remember: answer.remember,
+                                       scopes: offersScopes ? scopeOptions : nil, remembers: remembers)
+        return PermissionAnswer(action: answer.action, remember: scope == .site, scopeIndex: answer.scopeIndex,
+                                choice: answer.choice, scope: scope)
+    }
+
+    @discardableResult
+    private func press(_ action: PermissionAction) -> PermissionAnswer? {
+        guard action.isDeny || acceptsAllow else { return nil }
+        let scopeIndex = duration.isHidden ? 0 : duration.selectedIndex
+        let answer: PermissionAnswer?
+        if offersScopes {
+            answer = Self.answer(for: action, scope: selectedScope, canRemember: remembers,
+                                 scopeIndex: scopeIndex, choice: chosenChoice)
+        } else {
+            answer = Self.answer(for: action, rememberChecked: remember.isOn, canRemember: remembers,
+                                 scopeIndex: scopeIndex, choice: chosenChoice)
+        }
+        finish(answer)
+        return answer.map(normalizedAnswer)
     }
 
     /// What choice `index` of the answering split says: nil in the first half second or for no such choice.
@@ -2135,13 +2230,13 @@ final class PermissionPrompt: FloatingPanelView {
         guard hasDefault else { return }
         if answersMenu { answerSplit.chooseShown(); return }
         if let index = orderedActions.lastIndex(where: \.isProminent) {
-            press(orderedActions[index])
+            _ = press(orderedActions[index])
         }
     }
 
     /// Tab order: Remember, the duration, the answers, the menu (the split's two parts).
     private var focusable: [InteractiveView] {
-        ([remember, duration] + buttons.map(\.button) + (menuChoices.isEmpty ? [] : answersMenu ? [answerSplit.main, answerSplit.more] : [answerMenu]))
+        ([remember, scopePicker, duration] + buttons.map(\.button) + (menuChoices.isEmpty ? [] : answersMenu ? [answerSplit.main, answerSplit.more] : [answerMenu]))
             .filter { !$0.isHidden && $0.isDescendant(of: self) }
     }
 
@@ -2161,8 +2256,7 @@ final class PermissionPrompt: FloatingPanelView {
 
     private func finish(_ choice: PermissionAnswer?) {
         // A private or one-time question never returns Always, debug answers included.
-        let choice = choice.map { PermissionAnswer(action: $0.action, remember: $0.remember && (remembers || !duration.isHidden),
-                                                   scopeIndex: $0.scopeIndex, choice: $0.choice) }
+        let choice = choice.map(normalizedAnswer)
         // The keyboard goes back to the page.
         if hasFocus, let window { window.makeFirstResponder(askingTab?.webView ?? controller?.promptFrontTab?.webView) }
         stopListening()
@@ -2196,7 +2290,7 @@ final class PermissionPrompt: FloatingPanelView {
             // Point at whichever card is still up, if any.
             Self.shown[ObjectIdentifier(controller)] = controller.promptOverlay.subviews
                 .compactMap { $0 as? PermissionPrompt }
-                .first { !$0.isHidden && $0 !== self }
+                .first { !$0.isHidden && !$0.dismissing && $0 !== self }
         }
     }
 
@@ -2227,6 +2321,56 @@ final class PermissionPrompt: FloatingPanelView {
         prompt.remember.isOn = on
     }
 
+    /// Debug bridge: the scope dropdown's choices.
+    static func debugScopeTitles(in host: PromptHost) -> [String] {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden, prompt.offersScopes else { return [] }
+        return prompt.scopeOptions.map(\.title)
+    }
+
+    /// Debug bridge: the selected scope.
+    static func debugSelectedScope(in host: PromptHost) -> PermissionScope? {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden, prompt.offersScopes else { return nil }
+        return prompt.selectedScope
+    }
+
+    /// Debug bridge: selects a scope, as the menu would.
+    @discardableResult
+    static func debugSelectScope(_ scope: PermissionScope, in host: PromptHost) -> Bool {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden, prompt.offersScopes,
+              let index = prompt.scopeOptions.firstIndex(of: scope) else { return false }
+        prompt.scopePicker.selectedIndex = index
+        return true
+    }
+
+    /// Debug bridge: whether the scope dropdown is hidden.
+    static func debugScopeHidden(in host: PromptHost) -> Bool {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden else { return true }
+        return !prompt.offersScopes || prompt.scopePicker.isHidden
+    }
+
+    /// Debug bridge: whether Remember is shown.
+    static func debugRememberVisible(in host: PromptHost) -> Bool {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden else { return false }
+        return !prompt.remember.isHidden
+    }
+
+    /// Debug bridge: presses the matching answer, as a click would.
+    @discardableResult
+    static func debugPress(_ title: String, in host: PromptHost) -> PermissionAnswer? {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden,
+              let action = prompt.orderedActions.first(where: { $0.title == title || $0.id == title }) else { return nil }
+        return prompt.press(action)
+    }
+
+    /// Debug bridge: finishes with a prepared answer (or nil to put it off).
+    @discardableResult
+    static func debugFinish(_ answer: PermissionAnswer?, in host: PromptHost) -> PermissionAnswer? {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden else { return nil }
+        let normalized = answer.map(prompt.normalizedAnswer)
+        prompt.finish(normalized)
+        return normalized
+    }
+
     /// Debug bridge: a key as the card's key monitor takes it (`focused`: as after a click in it).
     static func debugKey(_ keyCode: UInt16, focused: Bool, in host: PromptHost) {
         guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden else { return }
@@ -2243,6 +2387,7 @@ final class PermissionPrompt: FloatingPanelView {
     static func debugFrames(in host: PromptHost) -> [String: String] {
         guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden else { return [:] }
         var out = ["card": NSStringFromRect(prompt.frame), "remember": NSStringFromRect(prompt.remember.frame),
+                   "scope": prompt.scopePicker.isHidden ? "hidden" : NSStringFromRect(prompt.scopePicker.frame),
                    "close": prompt.closeButton.isHidden ? "hidden" : NSStringFromRect(prompt.closeButton.frame),
                    "title": NSStringFromRect(prompt.request.frame), "detail": NSStringFromRect(prompt.asker.frame)]
         for (i, b) in prompt.buttons.enumerated() { out["button\(i)"] = NSStringFromRect(b.button.frame) }
@@ -2281,9 +2426,10 @@ final class PermissionPrompt: FloatingPanelView {
         wrappedHeight(request, width: textWidth(for: width)) + 2 + wrappedHeight(asker, width: textWidth(for: width))
     }
 
-    /// Under the text, at its edge: Remember, or the pick-only dropdown and the caller's durations.
+    /// Under the text, at its edge: Remember, or the scope, pick-only dropdown and the caller's durations.
     private var pickers: [InteractiveView] {
-        [hasChooser ? answerMenu : nil, duration.isHidden ? nil : duration].compactMap { $0 }
+        [hasChooser ? answerMenu : nil, scopePicker.isHidden ? nil : scopePicker,
+         duration.isHidden ? nil : duration].compactMap { $0 }
     }
 
     private func optionWidth(for width: CGFloat) -> CGFloat { width - textX - Self.pad }
