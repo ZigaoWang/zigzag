@@ -851,13 +851,16 @@ struct TopBarTests {
         manager.adopt([tab], in: space)
         manager.select(tab)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
-        let root = controller.root
+        autohideBar(of: controller.root)
+        return (controller, manager, tab)
+    }
+
+    private func autohideBar(of root: BrowserRootView) {
         root.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
         root.showsTopBar = true
         root.barHoldsAddress = true
         root.autohidesBar = true
         root.layoutSubtreeIfNeeded()
-        return (controller, manager, tab)
     }
 
     /// The bar's travel takes its part of the scroll: the page scrolls back by it, and that scroll back is not the
@@ -1180,6 +1183,33 @@ struct TopBarTests {
         controller.commandBar.dismiss()
         controller.pageScrolled(to: travel * 3 + 10, trusted: true, editing: false)
         #expect(root.autohideOffset(at: 0) == 10)
+    }
+
+    /// From Passwords or Import, ⌘L goes to the browser window and brings its bar back too. Again, the address being
+    /// edited there stays.
+    @Test func openLocationFromAnotherWindowBringsTheBarBack() throws {
+        let windows = WindowManager.shared
+        let controller = windows.newWindow(url: URL(string: "http://127.0.0.1:9/"), showCommandBar: false, placement: .behind)
+        windows.debugTarget = controller
+        // Away from the pointer, which holds the bar out.
+        controller.window?.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        defer {
+            controller.commandBar.dismiss()
+            windows.debugTarget = nil
+            controller.window?.close()
+            windows.forgetClosedForTesting()
+        }
+        let root = controller.root, app = try #require(NSApp.delegate as? AppDelegate)
+        autohideBar(of: root)
+        let travel = root.autohideTravel(at: 0)
+        controller.pageScrolled(to: 0, trusted: true, editing: false)
+        controller.pageScrolled(to: travel * 2, trusted: true, editing: false)
+        #expect(root.autohideOffset(at: 0) == travel)
+        app.openLocation(nil)
+        #expect(root.autohideOffset(at: 0) == 0)
+        #expect(controller.commandBar.isVisible && controller.commandBar.mode == .editCurrent)
+        app.openLocation(nil)
+        #expect(controller.commandBar.isVisible)
     }
 
     /// With the page already at its top, a scroll up has nothing to report: the wheel itself brings the bar back.

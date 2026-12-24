@@ -909,7 +909,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // With Passwords or Import in front, or no window open, these reach here rather than a browser window: that
     // window comes forward (or the closed one comes back) and does it, instead of the menu item being greyed out.
     @objc func newTab(_ sender: Any?) { frontBrowserWindow()?.commandBar.show(mode: .newTab) }
-    @objc func openLocation(_ sender: Any?) { frontBrowserWindow()?.commandBar.show(mode: .editCurrent) }
+    @objc func openLocation(_ sender: Any?) {
+        // Its own ⌘L puts away an address already being edited; from another window you come back to it.
+        guard let controller = frontBrowserWindow(), !(controller.commandBar.isVisible && controller.commandBar.mode == .editCurrent) else { return }
+        controller.openLocation(sender)
+    }
     @objc func openDocument(_ sender: Any?) { frontBrowserWindow()?.openDocument(sender) }
     @objc func reopenClosedWindow(_ sender: Any?) { WindowManager.shared.reopenClosedWindow() }
     /// History › Reopen Last Session: the session a fresh start passed over (#433).

@@ -146,6 +146,7 @@
   Test: TopBarTests.fullScreenGivesTheScreenTopToTheMenuBar
 - ⌘L → the bar is back with the address to edit, and stays while you do.
   Test: TopBarTests.openLocationBringsTheBarBack
+  Test: TopBarTests.openLocationFromAnotherWindowBringsTheBarBack
 - The bar slides on its own (settling, the pointer at the top, ⌘L) → the page scrolls by as much, so what's under the
   pointer stays there; only where the page can't scroll that far (at its very top) does it move.
   Test: TopBarTests.aBarMovingOnItsOwnKeepsThePageUnderThePointer
