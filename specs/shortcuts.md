@@ -147,6 +147,10 @@
   Test: FormSheetTests.editingKeysWorkOnALayoutWithoutLatinLetters
 - ⌘ with an arrow, with ⇧ too, or ⌘Delete in a form's field → moves the cursor, selects or clears to the line's start, as in any field.
   Test: FormSheetTests.commandArrowsMoveTheCursorInAField
+- With Full Keyboard Access, Return on a button Tab reached in a form → presses it, but never one that deletes: that takes Space or a click. In a field or on a switch, Return confirms the form.
+  Test: FormSheetTests.returnPressesTheFocusedButton
+  Test: FormSheetTests.returnNeverPressesAFocusedDelete
+  Test: FormSheetTests.returnOnASwitchConfirms
 - A form or a question over Settings, and the keyboard in the new tab bar, the sidebar or the page beside it → keys go there; back in Settings, they're the sheet's.
   Test: MenuShortcutsTests.sheetsOverSettingsLeaveTheNewTabBarItsKeys
 - Zigzag asking before it quits, over a form, the sheet that adds an extension, Capture, Downloads, Site Controls or the Zigzag Minis list → Return and Esc answer the question; what's under it stays as it was.

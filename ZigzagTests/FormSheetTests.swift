@@ -169,6 +169,73 @@ struct FormSheetTests {
         #expect(text.string == "ple.com/a page")
     }
 
+    /// A form with a Choose… button beside its field, a switch and a Delete of its own, with Full Keyboard Access on.
+    private func withButtons(destructive: Bool = false, _ body: (NSWindow, FormSheet, _ answers: () -> [Bool]) throws -> Void) throws {
+        let access = InteractiveView.debugKeyboardAccess
+        InteractiveView.debugKeyboardAccess = true
+        defer { InteractiveView.debugKeyboardAccess = access }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let choose = PillButton(title: "Choose…"), delete = PillButton(title: "Delete", style: .quiet)
+        for button in [choose, delete] { button.onClick = { _ in } }
+        delete.isDestructive = true
+        var answers: [Bool] = []
+        let sheet = FormSheet.show(in: try #require(window.contentView), title: "Edit",
+                                   rows: [.init(label: "App", view: NSStackView(views: [FilledField(placeholder: "App"), choose])),
+                                          .init(label: "On", view: Toggle(isOn: false))],
+                                   confirmTitle: "Save", destructive: destructive) { answers.append($0) }
+        sheet.leadingButtons = [delete]
+        sheet.layoutSubtreeIfNeeded()
+        try body(window, sheet) { answers }
+        sheet.close()
+    }
+
+    private func button(_ title: String, in sheet: FormSheet) throws -> PillButton {
+        try #require(sheet.selfAndDescendants(of: PillButton.self).first { $0.title == title })
+    }
+
+    /// With Full Keyboard Access, Return on a button Tab reached presses that one, as in a confirmation.
+    @Test func returnPressesTheFocusedButton() throws {
+        try withButtons { window, sheet, answers in
+            let enter = try NSEvent.key(36, typed: "\r", in: window)
+            for title in ["Choose…", "Cancel"] {
+                #expect(window.makeFirstResponder(try button(title, in: sheet)))
+                #expect(sheet.handle(enter, in: window) === enter, "\(title)")
+            }
+            // Handed on, it presses Cancel.
+            window.firstResponder?.keyDown(with: enter)
+            #expect(answers() == [false])
+        }
+    }
+
+    /// One that deletes takes Space or a click, never Return.
+    @Test func returnNeverPressesAFocusedDelete() throws {
+        try withButtons { window, sheet, answers in
+            let enter = try NSEvent.key(36, typed: "\r", in: window), space = try NSEvent.key(49, typed: " ", in: window)
+            #expect(window.makeFirstResponder(try button("Delete", in: sheet)))
+            #expect(sheet.handle(enter, in: window) == nil)
+            #expect(sheet.handle(space, in: window) === space)
+            #expect(answers().isEmpty)
+        }
+        try withButtons(destructive: true) { window, sheet, answers in
+            let enter = try NSEvent.key(36, typed: "\r", in: window)
+            #expect(window.makeFirstResponder(try button("Save", in: sheet)))
+            #expect(sheet.handle(enter, in: window) == nil)
+            #expect(answers().isEmpty)
+        }
+    }
+
+    /// On a switch, as in a field, Return still confirms the form.
+    @Test func returnOnASwitchConfirms() throws {
+        try withButtons { window, sheet, answers in
+            let enter = try NSEvent.key(36, typed: "\r", in: window)
+            #expect(window.makeFirstResponder(try #require(sheet.selfAndDescendants(of: Toggle.self).first)))
+            #expect(sheet.handle(enter, in: window) == nil)
+            #expect(answers() == [true])
+        }
+    }
+
     /// Rows taller than the window scroll under a line over the buttons, and one under the heading once scrolled; a
     /// form that fits has neither.
     @Test func aTallFormShowsThereIsMoreToScroll() throws {

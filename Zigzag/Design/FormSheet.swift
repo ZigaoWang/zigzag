@@ -5,8 +5,9 @@ import AppKit
 /// typing a name to show you mean to delete it.
 ///
 /// Return confirms once the form can be confirmed, unless that's destructive: then, as in ConfirmSheet, it takes a
-/// click, so a Return meant for the field can't throw anything away. Escape cancels. While it's up it has the
-/// keyboard: typing goes to its fields, and shortcuts like ⌘W don't reach the page or window behind it.
+/// click, so a Return meant for the field can't throw anything away. On another button Tab reached, it presses that
+/// one. Escape cancels. While it's up it has the keyboard: typing goes to its fields, and shortcuts like ⌘W don't
+/// reach the page or window behind it.
 final class FormSheet: NSView, NSTextFieldDelegate {
     /// One line of the form: a control with its label before it, or, with no label, something as wide as the form
     /// (a field, a line of text). With an empty label, a control starts on the others' edge with nothing before it.
@@ -234,6 +235,11 @@ final class FormSheet: NSView, NSTextFieldDelegate {
            event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
             return event
         }
+        // A button Tab reached takes Return itself, as in ConfirmSheet; one that deletes takes Space.
+        if [36, 76].contains(event.keyCode), event.modifierFlags.intersection([.command, .option, .control]).isEmpty,
+           let button = focusedButton(in: window), button !== confirm {
+            return (button as? PillButton)?.isDestructive == true ? nil : event
+        }
         // Straight to the text: the menu bar's Back and Forward are on ⌘← and ⌘→ too.
         if !composing, Self.isCursorKey(event), let text = window.firstResponder as? NSTextView, text.isEditable, text.isDescendant(of: self) {
             text.keyDown(with: event)
@@ -248,6 +254,13 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         case .swallow: break
         }
         return nil
+    }
+
+    /// The button with the focus ring, if it's one of the form's; not a switch, a menu or a color.
+    private func focusedButton(in window: NSWindow) -> InteractiveView? {
+        guard let view = window.firstResponder as? InteractiveView, view.hasKeyboardFocus, view.accessibilityRole() == .button,
+              view.isDescendant(of: self) else { return nil }
+        return view
     }
 
     /// Tab order: each row's field (then a Choose… button nested beside it), then Cancel and confirm as they're seen.
