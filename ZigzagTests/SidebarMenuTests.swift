@@ -678,6 +678,20 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// ⌘Z after Pin Tab makes the page a tab again, and it stays one if that pin comes back another way (a backup).
+    @Test func aTabUnpinnedWithUndoStaysATabWhenItsPinComesBack() throws {
+        try inWindow(["A", "B"], local: true) { controller, tabs, _ in
+            let manager = controller.tabManager
+            controller.move(.tab(tabs[1].id), to: .pinned)
+            let pin = try #require(tabs[1].bookmarkID), pinned = Library.shared.snapshot
+            controller.sidebarUndo.undo()
+            #expect(tabs[1].bookmarkID == nil && Library.shared.bookmark(pin) == nil)
+            Library.shared.restore(pinned)
+            #expect(Library.shared.bookmark(pin) != nil && manager.bookmarkTab(for: pin) == nil)
+            #expect(manager.currentTabs.map(\.id) == tabs.map(\.id))
+        }
+    }
+
     /// Two splits, a page of the first closed and brought back: the step before it still undoes.
     @Test func aStepBeforeASplitCameBackStillUndoes() throws {
         try inWindow(["A", "B", "C", "D", "E"], local: true) { controller, tabs, space in

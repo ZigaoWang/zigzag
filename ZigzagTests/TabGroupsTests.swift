@@ -569,13 +569,18 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// What happens to a tab after the pin its page was in left the library.
+    enum SinceThePinLeft: String, CaseIterable, Sendable { case nothing, moved, nested, grouped, split }
+
     /// A pinned page and a favorite open in two windows, taken out in one and put back with ⌘Z: the page the other window
-    /// kept as a tab goes back in it, unless that tab was moved since.
-    @Test(arguments: [false, true]) func aPinPutBackTakesItsPageBackInTheOtherWindow(moved: Bool) throws {
+    /// kept as a tab goes back in it, unless that tab was moved, nested, grouped or split since. That one stays a tab,
+    /// loose again and the library changed later too.
+    @Test(arguments: SinceThePinLeft.allCases) func aPinPutBackTakesItsPageBackInTheOtherWindow(since: SinceThePinLeft) throws {
         try inWindow(["A"]) { controller, _ in
-            let there = TabManager(spaceID: space)
+            let there = TabManager(spaceID: space), stays = since != .nothing
             defer { there.invalidate() }
-            there.adopt([Tab(url: nil, title: "X", spaceID: space)], in: space)
+            let other = Tab(url: nil, title: "X", spaceID: space)
+            there.adopt([other], in: space)
             let pinned = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/back/pinned")!, title: "Pinned", to: space))
             let favorite = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/back/favorite")!, title: "Favorite",
                                                       in: Library.shared.profileID(ofSpace: space))
@@ -590,18 +595,38 @@ struct TabGroupRulesTests {
                 controller.removeKept(.pinned(mark.id))
                 undo.endUndoGrouping()
                 #expect(there.currentTabs.first === page && page.bookmarkID == nil, "\(mark.title)")
-                if moved { there.move(page, to: 1) }
+                switch since {
+                case .nothing: break
+                case .moved: there.move(page, to: 1)
+                case .nested:
+                    there.move(other, to: 0)
+                    #expect(there.nest(page, deeper: true), "\(mark.title)")
+                case .grouped: there.makeGroup(with: [page], name: "Group")
+                case .split: there.makeSplit(other, with: page)
+                }
                 undo.undo()
                 #expect(controller.tabManager.bookmarkTab(for: mark.id) != nil, "\(mark.title)")
-                #expect(there.bookmarkTab(for: mark.id) === (moved ? nil : page), "\(mark.title)")
-                #expect(there.currentTabs.contains(where: { $0 === page }) == moved, "\(mark.title)")
-                #expect(there.selectedTab === page && page.isFavorite == (!moved && mark.id == favorite.id), "\(mark.title)")
+                #expect(there.bookmarkTab(for: mark.id) === (stays ? nil : page), "\(mark.title)")
+                #expect(there.currentTabs.contains(where: { $0 === page }) == stays, "\(mark.title)")
+                #expect(there.selectedTab === page && page.isFavorite == (!stays && mark.id == favorite.id), "\(mark.title)")
+                switch since {
+                case .nothing, .moved: break
+                case .nested: there.nest(page, deeper: false)
+                case .grouped: there.setGroup(of: page, to: nil)
+                case .split: there.unsplit(page)
+                }
+                #expect(page.parentID == nil && page.groupID == nil && (!stays || there.split(for: page) == nil), "\(mark.title)")
+                Library.shared.addFolder(named: "Later", with: [], in: space)
+                #expect(there.bookmarkTab(for: mark.id) === (stays ? nil : page), "\(mark.title), later")
             }
         }
     }
 
-    /// The same with a pinned split: both pages go back in it, still side by side.
-    @Test func aPinnedSplitPutBackIsWholeInTheOtherWindow() throws {
+    enum SinceThePinnedSplitLeft: String, CaseIterable, Sendable { case nothing, moved, swapped }
+
+    /// The same with a pinned split: both pages go back in it, still side by side, or both stay tabs if it was moved or
+    /// they traded places since.
+    @Test(arguments: SinceThePinnedSplitLeft.allCases) func aPinnedSplitPutBackIsWholeInTheOtherWindow(since: SinceThePinnedSplitLeft) throws {
         try inWindow(["A"]) { controller, _ in
             let there = TabManager(spaceID: space)
             defer { there.invalidate() }
@@ -612,9 +637,16 @@ struct TabGroupRulesTests {
             let pages = try marks.map { try #require(there.bookmarkTab(for: $0.id)) }
             controller.removeKept(.pinned(marks[0].id))
             #expect(there.currentTabs.count == 2 && there.split(for: pages[0])?.ids == pages.map(\.id))
+            switch since {
+            case .nothing: break
+            case .moved: there.move(pages[0], to: 1)
+            case .swapped: there.swapSplit(for: pages[0])
+            }
             controller.sidebarUndo.undo()
-            #expect(there.currentTabs.isEmpty && there.split(for: pages[0])?.ids == pages.map(\.id))
-            #expect(zip(marks, pages).allSatisfy { there.bookmarkTab(for: $0.id) === $1 })
+            if since == .swapped { there.swapSplit(for: pages[0]) }
+            Library.shared.addFolder(named: "Later", with: [], in: space)
+            #expect(there.currentTabs.count == (since == .nothing ? 0 : 2) && there.split(for: pages[0])?.ids == pages.map(\.id))
+            #expect(zip(marks, pages).allSatisfy { there.bookmarkTab(for: $0.id) === (since == .nothing ? $1 : nil) })
         }
     }
 

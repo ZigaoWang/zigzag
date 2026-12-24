@@ -106,7 +106,8 @@ final class Tab: NSObject {
         }
     }
     /// The pin or favorite its page was open in when that left the library, with the split it was in then: if the pin
-    /// comes back and the tab hasn't been moved, its page goes back in it (`TabManager.libraryDidChange`).
+    /// comes back, its page goes back in it (`TabManager.libraryDidChange`). Nil once the tab is moved, nested, grouped
+    /// or put in a split.
     var formerPin: (id: UUID, split: [UUID]?)?
     /// Set when this tab is the live page behind a favorite tile.
     var isFavorite = false { didSet { if isFavorite != oldValue { settleProfile() } } }
@@ -115,11 +116,11 @@ final class Tab: NSObject {
     var keepsToAIApps = false { didSet { if keepsToAIApps != oldValue { settleProfile() } } }
     /// The tab this one sits under in the list (nested tabs); nil at the top level. Pinned pages and favorites never
     /// have one. TabManager keeps it right (see TabTree).
-    var parentID: UUID?
+    var parentID: UUID? { didSet { if parentID != nil { formerPin = nil } } }
     /// The tabs under this one are folded away in the sidebar.
     var isCollapsed = false
     /// Its tab group (#209), or nil. Pinned tabs and favorites never have one; TabManager maintains it (see TabGroups).
-    var groupID: UUID?
+    var groupID: UUID? { didSet { if groupID != nil { formerPin = nil } } }
 
     private(set) var url: URL? {
         didSet {

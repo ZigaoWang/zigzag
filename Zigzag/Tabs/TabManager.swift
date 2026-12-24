@@ -1232,13 +1232,13 @@ final class TabManager {
                 forget(tab)
             }
         }
-        // One that's back (⌘Z in another window, say) has its page again, unless you've moved, nested, grouped or split
-        // that tab since.
+        // One that's back (⌘Z in another window, say) has its page again, unless its split is another now. Settled here
+        // once: a tab that stays one is never taken by a later change.
         for tab in tabsBySpace.values.flatMap({ $0 }) {
-            guard let pin = tab.formerPin, bookmarkIDs.contains(pin.id), bookmarkTabs[pin.id] == nil,
-                  tab.parentID == nil, tab.groupID == nil else { continue }
+            guard let pin = tab.formerPin, bookmarkIDs.contains(pin.id) else { continue }
+            tab.formerPin = nil
             let split = splits.first { $0.contains(tab.id) }?.ids
-            guard split == nil || split == pin.split else { continue }
+            guard bookmarkTabs[pin.id] == nil, split == nil || split == pin.split else { continue }
             removeFromList(tab)
             tab.bookmarkID = pin.id
             bookmarkTabs[pin.id] = tab
@@ -2042,12 +2042,12 @@ final class TabManager {
 
     func move(_ tab: Tab, to index: Int, in spaceID: UUID? = nil, nesting: Nesting = .fit, grouping: Grouping = .fit) {
         guard tab.bookmarkID == nil else { return }
-        tab.formerPin = nil
         // Moving to another space leaves the group unless one is given.
         let joining: UUID? = if case .into(let group) = grouping { group } else { nil }
         let target = spaceID ?? tab.spaceID
         // A split of two tabs (or a tile group of more) goes to another space as one, still side by side.
         let panes = self.panes(of: tab)
+        panes.forEach { $0.formerPin = nil }
         if target != tab.spaceID, panes.count > 1, panes.count == split(for: tab)?.count, panes.allSatisfy({ $0.bookmarkID == nil }) {
             let halves = panes
             halves.forEach { removeFromList($0) }
@@ -3120,6 +3120,8 @@ final class TabManager {
         tabsBySpace = lists
         bookmarkTabs = target.pinned.compactMapValues { alive[$0] }
         for (bookmark, id) in now.pinned { if let tab = since[id], bookmarkTabs[bookmark] == nil { bookmarkTabs[bookmark] = tab } }
+        // A page this takes out of its pin is a tab from here on.
+        for id in done.pinned.values { alive[id]?.formerPin = nil }
         for (id, tab) in alive {
             tab.setSpace(target.spaces[id] ?? tab.spaceID)
             tab.bookmarkID = target.pinned.first { $0.value == id }?.key
@@ -3177,6 +3179,7 @@ final class TabManager {
 
     /// Half of a split: one row of its own at the top level. See `TabTree.liftingToTopLevel`.
     private func liftToTopLevel(_ tab: Tab) {
+        tab.formerPin = nil
         guard tab.bookmarkID == nil else { tab.parentID = nil; return }
         applyTree(TabTree.liftingToTopLevel(tab.id, in: treeNodes(in: tab.spaceID)), in: tab.spaceID)
     }
