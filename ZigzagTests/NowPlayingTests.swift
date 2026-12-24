@@ -313,6 +313,9 @@ struct NowPlayingTests {
 
     private func isPaused(_ webView: WKWebView) async throws -> Bool { try await webView.evaluateJavaScript("a.paused") as? Bool == true }
 
+    /// The page is laid out: a click on one still without a size hits nothing.
+    private func hasSize(_ webView: WKWebView) async throws -> Bool { (try await webView.evaluateJavaScript("innerHeight") as? Double ?? 0) > 100 }
+
     /// A real click `y` points from the page's top.
     private func click(_ webView: WKWebView, y: CGFloat) throws {
         let window = try #require(webView.window)
@@ -329,6 +332,7 @@ struct NowPlayingTests {
         try await pausedFromItsCard { controller, tab, other, webView in
             controller.tabManager.select(tab)
             try await wait("its page shows") { webView.window != nil }
+            try await wait("its page has its size") { try await hasSize(webView) }
             try click(webView, y: 300)
             #expect(!tab.isPlaybackPaused)
             try await Task.sleep(for: .milliseconds(500))
@@ -355,6 +359,7 @@ struct NowPlayingTests {
         try await pausedFromItsCard(playing: playing) { controller, tab, _, webView in
             controller.tabManager.select(tab)
             try await wait("its page shows") { webView.window != nil }
+            try await wait("its page has its size") { try await hasSize(webView) }
             try click(webView, y: 300)
             #expect(!tab.isPlaybackPaused)
             try await Task.sleep(for: .milliseconds(500))
@@ -409,6 +414,7 @@ struct NowPlayingTests {
             try await wait("its page is in the Mini") { webView.window != nil && webView.window !== controller.window }
             let mini = try #require(webView.window)
             defer { mini.close() }
+            try await wait("its page has its size") { try await hasSize(webView) }
             #expect(tab.isPlaybackPaused)
             try click(webView, y: 50)
             try await wait("the page's Play plays it") { try await !isPaused(webView) }
