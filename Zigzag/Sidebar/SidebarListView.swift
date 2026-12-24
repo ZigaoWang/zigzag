@@ -1719,11 +1719,12 @@ final class SidebarListView: NSView {
             var wentBack: (pin: UUID, at: TimeInterval)?
             row.onClose = { [weak self, weak row] in
                 guard let self, let row, let page = row.closingPage else { return }
-                let now = ProcessInfo.processInfo.systemUptime
-                if let wentBack, wentBack.pin == page.bookmarkID, now - wentBack.at < NSEvent.doubleClickInterval { return }
+                if let wentBack, wentBack.pin == page.bookmarkID,
+                   ProcessInfo.processInfo.systemUptime - wentBack.at < NSEvent.doubleClickInterval { return }
                 guard row.closingAway, let pin = page.bookmarkID else { self.delegate?.listClose(page); return }
-                wentBack = (pin, now)
                 self.manager?.resetBookmarkTab(pin)
+                // Counted from here: the second click waits for however long that took.
+                wentBack = (pin, ProcessInfo.processInfo.systemUptime)
             }
             // Away from its pinned page or back on it, in front or not, the row shows it: a turn later, as a page that has
             // just loaded notes where it landed.

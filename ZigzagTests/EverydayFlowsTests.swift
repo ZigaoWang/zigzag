@@ -853,8 +853,8 @@ import WebKit
     }
 
     /// pinning.md: "Double-click Back to Pinned Page → the page goes back and stays loaded"; a click on the × after that
-    /// unloads it.
-    @Test func aDoubleClickOnBackToPinnedPageOnlyGoesBack() async throws {
+    /// unloads it. `slowly`: going back holds up the second click for longer than a double-click may take.
+    @Test(arguments: [false, true]) func aDoubleClickOnBackToPinnedPageOnlyGoesBack(slowly: Bool) async throws {
         try await inWindow(["A", "B"], addressed: [1]) { controller, tabs in
             let manager = controller.tabManager
             manager.bookmarkTab(tabs[1], in: space)
@@ -866,13 +866,25 @@ import WebKit
             row.isHovered = true
             row.layoutSubtreeIfNeeded()
             #expect(!row.closeButton.isHidden && row.closeButton.toolTip == "Back to Pinned Page")
+            var holds = slowly
+            let token = tabs[1].changed.observe { change in
+                guard holds, change == .url else { return }
+                holds = false
+                Thread.sleep(forTimeInterval: NSEvent.doubleClickInterval)
+            }
+            defer { token.cancel() }
             let start = ProcessInfo.processInfo.systemUptime
             try click(row.closeButton, over: row.closeButton, count: 1, at: start)
+            #expect(!holds)
+            // The second click finds a × there.
+            controller.sidebar.list.refreshRows()
+            #expect(row.closeButton.toolTip == "Unload Page")
             try click(row.closeButton, over: row.closeButton, count: 2, at: start + 0.1)
-            #expect(manager.bookmarkTab(for: pin) === tabs[1] && tabs[1].isLoaded)
-            await settle()
-            #expect(!row.isAway && row.closeButton.toolTip == "Unload Page")
             try await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+            #expect(manager.bookmarkTab(for: pin) === tabs[1] && tabs[1].isLoaded)
+            // Nothing answers there: the row settles with the error page.
+            let back = await until { !row.isAway && row.closeButton.toolTip == "Unload Page" }
+            #expect(back)
             try click(row.closeButton, over: row.closeButton, count: 1, at: start + 60)
             let unloaded = await until { manager.bookmarkTab(for: pin) == nil }
             #expect(unloaded)
