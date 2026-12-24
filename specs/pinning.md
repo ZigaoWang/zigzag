@@ -304,9 +304,10 @@
   Test: LiveFoldersTests.aConnectionLostWithTheMacsOwnIsOffline
 - Dragging a page out of a live folder → it's pinned where it's dropped, and the folder keeps its own; nothing can be dropped into one.
   Test: LiveFoldersTests.itsPagesAreItsFeedsAlone
-- New Live Folder or an edit in its sheet, then ⌘Z → the new folder goes, or the old name, icon, source and count are back, also once its feed has been fetched; whatever else changed since stays. A source put back has its pages fetched again, the ones read still read; ⇧⌘Z does it again.
+- New Live Folder or an edit in its sheet, then ⌘Z → the new folder goes, or what the edit changed of its name, icon, source and count is back, also once its feed has been fetched; whatever else changed since stays. A source put back has its pages fetched again, the ones read still read; ⇧⌘Z does it again.
   Test: SidebarRowMenuTests.aNewLiveFolderIsUndoneOnceItsFeedCame
   Test: SidebarRowMenuTests.anEditedLiveFolderIsUndoneOnceItsFeedCame
+  Test: SidebarRowMenuTests.undoingALiveFolderEditKeepsWhatChangedSince
   Test: SidebarRowMenuTests.aLiveFolderChangeIsUndoneExactlyBeforeItsFetch
 - Delete Live Folder → the folder and its pages go; ⌘Z brings them back.
   Test: SidebarRowMenuTests.aLiveFoldersMenuReadsRefreshesEditsAndDeletes

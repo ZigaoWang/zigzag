@@ -1590,6 +1590,39 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// ⌘Z takes back only what the edit changed: a name, an icon or a count the folder was given since stays.
+    @Test func undoingALiveFolderEditKeepsWhatChangedSince() async throws {
+        let address = "https://example.com/menu/since"
+        try await withLiveFolder(address) { controller, folder, _ in
+            LiveFoldersTests.Server.gate = nil
+            let library = Library.shared, undo = controller.sidebarUndo
+            @MainActor func all<T: NSView>(_ kind: T.Type, in view: NSView) -> [T] { view.subviews.flatMap { (($0 as? T).map { [$0] } ?? []) + all(kind, in: $0) } }
+            @MainActor func shown() -> String { library.folder(folder.id).map { "\($0.name) \($0.icon ?? "none") \($0.live?.limit ?? 0)" } ?? "gone" }
+            controller.editLiveFolder(folder.id)
+            var sheet = try #require(LiveFolderSheet.current)
+            let count = try #require(all(DropdownButton.self, in: sheet).first { $0.options.first?.title == LiveFolderSheet.limitTitle(LiveFolder.limits[0]) })
+            count.selectedIndex = try #require(LiveFolder.limits.firstIndex(of: 50))
+            sheet.debugAnswer(true)
+            #expect(shown() == "News none 50")
+            library.renameFolder(folder.id, to: "Daily")
+            library.setIcon("star", forFolder: folder.id)
+            undo.undo()
+            #expect(shown() == "Daily star 25")
+            undo.redo()
+            #expect(shown() == "Daily star 50")
+            undo.undo()
+
+            controller.editLiveFolder(folder.id)
+            sheet = try #require(LiveFolderSheet.current)
+            try #require(all(FilledField.self, in: sheet).first { $0.stringValue == "Daily" }).stringValue = "Weekly"
+            sheet.debugAnswer(true)
+            #expect(shown() == "Weekly star 25")
+            library.updateLiveFolder(folder.id, name: "Weekly", namedByFeed: false, source: .feed(URL(string: address)!), limit: 10)
+            undo.undo()
+            #expect(shown() == "Daily star 10")
+        }
+    }
+
     /// ⌘Z before the feed has come: the library is exactly as it was, with the same pages.
     @Test func aLiveFolderChangeIsUndoneExactlyBeforeItsFetch() async throws {
         try await withLiveFolder("https://example.com/menu/exact") { controller, folder, _ in

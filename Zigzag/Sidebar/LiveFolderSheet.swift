@@ -353,12 +353,14 @@ extension BrowserWindowController {
         sidebarUndo.setActionName(name)
     }
 
-    /// ⌘Z for Edit Live Folder: everything as it was. Once a fetch (or anything else) changed the library since, just the
-    /// folder's name, icon, source and count, and its pages are fetched again. `startedOver`: the source changed too.
+    /// ⌘Z for Edit Live Folder: everything as it was. Once a fetch (or anything else) changed the library since, just what
+    /// the edit changed of the folder's name, icon, source and count. `startedOver`: the source changed, so its pages
+    /// are fetched again.
     fileprivate func registerLiveFolderEditUndo(_ id: UUID, startedOver: Bool, before: (library: Library.Snapshot, state: LiveFolders.State), after: Library.Snapshot) {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             let library = Library.shared, live = LiveFolders.shared
-            guard let source = library.folder(id)?.live?.source, let old = before.library.folder(id), let was = old.live else {
+            guard let folder = library.folder(id), let shown = folder.live, let old = before.library.folder(id), let was = old.live,
+                  let edited = after.folder(id), let chosen = edited.live else {
                 controller.sayLibraryChanged()
                 return
             }
@@ -368,8 +370,10 @@ extension BrowserWindowController {
             if isExact {
                 library.restore(before.library)
             } else {
-                library.updateLiveFolder(id, name: old.name, namedByFeed: was.namedByFeed, source: startedOver ? was.source : source, limit: was.limit)
-                library.setIcon(old.icon, forFolder: id)
+                let renamed = edited.name != old.name || chosen.namedByFeed != was.namedByFeed
+                library.updateLiveFolder(id, name: renamed ? old.name : folder.name, namedByFeed: renamed ? was.namedByFeed : shown.namedByFeed,
+                                         source: startedOver ? was.source : shown.source, limit: chosen.limit != was.limit ? was.limit : shown.limit)
+                if edited.icon != old.icon { library.setIcon(old.icon, forFolder: id) }
                 // Its pages went with the edit: all of them are fetched, changed or not.
                 state.count = nil
             }
