@@ -340,7 +340,8 @@ enum PageScripts {
         const url = a ? a.href : null;
         if (url === current) return;
         current = url;
-        const text = a ? ((a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 200)) : '';
+        // As it reads on the page: textContent runs blocks together and has hidden text in it.
+        const text = a ? ((a.getAttribute('aria-label') || a.innerText || a.textContent || '').trim().slice(0, 200)) : '';
         try { window.webkit.messageHandlers.zigzagHover.postMessage(url ? { url, text } : ''); } catch (e) {}
       };
       document.addEventListener('mouseover', (e) => {

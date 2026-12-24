@@ -516,10 +516,13 @@ struct PinLinkTests {
         return condition()
     }
 
-    /// A window with one tab on a local page that links to `link`.
+    /// A window with one tab on a local page whose first link goes to `link`.
     private func onAPage(_ body: (_ controller: BrowserWindowController, _ page: BrowserWebView, _ link: URL) async throws -> Void) async throws {
         let server = try LocalPageServer { _, _ in
-            LocalPageServer.Reply.html("<!doctype html><title>page</title><a href='/notes'>Release notes\n  for <b>1.1</b></a>")
+            LocalPageServer.Reply.html("""
+            <!doctype html><title>page</title><a href='/notes'>Release notes\n  for <b>1.1</b></a>
+            <a href='/card'><h3>Zigzag 1.1</h3><div>What is new<span hidden>, in full</span></div></a>
+            """)
         }
         let site = try await server.start()
         defer { server.stop() }
@@ -553,6 +556,19 @@ struct PinLinkTests {
         withExtendedLifetime(webKit) { _ = NSApp.sendAction(item.action!, to: item.target, from: item) }
     }
 
+    /// The pointer goes over the page's links numbered `links`, one onto the next, then the press that opens the menu
+    /// ends the hover.
+    private func press(_ links: Int..., in page: BrowserWebView) async throws {
+        _ = try await page.runOwnScript("""
+        (() => {
+          const links = \(links).map((number) => document.links[number]);
+          for (const link of links) link.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+          links.at(-1).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }));
+          return 1;
+        })()
+        """)
+    }
+
     /// The link is pinned though WebKit saw no click: no pop-up question, and no tab.
     @Test func pinLinkIsNeverStoppedAsAPopUp() async throws {
         try await onAPage { controller, page, link in
@@ -581,14 +597,7 @@ struct PinLinkTests {
     /// The press that opens the menu ends the hover; the link still has its text, on one line.
     @Test func aLinkIsNamedAfterItsText() async throws {
         try await onAPage { controller, page, link in
-            _ = try await page.runOwnScript("""
-            (() => {
-              const link = document.querySelector('a');
-              link.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-              link.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }));
-              return 1;
-            })()
-            """)
+            try await press(0, in: page)
             let space = controller.tabManager.currentSpaceID
             @MainActor func pin(_ url: URL) -> Bookmark? { Library.shared.bookmarks(in: space).first { $0.url == url } }
             @MainActor func bookmark(_ url: URL) -> BookmarkItem? { BookmarkStore.shared.bookmarks(of: url, in: controller.bookmarkProfile).first }
@@ -603,6 +612,18 @@ struct PinLinkTests {
             try choose(BrowserWebView.saveToPinsIdentifier, over: other, in: page)
             #expect(await until { pin(other) != nil })
             #expect(pin(other)?.title == "127.0.0.1")
+        }
+    }
+
+    /// A card's heading and the line under it have a space between them, and its hidden text is left out.
+    @Test func aLinkOfBlocksIsNamedAsItReads() async throws {
+        try await onAPage { controller, page, link in
+            let card = try #require(URL(string: "/card", relativeTo: link)?.absoluteURL)
+            try await press(1, in: page)
+            try choose(BrowserWebView.saveToPinsIdentifier, over: card, in: page)
+            let space = controller.tabManager.currentSpaceID
+            #expect(await until { Library.shared.bookmarks(in: space).contains { $0.url == card } })
+            #expect(Library.shared.bookmarks(in: space).first { $0.url == card }?.title == "Zigzag 1.1 What is new")
         }
     }
 }
