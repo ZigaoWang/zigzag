@@ -1430,6 +1430,20 @@ struct UpdateBackupTests {
         #expect(try bookmarks(in: backup) == [Profile.defaultID: tree])
     }
 
+    /// Bookmarks damaged before the update don't leave a removal waiting at every launch.
+    @Test func aDamagedCopyOfTheBookmarksGoesWithTheProfile() throws {
+        for damaged in ["cut sh", "[]"] {
+            let root = try makeRoot(bookmarks: [:])
+            defer { try? FileManager.default.removeItem(at: root) }
+            try damaged.write(to: root.appendingPathComponent("Bookmarks.json"), atomically: true, encoding: .utf8)
+            let backup = try #require(UpdateBackup.make(from: "1.0.0", in: root))
+            #expect(UpdateBackup.forget(profile: UUID(), in: root))
+            #expect(!FileManager.default.fileExists(atPath: backup.appendingPathComponent("Bookmarks.json").path))
+            #expect(read(backup.appendingPathComponent("Library.json")) == "spaces")
+            #expect(read(root.appendingPathComponent("Bookmarks.json")) == damaged)
+        }
+    }
+
     /// `forget` reports when a backup can't be changed, so the caller keeps the removal pending instead of
     /// clearing the record while the profile is still in a backup.
     @Test func forgetReportsABackupThatCannotBeChanged() throws {

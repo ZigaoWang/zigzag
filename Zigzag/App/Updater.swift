@@ -737,6 +737,10 @@ nonisolated enum UpdateBackup {
 
         let bookmarks = backup.appendingPathComponent(bookmarksFile)
         do {
+            // A damaged copy can't be put back, and may still hold the profile's: it goes whole.
+            if let data = try? Data(contentsOf: bookmarks), !((try? JSONSerialization.jsonObject(with: data)) is [String: Any]) {
+                try fm.removeItem(at: bookmarks)
+            }
             try edit(bookmarks) { json in
                 if let profiles = json["profiles"] as? [[String: Any]] { json["profiles"] = profiles.filter { $0["profile"] as? String != id } }
             }
