@@ -1102,14 +1102,6 @@ final class Tab: NSObject {
         if hasLoadedOnce { WholeSession.fetch(webView, sleep) } else { sleep(nil) }
     }
 
-    #if DEBUG
-    /// Asleep at once, without asking whether it may.
-    func debugSleepNow() {
-        guard let webView else { return }
-        goToSleep(webView, state: pageState, whole: nil, because: nil, chosen: false)
-    }
-    #endif
-
     private func goToSleep(_ webView: BrowserWebView, state: PageState?, whole: Data?, because reason: String?, chosen: Bool) {
         pendingInteractionState = webView.interactionState as? Data
         if let page = state?.url ?? webView.url ?? url,
