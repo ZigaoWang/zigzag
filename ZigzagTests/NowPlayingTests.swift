@@ -273,7 +273,7 @@ struct NowPlayingTests {
 
     /// A page with a Play of its own at its top, in a window's tab, paused from its Now Playing card from another tab.
     /// The page is muted and its audio is silence, too short for WebKit to make the test host the Mac's Now Playing app.
-    private func pausedFromItsCard(playing: String = "a.play(); 1", _ body: (BrowserWindowController, _ tab: Tab, _ other: Tab, WKWebView) async throws -> Void) async throws {
+    private func pausedFromItsCard(playing: String = "a.play(); 1", once ready: String = "true", _ body: (BrowserWindowController, _ tab: Tab, _ other: Tab, WKWebView) async throws -> Void) async throws {
         let html = """
         <!doctype html><title>Music</title><style>body { margin: 0 } button { display: block; width: 200px; height: 100px }</style>
         <button onclick="a.paused ? a.play() : a.pause()">Play</button>
@@ -297,7 +297,7 @@ struct NowPlayingTests {
         try #require(webView.setPageAudioMuted(true) == true, "this WebKit can't mute the page, so it isn't run with sound")
         try await wait("the page is up") { try await webView.evaluateJavaScript("!!window.a") as? Bool == true }
         _ = try await webView.evaluateJavaScript(playing)
-        try await wait("it plays") { tab.soundsForNowPlaying }
+        try await wait("it plays") { try await webView.evaluateJavaScript("!!(\(ready))") as? Bool == true && tab.soundsForNowPlaying }
         manager.select(other)
         try await wait("its card shows") { card(of: tab, in: controller) != nil }
         let shown = try #require(card(of: tab, in: controller))
@@ -356,7 +356,7 @@ struct NowPlayingTests {
     /// Play brings both back.
     @Test func aFilePlayedThroughWebAudioStaysPausedWithItsContext() async throws {
         let playing = "window.c = new AudioContext(); c.createMediaElementSource(a).connect(c.destination); c.resume(); a.play(); 1"
-        try await pausedFromItsCard(playing: playing) { controller, tab, _, webView in
+        try await pausedFromItsCard(playing: playing, once: "c.state === 'running'") { controller, tab, _, webView in
             controller.tabManager.select(tab)
             try await wait("its page shows") { webView.window != nil }
             try await wait("its page has its size") { try await hasSize(webView) }
