@@ -146,6 +146,22 @@ import WebKit
         #expect(page.webView.debugMarkedLetters == nil)
     }
 
+    /// A live search that writes each query into the address is still the page being typed on.
+    @Test func anAddressThePageChangesItselfKeepsTheComposition() async throws {
+        let page = try await page()
+        defer { page.window.close() }
+        try await using(Self.pinyin) {
+            try await compose("ni hao", in: page.client)
+            _ = try await page.webView.evaluateJavaScript("history.replaceState(null, '', '/?q=nihao'); 0")
+            for _ in 0..<50 where page.webView.url?.query() == nil { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(page.webView.url?.query() == "q=nihao")
+            #expect(page.webView.debugMarkedLetters == "ni hao")
+            page.client.unmarkText()
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        #expect(try await page.value() == "nihao")
+    }
+
     /// Only selectors WKWebView has are taken over; a missing one is left as it is, not forwarded blind.
     @Test func onlyWebKitsOwnSelectorsAreTakenOver() throws {
         #expect(Set(BrowserWebView.imeSelectors.map(\.webKit)).isSubset(of: Set(BrowserWebView.interposed)))

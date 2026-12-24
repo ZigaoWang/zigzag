@@ -1546,6 +1546,7 @@
   Test: IMECommitTests.aPageGetsTheLettersCommitted
   Test: IMECommitTests.aCancelledCompositionLeavesLaterTextAlone
   Test: IMECommitTests.aClickOrANewPageForgetsTheComposition
+  Test: IMECommitTests.anAddressThePageChangesItselfKeepsTheComposition
   Test: IMECommitTests.aFieldLeavesOtherTextOverMarkedLettersAlone
 
 ## The loading line

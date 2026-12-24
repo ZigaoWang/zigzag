@@ -304,8 +304,13 @@ final class BrowserWebView: WKWebView {
         _ = Self.interposed
         _ = WebKitPrivateAPI.linkPreviewInstalled
         super.init(frame: frame, configuration: configuration)
-        // A composition doesn't outlive its page.
-        urlObservation = observe(\.url) { webView, _ in MainActor.assumeIsolated { webView.linkPopup?.dismiss(); webView.forgetComposition() } }
+        // A composition doesn't outlive its page. An address the page changes itself (a live search's) is the same page.
+        urlObservation = observe(\.url) { webView, _ in
+            MainActor.assumeIsolated {
+                webView.linkPopup?.dismiss()
+                if webView.isLoading { webView.forgetComposition() }
+            }
+        }
     }
 
     required init?(coder: NSCoder) { fatalError() }
