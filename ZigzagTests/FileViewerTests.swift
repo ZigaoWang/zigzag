@@ -256,17 +256,22 @@ struct FileViewerTests {
         #expect(count.asked == 3)
     }
 
-    /// Signed out since, the site sends its sign-in page: Reload shows that page, in a tab a page opened too.
+    /// Signed out since, or the document gone from its site: Reload shows the page it sends, in a tab a page opened too.
     @Test func aReloadShowsWhatTheSiteSendsInPlaceOfADocument() async throws {
         let document = try wordDocument()
-        let signedOut = OSAllocatedUnfairLock(initialState: false)
+        // The status the document is answered with.
+        let status = OSAllocatedUnfairLock(initialState: "200 OK")
         // How often the picky address was asked: it sends WebKit the document and the viewer a page.
         let asked = OSAllocatedUnfairLock(initialState: 0)
         let word = ["Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
         let server = try LocalPageServer { _, path in
             switch path {
-            case "/report.docx" where signedOut.withLock({ $0 }): return .init(status: "302 Found", headers: ["Location": "/signin"])
-            case "/report.docx": return .init(headers: word, body: document)
+            case "/report.docx":
+                switch status.withLock({ $0 }) {
+                case "200 OK": return .init(headers: word, body: document)
+                case "302 Found": return .init(status: "302 Found", headers: ["Location": "/signin"])
+                case let error: return .init(status: error, body: Data("<title>Gone</title>".utf8))
+                }
             case "/signin": return .html("<title>Sign in</title>")
             case "/picky.docx":
                 let turn = asked.withLock { $0 += 1; return $0 }
@@ -278,20 +283,20 @@ struct FileViewerTests {
         defer { server.stop() }
         let opener = Tab(url: nil, spaceID: UUID())
         defer { opener.close() }
-        for byPage in [false, true] {
+        for (byPage, later, title, path) in [(false, "302 Found", "Sign in", "signin"), (true, "302 Found", "Sign in", "signin"), (false, "410 Gone", "Gone", "report.docx")] {
             let tab = Tab(url: nil, spaceID: UUID(), configuration: byPage ? opener.ensureWebView().configuration : nil)
             defer { tab.close() }
             // Its web view first, so WebKit asks for each address once.
             let page = tab.ensureWebView()
-            signedOut.withLock { $0 = false }
+            status.withLock { $0 = "200 OK" }
             tab.load(site.appendingPathComponent("report.docx"))
             let viewer = try await previewing(in: tab)
             let copy = try #require(viewer.file)
-            signedOut.withLock { $0 = true }
+            status.withLock { $0 = later }
             tab.reload()
-            for _ in 0..<200 where page.isLoading || page.title != "Sign in" || tab.quickLookViewer != nil { try await Task.sleep(for: .milliseconds(50)) }
-            #expect(page.title == "Sign in", "\(byPage)")
-            #expect(tab.quickLookViewer == nil && tab.shownURL == site.appendingPathComponent("signin"), "\(byPage)")
+            for _ in 0..<200 where page.isLoading || page.title != title || tab.quickLookViewer != nil { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(page.title == title, "\(byPage)")
+            #expect(tab.quickLookViewer == nil && tab.shownURL == site.appendingPathComponent(path), "\(byPage) \(later)")
             #expect(!FileManager.default.fileExists(atPath: copy.path))
 
             // A page sent to the viewer isn't taken as the document, and Reload asks for it only once more.
