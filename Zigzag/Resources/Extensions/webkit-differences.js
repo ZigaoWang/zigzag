@@ -1367,6 +1367,23 @@
       });
     }
 
+    // The tabs that come with a window (`populate`) say the same.
+    for (const name of ['getAll', 'get', 'getCurrent', 'getLastFocused']) {
+      const original = api.windows && api.windows[name];
+      if (typeof original !== 'function') continue;
+      const call = original.bind(api.windows);
+      setMember(['windows'], name, (...args) => {
+        const callback = typeof args[args.length - 1] === 'function' ? args.pop() : null;
+        const result = Promise.resolve(call(...args)).then(async (value) => {
+          await filled([].concat(value).flatMap((window) => (window && window.tabs) || []));
+          return value;
+        });
+        if (!callback) return result;
+        result.then((value) => callback(value), () => call(...args, callback));
+        return undefined;
+      });
+    }
+
     // tabs.discard puts the tab to sleep, as Zigzag's own Suspend does, and fails for one that has to stay awake: on
     // screen, playing sound, in a call, holding what you typed. With no tab named, the one unused longest, as in
     // Chrome; Firefox also takes a list. The extension's own tabs.onUpdated listeners hear `discarded`, and hear it's

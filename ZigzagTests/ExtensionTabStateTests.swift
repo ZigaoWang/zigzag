@@ -234,7 +234,16 @@ struct ExtensionTabStateTests {
         guard #available(macOS 15.4, *) else { return }
         try await world(.firefox, permissions: allowed ? ["tabs"] : ["storage"]) { page, manager, _, _, _ in
             let told = try await run("return (await browser.tabs.query({})).map((t) => [t.url && new URL(t.url).pathname, t.title, t.discarded])", in: page)
-            #expect(told == (allowed ? #"[["/a","/a",false],["/b","/b",false],["/c","/c",false],["/d","/d",false]]"# : #"[["","",false],["","",false],["","",false],["","",false]]"#))
+            let expected = allowed ? #"[["/a","/a",false],["/b","/b",false],["/c","/c",false],["/d","/d",false]]"# : #"[["","",false],["","",false],["","",false],["","",false]]"#
+            #expect(told == expected)
+            // The tabs that come with a window say the same.
+            for windows in ["await browser.windows.getAll({ populate: true })", "[await browser.windows.get(id, { populate: true })]"] {
+                let listed = try await run("""
+                    const id = (await browser.tabs.query({}))[0].windowId;
+                    return (\(windows)).find((w) => w.id === id).tabs.map((t) => [t.url && new URL(t.url).pathname, t.title, t.discarded]);
+                    """, in: page)
+                #expect(listed == expected, "\(windows)")
+            }
             // A second window whose tabs read just the same: told apart by its size, as macOS may move both to one place.
             let second = WindowManager.shared.newWindow(spaceID: manager.currentSpaceID, showCommandBar: false, placement: .behind)
             defer { second.window?.close() }

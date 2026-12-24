@@ -293,7 +293,7 @@
   Test: ExtensionTabStateTests.aDiscardedTabSleepsAndSaysSo
 - An extension asks for tabs → each says whether it's asleep (`discarded`) and when you were last on it (`lastAccessed`), and a query for tabs asleep, or awake, gives only those. Pinned tabs and favorites count as pinned, and a tab playing sound as audible.
   Test: ExtensionTabStateTests.aDiscardedTabSleepsAndSaysSo
-- An extension with the tabs permission ("See the sites you visit") asks for tabs → each web page's address and title come with it on every site, as in Chrome, whatever sites it can reach; not on a site where extensions are off. Without that permission, only on sites it can reach.
+- An extension with the tabs permission ("See the sites you visit") asks for tabs, or for windows with their tabs → each web page's address and title come with it on every site, as in Chrome, whatever sites it can reach; not on a site where extensions are off. Without that permission, only on sites it can reach.
   Test: ExtensionTabStateTests.theTabsPermissionTellsAddressesAndNothingElseDoes
 - An extension puts a tab to sleep → its own listeners for tab changes hear so, and hear when the tab loads again. Tabs Zigzag puts to sleep itself aren't announced.
   Test: ExtensionTabStateTests.anExtensionHearsATabItPutToSleepWake

@@ -1251,7 +1251,9 @@
 
   // pageCapture: WebKit names a tab by an ID only this extension's tabs API knows, so what tabs.get and windows.get
   // say of it goes along and Zigzag finds the tab by that (BridgePageCapture). The page comes back as MHTML, in a
-  // Blob as in Chrome; a callback hears a failure through runtime.lastError.
+  // Blob as in Chrome; a callback hears a failure through runtime.lastError. windows.get as WebKit has it: the other
+  // tabs' addresses are compared with the ones this extension may read.
+  const windowAsIs = api.windows && typeof api.windows.get === 'function' ? api.windows.get.bind(api.windows) : null;
   install('pageCapture', {
     saveAsMHTML: (details, callback) => {
       const result = (async () => {
@@ -1263,7 +1265,7 @@
         const known = (url) => (typeof url === 'string' && url ? url : null);
         let urls = null;
         try {
-          const window = await api.windows.get(tab.windowId, { populate: true });
+          const window = await windowAsIs(tab.windowId, { populate: true });
           if (window && Array.isArray(window.tabs)) urls = window.tabs.map((each) => known(each.url));
         } catch (e) {}
         const hint = { url: known(tab.url), index: tab.index, active: !!tab.active, urls };
