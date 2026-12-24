@@ -132,6 +132,10 @@ struct SessionCookiesTests {
         #expect(SessionCookies.periodicSave(unsaved: true, watchedIn: 41, now: 41))
         #expect(SessionCookies.periodicSave(unsaved: false, watchedIn: 41, now: 57))
         #expect(SessionCookies.periodicSave(unsaved: false, watchedIn: 0, now: 0))
+        // Between those, only one whose process is known to have ended: it may end again with a new sign-in in it.
+        #expect(SessionCookies.periodicSave(unsaved: false, watchedIn: 41, now: 57, round: false))
+        #expect(!SessionCookies.periodicSave(unsaved: true, watchedIn: 41, now: 41, round: false))
+        #expect(!SessionCookies.periodicSave(unsaved: false, watchedIn: 0, now: 57, round: false))
     }
 
     @Test func aHostOnlyCookieStaysOnItsHost() async throws {
@@ -357,15 +361,59 @@ struct SessionCookiesTests {
         #expect(SessionCookies.read(url, keys: NoKeys()).map(\.name) == ["sid2"])
     }
 
-    /// The Keychain is asked once for a profile's key, and a failure is remembered for the run, so a save doesn't ask
-    /// again every time (#807).
+    /// The Keychain is asked once for a profile's key, and a refusal is remembered a few seconds, so a save doesn't ask
+    /// again every time (#807) and a Mac unlocked since gives it.
     @Test func theKeychainIsAskedOnceForEachProfile() {
-        let asked = Asked()
-        let keys = SessionFileCipher.KeychainKeys { _ in asked.tick(); return nil }
+        let asked = Asked(), clock = Asked(), key = Data(repeating: 7, count: 32)
+        let keys = SessionFileCipher.KeychainKeys(ask: { _ in asked.tick(); return asked.asked > 2 ? key : nil }, now: { TimeInterval(clock.asked) })
         #expect(keys.key(for: "profile.a") == nil)
         #expect(keys.key(for: "profile.a") == nil)
         #expect(keys.key(for: "profile.b") == nil)
         #expect(asked.asked == 2)
+        for _ in 0..<10 { clock.tick() }
+        #expect(keys.key(for: "profile.a") == key)
+        #expect(keys.key(for: "profile.a") == key)
+        #expect(asked.asked == 3)
+    }
+
+    /// Zigzag started while the Mac was locked: once the Keychain answers, the last session's cookies go back where the
+    /// store has none, a tab still asleep takes its sessionStorage, and a site cleared meanwhile stays cleared.
+    @Test func aLaunchWhileLockedPutsSignInsBackOnceUnlocked() async throws {
+        let library = Library.shared
+        let info = library.addProfile(name: "Locked launch test")
+        let profile = Profiles.shared.profile(info.id)
+        let space = library.addSpace(name: "Locked launch", profile: info.id).id
+        let controller = WindowManager.shared.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        defer {
+            controller.window?.close()
+            WindowManager.shared.forgetClosedForTesting()
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+            try? FileManager.default.removeItem(at: profile.folder)
+        }
+        let asleep = Tab(url: URL(string: "https://login.example.com/app"), spaceID: space), cleared = Tab(url: URL(string: "https://app.cleared.org/app"), spaceID: space)
+        controller.tabManager.adopt([asleep, cleared], in: space)
+        let file = SessionCookies.file(in: profile.folder), storage = SavedSessionStorage.file(in: profile.folder)
+        SessionCookies.write(SessionCookies.encode(SessionCookies.toSave([cookie("old", domain: "example.com"), cookie("both", domain: "example.com"),
+                                                                          cookie("gone", domain: "cleared.org")])), to: file)
+        SavedSessionStorage.write([stored(asleep.id), stored(cleared.id, origin: "https://app.cleared.org")], to: storage)
+        #expect(SessionFileCipher.isShut(file, keys: NoKeys()) && !SessionFileCipher.isShut(file))
+        SessionCookies.debugShut(profile)
+
+        // Signed in again since, and another site cleared.
+        let jar = profile.store.httpCookieStore
+        let newer = try #require(HTTPCookie(properties: [.name: "both", .value: "newer", .domain: "example.com", .path: "/"]))
+        await jar.setSessionCookies([newer])
+        Tab.forgetSessions(in: profile.store, site: "cleared.org")
+        SessionCookies.cleared(site: "cleared.org", in: profile.store)
+
+        SessionCookies.openShut()
+        #expect(!SessionCookies.isShut(info.id))
+        await SessionCookies.ready(profile.store)
+        let there = Dictionary(await jar.allCookies().map { ($0.name, $0.value) }, uniquingKeysWith: { first, _ in first })
+        #expect(there == ["old": "v-old", "both": "newer"])
+        #expect(asleep.pageState?.session?.items == stored(asleep.id).items)
+        #expect(cleared.pageState?.session == nil)
     }
 
     @Test func aValueNeverShowsInADescription() {

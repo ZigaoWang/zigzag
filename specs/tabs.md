@@ -829,6 +829,11 @@
   Test: UnloadedTabTests.aTabGoneBackToAsItGoesToSleepStaysAwake
 - A page that never answers → it still sleeps for memory once the 10 seconds are up.
   Test: UnloadedTabTests.aPageThatNeverAnswersStillSleepsForMemory
+- Zigzag starts while the Mac is locked, so the Keychain gives no key → nothing is written over the kept sign-ins, and within about 10 seconds of unlocking they come back: cookies where the site has set none since, and sessionStorage for tabs still asleep. A site cleared meanwhile stays cleared.
+  Test: SessionCookiesTests.aLaunchWhileLockedPutsSignInsBackOnceUnlocked
+  Test: SessionCookiesTests.theKeychainIsAskedOnceForEachProfile
+- WebKit's network process has ended once → a sign-in after that is read within 30 seconds, so it comes back if the process ends again.
+  Test: SessionCookiesTests.aProfileWhoseChangesMayGoUnheardIsSavedEachTime
 - WebKit's network process ends while a tab is open → reloaded, its page still has its session cookies.
   Test: UnloadedTabTests.anOpenTabStaysSignedInAfterWebKitsNetworkProcessEnds
 - A sleeping tab woken, or one restored after a relaunch → its page plays nothing with sound until you use it.
