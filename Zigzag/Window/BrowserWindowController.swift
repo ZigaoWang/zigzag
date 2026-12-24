@@ -469,6 +469,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         minisChanged()
         window.eventInterceptor = { [weak self] event in self?.intercept(event) ?? false }
         numberHints = NumberHints(controller: self)
+        // ⌘ may still be held, and the column's tiles show no numbers.
+        sidebar.onTucked = { [weak self] in self?.numberHints?.hide() }
     }
 
     required init?(coder: NSCoder) { fatalError() }

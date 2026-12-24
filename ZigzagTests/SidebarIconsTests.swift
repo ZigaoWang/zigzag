@@ -1198,6 +1198,28 @@ struct SidebarIconsTests {
         }
     }
 
+    /// The column going back with ⌘ still held takes the numbers with it: none stays on a tile (#1057).
+    @Test func tuckedTheTilesKeepNoNumbers() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                fold(controller)
+                let root = controller.root, sidebar = controller.sidebar, hints = try #require(controller.numberHints)
+                rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+                try #require(sidebar.isWidened)
+                hints.debugShow()
+                @MainActor func numbers() -> [Int] { sidebar.favorites.subviews.compactMap { ($0 as? FavoriteTile)?.number } }
+                try #require(!numbers().isEmpty)
+                root.debugEdgePointer(nil)
+                root.reveal(false)
+                root.debugFinishTravel()
+                settle(controller)
+                try #require(!sidebar.isWidened)
+                #expect(!hints.isShown && numbers().isEmpty)
+                #expect((sidebar.list.row(for: tabs[0]) as? TabRowView)?.number == nil)
+            }
+        }
+    }
+
     /// ⌃ held shows the spaces' numbers over their keys, and none over the widened column, which has no keys for them
     /// (#1057).
     @Test func widenedNoSpaceNumbersShow() throws {

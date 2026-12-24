@@ -172,8 +172,10 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.aWidenedSplitHasALineAPage
   Test: SidebarIconsTests.aSplitMadeWhileWidenedHasALineAPage
   Test: SidebarIconsTests.aGroupFoldedFromTheOpenSidebarHasARowsClose
-- ⌘ held while widened → each row's number at its end, a split's on the line of the page it opens.
+- ⌘ held while widened → each row's number at its end, a split's on the line of the page it opens; back to the column,
+  they're gone.
   Test: SidebarIconsTests.widenedASplitHasItsNumber
+  Test: SidebarIconsTests.tuckedTheTilesKeepNoNumbers
 - The pointer on the widened list, with tabs to clear → Clear at the end of the hairline above the tabs, working as in
   the open sidebar; the hairline stops short of it and no row moves. On the right the rows are mirrored, so it's at
   their left end (owner decision, #1010). It is as high as the gap it's in and all of it shows, under pinned pages,

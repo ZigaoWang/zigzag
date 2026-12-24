@@ -1336,10 +1336,18 @@ final class SidebarView: NSView {
             pinnedTiles.showsTitles = isWidened
             favorites.iconsTrailing = isWidened && isOnRight
             pinnedTiles.iconsTrailing = isWidened && isOnRight
-            if isWidened { hideFoldedLabel() } else { endEdgeTravel() }
+            if isWidened {
+                hideFoldedLabel()
+            } else {
+                endEdgeTravel()
+                if isFolded { onTucked?() }
+            }
             needsLayout = true
         }
     }
+
+    /// The widened column is back to its tiles (set by the window).
+    var onTucked: (() -> Void)?
 
     private var matchWork: DispatchWorkItem?
 
