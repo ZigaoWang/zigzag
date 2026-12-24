@@ -1923,6 +1923,14 @@ final class Tab: NSObject {
         changed.send(.audio)
     }
 
+    /// You're on the tab: what its Now Playing card paused stays paused, and the page can play it again.
+    func givePlaybackBack() {
+        guard isPlaybackPaused, let webView else { return }
+        // Paused first, or WebKit plays it again on resuming. A call has no Play on its page, so it goes on.
+        if !holdsCapture { webView.pauseAllMediaPlayback(completionHandler: nil) }
+        setPlaybackPaused(false)
+    }
+
     // MARK: Camera and microphone
 
     var isUsingCamera: Bool { CaptureToggle.shows(cameraCaptureState) }

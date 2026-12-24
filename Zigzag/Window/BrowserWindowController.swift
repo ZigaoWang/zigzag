@@ -1193,6 +1193,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             }
         }
         SwitchSteps.time("pages") { showPages() }
+        // The tab you're on has no Now Playing card to undo a pause made there.
+        tab?.givePlaybackBack()
         // Shown in a pane some other way (split beside the page you're on): the mini player lets it go.
         miniPlayer.tabsChanged()
         // Back on the tab whose video went to the mini player: return it to the page.
