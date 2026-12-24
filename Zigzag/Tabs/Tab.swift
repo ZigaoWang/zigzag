@@ -1631,6 +1631,8 @@ final class Tab: NSObject {
     private var ruleDeclinedURL: URL?
     /// The handoff question was declined; the download manager must not ask again for WebKit's download.
     private var declinedRuleDownload = false
+    /// The rule last asked about a clicked link, and the link, when that left it in the browser.
+    private var leftInBrowser: (rule: UUID, url: URL)?
     /// Handoffs being asked about or sent, so a second click isn't handed off again.
     private let handoffsUnderWay = HandoffsUnderWay()
     struct OwnLoad: Equatable {
@@ -3316,11 +3318,14 @@ extension Tab: WKNavigationDelegate {
             && signInRedirects.signsIn(at: url, isRedirect: WebKitPrivateAPI.isRedirect(navigationAction) == true)
         // A link rule may take the click before anything loads (YouTube to mpv, magnet to rTorrent). Sign-in redirects,
         // reloads, history and scripted navigation are skipped.
-        if userInitiated, !signsIn, navigationAction.navigationType == .linkActivated, navigationAction.targetFrame?.isMainFrame ?? true,
-           await handOffIfWanted(url, request: navigationAction.request, appliesToLinks: true, webView: webView,
-                                 wasClicked: true,
-                                 pageOrigin: askingOrigin(navigationAction, webView: webView)) {
-            return (.cancel, preferences)
+        var askedRule: UUID?
+        if userInitiated, !signsIn, navigationAction.navigationType == .linkActivated, navigationAction.targetFrame?.isMainFrame ?? true {
+            if await handOffIfWanted(url, request: navigationAction.request, appliesToLinks: true, webView: webView,
+                                     wasClicked: true,
+                                     pageOrigin: askingOrigin(navigationAction, webView: webView)) {
+                return (.cancel, preferences)
+            }
+            askedRule = ruleThatLeft(url)
         }
 
         // Schemes the web view cannot handle go to the system (mailto:, facetime:, app links). Extension pages stay here.
@@ -3419,7 +3424,8 @@ extension Tab: WKNavigationDelegate {
                                                  followed: followed)
             // Site routes (#286) apply to clicks and new-tab links; not Zigzag Mini (⇧), download (⌥) or page-initiated.
             let opensTab = activation.isNewTab
-            let sender = linkSender(asker: navigationAction.sourceFrame.securityOrigin, wasClicked: userInitiated || followed != nil)
+            let sender = linkSender(asker: navigationAction.sourceFrame.securityOrigin, wasClicked: userInitiated || followed != nil,
+                                    askedRule: askedRule)
             if followed == nil, userInitiated, !signsIn, opensTab || flags.isDisjoint(with: [.shift, .option]),
                host?.tab(self, routesLink: url, arrival: opensTab ? .linkNewTab : .linkClick, inBackground: opensTab && !flags.contains(.shift),
                          by: sender) == true {
@@ -3544,8 +3550,8 @@ extension Tab: WKNavigationDelegate {
 
     /// Who loads a link of this page that Zigzag opens itself, in another tab, a card or another space. The new page knows
     /// nothing of this one, so what its file's handoff needs of it goes along. `asker`: the frame's, when WebKit says.
-    func linkSender(asker: WKSecurityOrigin? = nil, wasClicked: Bool) -> LoadSender {
-        .link(PageLink(site: asker.flatMap(SiteOrigin.of) ?? SiteOrigin.of(webView?.url ?? url), wasClicked: wasClicked))
+    func linkSender(asker: WKSecurityOrigin? = nil, wasClicked: Bool, askedRule: UUID? = nil) -> LoadSender {
+        .link(PageLink(site: asker.flatMap(SiteOrigin.of) ?? SiteOrigin.of(webView?.url ?? url), wasClicked: wasClicked, askedRule: askedRule))
     }
 
     /// Opens a clicked link in its new tab or Zigzag Mini.
@@ -3849,6 +3855,7 @@ extension Tab: WKNavigationDelegate {
     private func handOff(_ url: URL, request: URLRequest, appliesToLinks: Bool, webView: WKWebView,
                          name: (filename: String, isKnown: Bool)?, mime: String, wasClicked: Bool,
                          pageOrigin: String?, askedRule: UUID?) async -> Bool {
+        if appliesToLinks { leftInBrowser = nil }
         // Zigzag and extension pages are never handed off. A rule-opened page can't be taken again by its rule.
         guard !openedByRule, !wasOpenedByRule(url), !wasDeclined(url) else { return false }
         guard url.scheme?.lowercased() != HistoryPage.scheme, !Self.isExtensionPage(url) else { return false }
@@ -3899,18 +3906,24 @@ extension Tab: WKNavigationDelegate {
             // A matched rule that didn't take it (declined Open URL) acts as no match; the download manager must not
             // offer it to the same rule again.
             if case .noMatch = outcome {
-                if !appliesToLinks { declinedRuleDownload = true }
+                if appliesToLinks { leftInBrowser = (rule.id, url) } else { declinedRuleDownload = true }
                 return false
             }
             // Close a tab opened only for this link.
             closeIfOnlyADownload(webView)
             return true
         case .browser:
+            if appliesToLinks { leftInBrowser = (rule.id, url) }
             return false
         case .cancel:
             // Don't Allow: neither loads nor downloads.
             return true
         }
+    }
+
+    /// The rule just asked about a click on a link to `url`, left in the browser.
+    private func ruleThatLeft(_ url: URL) -> UUID? {
+        leftInBrowser.flatMap { Self.sameAddress($0.url, url) ? $0.rule : nil }
     }
 
     /// Whether `url` is the last declined handoff address.
@@ -4596,6 +4609,11 @@ extension Tab: WKUIDelegate {
                                            window: host?.hostWindow, tab: self, wasClicked: wasClicked)
         // For the tab it opens when the rule doesn't take it.
         let past = PageLink(site: base.pageOrigin, wasClicked: true, askedRule: rule.id)
+        // A clicked link's question came before WebKit asked for the window.
+        if wasClicked, ruleThatLeft(url) == rule.id {
+            host?.tab(self, openURL: url, disposition: .foregroundTab, by: .link(past))
+            return
+        }
         Task { @MainActor in
             // Clicked again while it's still asked or sent, it's one handoff, as for a link that opens here.
             _ = await handoffsUnderWay.once(url, asLink: true) {

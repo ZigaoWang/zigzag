@@ -74,6 +74,8 @@ enum DownloadHandoff {
     #if DEBUG
     /// For tests: every request a rule is run for.
     static var debugPerformed: ((Request) -> Void)?
+    /// For tests, whose windows are never key: answers a request's question in place of the card. Nil leaves it to that.
+    static var debugAnswer: ((Request) -> Decision?)?
     #endif
 
     /// The matching rule, if any. `appliesToLinks` is true for links, false for downloads.
@@ -196,6 +198,9 @@ enum DownloadHandoff {
         }
         // The rule's own answer applies in private windows that allow the rule.
         if let kept = rule.handoffAnswer, let answered = keptGate(kept) { return keeping(answered) }
+        #if DEBUG
+        if request.mayAsk, let answer = debugAnswer?(request) { return answer }
+        #endif
         // Only ask where it can be seen. Otherwise carry on as if no rule matched.
         guard let controller = questionHost(for: request, tab: tab) else { return Decision(gate: .browser) }
         // This time, the site (when there is one), then the rule. A private window can't keep a site answer, so only

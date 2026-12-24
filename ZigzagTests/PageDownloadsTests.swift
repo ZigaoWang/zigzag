@@ -499,6 +499,19 @@ struct PageDownloadsTests {
         try await body { seen.requests }
     }
 
+    /// Gives `answer` to every question about this test's files while `body` runs, which gets what each one asked about.
+    private func answering(_ answer: DownloadHandoff.Decision, in setup: Setup,
+                           _ body: (_ asked: @escaping () -> [DownloadHandoff.Request]) async throws -> Void) async throws {
+        let seen = Handoffs()
+        DownloadHandoff.debugAnswer = {
+            guard $0.url.port == setup.site.port else { return nil }
+            seen.requests.append($0)
+            return answer
+        }
+        defer { DownloadHandoff.debugAnswer = nil }
+        try await body { seen.requests }
+    }
+
     /// Nobody has a file its rule's app, script or service couldn't be handed, so it's saved, and the rule is tried
     /// once for it.
     @Test func aDownloadThatCouldNotBeHandedOffIsSaved() async throws {
@@ -675,6 +688,58 @@ struct PageDownloadsTests {
             tab.permissionAnswers.note("browser", key: page, kind: DownloadHandoff.handoffKind(asked))
             try await setup.click("newWindowLink", in: tab)
             #expect(try await theHandoff(handedOff)?.filename == "window.docx")
+        }
+    }
+
+    /// The same for a link Zigzag opens in a tab of its own, here a pinned page's to another site.
+    @Test func aPinnedPagesLinkLeftInTheBrowserIsNotAskedAboutAgain() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        var rule = attachmentRule(setup, applies: .linksAndDownloads)
+        rule.handoffAnswer = nil
+        try await with(rule, in: setup) { handedOff in
+            try await answering(.init(gate: .browser), in: setup) { asked in
+                let tab = try await setup.tab()
+                tab.bookmarkID = UUID()
+                try await setup.click("attachmentLink", in: tab)
+                #expect(try await setup.saved("linked.docx") == "attachment linked.docx")
+                #expect(setup.host.tabs.count == 2)
+                #expect(asked().count == 1)
+                #expect(handedOff().isEmpty)
+            }
+        }
+    }
+
+    /// A question about a link that opens a new tab, put off: one question a click, and the tab opens. So with where to
+    /// open it, asked once Hand Off is chosen.
+    @Test func aNewTabLinksQuestionPutOffIsAskedOnce() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        var rule = attachmentRule(setup, applies: .linksAndDownloads)
+        rule.handoffAnswer = nil
+        try await with(rule, in: setup) { handedOff in
+            try await answering(.init(gate: .browser, declined: true), in: setup) { asked in
+                let tab = try await setup.tab()
+                try await setup.click("newWindowLink", in: tab)
+                #expect(try await setup.saved("window.docx") == "attachment window.docx")
+                #expect(setup.host.tabs.count == 2)
+                #expect(asked().count == 1)
+                try await setup.click("newWindowLink", in: tab)
+                #expect(try await setup.saved("window 2.docx") == "attachment window.docx")
+                #expect(asked().count == 2)
+                #expect(handedOff().isEmpty)
+            }
+        }
+        rule = openingRule(setup, in: .ask)
+        rule.handoffAnswer = nil
+        try await with(rule, in: setup) { handedOff in
+            // Nowhere to ask, as when it's put off.
+            try await answering(.init(gate: .handOff), in: setup) { asked in
+                try await setup.click("newWindowLink", in: setup.tab())
+                #expect(try await setup.saved("window 3.docx") == "attachment window.docx")
+                #expect(asked().count == 1)
+                #expect(handedOff().count == 1)
+            }
         }
     }
 

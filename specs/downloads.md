@@ -289,8 +289,10 @@
 - The same link or download clicked again in the same tab or pop-up while its rule's question is still up or its handoff is still being sent → handed off once, and both clicks get that one's answer; once it is done, a click hands it off again.
   Test: DownloadRuleTests.aSecondClickWhileHandingOffIsNotHandedOffAgain
   Test: PageDownloadsTests.aNewTabLinkClickedTwiceIsHandedOffOnce
-- A link that opens a new tab, left in the browser at its rule's question → the tab opens it, and that rule isn't asked again for the file it turns out to be; another rule still may take it.
+- A link that opens a tab or Zigzag Mini of its own (its page's doing, ⌘, ⇧, a pinned page's link to another site), left in the browser at its rule's question, put off included → it opens there, and that rule isn't asked again for the file it turns out to be; another rule still may take it.
   Test: PageDownloadsTests.aNewTabLinkLeftInTheBrowserIsNotAskedAboutAgain
+  Test: PageDownloadsTests.aPinnedPagesLinkLeftInTheBrowserIsNotAskedAboutAgain
+  Test: PageDownloadsTests.aNewTabLinksQuestionPutOffIsAskedOnce
   Test: PageDownloadsTests.aResultsNewTabKeepsWhatWasAskedAboutItsLink
 - A token in a rule's folder → one folder's name: a `/`, `:` or leading dot in the server's file name or type, the space's name or the address can't climb out of the folder or pick another.
   Test: DownloadRuleTests.aFoldersTokensCantClimbOut
