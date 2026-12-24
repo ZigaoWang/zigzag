@@ -330,6 +330,19 @@ import Testing
         }
     }
 
+    /// A web app's views differ only after the #: a link to another one is a page of its own, the same one never twice.
+    @Test func aLinkToAnotherViewMakesItsOwnPin() throws {
+        try scratch { space, _, _ in
+            @MainActor func pin(_ view: String) throws -> Bookmark? {
+                SavePath.saveLink(try #require(URL(string: "https://app.example.com/#/\(view)")), title: view, to: SavePath.quickPlace(in: space), in: nil)
+            }
+            let board = try #require(try pin("board")), inbox = try #require(try pin("inbox"))
+            #expect(inbox.id != board.id && inbox.url.fragment() == "/inbox")
+            #expect(try pin("inbox")?.id == inbox.id)
+            #expect(library.bookmarks(in: space).map(\.title) == ["board", "inbox"])
+        }
+    }
+
     // MARK: ⇧ asks where
 
     /// ⇧ on the star, on ⌘D's item and in a page's or a link's menu asks where, and ⇧⌘D is its own item that always

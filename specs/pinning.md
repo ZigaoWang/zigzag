@@ -58,6 +58,8 @@
   Test: PinLinkTests.aTitleBesideItsPictureNamesTheLink
 - Pin Link on a link that's already pinned → its pin keeps its name; with ⇧, it takes the one in the sheet.
   Test: SavePathTests.aLinkPinnedAgainKeepsItsPinsName
+- Pin Link on a link that differs from a pin only after the # (another view of a web app) → a pin of its own.
+  Test: SavePathTests.aLinkToAnotherViewMakesItsOwnPin
 - ⌘D or Pin Group on a tab in a group → the whole group is pinned as one folder named after it; one ⌘Z brings the group back.
   Test: PinnedGroupTests.commandDSavesTheWholeGroupAndUndoes
 - Pin Split View on a page of a split → both pages are pinned and stay a split.

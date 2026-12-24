@@ -182,8 +182,8 @@ enum SavePath {
 
     /// The page already pinned with this address, if it is: pinning it again files it, never twice.
     static func alreadySaved(_ url: URL, in spaceID: UUID) -> Bookmark? {
-        let wanted = TabManager.normalize(url)
-        return Library.shared.bookmarks(in: spaceID).first { TabManager.normalize($0.url) == wanted }
+        let wanted = TabManager.pinnedKey(url)
+        return Library.shared.bookmarks(in: spaceID).first { TabManager.pinnedKey($0.url) == wanted }
     }
 
     /// What the picker offers for a pin that began in `spaceID`: that space's folders, and no other space.
@@ -245,9 +245,9 @@ enum SavePath {
 
     /// A page already pinned with this address, when a link is pinned again: ticking it is enough.
     private static func alreadySaved(_ page: Page, inEverySpace: Bool, profile: UUID, space: UUID) -> UUID? {
-        let wanted = TabManager.normalize(page.url)
+        let wanted = TabManager.pinnedKey(page.url)
         let marks = inEverySpace ? Library.shared.favorites(in: profile) : Library.shared.bookmarks(in: space)
-        return marks.first { TabManager.normalize($0.url) == wanted }?.id
+        return marks.first { TabManager.pinnedKey($0.url) == wanted }?.id
     }
 
     /// Files a page already pinned where the picker said. Its folder is left as it was unless one was chosen.
