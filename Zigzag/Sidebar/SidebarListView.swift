@@ -692,6 +692,10 @@ final class SidebarListView: NSView {
     /// The hairline under the favorites, between them and the pinned pages or the tabs.
     private let leadLine = ColorView(color: Tokens.Color.separator)
 
+    /// Folded, the list starts right under what's above it, a tile's gap over its first row: Clear, on a hairline that
+    /// comes first, reaches up there (#1010).
+    var headroom: CGFloat { iconOnly ? Tokens.Sidebar.foldedGap : 0 }
+
     /// Room above the first row: none when the Tabs label's line comes first, which has its own.
     private var leadHeight: CGFloat {
         guard iconOnly, foldedLead != .none, firstRow != .separator else { return 0 }
@@ -705,7 +709,7 @@ final class SidebarListView: NSView {
         leadLine.isHidden = !shows
         guard shows else { return }
         // Half a section's gap under the tile above, as the Tabs label's line.
-        leadLine.frame = backingAlignedRect(NSRect(x: Tokens.Space.x1, y: Tokens.Sidebar.sectionGap / 2 - Tokens.Sidebar.foldedGap,
+        leadLine.frame = backingAlignedRect(NSRect(x: Tokens.Space.x1, y: headroom + Tokens.Sidebar.sectionGap / 2 - Tokens.Sidebar.foldedGap,
                                                    width: max(0, bounds.width - Tokens.Space.x2), height: Tokens.Metric.hairline),
                                             options: .alignAllEdgesNearest)
     }
@@ -760,7 +764,7 @@ final class SidebarListView: NSView {
 
     /// Frames for a list of items stacked top to bottom.
     private func frames(for items: [SidebarItem]) -> [(SidebarItem, NSRect)] {
-        var y = leadHeight
+        var y = headroom + leadHeight
         var result: [(SidebarItem, NSRect)] = []
         for item in items {
             let h = height(of: item)

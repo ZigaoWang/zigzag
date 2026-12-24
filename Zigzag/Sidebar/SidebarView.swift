@@ -2119,7 +2119,8 @@ final class SidebarView: NSView {
         updateCard.frame = away
         topSeparator.alphaValue = 0
 
-        scrollView.frame = NSRect(x: pad, y: listTop, width: across, height: max(0, listBottom - listTop))
+        let listHead = listTop - list.headroom
+        scrollView.frame = NSRect(x: pad, y: listHead, width: across, height: max(0, listBottom - listHead))
         // The tiles' own height, not what the whole list was: tiles that fit stay put, with no give at the ends, and
         // a place scrolled to with the whole list is brought back into reach.
         let clip = scrollView.contentView, height = max(list.contentHeight, clip.bounds.height)

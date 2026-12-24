@@ -694,6 +694,15 @@ struct SidebarIconsShots {
                 _ = controller.sidebar.list.debugClearHover(true)
                 _ = try shot("state-folded-out-clear-hover-\(look)")
                 _ = controller.sidebar.list.debugClearHover(false)
+                // No pinned page: the hairline is the list's first row, right under the favorites.
+                for pin in Library.shared.spaces[0].bookmarks { Library.shared.removeBookmark(pin.id) }
+                pump(0.4)
+                controller.sidebar.list.debugHover(true)
+                pump(0.4)
+                _ = try shot("state-folded-out-clear-unpinned-\(look)")
+                _ = controller.sidebar.list.debugClearHover(true)
+                _ = try shot("state-folded-out-clear-unpinned-hover-\(look)")
+                _ = controller.sidebar.list.debugClearHover(false)
                 controller.sidebar.list.debugHover(false)
                 pump(0.4)
                 #expect(root.isSidebarFloatingVisible && root.isFolded)

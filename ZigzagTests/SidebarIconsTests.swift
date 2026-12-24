@@ -668,12 +668,13 @@ struct SidebarIconsTests {
 
     /// Widened with the pointer on the list, Clear stands at the end of the hairline above the tabs, takes its own
     /// presses and closes tabs; no row moves for it, and the column at rest has none. The hairline is midway between
-    /// the tiles either side.
-    @Test(arguments: [false, true])
-    func widenedClearStandsAtTheHairlinesEnd(_ onRight: Bool) throws {
+    /// the tiles either side. Under a pinned page, right under the favorites and with neither, all of it shows.
+    @Test(arguments: [false, true], ["pinned", "favorites", "nothing"])
+    func widenedClearStandsAtTheHairlinesEnd(_ onRight: Bool, _ above: String) throws {
         try with(["addressBarPlace": "off", "sidebarOnRight": onRight]) {
             try window(onRight: onRight) { controller, tabs in
-                _ = Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Pinned")!, title: "Pinned", to: controller.tabManager.currentSpaceID)
+                if above == "pinned" { _ = Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Pinned")!, title: "Pinned", to: controller.tabManager.currentSpaceID) }
+                if above == "nothing" { clearFavorites() }
                 fold(controller)
                 let root = controller.root, sidebar = controller.sidebar, list = sidebar.list, content = try #require(controller.browserWindow.contentView)
                 defer { root.debugEdgePointer(nil); list.debugHover(false) }
@@ -685,10 +686,15 @@ struct SidebarIconsTests {
                 @MainActor func rows() -> [NSRect] {
                     list.subviews.filter { $0 is SidebarRowView && !$0.isHidden && $0.frame.height > 0 }.map(\.frame).sorted { $0.minY < $1.minY }
                 }
-                let line = try #require(separator.subviews.first { $0 is ColorView && !$0.isHidden })
+                let line = try #require(separator.subviews.first { $0 is ColorView })
+                #expect(line.isHidden == (above == "nothing"), "no hairline with nothing above to part")
+                // What's above it: a pinned page in the list, or the last favorite over the list.
+                let tiles = sidebar.favorites.convert(sidebar.favorites.bounds, to: list).maxY
                 @MainActor func isCentered() -> Bool {
+                    guard above != "nothing" else { return true }
                     let y = line.convert(line.bounds, to: list).midY
-                    guard let above = rows().last(where: { $0.maxY <= y }), let below = rows().first(where: { $0.minY >= y }) else { return false }
+                    let over = above == "pinned" ? rows().last(where: { $0.maxY <= y }) : NSRect(x: 0, y: tiles - 1, width: 1, height: 1)
+                    guard let above = over, let below = rows().first(where: { $0.minY >= y }) else { return false }
                     return abs((y - above.maxY) - (below.minY - y)) <= 0.5
                 }
                 #expect(isCentered())
@@ -704,6 +710,10 @@ struct SidebarIconsTests {
                 #expect(rows().map { [$0.minY, $0.maxY] } == rested, "nothing moves for it")
                 #expect(isCentered())
                 let frame = clear.convert(clear.bounds, to: list), rule = line.convert(line.bounds, to: list)
+                // All of it shows: the list's top edge cuts none of it, and it lies over no row or tile.
+                #expect(list.visibleRect.contains(frame), "\(frame) cut off in \(list.visibleRect)")
+                #expect(!rows().contains { $0.insetBy(dx: 0, dy: 0.5).intersects(frame) }, "\(frame) over a row")
+                if above == "favorites" { #expect(frame.minY >= tiles - 0.5, "\(frame) over the tiles, which end at \(tiles)") }
                 #expect(abs(frame.midY - rule.midY) <= 0.5, "\(frame) \(rule)")
                 #expect(sidebar.debugWidenedParts.names.contains { $0 === clear }, "it fades with the names going back")
                 #expect(onRight ? frame.minX == 0 && rule.minX >= frame.maxX : frame.maxX == list.bounds.width && rule.maxX <= frame.minX, "\(frame) \(rule)")

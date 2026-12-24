@@ -2313,9 +2313,10 @@ final class SeparatorRowView: NSView {
         }
         refreshClear()
     }
-    /// Widened, Clear is taller than the gap it stands in, so the list asks for it before the rows beside it.
+    /// Widened, Clear fills the gap between two rows and takes a click a little past it, so the list asks for it
+    /// before the rows beside it.
     func clear(at point: NSPoint) -> NSView? {
-        iconOnly && clearShown && clearButton.frame.contains(convert(point, from: superview)) ? clearButton : nil
+        iconOnly && clearShown && clearButton.frame.insetBy(dx: 0, dy: -Tokens.Sidebar.rowGap).contains(convert(point, from: superview)) ? clearButton : nil
     }
     /// Settings › Sidebar › Tabs label: off, a hairline in the label's place.
     var showsLabel = TabListOptions.showsLabel {

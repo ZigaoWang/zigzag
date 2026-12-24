@@ -167,7 +167,8 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.aSplitMadeWhileWidenedHasALineAPage
 - The pointer on the widened list, with tabs to clear → Clear at the end of the hairline above the tabs, working as in
   the open sidebar; the hairline stops short of it and no row moves. On the right the rows are mirrored, so it's at
-  their left end (owner decision, #1010).
+  their left end (owner decision, #1010). It is as high as the gap it's in and all of it shows, under pinned pages,
+  right under the favorites, and with neither.
   Test: SidebarIconsTests.widenedClearStandsAtTheHairlinesEnd
 - Beside the lights, the open sidebar's top row and address, where the open sidebar has them (owner decision): the
   toggle right after the lights, Back, Forward and Reload at the far end, all on the first light's line, then the

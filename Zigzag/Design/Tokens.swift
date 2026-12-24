@@ -280,8 +280,8 @@ enum Tokens {
         /// Between two of the column's tiles, and between the pages a split stacks: every icon a row's pitch apart,
         /// as the open sidebar's rows are (#1028).
         static let foldedGap: CGFloat = Space.x1
-        /// Clear's height at the end of the widened column's hairline, between two rows.
-        static let foldedClear: CGFloat = Space.x4
+        /// Clear's height at the end of the widened column's hairline: all of the gap between the rows it's in.
+        static var foldedClear: CGFloat { foldedBreak }
         /// From the folded column's lights (and widened, the address beside them) to the first tile.
         static let foldedHeadGap: CGFloat = Space.x5
         static let rowGap: CGFloat = 2
