@@ -1700,12 +1700,20 @@ final class BrowserRootView: SpaceFrameView {
     let overlay = PassthroughView()
     /// An extension's side panel, docked right of the page while open.
     let sidePanel = ExtensionSidePanelView()
-    var showsSidePanel = false {
-        didSet {
-            guard oldValue != showsSidePanel else { return }
-            sidePanel.isHidden = !showsSidePanel
-            needsLayout = true
+    private(set) var showsSidePanel = false
+
+    /// The panel is in its place, or gone, at once; the page glides to make room for it or take it back.
+    func setSidePanelShown(_ shown: Bool) {
+        let changes = shown != showsSidePanel
+        showsSidePanel = shown
+        sidePanel.isHidden = !shown
+        if shown {
+            placeSidePanel()
+            sidePanel.layoutSubtreeIfNeeded()
         }
+        guard changes else { return }
+        needsLayout = true
+        Tokens.Motion.animate(Tokens.Motion.snappy, evenFromKeyboard: true, moves: true) { self.layoutSubtreeIfNeeded() }
     }
 
     /// The sidebar docked along the window's edge, whole or folded to its column of icons (#737).
@@ -2999,13 +3007,14 @@ final class BrowserRootView: SpaceFrameView {
             paneCards[zoomed].headerOffset = headerOffset(at: zoomed)
             zoomScrim.frame = cardFrame
         }
-        if showsSidePanel {
-            let frame = sidePanelFrame
-            sidePanel.frame = frame
-            // Shaped like a page pane: all four corners at its radius.
-            let attached = chromeSidebarShown && Self.isBorderless
-            sidePanel.setShape(radius: isEdgeToEdge ? 0 : attached ? PageCardView.attachedRadius(in: window) : Tokens.Radius.card, squareRight: (false, false))
-        }
+        if showsSidePanel { placeSidePanel() }
+    }
+
+    private func placeSidePanel() {
+        sidePanel.frame = sidePanelFrame
+        // Shaped like a page pane: all four corners at its radius.
+        let attached = chromeSidebarShown && Self.isBorderless
+        sidePanel.setShape(radius: isEdgeToEdge ? 0 : attached ? PageCardView.attachedRadius(in: window) : Tokens.Radius.card, squareRight: (false, false))
     }
 
     /// A strip for each segment of the lines between the panes, and a square where a line each way meet (#316, #309).

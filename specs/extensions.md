@@ -341,6 +341,8 @@
   Test: ExtensionWindowTests.aMinimizedOrUnfocusedWindowIsPlacedAsInChrome
 
 ## Side panels
+- An extension's side panel opens, or closes → the panel is there, or gone, at once and the page glides narrower or wider beside it, from the keyboard too; with Reduce Motion the page takes its new width at once.
+  Test: ExtensionSidePanelTests.thePageGlidesAsThePanelOpensAndCloses
 - An extension's page in the side panel asks something (alert, confirm, prompt) → Zigzag's own sheet over the panel, in the extension's name; a site's frame in it asks in the site's.
   Test: ExtensionSidePanelTests.aQuestionComesUpInTheExtensionsNameAndIsAnswered
 - Its page asks for files → the file picker opens over the window, and the page gets what you choose.

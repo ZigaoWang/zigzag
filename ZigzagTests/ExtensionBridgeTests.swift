@@ -2027,8 +2027,8 @@ struct ExtensionSidePanelTests {
         return met()
     }
 
-    /// A browser window with an extension's panel open in it.
-    private func panel(_ body: (BrowserWindowController, WKWebView, BridgeSidePanel) async throws -> Void) async throws {
+    /// A browser window and an extension with a panel to open in it.
+    private func inWindow(_ body: (BrowserWindowController, BridgeSidePanel, String) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("side-panel-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -2055,14 +2055,47 @@ struct ExtensionSidePanelTests {
 
         let bridge = profile.extensions.bridge.sidePanel
         _ = try await bridge.call("setOptions", args: [["path": "panel.html"]], extensionID: id)
-        #expect(bridge.open(id, in: controller))
-        let page = try #require(controller.root.sidePanel.webView)
-        #expect(await until { page.title == "panel" && !page.isLoading })
-        try await body(controller, page, bridge)
+        try await body(controller, bridge, id)
+    }
+
+    /// The same with the panel open and its page loaded.
+    private func panel(_ body: (BrowserWindowController, WKWebView) async throws -> Void) async throws {
+        try await inWindow { controller, bridge, id in
+            #expect(bridge.open(id, in: controller))
+            let page = try #require(controller.root.sidePanel.webView)
+            #expect(await until { page.title == "panel" && !page.isLoading })
+            try await body(controller, page)
+        }
+    }
+
+    /// The panel is in its place, or gone, at once, and the page glides both ways; with Reduce Motion nothing does.
+    @Test(.animationsOn) func thePageGlidesAsThePanelOpensAndCloses() async throws {
+        try await inWindow { controller, bridge, id in
+            let root = controller.root, panel = root.sidePanel
+            func settle() {
+                root.layoutSubtreeIfNeeded()
+                for view in [root.card, panel] as [NSView] { view.layer?.removeAllAnimations() }
+            }
+            func glides(_ view: NSView) -> Bool { (view.layer?.animationKeys() ?? []).contains { $0 == "bounds" || $0 == "position" } }
+            settle()
+            let whole = root.card.frame
+            #expect(bridge.open(id, in: controller))
+            #expect(!panel.isHidden && panel.frame.width > 0 && panel.frame == root.sidePanelFrame)
+            #expect(!glides(panel), "it grows from the window's corner")
+            #expect(root.card.frame.maxX <= panel.frame.minX && glides(root.card))
+            settle()
+            panel.onClose?()
+            #expect(panel.isHidden && panel.webView == nil)
+            #expect(root.card.frame == whole && glides(root.card), "the page jumps wider")
+            settle()
+            Tokens.Motion.debugReduceMotion = true
+            #expect(bridge.open(id, in: controller))
+            #expect(root.card.frame.maxX <= panel.frame.minX && !glides(root.card) && !glides(panel))
+        }
     }
 
     @Test func aQuestionComesUpInTheExtensionsNameAndIsAnswered() async throws {
-        try await panel { controller, page, _ in
+        try await panel { controller, page in
             page.evaluateJavaScript("document.title = String(confirm('Delete chat?'))", completionHandler: nil)
             #expect(await until { PageDialogSheet.isUp(on: page) })
             #expect(PageDialogSheet.isShowing(in: controller.window))
@@ -2081,7 +2114,7 @@ struct ExtensionSidePanelTests {
             PageDialogs.debugChooseFiles = nil
             try? FileManager.default.removeItem(at: file)
         }
-        try await panel { controller, page, _ in
+        try await panel { controller, page in
             _ = try await page.evaluateJavaScript("""
                 const input = document.getElementById('file');
                 input.addEventListener('change', () => { document.title = input.files[0].name; });
@@ -2097,7 +2130,7 @@ struct ExtensionSidePanelTests {
         let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title>") }
         let site = try await server.start()
         defer { server.stop() }
-        try await panel { controller, page, _ in
+        try await panel { controller, page in
             let link = site.appendingPathComponent("account")
             _ = try await page.evaluateJavaScript("window.open('\(link.absoluteString)'); 1")
             #expect(await until { controller.tabManager.allTabs.contains { $0.url == link } })
@@ -2110,7 +2143,7 @@ struct ExtensionSidePanelTests {
         var asked = false
         PageDialogs.debugChooseFiles = { _ in asked = true; return nil }
         defer { PageDialogs.debugChooseFiles = nil }
-        try await panel { controller, page, bridge in
+        try await panel { controller, page in
             page.evaluateJavaScript("document.title = String(confirm('Delete chat?'))", completionHandler: nil)
             #expect(await until { PageDialogSheet.isUp(on: page) })
             controller.root.sidePanel.onClose?()

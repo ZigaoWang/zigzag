@@ -2554,16 +2554,13 @@ final class BridgeSidePanel: BridgeNamespace {
         let image = context.webExtension.icon(for: NSSize(width: 32, height: 32))
         root.sidePanel.show(webView, extensionID: extensionID, name: name, image: image, tabID: panelTab)
         root.sidePanel.onClose = { [weak self, weak controller] in if let controller { self?.hide(in: controller) } }
-        Tokens.Motion.animate(Tokens.Motion.snappy, evenFromKeyboard: true, moves: true) {
-            root.showsSidePanel = true
-            root.layoutSubtreeIfNeeded()
-        }
+        root.setSidePanelShown(true)
         return true
     }
 
     private func hide(in controller: BrowserWindowController) {
-        controller.root.showsSidePanel = false
         controller.root.sidePanel.clear()
+        controller.root.setSidePanelShown(false)
     }
 
     private func close(_ extensionID: String) {
