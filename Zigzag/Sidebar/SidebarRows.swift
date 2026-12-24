@@ -1220,6 +1220,10 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// The part VoiceOver's close action is for, while it runs.
     private var voicedPart: Int?
 
+    static func unloadWords(for page: String) -> String {
+        String(localized: "Unload \(page)", comment: "VoiceOver action on a split view's row in the sidebar: unloads one pinned page of it. The name is that page's title.")
+    }
+
     /// VoiceOver goes to each page of a split with its own action, and closes it, or takes it back to its pinned page, as
     /// its part's × does.
     private func refreshPageActions() {
@@ -1237,7 +1241,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             let name = away[i]
                 ? String(localized: "\(pin): Back to Pinned Page", comment: "VoiceOver action on a split view's row in the sidebar, for one pinned page of it that moved on to another page: goes back to its pinned one. The name is the pinned page's.")
                 : pages[i]?.bookmarkID != nil
-                ? String(localized: "Unload \(names[i])", comment: "VoiceOver action on a split view's row in the sidebar: unloads one pinned page of it. The name is that page's title.")
+                ? Self.unloadWords(for: names[i])
                 : String(localized: "Close \(names[i])", comment: "VoiceOver action on a split view's row in the sidebar: closes one page of it. The name is that page's title.")
             return NSAccessibilityCustomAction(name: name) { [weak self] in
                 guard let self else { return false }

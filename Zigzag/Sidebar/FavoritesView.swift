@@ -788,9 +788,11 @@ final class FavoriteTile: InteractiveView {
     }
     var closingPage: Bookmark? {
         guard let bookmark else { return nil }
-        let pages = [bookmark] + partners
-        return pages.indices.contains(closingPart) ? pages[closingPart] : bookmark
+        let pages = [bookmark] + partners, part = voicedPart ?? closingPart
+        return pages.indices.contains(part) ? pages[part] : bookmark
     }
+    /// The part VoiceOver's unload action is for, while it runs.
+    private var voicedPart: Int?
     var onClose: (() -> Void)?
     /// Shown under the pointer on every page that's open, the one you're on too, as a tab's is: a small × for the
     /// page whose part the pointer is on, hanging on that part's own corner of the tile, clear of every icon even
@@ -881,6 +883,23 @@ final class FavoriteTile: InteractiveView {
             closeBacking = disc
         }
         closeBacking?.isHidden = !backed
+    }
+
+    /// VoiceOver unloads each open page of a split or tile group with its own action, as on its row.
+    private func refreshCloseActions() {
+        guard let bookmark, !partners.isEmpty else { setAccessibilityCustomActions(nil); return }
+        let live = livePages
+        let actions = ([bookmark] + partners).enumerated().compactMap { part, page -> NSAccessibilityCustomAction? in
+            guard live[part]?.isLoaded == true else { return nil }
+            return NSAccessibilityCustomAction(name: TabRowView.unloadWords(for: page.title)) { [weak self] in
+                guard let self else { return false }
+                self.voicedPart = part
+                defer { self.voicedPart = nil }
+                self.onClose?()
+                return true
+            }
+        }
+        setAccessibilityCustomActions(actions)
     }
 
     /// Under the ×, which sits partly off the tile: a solid disc, so it reads the same over the sidebar.
@@ -1140,6 +1159,8 @@ final class FavoriteTile: InteractiveView {
         let name = self.name
         toolTip = name
         setAccessibilityLabel(name)
+        refreshSpokenState()
+        refreshCloseActions()
         refreshIcon()
         // Only its own sites' icons arriving redraw it.
         let keys = Set(([bookmark] + partners.map { Optional($0) }).compactMap { $0.flatMap { FaviconStore.shared.iconKey(for: $0.url) } })
@@ -1180,6 +1201,7 @@ final class FavoriteTile: InteractiveView {
         }
         isOpen = TabRowView.showsOpenCard(pinned: true, loaded: live.compactMap { $0?.isLoaded })
         refreshClose()
+        refreshCloseActions()
         refreshAway()
         toolTip = ([name].filter { !$0.isEmpty } + notes).joined(separator: "\n")
         if awayParts.first != true, let image = tab?.displayIcon, !(tab?.isLoading ?? false) { icon.image = image; needsLayout = true }
