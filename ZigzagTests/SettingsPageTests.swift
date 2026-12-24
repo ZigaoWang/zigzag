@@ -718,6 +718,25 @@ struct FoldBoxTests {
         #expect(!box.showsOpen)
     }
 
+    /// Opened by a search, its header says so, and a click folds it over the rows found (#1057).
+    @Test func aBoxASearchOpensReadsAsOpenAndFolds() {
+        let box = box()
+        let folded = box.height(for: 600)
+        #expect(box.find(["camera"]))
+        #expect(box.header.isOpen && box.header.isAccessibilityExpanded())
+        #expect(box.header.accessibilityValue() as? Int == 1)
+        box.setOpen(false)
+        box.settle()
+        #expect(!box.header.isOpen && box.shownRows.isEmpty && box.height(for: 600) == folded)
+        // The page laid out again under the same search keeps it folded; other rows found open it.
+        #expect(box.find(["camera"]) && !box.showsOpen)
+        #expect(box.find(["zoom"]) && box.header.isOpen)
+        #expect(box.shownRows.map(\.debugTitle) == ["Zoom"])
+        // The search gone, it's as you left it.
+        #expect(box.find([]))
+        #expect(!box.isOpen && !box.header.isOpen)
+    }
+
     @Test func keysOpenFoldAndMoveBetweenBoxes() throws {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 400), styleMask: [.titled], backing: .buffered, defer: true)
         let group = FormGroup(frame: NSRect(x: 0, y: 0, width: 600, height: 300))
@@ -886,6 +905,26 @@ struct SettingsFoldingTests {
             #expect(settings.debugFound.contains("Notifications"))
             settings.debugFind("")
             #expect(!first.showsOpen)
+        }
+    }
+
+    /// A click on a box a search opened folds it, and the fold it had is back once the search is cleared (#1057).
+    @Test func aClickDuringASearchLeavesTheFoldAsItWas() throws {
+        try withSites(5) { sites in
+            let settings = privacy()
+            let first = try box(sites[0], in: settings), second = try box(sites[1], in: settings)
+            #expect(second.header.accessibilityPerformPress())
+            settings.debugFind("camera example")
+            #expect(first.header.isOpen && second.header.isOpen)
+            for box in [first, second] {
+                #expect(box.header.accessibilityPerformPress())
+                #expect(!box.showsOpen && !box.header.isOpen)
+            }
+            #expect(first.header.accessibilityPerformPress())
+            #expect(first.showsOpen && first.shownRows.map(\.debugTitle) == ["Camera"])
+            settings.debugFind("")
+            #expect(!first.showsOpen && !first.header.isOpen)
+            #expect(second.showsOpen && second.header.isOpen)
         }
     }
 

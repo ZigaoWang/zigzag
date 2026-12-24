@@ -675,14 +675,23 @@ final class FoldBox: NSView, SettingsSizedRow, SettingsFilteredRow, SettingsSear
             if isOpen { build() }
             // Folding, its rows stay until the box has closed over them (`settle`).
             if !isOpen { holdsRows = true }
-            header.isOpen = isOpen
+            header.isOpen = showsOpen
             needsLayout = true
         }
     }
     /// Opened or folded by a click or a key: the list remembers it and lays the page out again.
     var onToggle: ((FoldBox, Bool) -> Void)?
     /// While a search shows it: the rows that match, the box open to them.
-    private var found: Set<ObjectIdentifier>?
+    private var found: Set<ObjectIdentifier>? {
+        didSet {
+            guard oldValue != found else { return }
+            foldedInSearch = false
+            header.isOpen = showsOpen
+            needsLayout = true
+        }
+    }
+    /// Folded by a click over the rows a search found, until it finds others.
+    private var foldedInSearch = false
     private var holdsRows = false
 
     /// The header row and the rows inside, each indented so its text lines up with the name.
@@ -750,16 +759,28 @@ final class FoldBox: NSView, SettingsSizedRow, SettingsFilteredRow, SettingsSear
     }
 
     var allRows: [FormRow] { [headerRow] + rows }
+    /// Whether a search opened it to rows it found.
+    var isFound: Bool { found != nil }
     /// Open now: as chosen, or by a search that found rows in it.
-    var showsOpen: Bool { found != nil || isOpen }
+    var showsOpen: Bool { isFound ? !foldedInSearch : isOpen }
     var searchText: String { headerRow.searchText }
 
     /// The rows shown inside: every one open, those a search found, or none folded.
     var shownContent: [FoldRow] {
-        if let found { return made.filter { found.contains(ObjectIdentifier($0)) } }
-        return isOpen || holdsRows ? made : []
+        guard showsOpen || holdsRows else { return [] }
+        guard let found else { return made }
+        return made.filter { found.contains(ObjectIdentifier($0)) }
     }
     var shownRows: [FormRow] { shownContent.compactMap { $0 as? FormRow } }
+
+    /// Opened or folded by a click: over the rows a search found, for that search alone.
+    func setOpen(_ open: Bool) {
+        guard isFound else { isOpen = open; return }
+        if !open { holdsRows = true }
+        foldedInSearch = !open
+        header.isOpen = showsOpen
+        needsLayout = true
+    }
 
     /// The box has closed over its rows: they go, so neither Tab nor VoiceOver lands on what's folded.
     func settle() {
@@ -790,8 +811,6 @@ final class FoldBox: NSView, SettingsSizedRow, SettingsFilteredRow, SettingsSear
     /// was, folded or open as chosen. Rows not made yet are made only when their words could match.
     func find(_ words: [String]) -> Bool {
         func has(_ text: String) -> Bool { words.allSatisfy { text.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil } }
-        let before = found
-        defer { if found != before { needsLayout = true } }
         guard !words.isEmpty, !has(searchText) else { found = nil; return true }
         if !isBuilt, let contents, !has(contents) { found = nil; return false }
         let matching = content.filter { has($0.searchText) }
@@ -6903,11 +6922,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         return box
     }
 
-    /// A box opened or folded: remembered, and the page makes room for it.
+    /// A box opened or folded: remembered unless a search opened it, and the page makes room for it.
     private func setFold(_ box: FoldBox, _ open: Bool) {
-        folds[box.key] = open
+        if !box.isFound { folds[box.key] = open }
         FoldStyle.animate(in: documentView, { [weak self] in
-            box.isOpen = open
+            box.setOpen(open)
             self?.layoutDocument()
         }, completion: { box.settle() })
     }
