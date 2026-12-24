@@ -292,7 +292,7 @@ struct WhatsNewTests {
         WhatsNewOffer.show(in: controller)
         content.layoutSubtreeIfNeeded()
         let note = try #require(all(content).first { $0 is WhatsNewOffer })
-        let header = try #require(note.subviews.first { $0 is DialogHeader })
+        let header = try #require(all(note).first { $0 is DialogHeader })
         let noteArt = try art(in: header, on: header)
         #expect(abs(noteArt.minX) < 0.5 && abs(noteArt.midY - header.bounds.midY) < 0.75, "\(noteArt) in \(header.bounds)")
         #expect(abs(noteArt.height - Tokens.Dialog.iconSide) < 0.5, "\(noteArt)")

@@ -110,8 +110,10 @@ struct SmallSurfaceShots {
     /// The symbol on a card over the page: its ink starts at the card's margin, and `words` a step after it.
     private func expectSymbolOnMargin(_ card: NSView, _ symbol: String, _ words: String) throws {
         card.layoutSubtreeIfNeeded()
-        let picture = try #require(card.subviews.compactMap { $0 as? NSImageView }.first { !$0.isHidden }, "no symbol: \(words)")
-        let label = try #require(card.subviews.compactMap { $0 as? Label }.first { $0.stringValue == words }, "no words: \(words)")
+        // A panel holds its parts in its surface.
+        let parts = card.subviews.flatMap(\.subviews)
+        let picture = try #require(parts.compactMap { $0 as? NSImageView }.first { !$0.isHidden }, "no symbol: \(words)")
+        let label = try #require(parts.compactMap { $0 as? Label }.first { $0.stringValue == words }, "no words: \(words)")
         let size = Tokens.TypeSize.heading, ink = Tokens.Symbol.inkSize(symbol, size: size)
         let left = picture.frame.midX + Tokens.Symbol.inkOffset(symbol, size: size).width - ink.width / 2
         let gap = label.frame.minX + Label.inset - left - ink.width
@@ -318,8 +320,9 @@ struct SmallSurfaceShots {
             try PanelPolishShots.save(host, "sign-in-card", dark: dark)
             try expectSymbolOnMargin(card, "person.badge.key", card.debugQuestion)
             // On the question's line, by its caps.
-            let picture = try #require(card.subviews.compactMap { $0 as? NSImageView }.first)
-            let question = try #require(card.subviews.compactMap { $0 as? Label }.first)
+            let parts = card.subviews.flatMap(\.subviews)
+            let picture = try #require(parts.compactMap { $0 as? NSImageView }.first)
+            let question = try #require(parts.compactMap { $0 as? Label }.first)
             let caps = question.capsSpan
             #expect(abs(picture.frame.midY - question.frame.minY - (caps.top + caps.bottom) / 2) <= 0.5)
         }
