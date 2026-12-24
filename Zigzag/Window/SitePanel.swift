@@ -1424,8 +1424,9 @@ final class SitePanel: FloatingPanelView {
         if resetPermissions == nil, let origin {
             let row = PanelLinkRow(String(localized: "Reset Permissions", comment: "Row under a site's permissions in the site panel: forgets every answer given to the site, so it asks again.")) { [weak self] in
                 guard let self else { return }
-                SitePermissions.reset(origin: origin, profile: tab.profile.id)
+                // First, since the reset tells the open page what's left.
                 tab.permissionAnswers.forget()
+                SitePermissions.reset(origin: origin, profile: tab.profile.id)
                 PopupNotice.forgetAnswers(origin: origin)
                 tab.webRTCHere[origin] = nil
                 rebuildRows()

@@ -113,8 +113,9 @@
 - Location changed to Block, then to Ask → an open page that hasn't asked for it since it loaded asks on its next request, without a reload. One that has stays refused until it loads again, so an earlier Allow never comes back without a question.
   Test: LocationBlockTests.askAfterABlockLetsThePageAskAgain
   Test: LocationBlockTests.askAfterABlockNeverBringsBackAnEarlierAllow
-- Notifications changed while the site's page is open → its `Notification.permission` follows without a reload, so after a Block, Ask lets it ask again.
+- Notifications changed while the site's page is open → its `Notification.permission` follows without a reload, so after a Block, Ask lets it ask again. So does Reset Permissions, after an answer given for the page only too.
   Test: LiveBlockTests.anOpenPageHearsItsNotificationAnswerChange
+  Test: LiveBlockTests.resetPermissionsLetsThePageAskForNotificationsAgain
 - Site changed to Allow or Ask after a Block → a frame from another site on its open pages goes by its own kept answer.
   Test: LocationBlockTests.aFrameFromElsewhereGoesByItsOwnAnswer
 - A kept answer changing → leaves the answer kept for the site alone, so the next load is already what you chose, with no question.

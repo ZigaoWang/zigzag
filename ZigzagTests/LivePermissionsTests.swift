@@ -336,6 +336,21 @@ struct LiveBlockTests {
         }
     }
 
+    /// Reset Permissions after an answer given for the page only: the open page can ask again too.
+    @Test func resetPermissionsLetsThePageAskForNotificationsAgain() async throws {
+        try await withInstalledApp { tab, webView in
+            let panel = try #require(SitePanel.forTesting(tab: tab))
+            defer { panel.close() }
+            for (allowed, told) in [(false, "denied"), (true, "granted")] {
+                tab.permissionAnswers.note(allowed, key: site, kind: PermissionSubject.notifications)
+                _ = try await webView.evaluateJavaScript("Notification.requestPermission(); 1")
+                #expect(try await poll("Notification.permission", in: webView, until: told) == told)
+                panel.debugPermissionRow("reset")
+                #expect(try await poll("Notification.permission", in: webView, until: "default") == "default")
+            }
+        }
+    }
+
     @Test func resetForgetsEveryTabsOwnWebRTCAnswer() async throws {
         try await scratch {
             let one = Tab(url: URL(string: site), spaceID: UUID()), two = Tab(url: URL(string: site), spaceID: UUID())
