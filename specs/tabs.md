@@ -509,7 +509,7 @@
   Test: LoadingCardTests.aNewWaitStartsWithNothingSaid
 - Nothing drawn after 8 seconds and still loading → "Taking longer than usual" under the name; nothing else moves for it. Press Stop → the words go; the icon and name stay.
   Test: LoadingCardTests.aLongWaitGetsWordsUntilStopped
-- The page asks before any of it shows (a site's sign-in, a form about to be sent again) → its sheet is over its place, with no icon or name under it; they come back once it's answered, if the page is still on its way.
+- The page asks before any of it shows (a site's sign-in, a form about to be sent again) → its sheet is over its place, with no icon or name under it; they come back once it's answered and has faded out, if the page is still on its way.
   Test: LoadingCardTests.aQuestionTakesTheCardsPlace
 - A tab you go to that has been loading for a while → its icon and name are there at once: the wait counts from when its load began.
   Test: LoadingCardTests.aTabGoneToLateSaysItsNameAtOnce

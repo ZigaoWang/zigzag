@@ -388,16 +388,20 @@ final class PageDialogSheet: NSView {
         let completion = self.completion
         self.completion = { _ in }
         let pageTab = liesOverPage ? self.pageTab : nil
+        // The loading card takes the place back once the sheet has faded: over it, it would cut the fade short.
+        let leave: @MainActor () -> Void = {
+            self.removeFromSuperview()
+            pageTab?.standInChanged()
+        }
         // Fades out faster than it appeared and passes clicks through at once; instantly when hidden (tab behind,
         // window closing).
         if window != nil {
             isLeaving = true
             panel.dismiss()
-            Tokens.Motion.fadeBackdrop(self, entering: false) { self.removeFromSuperview() }
+            Tokens.Motion.fadeBackdrop(self, entering: false, completion: leave)
         } else {
-            removeFromSuperview()
+            leave()
         }
-        pageTab?.standInChanged()
         completion(result)
     }
 
