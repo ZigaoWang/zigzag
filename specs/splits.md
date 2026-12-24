@@ -60,6 +60,8 @@
   Test: EverydayFlowsTests.splitViewOpensClosesOnePageAndSeparates
 - Remove from Split View on one page of three or four → only that page leaves; the rest close up.
   Test: SidebarRowMenuTests.onePageOfThreeCanLeaveTheRestSideBySide
+- Remove from Split View on a split you aren't on → you stay on the page you're on.
+  Test: TabCloseSelectionTests.removingFromASplitBehindKeepsThePageYouAreOn
 - ⌘Z after closing one page of a split → the split comes back on the same side at the same size.
   Test: SplitCloseTests.closingTheLeftPageLeavesTheOtherInItsPlace
   Test: EverydayFlowsTests.aReopenedPageOfASplitClosesBackToTheSplit

@@ -303,8 +303,7 @@ extension BrowserWindowController {
             self?.pageChange(Self.moveTabName) {
                 guard let tabManager = self?.tabManager else { return }
                 // Pulled off the screen, the rest of its group stays there.
-                let shown = tabManager.selectedTab.map(tabManager.panes(of:)) ?? []
-                let onScreen = tabManager.liveTab(of: page).map { live in shown.contains { $0 === live } } ?? false
+                let onScreen = tabManager.isOnScreen(page)
                 if let rest = tabManager.leaveSplit(page), onScreen { tabManager.select(rest) }
                 land(page)
             }
@@ -383,14 +382,19 @@ extension BrowserWindowController {
     /// An item, its split or group whole, to a place (`folder`: which one, for `.folder`) or to another spot in the
     /// place it's in. The one move behind the menus, the keys and every drop: `landing` is where a drop put it, nil
     /// for a menu's item. One ⌘Z.
-    func move(_ page: TabManager.RowPage, to place: TabManager.ItemPlace, folder: UUID? = nil, at landing: TabManager.ItemLanding? = nil) {
+    /// `done` runs once it has moved, not when the question was turned down.
+    func move(_ page: TabManager.RowPage, to place: TabManager.ItemPlace, folder: UUID? = nil, at landing: TabManager.ItemLanding? = nil,
+              then done: (() -> Void)? = nil) {
         guard let from = tabManager.place(of: page), from != place || place == .folder || landing != nil else { return }
         // Kept pages are every window's: a private one only moves its tabs among themselves.
         guard !tabManager.isPrivate || (from == .tabs && place == .tabs) else { return }
         let at = landing ?? TabManager.ItemLanding()
         // Favorites are the profile's you're in; anything else stays in the item's own space unless it's let go in another.
         let space = at.space ?? (place == .favorites || from == .favorites ? tabManager.currentSpaceID : tabManager.space(of: page))
-        askCrossing(tabManager.loadedPages(of: page, alone: at.alone, asTab: place == .tabs), to: space) { [weak self] in self?.moveNow(page, from: from, to: place, folder: folder, at) }
+        askCrossing(tabManager.loadedPages(of: page, alone: at.alone, asTab: place == .tabs), to: space) { [weak self] in
+            self?.moveNow(page, from: from, to: place, folder: folder, at)
+            done?()
+        }
     }
 
     private func moveNow(_ page: TabManager.RowPage, from: TabManager.ItemPlace, to place: TabManager.ItemPlace, folder: UUID?, _ at: TabManager.ItemLanding) {
@@ -503,12 +507,14 @@ extension BrowserWindowController {
 
     // MARK: One item, by its page
 
-    /// One page out of its split or group; the rest stay together where they are, and a tab's stay on screen.
+    /// One page out of its split or group; the rest stay together where they are, and a tab's stay on screen if they
+    /// were there.
     func leaveSplit(_ page: TabManager.RowPage) {
         let page = tabManager.resolved(page)
         guard page.isTab || !tabManager.isPrivate else { return }
         pageChange(String(localized: "Separate Tabs", comment: "Undo action name, shown in the Edit menu as Undo Separate Tabs.")) { [tabManager] in
-            if let rest = tabManager.leaveSplit(page), page.isTab { tabManager.select(rest) }
+            let onScreen = page.isTab && tabManager.isOnScreen(page)
+            if let rest = tabManager.leaveSplit(page), onScreen { tabManager.select(rest) }
         }
     }
 
@@ -539,7 +545,11 @@ extension BrowserWindowController {
         if picked.count > 1 { movePickedSidebarSet(picked, to: spaceID); return }
         switch tabManager.resolved(page) {
         case .tab(let id): if let tab = tabManager.tab(with: id) { moveToSpaceWithToast(tab, spaceID: spaceID) }
-        case .pinned: move(page, to: .pinned, at: TabManager.ItemLanding(space: spaceID))
+        case .pinned(let id):
+            let name = Library.shared.space(spaceID)?.name ?? ""
+            move(page, to: .pinned, at: TabManager.ItemLanding(space: spaceID)) { [weak self] in
+                self?.toastMoved([.bookmark(id)], to: spaceID, name: name)
+            }
         }
     }
 
@@ -735,11 +745,11 @@ final class NewSpace {
 @MainActor
 extension BrowserWindowController {
     /// Takes pages out of History (`HistoryStore.remove`); ⌘Z puts back everything it took, ⇧⌘Z takes it out again.
-    /// Open History pages show each undo and redo; a History page making the change itself has already shown it,
-    /// so only a change from elsewhere (`refresh`) redraws them.
-    func historyChange(_ name: String, refresh: Bool = true, _ take: @escaping () -> HistoryRemoval) {
+    /// Open History pages show it, and each undo and redo; the one making the change itself (`page`) has shown it
+    /// already.
+    func historyChange(_ name: String, shownBy page: WKWebView? = nil, _ take: @escaping () -> HistoryRemoval) {
         let removal = take()
-        if refresh { HistoryPage.refreshOpenPages() }
+        HistoryPage.refreshOpenPages(except: page)
         guard !removal.isEmpty else { return }
         sidebarUndo.registerUndo(withTarget: self) { controller in
             // Back into the profile it came from; one removed since has nowhere to put it.

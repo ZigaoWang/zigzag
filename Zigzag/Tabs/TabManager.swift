@@ -2733,6 +2733,12 @@ final class TabManager {
         return place(of: page) != nil && !mates(of: page).contains(target)
     }
 
+    /// Whether the page is one of those on screen, alone or in the split you're in.
+    func isOnScreen(_ page: RowPage) -> Bool {
+        guard let live = liveTab(of: page), let selectedTab else { return false }
+        return panes(of: selectedTab).contains { $0 === live }
+    }
+
     /// One page out of its split or group, on screen and where it's kept, as Remove from Split View takes it: the
     /// rest close up around its place, a split of two ends, and the page stays where it's kept, on its own. The page
     /// that took its room on screen is returned.

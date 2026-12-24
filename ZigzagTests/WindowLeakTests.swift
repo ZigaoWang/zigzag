@@ -155,6 +155,17 @@ struct WindowLeakTests {
         }
     }
 
+    /// What ⌘Z would take back goes with the window.
+    @Test func aPinnedTab() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try await expectFreed("a pinned tab", close: .shiftCommandW) { controller in
+            controller.move(.tab(controller.tabManager.allTabs[0].id), to: .pinned)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(controller.sidebarUndo.canUndo)
+        }
+    }
+
     @Test func aZigzagMini() async throws {
         try await expectFreed("Zigzag Mini", close: .shiftCommandW) { controller in
             let tab = try #require(controller.tabManager.selectedTab)

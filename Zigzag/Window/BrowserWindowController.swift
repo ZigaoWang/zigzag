@@ -4232,6 +4232,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         privatePinsToken = nil
         // Its page is no longer on offer to your other devices.
         handoff = HandoffPage.update(handoff, to: nil)
+        // Its ⌘Z steps hold the window, which would never go. After the turn: one of them may be what closed it.
+        DispatchQueue.main.async { [sidebarUndo] in sidebarUndo.removeAllActions() }
         onClose?(self)
     }
 
@@ -5393,7 +5395,13 @@ extension BrowserWindowController: SidebarDelegate {
     func listRenameGroup(_ id: UUID, to name: String) {
         pageChange(String(localized: "Rename Group", comment: "Undo action name, shown in the Edit menu as Undo Rename Group.")) { [tabManager] in tabManager.renameGroup(id, to: name) }
     }
-    func listMoveGroup(_ id: UUID, to index: Int, in spaceID: UUID) {
+    func listMoveGroup(_ id: UUID, to index: Int, in spaceID: UUID) { moveGroup(id, to: index, in: spaceID) }
+    /// The group menu's Move to Space: says where it went, with Undo.
+    func moveGroupToSpace(_ id: UUID, to spaceID: UUID) {
+        let name = Library.shared.space(spaceID)?.name ?? ""
+        moveGroup(id, to: Int.max, in: spaceID) { [weak self] in self?.toastMoved([.tabGroup(id)], to: spaceID, name: name) }
+    }
+    private func moveGroup(_ id: UUID, to index: Int, in spaceID: UUID, then done: (() -> Void)? = nil) {
         let tabs = tabManager.tabs(inGroup: id)
         confirmProfileCrossing(tabs.flatMap(tabManager.panes(of:)), to: spaceID) { [weak self] in
             guard let self else { return }
@@ -5401,6 +5409,7 @@ extension BrowserWindowController: SidebarDelegate {
                        : String(localized: "Move to Space", comment: "Undo action name, shown in the Edit menu as Undo Move to Space.")) { [tabManager] in
                 tabManager.moveGroup(id, to: index, in: spaceID)
             }
+            done?()
         }
     }
     func listAddToGroup(_ tabs: [Tab], group: UUID) {

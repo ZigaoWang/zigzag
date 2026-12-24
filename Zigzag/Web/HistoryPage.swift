@@ -345,7 +345,7 @@ enum HistoryPage {
 
     /// A change to History from this page, undoable with ⌘Z in its window. The page shows it itself.
     private static func change(_ name: String, from webView: WKWebView?, refresh: Bool = false, _ take: @escaping () -> HistoryRemoval) {
-        if let controller = controller(for: webView) { controller.historyChange(name, refresh: refresh, take) } else { BrowserWindowController.historyChange(name, take) }
+        if let controller = controller(for: webView) { controller.historyChange(name, shownBy: refresh ? nil : webView, take) } else { BrowserWindowController.historyChange(name, take) }
     }
 
     // MARK: The right-click menu
@@ -400,8 +400,8 @@ enum HistoryPage {
     }
 
     /// Every open History page shows History as it is now, after a change made elsewhere or undone.
-    static func refreshOpenPages() {
-        for tab in WindowManager.shared.everyOpenTab where isHistory(tab.url) {
+    static func refreshOpenPages(except page: WKWebView? = nil) {
+        for tab in WindowManager.shared.everyOpenTab where isHistory(tab.url) && (page == nil || tab.webView !== page) {
             tab.webView?.evaluateJavaScript("window.zigzagRefresh && window.zigzagRefresh()")
         }
     }

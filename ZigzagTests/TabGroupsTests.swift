@@ -704,6 +704,56 @@ struct TabGroupRulesTests {
         }
     }
 
+    /// Move to Space in a pinned page's menu and in a group's says where it went, with Undo, as a tab's does. Dropped on
+    /// a space's dot, it says nothing.
+    @Test func movingAPinnedPageOrAGroupFromItsMenuSaysWhere() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            let group = try #require(manager.makeGroup(with: [tabs[0], tabs[1]], name: "Two"))
+            let pinned = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/move/said")!, title: "Said", to: space))
+            func toasts() -> [String] { controller.root.overlay.subviews.compactMap { ($0 as? ToastView)?.label.stringValue } }
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            defer { undo.groupsByEvent = true }
+            func step(_ change: () -> Void) {
+                undo.beginUndoGrouping()
+                change()
+                undo.endUndoGrouping()
+            }
+            step { controller.listMoveGroup(group, to: Int.max, in: other) }
+            #expect(tabs[0].spaceID == other && toasts().isEmpty)
+            undo.undo()
+            step { controller.moveGroupToSpace(group, to: other) }
+            #expect(tabs[0].spaceID == other && tabs[1].spaceID == other && toasts() == ["Moved to Other"])
+            #expect(undo.undoActionName == "Move to Space")
+            undo.undo()
+            #expect(tabs[0].spaceID == space)
+            for toast in controller.root.overlay.subviews where toast is ToastView { toast.removeFromSuperview() }
+            step { controller.moveToSpace(.pinned(pinned.id), with: [], to: other) }
+            #expect(Library.shared.spaceID(ofBookmark: pinned.id) == other && toasts() == ["Moved to Other"])
+            #expect(undo.undoActionName == "Move to Space")
+            undo.undo()
+            #expect(Library.shared.spaceID(ofBookmark: pinned.id) == space)
+        }
+    }
+
+    /// Remove from Split View on a split you aren't on leaves you where you are; on the one on screen, the rest of it
+    /// stays there.
+    @Test func removingFromASplitBehindKeepsThePageYouAreOn() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs in
+            let manager = controller.tabManager
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[2])
+            controller.leaveSplit(.tab(tabs[0].id))
+            #expect(manager.split(for: tabs[0]) == nil && manager.selectedTab === tabs[2])
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[0])
+            controller.leaveSplit(.tab(tabs[0].id))
+            #expect(manager.split(for: tabs[0]) == nil && manager.selectedTab === tabs[1])
+        }
+    }
+
     /// The tab a space was on, closed or moved away while you're in another space (by sync, an extension, an AI app, a
     /// drag, or a favorite closed there): the space goes on to its most recent tab, not the empty page.
     @Test func aSpaceWhoseTabLeftWhileYouWereElsewhereShowsItsMostRecent() throws {

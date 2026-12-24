@@ -478,6 +478,26 @@ struct HistoryPageTests {
         withExtendedLifetime(window) {}
     }
 
+    /// Pages removed on one History page go from another open one at once; the one they were removed on has shown it.
+    @Test func aRemovalShowsOnTheOtherOpenPages() async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        let controller = windows.newWindow(url: HistoryPage.url, showCommandBar: false, placement: .behind)
+        defer { controller.window?.close() }
+        controller.tabManager.newTab(url: HistoryPage.url, select: true)
+        let pages = controller.tabManager.allTabs.map { $0.ensureWebView() }
+        try #require(pages.count == 2)
+        for page in pages {
+            try await wait(page, for: "typeof window.zigzagRefresh === 'function'")
+            _ = try await run(page, "window.zigzagRefresh = () => { window.asked = (window.asked || 0) + 1; };")
+        }
+        controller.historyChange("Remove", shownBy: pages[0]) { [history = controller.tabManager.profile.history] in
+            history.remove([URL(string: "https://history-removal.example.com/none")!])
+        }
+        try await wait(pages[1], for: "window.asked === 1")
+        #expect(try await run(pages[0], "return window.asked === undefined") as? Bool == true)
+    }
+
     /// A removal undone while searching shows the matches again where the list was scrolled, with the chosen row still
     /// chosen, and the keys go on from it (#1057).
     @Test func aChangeDuringASearchKeepsYourPlace() async throws {

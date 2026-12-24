@@ -99,6 +99,8 @@
   No test yet.
 - Remove All Pages from a site → every page on it goes, with or without "www.", and ⌘Z brings them back.
   Test: HistoryPageTests.removingASiteTakesAllItsPagesAndComesBack
+- Pages removed with another History page open → they go from it too, its search and place kept.
+  Test: HistoryPageTests.aRemovalShowsOnTheOtherOpenPages
 
 ## Look
 - History and the Archive → light or dark with the window, as Settings is, never with the Mac alone, and never darkened as a web page.
