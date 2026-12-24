@@ -555,6 +555,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un favorito, un mosaico fijado o una pestaña de otra ventana se une al grupo de pestañas abierto si lo sueltas justo debajo de su nombre. Si mantienes una fila sobre el espacio de otro perfil, aparecen los favoritos de ese perfil, y una página fijada arrastrada a una ventana que también la tiene abierta pregunta antes de que se pierdan cambios sin guardar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Seguir un enlace, escribir una dirección o volver atrás a otro sitio ahora también pregunta «¿Salir de esta página?» si la página tiene cambios que podría perder. Antes solo preguntaban los enlaces dentro del mismo sitio, y lo que habías escrito se perdía. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘Z en una página solo deshace lo que escribiste en ella o tu último cambio en la barra lateral, lo que haya sido más reciente. Antes podía deshacer lo escrito en otra pestaña que no veías, y un script de la página podía deshacer tus cambios en la barra lateral. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- «Deshacer» en un mensaje como «12 pestañas cerradas» deshace exactamente eso. Si has cambiado algo después, avisa de que no se puede; antes no hacía nada o deshacía un cambio anterior del mismo tipo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -133,8 +133,30 @@ extension BrowserWindowController {
     /// Whether this window's tabs are still as a change left them; if not, says why ⌘Z did nothing.
     private func tabsUnchanged(since arrangement: TabManager.Arrangement) -> Bool {
         guard !tabManager.isUnchanged(since: arrangement) else { return true }
-        Toast.show(String(localized: "Can’t undo: tabs have changed since then", comment: "Toast when ⌘Z can't take back a change because the tabs changed since."), symbol: "arrow.uturn.backward", duration: 2.5, in: self)
+        sayTabsChanged()
         return false
+    }
+
+    /// Why ⌘Z or a toast's Undo did nothing: the tabs changed since.
+    func sayTabsChanged() {
+        Toast.show(String(localized: "Can’t undo: tabs have changed since then", comment: "Toast when ⌘Z can't take back a change because the tabs changed since."), symbol: "arrow.uturn.backward", duration: 2.5, in: self)
+    }
+
+    /// The Undo button of a toast that says what the change named `name` just did. It takes back that change alone: never
+    /// an older one of the same name, nor what was done since, and then it says so with `changed`. Nil if nothing was
+    /// recorded to take back.
+    func undoButton(for name: String, changed: @escaping (BrowserWindowController) -> Void = { $0.sayTabsChanged() }) -> (title: String, run: () -> Void)? {
+        let undo = sidebarUndo, step = undo.newest
+        guard undo.newestName == name else { return nil }
+        return (String(localized: "Undo", comment: "Button in a toast: takes back what was just done."), { [weak self] in
+            guard let self else { return }
+            if undo.canUndo, undo.step(redo: false) == step {
+                undo.undo()
+            } else if undo.step(redo: true) != step {
+                // Not one ⌘Z took back already.
+                changed(self)
+            }
+        })
     }
 
     // MARK: Split view
@@ -251,7 +273,7 @@ extension BrowserWindowController {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             // The group changed since (a pane closed, another came in): nothing to put back.
             guard controller.tabManager.rearrange(now, to: target) else {
-                Toast.show(String(localized: "Can’t undo: tabs have changed since then", comment: "Toast when ⌘Z can't take back a change because the tabs changed since."), symbol: "arrow.uturn.backward", duration: 2.5, in: controller)
+                controller.sayTabsChanged()
                 return
             }
             controller.registerRearrangeUndo(from: target, to: now, name: name)
@@ -822,30 +844,45 @@ extension PageUndo {
 final class WindowUndoManager: UndoManager {
     private static var turns = 0
     private static let turnKey = UserInfoKey(rawValue: "turn")
-    /// The turn of the last new step, not one undone or redone.
+    private static let stepKey = UserInfoKey(rawValue: "step")
+    /// The turn of the last new step, not one undone or redone, and its name.
     private(set) var newest = 0
+    private(set) var newestName = ""
+    /// The step being undone or redone: the one that takes its place is still the same change.
+    private var replayed: Int?
 
     /// Every step is named as it's made: then it gets its turn among all steps (`PageUndo`).
     override func setActionName(_ name: String) {
         super.setActionName(name)
         Self.turns += 1
         setActionUserInfoValue(Self.turns, forKey: Self.turnKey)
-        if !isUndoing, !isRedoing { newest = Self.turns }
+        let isNew = !isUndoing && !isRedoing
+        setActionUserInfoValue(isNew ? Self.turns : replayed ?? Self.turns, forKey: Self.stepKey)
+        if isNew { (newest, newestName) = (Self.turns, name) }
     }
 
     /// The turn of the step Undo or Redo takes next; 0 if none.
-    func turn(redo: Bool) -> Int {
-        (redo ? redoActionUserInfoValue(forKey: Self.turnKey) : undoActionUserInfoValue(forKey: Self.turnKey)) as? Int ?? 0
+    func turn(redo: Bool) -> Int { value(of: Self.turnKey, redo: redo) }
+
+    /// The turn the step Undo or Redo takes next was first made at, however often it was undone and redone since; 0 if none.
+    func step(redo: Bool) -> Int { value(of: Self.stepKey, redo: redo) }
+
+    private func value(of key: UserInfoKey, redo: Bool) -> Int {
+        (redo ? redoActionUserInfoValue(forKey: key) : undoActionUserInfoValue(forKey: key)) as? Int ?? 0
     }
 
     override func undo() {
         guard groupingLevel <= 1 else { skipped("Undo"); return }
+        replayed = step(redo: false)
+        defer { replayed = nil }
         guarded("Undo") { super.undo() }
     }
 
     override func redo() {
         guard groupingLevel == 0 || (groupingLevel == 1 && groupsByEvent) else { skipped("Redo"); return }
         if groupingLevel == 1 { endUndoGrouping() }
+        replayed = step(redo: true)
+        defer { replayed = nil }
         guarded("Redo") { super.redo() }
     }
 

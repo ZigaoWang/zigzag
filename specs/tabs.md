@@ -219,6 +219,8 @@
   Test: FieldUndoTests.anotherPageInTheTabHasNoTypingToUndo
 - A page's own script undoes → only typing in that page, never a step of yours in the sidebar.
   Test: FieldUndoTests.aPagesScriptNeverUndoesTheSidebar
+- Undo in a toast (“Closed 12 tabs”) → takes back the change it tells of, alone. Something changed since → it says it can't; taken back already with ⌘Z → it does nothing.
+  Test: FieldUndoTests.aToastsUndoTakesBackItsOwnChangeAlone
 - A tab moved to another window, closed there and brought back with ⌘Z → ⌘Z again sends it back to the window and place it came from, in its split; ⌘Z in that window then takes back what you did there before.
   Test: SidebarRowMenuTests.aTabMovedToAWindowGoesBackAfterItClosedAndCameBack
 - ⇧⌘T in an everyday window → never a private tab; private windows reopen only their own.

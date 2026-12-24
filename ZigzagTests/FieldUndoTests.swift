@@ -122,6 +122,44 @@ import WebKit
         }
     }
 
+    /// A toast's Undo takes back the change it tells of, alone: not one of the same name made before it or since.
+    @Test func aToastsUndoTakesBackItsOwnChangeAlone() throws {
+        try inWindow { controller, _, _ in
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            @MainActor func make(_ step: Step) {
+                undo.beginUndoGrouping()
+                step.set(true, with: undo)
+                undo.endUndoGrouping()
+            }
+            let older = Step(), step = Step(), newer = Step()
+            make(older)
+            make(step)
+            var said = 0
+            guard let button = controller.undoButton(for: "Test Step", changed: { _ in said += 1 }) else {
+                Issue.record("no Undo")
+                return
+            }
+            make(newer)
+            button.run()
+            #expect(older.isDone && step.isDone && newer.isDone)
+            #expect(said == 1)
+            // Undone and done again, it's the same change.
+            undo.undo()
+            undo.undo()
+            undo.redo()
+            #expect(step.isDone && !newer.isDone)
+            button.run()
+            #expect(!step.isDone && older.isDone)
+            // Taken back already.
+            button.run()
+            #expect(older.isDone)
+            #expect(said == 1)
+            let none = controller.undoButton(for: "Another Step")
+            #expect(none?.title == nil)
+        }
+    }
+
     /// A window with two tabs, each on a page with a text field, the first in front.
     private func inPages(_ body: (BrowserWindowController, [Tab], [BrowserWebView]) async throws -> Void) async throws {
         let server = try LocalPageServer { _, _ in .html("<title>page</title><input id=field>") }

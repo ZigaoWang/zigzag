@@ -555,6 +555,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een favoriet, een vastgezette tegel of een tabblad uit een ander venster komt in een open tabgroep als je het vlak onder de naam neerzet. Houd een rij boven de space van een ander profiel en de favorieten van dat profiel verschijnen, en een vastgezette pagina die je naar een venster sleept waar die ook open is, vraagt het eerst als er niet-bewaarde wijzigingen verloren gaan. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als je een link volgt, een adres typt of teruggaat naar een andere website, wordt nu ook “Deze pagina verlaten?” gevraagd als de pagina wijzigingen kan verliezen. Voorheen vroegen alleen links binnen dezelfde website dat, en was wat je had getypt weg. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ⌘Z op een pagina maakt alleen nog ongedaan wat je daar hebt getypt of je laatste wijziging in de navigatiekolom, net wat het laatst kwam. Voorheen kon het getypte tekst in een ander tabblad dat je niet zag ongedaan maken, en kon een script van de pagina je wijzigingen in de navigatiekolom ongedaan maken. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ‘Maak ongedaan’ in een melding zoals ‘12 tabbladen gesloten’ maakt precies dat ongedaan. Als je sindsdien iets anders hebt gewijzigd, meldt Zigzag dat het niet kan. Voorheen gebeurde er niets of werd een oudere wijziging van dezelfde soort ongedaan gemaakt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

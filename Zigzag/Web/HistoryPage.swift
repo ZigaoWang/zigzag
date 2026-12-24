@@ -333,10 +333,7 @@ enum HistoryPage {
     /// With Undo right there, as ⌘Z does.
     static func clearedToast(in controller: BrowserWindowController) {
         Toast.show(String(localized: "History cleared", comment: "Toast after History is cleared."), symbol: "clock.arrow.circlepath",
-                   action: (String(localized: "Undo", comment: "Button in the toast after History is cleared."), { [weak controller] in
-            guard let undo = controller?.sidebarUndo, undo.canUndo, undo.undoActionName == clearHistory else { return }
-            undo.undo()
-        }), duration: Toast.undoDuration, in: controller)
+                   action: controller.undoButton(for: clearHistory), duration: Toast.undoDuration, in: controller)
     }
 
     static func controller(for webView: WKWebView?) -> BrowserWindowController? {

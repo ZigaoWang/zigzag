@@ -76,7 +76,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// ⌘Z for sidebar actions; also the window's undo manager. A page's typing has its own (`PageUndo`).
     /// Each step it remembers holds on to the tabs it can bring back, closed ones too, so it keeps the last hundred
     /// rather than a whole day's worth.
-    let sidebarUndo: UndoManager = {
+    let sidebarUndo: WindowUndoManager = {
         let undo = WindowUndoManager()
         undo.levelsOfUndo = 100
         return undo
@@ -4815,11 +4815,9 @@ extension BrowserWindowController: SidebarDelegate {
     private func toastMoved(to name: String, count: Int = 1) {
         let text = count == 1 ? String(localized: "Moved to \(name)", comment: "Toast after a tab moves to another space. The name is the space's.")
             : String(localized: "Moved \(count) to \(name)", comment: "Toast after moving several picked sidebar rows to another space")
-        // Undo brings back what this moved, never whatever else was done since.
-        Toast.show(text, symbol: "arrow.right.square", action: (String(localized: "Undo", comment: "Button in a toast: takes back what was just done."), { [weak self] in
-            guard let undo = self?.sidebarUndo, undo.canUndo, undo.undoActionName == String(localized: "Move to Space", comment: "Undo action name, shown in the Edit menu as Undo Move to Space.") else { return }
-            undo.undo()
-        }), duration: Toast.undoDuration, in: self)
+        Toast.show(text, symbol: "arrow.right.square",
+                   action: undoButton(for: String(localized: "Move to Space", comment: "Undo action name, shown in the Edit menu as Undo Move to Space.")),
+                   duration: Toast.undoDuration, in: self)
     }
 
     static var pinGroupUndoName: String { String(localized: "Pin Group", comment: "Undo action name, shown in the Edit menu as Undo Pin Group.") }
@@ -4858,10 +4856,9 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// "Closed 3 tabs", with an Undo that brings back these tabs, never whatever else was done since.
     func showClosedToast(_ count: Int) {
-        Toast.show(String(localized: "Closed \(count) tabs", comment: "Toast after tabs are closed, with Undo."), symbol: "xmark.circle", action: (String(localized: "Undo", comment: "Button in a toast: takes back what was just done."), { [weak self] in
-            guard let undo = self?.sidebarUndo, undo.canUndo, undo.undoActionName == String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs.") else { return }
-            undo.undo()
-        }), duration: Toast.undoDuration, in: self)
+        Toast.show(String(localized: "Closed \(count) tabs", comment: "Toast after tabs are closed, with Undo."), symbol: "xmark.circle",
+                   action: undoButton(for: String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs.")),
+                   duration: Toast.undoDuration, in: self)
     }
     func listHover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?) {
         // Lit as a menu or panel over it closed: its card waits for the pointer to come onto it.

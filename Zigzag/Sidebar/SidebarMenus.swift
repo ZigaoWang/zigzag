@@ -786,11 +786,9 @@ enum SpaceEditor {
     }
 
     private static func showDeleted(_ name: String, in controller: BrowserWindowController) {
-        // Undo brings back this space, never whatever else was done since.
-        Toast.show(String(localized: "Deleted “\(name)”", comment: "Toast after a space is deleted. The name is the space's."), symbol: "trash", action: (String(localized: "Undo", comment: "Button in a toast: undoes what the toast says happened."), { [weak controller] in
-            guard let undo = controller?.sidebarUndo, undo.canUndo, undo.undoActionName == String(localized: "Delete Space", comment: "Undo action name, shown in Edit › Undo.") else { return }
-            undo.undo()
-        }), duration: Toast.undoDuration, in: controller)
+        Toast.show(String(localized: "Deleted “\(name)”", comment: "Toast after a space is deleted. The name is the space's."), symbol: "trash",
+                   action: controller.undoButton(for: String(localized: "Delete Space", comment: "Undo action name, shown in Edit › Undo.")) { $0.sayLibraryChanged() },
+                   duration: Toast.undoDuration, in: controller)
     }
 }
 
@@ -1051,10 +1049,9 @@ extension BrowserWindowController {
         }
         let what = ids.count == 1 ? String(localized: "Removed 1 pinned page", comment: "Toast")
             : String(localized: "Removed \(ids.count) pinned pages", comment: "Toast after removing several pinned pages")
-        Toast.show(what, symbol: "pin.slash", action: (String(localized: "Undo", comment: "Toast button"), { [weak self] in
-            guard let undo = self?.sidebarUndo, undo.canUndo, undo.undoActionName == String(localized: "Remove Pinned Pages", comment: "Undo action name, shown in Edit › Undo.") else { return }
-            undo.undo()
-        }), duration: Toast.undoDuration, in: self)
+        Toast.show(what, symbol: "pin.slash",
+                   action: undoButton(for: String(localized: "Remove Pinned Pages", comment: "Undo action name, shown in Edit › Undo.")) { $0.sayLibraryChanged() },
+                   duration: Toast.undoDuration, in: self)
     }
 
     /// ⌘W on picked rows: what it does to one row, to all of them. Tabs close, with the count and Undo; pinned

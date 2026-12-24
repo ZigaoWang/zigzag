@@ -89,14 +89,18 @@ extension BrowserWindowController {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             let store = BookmarkStore.shared
             guard store.tree(profile) == now else {
-                Toast.show(String(localized: "Can’t undo: bookmarks have changed since then", comment: "Toast when ⌘Z can't take back a change to bookmarks because they changed since, in another window."),
-                           symbol: "arrow.uturn.backward", duration: 2.5, in: controller)
+                controller.sayBookmarksChanged()
                 return
             }
             store.set(target, for: profile)
             controller.registerBookmarkUndo(name, profile: profile, from: target, to: now)
         }
         sidebarUndo.setActionName(name)
+    }
+
+    func sayBookmarksChanged() {
+        Toast.show(String(localized: "Can’t undo: bookmarks have changed since then", comment: "Toast when ⌘Z can't take back a change to bookmarks because they changed since, in another window."),
+                   symbol: "arrow.uturn.backward", duration: 2.5, in: self)
     }
 
     /// Deletes bookmarks and folders, with a toast that takes it back.
@@ -109,10 +113,7 @@ extension BrowserWindowController {
         let text = gone.count == 1
             ? String(localized: "bookmarks.deleted-one", defaultValue: "Deleted “\(tree[gone[0]]?.shownName ?? "")”", comment: "Toast after a bookmark or a bookmarks folder is deleted. The placeholder is its name.")
             : String(localized: "Deleted \(gone.count) bookmarks", comment: "Toast after several bookmarks or bookmarks folders are deleted, two or more.")
-        Toast.show(text, symbol: "trash", action: (String(localized: "Undo", comment: "Button in a toast: takes back what was just done."), { [weak self] in
-            guard let undo = self?.sidebarUndo, undo.canUndo, undo.undoActionName == name else { return }
-            undo.undo()
-        }), duration: Toast.undoDuration, in: self)
+        Toast.show(text, symbol: "trash", action: undoButton(for: name) { $0.sayBookmarksChanged() }, duration: Toast.undoDuration, in: self)
     }
 
     /// A folder named New Folder at the top of `folder`; its id, for the page to rename.
