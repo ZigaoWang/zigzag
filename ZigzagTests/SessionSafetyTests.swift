@@ -103,6 +103,26 @@ import Testing
         #expect(shown.url == nil)
     }
 
+    /// The answer shows in a browser window, so one opens first, with the session in it.
+    @Test func checkForUpdatesWithNoWindowOpenAnswersInOne() async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try await closeLeftoverWindows(windows)
+        try #require(!windows.freshStartUnused && !windows.sessionWaiting)
+        let kept = windows.newWindow(url: URL(string: "http://127.0.0.1:9/session/updates")!, showCommandBar: false, placement: .behind)
+        let keptID = try #require(kept.tabManager.selectedTab?.id)
+        kept.window?.close()
+        await settle()
+        try #require(everyday(windows).isEmpty)
+        let delegate = try #require(NSApp.delegate as? AppDelegate)
+        delegate.checkForUpdates(nil)
+        defer { everyday(windows).forEach { $0.window?.close() } }
+        let window = try #require(everyday(windows).first)
+        #expect(everyday(windows).count == 1)
+        #expect(window.tabManager.allTabs.contains { $0.id == keptID })
+        #expect(window.root.overlay.subviews.contains { $0 is ToastView })
+    }
+
     // MARK: The welcome
 
     /// A first launch: the welcome up and its browser window waiting behind it, unseen. The welcome is an empty window

@@ -199,6 +199,8 @@
 - Beta updates turned off with a beta downloaded or waiting to install → the beta and its card go, and quitting doesn't install it; a stable version that's waiting stays. A version skipped before stays skipped, and the beta comes back if betas are turned on again.
   Test: UpdateReadyTests.aBetaIsDroppedOnlyWhileBetasAreOff
   Test: PreviousAppTests.aDroppedBetaIsntLeftSkipped
+- Check for Updates… with no window open → a window opens with your tabs, and the answer shows in it.
+  Test: SessionSafetyTests.checkForUpdatesWithNoWindowOpenAnswersInOne
 
 ## Going back after an update
 - An update about to install → the app it replaces is copied once to Previous in Zigzag's data folder, signature and all, replacing the copy from the update before: one copy (about 65 MB), left out of Time Machine, named without .app so macOS never opens it as a second Zigzag.

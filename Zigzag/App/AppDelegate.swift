@@ -920,7 +920,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Help › Keyboard Shortcuts: every shortcut, where you can change them.
     @objc func showKeyboardShortcuts(_ sender: Any?) { frontBrowserWindow().map { SettingsPage.open(.shortcuts, in: $0) } }
 
-    @objc func checkForUpdates(_ sender: Any?) { Updater.shared.checkForUpdates() }
+    @objc func checkForUpdates(_ sender: Any?) {
+        // The answer shows in a browser window; a ready update restarts at once instead.
+        if !Updater.shared.readiness.canRestart { _ = frontBrowserWindow() }
+        Updater.shared.checkForUpdates()
+    }
 
     @objc func makeDefaultBrowser(_ sender: Any?) {
         DefaultBrowser.make { [weak self] cancelled in
