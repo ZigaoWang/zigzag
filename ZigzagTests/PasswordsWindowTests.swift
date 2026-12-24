@@ -115,6 +115,25 @@ import Testing
         view.selfAndDescendants(of: FormGroup.self).flatMap { $0.selfAndDescendants(of: Label.self) }.map(\.stringValue)
     }
 
+    /// The names beside a login's fields fit in every language (#1057).
+    @Test(.enabled(if: PseudoLocale.language == nil && !PseudoLocale.forTheRun),
+          arguments: ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt-BR", "ru", "tr", "zh-Hans", "zh-Hant"])
+    func theFieldNamesFit(language: String) async throws {
+        try await save("a.test", notes: "note")
+        PseudoLocale.install()
+        let (window, view) = PseudoLocale.$speaking.withValue(language) { open() }
+        defer { window.close() }
+        _ = await until { !rows(view).isEmpty }
+        view.layoutSubtreeIfNeeded()
+        let names = PseudoLocale.$speaking.withValue(language) {
+            [String(localized: "Website"), String(localized: "Username"), String(localized: "Password"), String(localized: "Notes")]
+        }
+        let labels = view.selfAndDescendants(of: FormGroup.self).flatMap { $0.selfAndDescendants(of: Label.self) }.filter { names.contains($0.stringValue) }
+        #expect(labels.map(\.stringValue) == names)
+        for label in labels { #expect(label.fitsOneLine(label.frame.width), "\(label.stringValue) in \(label.frame.width)") }
+        #expect(Set(labels.map(\.frame.width)).count == 1)
+    }
+
     // MARK: Site icons
 
     /// An icon that arrives shows in its row and beside it, and one far down the list isn't asked for until it's

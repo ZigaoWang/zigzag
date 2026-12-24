@@ -873,7 +873,11 @@ private final class DetailView: NSView, NSTextFieldDelegate {
         neverBody.textColor = Tokens.Color.textSecondary
         neverBody.isSelectable = false
         [icon, title, subtitle, warning, card, editButton, deleteButton, saveButton, cancelButton, neverBody, allowButton].forEach { addSubview($0) }
-        [websiteRow, usernameRow, passwordRow, notesRow].forEach { card.add($0) }
+        let rows = [websiteRow, usernameRow, passwordRow, notesRow]
+        rows.forEach { card.add($0) }
+        // One column of names, as wide as its longest in any language.
+        let nameWidth = rows.map(\.fittingNameWidth).max() ?? 0
+        rows.forEach { $0.nameWidth = max($0.nameWidth, nameWidth) }
         deleteButton.isDestructive = true
         passwordField.field.font = .monospacedSystemFont(ofSize: Tokens.TypeSize.body, weight: .regular)
 
@@ -1186,6 +1190,8 @@ private final class FieldRow: NSView {
     private var buttons: [IconButton] = []
     /// As tall as a row in Settings' groups.
     static let height: CGFloat = 44
+    var nameWidth: CGFloat = 88 { didSet { needsLayout = true } }
+    var fittingNameWidth: CGFloat { nameLabel.inkWidth + Label.inset * 2 }
 
     var value: String {
         get { valueLabel.stringValue }
@@ -1237,7 +1243,6 @@ private final class FieldRow: NSView {
     override func layout() {
         super.layout()
         let pad = Tokens.Space.x3
-        let nameWidth: CGFloat = 88
         nameLabel.frame = NSRect(x: pad, y: nameLabel.centeredY(in: bounds.height), width: nameWidth, height: nameLabel.lineHeight)
         var right = bounds.width - Tokens.Space.x2
         for button in buttons.reversed() where !button.isHidden {
