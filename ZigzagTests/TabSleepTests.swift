@@ -57,10 +57,10 @@ struct TabSleepTests {
     }
 
     @Test func aChosenFileHoldsATabForHalfAnHourAtMost() {
-        let now = Date()
+        let now = TabSleep.uptime
         #expect(TabSleep.holdsChosenFile(seenAt: now, now: now))
-        #expect(TabSleep.holdsChosenFile(seenAt: now.addingTimeInterval(-29 * minute), now: now))
-        #expect(!TabSleep.holdsChosenFile(seenAt: now.addingTimeInterval(-31 * minute), now: now))
+        #expect(TabSleep.holdsChosenFile(seenAt: now - 29 * minute, now: now))
+        #expect(!TabSleep.holdsChosenFile(seenAt: now - 31 * minute, now: now))
         #expect(!TabSleep.holdsChosenFile(seenAt: nil, now: now))
         #expect(TabSleep.chosenFileStay == 30 * minute)
     }
@@ -238,6 +238,20 @@ struct TabSleepTests {
             tabs[1].lastActivated = Date().addingTimeInterval(-120 * minute)
             manager.select(tabs[0])
             #expect(tabs[1].lastActivated < tabs[2].lastActivated && tabs[2].lastActivated <= tabs[0].lastActivated)
+        }
+    }
+
+    @Test func theMacsOwnSleepIsntTimeAway() {
+        inWindow(2) { manager, tabs in
+            // Left ten hours ago, the lid closed for all but the last two minutes.
+            tabs[1].lastActivated = Date().addingTimeInterval(-600 * minute)
+            tabs[1].lastSeen = TabSleep.uptime - 2 * minute
+            #expect(!isPicked(tabs[1], in: manager))
+            // An hour out of sight with the Mac awake.
+            tabs[1].lastSeen = TabSleep.uptime - 61 * minute
+            #expect(isPicked(tabs[1], in: manager))
+            tabs[1].markActivated()
+            #expect(!isPicked(tabs[1], in: manager))
         }
     }
 

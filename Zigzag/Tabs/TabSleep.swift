@@ -8,7 +8,7 @@ import Foundation
 /// So a tab out of sight sleeps after an hour, after a quarter of an hour once more than 20 are awake, and after
 /// five minutes only while macOS says it's short of memory (sooner Zigzag's choice of tab than macOS's choice of
 /// process). Never while something you typed is still in it. Settings › Tabs changes the hour (`After`); the crowded
-/// time follows it, a quarter of it but never under a quarter of an hour.
+/// time follows it, a quarter of it but never under a quarter of an hour. Only time the Mac is awake counts.
 ///
 /// A page holding a file you picked, perhaps uploading, stays awake for half an hour from when it was first seen,
 /// unless memory runs short: a reload would lose the file or cut the upload short (#877).
@@ -28,7 +28,7 @@ nonisolated enum TabSleep {
 
     struct Candidate: Sendable {
         let id: UUID
-        /// How long since you last looked at it.
+        /// How long since you last looked at it, the Mac's own sleep left out.
         let unseen: TimeInterval
         /// On screen, playing, in a call, or from a site that notifies.
         let mustStay: Bool
@@ -59,10 +59,16 @@ nonisolated enum TabSleep {
     /// that keeps the file in its input after the upload says nothing more (#877).
     static let chosenFileStay: TimeInterval = 30 * 60
 
-    /// Whether a tab whose page last held a picked file at `seen` stays awake at `now`.
-    static func holdsChosenFile(seenAt: Date?, now: Date) -> Bool {
+    /// The clock tabs are timed by, the Mac's uptime: it stops while the Mac sleeps.
+    static var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    /// What it read on `date`, as if the Mac had been awake since.
+    static func uptimeOn(_ date: Date) -> TimeInterval { uptime - Date().timeIntervalSince(date) }
+
+    /// Whether a tab whose page first held a picked file at `seenAt` stays awake at `now`, both by `uptime`.
+    static func holdsChosenFile(seenAt: TimeInterval?, now: TimeInterval) -> Bool {
         guard let seenAt else { return false }
-        return now.timeIntervalSince(seenAt) < chosenFileStay
+        return now - seenAt < chosenFileStay
     }
 
     /// How long a tab out of sight waits to sleep, chosen in Settings › Tabs. Memory running short still sleeps

@@ -3473,10 +3473,10 @@ final class TabManager {
             selectedIDs.formUnion(window.shownTabs.map(\.id))
         }
         let live = allTabs.filter { !$0.isSuspended }
-        let now = Date()
+        let now = TabSleep.uptime
         let memory = MemoryPressure.shared.level
         let candidates = live.map {
-            TabSleep.Candidate(id: $0.id, unseen: now.timeIntervalSince($0.lastActivated),
+            TabSleep.Candidate(id: $0.id, unseen: now - $0.lastSeen,
                                mustStay: selectedIDs.contains($0.id) || MiniWindowController.shows($0) || $0.isPlayingAudio
                                    || $0.isInUse || $0.notifiesUser,
                                hasTypedText: $0.pageState?.hasTypedText == true, hasChosenFile: $0.holdsChosenFile,
@@ -3486,7 +3486,7 @@ final class TabManager {
         let after = TabSleep.after
         for id in TabSleep.sleepers(candidates, awake: live.count, memory: memory, after: after) {
             guard let tab = byID[id] else { continue }
-            let unseen = now.timeIntervalSince(tab.lastActivated)
+            let unseen = now - tab.lastSeen
             // A favorite or a site kept awake sleeps only for memory, however long unseen.
             let shielded = tab.isFavorite || KeepAwake.isOn(for: tab.url)
             let reason = unseen > (after.idle ?? .infinity) && !shielded ? after.reason

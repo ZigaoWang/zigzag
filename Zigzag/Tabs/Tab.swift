@@ -286,7 +286,9 @@ final class Tab: NSObject {
     private var picturesAsked = 0
     /// A picture of the page is on its way.
     var isTakingPicture: Bool { picturesAsked > 0 }
-    var lastActivated: Date
+    var lastActivated: Date { didSet { lastSeen = TabSleep.uptimeOn(lastActivated) } }
+    /// When you last saw it, by `TabSleep.uptime`: its time to sleep counts from here, the Mac's own sleep left out.
+    var lastSeen: TimeInterval
     let createdAt: Date
     /// True for a tab opened by a search from the command bar, until the user leaves the results page.
     var isSearchTab = false
@@ -488,11 +490,11 @@ final class Tab: NSObject {
         didSet { if oldValue?.session != pageState?.session { SavedSessionStorage.changed() } }
     }
     /// When its page first said it held a file you picked, or one uploading: its tab stays awake from then for
-    /// `TabSleep.chosenFileStay`, unless memory runs short (#877).
-    private(set) var chosenFileAt: Date?
+    /// `TabSleep.chosenFileStay`, unless memory runs short (#877). By `TabSleep.uptime`.
+    private(set) var chosenFileAt: TimeInterval?
     /// Whether its page holds a file you picked, as last read. A sleep would reload the page, lose the file and cut
     /// its upload short.
-    var holdsChosenFile: Bool { TabSleep.holdsChosenFile(seenAt: chosenFileAt, now: Date()) }
+    var holdsChosenFile: Bool { TabSleep.holdsChosenFile(seenAt: chosenFileAt, now: TabSleep.uptime) }
     /// The script putting the woken page's sessionStorage back, until it has run on its origin or a page has loaded.
     private var sessionScript: WKUserScript?
     /// The origin `sessionScript` puts its sessionStorage back on.
@@ -584,6 +586,7 @@ final class Tab: NSObject {
         self.pendingConfiguration = configuration
         self.pendingInteractionState = interactionState
         self.lastActivated = lastActivated
+        self.lastSeen = TabSleep.uptimeOn(lastActivated)
         self.createdAt = createdAt
         super.init()
         if let url = self.url { favicon = FaviconStore.shared.cachedIcon(for: url) }
@@ -1028,9 +1031,9 @@ final class Tab: NSObject {
         // A file you picked is in the page, or was a moment ago. It holds the page for `TabSleep.chosenFileStay` from
         // when it was first seen, and never against memory running short.
         if state?.hasChosenFile == true {
-            let first = chosenFileAt ?? Date()
+            let first = chosenFileAt ?? TabSleep.uptime
             chosenFileAt = first
-            if chosen || (MemoryPressure.shared.level == .normal && TabSleep.holdsChosenFile(seenAt: first, now: Date())) {
+            if chosen || (MemoryPressure.shared.level == .normal && TabSleep.holdsChosenFile(seenAt: first, now: TabSleep.uptime)) {
                 refused?(.chosenFile)
                 return
             }
@@ -1104,7 +1107,7 @@ final class Tab: NSObject {
                     }
                     self.pageState = state.withoutSession
                     self.place = PagePlace(state)
-                    self.chosenFileAt = state.hasChosenFile ? (self.chosenFileAt ?? Date()) : nil
+                    self.chosenFileAt = state.hasChosenFile ? (self.chosenFileAt ?? TabSleep.uptime) : nil
                     completion?(state)
                     return
                 }
