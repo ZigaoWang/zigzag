@@ -88,9 +88,13 @@ final class AboutWindowController: NSWindowController, NSWindowDelegate {
         panel.allowedContentTypes = [.png]
         panel.nameFieldStringValue = Self.fileName
         panel.directoryURL = DownloadManager.folder
-        panel.beginSheetModal(for: window) { response in
+        panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
-            try? data.write(to: url)
+            do { try data.write(to: url, options: .atomic) } catch {
+                guard let content = self?.content else { return }
+                ConfirmSheet.notice(in: content, title: String(localized: "Couldn’t save your card", comment: "Title of the notice when saving Your Zigzag Card as a picture fails; macOS says why under it."),
+                                    message: error.localizedDescription)
+            }
         }
     }
 
