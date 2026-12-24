@@ -457,7 +457,7 @@ import Testing
     @Test func whereKeysWereTakenFromIsSaidUntilTheNextChange() throws {
         try Self.changingShortcuts {
             let reader = try item(#selector(BrowserWindowController.toggleReader(_:))), pin = try item(#selector(BrowserWindowController.toggleBookmark(_:)))
-            func readersNote() -> String? {
+            @MainActor func readersNote() -> String? {
                 let row = ShortcutRow(title: "Show Reader", item: reader)
                 row.showTakenNoteIfNeeded()
                 return row.debugNote
@@ -467,7 +467,7 @@ import Testing
                 row.debugRecord()
                 row.debugPress(try press(code, modifiers, typed: typed))
             }
-            func click(_ button: (ShortcutRow) -> IconButton, of item: NSMenuItem) {
+            @MainActor func click(_ button: (ShortcutRow) -> IconButton, of item: NSMenuItem) {
                 let row = ShortcutRow(title: item.title, item: item)
                 withExtendedLifetime(row) { button(row).onClick?(NSEvent()) }
             }
