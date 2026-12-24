@@ -295,22 +295,20 @@ enum LiveFolderSheet {
             if let existing {
                 let changed = existing.live?.source != chosen
                 let title = typed.isEmpty ? (changed || !followsFeed ? defaultName : existing.name) : typed
-                controller.libraryChange(String(localized: "Edit Live Folder", comment: "Undo action name, shown in Edit › Undo.")) {
-                    Library.shared.updateLiveFolder(existing.id, name: title, namedByFeed: followsFeed, source: chosen, limit: limit)
-                    if icon != existing.icon { Library.shared.setIcon(icon, forFolder: existing.id) }
-                }
+                let before = (library: Library.shared.snapshot, state: LiveFolders.shared.state(existing.id))
+                Library.shared.updateLiveFolder(existing.id, name: title, namedByFeed: followsFeed, source: chosen, limit: limit)
+                if icon != existing.icon { Library.shared.setIcon(icon, forFolder: existing.id) }
+                controller.registerLiveFolderEditUndo(existing.id, startedOver: changed, before: before, after: Library.shared.snapshot)
                 if changed { LiveFolders.shared.reset(existing.id) }
                 LiveFolders.shared.refreshNow(existing.id)
                 return
             }
             let spaceID = controller.tabManager.currentSpaceID
-            var made: BookmarkFolder?
-            controller.libraryChange(String(localized: "New Live Folder", comment: "Undo action name, shown in Edit › Undo.")) {
-                made = Library.shared.addLiveFolder(named: typed.isEmpty ? defaultName : typed, source: chosen, limit: limit,
-                                                    namedByFeed: followsFeed, in: spaceID, parent: parent)
-                if let made, let icon { Library.shared.setIcon(icon, forFolder: made.id) }
-            }
-            guard let made else { return }
+            let before = Library.shared.snapshot
+            guard let made = Library.shared.addLiveFolder(named: typed.isEmpty ? defaultName : typed, source: chosen, limit: limit,
+                                                          namedByFeed: followsFeed, in: spaceID, parent: parent) else { return }
+            if let icon { Library.shared.setIcon(icon, forFolder: made.id) }
+            controller.registerNewLiveFolderUndo(made.id, before: before, after: Library.shared.snapshot)
             if SidebarListView.isCollapsed(spaceID) { SidebarListView.setCollapsed(spaceID, false) }
             controller.reloadFolderList()
             LiveFolders.shared.refreshNow(made.id)
@@ -325,6 +323,59 @@ extension BrowserWindowController {
 
     func editLiveFolder(_ id: UUID) {
         LiveFolderSheet.show(in: self, editing: id, host: EdgeSidebar.shared.sheetHost)
+    }
+
+    /// ⌘Z for New Live Folder: it goes, with the pages fetched since, and whatever else changed stays. ⇧⌘Z brings it back.
+    fileprivate func registerNewLiveFolderUndo(_ id: UUID, before: Library.Snapshot, after: Library.Snapshot) {
+        let name = String(localized: "New Live Folder", comment: "Undo action name, shown in Edit › Undo.")
+        sidebarUndo.registerUndo(withTarget: self) { controller in
+            let library = Library.shared, made = library.snapshot
+            guard library.folder(id) != nil else { controller.sayLibraryChanged(); return }
+            if made == after {
+                library.restore(before)
+            } else {
+                library.removeFolder(id)
+                // The folder it was made in opened to show it.
+                if let parent = after.folder(id)?.parentID.flatMap(before.folder), !parent.isOpen {
+                    library.setFolderOpen(parent.id, false, tucking: Set(parent.tucked ?? []))
+                }
+            }
+            let undone = library.snapshot
+            controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
+                let before = library.snapshot
+                if before == undone { library.restore(made) } else { library.putBack(made, removedBy: undone) }
+                controller.registerNewLiveFolderUndo(id, before: before, after: library.snapshot)
+            }
+            controller.sidebarUndo.setActionName(name)
+        }
+        sidebarUndo.setActionName(name)
+    }
+
+    /// ⌘Z for Edit Live Folder: everything as it was. Once a fetch (or anything else) changed the library since, just the
+    /// folder's name, icon, source and count, and its pages are fetched again. `startedOver`: the source changed too.
+    fileprivate func registerLiveFolderEditUndo(_ id: UUID, startedOver: Bool, before: (library: Library.Snapshot, state: LiveFolders.State), after: Library.Snapshot) {
+        sidebarUndo.registerUndo(withTarget: self) { controller in
+            let library = Library.shared, live = LiveFolders.shared
+            guard let source = library.folder(id)?.live?.source, let old = before.library.folder(id), let was = old.live else {
+                controller.sayLibraryChanged()
+                return
+            }
+            let now = (library: library.snapshot, state: live.state(id))
+            let isExact = now.library == after
+            var state = before.state
+            if isExact {
+                library.restore(before.library)
+            } else {
+                library.updateLiveFolder(id, name: old.name, namedByFeed: was.namedByFeed, source: startedOver ? was.source : source, limit: was.limit)
+                library.setIcon(old.icon, forFolder: id)
+                // Its pages went with the edit: all of them are fetched, changed or not.
+                state.count = nil
+            }
+            if startedOver { live.reset(id, to: state) }
+            controller.registerLiveFolderEditUndo(id, startedOver: startedOver, before: now, after: library.snapshot)
+            if startedOver || !isExact { live.refreshNow(id) }
+        }
+        sidebarUndo.setActionName(String(localized: "Edit Live Folder", comment: "Undo action name, shown in Edit › Undo."))
     }
 
     /// The folder and its pages go; ⌘Z brings them back.

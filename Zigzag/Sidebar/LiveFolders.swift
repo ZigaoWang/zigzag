@@ -483,9 +483,9 @@ final class LiveFolders {
     /// A fetch of the folder is under way.
     func isRefreshing(_ folderID: UUID) -> Bool { running.contains(folderID) }
 
-    /// A new source (the folder was edited): start over.
-    func reset(_ folderID: UUID) {
-        states[folderID] = State()
+    /// A new source (the folder was edited): start over, or from the state it had with it before (⌘Z).
+    func reset(_ folderID: UUID, to state: State = State()) {
+        states[folderID] = state
         save()
         changed.send()
     }
@@ -503,6 +503,8 @@ final class LiveFolders {
         running.remove(folderID)
         // Edited or deleted while it was fetching: what came is for a source or a count it no longer has.
         guard let current = library.folder(folderID)?.live, current.source == live.source, current.limit == live.limit else {
+            // It may have let go of pages: they're all fetched, changed or not.
+            states[folderID]?.count = nil
             changed.send()
             await refresh(folderID)
             return

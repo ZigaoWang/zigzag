@@ -1488,6 +1488,115 @@ struct SidebarRowMenuTests {
         #expect(LiveFolders.shared.isRefreshing(id) == running)
     }
 
+    /// Saves the open live folder sheet with this address.
+    private func saveLiveFolderSheet(_ address: String) throws {
+        func fields(_ view: NSView) -> [FilledField] { view.subviews.flatMap { (($0 as? FilledField).map { [$0] } ?? []) + fields($0) } }
+        let sheet = try #require(LiveFolderSheet.current)
+        try #require(fields(sheet).first).stringValue = address
+        sheet.revalidate()
+        sheet.debugAnswer(true)
+    }
+
+    private func pageTitles(_ folder: UUID) -> [String] {
+        Library.shared.allBookmarkIDs(inFolder: folder).compactMap { Library.shared.bookmark($0)?.title }
+    }
+
+    private func waitForPages(_ titles: [String], in folder: UUID) async throws {
+        for _ in 0..<500 where pageTitles(folder) != titles || LiveFolders.shared.isRefreshing(folder) { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(pageTitles(folder) == titles)
+    }
+
+    private func answerFeed(_ address: String, _ titles: [String]) {
+        let items = titles.map { "<item><title>\($0)</title><link>https://example.com/menu/\($0)</link><guid>\($0)</guid></item>" }.joined()
+        LiveFoldersTests.Server.answer(address, .init(headers: ["ETag": "\"\(address)\""], body: Data("<rss version=\"2.0\"><channel><title>T</title>\(items)</channel></rss>".utf8)))
+    }
+
+    /// ⌘Z takes a new live folder away once its feed has come too, and only that: a page pinned since stays, and the
+    /// folder that opened for it is shut again. ⇧⌘Z brings it back with its pages.
+    @Test func aNewLiveFolderIsUndoneOnceItsFeedCame() async throws {
+        try await withLiveFolder("https://example.com/menu/other") { controller, _, _ in
+            LiveFoldersTests.Server.gate = nil
+            let address = "https://example.com/menu/added.xml", undo = controller.sidebarUndo
+            answerFeed(address, ["One", "Two"])
+            let space = controller.tabManager.currentSpaceID
+            let first = try #require(pins(["first"], in: space).first)
+            let home = try #require(Library.shared.addFolder(named: "Home", with: [first.id], in: space))
+            Library.shared.setFolderOpen(home.id, false)
+            controller.newLiveFolder(inside: home.id)
+            try saveLiveFolderSheet(address)
+            let made = try #require(Library.shared.liveFolders.first { $0.live?.source.address?.absoluteString == address })
+            #expect(Library.shared.folder(home.id)?.isOpen == true)
+            try await waitForPages(["One", "Two"], in: made.id)
+            let since = try #require(pins(["since"], in: space).first)
+            let kept = Library.shared.bookmarks(in: space).map(\.id).filter { !Library.shared.isLivePage($0) }
+            for _ in 0..<2 {
+                undo.undo()
+                #expect(Library.shared.folder(made.id) == nil)
+                #expect(Library.shared.bookmarks(in: space).map(\.id) == kept && kept.contains(since.id))
+                #expect(Library.shared.folder(home.id)?.isOpen == false)
+                undo.redo()
+                #expect(Library.shared.folder(made.id)?.parentID == home.id)
+                #expect(pageTitles(made.id) == ["One", "Two"])
+            }
+        }
+    }
+
+    /// ⌘Z takes back a live folder's new source once its feed has come too: the old feed's pages come back, the ones
+    /// read still read. ⇧⌘Z changes it again.
+    @Test func anEditedLiveFolderIsUndoneOnceItsFeedCame() async throws {
+        let old = "https://example.com/menu/old.xml", new = "https://example.com/menu/new.xml"
+        try await withLiveFolder(old) { controller, folder, _ in
+            LiveFoldersTests.Server.gate = nil
+            let live = LiveFolders.shared, undo = controller.sidebarUndo
+            answerFeed(old, ["One", "Two"])
+            answerFeed(new, ["Other"])
+            func address() -> String? { Library.shared.folder(folder.id)?.live?.source.address?.absoluteString }
+            live.refreshNow(folder.id)
+            try await waitForPages(["One", "Two"], in: folder.id)
+            live.markRead(bookmark: try #require(Library.shared.allBookmarkIDs(inFolder: folder.id).first))
+            #expect(live.unreadCount(folder.id) == 1)
+            controller.editLiveFolder(folder.id)
+            try saveLiveFolderSheet(new)
+            try await waitForPages(["Other"], in: folder.id)
+            for _ in 0..<2 {
+                undo.undo()
+                #expect(address() == old)
+                try await waitForPages(["One", "Two"], in: folder.id)
+                #expect(live.unreadCount(folder.id) == 1)
+                undo.redo()
+                #expect(address() == new)
+                try await waitForPages(["Other"], in: folder.id)
+            }
+        }
+    }
+
+    /// ⌘Z before the feed has come: the library is exactly as it was, with the same pages.
+    @Test func aLiveFolderChangeIsUndoneExactlyBeforeItsFetch() async throws {
+        try await withLiveFolder("https://example.com/menu/exact") { controller, folder, _ in
+            let undo = controller.sidebarUndo
+            Library.shared.setLiveItems((1...3).map { LiveItem(key: "\($0)", url: URL(string: "https://example.com/menu/\($0)")!, title: "N\($0)", bookmarkID: UUID()) }, ofFolder: folder.id)
+            let before = Library.shared.snapshot
+            controller.editLiveFolder(folder.id)
+            try saveLiveFolderSheet("https://example.com/menu/changed")
+            let edited = Library.shared.snapshot
+            #expect(pageTitles(folder.id).isEmpty)
+            undo.undo()
+            #expect(Library.shared.snapshot == before)
+            undo.redo()
+            #expect(Library.shared.snapshot == edited)
+            undo.undo()
+            controller.newLiveFolder()
+            try saveLiveFolderSheet("https://example.com/menu/fresh")
+            let added = Library.shared.snapshot
+            undo.undo()
+            #expect(Library.shared.snapshot == before)
+            undo.redo()
+            #expect(Library.shared.snapshot == added)
+            undo.undo()
+            #expect(Library.shared.snapshot == before)
+        }
+    }
+
     /// The open menu's first line follows the fetch: Updating…, then Updated Just Now, or Couldn’t Refresh, without
     /// closing, and the item the keys were on stays lit.
     @Test func anOpenLiveFoldersMenuFollowsItsFetch() async throws {

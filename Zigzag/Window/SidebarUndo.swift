@@ -65,8 +65,13 @@ extension BrowserWindowController {
     /// Whether the library is still as a change left it; if not, says why ⌘Z did nothing.
     func libraryUnchanged(since snapshot: Library.Snapshot) -> Bool {
         guard Library.shared.snapshot != snapshot else { return true }
-        Toast.show(String(localized: "Can’t undo: spaces or pinned tabs have changed since then", comment: "Toast when ⌘Z can't take back a change because the sidebar changed since."), symbol: "arrow.uturn.backward", duration: 2.5, in: self)
+        sayLibraryChanged()
         return false
+    }
+
+    /// Why ⌘Z did nothing: the library changed since.
+    func sayLibraryChanged() {
+        Toast.show(String(localized: "Can’t undo: spaces or pinned tabs have changed since then", comment: "Toast when ⌘Z can't take back a change because the sidebar changed since."), symbol: "arrow.uturn.backward", duration: 2.5, in: self)
     }
 
     /// Runs a change to tabs, pinned pages or favorites. ⌘Z puts the library and this window's tabs back exactly as
