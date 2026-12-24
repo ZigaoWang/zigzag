@@ -191,6 +191,8 @@
   Test: TopBarTests.aFingerWhereTheBarWentBringsItBack
 - Open a new page → the bar is there; a page changing its address in place doesn't bring it back.
   Test: TopBarTests.aNewDocumentResetsTheBarButANavigationChangeDoesNot
+- In split view, a page that loads in the pane you aren't in → its bar is there, the others as they were.
+  Test: TopBarTests.aNewDocumentInTheOtherPaneBringsItsBarBack
 - Switch tabs → the bar is there.
   Test: TopBarTests.switchingTabsBringsTheBarBack
 - A page takes The Whole Screen → Autohide stands down and the bar comes down from the top as The Whole Screen has it; leaving gives Autohide back with the bar there.

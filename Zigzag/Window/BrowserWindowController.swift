@@ -1615,6 +1615,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private(set) var paneZoom = PaneZoom()
     /// The split's pages, shape and zoomed pane as last shown, to tell when the panes move (`showPages`).
     private var shownPaneLayout = ""
+    /// A split's pages, heard for a new document in a pane you aren't in: its bar comes back (Autohide).
+    private var paneTokens: [SignalToken] = []
     private var zoomEscMonitor: Any?
 
     /// Zooms `tab`'s pane over the rest of its split or group, or puts it back if it's the one zoomed. Zoomed, it's
@@ -2053,6 +2055,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             shownPaneLayout = layout
             autohidePanes.removeAll()
             syncScrollReports()
+            paneTokens = layout.isEmpty ? [] : pages.map { page in
+                page.changed.observe { [weak self, weak page] change in
+                    // The page you're in has its own watch (`selectedTabChanged`).
+                    guard change == .document, let self, let page, page !== self.shownTab else { return }
+                    self.resetAutohide(of: page, animated: false)
+                }
+            }
             if SitePanel.isOpen(in: window), SitePanel.shown?.isFromPane == true { SitePanel.closeCurrent() }
         }
         defer {
@@ -4258,6 +4267,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         zoomEscMonitor = nil
         if let monitor = autohidePointerMonitor { EventMonitors.remove(monitor) }
         autohidePointerMonitor = nil
+        paneTokens = []
         // An extension's page in the side panel would go on asking in the closed window, with no one to answer.
         root.sidePanel.clear()
         pinnedTilesToken.map(NotificationCenter.default.removeObserver)

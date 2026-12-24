@@ -1469,6 +1469,38 @@ struct TopBarTests {
         #expect(root.autohideOffset(at: 0) == 0, "a new document starts with the bar down")
     }
 
+    /// In a split, a page that loads in the pane you aren't in has its bar back; the page you're in keeps its own as
+    /// it was.
+    @Test func aNewDocumentInTheOtherPaneBringsItsBarBack() {
+        let before = Library.shared.snapshot
+        let place = BrowserRootView.addressBarPlace
+        defer { Library.shared.restore(before); BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .autohide
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = (0..<2).map { Tab(url: URL(string: "https://example.com/other-pane/\($0)")!, title: "\($0)", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.makeSplit(tabs[0], with: tabs[1])
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let root = controller.root
+        controller.placeAddress()
+        #expect(root.tiles != nil && root.autohidesBar)
+        for i in 0..<2 {
+            controller.pageScrolled(to: 0, trusted: true, editing: false, inPane: i, tab: tabs[i])
+            controller.pageScrolled(to: 500, trusted: true, editing: false, inPane: i, tab: tabs[i])
+            #expect(root.autohideOffset(at: i) > 0)
+        }
+        let own = root.autohideOffset(at: 0)
+        tabs[1].changed.send(.navigation)
+        #expect(root.autohideOffset(at: 1) > 0, "a navigation change is not a new page")
+        tabs[1].changed.send(.document)
+        #expect(root.autohideOffset(at: 1) == 0, "the page that loaded has its bar back")
+        #expect(root.autohideOffset(at: 0) == own, "the page you're in keeps its own")
+    }
+
     /// A trackpad scroll can close the bar and lock it, but the next key scroll is a new gesture: an arrow or space
     /// back up the page brings it back.
     @Test func aKeyScrollAfterATrackpadCloseBringsTheBarBack() {
