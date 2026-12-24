@@ -385,4 +385,17 @@ struct ExtensionFolderTests {
         #expect(profile.extensions.context(for: work.id) != nil)
         #expect(text("mark.txt") == "mark")
     }
+
+    @Test func reloadKeepsItsProxyOn() async throws {
+        let work = try Workspace(["permissions": ["proxy"]])
+        defer { work.cleanUp() }
+        let profile = await work.addProfile()
+        #expect(await ExtensionStore.loadUnpacked(work.package, in: profile) != nil)
+        let value: [String: Any] = ["mode": "fixed_servers", "rules": ["singleProxy": ["scheme": "http", "host": "127.0.0.1", "port": 9]]]
+        _ = try await profile.extensions.bridge.proxy.call("settings.set", args: [["value": value]], extensionID: work.id)
+        await ExtensionStore.reloadUnpacked(work.id)
+        #expect(profile.extensions.context(for: work.id) != nil)
+        #expect(profile.store.proxyConfigurations.count == 1)
+        #expect(FileManager.default.fileExists(atPath: profile.installs.folder(for: work.id).appendingPathComponent("proxy.json").path))
+    }
 }

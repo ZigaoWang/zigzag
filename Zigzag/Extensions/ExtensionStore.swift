@@ -851,8 +851,8 @@ enum ExtensionStore {
         // A new version of the package is every profile's: each one running it starts again on it.
         var context: WKWebExtensionContext?
         for other in profiles(with: id) where other === profile || other.installs.isEnabled(id) {
-            other.extensions.unload(id)
-            let loaded = await other.extensions.load(id)
+            other.extensions.unload(id, startingAgain: true)
+            let loaded = await other.extensions.loadAgain(id)
             if other === profile { context = loaded }
         }
         return .success(context?.webExtension.displayName ?? prepared.extensionInfo.displayName ?? id)
@@ -956,8 +956,8 @@ enum ExtensionStore {
         // Its folder is the developer's: whatever they changed in it is read again.
         forgetWhatWasRead()
         for profile in profiles(with: id) where profile.installs.isEnabled(id) {
-            profile.extensions.unload(id)
-            await profile.extensions.load(id)
+            profile.extensions.unload(id, startingAgain: true)
+            await profile.extensions.loadAgain(id)
         }
     }
 
@@ -1285,16 +1285,18 @@ enum ExtensionStore {
         let running = (profiles ?? self.profiles(with: id)).filter { $0.installs.isEnabled(id) }
         var loadedEverywhere = true
         for profile in running {
-            profile.extensions.unload(id)
+            profile.extensions.unload(id, startingAgain: true)
             if await profile.extensions.load(id) == nil { loadedEverywhere = false; break }
         }
         if loadedEverywhere {
             removeVersions(of: id, keeping: [version])
+            // Already running: only the proxy of a version that may no longer set one goes.
+            for profile in running { await profile.extensions.loadAgain(id) }
         } else {
             update(id) { $0.version = previous }
             for profile in running {
-                profile.extensions.unload(id)
-                await profile.extensions.load(id)
+                profile.extensions.unload(id, startingAgain: true)
+                await profile.extensions.loadAgain(id)
             }
         }
         // A version that no longer gives a search engine gives back the one you had.

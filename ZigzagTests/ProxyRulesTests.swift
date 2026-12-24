@@ -161,14 +161,18 @@ struct ProfileProxyTests {
         let profile = Profile(id: UUID())
         private(set) var id = ""
 
-        init() async throws {
+        private static func manifest(_ version: String, permissions: [String] = ["proxy"], hosts: [String] = []) -> [String: Any] {
+            ["manifest_version": 3, "name": "Proxy setter", "version": version,
+             "browser_specific_settings": ["gecko": ["id": "proxy-setter@example.com"]],
+             "permissions": permissions, "host_permissions": hosts, "background": ["service_worker": "bg.js"]]
+        }
+
+        init(hosts: [String] = []) async throws {
             try FileManager.default.createDirectory(at: folder.appendingPathComponent("Extensions"), withIntermediateDirectories: true)
             ExtensionStore.rootOverride = folder.appendingPathComponent("Extensions", isDirectory: true)
             ExtensionStore.forgetWhatWasRead()
             while !profile.extensions.finishedLoading { await Task.yield() }
-            let manifest: [String: Any] = ["manifest_version": 3, "name": "Proxy setter", "version": "1.0",
-                                           "browser_specific_settings": ["gecko": ["id": "proxy-setter@example.com"]],
-                                           "permissions": ["proxy"], "background": ["service_worker": "bg.js"]]
+            let manifest = Self.manifest("1.0", hosts: hosts)
             guard case .success(let prepared) = await ExtensionStore.prepareInstallXPI(data: try XPIArchive.xpi(manifest, files: ["bg.js": Data("// none".utf8)])) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
@@ -177,6 +181,18 @@ struct ProfileProxyTests {
         }
 
         var proxyFile: URL { profile.installs.folder(for: id).appendingPathComponent("proxy.json") }
+        /// Whether its proxy carries the profile's pages and is kept for the next launch.
+        var isProxied: Bool { profile.store.proxyConfigurations.count == 1 && FileManager.default.fileExists(atPath: proxyFile.path) }
+
+        /// Another version beside the current one, as an update's download is. `broken`: one WebKit can't load.
+        func stage(_ version: String, permissions: [String] = ["proxy"], broken: Bool = false) throws {
+            let package = ExtensionStore.folder(for: id).appendingPathComponent("versions/\(version)", isDirectory: true)
+            try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+            try Data("// none".utf8).write(to: package.appendingPathComponent("bg.js"))
+            let manifest = broken ? Data("broken".utf8) : try XPIArchive.json(Self.manifest(version, permissions: permissions))
+            try manifest.write(to: package.appendingPathComponent("manifest.json"))
+            ExtensionStore.forgetWhatWasRead()
+        }
 
         func set(port: Int) async throws {
             let value: [String: Any] = ["mode": "fixed_servers", "rules": ["singleProxy": ["scheme": "http", "host": "127.0.0.1", "port": port]]]
@@ -272,6 +288,60 @@ struct ProfileProxyTests {
         #expect(work.profile.store.proxyConfigurations.count == 1)
         ExtensionStore.uninstall(work.id, from: work.profile)
         #expect(work.profile.store.proxyConfigurations.isEmpty)
+    }
+
+    /// Its background here never sets the proxy again, as one that sets it only when you click Connect.
+    @Test func anExtensionsProxyStaysOnThroughItsUpdate() async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let host = work.profile.extensions, profile = work.profile.id
+        #expect(await host.load(work.id) != nil)
+        try await work.set(port: 9)
+        #expect(work.isProxied)
+        var changes = 0
+        let token = ProxySettings.changed.observe { if $0 == profile { changes += 1 } }
+        defer { token.cancel() }
+
+        try work.stage("1.1")
+        #expect(await ExtensionStore.switchVersion(of: work.id, to: "1.1", in: [work.profile]))
+        #expect(host.context(for: work.id)?.webExtension.version == "1.1")
+        #expect(work.isProxied)
+        // A version that doesn't load gives way to the one before, which has its proxy still.
+        try work.stage("1.2", broken: true)
+        #expect(await !ExtensionStore.switchVersion(of: work.id, to: "1.2", in: [work.profile]))
+        #expect(host.context(for: work.id)?.webExtension.version == "1.1")
+        #expect(work.isProxied)
+        // Never off in between.
+        #expect(changes == 0)
+
+        // A version that no longer asks for the permission has none.
+        try work.stage("1.3", permissions: [])
+        #expect(await ExtensionStore.switchVersion(of: work.id, to: "1.3", in: [work.profile]))
+        #expect(work.profile.store.proxyConfigurations.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: work.proxyFile.path))
+    }
+
+    @Test func anExtensionsProxyStaysOnWhenItsAccessChanges() async throws {
+        let work = try await Workspace(hosts: ["https://a.example/*"])
+        defer { work.cleanUp() }
+        let host = work.profile.extensions
+        #expect(await host.load(work.id) != nil)
+        try await work.set(port: 9)
+        // Each stops it at once and starts it again.
+        let restarts: [() -> Void] = [{ work.profile.installs.setAllowsPrivate(work.id, true) },
+                                      { work.profile.installs.setSiteAccess(work.id, .sites, sites: []) }]
+        for restart in restarts {
+            restart()
+            #expect(host.context(for: work.id) == nil)
+            #expect(work.isProxied)
+            let started = try await eventually { host.context(for: work.id) != nil }
+            #expect(started)
+            #expect(work.isProxied)
+        }
+        // Turned off, it still goes at once.
+        work.profile.installs.setEnabled(work.id, false)
+        #expect(work.profile.store.proxyConfigurations.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: work.proxyFile.path))
     }
 
     // MARK: The profile's own setting (#996)

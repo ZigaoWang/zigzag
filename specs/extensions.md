@@ -296,6 +296,10 @@
 - An extension whose kept proxy was put back at launch but which hasn't loaded, turned off or removed → its proxy is gone at once.
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsTurnedOffBeforeLoading
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsRemovedBeforeLoading
+- An extension that set a proxy, starting again for an update, Reload from Its Folder, a reinstall, or a change to its site access or Allow in private windows → its proxy stays on throughout, as in Chrome; it goes when the version now installed no longer asks for the proxy permission or the extension doesn't start again.
+  Test: ProfileProxyTests.anExtensionsProxyStaysOnThroughItsUpdate
+  Test: ProfileProxyTests.anExtensionsProxyStaysOnWhenItsAccessChanges
+  Test: ExtensionFolderTests.reloadKeepsItsProxyOn
 - An extension's `proxy.settings.set` with a PAC script (`pacScript.data`, or a `pacScript.url` over http, https or data) → its profile's pages go directly or through the HTTP, HTTPS, SOCKS4 or SOCKS5 proxy the script names for each host, the next entry tried when one is down; loopback (localhost and its subdomains, 127.0.0.0/8, ::1) goes directly, as in Chrome; other profiles' pages don't use it; turned off → gone at once.
   Test: ProxyTunnelTests.eachHostGoesWhereTheScriptSays
   Test: ProxyTunnelTests.aScriptFetchedFromAURLRuns

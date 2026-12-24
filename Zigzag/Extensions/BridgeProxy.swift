@@ -358,7 +358,7 @@ final class BridgeProxy: BridgeNamespace {
         if !settings.isEmpty { apply() }
     }
 
-    /// Turned off or removed: its proxy goes with it. (Reloaded, it sets its proxy again as it starts.)
+    /// Turned off or removed: its proxy goes with it. One starting again keeps it (ExtensionHost.loadAgain).
     func release(_ extensionID: String) {
         forget(extensionID)
     }

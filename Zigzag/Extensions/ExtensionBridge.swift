@@ -224,9 +224,9 @@ final class ExtensionBridge {
         }
     }
 
-    /// An extension turned off or removed: whatever it held (a keep-awake, a voice) is let go.
-    func release(_ extensionID: String) {
-        for namespace in namespaces.values { namespace.release(extensionID) }
+    /// An extension stopped: whatever it held (a keep-awake, a voice) is let go. One `startingAgain` keeps its proxy.
+    func release(_ extensionID: String, startingAgain: Bool = false) {
+        for namespace in namespaces.values where !(startingAgain && namespace === proxy) { namespace.release(extensionID) }
         ports = ports.filter { $0.value.id != extensionID }
     }
 

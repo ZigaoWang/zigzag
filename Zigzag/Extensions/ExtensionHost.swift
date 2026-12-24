@@ -367,7 +367,6 @@ final class ExtensionHost: NSObject {
         return controller.extensionContext(for: url)
     }
 
-    /// Stops an extension: its buttons, scripts and background page go away.
     /// Whether an extension's popup is showing now (some APIs act while it's open, as in Chrome).
     func isPopupShown(for id: String) -> Bool {
         openPopups.values.contains { $0.extensionID == id && $0.popover.isShown }
@@ -600,17 +599,19 @@ final class ExtensionHost: NSObject {
     }
     #endif
 
-    func unload(_ id: String) {
+    /// Stops an extension: its buttons, scripts and background page go away. `startingAgain`: `loadAgain` follows, and
+    /// the proxy it set stays meanwhile, as in Chrome.
+    func unload(_ id: String, startingAgain: Bool = false) {
         guard let context = context(for: id) else {
             // One that never loaded may still hold the proxy kept from its last run (#647).
-            bridge.proxy.release(id)
+            if !startingAgain { bridge.proxy.release(id) }
             return
         }
         try? controller.unload(context)
         contexts.removeAll { $0 === context }
         // Its companion-app helpers end with it, whether or not WebKit closed their ports.
         NativeMessagingHost.terminateAll(for: id, of: self)
-        bridge.release(id)
+        bridge.release(id, startingAgain: startingAgain)
         if oldTwitterSolver.extensionID == id { oldTwitterSolver.release() }
         use.forget(id)
         Passkeys.refresh()
@@ -735,6 +736,14 @@ final class ExtensionHost: NSObject {
             debugLog("Extension \(id) failed to load: \(error.localizedDescription)")
             return nil
         }
+    }
+
+    /// Loads it after `unload(startingAgain:)`. The proxy it kept goes if it didn't start or may no longer set one.
+    @discardableResult
+    func loadAgain(_ id: String) async -> WKWebExtensionContext? {
+        let context = await load(id)
+        if !isGone, context == nil || !installs.approves(BridgeProxy.permission, for: id) { bridge.proxy.release(id) }
+        return context
     }
 
     // MARK: Permissions
@@ -914,8 +923,8 @@ final class ExtensionHost: NSObject {
     /// Allowed into private windows or kept out: it starts again, as in Chrome, so it holds nothing from before.
     func applyPrivateAccess(_ id: String) {
         guard context(for: id) != nil else { changed.send(); return }
-        unload(id)
-        Task { [weak self] in await self?.load(id) }
+        unload(id, startingAgain: true)
+        Task { [weak self] in await self?.loadAgain(id) }
     }
 
     /// Whether an extension here is allowed in private windows: only then are they told to WebKit at all.
@@ -933,8 +942,8 @@ final class ExtensionHost: NSObject {
         // WebKit keeps the content scripts and background's cross-site access it had: with less access it starts again.
         if Self.narrowed(from: before, to: Self.access(of: context)) {
             ExtensionLog.write("\(displayName(for: id)) has less site access; starting it again")
-            unload(id)
-            Task { [weak self] in await self?.load(id) }
+            unload(id, startingAgain: true)
+            Task { [weak self] in await self?.loadAgain(id) }
             return
         }
         bridge.userScripts.refresh()
