@@ -50,6 +50,9 @@
   Test: PageTranslatorTests.aPageArrivingWhileOneIsReadIsntTakenAsTranslated
 - Another toast comes up meanwhile, like Undo → progress leaves it up, and "Translating…" shows again once it has gone. The translate button shows the page is still being translated. A translation you ask for shows at once.
   Test: PageTranslatorTests.translatingLeavesAnotherToastUp
+- The page is translated while that other toast is still up → it stays, without "Translated from Dutch" in its place; the translate button shows the page is translated.
+  Test: PageTranslatorTests.translatingLeavesAnotherToastUp
+  Test: PageTranslatorTests.aPageLoadedInTheBackgroundIsTranslatedWhenYouGoToIt
 - Go to another tab → the toast about the page you left goes with it, and any other toast stays.
   Test: PageTranslatorTests.translatingLeavesAnotherToastUp
 - Text a translated page adds or changes → translated without a toast, also when you go to another tab and come back.

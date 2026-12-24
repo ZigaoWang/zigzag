@@ -1278,14 +1278,17 @@ extension PageTranslatorTests {
         }
     }
 
-    /// With Always Translate it's translated as you go to it, and Show Original stays when you leave and come back.
+    /// With Always Translate it's translated as you go to it, at once also with Undo up, which stays. Show Original
+    /// stays when you leave and come back.
     @Test func aPageLoadedInTheBackgroundIsTranslatedWhenYouGoToIt() async throws {
         try await inWindow(always: ["nl"], pages: ["/nl": Self.dutchPage]) { controller, manager, front, address in
             let tab = manager.newTab(url: address.appendingPathComponent("nl"), select: false)
             #expect(await waitFor(10) { tab.foreignLanguage != nil })
             #expect(!tab.isTranslated)
+            showUndo(in: controller)
             manager.select(tab)
             #expect(await waitFor(10) { tab.isTranslated })
+            #expect(showsUndo(controller))
             controller.translatePage()
             #expect(!tab.isTranslated)
             manager.select(front)
@@ -1313,7 +1316,7 @@ extension PageTranslatorTests {
     }
 
     /// "Translating…" is there only on its own tab. Undo stays up over it, there and on another tab, and it shows again
-    /// once Undo has gone.
+    /// once Undo has gone. Undo also stays as the translation is done.
     @Test func translatingLeavesAnotherToastUp() async throws {
         try await inWindow(offers: false, pages: ["/nl": Self.longDutchPage(480)]) { controller, manager, front, address in
             let tab = manager.newTab(url: address.appendingPathComponent("nl"))
@@ -1324,17 +1327,19 @@ extension PageTranslatorTests {
             #expect(toast(in: controller) == nil)
             manager.select(tab)
             #expect(saysTranslating(controller))
-            Toast.show("Closed", action: ("Undo", {}), duration: 30, in: controller)
-            let undo = { self.toast(in: controller)?.label.stringValue == "Closed" }
-            let replaced = await waitFor(0.5) { !undo() }
+            showUndo(in: controller)
+            let replaced = await waitFor(0.5) { !showsUndo(controller) }
             #expect(!replaced)
             manager.select(front)
-            #expect(undo())
+            #expect(showsUndo(controller))
             manager.select(tab)
-            #expect(undo())
+            #expect(showsUndo(controller))
             #expect(!tab.isTranslated, "translated before the toast was looked at")
             Toast.hide(in: controller)
             #expect(await waitFor(10) { saysTranslating(controller) })
+            showUndo(in: controller)
+            #expect(await waitFor(10) { tab.isTranslated })
+            #expect(showsUndo(controller))
         }
     }
 

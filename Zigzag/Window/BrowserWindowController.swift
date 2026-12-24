@@ -2907,7 +2907,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 return
             }
             guard !groups.isEmpty else {
-                guard self.translationInView(tab) else { return }
+                guard self.translationInView(tab), asked || !self.showsAnotherToast(than: tab) else { return }
                 if let language = unsupported.first {
                     self.translationToast(tab, String(localized: "Can’t translate \(PageTranslator.name(of: language)) on this Mac", comment: "Toast when the page's text is in a language Apple's translation can't translate on this Mac. The language is its name, like Latin."), symbol: "translate", duration: 3)
                 } else {
@@ -2984,7 +2984,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 if let site = run.site, let source = run.source { self.translatedSites[site] = source }
                 self.updateTranslateButton()
                 self.followTranslation(tab, webView: webView, from: run.source)
-                guard inView else { return }
+                // Another toast, like Undo, stays up: the translate button shows it's translated.
+                guard inView, !self.showsAnotherToast(than: tab) else { return }
                 self.translationToast(tab, String(localized: "Translated from \(run.name)", comment: "Toast after a page is translated. The language is its name, like French."), symbol: "translate",
                                       action: (title: String(localized: "Show Original", comment: "Button in the toast after a page is translated: shows it untranslated again."), run: { [weak self, weak tab] in
                                           if let tab { self?.translatePage(tab: tab) }
