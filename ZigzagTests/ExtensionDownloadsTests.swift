@@ -265,8 +265,11 @@ struct ExtensionDownloadsTests {
         let done = try await told()
         #expect(done["id"] as? Int == number)
         #expect(done["state"] as? String == "complete")
-        #expect(try Data(contentsOf: work.downloads.appendingPathComponent("big.bin")) == whole)
+        let file = work.downloads.appendingPathComponent("big.bin")
+        #expect(try Data(contentsOf: file) == whole)
         #expect(asked.withLock { $0 } == 2)
+        // The file is the extension's own, as one that never stopped is (#815).
+        #expect(BridgeDownloads.mayOverwrite(file, savedBefore: bridge.debugSaved()["saver@example.com"] ?? [:]))
 
         // One with nothing to pick up from doesn't say it can.
         let failed = DownloadItem(filename: "lost.bin", sourceURL: site.appendingPathComponent("lost.bin"), isPrivate: false, profile: work.profile.id)

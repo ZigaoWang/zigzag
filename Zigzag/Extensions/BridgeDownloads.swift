@@ -124,6 +124,9 @@ final class BridgeDownloads: BridgeNamespace {
             startedBy[item.id] = nil
             guard let destination = item.destination, let identity = FileIdentity(destination) else { return }
             savedByExtension[extensionID, default: [:]][destination.standardizedFileURL.path] = identity
+        // It can go on in the same row, and finish as the extension's.
+        case .failed where manager.canResume(item):
+            break
         case .failed, .cancelled, .handedOff:
             startedBy[item.id] = nil
         case .downloading, .paused:
