@@ -196,6 +196,13 @@ struct PageFullScreenTests {
         return webView
     }
 
+    /// The web view at another width, once the page has heard of it.
+    private func resize(_ webView: WKWebView, toWidth width: Double) async throws {
+        try await page("window.sized = new Promise(r => addEventListener('resize', () => { if (innerWidth === \(Int(width))) r(true); }))", in: webView)
+        webView.setFrameSize(NSSize(width: width, height: 700))
+        #expect(try await page("return await Promise.race([sized, new Promise(r => setTimeout(r, 5000, false))])", in: webView) as? Bool == true)
+    }
+
     /// A window around `webView`, so a real click can reach the page.
     private func window(around webView: WKWebView) -> NSWindow {
         let window = NSWindow(contentRect: webView.frame, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -327,10 +334,11 @@ struct PageFullScreenTests {
     }
 
     /// An article scrolled to a player far down, in a box that scrolls too. With html and body as high as the viewport (a
-    /// common reset), the page is too short to stay there once the player is lifted out of it.
+    /// common reset), the page is too short to stay there once the player is lifted out of it. In a wider window it is
+    /// shorter altogether.
     private static let article = """
     <!doctype html><html><head><style>html,body{height:100%;margin:0} html{scroll-behavior:smooth} .gap{height:1800px}
-    .short .gap{height:700px} .shorter .gap{height:500px} #box{height:400px;overflow:auto} #player{width:640px;height:360px}</style></head><body>
+    @media (min-width:1200px){.gap{height:500px}} @media (min-width:1500px){.gap{height:700px}} #box{height:400px;overflow:auto} #player{width:640px;height:360px}</style></head><body>
     <div class="gap"></div><div id="box"><div style="height:700px"></div><div id="player"></div></div><div class="gap"></div></body></html>
     """
 
@@ -360,27 +368,24 @@ struct PageFullScreenTests {
                       ("box.scrollTo({ top: 100, behavior: 'instant' })", [1500.0, 100.0])])
     func thePageIsScrolledBackOnceTheWindowHasItsOldSize(used: String, places: [Double]) async throws {
         let webView = await load(Self.article)
-        let result = try await page("""
-        const box = document.getElementById('box');
-        let width = innerWidth, left = 0;
-        Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => width });
-        const sized = (to, gaps) => {
-          width = to;
-          document.body.className = gaps;
-          window.dispatchEvent(new Event('resize'));
-        };
+        try await page("""
+        window.box = document.getElementById('box');
         window.scrollTo({ top: 1500, behavior: 'instant' });
         box.scrollTo({ top: 600, behavior: 'instant' });
         await document.getElementById('player').requestFullscreen();
-        sized(1600, 'short');
+        """, in: webView)
+        try await resize(webView, toWidth: 1600)
+        let left = try await page("""
+        let left = null;
         document.addEventListener('fullscreenchange', () => Promise.resolve().then(() => { left = scrollY; \(used); }));
         await document.exitFullscreen();
-        sized(1300, 'shorter');
-        sized(1000, '');
-        return [left, scrollY, box.scrollTop]
-        """, in: webView) as? [Double]
-        // At the screen's size it is 700 + 400 + 700 high, seen through 700, and on the way back only 500 + 400 + 500.
-        #expect(result == [1100] + places)
+        return left
+        """, in: webView) as? Double
+        // Now 700 + 400 + 700 high, seen through 700, and on the way back only 500 + 400 + 500.
+        #expect(left == 1100)
+        try await resize(webView, toWidth: 1300)
+        try await resize(webView, toWidth: 1000)
+        #expect(try await page("return [scrollY, box.scrollTop]", in: webView) as? [Double] == places)
     }
 
     /// A site that goes to the next photo or video while something fills the page: leaving ends where it scrolled to, and
