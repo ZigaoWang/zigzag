@@ -496,6 +496,8 @@
   Test: InPageMiniHostTests.nestedLookUpUsesTheSameWebHistory
   Test: InPageMiniHostTests.backSwipeAtRoot
   Test: InPageMiniHostTests.backDismissalRespectsReduceMotion
+- Look Up on a link that turns out to be a file to save → nothing is saved: the preview goes, and the page the link is on says so, with a Download button that saves it.
+  Test: InPageMiniHostTests.lookingUpAFileSavesNothingUntilAsked
 - The command bar opens → the popover goes. The sidebar or the bar comes out over the page → the popover steps aside, and comes back after.
   Test: InPageMiniHostTests.theCommandBarPutsTheLinkPreviewAway
   Test: InPageMiniHostTests.theLinkPreviewStepsAsideForTheSidebar

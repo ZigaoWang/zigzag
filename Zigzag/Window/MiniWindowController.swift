@@ -3535,6 +3535,16 @@ extension MiniWindowController: TabHost {
         pageMayLeave = true
         window?.performClose(nil)
     }
+    /// The link looked up is a file: the empty preview goes, and the page the link is on says so.
+    func closeForFile(at link: URL) {
+        let page = sourceTab
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.tabDidRequestClose(self.tab)
+            page?.offerLinkedFile(at: link)
+        }
+    }
+
     func tabWantsToReturnToOpener(_ tab: Tab) {}
     func tabBackAction(_ tab: Tab) -> BackAction {
         guard tab === self.tab else { return .none }

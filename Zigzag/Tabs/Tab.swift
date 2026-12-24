@@ -1648,6 +1648,8 @@ final class Tab: NSObject {
     /// How the tab's initial address loads: the sender (a page's new-tab link is the page's) and whether http fallback
     /// applies.
     var firstLoad = FirstLoad()
+    /// The address the tab was made with, before any redirect.
+    private var madeWith: URL?
     struct FirstLoad: Equatable {
         var sender: LoadSender = .zigzag
         /// An address given without a scheme (`CommandRanker.Destination`).
@@ -1808,6 +1810,7 @@ final class Tab: NSObject {
 
     /// The first load of a tab made with an address, as whoever gave it.
     private func loadFirst(_ url: URL, in webView: WKWebView) {
+        madeWith = url
         let first = firstLoad
         firstLoad = FirstLoad()
         load(url, in: webView, by: first.sender, httpFallback: first.httpFallback)
@@ -3739,6 +3742,12 @@ extension Tab: WKNavigationDelegate {
                 ContentBlocker.apply(to: webView, for: WebKitPrivateAPI.committedURL(of: webView) ?? url)
             }
         }
+        // Look Up on a link to a file: nothing is saved for a look.
+        if policy == .download, navigationResponse.isForMainFrame, !hasLoadedOnce, webView.backForwardList.currentItem == nil,
+           let preview = host as? MiniWindowController, preview.previewActivation != nil, let link = madeWith ?? response.url {
+            preview.closeForFile(at: link)
+            return .cancel
+        }
         // A file blocked by `DownloadPolicy`, a frame's too: a refused export never goes without a word.
         if policy == .cancel {
             refusedDownload(in: webView, text: navigationResponse.isForMainFrame ? DownloadPolicy.refusedText : DownloadPolicy.refusedFrameText,
@@ -3800,6 +3809,22 @@ extension Tab: WKNavigationDelegate {
         // Toasts with an action stay longer and can be dismissed.
         host.promptToast(text, symbol: "arrow.down.circle", duration: action == nil ? 3 : 6,
                          action: action, closes: action != nil)
+    }
+
+    /// A link here was looked up and is a file: says so, with a button that saves it as a click on the link would.
+    func offerLinkedFile(at link: URL) {
+        guard let webView, let host = webView.window?.windowController as? PromptHost else { return }
+        let save = { [weak self, weak webView] in
+            guard let self, let webView else { return }
+            let request = URLRequest(url: link)
+            Task { @MainActor in
+                guard await self.mayDownload(link, in: webView, retry: request) else { return }
+                webView.startDownload(using: request) { DownloadManager.shared.track($0, window: webView.window) }
+            }
+        }
+        host.promptToast(String(localized: "This link downloads a file", comment: "Toast after Look Up on a link that turned out to be a file: the preview went and nothing was saved. Its button, Download, saves the file."),
+                         symbol: "arrow.down.circle", duration: 6,
+                         action: (String(localized: "Download", comment: "Button at the top of an Office or Apple document from the web shown in a tab: saves it to Downloads."), save), closes: true)
     }
 
     /// Whether the site may download; false means cancel (a toast explains). Asked once per site: "This time" for the

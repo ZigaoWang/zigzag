@@ -2127,3 +2127,51 @@ extension InPageMiniHostTests {
         #expect(mini.tab.webView?.configuration.websiteDataStore === manager.privateStore)
     }
 }
+
+extension InPageMiniHostTests {
+    /// Look Up on a link to a file saves nothing: the preview goes, and the page the link is on offers the file.
+    @Test(arguments: LinkPreviewPresentation.allCases.filter { $0 != .off })
+    func lookingUpAFileSavesNothingUntilAsked(_ mode: LinkPreviewPresentation) async throws {
+        let name = "looked-\(UUID().uuidString.prefix(8)).zip"
+        let server = try LocalPageServer { _, path in
+            guard path.hasSuffix(".zip") else { return .html("<title>source</title><p>Page</p>") }
+            return LocalPageServer.Reply(headers: ["Content-Type": "application/zip", "Content-Disposition": "attachment"], body: Data("zip".utf8))
+        }
+        defer { server.stop() }
+        let site = try await server.start(), file = site.appendingPathComponent(name)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("LookUp-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let asks = DownloadManager.asksWhereToSave
+        DownloadManager.folder = folder
+        DownloadManager.asksWhereToSave = false
+        func rows() -> [DownloadItem] { DownloadManager.shared.items.filter { $0.sourceURL?.lastPathComponent == name } }
+        defer {
+            rows().forEach { DownloadManager.shared.remove($0) }
+            DownloadManager.asksWhereToSave = asks
+            DownloadManager.folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+            try? FileManager.default.removeItem(at: folder)
+        }
+        try await inWindowAsync(pageAt: site.absoluteString) { browser, tab in
+            let page = try #require(tab.webView)
+            #expect(await until { page.title == "source" && !page.isLoading })
+            let mini: MiniWindowController
+            if mode == .popover {
+                mini = MiniWindowController.openLinkPopup(file, from: tab, in: browser, host: LinkPreviewHost(page: page, anchor: .zero))
+            } else {
+                mini = MiniWindowController.open(fromPage: file, configuration: nil, opener: tab, in: browser,
+                                                 dockedIn: mode == .inPageMini ? browser : nil)
+                mini.previewActivation = mode.activation()
+            }
+            func toast() -> ToastView? { browser.root.overlay.subviews.compactMap { $0 as? ToastView }.first { !$0.dismissing } }
+            #expect(await until { toast()?.label.stringValue == "This link downloads a file" })
+            #expect(await until { !MiniWindowController.all.contains { $0 === mini } })
+            #expect(rows().isEmpty, "a look saves nothing")
+            // Its button takes a press once the notice has been up a moment.
+            try await Task.sleep(for: .milliseconds(700))
+            let button = try #require(toast()).actionButton
+            button.onClick?(NSEvent())
+            #expect(await until { rows().contains { $0.state == .finished } })
+            #expect(rows().count == 1 && page.title == "source")
+        }
+    }
+}
