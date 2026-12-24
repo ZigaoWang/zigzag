@@ -3839,7 +3839,8 @@ final class SidebarListView: NSView {
 
         // Onto another window's favorites grid: that window makes it a favorite where its bar showed.
         if let target = drag.externalFavorite, drag.item.canBeFavorite,
-           target.listDropOnFavorites(drag.together.filter(\.canBeFavorite), dragged: drag.item) == true {
+           target.listDropOnFavorites(drag.together.filter(\.canBeFavorite), dragged: drag.item,
+                                      from: window?.windowController as? BrowserWindowController) {
             target.listDragOverFavorites(at: nil, carrying: nil)
             return nil
         }

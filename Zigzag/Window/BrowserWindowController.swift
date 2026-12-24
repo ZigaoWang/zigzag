@@ -684,11 +684,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Read now: the line and the lit row are gone by the time the sheet is answered.
         let landing = listLanding(of: page, to: drop ?? sidebar.list.externalDropTarget, at: screenPoint)
         let ids = Library.shared.pinnedSplit(containing: bookmarkID).map(\.ids) ?? [bookmarkID]
-        // One for each page, even one loaded in both windows.
-        let loaded = ids.compactMap { id in openPages([id], from: source).first { $0.webView != nil } }
         window?.makeKeyAndOrderFront(nil)
         var landed: NSView?
-        askCrossing(loaded, to: space) { [weak self, weak source] in
+        askCrossing(loadedPages(of: page, from: source), to: space) { [weak self, weak source] in
             guard let self else { return }
             // Sharing windows have the same pages (#162): nothing to bring over.
             if let source, source.tabManager.store !== tabManager.store {
@@ -4939,6 +4937,14 @@ extension BrowserWindowController: SidebarDelegate {
         return found
     }
 
+    /// The loaded pages that move with an item. Carried from another window (`source`), a kept page counts once, even
+    /// loaded in both.
+    private func loadedPages(of page: TabManager.RowPage, from source: BrowserWindowController?) -> [Tab] {
+        guard let source, case .pinned(let id) = page else { return tabManager.loadedPages(of: page, alone: true) }
+        let ids = Library.shared.pinnedSplit(containing: id)?.ids ?? [id]
+        return ids.compactMap { id in openPages([id], from: source).first { $0.webView != nil } }
+    }
+
     /// The open pages behind a picked selection: its tabs, its pinned pages (a split's other half included) and every
     /// page inside a picked folder, looked for in both windows.
     private func pickedOpenPages(_ items: [SidebarItem], from source: BrowserWindowController) -> [Tab] {
@@ -5343,9 +5349,12 @@ extension BrowserWindowController: SidebarDelegate {
         return over
     }
 
-    func listDropOnFavorites(_ items: [SidebarItem], dragged: SidebarItem) -> Bool {
+    func listDropOnFavorites(_ items: [SidebarItem], dragged: SidebarItem) -> Bool { listDropOnFavorites(items, dragged: dragged, from: nil) }
+
+    /// `source`: the other window the rows are carried from.
+    func listDropOnFavorites(_ items: [SidebarItem], dragged: SidebarItem, from source: BrowserWindowController?) -> Bool {
         guard let target = takeGridTarget(single: items.count == 1), let page = SidebarListView.rowPage(dragged) else { return false }
-        drop(items.compactMap(SidebarListView.rowPage), dragged: page, on: target)
+        drop(items.compactMap(SidebarListView.rowPage), dragged: page, on: target, from: source)
         return true
     }
 
@@ -5368,16 +5377,21 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     /// Items let go on a grid: the dragged one alone on a tile's middle, or each a tile where the bar showed, after
-    /// the one before (a split's pages make one), in list order. One ⌘Z.
-    private func drop(_ pages: [TabManager.RowPage], dragged: TabManager.RowPage, on target: GridTarget) {
+    /// the one before (a split's pages make one), in list order. One ⌘Z. `source`: the other window they're from.
+    private func drop(_ pages: [TabManager.RowPage], dragged: TabManager.RowPage, on target: GridTarget, from source: BrowserWindowController? = nil) {
+        let loaded = pages.flatMap { loadedPages(of: $0, from: source) }
+        // The sheet hears keys only in the key window.
+        if source != nil, loaded.contains(where: { $0.webView != nil && $0.profile !== tabManager.profile }) { window?.makeKeyAndOrderFront(nil) }
         if let split = target.split {
-            dropOnMiddle(dragged, onto: .pinned(split.id), onRight: split.onRight)
+            askCrossing(loaded, to: tabManager.space(of: .pinned(split.id))) { [self] in
+                dropOnMiddle(dragged, onto: .pinned(split.id), onRight: split.onRight)
+            }
             return
         }
         let tiles = target.tiles
         let count = { [self] in tiles ? shownPinnedTiles.count : Library.shared.favoriteTiles(in: tabManager.profile.id).count }
         let space = tabManager.currentSpaceID
-        askCrossing(pages.flatMap { tabManager.loadedPages(of: $0, alone: true) }, to: space) { [self] in
+        askCrossing(loaded, to: space) { [self] in
             pageChange(tiles ? SavePath.saveName : String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [self] in
                 var at = target.slot
                 for page in pages {
